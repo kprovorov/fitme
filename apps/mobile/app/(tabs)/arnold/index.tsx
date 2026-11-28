@@ -12,6 +12,7 @@ import {
 } from "@assistant-ui/react-native";
 import type { ThreadMessage } from "@assistant-ui/react-native";
 import { useUser } from "@clerk/expo";
+import { isArnoldToolName } from "@fitme/core";
 import { captureException } from "@sentry/react-native";
 import * as Haptics from "expo-haptics";
 import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -73,6 +74,7 @@ import {
   getArnoldUrl,
   isRefusedSend,
   loadSavedArnoldConversation,
+  runningToolOf,
   saveArnoldConversation,
   saveArnoldSession,
   savedArnoldSessionId,
@@ -537,6 +539,26 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     [events, uriOf]
   );
 
+  const redesign = isArnoldRedesignEnabled();
+
+  // What Arnold is doing while a tool runs, in the catalog's words for it:
+  // "Working…" for a tool this build has no words for, never its name. Gone
+  // once his answer's text has started or the turn has ended.
+  const runningTool = isRunning ? runningToolOf(messages.at(-1)) : null;
+  let status: string | null = null;
+
+  if (redesign && runningTool !== null) {
+    status = isArnoldToolName(runningTool)
+      ? t(`arnold.status.tools.${runningTool}`)
+      : t("arnold.status.working");
+  }
+
+  // Stop cancels the running turn: what Arnold already wrote stays, nothing
+  // more arrives for it, and it isn't an error, so nothing is given back.
+  const stop = useCallback(() => {
+    aui.thread.cancelRun();
+  }, [aui]);
+
   const router = useRouter();
 
   // A tapped photo opens its whole message full-screen, so the viewer can be
@@ -570,9 +592,12 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     newConversation,
     onOpenAttachment,
     onSend,
+    // The redesign's Send is Stop while a turn runs; today's shows a spinner.
+    onStop: redesign ? stop : undefined,
     sendMessage,
     sendText,
     setInput,
+    status,
     streamingStore,
     userMessage,
   };

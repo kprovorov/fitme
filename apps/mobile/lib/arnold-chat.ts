@@ -1,4 +1,7 @@
-import type { ThreadMessage } from "@assistant-ui/react-native";
+import type {
+  ThreadMessage,
+  ToolCallMessagePart,
+} from "@assistant-ui/react-native";
 import {
   arnoldErrorCodes,
   defaultAppLanguage,
@@ -165,6 +168,49 @@ export const arnoldErrorKind = z
  */
 export const isRefusedSend = (message: ThreadMessage): boolean =>
   message.role === "user" && message.metadata.custom.status === "failed";
+
+/**
+ * A call the User hasn't let run: still waiting for their approval (its card
+ * asks instead), or declined, which ends it unrun.
+ */
+const isHeldOrDeclined = ({ approval }: ToolCallMessagePart) =>
+  approval !== undefined &&
+  (approval.approved === false ||
+    (approval.approved === undefined && approval.resolution === undefined));
+
+/**
+ * The tool Arnold is running at the end of `message`, for the status line:
+ * the latest call with no result yet that comes after all of its text, so
+ * text before the calls (Arnold's narration) doesn't count and text after
+ * them means the answer has started. Of several calls in one step, the last
+ * one still running. A call waiting for the User's approval, or declined by
+ * them, isn't running; once approved, it is. `null` for anything else.
+ */
+export const runningToolOf = (
+  message: ThreadMessage | undefined
+): string | null => {
+  if (message?.role !== "assistant") {
+    return null;
+  }
+
+  for (let index = message.content.length - 1; index >= 0; index -= 1) {
+    const part = message.content[index];
+
+    if (part?.type === "text" && part.text) {
+      return null;
+    }
+
+    if (
+      part?.type === "tool-call" &&
+      part.result === undefined &&
+      !isHeldOrDeclined(part)
+    ) {
+      return part.toolName;
+    }
+  }
+
+  return null;
+};
 
 /**
  * The Arnold tools whose success changes data the app reads elsewhere: the

@@ -41,7 +41,17 @@ export interface ChatContextValue {
   /** Removes one picked Attachment, by its id (a thumbnail's ×). */
   onRemoveAttachment?: (id: string) => void;
   onSend: () => void;
+  /**
+   * Cancels the turn that's running. Given, Send is Stop while a turn runs
+   * (the Arnold redesign); without it Send shows a spinner instead.
+   */
+  onStop?: () => void;
   setInput: (value: string) => void;
+  /**
+   * What Arnold is doing while a tool runs, in the App language ("Reading
+   * your plan…"), shown under his answer; none otherwise. Never a tool's name.
+   */
+  status?: string | null;
   streamingStore: StreamingStore;
   /**
    * What a message of the User's shows: its own text, and the Attachments it

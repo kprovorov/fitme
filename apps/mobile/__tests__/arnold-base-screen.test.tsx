@@ -26,7 +26,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 import type { AlertButton } from "react-native";
 
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
@@ -998,5 +998,343 @@ describe("the empty state with the Arnold redesign off", () => {
     expect(
       screen.queryByRole("button", { name: "Build me a plan" })
     ).toBeNull();
+  });
+});
+
+/** Lets the fake write whatever it would, a few macrotasks on. */
+const drain = async () => {
+  for (let tick = 0; tick < 10; tick += 1) {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    setTimeout(resolve, 0);
+    // oxlint-disable-next-line no-await-in-loop -- one macrotask at a time
+    await promise;
+  }
+};
+
+const NARRATION = "Let me look.";
+
+/** Every tool name a held call in these tests uses: none may show. */
+const TOOL_NAMES = /get_active_plan|search_exercises|some_unknown_tool/u;
+
+describe.each([
+  {
+    composer: "Message Arnold",
+    device: "en-US",
+    name: "English",
+    plan: "Reading your plan…",
+    search: "Searching exercises…",
+    send: "Send message",
+    stop: "Stop answering",
+    working: "Working…",
+  },
+  {
+    composer: "Повідомлення для Arnold",
+    device: "uk-UA",
+    name: "Ukrainian",
+    plan: "Читаю ваш план…",
+    search: "Шукаю вправи…",
+    send: "Надіслати повідомлення",
+    stop: "Зупинити відповідь",
+    working: "Працюю…",
+  },
+])("Stop and the status line in $name", (copy) => {
+  let announce: jest.SpiedFunction<
+    typeof AccessibilityInfo.announceForAccessibilityWithOptions
+  >;
+
+  beforeEach(() => {
+    setDeviceLanguages([copy.device]);
+    announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+      .mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    announce.mockRestore();
+  });
+
+  /** Types `text` and presses Send. */
+  const send = async (text: string) => {
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText(copy.composer), text);
+    await user.press(screen.getByRole("button", { name: copy.send }));
+  };
+
+  it("turns Send into Stop while a turn runs, and back once it ends", async () => {
+    const release = fakeArnold.holdNextToolCall({
+      name: "get_active_plan",
+      output: { success: true },
+    });
+
+    await mount();
+    await send("Show my plan");
+
+    await expect(
+      screen.findByRole("button", { name: copy.stop })
+    ).resolves.toBeTruthy();
+    expect(screen.queryByRole("button", { name: copy.send })).toBeNull();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
+    expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+  });
+
+  it("cancels the turn on Stop, keeps the streamed text and shows no error", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_active_plan", output: { success: true } },
+      { narration: NARRATION }
+    );
+
+    await mount();
+    await send("Show my plan");
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("button", { name: copy.stop }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+    });
+
+    // Nothing more arrives for the cancelled turn.
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await settle(queryClient);
+
+    expect(screen.getByText(NARRATION)).toBeTruthy();
+    expect(screen.getByText("Show my plan")).toBeTruthy();
+    expect(screen.queryByText(FAKE_ARNOLD_REPLY)).toBeNull();
+    expect(screen.queryByText(copy.plan)).toBeNull();
+    // Not an error: no error state, and the message isn't given back.
+    expect(screen.getByPlaceholderText(copy.composer).props.value).toBe("");
+    expect(
+      screen.queryByText(/Something went wrong|Щось пішло не так/u)
+    ).toBeNull();
+  });
+
+  it("keeps the stopped turn's text when the screen is opened again", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_active_plan", output: { success: true } },
+      { narration: NARRATION }
+    );
+
+    await mount();
+    await send("Show my plan");
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("button", { name: copy.stop }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+    });
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await settle(queryClient);
+    await screen.unmount();
+
+    await mount();
+    await waitFor(() => {
+      expect(screen.getByText(NARRATION)).toBeTruthy();
+    });
+    expect(screen.getByText("Show my plan")).toBeTruthy();
+    expect(screen.queryByText(copy.plan)).toBeNull();
+    // The resumed Conversation has caught up and takes the next message.
+    await send("Hi again");
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+  });
+
+  it("shows Stop and the status of a turn still running when the screen is opened again", async () => {
+    const release = fakeArnold.holdNextToolCall({
+      name: "get_active_plan",
+      output: { success: true },
+    });
+
+    await mount();
+    await send("Show my plan");
+    await screen.findByText(copy.plan);
+    await screen.unmount();
+
+    await mount();
+    await expect(screen.findByText(copy.plan)).resolves.toBeTruthy();
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("button", { name: copy.stop }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+    });
+    expect(screen.queryByText(copy.plan)).toBeNull();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await settle(queryClient);
+    expect(screen.queryByText(FAKE_ARNOLD_REPLY)).toBeNull();
+  });
+
+  it("does no harm when Stop is pressed before Arnold has admitted the turn", async () => {
+    const release = fakeArnold.holdNextSend();
+
+    await mount();
+    await send("Show my plan");
+    // Before anything has arrived, no bubble stands for Arnold's answer.
+    expect(screen.queryByText(/^\.\.\./u)).toBeNull();
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("button", { name: copy.stop }));
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    // There was no turn yet to cancel, so Arnold answers as usual: the
+    // message stays, nothing is given back and nothing reads as an error.
+    expect(screen.getByText("Show my plan")).toBeTruthy();
+    expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    expect(screen.getByPlaceholderText(copy.composer).props.value).toBe("");
+    expect(
+      screen.queryByText(/Something went wrong|Щось пішло не так/u)
+    ).toBeNull();
+  });
+
+  it("sends the next message as usual after Stop", async () => {
+    fakeArnold.holdNextToolCall({ name: "get_active_plan", output: [] });
+
+    await mount();
+    await send("Show my plan");
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("button", { name: copy.stop }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+    });
+
+    await send("Hi again");
+
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+    expect(fakeArnold.sent.map(({ text }) => text)).toEqual([
+      "Show my plan",
+      "Hi again",
+    ]);
+  });
+
+  it("says what a known tool is doing, after any narration, and announces it once", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "search_exercises", output: [] },
+      { narration: NARRATION }
+    );
+
+    await mount();
+    await send("Find a chest exercise");
+
+    await expect(screen.findByText(copy.search)).resolves.toBeTruthy();
+    // Under the narration, still streaming with its cursor.
+    expect(screen.getByText(/^Let me look\./u)).toBeTruthy();
+    expect(screen.queryByText(TOOL_NAMES)).toBeNull();
+    expect(
+      announce.mock.calls.filter(([message]) => message === copy.search)
+    ).toEqual([[copy.search, { queue: true }]]);
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    // Gone once the answer's text has started.
+    expect(screen.queryByText(copy.search)).toBeNull();
+  });
+
+  it("says Working… for a tool it has no string for, never its name", async () => {
+    const release = fakeArnold.holdNextToolCall({
+      name: "some_unknown_tool",
+      output: {},
+    });
+
+    await mount();
+    await send("Do something new");
+
+    await expect(screen.findByText(copy.working)).resolves.toBeTruthy();
+    expect(screen.queryByText(TOOL_NAMES)).toBeNull();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(copy.working)).toBeNull();
+    expect(screen.queryByText(TOOL_NAMES)).toBeNull();
+  });
+
+  it("shows no status while only text streams", async () => {
+    await mount();
+    await send("Hi");
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(copy.working)).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
+  });
+});
+
+describe("Stop and the status line with the Arnold redesign off", () => {
+  it("keeps today's Send, with no Stop and no status line", async () => {
+    setArnoldRedesignEnabled(false);
+
+    const release = fakeArnold.holdNextToolCall({
+      name: "get_active_plan",
+      output: { success: true },
+    });
+
+    await mount();
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText("Message Arnold"), "Plan?");
+    await user.press(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => {
+      expect(fakeArnold.sent).toHaveLength(1);
+    });
+    await act(drain);
+
+    expect(screen.queryByRole("button", { name: "Stop answering" })).toBeNull();
+    expect(screen.queryByText("Reading your plan…")).toBeNull();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
   });
 });

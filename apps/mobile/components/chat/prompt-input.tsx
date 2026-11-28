@@ -366,16 +366,33 @@ export const PromptInputTextarea = ({
 };
 
 /**
- * Submit button that sends the current input and its Attachments. Shows a
- * spinner while the model is generating. Reads state from `ChatContext`.
+ * Submit button that sends the current input and its Attachments. While the
+ * model is generating it's Stop, which cancels the turn, when the chat offers
+ * one (`onStop`), and a spinner when it doesn't. Reads state from
+ * `ChatContext`.
  */
 export const PromptInputSubmit = () => {
-  const { attachments, input, isGenerating, isLoading, onSend } =
+  const { attachments, input, isGenerating, isLoading, onSend, onStop } =
     useChatContext();
 
   const { t } = useTranslation();
+
   // SAFETY: The foreground theme token is a CSS color string in every theme.
   const foreground = useCSSVariable("--color-foreground") as string;
+
+  if (isGenerating && onStop) {
+    // Figma's `Stop`: the lime circle, live whatever the composer holds.
+    return (
+      <Button
+        accessibilityLabel={t("arnold.composer.stop")}
+        className="m-1.25"
+        icon="stop.fill"
+        onPress={onStop}
+        shape="circle"
+      />
+    );
+  }
+
   // A photo on its own is a message too (ADR 0018): "what is this machine?"
   // can be just a picture.
   const hasMessage = Boolean(input.trim()) || Boolean(attachments?.length);

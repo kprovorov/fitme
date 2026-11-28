@@ -45,7 +45,7 @@ import { useChatContext } from "./chat-context";
 import type { ChatContextValue } from "./chat-context";
 import { Message, MessageResponse, UserMessageBody } from "./message";
 import { messageText } from "./message-text";
-import { StreamingMessage } from "./streaming-message";
+import { StreamingAnswer, StreamingStatus } from "./streaming-message";
 import type { StreamingStore } from "./streaming-store";
 import { WorkoutPlanCard } from "./workout-plan-card";
 import type { WorkoutPlan } from "./workout-plan-card";
@@ -142,7 +142,9 @@ const ConversationMessage = ({
 
   // Arnold's cards, behind the redesign flag: at full width below his
   // bubble, never inside it, so no card ever sits inside another.
-  const cards = isArnoldRedesignEnabled() ? (
+  const redesign = isArnoldRedesignEnabled();
+
+  const cards = redesign ? (
     <ArnoldToolCards
       parts={item.content.filter(
         (part): part is ToolCallMessagePart => part.type === "tool-call"
@@ -153,10 +155,9 @@ const ConversationMessage = ({
   if (isStreaming) {
     return (
       <>
-        <Message from="assistant">
-          <StreamingMessage store={streamingStore} />
-        </Message>
+        <StreamingAnswer store={streamingStore} />
         {cards}
+        <StreamingStatus />
       </>
     );
   }
@@ -175,28 +176,34 @@ const ConversationMessage = ({
       return { id: JSON.stringify([part.text, occurrence]), text: part.text };
     });
 
+  const plans = item.content.filter(
+    (part): part is ToolCallMessagePart =>
+      part.type === "tool-call" &&
+      part.toolName === "display_workout_plan" &&
+      part.result !== undefined &&
+      !part.isError
+  );
+
+  // An answer stopped before Arnold wrote anything has nothing to show: with
+  // the redesign it draws no bubble at all, rather than an empty one.
+  const isEmpty = textParts.length === 0 && plans.length === 0;
+
   return (
     <>
-      <Message from="assistant">
-        {textParts.map((part) => (
-          <MessageResponse key={part.id}>{part.text}</MessageResponse>
-        ))}
-        {item.content
-          .filter(
-            (part): part is ToolCallMessagePart =>
-              part.type === "tool-call" &&
-              part.toolName === "display_workout_plan" &&
-              part.result !== undefined &&
-              !part.isError
-          )
-          .map((tool) => {
+      {redesign && isEmpty ? null : (
+        <Message from="assistant">
+          {textParts.map((part) => (
+            <MessageResponse key={part.id}>{part.text}</MessageResponse>
+          ))}
+          {plans.map((tool) => {
             // SAFETY: A successful display_workout_plan returns the server's
             // schema-validated WorkoutPlan input unchanged.
             const plan = tool.result as WorkoutPlan;
 
             return <WorkoutPlanCard key={tool.toolCallId} plan={plan} />;
           })}
-      </Message>
+        </Message>
+      )}
       {cards}
     </>
   );
