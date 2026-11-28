@@ -45,7 +45,7 @@ import { useChatContext } from "./chat-context";
 import type { ChatContextValue } from "./chat-context";
 import { Message, MessageResponse, UserMessageBody } from "./message";
 import { messageText } from "./message-text";
-import { StreamingAnswer } from "./streaming-message";
+import { StreamingAnswer, StreamingStatus } from "./streaming-message";
 import type { StreamingStore } from "./streaming-store";
 import { WorkoutPlanCard } from "./workout-plan-card";
 import type { WorkoutPlan } from "./workout-plan-card";
@@ -157,6 +157,7 @@ const ConversationMessage = ({
       <>
         <StreamingAnswer store={streamingStore} />
         {cards}
+        <StreamingStatus />
       </>
     );
   }

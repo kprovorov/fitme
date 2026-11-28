@@ -28,9 +28,9 @@ import {
   isRefusedSend,
   loadSavedArnoldConversation,
   arnoldEdits,
+  runningToolOf,
   saveArnoldConversation,
   saveArnoldSession,
-  runningToolOf,
   savedArnoldSessionId,
   shownUserMessage,
 } from "../arnold-chat";
@@ -769,6 +769,25 @@ describe("runningToolOf", () => {
         answer(call({ approval: { approved: true, id: "approval" } }))
       )
     ).toBe("get_active_plan");
+  });
+
+  it("names none for a call the User declined", () => {
+    expect(
+      runningToolOf(
+        answer(call({ approval: { approved: false, id: "approval" } }))
+      )
+    ).toBeNull();
+  });
+
+  it("names the call still running when a later one of the same step has answered", () => {
+    expect(
+      runningToolOf(
+        answer(
+          call({ toolCallId: "plans", toolName: "get_plans" }),
+          call({ result: [], toolCallId: "history" })
+        )
+      )
+    ).toBe("get_plans");
   });
 
   it("names none without an answer", () => {

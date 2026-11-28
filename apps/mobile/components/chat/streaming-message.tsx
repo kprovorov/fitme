@@ -18,32 +18,32 @@ export const StreamingMessage = ({ store }: { store: StreamingStore }) => {
 };
 
 /**
- * The answer still arriving. With a status (a tool running, the Arnold
- * redesign), the status line says what Arnold is doing under whatever he has
- * written so far, and stands alone, with no empty bubble, before he has
- * written anything. The status is read from the chat itself, so it changes
- * without the list's rows being drawn again.
+ * The answer still arriving. While a tool runs (the status line shows, the
+ * Arnold redesign) and Arnold hasn't written anything yet, there's no empty
+ * bubble: the status line stands alone. The status is read from the chat
+ * itself, so it changes without the list's rows being drawn again.
  */
 export const StreamingAnswer = ({ store }: { store: StreamingStore }) => {
   const { status } = useChatContext();
   const text = useSyncExternalStore(store.subscribe, store.get);
 
-  if (!status) {
-    return (
-      <Message from="assistant">
-        <StreamingMessage store={store} />
-      </Message>
-    );
+  if (status && !text) {
+    return null;
   }
 
   return (
-    <>
-      {text ? (
-        <Message from="assistant">
-          <StreamingMessage store={store} />
-        </Message>
-      ) : null}
-      <ArnoldStatusLine status={status} />
-    </>
+    <Message from="assistant">
+      <StreamingMessage store={store} />
+    </Message>
   );
+};
+
+/**
+ * What Arnold is doing while a tool runs, under everything he has shown so
+ * far in this answer, his cards included; nothing otherwise.
+ */
+export const StreamingStatus = () => {
+  const { status } = useChatContext();
+
+  return status ? <ArnoldStatusLine status={status} /> : null;
 };

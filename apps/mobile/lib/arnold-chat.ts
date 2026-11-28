@@ -1,4 +1,7 @@
-import type { ThreadMessage } from "@assistant-ui/react-native";
+import type {
+  ThreadMessage,
+  ToolCallMessagePart,
+} from "@assistant-ui/react-native";
 import {
   arnoldErrorCodes,
   defaultAppLanguage,
@@ -167,12 +170,21 @@ export const isRefusedSend = (message: ThreadMessage): boolean =>
   message.role === "user" && message.metadata.custom.status === "failed";
 
 /**
- * The tool Arnold is running at the end of `message`, for the status line: its
- * last part is a tool call with no result yet, so nothing has come after the
- * call. Text before the call (Arnold's narration) doesn't count; text after it
- * means the answer has started. A call still waiting for the User's approval
- * isn't running (its card asks instead); once they have answered, it is.
- * `null` for anything else.
+ * A call the User hasn't let run: still waiting for their approval (its card
+ * asks instead), or declined, which ends it unrun.
+ */
+const isHeldOrDeclined = ({ approval }: ToolCallMessagePart) =>
+  approval !== undefined &&
+  (approval.approved === false ||
+    (approval.approved === undefined && approval.resolution === undefined));
+
+/**
+ * The tool Arnold is running at the end of `message`, for the status line:
+ * the latest call with no result yet that comes after all of its text, so
+ * text before the calls (Arnold's narration) doesn't count and text after
+ * them means the answer has started. Of several calls in one step, the last
+ * one still running. A call waiting for the User's approval, or declined by
+ * them, isn't running; once approved, it is. `null` for anything else.
  */
 export const runningToolOf = (
   message: ThreadMessage | undefined
@@ -181,23 +193,23 @@ export const runningToolOf = (
     return null;
   }
 
-  const last = message.content.at(-1);
+  for (let index = message.content.length - 1; index >= 0; index -= 1) {
+    const part = message.content[index];
 
-  if (last?.type !== "tool-call" || last.result !== undefined) {
-    return null;
+    if (part?.type === "text" && part.text) {
+      return null;
+    }
+
+    if (
+      part?.type === "tool-call" &&
+      part.result === undefined &&
+      !isHeldOrDeclined(part)
+    ) {
+      return part.toolName;
+    }
   }
 
-  const { approval } = last;
-
-  if (
-    approval !== undefined &&
-    approval.approved === undefined &&
-    approval.resolution === undefined
-  ) {
-    return null;
-  }
-
-  return last.toolName;
+  return null;
 };
 
 /**
