@@ -1148,12 +1148,71 @@ describe.each([
     });
     expect(screen.getByText("Show my plan")).toBeTruthy();
     expect(screen.queryByText(copy.plan)).toBeNull();
-    // The resumed Conversation has caught up: Send is back, nothing runs.
+    // The resumed Conversation has caught up and takes the next message.
+    await send("Hi again");
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+  });
+
+  it("shows Stop and the status of a turn still running when the screen is opened again", async () => {
+    const release = fakeArnold.holdNextToolCall({
+      name: "get_active_plan",
+      output: { success: true },
+    });
+
+    await mount();
+    await send("Show my plan");
+    await screen.findByText(copy.plan);
+    await screen.unmount();
+
+    await mount();
+    await expect(screen.findByText(copy.plan)).resolves.toBeTruthy();
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("button", { name: copy.stop }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
     });
-    await act(drain);
+    expect(screen.queryByText(copy.plan)).toBeNull();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
     await settle(queryClient);
+    expect(screen.queryByText(FAKE_ARNOLD_REPLY)).toBeNull();
+  });
+
+  it("does no harm when Stop is pressed before Arnold has admitted the turn", async () => {
+    const release = fakeArnold.holdNextSend();
+
+    await mount();
+    await send("Show my plan");
+    // Before anything has arrived, no bubble stands for Arnold's answer.
+    expect(screen.queryByText(/^\.\.\./u)).toBeNull();
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("button", { name: copy.stop }));
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    // There was no turn yet to cancel, so Arnold answers as usual: the
+    // message stays, nothing is given back and nothing reads as an error.
+    expect(screen.getByText("Show my plan")).toBeTruthy();
+    expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    expect(screen.getByPlaceholderText(copy.composer).props.value).toBe("");
+    expect(
+      screen.queryByText(/Something went wrong|Щось пішло не так/u)
+    ).toBeNull();
   });
 
   it("sends the next message as usual after Stop", async () => {
