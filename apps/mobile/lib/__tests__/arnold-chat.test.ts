@@ -30,6 +30,7 @@ import {
   arnoldEdits,
   saveArnoldConversation,
   saveArnoldSession,
+  runningToolOf,
   savedArnoldSessionId,
   shownUserMessage,
 } from "../arnold-chat";
@@ -713,6 +714,66 @@ describe("arnoldEdits", () => {
         ),
       ])
     ).toEqual([]);
+  });
+});
+
+describe("runningToolOf", () => {
+  const call = (
+    part: Partial<ToolCallMessagePart> = {}
+  ): ToolCallMessagePart => ({
+    args: {},
+    argsText: "{}",
+    toolCallId: "call",
+    toolName: "get_active_plan",
+    type: "tool-call",
+    ...part,
+  });
+
+  const answer = (
+    ...content: ThreadAssistantMessage["content"][number][]
+  ): ThreadMessage => ({
+    content,
+    createdAt: new Date("2026-11-28T00:00:00Z"),
+    id: "answer",
+    metadata: {
+      custom: {},
+      steps: [],
+      unstable_annotations: [],
+      unstable_data: [],
+      unstable_state: null,
+    },
+    role: "assistant",
+    status: { type: "running" },
+  });
+
+  it("names the call the answer ends on, after any narration", () => {
+    expect(runningToolOf(answer(call()))).toBe("get_active_plan");
+    expect(
+      runningToolOf(answer({ text: "Let me look.", type: "text" }, call()))
+    ).toBe("get_active_plan");
+  });
+
+  it("names none once the call has its result or text follows it", () => {
+    expect(runningToolOf(answer(call({ result: [] })))).toBeNull();
+    expect(
+      runningToolOf(answer(call(), { text: "Here it is", type: "text" }))
+    ).toBeNull();
+  });
+
+  it("names none for a call waiting on the User's approval, and the call once approved", () => {
+    expect(
+      runningToolOf(answer(call({ approval: { id: "approval" } })))
+    ).toBeNull();
+    expect(
+      runningToolOf(
+        answer(call({ approval: { approved: true, id: "approval" } }))
+      )
+    ).toBe("get_active_plan");
+  });
+
+  it("names none without an answer", () => {
+    expect(runningToolOf(undefined)).toBeNull();
+    expect(runningToolOf(answer())).toBeNull();
   });
 });
 

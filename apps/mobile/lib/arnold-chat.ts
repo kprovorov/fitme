@@ -167,6 +167,40 @@ export const isRefusedSend = (message: ThreadMessage): boolean =>
   message.role === "user" && message.metadata.custom.status === "failed";
 
 /**
+ * The tool Arnold is running at the end of `message`, for the status line: its
+ * last part is a tool call with no result yet, so nothing has come after the
+ * call. Text before the call (Arnold's narration) doesn't count; text after it
+ * means the answer has started. A call still waiting for the User's approval
+ * isn't running (its card asks instead); once they have answered, it is.
+ * `null` for anything else.
+ */
+export const runningToolOf = (
+  message: ThreadMessage | undefined
+): string | null => {
+  if (message?.role !== "assistant") {
+    return null;
+  }
+
+  const last = message.content.at(-1);
+
+  if (last?.type !== "tool-call" || last.result !== undefined) {
+    return null;
+  }
+
+  const { approval } = last;
+
+  if (
+    approval !== undefined &&
+    approval.approved === undefined &&
+    approval.resolution === undefined
+  ) {
+    return null;
+  }
+
+  return last.toolName;
+};
+
+/**
  * The Arnold tools whose success changes data the app reads elsewhere: the
  * open Workout Session's sets (`remove_set_from_workout_session`), an
  * Exercise note (`set_exercise_note`) and a set's note
