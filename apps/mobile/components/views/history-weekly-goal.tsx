@@ -1,65 +1,13 @@
 import type { GoalWeek, WeeklyGoalOverview } from "@fitme/core";
 import { formatCount, formatDate } from "@fitme/i18n";
-import type { Translator } from "@fitme/i18n";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Text } from "~/components/ui/text";
+import { weekLabel } from "~/components/views/weekly-goal-week-label";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
-
-/** How a week's goal stands, said in words (the chart's colors aren't enough). */
-const status = (t: TFunction, week: GoalWeek): string => {
-  if (week.hit) {
-    return t("history.weeklyGoal.goalMet");
-  }
-
-  if (week.current) {
-    return t("history.weeklyGoal.inProgress");
-  }
-
-  // A first partial week's miss is never held against the User
-  return week.kind === "firstPartial"
-    ? t("history.weeklyGoal.firstWeek")
-    : t("history.weeklyGoal.goalMissed");
-};
-
-/** What VoiceOver reads for a week: its count, goal, extras and status. */
-const weekLabel = (t: TFunction, i18n: Translator, week: GoalWeek) => {
-  const name = week.current
-    ? t("history.weeklyGoal.thisWeek")
-    : t("history.weeklyGoal.weekOf", {
-        date: formatDate(i18n, week.start, "dayMonth"),
-      });
-
-  const details =
-    week.goal === null
-      ? [
-          formatCount(i18n, "workouts", week.count),
-          t("history.weeklyGoal.noGoal"),
-        ]
-      : [
-          t("history.weeklyGoal.progress", {
-            count: week.goal,
-            done: Math.min(week.count, week.goal),
-          }),
-          ...(week.count > week.goal
-            ? [
-                t("history.weeklyGoal.overGoal", {
-                  count: week.count - week.goal,
-                }),
-              ]
-            : []),
-          status(t, week),
-        ];
-
-  return t("history.weeklyGoal.weekLabel", {
-    details: details.join(", "),
-    week: name,
-  });
-};
 
 /** The pips a week fills: its goal, or its count capped at `pips` without one. */
 const weekSlots = (week: GoalWeek, pips: number) =>
