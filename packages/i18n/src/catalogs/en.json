@@ -167,6 +167,10 @@
         "gone": "These Exercises aren't available anymore.",
         "failed": "Couldn't load these Exercises"
       },
+      "lifetimeTotals": {
+        "label": "Lifetime totals",
+        "openHint": "Opens your Profile"
+      },
       "plan": {
         "gone": "This Plan isn't available anymore.",
         "failed": "Couldn't load this Plan"

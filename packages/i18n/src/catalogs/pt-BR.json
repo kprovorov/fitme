@@ -170,6 +170,10 @@
         "gone": "Estes exercícios não estão mais disponíveis.",
         "failed": "Não foi possível carregar estes exercícios"
       },
+      "lifetimeTotals": {
+        "label": "Totais de sempre",
+        "openHint": "Abre seu perfil"
+      },
       "plan": {
         "gone": "Este plano não está mais disponível.",
         "failed": "Não foi possível carregar este plano"

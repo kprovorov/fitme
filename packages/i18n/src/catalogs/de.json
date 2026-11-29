@@ -167,6 +167,10 @@
         "gone": "Diese Übungen sind nicht mehr verfügbar.",
         "failed": "Übungen konnten nicht geladen werden"
       },
+      "lifetimeTotals": {
+        "label": "Gesamtwerte",
+        "openHint": "Öffnet das Profil"
+      },
       "plan": {
         "gone": "Dieser Plan ist nicht mehr verfügbar.",
         "failed": "Plan konnte nicht geladen werden"
