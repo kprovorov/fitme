@@ -1,3 +1,4 @@
+import type { ToolCallMessagePart } from "@assistant-ui/react-native";
 import type { ArnoldCard } from "@fitme/core";
 import type { ComponentType } from "react";
 
@@ -6,9 +7,18 @@ import type { ComponentType } from "react";
  * a call waiting for the User's approval (the Plan Proposal).
  */
 export interface ArnoldCardProps {
+  /** The User's approval of a held call: asked, answered or withdrawn. */
+  approval?: ToolCallMessagePart["approval"];
   /** The tool call's input, as Arnold sent it. */
   input: unknown;
-  /** The tool's successful result; nothing for a call still waiting. */
+  /** Whether the call settled as a tool error (a held call's only). */
+  isError?: boolean;
+  /**
+   * Answers a held call: Accept (`true`) lets it run, Decline denies it.
+   * Given only to a card drawn from a held call.
+   */
+  respondToApproval?: (approved: boolean) => Promise<void>;
+  /** The tool's result: successful, or a held call's error once settled. */
   result: unknown;
   toolCallId: string;
 }
@@ -25,10 +35,11 @@ export interface ArnoldCardEntry {
   Card: ComponentType<ArnoldCardProps>;
   /**
    * When the card is drawn: once its call has succeeded (the show tools), or
-   * while eve holds its call for the User's approval (the Plan Proposal, ADR
-   * 0027). Succeeded by default.
+   * from the moment eve holds its call for the User's approval, in every
+   * state after it (the Plan Proposal, ADR 0027): waiting, answered,
+   * withdrawn or settled. Succeeded by default.
    */
-  drawnWhile?: "succeeded" | "waiting";
+  drawnWhile?: "held" | "succeeded";
 }
 
 export type ArnoldCardRegistry = Partial<

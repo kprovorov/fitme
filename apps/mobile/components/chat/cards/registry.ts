@@ -29,11 +29,12 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_exercise_history: { announced: true, Card: ExerciseHistoryCard },
   show_weekly_goal: { announced: true, Card: WeeklyGoalCard },
   show_lifetime_totals: { announced: true, Card: LifetimeTotalsCard },
-  // Not announced until Accept and Decline land (FIT-931), so Arnold never
-  // offers a real User the tool before the flow is complete
+  // Not announced until a save landing live refreshes the Plan screens
+  // (FIT-933), so Arnold never offers a real User the tool before the flow
+  // is complete
   propose_plan: {
     announced: false,
     Card: PlanProposalCard,
-    drawnWhile: "waiting",
+    drawnWhile: "held",
   },
 };

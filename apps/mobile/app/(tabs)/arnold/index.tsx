@@ -88,6 +88,7 @@ import {
 } from "~/lib/arnold-sent-attachments";
 import { getClerk } from "~/lib/clerk";
 import { isArnoldRedesignEnabled } from "~/lib/feature-flags";
+import { isProposalWaiting } from "~/lib/plan-proposal-state";
 
 const getArnoldToken = async () => (await getClerk().session?.getToken()) ?? "";
 
@@ -825,7 +826,13 @@ const ArnoldChat = ({
             )}
             <PromptInputBody>
               <PromptInputTextarea
-                placeholder={t("arnold.composer.placeholder")}
+                placeholder={
+                  // Typing while a Plan Proposal waits withdraws it, so the
+                  // composer says that's how to ask for something different
+                  redesign && isProposalWaiting(messages)
+                    ? t("arnold.proposal.askForChanges")
+                    : t("arnold.composer.placeholder")
+                }
               />
               <PromptInputSubmit />
             </PromptInputBody>

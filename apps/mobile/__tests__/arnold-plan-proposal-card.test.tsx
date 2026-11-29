@@ -8,6 +8,13 @@
  * an added and a replaced Exercise, an added and a removed Workout, a changed
  * detail and the line for the Workouts left as they are. While the Plan
  * loads nothing is marked; when it can't be read the card says so.
+ *
+ * Then answering it (FIT-931): Accept approves the held call, which Arnold's
+ * save runs, and the card ends saved with a link to the Plan; Decline denies
+ * it; a typed message withdraws it; a failed save ends not saved with its
+ * reason. Every state is read from the Conversation alone, so a reopened
+ * screen shows it again, and only the newest proposal can be answered. The
+ * app itself writes no Plan.
  */
 import {
   afterEach,
@@ -32,8 +39,14 @@ import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import { ARNOLD_BUBBLE } from "~/components/chat";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
 import {
+  PLAN_PROPOSAL_ACCEPT,
   PLAN_PROPOSAL_CARD,
+  PLAN_PROPOSAL_DECLINE,
   PLAN_PROPOSAL_DETAIL,
+  PLAN_PROPOSAL_ENDED,
+  PLAN_PROPOSAL_NOT_SAVED,
+  PLAN_PROPOSAL_SAVED,
+  PLAN_PROPOSAL_VIEW_PLAN,
   PLAN_PROPOSAL_EXERCISE,
   PLAN_PROPOSAL_MARKS_UNAVAILABLE,
   PLAN_PROPOSAL_UNCHANGED,
@@ -54,7 +67,7 @@ import type { SeedPlan } from "~/test-utils/fake-public-api";
 import { InAppLanguage } from "~/test-utils/in-app-language";
 import type * as InMemoryFileSystem from "~/test-utils/in-memory-file-system";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
-import { resetStubRouter } from "~/test-utils/router-stub";
+import { pushedRoutes, resetStubRouter } from "~/test-utils/router-stub";
 
 jest.mock("react-native-keyboard-controller", () =>
   jest.requireActual("react-native-keyboard-controller/jest")
@@ -588,5 +601,275 @@ describe.each([
     );
     expect(exerciseLabel("squat")).not.toContain(`, ${copy.changed}`);
     expect(screen.queryByTestId(PLAN_PROPOSAL_UNCHANGED)).toBeNull();
+  });
+});
+
+/** The save's answer, as Arnold's `propose_plan` gives it on Accept. */
+const SAVED = {
+  changes: {
+    exercises_added: 1,
+    exercises_removed: 0,
+    sets_added: 1,
+    sets_changed: 1,
+    sets_removed: 1,
+    workouts_added: 1,
+    workouts_changed: 1,
+    workouts_removed: 1,
+  },
+  plan_id: PLAN_ID,
+};
+
+/** The tool error Arnold's save throws when the Plan moved on. */
+const PLAN_CHANGED =
+  "The plan changed since you read it (the user trained, edited it or took a plan update), so nothing was saved. Read it again with get_plan and propose the change afresh from what it is now.";
+
+/** Every Plan write the app could make itself. */
+const isPlanWrite = (route: string) =>
+  /^(POST|PUT|PATCH|DELETE) \/v1\/plans/u.test(route);
+
+describe.each([
+  {
+    accept: "Accept",
+    askForChanges: "Ask for changes…",
+    composer: "Message Arnold",
+    decline: "Decline",
+    declined: "You declined this proposal.",
+    device: "en-US",
+    name: "English",
+    notSaved: "Couldn't save this proposal",
+    planChanged:
+      "Your Plan changed since Arnold read it. He can propose again from the latest Plan.",
+    saved:
+      "Saved: 1 Workout added, 1 Workout changed, 1 Workout removed, 1 Exercise added, 1 set added, 1 set updated and 1 set removed.",
+    saving: "Saving…",
+    send: "Send message",
+    viewPlan: "View Plan",
+    withdrawn: "This proposal is no longer active.",
+  },
+  {
+    accept: "Прийняти",
+    askForChanges: "Попросити змін…",
+    composer: "Повідомлення для Arnold",
+    decline: "Відхилити",
+    declined: "Ви відхилили цю пропозицію.",
+    device: "uk-UA",
+    name: "Ukrainian",
+    notSaved: "Не вдалося зберегти пропозицію",
+    planChanged:
+      "Ваш план змінився відтоді, як Arnold його прочитав. Він може запропонувати зміни знову на основі останнього плану.",
+    saved:
+      "Збережено: 1 тренування додано, 1 тренування змінено, 1 тренування видалено, 1 вправу додано, 1 підхід додано, 1 підхід оновлено і 1 підхід видалено.",
+    saving: "Збереження…",
+    send: "Надіслати повідомлення",
+    viewPlan: "Переглянути план",
+    withdrawn: "Ця пропозиція більше не активна.",
+  },
+])("answering the Plan Proposal in $name", (copy) => {
+  beforeEach(() => {
+    setDeviceLanguages([copy.device]);
+  });
+
+  const send = async (text: string, placeholder = copy.composer) => {
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText(placeholder), text);
+    await user.press(screen.getByLabelText(copy.send));
+  };
+
+  /**
+   * Sends a message whose turn holds Arnold's proposal for approval; on
+   * Accept its save answers `SAVED`, or fails with `error`.
+   */
+  const propose = async (error?: string) => {
+    const base = { input: proposal(), name: "propose_plan" };
+
+    fakeArnold.holdNextToolCallForApproval(
+      error === undefined ? { ...base, output: SAVED } : { ...base, error }
+    );
+    await send("Add a set to my squats");
+    await screen.findByTestId(PLAN_PROPOSAL_ACCEPT);
+    await settle(queryClient);
+  };
+
+  const press = async (testID: string) => {
+    await userEvent.setup().press(screen.getByTestId(testID));
+  };
+
+  const expectNoPlanWrite = () => {
+    expect(
+      fakePublicApi.requests.filter(({ route }) => isPlanWrite(route))
+    ).toEqual([]);
+  };
+
+  it("asks for changes in the composer only while the proposal waits", async () => {
+    await mount();
+
+    expect(screen.getByPlaceholderText(copy.composer)).toBeTruthy();
+
+    await propose();
+
+    expect(screen.getByPlaceholderText(copy.askForChanges)).toBeTruthy();
+
+    await press(PLAN_PROPOSAL_ACCEPT);
+    await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+
+    expect(screen.getByPlaceholderText(copy.composer)).toBeTruthy();
+  });
+
+  it("approves the held call on Accept and ends saved, with a link to the Plan", async () => {
+    await mount();
+    await propose();
+    await press(PLAN_PROPOSAL_ACCEPT);
+
+    const saved = await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+
+    expect(within(saved).getByText(copy.saved)).toBeTruthy();
+    expect(fakeArnold.responses.map(({ answers }) => answers)).toEqual([
+      [{ interactionId: expect.any(String), optionId: "approve" }],
+    ]);
+    expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+    expect(screen.queryByTestId(PLAN_PROPOSAL_DECLINE)).toBeNull();
+    expectNoPlanWrite();
+
+    const viewPlan = within(saved).getByTestId(PLAN_PROPOSAL_VIEW_PLAN);
+
+    expect(viewPlan).toHaveTextContent(copy.viewPlan);
+    expect(viewPlan.props.accessibilityRole).toBe("link");
+
+    await userEvent.setup().press(viewPlan);
+
+    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
+      `/plans/${PLAN_ID}`,
+    ]);
+  });
+
+  it("shows it's saving while the approval is on its way, and a second tap answers nothing", async () => {
+    await mount();
+    await propose();
+    const release = fakeArnold.holdNextSend();
+    await press(PLAN_PROPOSAL_ACCEPT);
+
+    await waitFor(() => {
+      expect(screen.getByText(copy.saving)).toBeTruthy();
+    });
+    expect(screen.getByTestId(PLAN_PROPOSAL_DECLINE)).toBeDisabled();
+    expect(screen.getByTestId(PLAN_PROPOSAL_ACCEPT)).toBeDisabled();
+
+    await press(PLAN_PROPOSAL_DECLINE);
+    release();
+    await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+    await settle(queryClient);
+
+    expect(fakeArnold.responses).toHaveLength(1);
+  });
+
+  it("denies the held call on Decline, saving nothing", async () => {
+    await mount();
+    await propose();
+    await press(PLAN_PROPOSAL_DECLINE);
+
+    const ended = await screen.findByTestId(PLAN_PROPOSAL_ENDED);
+
+    expect(within(ended).getByText(copy.declined)).toBeTruthy();
+    expect(fakeArnold.responses.map(({ answers }) => answers)).toEqual([
+      [{ interactionId: expect.any(String), optionId: "deny" }],
+    ]);
+    expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+    expect(screen.getByPlaceholderText(copy.composer)).toBeTruthy();
+    expectNoPlanWrite();
+  });
+
+  it("is withdrawn by a typed message, which Arnold answers", async () => {
+    await mount();
+    await propose();
+    await send("Make it 10 reps instead", copy.askForChanges);
+
+    const ended = await screen.findByTestId(PLAN_PROPOSAL_ENDED);
+
+    expect(within(ended).getByText(copy.withdrawn)).toBeTruthy();
+    expect(fakeArnold.responses).toEqual([]);
+    expect(fakeArnold.sent.at(-1)?.parts).toEqual([
+      { text: "Make it 10 reps instead", type: "text" },
+    ]);
+    expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(copy.composer)).toBeTruthy();
+    });
+    expectNoPlanWrite();
+  });
+
+  it("ends not saved with the reason when the save fails", async () => {
+    await mount();
+    await propose(PLAN_CHANGED);
+    await press(PLAN_PROPOSAL_ACCEPT);
+
+    const notSaved = await screen.findByTestId(PLAN_PROPOSAL_NOT_SAVED);
+
+    expect(within(notSaved).getByText(copy.notSaved)).toBeTruthy();
+    expect(within(notSaved).getByText(copy.planChanged)).toBeTruthy();
+    expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+  });
+
+  it("still waits with its buttons on a reopened screen, then shows how it ended", async () => {
+    await mount();
+    await propose();
+    await screen.unmount();
+
+    await mount();
+    await screen.findByTestId(PLAN_PROPOSAL_ACCEPT);
+
+    expect(screen.getByPlaceholderText(copy.askForChanges)).toBeTruthy();
+
+    await press(PLAN_PROPOSAL_ACCEPT);
+    await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+    await settle(queryClient);
+    await screen.unmount();
+
+    await mount();
+    await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+
+    expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+    expect(screen.getByPlaceholderText(copy.composer)).toBeTruthy();
+  });
+
+  it.each([
+    ["declined", PLAN_PROPOSAL_DECLINE, PLAN_PROPOSAL_ENDED],
+    ["not saved", PLAN_PROPOSAL_ACCEPT, PLAN_PROPOSAL_NOT_SAVED],
+  ] as const)(
+    "shows a %s proposal in that state on a reopened screen",
+    async (_state, button, shown) => {
+      await mount();
+      await propose(
+        shown === PLAN_PROPOSAL_NOT_SAVED ? PLAN_CHANGED : undefined
+      );
+      await press(button);
+      await screen.findByTestId(shown);
+      await settle(queryClient);
+      await screen.unmount();
+
+      await mount();
+
+      await expect(screen.findByTestId(shown)).resolves.toBeTruthy();
+      expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+    }
+  );
+
+  it("lets only the newest of two proposals be answered", async () => {
+    await mount();
+    await propose();
+    // A message withdraws the first; the next turn proposes again
+    await send("Make it 10 reps instead", copy.askForChanges);
+    await screen.findByTestId(PLAN_PROPOSAL_ENDED);
+    await settle(queryClient);
+    await propose();
+
+    expect(screen.getAllByTestId(PLAN_PROPOSAL_ACCEPT)).toHaveLength(1);
+    expect(screen.getByTestId(PLAN_PROPOSAL_ENDED)).toHaveTextContent(
+      copy.withdrawn
+    );
+
+    await press(PLAN_PROPOSAL_ACCEPT);
+    await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+
+    expect(fakeArnold.responses).toHaveLength(1);
   });
 });
