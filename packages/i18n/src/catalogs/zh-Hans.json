@@ -187,6 +187,51 @@
         "gone": "此训练记录已不可用。",
         "failed": "无法加载此训练记录"
       }
+    },
+    "proposal": {
+      "accept": "接受",
+      "askForChanges": "提出修改…",
+      "decline": "拒绝",
+      "declined": "你已拒绝此提议。",
+      "listLastSeparator": "和",
+      "listSeparator": "、",
+      "marks": {
+        "added": "新增",
+        "addedSpoken": "{{item}}，新增",
+        "changed": "修改",
+        "changedSpoken": "{{item}}，修改",
+        "removed": "删除",
+        "removedSpoken": "{{item}}，删除"
+      },
+      "newPlan": "新计划",
+      "notSaved": {
+        "checkFailed": "无法检查此计划的动作。请重试。",
+        "failed": "无法保存计划。请重试。",
+        "planChanged": "自 Arnold 读取后，你的计划已更改。他可以根据最新计划重新提议。",
+        "title": "无法保存此提议"
+      },
+      "saveNewPlan": "保存计划",
+      "saved": "已保存：{{changes}}。",
+      "savedChanges": {
+        "exercisesAdded_other": "新增{{count, number}}个动作",
+        "exercisesRemoved_other": "删除{{count, number}}个动作",
+        "setsAdded_other": "新增{{count, number}}组",
+        "setsChanged_other": "更新{{count, number}}组",
+        "setsRemoved_other": "删除{{count, number}}组",
+        "workoutsAdded_other": "新增{{count, number}}项训练",
+        "workoutsChanged_other": "修改{{count, number}}项训练",
+        "workoutsRemoved_other": "删除{{count, number}}项训练"
+      },
+      "savedNewPlan": "已保存并启用：{{changes}}。",
+      "savedNewPlanCounts": {
+        "exercises_other": "{{count, number}}个动作",
+        "sets_other": "{{count, number}}组",
+        "workouts_other": "{{count, number}}项训练"
+      },
+      "saving": "正在保存…",
+      "unchanged_other": "{{workouts}}保持不变。",
+      "viewPlan": "查看计划",
+      "withdrawn": "此提议已失效。"
     }
   },
   "auth": {

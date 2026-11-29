@@ -190,6 +190,63 @@
         "gone": "This Workout Session isn't available anymore.",
         "failed": "Couldn't load this Workout Session"
       }
+    },
+    "proposal": {
+      "accept": "Accept",
+      "askForChanges": "Ask for changes…",
+      "decline": "Decline",
+      "declined": "You declined this proposal.",
+      "listLastSeparator": " and ",
+      "listSeparator": ", ",
+      "marks": {
+        "added": "Added",
+        "addedSpoken": "{{item}}, added",
+        "changed": "Changed",
+        "changedSpoken": "{{item}}, changed",
+        "removed": "Removed",
+        "removedSpoken": "{{item}}, removed"
+      },
+      "newPlan": "New Plan",
+      "notSaved": {
+        "checkFailed": "Couldn't check this plan's exercises. Try again.",
+        "failed": "Couldn't save the plan. Try again.",
+        "planChanged": "Your Plan changed since Arnold read it. He can propose again from the latest Plan.",
+        "title": "Couldn't save this proposal"
+      },
+      "saveNewPlan": "Save Plan",
+      "saved": "Saved: {{changes}}.",
+      "savedChanges": {
+        "exercisesAdded_one": "{{count, number}} Exercise added",
+        "exercisesAdded_other": "{{count, number}} Exercises added",
+        "exercisesRemoved_one": "{{count, number}} Exercise removed",
+        "exercisesRemoved_other": "{{count, number}} Exercises removed",
+        "setsAdded_one": "{{count, number}} set added",
+        "setsAdded_other": "{{count, number}} sets added",
+        "setsChanged_one": "{{count, number}} set updated",
+        "setsChanged_other": "{{count, number}} sets updated",
+        "setsRemoved_one": "{{count, number}} set removed",
+        "setsRemoved_other": "{{count, number}} sets removed",
+        "workoutsAdded_one": "{{count, number}} Workout added",
+        "workoutsAdded_other": "{{count, number}} Workouts added",
+        "workoutsChanged_one": "{{count, number}} Workout changed",
+        "workoutsChanged_other": "{{count, number}} Workouts changed",
+        "workoutsRemoved_one": "{{count, number}} Workout removed",
+        "workoutsRemoved_other": "{{count, number}} Workouts removed"
+      },
+      "savedNewPlan": "Saved and made active: {{changes}}.",
+      "savedNewPlanCounts": {
+        "exercises_one": "{{count, number}} Exercise",
+        "exercises_other": "{{count, number}} Exercises",
+        "sets_one": "{{count, number}} set",
+        "sets_other": "{{count, number}} sets",
+        "workouts_one": "{{count, number}} Workout",
+        "workouts_other": "{{count, number}} Workouts"
+      },
+      "saving": "Saving…",
+      "unchanged_one": "{{workouts}} is unchanged.",
+      "unchanged_other": "{{workouts}} are unchanged.",
+      "viewPlan": "View Plan",
+      "withdrawn": "This proposal is no longer active."
     }
   },
   "auth": {

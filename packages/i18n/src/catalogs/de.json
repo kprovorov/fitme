@@ -190,6 +190,63 @@
         "gone": "Diese Trainingseinheit ist nicht mehr verfügbar.",
         "failed": "Trainingseinheit konnte nicht geladen werden"
       }
+    },
+    "proposal": {
+      "accept": "Annehmen",
+      "askForChanges": "Änderungen anfragen…",
+      "decline": "Ablehnen",
+      "declined": "Du hast diesen Vorschlag abgelehnt.",
+      "listLastSeparator": " und ",
+      "listSeparator": ", ",
+      "marks": {
+        "added": "Hinzugefügt",
+        "addedSpoken": "{{item}}, hinzugefügt",
+        "changed": "Geändert",
+        "changedSpoken": "{{item}}, geändert",
+        "removed": "Entfernt",
+        "removedSpoken": "{{item}}, entfernt"
+      },
+      "newPlan": "Neuer Plan",
+      "notSaved": {
+        "checkFailed": "Die Übungen dieses Plans konnten nicht geprüft werden. Versuch es noch einmal.",
+        "failed": "Der Plan konnte nicht gespeichert werden. Versuch es noch einmal.",
+        "planChanged": "Dein Plan hat sich geändert, seit Arnold ihn gelesen hat. Er kann auf Basis des aktuellen Plans einen neuen Vorschlag machen.",
+        "title": "Dieser Vorschlag konnte nicht gespeichert werden"
+      },
+      "saveNewPlan": "Plan speichern",
+      "saved": "Gespeichert: {{changes}}.",
+      "savedChanges": {
+        "exercisesAdded_one": "{{count, number}} Übung hinzugefügt",
+        "exercisesAdded_other": "{{count, number}} Übungen hinzugefügt",
+        "exercisesRemoved_one": "{{count, number}} Übung entfernt",
+        "exercisesRemoved_other": "{{count, number}} Übungen entfernt",
+        "setsAdded_one": "{{count, number}} Satz hinzugefügt",
+        "setsAdded_other": "{{count, number}} Sätze hinzugefügt",
+        "setsChanged_one": "{{count, number}} Satz aktualisiert",
+        "setsChanged_other": "{{count, number}} Sätze aktualisiert",
+        "setsRemoved_one": "{{count, number}} Satz entfernt",
+        "setsRemoved_other": "{{count, number}} Sätze entfernt",
+        "workoutsAdded_one": "{{count, number}} Training hinzugefügt",
+        "workoutsAdded_other": "{{count, number}} Trainings hinzugefügt",
+        "workoutsChanged_one": "{{count, number}} Training geändert",
+        "workoutsChanged_other": "{{count, number}} Trainings geändert",
+        "workoutsRemoved_one": "{{count, number}} Training entfernt",
+        "workoutsRemoved_other": "{{count, number}} Trainings entfernt"
+      },
+      "savedNewPlan": "Gespeichert und aktiviert: {{changes}}.",
+      "savedNewPlanCounts": {
+        "exercises_one": "{{count, number}} Übung",
+        "exercises_other": "{{count, number}} Übungen",
+        "sets_one": "{{count, number}} Satz",
+        "sets_other": "{{count, number}} Sätze",
+        "workouts_one": "{{count, number}} Training",
+        "workouts_other": "{{count, number}} Trainings"
+      },
+      "saving": "Wird gespeichert…",
+      "unchanged_one": "{{workouts}} bleibt unverändert.",
+      "unchanged_other": "{{workouts}} bleiben unverändert.",
+      "viewPlan": "Plan ansehen",
+      "withdrawn": "Dieser Vorschlag ist nicht mehr aktiv."
     }
   },
   "auth": {

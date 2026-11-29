@@ -190,6 +190,63 @@
         "gone": "Deze trainingssessie is niet meer beschikbaar.",
         "failed": "Kan deze trainingssessie niet laden"
       }
+    },
+    "proposal": {
+      "accept": "Accepteren",
+      "askForChanges": "Vraag om wijzigingen…",
+      "decline": "Weigeren",
+      "declined": "Je hebt dit voorstel geweigerd.",
+      "listLastSeparator": " en ",
+      "listSeparator": ", ",
+      "marks": {
+        "added": "Toegevoegd",
+        "addedSpoken": "{{item}}, toegevoegd",
+        "changed": "Gewijzigd",
+        "changedSpoken": "{{item}}, gewijzigd",
+        "removed": "Verwijderd",
+        "removedSpoken": "{{item}}, verwijderd"
+      },
+      "newPlan": "Nieuw schema",
+      "notSaved": {
+        "checkFailed": "Kan de oefeningen van dit schema niet controleren. Probeer het opnieuw.",
+        "failed": "Kan het schema niet opslaan. Probeer het opnieuw.",
+        "planChanged": "Je schema is gewijzigd sinds Arnold het las. Hij kan een nieuw voorstel doen op basis van het nieuwste schema.",
+        "title": "Kan dit voorstel niet opslaan"
+      },
+      "saveNewPlan": "Schema opslaan",
+      "saved": "Opgeslagen: {{changes}}.",
+      "savedChanges": {
+        "exercisesAdded_one": "{{count, number}} oefening toegevoegd",
+        "exercisesAdded_other": "{{count, number}} oefeningen toegevoegd",
+        "exercisesRemoved_one": "{{count, number}} oefening verwijderd",
+        "exercisesRemoved_other": "{{count, number}} oefeningen verwijderd",
+        "setsAdded_one": "{{count, number}} set toegevoegd",
+        "setsAdded_other": "{{count, number}} sets toegevoegd",
+        "setsChanged_one": "{{count, number}} set bijgewerkt",
+        "setsChanged_other": "{{count, number}} sets bijgewerkt",
+        "setsRemoved_one": "{{count, number}} set verwijderd",
+        "setsRemoved_other": "{{count, number}} sets verwijderd",
+        "workoutsAdded_one": "{{count, number}} training toegevoegd",
+        "workoutsAdded_other": "{{count, number}} trainingen toegevoegd",
+        "workoutsChanged_one": "{{count, number}} training gewijzigd",
+        "workoutsChanged_other": "{{count, number}} trainingen gewijzigd",
+        "workoutsRemoved_one": "{{count, number}} training verwijderd",
+        "workoutsRemoved_other": "{{count, number}} trainingen verwijderd"
+      },
+      "savedNewPlan": "Opgeslagen en geactiveerd: {{changes}}.",
+      "savedNewPlanCounts": {
+        "exercises_one": "{{count, number}} oefening",
+        "exercises_other": "{{count, number}} oefeningen",
+        "sets_one": "{{count, number}} set",
+        "sets_other": "{{count, number}} sets",
+        "workouts_one": "{{count, number}} training",
+        "workouts_other": "{{count, number}} trainingen"
+      },
+      "saving": "Opslaan…",
+      "unchanged_one": "{{workouts}} blijft ongewijzigd.",
+      "unchanged_other": "{{workouts}} blijven ongewijzigd.",
+      "viewPlan": "Schema bekijken",
+      "withdrawn": "Dit voorstel is niet meer actief."
     }
   },
   "auth": {

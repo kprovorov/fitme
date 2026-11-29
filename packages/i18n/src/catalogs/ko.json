@@ -187,6 +187,51 @@
         "gone": "이 운동 세션은 더 이상 사용할 수 없습니다.",
         "failed": "운동 세션을 불러오지 못했습니다"
       }
+    },
+    "proposal": {
+      "accept": "수락",
+      "askForChanges": "변경 요청…",
+      "decline": "거절",
+      "declined": "이 제안을 거절했습니다.",
+      "listLastSeparator": " 및 ",
+      "listSeparator": ", ",
+      "marks": {
+        "added": "추가됨",
+        "addedSpoken": "{{item}}, 추가됨",
+        "changed": "변경됨",
+        "changedSpoken": "{{item}}, 변경됨",
+        "removed": "삭제됨",
+        "removedSpoken": "{{item}}, 삭제됨"
+      },
+      "newPlan": "새 플랜",
+      "notSaved": {
+        "checkFailed": "이 플랜의 종목을 확인하지 못했습니다. 다시 시도하세요.",
+        "failed": "플랜을 저장하지 못했습니다. 다시 시도하세요.",
+        "planChanged": "Arnold가 읽은 후 플랜이 변경되었습니다. 최신 플랜을 바탕으로 다시 제안할 수 있습니다.",
+        "title": "이 제안을 저장하지 못했습니다"
+      },
+      "saveNewPlan": "계획 저장",
+      "saved": "저장됨: {{changes}}.",
+      "savedChanges": {
+        "exercisesAdded_other": "{{count, number}}개 종목 추가",
+        "exercisesRemoved_other": "{{count, number}}개 종목 삭제",
+        "setsAdded_other": "{{count, number}}세트 추가",
+        "setsChanged_other": "{{count, number}}세트 업데이트",
+        "setsRemoved_other": "{{count, number}}세트 삭제",
+        "workoutsAdded_other": "운동 {{count, number}}개 추가",
+        "workoutsChanged_other": "운동 {{count, number}}개 변경",
+        "workoutsRemoved_other": "운동 {{count, number}}개 삭제"
+      },
+      "savedNewPlan": "저장 및 활성화됨: {{changes}}.",
+      "savedNewPlanCounts": {
+        "exercises_other": "{{count, number}}개 종목",
+        "sets_other": "{{count, number}}세트",
+        "workouts_other": "운동 {{count, number}}개"
+      },
+      "saving": "저장 중…",
+      "unchanged_other": "{{workouts}}: 변경 없음.",
+      "viewPlan": "플랜 보기",
+      "withdrawn": "이 제안은 더 이상 유효하지 않습니다."
     }
   },
   "auth": {
