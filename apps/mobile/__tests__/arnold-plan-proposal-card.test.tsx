@@ -640,7 +640,7 @@ describe.each([
     planChanged:
       "Your Plan changed since Arnold read it. He can propose again from the latest Plan.",
     saved:
-      "Saved: 1 Workout added, 1 Workout changed, 1 Workout removed, 1 Exercise added, 1 set added, 1 set updated and 1 set removed.",
+      "Saved: 1 Workout added, 1 Workout changed, 1 Workout removed, 1 Exercise added, 1 set added, 1 set updated, 1 set removed.",
     saving: "Saving…",
     send: "Send message",
     viewPlan: "View Plan",
@@ -658,7 +658,7 @@ describe.each([
     planChanged:
       "Ваш план змінився відтоді, як Arnold його прочитав. Він може запропонувати зміни знову на основі останнього плану.",
     saved:
-      "Збережено: 1 тренування додано, 1 тренування змінено, 1 тренування видалено, 1 вправу додано, 1 підхід додано, 1 підхід оновлено і 1 підхід видалено.",
+      "Збережено: 1 тренування додано, 1 тренування змінено, 1 тренування видалено, 1 вправу додано, 1 підхід додано, 1 підхід оновлено, 1 підхід видалено.",
     saving: "Збереження…",
     send: "Надіслати повідомлення",
     viewPlan: "Переглянути план",

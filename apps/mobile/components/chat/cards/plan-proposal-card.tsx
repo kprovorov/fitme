@@ -652,23 +652,20 @@ const ProposalAnswer = ({
   );
 };
 
-/** "1 Workout changed, 1 Exercise removed and 2 sets updated". */
+/** "1 Workout changed, 1 Exercise removed, 2 sets updated", as Figma's. */
 const savedChangesText = (
   translator: Translator,
   changes: SavedProposalChanges
 ) =>
-  listText(
-    translator,
-    SAVED_CHANGE_KEYS.flatMap((key) =>
-      changes[key] > 0
-        ? [
-            translator.t(`arnold.proposal.savedChanges.${key}`, {
-              count: changes[key],
-            }),
-          ]
-        : []
-    )
-  );
+  SAVED_CHANGE_KEYS.flatMap((key) =>
+    changes[key] > 0
+      ? [
+          translator.t(`arnold.proposal.savedChanges.${key}`, {
+            count: changes[key],
+          }),
+        ]
+      : []
+  ).join(translator.t("arnold.proposal.listSeparator"));
 
 /** A saved proposal: what changed, in one line, and the way to the Plan. */
 const SavedProposal = ({
