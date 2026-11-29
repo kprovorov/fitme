@@ -673,6 +673,7 @@
     },
     "loadError": "No s'han pogut carregar els entrenaments. Comprova la connexió i torna-ho a provar.",
     "untitledWorkout": "Entrenament",
+    "inProgress": "En curs",
     "duration": "Durada {{duration}}",
     "thisMonth": "Aquest mes",
     "stats": {

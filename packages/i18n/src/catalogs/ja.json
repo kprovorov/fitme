@@ -619,6 +619,7 @@
     },
     "loadError": "ワークアウトを読み込めませんでした。接続を確認して、もう一度お試しください。",
     "untitledWorkout": "ワークアウト",
+    "inProgress": "進行中",
     "duration": "所要時間 {{duration}}",
     "thisMonth": "今月",
     "stats": {

@@ -700,6 +700,7 @@
     },
     "loadError": "Nie udało się wczytać twoich treningów. Sprawdź połączenie i spróbuj ponownie.",
     "untitledWorkout": "Trening",
+    "inProgress": "W toku",
     "duration": "Czas {{duration}}",
     "thisMonth": "Ten miesiąc",
     "stats": {

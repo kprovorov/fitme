@@ -673,6 +673,7 @@
     },
     "loadError": "Não foi possível carregar seus treinos. Verifique sua conexão e tente novamente.",
     "untitledWorkout": "Treino",
+    "inProgress": "Em andamento",
     "duration": "Duração {{duration}}",
     "thisMonth": "Este mês",
     "stats": {

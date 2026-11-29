@@ -646,6 +646,7 @@
     },
     "loadError": "Je trainingen konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     "untitledWorkout": "Training",
+    "inProgress": "Bezig",
     "duration": "Duur {{duration}}",
     "thisMonth": "Deze maand",
     "stats": {

@@ -21,6 +21,7 @@ import type {
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 import { spokenPersonalRecords } from "~/lib/personal-records";
+import { cn } from "~/lib/utils";
 
 /** The row's disclosure indicator. */
 const Chevron = () => (
@@ -43,6 +44,8 @@ export type WorkoutSessionHistoryRowEntry = Pick<
 >;
 
 interface WorkoutSessionHistoryRowProps {
+  /** Extra classes for the row's button (a card's padding, so all of it taps). */
+  className?: string;
   entry: WorkoutSessionHistoryRowEntry;
   /** Where a tap goes: its Workout Summary unless the caller says otherwise. */
   href?: Href;
@@ -57,6 +60,7 @@ interface WorkoutSessionHistoryRowProps {
  * VoiceOver reads each record's Exercise and result after the rest.
  */
 const WorkoutSessionHistoryRow = ({
+  className,
   entry,
   href,
   testID,
@@ -68,9 +72,10 @@ const WorkoutSessionHistoryRow = ({
   const startedAt = new Date(entry.started_at);
   const name = entry.workout?.name ?? t("history.untitledWorkout");
 
+  // History lists finished sessions only; Arnold's card can show an open one.
   const duration = entry.finished_at
     ? formatWorkoutDuration(i18n, entry.started_at, entry.finished_at)
-    : null;
+    : t("history.inProgress");
 
   const sets = formatCount(i18n, "sets", entry.logged_set_count);
 
@@ -78,7 +83,7 @@ const WorkoutSessionHistoryRow = ({
     duration,
     sets,
     formatVolume(i18n, entry.volume, weightUnit),
-  ].filter(Boolean);
+  ];
 
   const records = entry.personal_records;
 
@@ -88,7 +93,7 @@ const WorkoutSessionHistoryRow = ({
 
   const label = t("history.entry", {
     date: formatDate(i18n, startedAt, "weekdayDayMonth"),
-    duration: duration ?? "",
+    duration,
     name,
     sets,
     volume: spokenVolume(i18n, entry.volume, weightUnit),
@@ -118,11 +123,12 @@ const WorkoutSessionHistoryRow = ({
             : label
         }
         accessibilityRole="button"
-        className={
+        className={cn(
           stacked
             ? "gap-xs active:opacity-80"
-            : "gap-sm flex-row items-center active:opacity-80"
-        }
+            : "gap-sm flex-row items-center active:opacity-80",
+          className
+        )}
         testID={testID}
       >
         {stacked ? (

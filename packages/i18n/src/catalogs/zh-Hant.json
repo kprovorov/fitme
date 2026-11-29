@@ -619,6 +619,7 @@
     },
     "loadError": "無法載入你的訓練紀錄。請檢查網路連線後再試一次。",
     "untitledWorkout": "訓練",
+    "inProgress": "進行中",
     "duration": "時間{{duration}}",
     "thisMonth": "本月",
     "stats": {

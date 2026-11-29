@@ -619,6 +619,7 @@
     },
     "loadError": "운동 기록을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.",
     "untitledWorkout": "운동",
+    "inProgress": "진행 중",
     "duration": "운동 시간 {{duration}}",
     "thisMonth": "이번 달",
     "stats": {

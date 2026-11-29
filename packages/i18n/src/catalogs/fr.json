@@ -673,6 +673,7 @@
     },
     "loadError": "Impossible de charger tes séances. Vérifie ta connexion et réessaie.",
     "untitledWorkout": "Séance",
+    "inProgress": "En cours",
     "duration": "Durée {{duration}}",
     "thisMonth": "Ce mois-ci",
     "stats": {

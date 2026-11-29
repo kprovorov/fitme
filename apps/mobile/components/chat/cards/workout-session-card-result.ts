@@ -22,26 +22,25 @@ export const shownWorkoutSessionId = (result: unknown): string | null => {
 };
 
 /**
- * A Workout Session as History's row shows it, from its own read: its logged
- * sets counted and their volume summed as the Public API's summary does
- * (weight × reps, a set without a weight adding 0), in the session's unit,
+ * A Workout Session as History's row shows it, from its own read, by the
+ * Public API's summary rules: a set counts once it's logged (`logged_at`),
+ * and the volume is weight × reps over its sets with reps (a set without a
+ * weight adding 0), in the session's unit,
  * with the Personal records History's read holds for it (none until read).
  */
 export const historyEntryOf = (
   session: WorkoutSession,
   records: WorkoutSessionHistoryEntry["personal_records"]
 ): WorkoutSessionHistoryRowEntry => {
-  const loggedSets = session.exercises.flatMap(({ sets }) =>
-    sets.filter((set) => set.reps_completed !== null)
-  );
+  const sets = session.exercises.flatMap((exercise) => exercise.sets);
 
   return {
     finished_at: session.finished_at,
     id: session.id,
-    logged_set_count: loggedSets.length,
+    logged_set_count: sets.filter((set) => set.logged_at !== null).length,
     personal_records: records,
     started_at: session.started_at,
-    volume: loggedSets.reduce(
+    volume: sets.reduce(
       (total, set) =>
         total + (set.weight_completed ?? 0) * (set.reps_completed ?? 0),
       0

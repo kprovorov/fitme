@@ -646,6 +646,7 @@
     },
     "loadError": "Deine Trainings konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "untitledWorkout": "Training",
+    "inProgress": "Läuft",
     "duration": "Dauer {{duration}}",
     "thisMonth": "Diesen Monat",
     "stats": {

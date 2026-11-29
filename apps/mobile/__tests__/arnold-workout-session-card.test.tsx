@@ -283,6 +283,7 @@ describe.each([
     device: "en-US",
     failed: "Couldn't load this Workout Session",
     gone: "This Workout Session isn't available anymore.",
+    inProgress: "In progress",
     label: "Workout session-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms",
     labelWithRecord:
       "Workout session-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms. Personal record: Bench press, 100 kilograms × 5 reps",
@@ -297,6 +298,7 @@ describe.each([
     device: "uk-UA",
     failed: "Не вдалося завантажити заняття",
     gone: "Це заняття більше недоступне.",
+    inProgress: "Триває",
     label:
       "Workout session-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів",
     labelWithRecord:
@@ -388,11 +390,33 @@ describe.each([
     await mount();
     await ask(showSession());
 
-    await fireEvent.press(screen.getByTestId(WORKOUT_SESSION_CARD));
+    const card = screen.getByTestId(WORKOUT_SESSION_CARD);
+
+    expect(
+      within(card).getByText(new RegExp(copy.inProgress, "u"))
+    ).toBeTruthy();
+    expect(String(card.props.accessibilityLabel)).toContain(copy.inProgress);
+
+    await fireEvent.press(card);
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
       `/plans/plan-1/workouts/workout-of-${SESSION_ID}/sessions/${SESSION_ID}`,
     ]);
+  });
+
+  it("says an open session discarded elsewhere is gone, once the open session is read again", async () => {
+    seedSession({ finished: false });
+    await mount();
+    await ask(showSession());
+
+    expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+
+    backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
+    await queryClient.invalidateQueries({ queryKey: ["open-workout-session"] });
+    await settle(queryClient);
+
+    expect(screen.getByText(copy.gone)).toBeTruthy();
+    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
   });
 
   it("shows its skeleton while the session loads", async () => {

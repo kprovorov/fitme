@@ -25,7 +25,11 @@ export const workoutSessionPath = (
  * The screen of the User's open Workout Session: under its Workout, or on its
  * own once the Workout is gone.
  */
-export const openSessionPath = ({ id, plan, workout }: OpenWorkoutSession) =>
+export const openSessionPath = ({
+  id,
+  plan,
+  workout,
+}: Pick<OpenWorkoutSession, "id" | "plan" | "workout">) =>
   plan && workout
     ? workoutSessionPath(plan.id, workout.id, id)
     : (`/workout-sessions/${id}` as const);

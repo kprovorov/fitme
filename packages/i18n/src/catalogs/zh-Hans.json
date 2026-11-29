@@ -619,6 +619,7 @@
     },
     "loadError": "无法加载你的训练记录。请检查网络连接后重试。",
     "untitledWorkout": "训练",
+    "inProgress": "进行中",
     "duration": "时长{{duration}}",
     "thisMonth": "本月",
     "stats": {

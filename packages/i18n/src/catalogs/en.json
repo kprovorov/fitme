@@ -646,6 +646,7 @@
     },
     "loadError": "Couldn't load your workouts. Check your connection and try again.",
     "untitledWorkout": "Workout",
+    "inProgress": "In progress",
     "duration": "Duration {{duration}}",
     "thisMonth": "This month",
     "stats": {
