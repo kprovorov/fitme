@@ -29,11 +29,20 @@ import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useChoiceLabels } from "~/lib/choices";
 import type { ChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
-import { comparePlanProposal, parsePlanProposal } from "~/lib/plan-proposal";
+import {
+  comparePlanProposal,
+  parseNewPlanProposal,
+  parsePlanProposal,
+  showNewPlanProposal,
+} from "~/lib/plan-proposal";
 import type {
+  NewPlanProposal,
+  PlanProposalChange,
   ProposalMark,
+  ProposedWorkout,
   ShownDetail,
   ShownExercise,
+  ShownProposal,
   ShownSet,
   ShownWorkout,
 } from "~/lib/plan-proposal";
@@ -272,21 +281,23 @@ const ProposalExercise = ({
 
 /**
  * One Workout: its head (name, Exercise count and duration, and a chevron
- * folding it) over its Exercises. A removed Workout starts folded.
+ * folding it) over its Exercises, open to start with when `initiallyOpen`.
  */
 const ProposalWorkout = ({
   duration,
+  initiallyOpen,
   library,
   weightLabel,
   workout,
 }: {
   duration: number | null;
+  initiallyOpen: boolean;
   library: Record<string, LibraryExercise>;
   weightLabel: string;
   workout: ShownWorkout;
 }) => {
   const i18n = useI18n();
-  const [isOpen, setIsOpen] = useState(workout.mark !== "removed");
+  const [isOpen, setIsOpen] = useState(initiallyOpen);
 
   const exerciseCount = workout.exercises.filter(
     ({ mark }) => mark !== "removed"
@@ -483,53 +494,36 @@ const ProposalDetails = ({ details }: { details: readonly ShownDetail[] }) => {
   );
 };
 
-/** The proposal Arnold holds for the User, as `parsePlanProposal` reads it. */
-type ParsedProposal = NonNullable<ReturnType<typeof parsePlanProposal>>;
-
-/**
- * The proposal itself: the Plan's name and changed details, each changed
- * Workout in full with its Exercises' sets, and one line naming the Workouts
- * left as they are. What changes is marked against the Plan as the app
- * reads it now; while it loads nothing is marked, and when it can't be read
- * the card says so. `footer` is drawn last, inside the card.
- */
-const ProposalBody = ({
-  footer,
-  proposal,
-}: {
-  footer: ReactNode;
-  proposal: ParsedProposal;
-}) => {
-  const { t } = useTranslation();
-  const i18n = useI18n();
-
-  const { data: plan, error } = usePlanQuery({
-    variables: { id: proposal.planId },
-  });
-
-  const { data: profile } = useProfileQuery();
-
-  const slugs = proposal.workouts.flatMap(({ exercises }) =>
+/** The Exercise slugs a proposal's Workouts name. */
+const proposedSlugs = (workouts: readonly ProposedWorkout[]) =>
+  workouts.flatMap(({ exercises }) =>
     exercises.map(({ exerciseSlug }) => exerciseSlug)
   );
 
-  const planSlugs = (plan?.workouts ?? []).flatMap(({ exercises }) =>
-    exercises.map(({ exercise_slug }) => exercise_slug)
-  );
-
-  const library = useExercises([...slugs, ...planSlugs]);
-
-  // A Plan the API answers 404 for can't be compared with, as one that
-  // can't be read
-  const read = plan ?? null;
-  const marksUnavailable = plan === null || (plan === undefined && !!error);
-  const shown = comparePlanProposal(proposal, read);
-
-  const weightLabel = unitName(
-    i18n,
-    read?.weight_unit ?? weightUnitOf(profile)
-  );
-
+/**
+ * A proposal as the card draws it: the Plan's name and details, each Workout
+ * in `shown` with its Exercises' sets (each open to start with when
+ * `isInitiallyOpen` says so), and one line naming the Workouts left as they
+ * are. `marksUnavailable` says the marks couldn't be worked out. `footer` is
+ * drawn last, inside the card.
+ */
+const ProposalView = ({
+  footer,
+  isInitiallyOpen,
+  library,
+  marksUnavailable,
+  shown,
+  weightLabel,
+}: {
+  footer: ReactNode;
+  isInitiallyOpen: (workout: ShownWorkout, index: number) => boolean;
+  library: Record<string, LibraryExercise>;
+  marksUnavailable: boolean;
+  shown: ShownProposal;
+  weightLabel: string;
+}) => {
+  const { t } = useTranslation();
+  const i18n = useI18n();
   const unchanged = shown.unchangedWorkouts;
 
   return (
@@ -563,9 +557,10 @@ const ProposalBody = ({
         (shown.name || shown.details.length || marksUnavailable) ? (
           <Separator />
         ) : null}
-        {shown.workouts.map((workout) => (
+        {shown.workouts.map((workout, index) => (
           <ProposalWorkout
             duration={shown.workoutDuration}
+            initiallyOpen={isInitiallyOpen(workout, index)}
             key={workout.key}
             library={library}
             weightLabel={weightLabel}
@@ -589,18 +584,104 @@ const ProposalBody = ({
   );
 };
 
+/** A removed Workout starts folded; every other one open. */
+const isOpenUnlessRemoved = (workout: ShownWorkout) =>
+  workout.mark !== "removed";
+
 /**
- * Accept and Decline under a proposal waiting for the User. Pressing one
- * holds both until the Conversation says how it went, so they can't both
- * run and a second tap answers nothing: eve starts a new, paid turn for an
- * answer to an approval already settled. Both are off while the
- * Conversation resumes, for the same reason. Accept shows it's saving while the
- * approved save runs; a request that fails gives the buttons back.
+ * A change to a Plan: what changes is marked against the Plan as the app
+ * reads it now; while it loads nothing is marked, and when it can't be read
+ * the card says so.
+ */
+const ProposalBody = ({
+  footer,
+  proposal,
+}: {
+  footer: ReactNode;
+  proposal: PlanProposalChange;
+}) => {
+  const i18n = useI18n();
+
+  const { data: plan, error } = usePlanQuery({
+    variables: { id: proposal.planId },
+  });
+
+  const { data: profile } = useProfileQuery();
+
+  const planSlugs = (plan?.workouts ?? []).flatMap(({ exercises }) =>
+    exercises.map(({ exercise_slug }) => exercise_slug)
+  );
+
+  const library = useExercises([
+    ...proposedSlugs(proposal.workouts),
+    ...planSlugs,
+  ]);
+
+  // A Plan the API answers 404 for can't be compared with, as one that
+  // can't be read
+  const read = plan ?? null;
+
+  return (
+    <ProposalView
+      footer={footer}
+      isInitiallyOpen={isOpenUnlessRemoved}
+      library={library}
+      marksUnavailable={plan === null || (plan === undefined && !!error)}
+      shown={comparePlanProposal(proposal, read)}
+      weightLabel={unitName(i18n, read?.weight_unit ?? weightUnitOf(profile))}
+    />
+  );
+};
+
+/** Only a new Plan's first Workout starts open. */
+const isFirst = (_workout: ShownWorkout, index: number) => index === 0;
+
+/**
+ * A whole new Plan: nothing is marked, since all of it is new. Its weights
+ * are in the Profile's unit, as no Plan exists yet: until the Profile is read
+ * they're drawn with no unit rather than a guessed one.
+ */
+const NewPlanBody = ({
+  footer,
+  proposal,
+}: {
+  footer: ReactNode;
+  proposal: NewPlanProposal;
+}) => {
+  const i18n = useI18n();
+  const { data: profile } = useProfileQuery();
+  const library = useExercises(proposedSlugs(proposal.workouts));
+
+  // `null` is a User with no Profile, whose unit is metric, as Arnold's
+  const weightLabel =
+    profile === undefined ? "" : unitName(i18n, weightUnitOf(profile));
+
+  return (
+    <ProposalView
+      footer={footer}
+      isInitiallyOpen={isFirst}
+      library={library}
+      marksUnavailable={false}
+      shown={showNewPlanProposal(proposal)}
+      weightLabel={weightLabel}
+    />
+  );
+};
+
+/**
+ * Accept (Save Plan for a new Plan) and Decline under a proposal waiting for
+ * the User. Pressing one holds both until the Conversation says how it went,
+ * so they can't both run and a second tap answers nothing: eve starts a new,
+ * paid turn for an answer to an approval already settled. Both are off while
+ * the Conversation resumes, for the same reason. Accept shows it's saving
+ * while the approved save runs; a request that fails gives the buttons back.
  */
 const ProposalAnswer = ({
+  acceptLabel,
   isSaving,
   respondToApproval,
 }: {
+  acceptLabel: string;
   isSaving: boolean;
   respondToApproval: (approved: boolean) => Promise<void>;
 }) => {
@@ -647,7 +728,7 @@ const ProposalAnswer = ({
           disabled={isBusy}
           fill
           isLoading={isSaving || answering === "accept"}
-          label={t("arnold.proposal.accept")}
+          label={acceptLabel}
           loadingLabel={t("arnold.proposal.saving")}
           onPress={() => answer(true)}
           size="lg"
@@ -673,25 +754,48 @@ const savedChangesText = (
       : []
   ).join(translator.t("arnold.proposal.listSeparator"));
 
-/** A saved proposal: what changed, in one line, and the way to the Plan. */
+/** "3 Workouts, 17 Exercises": what a new Plan was saved with, as Figma's. */
+const savedNewPlanText = (
+  translator: Translator,
+  { exercisesAdded, workoutsAdded }: SavedProposalChanges
+) =>
+  [
+    translator.t("arnold.proposal.savedNewPlanCounts.workouts", {
+      count: workoutsAdded,
+    }),
+    translator.t("arnold.proposal.savedNewPlanCounts.exercises", {
+      count: exercisesAdded,
+    }),
+  ].join(translator.t("arnold.proposal.listSeparator"));
+
+/**
+ * A saved proposal: what changed, in one line (a new Plan says it was saved
+ * and made active, with what it holds), and the way to the Plan.
+ */
 const SavedProposal = ({
   changes,
+  isNewPlan,
   planId,
 }: {
   changes: SavedProposalChanges | null;
+  isNewPlan: boolean;
   planId: string | null;
 }) => {
   const { t } = useTranslation();
   const i18n = useI18n();
   const router = useRouter();
-  const changed = changes ? savedChangesText(i18n, changes) : "";
+
+  const describe = isNewPlan ? savedNewPlanText : savedChangesText;
+  const changed = changes ? describe(i18n, changes) : "";
 
   return (
     <Card testID={PLAN_PROPOSAL_SAVED}>
       <View className="gap-1">
         {changed ? (
           <Text className="text-body text-card-foreground">
-            {t("arnold.proposal.saved", { changes: changed })}
+            {isNewPlan
+              ? t("arnold.proposal.savedNewPlan", { changes: changed })
+              : t("arnold.proposal.saved", { changes: changed })}
           </Text>
         ) : null}
         {planId ? (
@@ -759,14 +863,16 @@ const EndedProposal = ({ kind }: { kind: "declined" | "withdrawn" }) => {
 };
 
 /**
- * Arnold's Plan Proposal card for a change (ADR 0027), drawn from the held
+ * Arnold's Plan Proposal card (ADR 0027), for a change or a whole new Plan,
+ * drawn the same way, from the held
  * `propose_plan` call in whichever state the Conversation says it's in, with
  * nothing kept on the device: waiting, with Accept and Decline (only on the
  * newest proposal; an older one reads as no longer active); saving; saved,
  * with what changed and a link to the Plan; declined or withdrawn by a
  * message; or not saved, with the reason. The app saves nothing itself:
- * Accept lets Arnold's held save run. A new Plan, or an input it can't
- * read, draws nothing here.
+ * Accept lets Arnold's held save run. A new Plan marks nothing, opens only
+ * its first Workout, and has Save Plan for Accept; saved, it says the Plan
+ * was saved and made active. An input it can't read draws nothing.
  */
 export const PlanProposalCard = ({
   approval,
@@ -780,9 +886,11 @@ export const PlanProposalCard = ({
     (s) => newestProposalCallId(s.thread.messages) === toolCallId
   );
 
-  const proposal = parsePlanProposal(input);
+  const { t } = useTranslation();
+  const change = parsePlanProposal(input);
+  const newPlan = change === null ? parseNewPlanProposal(input) : null;
 
-  if (proposal === null) {
+  if (change === null && newPlan === null) {
     return null;
   }
 
@@ -790,7 +898,13 @@ export const PlanProposalCard = ({
 
   switch (state.kind) {
     case "saved": {
-      return <SavedProposal changes={state.changes} planId={state.planId} />;
+      return (
+        <SavedProposal
+          changes={state.changes}
+          isNewPlan={newPlan !== null}
+          planId={state.planId}
+        />
+      );
     }
 
     case "notSaved": {
@@ -810,19 +924,25 @@ export const PlanProposalCard = ({
         return <EndedProposal kind="withdrawn" />;
       }
 
-      return (
-        <ProposalBody
-          footer={
-            respondToApproval ? (
-              <ProposalAnswer
-                isSaving={state.kind === "saving"}
-                respondToApproval={respondToApproval}
-              />
-            ) : null
+      const footer = respondToApproval ? (
+        <ProposalAnswer
+          acceptLabel={
+            newPlan
+              ? t("arnold.proposal.saveNewPlan")
+              : t("arnold.proposal.accept")
           }
-          proposal={proposal}
+          isSaving={state.kind === "saving"}
+          respondToApproval={respondToApproval}
         />
-      );
+      ) : null;
+
+      if (change) {
+        return <ProposalBody footer={footer} proposal={change} />;
+      }
+
+      return newPlan ? (
+        <NewPlanBody footer={footer} proposal={newPlan} />
+      ) : null;
     }
   }
 };
