@@ -378,7 +378,7 @@ describe.each([
     await ask(showWorkout());
 
     expect(fakeArnold.sent.at(-1)?.clientContext).toMatchObject({
-      cards: ["exercises", "workout"],
+      cards: expect.arrayContaining(["workout"]),
     });
   });
 

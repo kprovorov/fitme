@@ -635,6 +635,7 @@ A screen test in another language renders the screen inside `test-utils/in-app-l
 
 - `__tests__/arnold-base-screen.test.tsx`
 - `__tests__/arnold-exercise-card.test.tsx`
+- `__tests__/arnold-workout-card.test.tsx`
 - `__tests__/auth-screens-language.test.tsx`
 - `__tests__/discard-workout-session.test.tsx`
 - `__tests__/ended-workout-session.test.tsx`
