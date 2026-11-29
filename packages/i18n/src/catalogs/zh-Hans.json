@@ -185,7 +185,8 @@
       },
       "workoutSession": {
         "gone": "此训练记录已不可用。",
-        "failed": "无法加载此训练记录"
+        "failed": "无法加载此训练记录",
+        "loading": "正在加载训练记录"
       }
     },
     "proposal": {

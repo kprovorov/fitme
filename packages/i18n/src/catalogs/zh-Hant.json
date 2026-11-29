@@ -185,7 +185,8 @@
       },
       "workoutSession": {
         "gone": "此訓練紀錄已無法使用。",
-        "failed": "無法載入此訓練紀錄"
+        "failed": "無法載入此訓練紀錄",
+        "loading": "正在載入訓練紀錄"
       }
     },
     "proposal": {

@@ -191,7 +191,8 @@
       },
       "workoutSession": {
         "gone": "Esta sesión de entrenamiento ya no está disponible.",
-        "failed": "No se pudo cargar esta sesión de entrenamiento"
+        "failed": "No se pudo cargar esta sesión de entrenamiento",
+        "loading": "Cargando sesión de entrenamiento"
       }
     },
     "proposal": {

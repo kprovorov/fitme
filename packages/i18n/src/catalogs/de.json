@@ -188,7 +188,8 @@
       },
       "workoutSession": {
         "gone": "Diese Trainingseinheit ist nicht mehr verfügbar.",
-        "failed": "Trainingseinheit konnte nicht geladen werden"
+        "failed": "Trainingseinheit konnte nicht geladen werden",
+        "loading": "Trainingseinheit wird geladen"
       }
     },
     "proposal": {

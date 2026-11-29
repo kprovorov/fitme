@@ -188,7 +188,8 @@
       },
       "workoutSession": {
         "gone": "This Workout Session isn't available anymore.",
-        "failed": "Couldn't load this Workout Session"
+        "failed": "Couldn't load this Workout Session",
+        "loading": "Loading workout session"
       }
     },
     "proposal": {

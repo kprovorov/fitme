@@ -6,6 +6,7 @@ import {
   spokenVolume,
 } from "@fitme/i18n";
 import { Link } from "expo-router";
+import type { Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
@@ -29,8 +30,23 @@ const Chevron = () => (
   />
 );
 
+/** What the row reads of a Workout Session's History entry. */
+export type WorkoutSessionHistoryRowEntry = Pick<
+  WorkoutSessionHistoryEntry,
+  | "finished_at"
+  | "id"
+  | "logged_set_count"
+  | "personal_records"
+  | "started_at"
+  | "volume"
+  | "workout"
+>;
+
 interface WorkoutSessionHistoryRowProps {
-  entry: WorkoutSessionHistoryEntry;
+  entry: WorkoutSessionHistoryRowEntry;
+  /** Where a tap goes: its Workout Summary unless the caller says otherwise. */
+  href?: Href;
+  testID?: string;
   weightUnit: WorkoutSessionHistory["weightUnit"];
 }
 
@@ -42,6 +58,8 @@ interface WorkoutSessionHistoryRowProps {
  */
 const WorkoutSessionHistoryRow = ({
   entry,
+  href,
+  testID,
   weightUnit,
 }: WorkoutSessionHistoryRowProps) => {
   const i18n = useI18n();
@@ -84,7 +102,7 @@ const WorkoutSessionHistoryRow = ({
   );
 
   return (
-    <Link asChild href={`/workout-sessions/${entry.id}/summary`}>
+    <Link asChild href={href ?? `/workout-sessions/${entry.id}/summary`}>
       <Pressable
         accessibilityLabel={
           records.length > 0
@@ -105,6 +123,7 @@ const WorkoutSessionHistoryRow = ({
             ? "gap-xs active:opacity-80"
             : "gap-sm flex-row items-center active:opacity-80"
         }
+        testID={testID}
       >
         {stacked ? (
           <View className="gap-sm flex-row items-center justify-between">

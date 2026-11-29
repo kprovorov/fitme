@@ -188,7 +188,8 @@
       },
       "workoutSession": {
         "gone": "Deze trainingssessie is niet meer beschikbaar.",
-        "failed": "Kan deze trainingssessie niet laden"
+        "failed": "Kan deze trainingssessie niet laden",
+        "loading": "Trainingssessie laden"
       }
     },
     "proposal": {
