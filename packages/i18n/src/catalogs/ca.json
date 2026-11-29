@@ -151,6 +151,48 @@
         "update_set_recommendations": "Desant…",
         "update_user_profile": "Desant…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "Aquest exercici ja no està disponible.",
+        "failed": "No s'ha pogut carregar aquest exercici"
+      },
+      "exerciseHistory": {
+        "label": "Historial de {{exercise}}",
+        "personalRecord": "Rècord personal",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "Pes corporal × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, millor {{result}}",
+        "empty": "Encara no hi ha sessions d'aquest exercici."
+      },
+      "exercises": {
+        "gone": "Aquests exercicis ja no estan disponibles.",
+        "failed": "No s'han pogut carregar aquests exercicis"
+      },
+      "plan": {
+        "gone": "Aquest pla ja no està disponible.",
+        "failed": "No s'ha pogut carregar aquest pla"
+      },
+      "profile": {
+        "gone": "El teu perfil ja no està disponible.",
+        "failed": "No s'ha pogut carregar el teu perfil",
+        "editHint": "Obre Edita el perfil"
+      },
+      "weeklyGoal": {
+        "label": "Objectiu setmanal",
+        "recentWeeks": "Setmanes recents",
+        "weekResult": "{{done, number}} de {{goal, number}}",
+        "empty": "Encara no hi ha cap objectiu setmanal."
+      },
+      "workout": {
+        "gone": "Aquest entrenament ja no està disponible.",
+        "failed": "No s'ha pogut carregar aquest entrenament"
+      },
+      "workoutSession": {
+        "gone": "Aquesta sessió d'entrenament ja no està disponible.",
+        "failed": "No s'ha pogut carregar aquesta sessió d'entrenament"
+      }
     }
   },
   "auth": {

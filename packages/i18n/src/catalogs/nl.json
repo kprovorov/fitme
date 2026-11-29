@@ -148,6 +148,48 @@
         "update_set_recommendations": "Bewaren…",
         "update_user_profile": "Bewaren…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "Deze oefening is niet meer beschikbaar.",
+        "failed": "Kan deze oefening niet laden"
+      },
+      "exerciseHistory": {
+        "label": "Geschiedenis van {{exercise}}",
+        "personalRecord": "Persoonlijk record",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "Lichaamsgewicht × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, beste {{result}}",
+        "empty": "Nog geen sessies met deze oefening."
+      },
+      "exercises": {
+        "gone": "Deze oefeningen zijn niet meer beschikbaar.",
+        "failed": "Kan deze oefeningen niet laden"
+      },
+      "plan": {
+        "gone": "Dit plan is niet meer beschikbaar.",
+        "failed": "Kan dit plan niet laden"
+      },
+      "profile": {
+        "gone": "Je profiel is niet meer beschikbaar.",
+        "failed": "Kan je profiel niet laden",
+        "editHint": "Opent Profiel bewerken"
+      },
+      "weeklyGoal": {
+        "label": "Weekdoel",
+        "recentWeeks": "Recente weken",
+        "weekResult": "{{done, number}} van {{goal, number}}",
+        "empty": "Nog geen weekdoel ingesteld."
+      },
+      "workout": {
+        "gone": "Deze workout is niet meer beschikbaar.",
+        "failed": "Kan deze workout niet laden"
+      },
+      "workoutSession": {
+        "gone": "Deze trainingssessie is niet meer beschikbaar.",
+        "failed": "Kan deze trainingssessie niet laden"
+      }
     }
   },
   "auth": {

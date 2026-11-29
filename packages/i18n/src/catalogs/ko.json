@@ -145,6 +145,48 @@
         "update_set_recommendations": "저장하는 중…",
         "update_user_profile": "저장하는 중…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "이 운동은 더 이상 사용할 수 없습니다.",
+        "failed": "운동을 불러오지 못했습니다"
+      },
+      "exerciseHistory": {
+        "label": "{{exercise}} 기록",
+        "personalRecord": "개인 최고 기록",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "맨몸 × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, 최고 {{result}}",
+        "empty": "아직 이 운동의 세션이 없습니다."
+      },
+      "exercises": {
+        "gone": "이 운동들은 더 이상 사용할 수 없습니다.",
+        "failed": "운동 목록을 불러오지 못했습니다"
+      },
+      "plan": {
+        "gone": "이 플랜은 더 이상 사용할 수 없습니다.",
+        "failed": "플랜을 불러오지 못했습니다"
+      },
+      "profile": {
+        "gone": "프로필을 더 이상 사용할 수 없습니다.",
+        "failed": "프로필을 불러오지 못했습니다",
+        "editHint": "프로필 편집을 엽니다"
+      },
+      "weeklyGoal": {
+        "label": "주간 목표",
+        "recentWeeks": "최근 주",
+        "weekResult": "{{done, number}}/{{goal, number}}",
+        "empty": "아직 주간 목표가 없습니다."
+      },
+      "workout": {
+        "gone": "이 워크아웃은 더 이상 사용할 수 없습니다.",
+        "failed": "워크아웃을 불러오지 못했습니다"
+      },
+      "workoutSession": {
+        "gone": "이 운동 세션은 더 이상 사용할 수 없습니다.",
+        "failed": "운동 세션을 불러오지 못했습니다"
+      }
     }
   },
   "auth": {

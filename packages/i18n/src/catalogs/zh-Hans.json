@@ -145,6 +145,48 @@
         "update_set_recommendations": "正在保存…",
         "update_user_profile": "正在保存…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "此动作已不可用。",
+        "failed": "无法加载此动作"
+      },
+      "exerciseHistory": {
+        "label": "{{exercise}} 历史",
+        "personalRecord": "个人纪录",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "自重 × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}：{{sets}}，最佳 {{result}}",
+        "empty": "还没有此动作的训练记录。"
+      },
+      "exercises": {
+        "gone": "这些动作已不可用。",
+        "failed": "无法加载这些动作"
+      },
+      "plan": {
+        "gone": "此计划已不可用。",
+        "failed": "无法加载此计划"
+      },
+      "profile": {
+        "gone": "你的个人资料已不可用。",
+        "failed": "无法加载你的个人资料",
+        "editHint": "打开编辑个人资料"
+      },
+      "weeklyGoal": {
+        "label": "每周目标",
+        "recentWeeks": "最近几周",
+        "weekResult": "{{done, number}}/{{goal, number}}",
+        "empty": "尚未设置每周目标。"
+      },
+      "workout": {
+        "gone": "此训练已不可用。",
+        "failed": "无法加载此训练"
+      },
+      "workoutSession": {
+        "gone": "此训练记录已不可用。",
+        "failed": "无法加载此训练记录"
+      }
     }
   },
   "auth": {

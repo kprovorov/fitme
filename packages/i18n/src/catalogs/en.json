@@ -148,6 +148,48 @@
         "update_set_recommendations": "Saving…",
         "update_user_profile": "Saving…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "This Exercise isn't available anymore.",
+        "failed": "Couldn't load this Exercise"
+      },
+      "exerciseHistory": {
+        "label": "{{exercise}} history",
+        "personalRecord": "Personal Record",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "Bodyweight × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, best {{result}}",
+        "empty": "No sessions of this Exercise yet."
+      },
+      "exercises": {
+        "gone": "These Exercises aren't available anymore.",
+        "failed": "Couldn't load these Exercises"
+      },
+      "plan": {
+        "gone": "This Plan isn't available anymore.",
+        "failed": "Couldn't load this Plan"
+      },
+      "profile": {
+        "gone": "Your Profile isn't available anymore.",
+        "failed": "Couldn't load your Profile",
+        "editHint": "Opens Edit Profile"
+      },
+      "weeklyGoal": {
+        "label": "Weekly goal",
+        "recentWeeks": "Recent weeks",
+        "weekResult": "{{done, number}} of {{goal, number}}",
+        "empty": "No weekly goal set yet."
+      },
+      "workout": {
+        "gone": "This Workout isn't available anymore.",
+        "failed": "Couldn't load this Workout"
+      },
+      "workoutSession": {
+        "gone": "This Workout Session isn't available anymore.",
+        "failed": "Couldn't load this Workout Session"
+      }
     }
   },
   "auth": {

@@ -154,6 +154,48 @@
         "update_set_recommendations": "Зберігаю…",
         "update_user_profile": "Зберігаю…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "Ця вправа більше недоступна.",
+        "failed": "Не вдалося завантажити вправу"
+      },
+      "exerciseHistory": {
+        "label": "Історія: {{exercise}}",
+        "personalRecord": "Особистий рекорд",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "Власна вага × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, найкраще {{result}}",
+        "empty": "Ще немає занять із цією вправою."
+      },
+      "exercises": {
+        "gone": "Ці вправи більше недоступні.",
+        "failed": "Не вдалося завантажити вправи"
+      },
+      "plan": {
+        "gone": "Цей план більше недоступний.",
+        "failed": "Не вдалося завантажити план"
+      },
+      "profile": {
+        "gone": "Ваш профіль більше недоступний.",
+        "failed": "Не вдалося завантажити профіль",
+        "editHint": "Відкриває редагування профілю"
+      },
+      "weeklyGoal": {
+        "label": "Тижнева ціль",
+        "recentWeeks": "Останні тижні",
+        "weekResult": "{{done, number}} з {{goal, number}}",
+        "empty": "Тижневу ціль ще не встановлено."
+      },
+      "workout": {
+        "gone": "Це тренування більше недоступне.",
+        "failed": "Не вдалося завантажити тренування"
+      },
+      "workoutSession": {
+        "gone": "Це заняття більше недоступне.",
+        "failed": "Не вдалося завантажити заняття"
+      }
     }
   },
   "auth": {
