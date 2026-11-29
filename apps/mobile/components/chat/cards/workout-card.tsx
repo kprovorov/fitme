@@ -25,7 +25,10 @@ import { BlockedStart } from "~/components/workout-sessions/blocked-start";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
 import type { PlanWorkout } from "~/hooks/queries/plans";
-import { useOwnOpenWorkoutSession } from "~/hooks/queries/workout-sessions";
+import {
+  useOpenWorkoutSessionQuery,
+  useOwnOpenWorkoutSession,
+} from "~/hooks/queries/workout-sessions";
 import {
   openSessionPath,
   useStartWorkout,
@@ -70,20 +73,28 @@ const WorkoutCardBody = ({
     router.push(workoutSessionPath(planId, workout.id, sessionId));
   };
 
+  // Start stays pressable while the open Workout Session is unknown (a
+  // failed read never blocks); the API's 409 then alerts "Finish or discard
+  // <Workout> first", with a way into that session.
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     workout.id,
-    openSession
+    openSession,
+    { onContinueBlocking: (open) => router.push(openSessionPath(open)) }
   );
+
+  const { isPending: isOpenSessionPending } = useOpenWorkoutSessionQuery();
 
   const ownOpenSession = useOwnOpenWorkoutSession(workout.id);
 
   const exercises = workout.exercises.toSorted((a, b) => a.order - b.order);
 
+  const thumbnails = exercises.slice(0, SHOWN_THUMBNAILS);
+
+  // Only the Exercises it draws are looked up.
   const shownBySlug = useExercises(
-    exercises.map(({ exercise_slug }) => exercise_slug)
+    thumbnails.map(({ exercise_slug }) => exercise_slug)
   );
 
-  const thumbnails = exercises.slice(0, SHOWN_THUMBNAILS);
   const hiddenCount = exercises.length - thumbnails.length;
   const exerciseCount = formatCount(i18n, "exercises", exercises.length);
 
@@ -117,7 +128,7 @@ const WorkoutCardBody = ({
     return (
       <Button
         accessibilityLabel={t("home.card.startNamed", { name: workout.name })}
-        isLoading={isStarting}
+        isLoading={isStarting || isOpenSessionPending}
         label={t("home.card.start")}
         onPress={startWorkout}
         size="lg"

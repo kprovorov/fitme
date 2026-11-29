@@ -362,7 +362,7 @@ describe.each([
     await ask(showExercises([BENCH]));
 
     expect(fakeArnold.sent.at(-1)?.clientContext).toMatchObject({
-      cards: expect.arrayContaining(["exercises"]),
+      cards: ["exercises", "workout"],
     });
   });
 
