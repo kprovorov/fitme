@@ -21,6 +21,8 @@ export const useLiveEveError = (
     setSeen(error === undefined ? null : { error, events: eventCount });
   }
 
+  // On the render that first sees an error, `seen` still holds the last
+  // one (its update lands on the next render), so the count is this one's.
   const eventsAtError =
     seen !== null && seen.error === error ? seen.events : eventCount;
 

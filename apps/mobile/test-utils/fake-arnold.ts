@@ -604,6 +604,8 @@ class FakeArnold {
   /** Bumped by `reset()`, so a request in flight then answers nothing. */
   private epoch = 0;
   private failures: ArnoldFailure[] = [];
+  /** The next stream opens' failures, each the error its `fetch` rejects with. */
+  private streamOpenFailures: Error[] = [];
   /** How many of the next turns fail after their message was echoed. */
   private failTurns = 0;
   /** The tool calls each of the next turns makes, in turn order. */
@@ -654,6 +656,7 @@ class FakeArnold {
     this.unhandled = [];
     this.failures = [];
     this.failTurns = 0;
+    this.streamOpenFailures = [];
     this.toolCalls = [];
     this.heldCalls = [];
     this.approvalCalls = [];
@@ -792,6 +795,21 @@ class FakeArnold {
     }
   }
 
+  /**
+   * Fails the next `count` requests opening a session's stream, their
+   * `fetch` rejecting with `error` before any answer: a phone still offline
+   * when eve reads on, as expo/fetch rejects one on iOS ("fetch failed: The
+   * network connection was lost."). The opens after them answer as usual.
+   */
+  failStreamOpens(
+    count: number,
+    error = new Error("fetch failed: The network connection was lost.")
+  ) {
+    for (let open = 0; open < count; open += 1) {
+      this.streamOpenFailures.push(error);
+    }
+  }
+
   /** The sessions the app created, oldest first. */
   get sessionIds(): string[] {
     return [...this.sessions.keys()];
@@ -847,6 +865,12 @@ class FakeArnold {
       }
 
       if (method === "GET" && action === "/stream") {
+        const failure = this.streamOpenFailures.shift();
+
+        if (failure) {
+          throw failure;
+        }
+
         return this.stream(id, url);
       }
 

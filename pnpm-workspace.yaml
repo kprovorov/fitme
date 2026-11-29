@@ -79,7 +79,10 @@ patchedDependencies:
   # stream body's read for a disconnect, so it reads on from where it was: eve
   # only knew a few English phrases, and on iOS expo/fetch fails a dropped
   # stream with URLSession's own localized words ("The network connection was
-  # lost."), which eve took for a fatal error mid-turn (FIT-942). Keep that
+  # lost."), which eve took for a fatal error mid-turn (FIT-942); and retry any
+  # fetch rejection on opening the stream again (open-stream.js), since
+  # expo/fetch rejects with "fetch failed: <the same words>", not a TypeError,
+  # so a phone still offline when eve reads on failed at once. Keep that
   # part on a bump unless eve reconnects on any read failure itself; mobile's
   # arnold-base-screen "a turn's errors" tests fail without it.
   eve@1.3.0: patches/eve@1.3.0.patch

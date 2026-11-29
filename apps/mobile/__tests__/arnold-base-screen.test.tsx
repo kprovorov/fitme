@@ -1443,6 +1443,38 @@ describe.each([
     expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
   });
 
+  it("reads on when the stream breaks and the phone is still offline as eve opens it again", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_active_plan", output: { success: true } },
+      { narration: NARRATION }
+    );
+
+    await mount();
+    await send("Review my current plan");
+    await screen.findByRole("button", { name: copy.stop });
+
+    await act(async () => {
+      fakeArnold.failStreamOpens(2);
+      fakeArnold.breakStreams(new Error("The network connection was lost."));
+      await drain();
+    });
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(
+      () => {
+        expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+      },
+      { timeout: 5000 }
+    );
+    await settle(queryClient);
+
+    expect(screen.queryByText(ERROR_LINE)).toBeNull();
+    expect(composer().props.value).toBe("");
+    expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
+  });
+
   it("still shows a send that never reached Arnold, and gives its text and photo back", async () => {
     const uri = "file:///photos/gym.jpg";
     fileSystem.write(uri, "gym-bytes");

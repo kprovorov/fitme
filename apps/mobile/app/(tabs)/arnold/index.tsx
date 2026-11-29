@@ -300,7 +300,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     resetSession();
   }, [isBusy, resetSession, userId]);
 
-  const handledErrorRef = useRef<unknown>(undefined);
+  const handledErrorRef = useRef<Error | undefined>(undefined);
 
   // Read the current reset callback without retriggering error handling:
   // `useEveReset` returns a new function each time.
@@ -404,13 +404,18 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       // The Conversation the copies go under, read before the awaits with
       // the owner, so a reset meanwhile can't send them somewhere else.
       const sentUnder = savedArnoldSessionId(userId);
-      lastSentRef.current = {
+
+      // What Arnold had echoed is read now, with the owner: an echo after
+      // this is this message's.
+      const sent = {
         attachments,
         copies: [],
         echoedBefore: echoedRef.current,
         owner: sentBy,
         text,
       };
+
+      lastSentRef.current = sent;
       const conversation = conversationRef.current;
       // The composer has let go of these and the Conversation hasn't got
       // them yet, so their slots are held until one of the two is true
@@ -460,13 +465,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
 
       // Remembered with the message, so a refusal takes them back off the
       // device along with giving its photos back to the composer.
-      lastSentRef.current = {
-        attachments,
-        copies,
-        echoedBefore: echoedRef.current,
-        owner: sentBy,
-        text,
-      };
+      lastSentRef.current = { ...sent, copies };
 
       // Checked after both awaits, the photos' read and their copy, so a
       // Conversation the User left while either ran takes the message with
