@@ -218,7 +218,9 @@
         "removed": "Usunięto",
         "removedSpoken": "{{item}}, usunięto"
       },
+      "marksUnavailable": "Nie udało się wczytać Twojego planu, więc zmiany nie są oznaczone.",
       "newPlan": "Nowy plan",
+      "note": "Notatka",
       "notSaved": {
         "checkFailed": "Nie udało się sprawdzić ćwiczeń tego planu. Spróbuj ponownie.",
         "failed": "Nie udało się zapisać planu. Spróbuj ponownie.",

@@ -1,0 +1,428 @@
+import { z } from "zod";
+
+import type { FullPlan, PlanExercise, PlanSet } from "~/hooks/queries/plans";
+
+/** The Plan details a proposal can change, as the Plan names them. */
+export const PROPOSED_DETAILS = [
+  "name",
+  "description",
+  "goal",
+  "experience_level",
+  "frequency",
+  "place",
+  "workout_duration",
+  "note",
+] as const;
+
+export type ProposedDetail = (typeof PROPOSED_DETAILS)[number];
+
+/**
+ * What a proposal does to a row against the Plan it was read from: none when
+ * it's as the Plan has it, or when there's no Plan to compare with.
+ */
+export type ProposalMark = "added" | "changed" | "removed" | null;
+
+export interface ShownSet {
+  /** A React key, unique among its Exercise's sets. */
+  key: string;
+  mark: ProposalMark;
+  reps: number;
+  rest: number;
+  weight: number;
+}
+
+export interface ShownExercise {
+  exerciseSlug: string;
+  key: string;
+  mark: ProposalMark;
+  sets: ShownSet[];
+}
+
+export interface ShownWorkout {
+  description: string;
+  exercises: ShownExercise[];
+  key: string;
+  mark: ProposalMark;
+  name: string;
+}
+
+export interface ShownDetail {
+  detail: Exclude<ProposedDetail, "name">;
+  mark: ProposalMark;
+  /** The value the card shows: the proposed one, or the old one it clears. */
+  value: number | string;
+}
+
+/** A proposal as the card draws it, marked against the Plan. */
+export interface ShownProposal {
+  /** The changed details but the name, in `PROPOSED_DETAILS`' order. */
+  details: ShownDetail[];
+  /** The Plan's name after the change, `null` while it can't be known. */
+  name: string | null;
+  nameMark: ProposalMark;
+  /** The names of the Plan's Workouts the proposal leaves as they are. */
+  unchangedWorkouts: string[];
+  /** Each Workout's duration in minutes after the change, `null` unset. */
+  workoutDuration: number | null;
+  workouts: ShownWorkout[];
+}
+
+const ProposedSetSchema = z
+  .object({
+    id: z.string().min(1).optional(),
+    reps_recommended: z.number(),
+    rest_recommended: z.number(),
+    weight_recommended: z.number().nullable(),
+  })
+  // A new Plan's set may have no weight; a change always sends one
+  .transform(
+    ({ id, reps_recommended, rest_recommended, weight_recommended }) => ({
+      id,
+      reps: reps_recommended,
+      rest: rest_recommended,
+      weight: weight_recommended ?? 0,
+    })
+  );
+
+const ProposedExerciseSchema = z
+  .object({
+    exercise_slug: z.string(),
+    id: z.string().min(1).optional(),
+    sets: z.array(ProposedSetSchema),
+  })
+  .transform(({ exercise_slug, id, sets }) => ({
+    exerciseSlug: exercise_slug,
+    id,
+    sets,
+  }));
+
+const ProposedWorkoutSchema = z.object({
+  description: z.string().catch(""),
+  exercises: z.array(ProposedExerciseSchema),
+  id: z.string().min(1).optional(),
+  name: z.string(),
+});
+
+const DetailValue = z.union([z.string(), z.number(), z.null()]).optional();
+
+/** A detail left out stays as it is; `null` clears an optional one. */
+const ProposedDetailsSchema = z.object({
+  description: DetailValue,
+  experience_level: DetailValue,
+  frequency: DetailValue,
+  goal: DetailValue,
+  name: DetailValue,
+  note: DetailValue,
+  place: DetailValue,
+  workout_duration: DetailValue,
+});
+
+/**
+ * A Plan Proposal that changes one of the User's Plans (ADR 0027), as Arnold
+ * sends it to `propose_plan`: the Plan's id, only the Plan details that
+ * change, each changed Workout in full (rows keep the ids they were read
+ * under; a new row has none) and the Workouts to remove. Only the fields the
+ * card draws are kept; a new Plan (no `plan_id`) isn't one.
+ */
+const PlanProposalChangeSchema = z
+  .object({
+    details: ProposedDetailsSchema.default({}),
+    plan_id: z.string().min(1),
+    removed_workout_ids: z.array(z.string()).default([]),
+    workouts: z.array(ProposedWorkoutSchema).default([]),
+  })
+  .transform(({ details, plan_id, removed_workout_ids, workouts }) => ({
+    details,
+    planId: plan_id,
+    removedWorkoutIds: removed_workout_ids,
+    workouts,
+  }));
+
+export type PlanProposalChange = z.infer<typeof PlanProposalChangeSchema>;
+
+export type ProposedWorkout = z.infer<typeof ProposedWorkoutSchema>;
+
+export type ProposedExercise = z.infer<typeof ProposedExerciseSchema>;
+
+export type ProposedSet = z.infer<typeof ProposedSetSchema>;
+
+export type ProposedDetails = z.infer<typeof ProposedDetailsSchema>;
+
+/**
+ * A `propose_plan` call's input as a change to a Plan, or `null` for one the
+ * card can't draw: a new Plan (no `plan_id`), or anything malformed.
+ */
+export const parsePlanProposal = (
+  input: unknown
+): PlanProposalChange | null => {
+  const parsed = PlanProposalChangeSchema.safeParse(input);
+
+  return parsed.success ? parsed.data : null;
+};
+
+/** Ids are compared as Postgres does, whatever their case. */
+const sameId = (id: string | undefined, other: string) =>
+  id !== undefined && id.toLowerCase() === other.toLowerCase();
+
+/** A weight in hundredths, as numeric(8,2) stores it. */
+const hundredths = (weight: number) => Math.round(weight * 100);
+
+/**
+ * `shown` with each removed row put back at the place it had in the Plan, so
+ * a removal reads where the row was.
+ */
+const withRemoved = <T>(
+  shown: T[],
+  removed: { index: number; row: T }[]
+): T[] => {
+  const result = [...shown];
+
+  for (const { index, row } of removed) {
+    result.splice(Math.min(index, result.length), 0, row);
+  }
+
+  return result;
+};
+
+const unmarkedSet = (set: ProposedSet, index: number): ShownSet => ({
+  key: set.id ?? `new-${String(index)}`,
+  mark: null,
+  reps: set.reps,
+  rest: set.rest,
+  weight: set.weight,
+});
+
+const removedSet = (set: PlanSet): ShownSet => ({
+  key: set.id,
+  mark: "removed",
+  reps: set.reps_recommended,
+  rest: set.rest_recommended,
+  weight: set.weight_recommended,
+});
+
+const compareSets = (
+  proposed: ProposedSet[],
+  planned: PlanSet[] | null
+): ShownSet[] => {
+  if (planned === null) {
+    return proposed.map(unmarkedSet);
+  }
+
+  const shown = proposed.map((set, index): ShownSet => {
+    const read = planned.find(({ id }) => sameId(set.id, id));
+    const row = unmarkedSet(set, index);
+
+    if (!read) {
+      return { ...row, mark: "added" };
+    }
+
+    const isSame =
+      read.reps_recommended === set.reps &&
+      read.rest_recommended === set.rest &&
+      hundredths(read.weight_recommended) === hundredths(set.weight);
+
+    return isSame ? row : { ...row, mark: "changed" };
+  });
+
+  const removed = planned.flatMap((set, index) =>
+    proposed.some(({ id }) => sameId(id, set.id))
+      ? []
+      : [{ index, row: removedSet(set) }]
+  );
+
+  return withRemoved(shown, removed);
+};
+
+const unmarkedExercise = (
+  exercise: ProposedExercise,
+  index: number
+): ShownExercise => ({
+  exerciseSlug: exercise.exerciseSlug,
+  key: exercise.id ?? `new-${String(index)}`,
+  mark: null,
+  sets: compareSets(exercise.sets, null),
+});
+
+const removedExercise = (exercise: PlanExercise): ShownExercise => ({
+  exerciseSlug: exercise.exercise_slug,
+  key: exercise.id,
+  mark: "removed",
+  sets: exercise.sets.map((set) => ({ ...removedSet(set), mark: null })),
+});
+
+const compareExercises = (
+  proposed: ProposedExercise[],
+  planned: PlanExercise[] | null
+): ShownExercise[] => {
+  if (planned === null) {
+    return proposed.map(unmarkedExercise);
+  }
+
+  const shown = proposed.map((exercise, index): ShownExercise => {
+    const read = planned.find(({ id }) => sameId(exercise.id, id));
+    const row = unmarkedExercise(exercise, index);
+
+    if (!read) {
+      return { ...row, mark: "added" };
+    }
+
+    const sets = compareSets(exercise.sets, read.sets);
+
+    const isSame =
+      read.exercise_slug === exercise.exerciseSlug &&
+      sets.every(({ mark }) => mark === null);
+
+    return { ...row, mark: isSame ? null : "changed", sets };
+  });
+
+  const removed = planned.flatMap((exercise, index) =>
+    proposed.some(({ id }) => sameId(id, exercise.id))
+      ? []
+      : [{ index, row: removedExercise(exercise) }]
+  );
+
+  return withRemoved(shown, removed);
+};
+
+const unmarkedWorkout = (
+  workout: ProposedWorkout,
+  index: number
+): ShownWorkout => ({
+  description: workout.description,
+  exercises: compareExercises(workout.exercises, null),
+  key: workout.id ?? `new-${String(index)}`,
+  mark: null,
+  name: workout.name,
+});
+
+const compareDetails = (
+  details: ProposedDetails,
+  plan: FullPlan | null
+): ShownDetail[] =>
+  PROPOSED_DETAILS.flatMap((detail): ShownDetail[] => {
+    if (detail === "name" || !(detail in details)) {
+      return [];
+    }
+
+    const proposed = details[detail] ?? null;
+
+    if (plan === null) {
+      return proposed === null ? [] : [{ detail, mark: null, value: proposed }];
+    }
+
+    const read = plan[detail] ?? null;
+
+    if (proposed === read || (proposed === "" && read === null)) {
+      return [];
+    }
+
+    if (proposed === null || proposed === "") {
+      return read === null ? [] : [{ detail, mark: "removed", value: read }];
+    }
+
+    return [
+      { detail, mark: read === null ? "added" : "changed", value: proposed },
+    ];
+  });
+
+/**
+ * The proposal as the card draws it, marked against `plan`, the Plan as the
+ * app reads it now (`null` while it loads or can't be read: then nothing is
+ * marked, and neither removed rows nor unchanged Workouts can be named).
+ *
+ * Rows match by id, whatever its case; a row without one, or with one the
+ * Plan doesn't have there, is added. A set differing in reps, weight (in
+ * hundredths, as stored) or rest is changed; an Exercise with another slug
+ * or any marked set is changed, and a Workout renamed or with any marked
+ * Exercise is changed. A removed row is kept where it was, marked removed. A
+ * Workout sent as the Plan has it counts as unchanged.
+ */
+export const comparePlanProposal = (
+  proposal: PlanProposalChange,
+  plan: FullPlan | null
+): ShownProposal => {
+  const details = compareDetails(proposal.details, plan);
+
+  const proposedName = z
+    .string()
+    .nullable()
+    .catch(null)
+    .parse(proposal.details.name ?? null);
+
+  const workoutDuration =
+    proposal.details.workout_duration === undefined
+      ? (plan?.workout_duration ?? null)
+      : z
+          .number()
+          .nullable()
+          .catch(null)
+          .parse(proposal.details.workout_duration);
+
+  if (plan === null) {
+    return {
+      details,
+      name: proposedName,
+      nameMark: null,
+      unchangedWorkouts: [],
+      workoutDuration,
+      workouts: proposal.workouts.map(unmarkedWorkout),
+    };
+  }
+
+  const workouts: ShownWorkout[] = [];
+  const unchangedWorkouts: string[] = [];
+
+  for (const read of plan.workouts) {
+    const sent = proposal.workouts.find(({ id }) => sameId(id, read.id));
+
+    if (sent) {
+      const exercises = compareExercises(sent.exercises, read.exercises);
+
+      const isSame =
+        sent.name === read.name && exercises.every(({ mark }) => mark === null);
+
+      if (isSame) {
+        unchangedWorkouts.push(read.name);
+      } else {
+        workouts.push({
+          description: sent.description,
+          exercises,
+          key: read.id,
+          mark: "changed",
+          name: sent.name,
+        });
+      }
+    } else if (proposal.removedWorkoutIds.some((id) => sameId(id, read.id))) {
+      workouts.push({
+        description: read.description,
+        exercises: read.exercises.map((exercise) => ({
+          ...removedExercise(exercise),
+          mark: null,
+        })),
+        key: read.id,
+        mark: "removed",
+        name: read.name,
+      });
+    } else {
+      unchangedWorkouts.push(read.name);
+    }
+  }
+
+  for (const [index, sent] of proposal.workouts.entries()) {
+    if (!plan.workouts.some(({ id }) => sameId(sent.id, id))) {
+      workouts.push({ ...unmarkedWorkout(sent, index), mark: "added" });
+    }
+  }
+
+  const name = proposedName ?? plan.name;
+
+  return {
+    details,
+    name,
+    nameMark:
+      proposedName !== null && proposedName !== plan.name ? "changed" : null,
+    unchangedWorkouts,
+    workoutDuration,
+    workouts,
+  };
+};

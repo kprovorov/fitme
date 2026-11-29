@@ -215,7 +215,9 @@
         "removed": "Supprimé",
         "removedSpoken": "{{item}}, supprimé"
       },
+      "marksUnavailable": "Impossible de charger ton plan : les changements ne sont donc pas indiqués.",
       "newPlan": "Nouveau programme",
+      "note": "Note",
       "notSaved": {
         "checkFailed": "Impossible de vérifier les exercices de ce programme. Réessaie.",
         "failed": "Impossible d'enregistrer le programme. Réessaie.",

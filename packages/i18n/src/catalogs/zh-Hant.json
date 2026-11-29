@@ -209,7 +209,9 @@
         "removed": "刪除",
         "removedSpoken": "{{item}}，刪除"
       },
+      "marksUnavailable": "無法載入你的計劃，因此未標出變更。",
       "newPlan": "新計畫",
+      "note": "備註",
       "notSaved": {
         "checkFailed": "無法檢查此計畫的動作。請再試一次。",
         "failed": "無法儲存計畫。請再試一次。",

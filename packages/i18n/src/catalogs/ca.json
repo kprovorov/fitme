@@ -215,7 +215,9 @@
         "removed": "Eliminat",
         "removedSpoken": "{{item}}, eliminat"
       },
+      "marksUnavailable": "No s'ha pogut carregar el teu pla, així que els canvis no estan marcats.",
       "newPlan": "Pla nou",
+      "note": "Nota",
       "notSaved": {
         "checkFailed": "No s'han pogut comprovar els exercicis d'aquest pla. Torna-ho a provar.",
         "failed": "No s'ha pogut desar el pla. Torna-ho a provar.",

@@ -215,7 +215,9 @@
         "removed": "Eliminado",
         "removedSpoken": "{{item}}, eliminado"
       },
+      "marksUnavailable": "No se pudo cargar tu plan, así que los cambios no están marcados.",
       "newPlan": "Plan nuevo",
+      "note": "Nota",
       "notSaved": {
         "checkFailed": "No se pudieron comprobar los ejercicios de este plan. Inténtalo de nuevo.",
         "failed": "No se pudo guardar el plan. Inténtalo de nuevo.",

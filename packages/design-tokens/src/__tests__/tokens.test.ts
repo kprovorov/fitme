@@ -28,6 +28,8 @@ const COLORS = [
   "border",
   "input",
   "ring",
+  "diff-added",
+  "diff-changed",
 ];
 
 const HEX = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/u;
@@ -48,7 +50,7 @@ const HIG_STYLES = {
 } satisfies Record<string, [number, number]>;
 
 describe("colors", () => {
-  it("defines exactly the 19 color tokens", () => {
+  it("defines exactly the 21 color tokens", () => {
     const names = tokens.filter((t) => t.kind === "color").map((t) => t.name);
     expect(names.toSorted()).toStrictEqual(COLORS.toSorted());
   });
@@ -136,6 +138,9 @@ describe("contrast", () => {
     ["destructive", "secondary", TEXT_AA],
     ["destructive", "background", TEXT_AA],
     ["destructive", "card", TEXT_AA],
+    // A Plan Proposal's marks, as text on its card
+    ["diff-added", "card", TEXT_AA],
+    ["diff-changed", "card", TEXT_AA],
   ])("%s on %s is at least %s:1", (foreground, surface, floor) => {
     expect(
       contrast(drawnOn(foreground, surface), solid(surface))

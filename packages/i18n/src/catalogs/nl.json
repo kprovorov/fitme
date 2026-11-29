@@ -212,7 +212,9 @@
         "removed": "Verwijderd",
         "removedSpoken": "{{item}}, verwijderd"
       },
+      "marksUnavailable": "Je plan kon niet worden geladen, dus de wijzigingen zijn niet gemarkeerd.",
       "newPlan": "Nieuw schema",
+      "note": "Notitie",
       "notSaved": {
         "checkFailed": "Kan de oefeningen van dit schema niet controleren. Probeer het opnieuw.",
         "failed": "Kan het schema niet opslaan. Probeer het opnieuw.",
