@@ -154,6 +154,48 @@
         "update_set_recommendations": "Zapisuję…",
         "update_user_profile": "Zapisuję…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "To ćwiczenie nie jest już dostępne.",
+        "failed": "Nie udało się wczytać ćwiczenia"
+      },
+      "exerciseHistory": {
+        "label": "Historia: {{exercise}}",
+        "personalRecord": "Rekord osobisty",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "Masa ciała × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, najlepiej {{result}}",
+        "empty": "Brak jeszcze sesji z tym ćwiczeniem."
+      },
+      "exercises": {
+        "gone": "Te ćwiczenia nie są już dostępne.",
+        "failed": "Nie udało się wczytać ćwiczeń"
+      },
+      "plan": {
+        "gone": "Ten plan nie jest już dostępny.",
+        "failed": "Nie udało się wczytać planu"
+      },
+      "profile": {
+        "gone": "Twój profil nie jest już dostępny.",
+        "failed": "Nie udało się wczytać profilu",
+        "editHint": "Otwiera edycję profilu"
+      },
+      "weeklyGoal": {
+        "label": "Cel tygodniowy",
+        "recentWeeks": "Ostatnie tygodnie",
+        "weekResult": "{{done, number}} z {{goal, number}}",
+        "empty": "Nie ustawiono jeszcze celu tygodniowego."
+      },
+      "workout": {
+        "gone": "Ten trening nie jest już dostępny.",
+        "failed": "Nie udało się wczytać treningu"
+      },
+      "workoutSession": {
+        "gone": "Ta sesja treningowa nie jest już dostępna.",
+        "failed": "Nie udało się wczytać sesji treningowej"
+      }
     }
   },
   "auth": {

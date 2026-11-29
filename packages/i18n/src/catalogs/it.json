@@ -151,6 +151,48 @@
         "update_set_recommendations": "Salvataggio…",
         "update_user_profile": "Salvataggio…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "Questo esercizio non è più disponibile.",
+        "failed": "Impossibile caricare questo esercizio"
+      },
+      "exerciseHistory": {
+        "label": "Cronologia di {{exercise}}",
+        "personalRecord": "Record personale",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "Corpo libero × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, migliore {{result}}",
+        "empty": "Ancora nessuna sessione con questo esercizio."
+      },
+      "exercises": {
+        "gone": "Questi esercizi non sono più disponibili.",
+        "failed": "Impossibile caricare questi esercizi"
+      },
+      "plan": {
+        "gone": "Questo piano non è più disponibile.",
+        "failed": "Impossibile caricare questo piano"
+      },
+      "profile": {
+        "gone": "Il tuo profilo non è più disponibile.",
+        "failed": "Impossibile caricare il tuo profilo",
+        "editHint": "Apre Modifica profilo"
+      },
+      "weeklyGoal": {
+        "label": "Obiettivo settimanale",
+        "recentWeeks": "Settimane recenti",
+        "weekResult": "{{done, number}} su {{goal, number}}",
+        "empty": "Nessun obiettivo settimanale impostato."
+      },
+      "workout": {
+        "gone": "Questo allenamento non è più disponibile.",
+        "failed": "Impossibile caricare questo allenamento"
+      },
+      "workoutSession": {
+        "gone": "Questa sessione di allenamento non è più disponibile.",
+        "failed": "Impossibile caricare questa sessione di allenamento"
+      }
     }
   },
   "auth": {

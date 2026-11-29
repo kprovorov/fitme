@@ -148,6 +148,48 @@
         "update_set_recommendations": "Speichere…",
         "update_user_profile": "Speichere…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "Diese Übung ist nicht mehr verfügbar.",
+        "failed": "Übung konnte nicht geladen werden"
+      },
+      "exerciseHistory": {
+        "label": "Verlauf: {{exercise}}",
+        "personalRecord": "Persönlicher Rekord",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "Körpergewicht × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}: {{sets}}, bestes {{result}}",
+        "empty": "Noch keine Einheiten mit dieser Übung."
+      },
+      "exercises": {
+        "gone": "Diese Übungen sind nicht mehr verfügbar.",
+        "failed": "Übungen konnten nicht geladen werden"
+      },
+      "plan": {
+        "gone": "Dieser Plan ist nicht mehr verfügbar.",
+        "failed": "Plan konnte nicht geladen werden"
+      },
+      "profile": {
+        "gone": "Dein Profil ist nicht mehr verfügbar.",
+        "failed": "Profil konnte nicht geladen werden",
+        "editHint": "Öffnet „Profil bearbeiten“"
+      },
+      "weeklyGoal": {
+        "label": "Wochenziel",
+        "recentWeeks": "Letzte Wochen",
+        "weekResult": "{{done, number}} von {{goal, number}}",
+        "empty": "Noch kein Wochenziel festgelegt."
+      },
+      "workout": {
+        "gone": "Dieses Workout ist nicht mehr verfügbar.",
+        "failed": "Workout konnte nicht geladen werden"
+      },
+      "workoutSession": {
+        "gone": "Diese Trainingseinheit ist nicht mehr verfügbar.",
+        "failed": "Trainingseinheit konnte nicht geladen werden"
+      }
     }
   },
   "auth": {

@@ -145,6 +145,48 @@
         "update_set_recommendations": "正在儲存…",
         "update_user_profile": "正在儲存…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "此動作已無法使用。",
+        "failed": "無法載入此動作"
+      },
+      "exerciseHistory": {
+        "label": "{{exercise}} 歷史",
+        "personalRecord": "個人紀錄",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "自身體重 × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}：{{sets}}，最佳 {{result}}",
+        "empty": "尚無此動作的訓練紀錄。"
+      },
+      "exercises": {
+        "gone": "這些動作已無法使用。",
+        "failed": "無法載入這些動作"
+      },
+      "plan": {
+        "gone": "此計畫已無法使用。",
+        "failed": "無法載入此計畫"
+      },
+      "profile": {
+        "gone": "你的個人檔案已無法使用。",
+        "failed": "無法載入你的個人檔案",
+        "editHint": "開啟編輯個人檔案"
+      },
+      "weeklyGoal": {
+        "label": "每週目標",
+        "recentWeeks": "最近幾週",
+        "weekResult": "{{done, number}}/{{goal, number}}",
+        "empty": "尚未設定每週目標。"
+      },
+      "workout": {
+        "gone": "此訓練已無法使用。",
+        "failed": "無法載入此訓練"
+      },
+      "workoutSession": {
+        "gone": "此訓練紀錄已無法使用。",
+        "failed": "無法載入此訓練紀錄"
+      }
     }
   },
   "auth": {

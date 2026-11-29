@@ -145,6 +145,48 @@
         "update_set_recommendations": "保存中…",
         "update_user_profile": "保存中…"
       }
+    },
+    "cards": {
+      "exercise": {
+        "gone": "このエクササイズは利用できなくなりました。",
+        "failed": "エクササイズを読み込めませんでした"
+      },
+      "exerciseHistory": {
+        "label": "{{exercise}}の履歴",
+        "personalRecord": "自己ベスト",
+        "result": "{{weight}} × {{reps, number}}",
+        "bodyweightResult": "自重 × {{reps, number}}",
+        "entry": "{{sets}} · {{result}}",
+        "entrySpoken": "{{date}}：{{sets}}、ベスト {{result}}",
+        "empty": "このエクササイズのセッションはまだありません。"
+      },
+      "exercises": {
+        "gone": "これらのエクササイズは利用できなくなりました。",
+        "failed": "エクササイズを読み込めませんでした"
+      },
+      "plan": {
+        "gone": "このプランは利用できなくなりました。",
+        "failed": "プランを読み込めませんでした"
+      },
+      "profile": {
+        "gone": "プロフィールは利用できなくなりました。",
+        "failed": "プロフィールを読み込めませんでした",
+        "editHint": "プロフィール編集を開きます"
+      },
+      "weeklyGoal": {
+        "label": "週間目標",
+        "recentWeeks": "最近の週",
+        "weekResult": "{{done, number}} / {{goal, number}}",
+        "empty": "週間目標はまだ設定されていません。"
+      },
+      "workout": {
+        "gone": "このワークアウトは利用できなくなりました。",
+        "failed": "ワークアウトを読み込めませんでした"
+      },
+      "workoutSession": {
+        "gone": "このトレーニングセッションは利用できなくなりました。",
+        "failed": "トレーニングセッションを読み込めませんでした"
+      }
     }
   },
   "auth": {
