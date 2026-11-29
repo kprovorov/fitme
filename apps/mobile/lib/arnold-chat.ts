@@ -170,29 +170,34 @@ export const arnoldErrorKind = z
 export const isRefusedSend = (message: ThreadMessage): boolean =>
   message.role === "user" && message.metadata.custom.status === "failed";
 
-/**
- * A call the User hasn't let run: still waiting for their approval (its card
- * asks instead), or declined, which ends it unrun.
- */
-const isHeldOrDeclined = ({ approval }: ToolCallMessagePart) =>
+/** A call still waiting for the User's approval: its card asks instead. */
+const isAwaitingApproval = ({ approval }: ToolCallMessagePart) =>
   approval !== undefined &&
-  (approval.approved === false ||
-    (approval.approved === undefined && approval.resolution === undefined));
+  approval.approved === undefined &&
+  approval.resolution === undefined;
+
+/** A call the User declined, which ends it unrun. */
+const isDeclined = ({ approval }: ToolCallMessagePart) =>
+  approval?.approved === false;
 
 /**
- * The tool Arnold is running at the end of `message`, for the status line:
- * the latest call with no result yet that comes after all of its text, so
- * text before the calls (Arnold's narration) doesn't count and text after
- * them means the answer has started. Of several calls in one step, the last
- * one still running. A call waiting for the User's approval, or declined by
- * them, isn't running; once approved, it is. `null` for anything else.
+ * What the status line says while a turn runs, worked out from the last
+ * message of the Conversation: `{ tool }` names the call Arnold is running
+ * (the latest call with no result after all of the answer's text; of several
+ * calls in one step, the last one still running), and `{ tool: null }` is
+ * plain "working": before his first event (no answer yet, or an empty one),
+ * and while he thinks between and after calls. `null` once the answer's text
+ * streams, and while a call waits for the User's approval, which its card
+ * asks for. Only meaningful while the turn runs.
  */
-export const runningToolOf = (
+export const arnoldStatusOf = (
   message: ThreadMessage | undefined
-): string | null => {
+): { tool: string | null } | null => {
   if (message?.role !== "assistant") {
-    return null;
+    return { tool: null };
   }
+
+  let awaitsApproval = false;
 
   for (let index = message.content.length - 1; index >= 0; index -= 1) {
     const part = message.content[index];
@@ -201,16 +206,18 @@ export const runningToolOf = (
       return null;
     }
 
-    if (
-      part?.type === "tool-call" &&
-      part.result === undefined &&
-      !isHeldOrDeclined(part)
-    ) {
-      return part.toolName;
+    if (part?.type !== "tool-call" || part.result !== undefined) {
+      continue;
+    }
+
+    if (isAwaitingApproval(part)) {
+      awaitsApproval = true;
+    } else if (!isDeclined(part)) {
+      return { tool: part.toolName };
     }
   }
 
-  return null;
+  return awaitsApproval ? null : { tool: null };
 };
 
 /**

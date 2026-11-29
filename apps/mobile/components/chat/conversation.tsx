@@ -158,7 +158,6 @@ const ConversationMessage = ({
       <>
         <StreamingAnswer store={streamingStore} />
         {cards}
-        <StreamingStatus />
       </>
     );
   }
@@ -206,6 +205,31 @@ const ConversationMessage = ({
         </Message>
       )}
       {cards}
+    </>
+  );
+};
+
+/**
+ * Under the last message: the status line, so it shows from the moment a
+ * message is sent, before Arnold's first event too, then the spacer keeping
+ * a short Conversation at the bottom, holding the empty state while there
+ * is nothing else to show.
+ */
+const ConversationFooter = ({
+  emptyState,
+  spacerStyle,
+}: {
+  emptyState: ReactNode;
+  spacerStyle: AnimatedStyle<ViewStyle>;
+}) => {
+  const { messages, status } = useChatContext();
+
+  return (
+    <>
+      <StreamingStatus />
+      <Animated.View style={spacerStyle}>
+        {!messages.length && !status && emptyState}
+      </Animated.View>
     </>
   );
 };
@@ -489,9 +513,10 @@ export const Conversation = ({
             keyboardShouldPersistTaps="handled"
             keyExtractor={messageKeyExtractor}
             ListFooterComponent={
-              <Animated.View style={footerSpacerStyle}>
-                {!messages.length && emptyState}
-              </Animated.View>
+              <ConversationFooter
+                emptyState={emptyState}
+                spacerStyle={footerSpacerStyle}
+              />
             }
             maintainVisibleContentPosition
             onContentSizeChange={onContentSizeChange}

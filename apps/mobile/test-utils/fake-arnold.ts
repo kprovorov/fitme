@@ -203,6 +203,12 @@ const failureResponses = {
 /** A tool call a test holds the next turn on, until it releases it. */
 interface HeldToolCall {
   call: FakeToolCall;
+  /** Writes the answer once the call has settled, with `holdAnswer`. */
+  answer?: () => void;
+  /** Whether the test let the answer go, with `holdAnswer`. */
+  answerReleased: boolean;
+  /** Whether the release settles the call only, holding the answer. */
+  holdAnswer: boolean;
   /** Text the model streams before it calls the tool, as `narration`. */
   narration?: string;
   /** Whether the test let it go on before the turn reached it. */
@@ -705,13 +711,24 @@ class FakeArnold {
    * or error) and writes the answer, `reply`, as `callToolsNextTurn` does; a
    * release before the turn gets there lets it run through, and one after the
    * turn was cancelled does nothing. A held call takes its turn instead of a
-   * `callToolsNextTurn` batch, which waits for the next turn.
+   * `callToolsNextTurn` batch, which waits for the next turn. With
+   * `holdAnswer` the release settles the call only, the turn left open with
+   * no text yet, as while the model thinks after a tool, and the function it
+   * returns writes the answer; a cancel in that pause isn't modelled.
    */
   holdNextToolCall(
     call: FakeToolCall,
-    { narration }: { narration?: string } = {}
-  ): () => void {
-    const held: HeldToolCall = { call, released: false };
+    {
+      holdAnswer = false,
+      narration,
+    }: { holdAnswer?: boolean; narration?: string } = {}
+  ): () => () => void {
+    const held: HeldToolCall = {
+      answerReleased: false,
+      call,
+      holdAnswer,
+      released: false,
+    };
 
     if (narration !== undefined) {
       held.narration = narration;
@@ -722,6 +739,11 @@ class FakeArnold {
     return () => {
       held.released = true;
       held.resume?.();
+
+      return () => {
+        held.answerReleased = true;
+        held.answer?.();
+      };
     };
   }
 
@@ -1703,7 +1725,18 @@ class FakeArnold {
 
       session.waiting = undefined;
       commit(session, [callSettled(callId, call, turnId)]);
-      this.writeAnswer(session, { deliveryId, partId, runId, turnId });
+
+      const answer = () => {
+        if (!session.closed) {
+          this.writeAnswer(session, { deliveryId, partId, runId, turnId });
+        }
+      };
+
+      if (!held.holdAnswer || held.answerReleased) {
+        answer();
+      } else {
+        held.answer = answer;
+      }
     };
 
     if (held.released) {

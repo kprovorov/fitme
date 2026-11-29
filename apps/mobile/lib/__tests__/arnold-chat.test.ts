@@ -29,7 +29,7 @@ import {
   isRefusedSend,
   loadSavedArnoldConversation,
   arnoldEdits,
-  runningToolOf,
+  arnoldStatusOf,
   saveArnoldConversation,
   saveArnoldSession,
   savedArnoldSessionId,
@@ -725,7 +725,7 @@ describe("arnoldEdits", () => {
   });
 });
 
-describe("runningToolOf", () => {
+describe("arnoldStatusOf", () => {
   const call = (
     part: Partial<ToolCallMessagePart> = {}
   ): ToolCallMessagePart => ({
@@ -754,53 +754,66 @@ describe("runningToolOf", () => {
     status: { type: "running" },
   });
 
+  const working = { tool: null };
+
   it("names the call the answer ends on, after any narration", () => {
-    expect(runningToolOf(answer(call()))).toBe("get_active_plan");
+    expect(arnoldStatusOf(answer(call()))).toEqual({
+      tool: "get_active_plan",
+    });
     expect(
-      runningToolOf(answer({ text: "Let me look.", type: "text" }, call()))
-    ).toBe("get_active_plan");
+      arnoldStatusOf(answer({ text: "Let me look.", type: "text" }, call()))
+    ).toEqual({ tool: "get_active_plan" });
   });
 
-  it("names none once the call has its result or text follows it", () => {
-    expect(runningToolOf(answer(call({ result: [] })))).toBeNull();
+  it("is working before Arnold's first event, with no answer or an empty one", () => {
+    expect(arnoldStatusOf(undefined)).toEqual(working);
+    expect(arnoldStatusOf(answer())).toEqual(working);
+    expect(arnoldStatusOf(answer({ text: "", type: "text" }))).toEqual(working);
+  });
+
+  it("is working while Arnold thinks after a call has its result", () => {
+    expect(arnoldStatusOf(answer(call({ result: [] })))).toEqual(working);
+  });
+
+  it("gives way once the answer's text streams", () => {
     expect(
-      runningToolOf(answer(call(), { text: "Here it is", type: "text" }))
+      arnoldStatusOf(
+        answer(call({ result: [] }), { text: "Here", type: "text" })
+      )
+    ).toBeNull();
+    expect(
+      arnoldStatusOf(answer({ text: "Let me look.", type: "text" }))
     ).toBeNull();
   });
 
-  it("names none for a call waiting on the User's approval, and the call once approved", () => {
+  it("shows none for a call waiting on the User's approval, and the call once approved", () => {
     expect(
-      runningToolOf(answer(call({ approval: { id: "approval" } })))
+      arnoldStatusOf(answer(call({ approval: { id: "approval" } })))
     ).toBeNull();
     expect(
-      runningToolOf(
+      arnoldStatusOf(
         answer(call({ approval: { approved: true, id: "approval" } }))
       )
-    ).toBe("get_active_plan");
+    ).toEqual({ tool: "get_active_plan" });
   });
 
-  it("names none for a call the User declined", () => {
+  it("is working after a call the User declined, while Arnold answers it", () => {
     expect(
-      runningToolOf(
+      arnoldStatusOf(
         answer(call({ approval: { approved: false, id: "approval" } }))
       )
-    ).toBeNull();
+    ).toEqual(working);
   });
 
   it("names the call still running when a later one of the same step has answered", () => {
     expect(
-      runningToolOf(
+      arnoldStatusOf(
         answer(
           call({ toolCallId: "plans", toolName: "get_plans" }),
           call({ result: [], toolCallId: "history" })
         )
       )
-    ).toBe("get_plans");
-  });
-
-  it("names none without an answer", () => {
-    expect(runningToolOf(undefined)).toBeNull();
-    expect(runningToolOf(answer())).toBeNull();
+    ).toEqual({ tool: "get_plans" });
   });
 });
 

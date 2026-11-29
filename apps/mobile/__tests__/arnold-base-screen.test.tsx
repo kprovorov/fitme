@@ -1068,6 +1068,7 @@ describe.each([
     plan: "Reading your plan…",
     search: "Searching exercises…",
     send: "Send message",
+    starter: "Build me a plan",
     stop: "Stop answering",
     working: "Working…",
   },
@@ -1078,6 +1079,7 @@ describe.each([
     plan: "Читаю ваш план…",
     search: "Шукаю вправи…",
     send: "Надіслати повідомлення",
+    starter: "Склади мені план",
     stop: "Зупинити відповідь",
     working: "Працюю…",
   },
@@ -1296,9 +1298,6 @@ describe.each([
     // Under the narration, still streaming with its cursor.
     expect(screen.getByText(/^Let me look\./u)).toBeTruthy();
     expect(screen.queryByText(TOOL_NAMES)).toBeNull();
-    expect(
-      announce.mock.calls.filter(([message]) => message === copy.search)
-    ).toEqual([[copy.search, { queue: true }]]);
 
     await act(async () => {
       release();
@@ -1338,7 +1337,7 @@ describe.each([
     expect(screen.queryByText(TOOL_NAMES)).toBeNull();
   });
 
-  it("shows no status while only text streams", async () => {
+  it("shows no status once the answer has streamed", async () => {
     await mount();
     await send("Hi");
     await waitFor(() => {
@@ -1347,7 +1346,144 @@ describe.each([
     await settle(queryClient);
 
     expect(screen.queryByText(copy.working)).toBeNull();
-    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("says Working… from Send, before Arnold's first event, until the turn ends", async () => {
+    const release = fakeArnold.holdNextSend();
+
+    await mount();
+    await send("Show my plan");
+
+    // Nothing has come back yet: the send itself is still held.
+    expect(screen.getByText(copy.working)).toBeTruthy();
+    expect(screen.getByText("Show my plan")).toBeTruthy();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(copy.working)).toBeNull();
+  });
+
+  it("says Working… from a starter prompt, before Arnold's first event", async () => {
+    const release = fakeArnold.holdNextSend();
+
+    await mount();
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: copy.starter }));
+
+    expect(screen.getByText(copy.working)).toBeTruthy();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await settle(queryClient);
+    expect(screen.queryByText(copy.working)).toBeNull();
+  });
+
+  it("keeps the status line through a tool and the pause after it, then gives way to the answer", async () => {
+    const settleCall = fakeArnold.holdNextToolCall(
+      { name: "search_exercises", output: [] },
+      { holdAnswer: true }
+    );
+
+    await mount();
+    await send("Find a chest exercise");
+    // Working…, or already the tool's own line: never nothing.
+    expect(
+      screen.queryByText(copy.working) ?? screen.queryByText(copy.search)
+    ).not.toBeNull();
+
+    await expect(screen.findByText(copy.search)).resolves.toBeTruthy();
+
+    let answer = () => {
+      // Replaced once the call has settled.
+    };
+
+    await act(async () => {
+      answer = settleCall();
+      await drain();
+    });
+
+    // The call has its result and no text has come yet: Arnold thinks.
+    await waitFor(() => {
+      expect(screen.queryByText(copy.search)).toBeNull();
+    });
+    expect(screen.getByText(copy.working)).toBeTruthy();
+    expect(screen.getByRole("button", { name: copy.stop })).toBeTruthy();
+
+    await act(async () => {
+      answer();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(copy.working)).toBeNull();
+    expect(screen.queryByText(copy.search)).toBeNull();
+    expect(screen.queryByText(TOOL_NAMES)).toBeNull();
+  });
+
+  it("removes the status line on Stop", async () => {
+    fakeArnold.holdNextToolCall({ name: "search_exercises", output: [] });
+
+    await mount();
+    await send("Find a chest exercise");
+    await screen.findByText(copy.search);
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: copy.stop }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: copy.send })).toBeTruthy();
+    });
+    expect(screen.queryByText(copy.search)).toBeNull();
+    expect(screen.queryByText(copy.working)).toBeNull();
+  });
+
+  it("removes the status line when the send is refused or fails", async () => {
+    fakeArnold.failNextSend("network");
+
+    await mount();
+    await send("Show my plan");
+    await act(drain);
+    await settle(queryClient);
+
+    expect(screen.queryByText(copy.working)).toBeNull();
+    // The message is back in the composer for another try.
+    expect(screen.getByPlaceholderText(copy.composer).props.value).toBe(
+      "Show my plan"
+    );
+  });
+
+  it("announces once per message that Arnold started working, not at each status", async () => {
+    const settleCall = fakeArnold.holdNextToolCall(
+      { name: "search_exercises", output: [] },
+      { holdAnswer: true }
+    );
+
+    await mount();
+    await send("Find a chest exercise");
+    await screen.findByText(copy.search);
+    await act(async () => {
+      settleCall()();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(announce.mock.calls).toEqual([[copy.working, { queue: true }]]);
   });
 });
 

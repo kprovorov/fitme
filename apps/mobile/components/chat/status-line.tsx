@@ -1,28 +1,11 @@
-import { useEffect } from "react";
-import { AccessibilityInfo, Platform, Text } from "react-native";
+import { Text } from "react-native";
 
 /**
- * What Arnold is doing while a tool runs (Figma's `ArnoldStatusLine`): one
- * muted line under his answer, the catalog's words for the tool, never its
- * name. VoiceOver reads each new status once, queued after whatever it is
- * saying, so the User's focus stays where it is; TalkBack hears it through
- * the live region.
+ * That Arnold is working (Figma's `ArnoldStatusLine`): one muted line under
+ * everything he has shown so far, the catalog's words for the tool he runs,
+ * or "Working…", never a tool's name. It isn't announced as it changes: the
+ * screen tells VoiceOver and TalkBack once per message that he started.
  */
-export const ArnoldStatusLine = ({ status }: { status: string }) => {
-  useEffect(() => {
-    if (Platform.OS === "ios") {
-      AccessibilityInfo.announceForAccessibilityWithOptions(status, {
-        queue: true,
-      });
-    }
-  }, [status]);
-
-  return (
-    <Text
-      accessibilityLiveRegion="polite"
-      className="text-subhead text-muted-foreground mb-2"
-    >
-      {status}
-    </Text>
-  );
-};
+export const ArnoldStatusLine = ({ status }: { status: string }) => (
+  <Text className="text-subhead text-muted-foreground mb-2">{status}</Text>
+);

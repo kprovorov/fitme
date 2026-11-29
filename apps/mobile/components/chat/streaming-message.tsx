@@ -39,9 +39,10 @@ export const StreamingAnswer = ({ store }: { store: StreamingStore }) => {
 };
 
 /**
- * What Arnold is doing while a tool runs, under everything he has shown so
- * far in this answer, his cards included; nothing otherwise. Read from the
- * chat itself, so it changes without the list's rows being drawn again.
+ * That Arnold is working, under everything in the Conversation, his cards
+ * included: from the moment a message is sent, before his first event, until
+ * his answer's text streams. Read from the chat itself, so it changes without
+ * the list's rows being drawn again.
  */
 export const StreamingStatus = () => {
   const { status } = useChatContext();

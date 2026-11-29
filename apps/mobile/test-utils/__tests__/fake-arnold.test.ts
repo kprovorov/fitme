@@ -290,6 +290,31 @@ describe("fake Arnold", () => {
     await expect(violations(session.state.sessionId)).resolves.toEqual([]);
   });
 
+  it("holds the answer after the call settles, with holdAnswer", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_active_plan", output: { success: true } },
+      { holdAnswer: true }
+    );
+
+    const { session } = await client().sessions.create({});
+    const delivery = await session.send("Hi");
+    const answer = release();
+    const settled = await session.snapshot();
+
+    // The call has its result, and nothing more yet: the model thinks.
+    expect(settled.events.map((event) => event.type).slice(-2)).toEqual([
+      "call.started",
+      "call.settled",
+    ]);
+
+    answer();
+
+    await expect(delivery.result()).resolves.toEqual(
+      expect.objectContaining({ status: "completed" })
+    );
+    await expect(violations(session.state.sessionId)).resolves.toEqual([]);
+  });
+
   it("runs a held turn through when it was released before it started", async () => {
     fakeArnold.holdNextToolCall({ name: "get_plans", output: [] })();
     const { session } = await client().sessions.create({});
