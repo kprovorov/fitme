@@ -14,7 +14,7 @@ import {
   EXERCISE_LIST_CARD,
   shownExerciseSlugs,
 } from "~/components/chat/cards/exercise-card-result";
-import type { ArnoldCardProps } from "~/components/chat/cards/registry";
+import type { ArnoldCardProps } from "~/components/chat/cards/types";
 import { ExerciseBadges } from "~/components/exercises/exercise-badges";
 import ExerciseImage from "~/components/exercises/exercise-image";
 import {
@@ -133,7 +133,7 @@ const ListRow = ({ lookup }: { lookup: ExerciseLookup }) => {
       <View
         accessibilityLabel={`${name}, ${gone}`}
         accessible
-        className="flex-row items-center gap-2 px-4 py-3"
+        className="flex-row items-center gap-2 p-4"
       >
         <ExerciseImage
           exercise={{ thumbnail_url: null }}
@@ -195,7 +195,7 @@ const ListSkeleton = ({ count }: { count: number }) =>
   Array.from({ length: count }, (_, index) => (
     <Fragment key={index}>
       {index > 0 && <Separator />}
-      <View className="flex-row items-center gap-2 px-4 py-3">
+      <View className="flex-row items-center gap-2 p-4">
         <View className="bg-muted size-12.5 rounded-lg" />
         <View className="gap-xs flex-1">
           <SkeletonBar className="h-4 w-full" />

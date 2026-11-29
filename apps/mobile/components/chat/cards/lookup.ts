@@ -2,7 +2,7 @@ import { arnoldCards } from "@fitme/core";
 import type { ArnoldCardId } from "@fitme/core";
 
 import { arnoldCardRegistry } from "./registry";
-import type { ArnoldCardEntry } from "./registry";
+import type { ArnoldCardEntry } from "./types";
 
 /** The View holding a message's cards, below Arnold's bubble. */
 export const ARNOLD_CARDS = "arnold-cards";

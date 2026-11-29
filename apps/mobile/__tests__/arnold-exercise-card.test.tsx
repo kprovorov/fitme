@@ -491,6 +491,11 @@ describe.each([
     if (copy.rateLimited) {
       expect(within(failed).getByText(copy.rateLimited)).toBeTruthy();
     }
+
+    // Held back until the wait has passed.
+    expect(
+      within(failed).getByRole("button", { name: copy.tryAgain })
+    ).toBeDisabled();
   });
 
   it("shows the Exercise as it is now in a reopened Conversation", async () => {
