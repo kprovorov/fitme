@@ -146,6 +146,7 @@ const ConversationMessage = ({
 
   const cards = redesign ? (
     <ArnoldToolCards
+      messageId={item.id}
       parts={item.content.filter(
         (part): part is ToolCallMessagePart => part.type === "tool-call"
       )}

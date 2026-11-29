@@ -1,3 +1,4 @@
+import { useAui } from "@assistant-ui/react-native";
 import type { ToolCallMessagePart } from "@assistant-ui/react-native";
 import { View } from "react-native";
 
@@ -12,31 +13,32 @@ const isSucceeded = (part: ToolCallMessagePart) =>
   part.result !== undefined && !part.isError && !part.isPreliminary;
 
 /**
- * A tool call eve holds for the User's approval: asked, and not yet
- * approved, denied, withdrawn or settled. A call the approval policy
- * refused has no approval, so it never waits.
+ * A tool call eve held for the User's approval, whatever became of it: a
+ * call the approval policy refused before a hold has no approval, so it
+ * draws nothing.
  */
-const isWaiting = (part: ToolCallMessagePart) =>
-  part.approval !== undefined &&
-  part.approval.approved === undefined &&
-  part.approval.resolution === undefined &&
-  part.result === undefined;
+const isHeld = (part: ToolCallMessagePart) => part.approval !== undefined;
 
 const isDrawn = (part: ToolCallMessagePart, entry: ArnoldCardEntry) =>
-  entry.drawnWhile === "waiting" ? isWaiting(part) : isSucceeded(part);
+  entry.drawnWhile === "held" ? isHeld(part) : isSucceeded(part);
 
 /**
  * The cards an assistant message's tool calls draw: one per successful call
- * of a registered show tool, and one per call of a registered tool drawn
- * while it waits for the User's approval, each at full width and never
- * inside another card. A failed call, a result still arriving and a tool the
- * build doesn't register draw nothing.
+ * of a registered show tool, and one per call of a registered tool eve held
+ * for the User's approval (in every state after the hold, with the way to
+ * answer it), each at full width and never inside another card. A failed
+ * call, a result still arriving and a tool the build doesn't register draw
+ * nothing.
  */
 export const ArnoldToolCards = ({
+  messageId,
   parts,
 }: {
+  messageId: string;
   parts: readonly ToolCallMessagePart[];
 }) => {
+  const aui = useAui();
+
   const cards = parts.flatMap((part) => {
     const entry = arnoldCardFor(part.toolName);
 
@@ -49,10 +51,21 @@ export const ArnoldToolCards = ({
 
   return (
     <View className="mb-2 w-full gap-2" testID={ARNOLD_CARDS}>
-      {cards.map(({ entry: { Card }, part }) => (
+      {cards.map(({ entry, part }) => (
         <View className="w-full" key={part.toolCallId}>
-          <Card
+          <entry.Card
+            approval={part.approval}
             input={part.args}
+            isError={part.isError}
+            respondToApproval={
+              entry.drawnWhile === "held"
+                ? (approved) =>
+                    aui.thread
+                      .message({ id: messageId })
+                      .part({ toolCallId: part.toolCallId })
+                      .respondToToolApproval({ approved })
+                : undefined
+            }
             result={part.result}
             toolCallId={part.toolCallId}
           />

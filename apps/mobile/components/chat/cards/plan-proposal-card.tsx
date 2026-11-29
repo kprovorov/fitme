@@ -1,7 +1,9 @@
+import { useAuiState } from "@assistant-ui/react-native";
 import type { ExperienceLevel, Goal, Place } from "@fitme/core";
 import { formatCount, unitName } from "@fitme/i18n";
 import type { Translator } from "@fitme/i18n";
-import { Fragment, useState } from "react";
+import { useRouter } from "expo-router";
+import { Fragment, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
@@ -16,6 +18,7 @@ import {
   placeSymbol,
 } from "~/components/plans/plan-symbols";
 import { SymbolImage } from "~/components/symbol-image";
+import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
@@ -34,6 +37,15 @@ import type {
   ShownSet,
   ShownWorkout,
 } from "~/lib/plan-proposal";
+import {
+  newestProposalCallId,
+  proposalStateOf,
+  SAVED_CHANGE_KEYS,
+} from "~/lib/plan-proposal-state";
+import type {
+  ProposalFailure,
+  SavedProposalChanges,
+} from "~/lib/plan-proposal-state";
 import { weightUnitOf } from "~/lib/profile";
 import { describeSetTarget, formatSetTarget } from "~/lib/set-inputs";
 import { cn } from "~/lib/utils";
@@ -47,6 +59,12 @@ export const PLAN_PROPOSAL_UNCHANGED = "arnold-plan-proposal-unchanged";
 export const PLAN_PROPOSAL_WORKOUT = "arnold-plan-proposal-workout";
 export const PLAN_PROPOSAL_EXERCISE = "arnold-plan-proposal-exercise";
 export const PLAN_PROPOSAL_DETAIL = "arnold-plan-proposal-detail";
+export const PLAN_PROPOSAL_ACCEPT = "arnold-plan-proposal-accept";
+export const PLAN_PROPOSAL_DECLINE = "arnold-plan-proposal-decline";
+export const PLAN_PROPOSAL_SAVED = "arnold-plan-proposal-saved";
+export const PLAN_PROPOSAL_VIEW_PLAN = "arnold-plan-proposal-view-plan";
+export const PLAN_PROPOSAL_NOT_SAVED = "arnold-plan-proposal-not-saved";
+export const PLAN_PROPOSAL_ENDED = "arnold-plan-proposal-ended";
 
 /**
  * Text in its mark's color, from the diff tokens (a removal is
@@ -465,28 +483,33 @@ const ProposalDetails = ({ details }: { details: readonly ShownDetail[] }) => {
   );
 };
 
+/** The proposal Arnold holds for the User, as `parsePlanProposal` reads it. */
+type ParsedProposal = NonNullable<ReturnType<typeof parsePlanProposal>>;
+
 /**
- * Arnold's Plan Proposal card for a change waiting for the User (ADR 0027),
- * drawn from the waiting `propose_plan` call's input: the Plan's name and
- * changed details, each changed Workout in full with its Exercises' sets,
- * and one line naming the Workouts left as they are. What changes is marked
- * against the Plan as the app reads it now; while it loads nothing is
- * marked, and when it can't be read the card says so. A new Plan, or an
- * input it can't read, draws nothing here.
+ * The proposal itself: the Plan's name and changed details, each changed
+ * Workout in full with its Exercises' sets, and one line naming the Workouts
+ * left as they are. What changes is marked against the Plan as the app
+ * reads it now; while it loads nothing is marked, and when it can't be read
+ * the card says so. `footer` is drawn last, inside the card.
  */
-export const PlanProposalCard = ({ input }: ArnoldCardProps) => {
+const ProposalBody = ({
+  footer,
+  proposal,
+}: {
+  footer: ReactNode;
+  proposal: ParsedProposal;
+}) => {
   const { t } = useTranslation();
   const i18n = useI18n();
-  const proposal = parsePlanProposal(input);
 
   const { data: plan, error } = usePlanQuery({
-    enabled: proposal !== null,
-    variables: { id: proposal?.planId ?? "" },
+    variables: { id: proposal.planId },
   });
 
   const { data: profile } = useProfileQuery();
 
-  const slugs = (proposal?.workouts ?? []).flatMap(({ exercises }) =>
+  const slugs = proposal.workouts.flatMap(({ exercises }) =>
     exercises.map(({ exerciseSlug }) => exerciseSlug)
   );
 
@@ -495,10 +518,6 @@ export const PlanProposalCard = ({ input }: ArnoldCardProps) => {
   );
 
   const library = useExercises([...slugs, ...planSlugs]);
-
-  if (proposal === null) {
-    return null;
-  }
 
   // A Plan the API answers 404 for can't be compared with, as one that
   // can't be read
@@ -564,7 +583,246 @@ export const PlanProposalCard = ({ input }: ArnoldCardProps) => {
             })}
           </Text>
         ) : null}
+        {footer}
       </View>
     </Card>
   );
+};
+
+/**
+ * Accept and Decline under a proposal waiting for the User. Pressing one
+ * holds both until the Conversation says how it went, so they can't both
+ * run and a second tap answers nothing: eve starts a new, paid turn for an
+ * answer to an approval already settled. Both are off while the
+ * Conversation resumes, for the same reason. Accept shows it's saving while the
+ * approved save runs; a request that fails gives the buttons back.
+ */
+const ProposalAnswer = ({
+  isSaving,
+  respondToApproval,
+}: {
+  isSaving: boolean;
+  respondToApproval: (approved: boolean) => Promise<void>;
+}) => {
+  const { t } = useTranslation();
+
+  const [answering, setAnswering] = useState<"accept" | "decline" | null>(null);
+
+  const answeringRef = useRef(false);
+  // A reopened Conversation draws from its saved log until the resume
+  // catches up, which may still show as waiting a proposal answered since:
+  // nothing is answered before it has
+  const isResuming = useAuiState((state) => state.thread.isLoading);
+
+  const answer = (approved: boolean) => {
+    if (answeringRef.current || isSaving || isResuming) {
+      return;
+    }
+
+    answeringRef.current = true;
+    setAnswering(approved ? "accept" : "decline");
+    respondToApproval(approved).catch(() => {
+      answeringRef.current = false;
+      setAnswering(null);
+    });
+  };
+
+  const isBusy = isSaving || isResuming || answering !== null;
+
+  return (
+    <View className="flex-row gap-2 pt-2">
+      <View className="flex-1">
+        <Button
+          disabled={isBusy}
+          fill
+          label={t("arnold.proposal.decline")}
+          onPress={() => answer(false)}
+          size="lg"
+          testID={PLAN_PROPOSAL_DECLINE}
+          variant="secondary"
+        />
+      </View>
+      <View className="flex-1">
+        <Button
+          disabled={isBusy}
+          fill
+          isLoading={isSaving || answering === "accept"}
+          label={t("arnold.proposal.accept")}
+          loadingLabel={t("arnold.proposal.saving")}
+          onPress={() => answer(true)}
+          size="lg"
+          testID={PLAN_PROPOSAL_ACCEPT}
+        />
+      </View>
+    </View>
+  );
+};
+
+/** "1 Workout changed, 1 Exercise removed, 2 sets updated", as Figma's. */
+const savedChangesText = (
+  translator: Translator,
+  changes: SavedProposalChanges
+) =>
+  SAVED_CHANGE_KEYS.flatMap((key) =>
+    changes[key] > 0
+      ? [
+          translator.t(`arnold.proposal.savedChanges.${key}`, {
+            count: changes[key],
+          }),
+        ]
+      : []
+  ).join(translator.t("arnold.proposal.listSeparator"));
+
+/** A saved proposal: what changed, in one line, and the way to the Plan. */
+const SavedProposal = ({
+  changes,
+  planId,
+}: {
+  changes: SavedProposalChanges | null;
+  planId: string | null;
+}) => {
+  const { t } = useTranslation();
+  const i18n = useI18n();
+  const router = useRouter();
+  const changed = changes ? savedChangesText(i18n, changes) : "";
+
+  return (
+    <Card testID={PLAN_PROPOSAL_SAVED}>
+      <View className="gap-1">
+        {changed ? (
+          <Text className="text-body text-card-foreground">
+            {t("arnold.proposal.saved", { changes: changed })}
+          </Text>
+        ) : null}
+        {planId ? (
+          <Pressable
+            accessibilityRole="link"
+            className="min-h-11 flex-row items-center gap-2 active:opacity-80"
+            onPress={() => router.push(`/plans/${planId}`)}
+            testID={PLAN_PROPOSAL_VIEW_PLAN}
+          >
+            <Text className="text-body-emphasized text-card-foreground flex-1">
+              {t("arnold.proposal.viewPlan")}
+            </Text>
+            <SymbolImage
+              className="text-body text-muted-foreground"
+              name="chevron.right"
+            />
+          </Pressable>
+        ) : null}
+      </View>
+    </Card>
+  );
+};
+
+/** The reasons a proposal wasn't saved, in the catalog's words. */
+const NOT_SAVED_REASON = {
+  checkFailed: "arnold.proposal.notSaved.checkFailed",
+  failed: "arnold.proposal.notSaved.failed",
+  planChanged: "arnold.proposal.notSaved.planChanged",
+} as const satisfies Record<ProposalFailure, string>;
+
+/** A proposal whose save failed, with the reason. */
+const NotSavedProposal = ({ reason }: { reason: ProposalFailure }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Card testID={PLAN_PROPOSAL_NOT_SAVED}>
+      <View className="gap-2">
+        <Text
+          accessibilityRole="header"
+          className="text-headline text-card-foreground"
+        >
+          {t("arnold.proposal.notSaved.title")}
+        </Text>
+        <Text className="text-subhead text-muted-foreground">
+          {t(NOT_SAVED_REASON[reason])}
+        </Text>
+      </View>
+    </Card>
+  );
+};
+
+/** A proposal that ended unsaved: declined, or no longer active. */
+const EndedProposal = ({ kind }: { kind: "declined" | "withdrawn" }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Card testID={PLAN_PROPOSAL_ENDED}>
+      <Text className="text-body text-muted-foreground">
+        {kind === "declined"
+          ? t("arnold.proposal.declined")
+          : t("arnold.proposal.withdrawn")}
+      </Text>
+    </Card>
+  );
+};
+
+/**
+ * Arnold's Plan Proposal card for a change (ADR 0027), drawn from the held
+ * `propose_plan` call in whichever state the Conversation says it's in, with
+ * nothing kept on the device: waiting, with Accept and Decline (only on the
+ * newest proposal; an older one reads as no longer active); saving; saved,
+ * with what changed and a link to the Plan; declined or withdrawn by a
+ * message; or not saved, with the reason. The app saves nothing itself:
+ * Accept lets Arnold's held save run. A new Plan, or an input it can't
+ * read, draws nothing here.
+ */
+export const PlanProposalCard = ({
+  approval,
+  input,
+  isError,
+  respondToApproval,
+  result,
+  toolCallId,
+}: ArnoldCardProps) => {
+  const isNewest = useAuiState(
+    (s) => newestProposalCallId(s.thread.messages) === toolCallId
+  );
+
+  const proposal = parsePlanProposal(input);
+
+  if (proposal === null) {
+    return null;
+  }
+
+  const state = proposalStateOf({ approval, isError, result });
+
+  switch (state.kind) {
+    case "saved": {
+      return <SavedProposal changes={state.changes} planId={state.planId} />;
+    }
+
+    case "notSaved": {
+      return <NotSavedProposal reason={state.reason} />;
+    }
+
+    case "declined":
+    case "withdrawn": {
+      return <EndedProposal kind={state.kind} />;
+    }
+
+    case "saving":
+    case "waiting": {
+      // An older proposal still waiting can never be answered: only the
+      // newest one can
+      if (!isNewest && state.kind === "waiting") {
+        return <EndedProposal kind="withdrawn" />;
+      }
+
+      return (
+        <ProposalBody
+          footer={
+            respondToApproval ? (
+              <ProposalAnswer
+                isSaving={state.kind === "saving"}
+                respondToApproval={respondToApproval}
+              />
+            ) : null
+          }
+          proposal={proposal}
+        />
+      );
+    }
+  }
 };
