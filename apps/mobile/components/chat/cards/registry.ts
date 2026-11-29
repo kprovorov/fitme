@@ -1,6 +1,8 @@
 import type { ArnoldCard } from "@fitme/core";
 import type { ComponentType } from "react";
 
+import { ExerciseCard } from "./exercise-card";
+
 /** What a card is drawn from: its show tool's call, once it has succeeded. */
 export interface ArnoldCardProps {
   /** The tool call's input, as Arnold sent it. */
@@ -31,4 +33,6 @@ export type ArnoldCardRegistry = Partial<
  * `arnoldCards`), read only while the Arnold redesign flag is on. Each card's
  * ticket adds its one line here, in `arnoldCards`' order.
  */
-export const arnoldCardRegistry: ArnoldCardRegistry = {};
+export const arnoldCardRegistry: ArnoldCardRegistry = {
+  show_exercises: { announced: true, Card: ExerciseCard },
+};
