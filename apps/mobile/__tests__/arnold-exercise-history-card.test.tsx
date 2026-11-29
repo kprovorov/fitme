@@ -231,7 +231,11 @@ const set = (
   weight_recommended: weight ?? 0,
 });
 
-const entry = (id: string, startedAt: string, sets: unknown[]) => ({
+const entry = (
+  id: string,
+  startedAt: string,
+  sets: ReturnType<typeof set>[]
+) => ({
   id,
   session: {
     finished_at: startedAt,
@@ -277,6 +281,17 @@ const pushUpHistory = () => ({
   weight_unit: "kg",
 });
 
+/** One session mixing a 0 kg set and a bodyweight set with more reps. */
+const mixedBodyweightHistory = () => ({
+  ...pushUpHistory(),
+  entries: [
+    entry("m1", "2025-10-29T09:00:00Z", [
+      set("m1s1", 1, 20, 0),
+      set("m1s2", 2, 25, null),
+    ]),
+  ],
+});
+
 const emptyHistory = () => ({
   best_result: null,
   entries: [],
@@ -286,7 +301,15 @@ const emptyHistory = () => ({
   weight_unit: "kg",
 });
 
-const showHistory = (output: unknown): FakeToolCall => ({
+const benchPress = () =>
+  fakeExercise(BENCH, {
+    name: "Dumbbell Bench Press",
+    translations: { uk: { name: "Жим гантелей лежачи" } },
+  });
+
+type ToolOutput = Extract<FakeToolCall, { output: unknown }>["output"];
+
+const showHistory = (output: ToolOutput): FakeToolCall => ({
   input: { exercise_slug: BENCH },
   name: "show_exercise_history",
   output,
@@ -326,6 +349,7 @@ afterEach(() => {
 describe.each([
   {
     bodyweightEntry: "2 sets · Bodyweight × 15",
+    mixedEntry: "2 sets · Bodyweight × 25",
     composer: "Message Arnold",
     device: "en-US",
     empty: "No sessions of this Exercise yet.",
@@ -347,6 +371,7 @@ describe.each([
   },
   {
     bodyweightEntry: "2 підходи · Власна вага × 15",
+    mixedEntry: "2 підходи · Власна вага × 25",
     composer: "Повідомлення для Arnold",
     device: "uk-UA",
     empty: "Ще немає занять із цією вправою.",
@@ -355,7 +380,7 @@ describe.each([
       ["22 жовтня 2025 р.", "2 підходи · 77,5 кг × 6"],
     ],
     kgLabel:
-      "Історія: Dumbbell Bench Press. Особистий рекорд, 80 кілограмів × 6. 15 січ.: 3 підходи, найкраще 80 кілограмів × 6. 22 жовтня 2025 р.: 2 підходи, найкраще 77,5 кілограма × 6",
+      "Історія: Жим гантелей лежачи. Особистий рекорд, 80 кілограмів × 6. 15 січ.: 3 підходи, найкраще 80 кілограмів × 6. 22 жовтня 2025 р.: 2 підходи, найкраще 77,5 кілограма × 6",
     lbsEntry: "3 підходи · 80 фунт × 6",
     lbsRecord: "80 фунт × 6",
     libraryName: "Жим гантелей лежачи",
@@ -372,7 +397,7 @@ describe.each([
   });
 
   /** Sends a message with Arnold's turn calling `show_exercise_history`. */
-  const ask = async (output: unknown) => {
+  const ask = async (output: ToolOutput) => {
     fakeArnold.callToolsNextTurn([showHistory(output)]);
     const user = userEvent.setup();
     await user.type(
@@ -405,6 +430,7 @@ describe.each([
   });
 
   it("draws the answer's sessions and record outside Arnold's bubble, opening the Exercise", async () => {
+    serveExercises([benchPress()]);
     // The Profile says pounds now: the card keeps the answer's kilograms.
     backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
     await mount();
@@ -414,7 +440,7 @@ describe.each([
       EXERCISE_HISTORY_CARD
     );
 
-    expect(within(card).getByText("Dumbbell Bench Press")).toBeTruthy();
+    expect(within(card).getByText(copy.libraryName)).toBeTruthy();
     expect(
       within(screen.getByTestId(EXERCISE_HISTORY_RECORD)).getByText(copy.record)
     ).toBeTruthy();
@@ -437,13 +463,24 @@ describe.each([
     ]);
   });
 
+  it("opens nothing for an Exercise the Library no longer has, still drawing its numbers", async () => {
+    await mount();
+    await ask(benchHistory());
+
+    const card = screen.getByTestId(EXERCISE_HISTORY_CARD);
+
+    // The name Arnold answered with stands in for the Library's.
+    expect(within(card).getByText("Dumbbell Bench Press")).toBeTruthy();
+    expect(entryTexts()).toEqual(copy.entries);
+    expect(card.props.accessibilityRole).toBe("text");
+
+    await fireEvent.press(card);
+
+    expect(pushedRoutes()).toEqual([]);
+  });
+
   it("names the Exercise in the App language from the Library", async () => {
-    serveExercises([
-      fakeExercise(BENCH, {
-        name: "Dumbbell Bench Press",
-        translations: { uk: { name: "Жим гантелей лежачи" } },
-      }),
-    ]);
+    serveExercises([benchPress()]);
     await mount();
     await ask(benchHistory());
 
@@ -476,6 +513,24 @@ describe.each([
     expect(
       screen.getByTestId(EXERCISE_HISTORY_CARD).props.accessibilityLabel
     ).toBe(copy.pushUpLabel);
+  });
+
+  it("takes an entry's best bodyweight set across 0 kg and unweighed sets", async () => {
+    await mount();
+    await ask(mixedBodyweightHistory());
+
+    expect(entryTexts()[0]?.[1]).toBe(copy.mixedEntry);
+  });
+
+  it("draws nothing for a session date it can't read", async () => {
+    await mount();
+    await ask({
+      ...benchHistory(),
+      entries: [entry("bad", "not a date", [set("x", 1, 5, 80)])],
+    });
+
+    expect(screen.queryByTestId(EXERCISE_HISTORY_CARD)).toBeNull();
+    expect(screen.getAllByText(FAKE_ARNOLD_REPLY).length).toBeGreaterThan(0);
   });
 
   it("shows its empty state for an Exercise with no history", async () => {

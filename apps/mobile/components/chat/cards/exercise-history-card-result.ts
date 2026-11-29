@@ -1,3 +1,4 @@
+import { recordResult } from "@fitme/core/personal-records";
 import { z } from "zod";
 
 export const EXERCISE_HISTORY_CARD = "arnold-exercise-history-card";
@@ -8,8 +9,6 @@ export const EXERCISE_HISTORY_ENTRY = "arnold-exercise-history-entry";
 const Result = z.object({ reps: z.number(), weight: z.number() });
 
 const HistorySet = z.object({
-  id: z.string(),
-  order: z.number(),
   /** `null` for a set never logged: it isn't drawn. */
   reps_completed: z.number().nullable(),
   /** `null` for a bodyweight set, which logs no weight. */
@@ -18,7 +17,10 @@ const HistorySet = z.object({
 
 const HistoryEntry = z.object({
   id: z.string(),
-  session: z.object({ started_at: z.string() }),
+  session: z.object({
+    // A date it can't read would throw where the card formats it.
+    started_at: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+  }),
   sets: z.array(HistorySet),
 });
 
@@ -56,33 +58,30 @@ export const shownExerciseHistory = (
 };
 
 /**
- * An entry's best set, by the Personal record's rule (ADR 0015): the highest
- * weight with the most reps at it, a set counting with positive reps and a
- * weight. With no weighed set (bodyweight, which logs none), the most reps as
- * a bodyweight result (`weight` 0); `null` with no positive-rep set at all.
+ * An entry's best set: by the Personal record's own rule (`recordResult`,
+ * ADR 0015), the highest weight with the most reps at it, so an entry's line
+ * and the record row read the same way. With no positive weight it's the
+ * most reps of its bodyweight sets (a weight of 0, or none logged) as a
+ * bodyweight result (`weight` 0); `null` with no positive-rep set at all.
  */
 export const bestSetOf = (
   entry: ShownHistoryEntry
 ): ShownHistoryResult | null => {
-  let best: ShownHistoryResult | null = null;
+  const weighed = recordResult(entry.sets);
 
-  for (const { reps_completed: reps, weight_completed: weight } of entry.sets) {
-    if (reps === null || reps <= 0) {
-      continue;
-    }
+  if (weighed && weighed.weight > 0) {
+    return weighed;
+  }
 
-    const candidate = { reps, weight: weight ?? 0 };
+  let reps = 0;
 
-    if (
-      best === null ||
-      candidate.weight > best.weight ||
-      (candidate.weight === best.weight && candidate.reps > best.reps)
-    ) {
-      best = candidate;
+  for (const set of entry.sets) {
+    if (!set.weight_completed) {
+      reps = Math.max(reps, set.reps_completed ?? 0);
     }
   }
 
-  return best;
+  return reps > 0 ? { reps, weight: 0 } : null;
 };
 
 /** The sets an entry logged, the ones counted in its "3 sets". */

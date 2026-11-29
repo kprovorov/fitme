@@ -63,7 +63,8 @@ const entryDate = (i18n: Translator, startedAt: string) => {
  * The card itself (Figma's `Card / Exercise history`): the Exercise's name,
  * its Personal record, then a line per recent session, its date and its sets
  * with its best one, or, with no session, the empty state. One button opening
- * the Exercise's detail screen, VoiceOver reading every number with its unit.
+ * the Exercise's detail screen (no button for one the Library no longer
+ * has), VoiceOver reading every number with its unit.
  */
 const ExerciseHistoryCardBody = ({
   history,
@@ -86,6 +87,9 @@ const ExerciseHistoryCardBody = ({
       ? { name: lookup.exercise.name, slug: lookup.exercise.slug }
       : { name: history.name, slug: history.exercise_slug };
 
+  // An Exercise the Library no longer has opens nothing, as the other cards
+  // link to nothing gone; its numbers still show.
+  const opensExercise = lookup?.status !== "gone";
   const record = history.best_result;
 
   const entries = history.entries.map((entry) => {
@@ -132,9 +136,14 @@ const ExerciseHistoryCardBody = ({
   return (
     <Pressable
       accessibilityLabel={spoken}
-      accessibilityRole="button"
+      accessibilityRole={opensExercise ? "button" : "text"}
+      accessible
       className="active:opacity-80"
-      onPress={() => router.push(`/exercises/${exercise.slug}`)}
+      onPress={
+        opensExercise
+          ? () => router.push(`/exercises/${exercise.slug}`)
+          : undefined
+      }
       // Sentry's touch breadcrumbs would otherwise take the label, which
       // holds the User's numbers.
       sentry-label="arnold-exercise-history-card"
@@ -145,17 +154,19 @@ const ExerciseHistoryCardBody = ({
           <Text className="text-body-emphasized">{exercise.name}</Text>
           {record ? (
             <View
-              className="gap-sm flex-row items-center"
+              // Wrapping, so the result moves under its label at the
+              // largest text sizes rather than being squeezed out.
+              className="gap-x-sm flex-row flex-wrap items-center"
               testID={EXERCISE_HISTORY_RECORD}
             >
               <SymbolImage
-                className="text-footnote text-primary"
+                className="text-body text-primary"
                 name="trophy.fill"
               />
               <Text className="text-footnote-emphasized">
                 {t("arnold.cards.exerciseHistory.personalRecord")}
               </Text>
-              <Text className="text-mono-body-semibold flex-1">
+              <Text className="text-mono-body-semibold">
                 {resultText(i18n, record, unit)}
               </Text>
             </View>
@@ -163,14 +174,14 @@ const ExerciseHistoryCardBody = ({
           {entries.length > 0 ? (
             entries.map((entry) => (
               <View
-                className="gap-sm flex-row items-center justify-between"
+                className="gap-x-sm flex-row flex-wrap items-center justify-between"
                 key={entry.id}
                 testID={EXERCISE_HISTORY_ENTRY}
               >
                 <Text className="text-footnote text-muted-foreground">
                   {entry.date}
                 </Text>
-                <Text className="text-mono-footnote shrink text-right">
+                <Text className="text-mono-footnote text-right">
                   {entry.shown}
                 </Text>
               </View>
