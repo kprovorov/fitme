@@ -140,6 +140,22 @@ const PlanProposalChangeSchema = z
 
 export type PlanProposalChange = z.infer<typeof PlanProposalChangeSchema>;
 
+/**
+ * A Plan Proposal that is a whole new Plan (ADR 0027), as Arnold sends it to
+ * `propose_plan`: no Plan id, its details (name and frequency required by
+ * Arnold, the rest optional) and every Workout in rotation order. A set with
+ * no weight (no history to take it from) has none.
+ */
+const NewPlanProposalSchema = z
+  .object({
+    details: ProposedDetailsSchema.default({}),
+    plan_id: z.undefined().optional(),
+    workouts: z.array(ProposedWorkoutSchema).default([]),
+  })
+  .transform(({ details, workouts }) => ({ details, workouts }));
+
+export type NewPlanProposal = z.infer<typeof NewPlanProposalSchema>;
+
 export type ProposedWorkout = z.infer<typeof ProposedWorkoutSchema>;
 
 export type ProposedExercise = z.infer<typeof ProposedExerciseSchema>;
@@ -156,6 +172,18 @@ export const parsePlanProposal = (
   input: unknown
 ): PlanProposalChange | null => {
   const parsed = PlanProposalChangeSchema.safeParse(input);
+
+  return parsed.success ? parsed.data : null;
+};
+
+/**
+ * A `propose_plan` call's input as a whole new Plan, or `null` for one that
+ * isn't: a change (with a `plan_id`), or anything malformed.
+ */
+export const parseNewPlanProposal = (
+  input: unknown
+): NewPlanProposal | null => {
+  const parsed = NewPlanProposalSchema.safeParse(input);
 
   return parsed.success ? parsed.data : null;
 };
@@ -461,5 +489,26 @@ export const comparePlanProposal = (
     unchangedWorkouts,
     workoutDuration,
     workouts,
+  };
+};
+
+/**
+ * A new Plan's proposal as the card draws it: nothing marked, since all of
+ * it is new. Its details are the ones it sets (an unset or empty one is
+ * never shown), but the Workout duration, which each Workout's head shows.
+ */
+export const showNewPlanProposal = (
+  proposal: NewPlanProposal
+): ShownProposal => {
+  const shown = comparePlanProposal(
+    { ...proposal, planId: "", removedWorkoutIds: [] },
+    null
+  );
+
+  return {
+    ...shown,
+    details: shown.details.filter(
+      ({ detail }) => detail !== "workout_duration"
+    ),
   };
 };

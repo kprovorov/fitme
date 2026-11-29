@@ -15,6 +15,10 @@
  * reason. Every state is read from the Conversation alone, so a reopened
  * screen shows it again, and only the newest proposal can be answered. The
  * app itself writes no Plan.
+ *
+ * A whole new Plan (FIT-932) is drawn the same way: nothing marked, only its
+ * first Workout open, its weights in the Profile's unit, and Save Plan for
+ * Accept; saved, it says the Plan was saved and made active.
  */
 import {
   afterEach,
@@ -61,6 +65,7 @@ import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import {
   backend,
   FAKE_PUBLIC_API_URL,
+  FAKE_USER_ID,
   fakePublicApi,
 } from "~/test-utils/fake-public-api";
 import type { SeedPlan } from "~/test-utils/fake-public-api";
@@ -909,5 +914,305 @@ describe.each([
     await screen.findByTestId(PLAN_PROPOSAL_SAVED);
 
     expect(fakeArnold.responses).toHaveLength(1);
+  });
+});
+
+const NEW_PLAN_ID = "new-plan-1";
+
+/**
+ * A new Plan's proposal, as Arnold sends `propose_plan` one: no Plan id, its
+ * details (the experience level and Workout duration left unset) and every
+ * Workout. The Dip's sets have no weight.
+ */
+/** The details of the new Plan the tests propose. */
+const NEW_PLAN_DETAILS = {
+  frequency: 3,
+  goal: "strength-performance",
+  name: "3-Day Full Body",
+  place: "gym",
+};
+
+const newPlanProposal = (
+  details: FakeToolCall["input"] = NEW_PLAN_DETAILS
+): FakeToolCall["input"] => ({
+  details,
+  workouts: [
+    {
+      description: "",
+      exercises: [
+        {
+          exercise_slug: "squat",
+          sets: [proposed(null, 8, 60), proposed(null, 8, 60)],
+        },
+        {
+          exercise_slug: "dip",
+          sets: [1, 2, 3].map(() => ({
+            reps_recommended: 8,
+            rest_recommended: 90,
+            weight_recommended: null,
+          })),
+        },
+      ],
+      name: "Full Body A",
+    },
+    {
+      description: "",
+      exercises: [{ exercise_slug: "row", sets: [proposed(null, 10, 40)] }],
+      name: "Full Body B",
+    },
+  ],
+});
+
+/** The new Plan's save, as Arnold's `propose_plan` answers it. */
+const SAVED_NEW_PLAN = {
+  changes: {
+    exercises_added: 3,
+    exercises_removed: 0,
+    sets_added: 6,
+    sets_changed: 0,
+    sets_removed: 0,
+    workouts_added: 2,
+    workouts_changed: 0,
+    workouts_removed: 0,
+  },
+  plan_id: NEW_PLAN_ID,
+};
+
+describe.each([
+  {
+    askForChanges: "Ask for changes…",
+    composer: "Message Arnold",
+    declined: "You declined this proposal.",
+    details: [
+      "Goal: Strength & Performance",
+      "Workouts a week: 3× per week",
+      "Place: Gym",
+    ],
+    device: "en-US",
+    kg: "kg",
+    lbs: "lbs",
+    dipLabel:
+      "Dip. Set 1: 8 reps, rest 90 seconds. Set 2: 8 reps, rest 90 seconds. Set 3: 8 reps, rest 90 seconds",
+    name: "English",
+    names: Object.fromEntries(EXERCISES.map(([slug, name]) => [slug, name])),
+    saved: "Saved and made active: 2 Workouts, 3 Exercises.",
+    saveNewPlan: "Save Plan",
+    send: "Send message",
+    viewPlan: "View Plan",
+    withdrawn: "This proposal is no longer active.",
+  },
+  {
+    askForChanges: "Попросити змін…",
+    composer: "Повідомлення для Arnold",
+    declined: "Ви відхилили цю пропозицію.",
+    details: undefined,
+    device: "uk-UA",
+    dipLabel: undefined,
+    kg: "кг",
+    lbs: "фунт",
+    name: "Ukrainian",
+    names: Object.fromEntries(EXERCISES.map(([slug, , uk]) => [slug, uk])),
+    saved: "Збережено й активовано: 2 тренування, 3 вправи.",
+    saveNewPlan: "Зберегти план",
+    send: "Надіслати повідомлення",
+    viewPlan: "Переглянути план",
+    withdrawn: "Ця пропозиція більше не активна.",
+  },
+])("a new Plan's Proposal in $name", (copy) => {
+  beforeEach(() => {
+    setDeviceLanguages([copy.device]);
+  });
+
+  const send = async (text: string, placeholder = copy.composer) => {
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText(placeholder), text);
+    await user.press(screen.getByLabelText(copy.send));
+  };
+
+  /** Sends a message whose turn holds Arnold's new Plan for approval. */
+  const propose = async (input = newPlanProposal()) => {
+    fakeArnold.holdNextToolCallForApproval({
+      input,
+      name: "propose_plan",
+      output: SAVED_NEW_PLAN,
+    });
+    await send("Build me a 3-day plan");
+    await screen.findByTestId(PLAN_PROPOSAL_ACCEPT);
+    await settle(queryClient);
+
+    return screen.getByTestId(PLAN_PROPOSAL_CARD);
+  };
+
+  const press = async (testID: string) => {
+    await userEvent.setup().press(screen.getByTestId(testID));
+  };
+
+  const exerciseLabels = () =>
+    screen
+      .getAllByTestId(PLAN_PROPOSAL_EXERCISE)
+      .map((row) => String(row.props.accessibilityLabel));
+
+  const expectNoPlanWrite = () => {
+    expect(
+      fakePublicApi.requests.filter(({ route }) => isPlanWrite(route))
+    ).toEqual([]);
+  };
+
+  it("shows the name, the details it sets and every Workout, only the first open, nothing marked", async () => {
+    await mount();
+    const card = await propose();
+
+    expect(within(card).getByRole("header")).toHaveTextContent(
+      "3-Day Full Body"
+    );
+
+    const details = screen
+      .getAllByTestId(PLAN_PROPOSAL_DETAIL)
+      .map((detail) => String(detail.props.accessibilityLabel));
+
+    expect(details).toHaveLength(3);
+
+    if (copy.details) {
+      expect(details).toEqual(copy.details);
+    }
+
+    const heads = screen
+      .getAllByTestId(PLAN_PROPOSAL_WORKOUT)
+      .map((workout) => within(workout).getAllByRole("button")[0]?.props);
+
+    expect(
+      heads.map((head) => [
+        String(head?.accessibilityLabel).split(",")[0],
+        head?.accessibilityState?.expanded,
+      ])
+    ).toEqual([
+      ["Full Body A", true],
+      ["Full Body B", false],
+    ]);
+    // Full Body B is folded: its Row isn't drawn until it's opened
+    expect(exerciseLabels().map((label) => label.split(".")[0])).toEqual([
+      copy.names.squat,
+      copy.names.dip,
+    ]);
+    expect(within(card).getByText(`2×8×60${copy.kg}`)).toBeTruthy();
+    // Nothing is marked as added, changed or removed, and nothing unchanged
+    expect(screen.queryByTestId(PLAN_PROPOSAL_UNCHANGED)).toBeNull();
+    expect(screen.queryByTestId(PLAN_PROPOSAL_MARKS_UNAVAILABLE)).toBeNull();
+    expect(screen.getByTestId(PLAN_PROPOSAL_ACCEPT)).toHaveTextContent(
+      copy.saveNewPlan
+    );
+
+    const user = userEvent.setup();
+    const [, fullBodyB] = screen.getAllByTestId(PLAN_PROPOSAL_WORKOUT);
+
+    await user.press(
+      within(fullBodyB ?? card).getAllByRole("button")[0] ?? card
+    );
+
+    expect(exerciseLabels()).toHaveLength(3);
+    // The new Plan is never read: there's none yet
+    expect(
+      fakePublicApi.requests.filter(
+        ({ route }) => route === "GET /v1/plans/{id}"
+      )
+    ).toEqual([]);
+  });
+
+  it("shows a set with no weight without one", async () => {
+    await mount();
+    const card = await propose();
+
+    expect(within(card).getByText("3×8")).toBeTruthy();
+
+    const dip = exerciseLabels().find((label) =>
+      label.startsWith(String(copy.names.dip))
+    );
+
+    if (copy.dipLabel) {
+      expect(dip).toBe(copy.dipLabel);
+    }
+
+    expect(dip).not.toMatch(/\d+(\.\d+)? ?(kg|кг)/u);
+  });
+
+  it("shows its weights in the Profile's unit", async () => {
+    backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
+    await mount();
+    const card = await propose();
+
+    expect(within(card).getByText(`2×8×60${copy.lbs}`)).toBeTruthy();
+  });
+
+  it("shows none of the details it leaves unset", async () => {
+    await mount();
+    await propose(newPlanProposal({ frequency: 3, name: "Bare Plan" }));
+
+    expect(screen.getAllByTestId(PLAN_PROPOSAL_DETAIL)).toHaveLength(1);
+  });
+
+  it("approves the held call on Save Plan and ends saved and made active, with a link to the new Plan", async () => {
+    await mount();
+    await propose();
+    await press(PLAN_PROPOSAL_ACCEPT);
+
+    const saved = await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+
+    expect(within(saved).getByText(copy.saved)).toBeTruthy();
+    expect(fakeArnold.responses.map(({ answers }) => answers)).toEqual([
+      [{ interactionId: expect.any(String), optionId: "approve" }],
+    ]);
+    expectNoPlanWrite();
+
+    const viewPlan = within(saved).getByTestId(PLAN_PROPOSAL_VIEW_PLAN);
+
+    expect(viewPlan).toHaveTextContent(copy.viewPlan);
+
+    await userEvent.setup().press(viewPlan);
+
+    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
+      `/plans/${NEW_PLAN_ID}`,
+    ]);
+  });
+
+  it("never offers Save Plan again on a reopened screen once saved", async () => {
+    await mount();
+    await propose();
+    await press(PLAN_PROPOSAL_ACCEPT);
+    await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+    await settle(queryClient);
+    await screen.unmount();
+
+    await mount();
+
+    const saved = await screen.findByTestId(PLAN_PROPOSAL_SAVED);
+
+    expect(within(saved).getByText(copy.saved)).toBeTruthy();
+    expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+  });
+
+  it("denies the held call on Decline, saving nothing", async () => {
+    await mount();
+    await propose();
+    await press(PLAN_PROPOSAL_DECLINE);
+
+    const ended = await screen.findByTestId(PLAN_PROPOSAL_ENDED);
+
+    expect(within(ended).getByText(copy.declined)).toBeTruthy();
+    expect(fakeArnold.responses.map(({ answers }) => answers)).toEqual([
+      [{ interactionId: expect.any(String), optionId: "deny" }],
+    ]);
+    expectNoPlanWrite();
+  });
+
+  it("is withdrawn by a typed message", async () => {
+    await mount();
+    await propose();
+    await send("Make it four days", copy.askForChanges);
+
+    const ended = await screen.findByTestId(PLAN_PROPOSAL_ENDED);
+
+    expect(within(ended).getByText(copy.withdrawn)).toBeTruthy();
+    expect(fakeArnold.responses).toEqual([]);
+    expectNoPlanWrite();
   });
 });

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { FullPlan } from "~/hooks/queries/plans";
-import { comparePlanProposal, parsePlanProposal } from "~/lib/plan-proposal";
+import {
+  comparePlanProposal,
+  parseNewPlanProposal,
+  parsePlanProposal,
+  showNewPlanProposal,
+} from "~/lib/plan-proposal";
 
 const set = (id: string, reps: number, weight: number, rest = 90) => ({
   id,
@@ -452,5 +457,127 @@ describe("comparePlanProposal", () => {
       ["bench", "changed"],
       ["fly", "removed"],
     ]);
+  });
+});
+
+const NEW_PLAN = {
+  details: {
+    description: "",
+    experience_level: null,
+    frequency: 3,
+    goal: "strength",
+    name: "3-Day Full Body",
+    place: "gym",
+    workout_duration: 60,
+  },
+  workouts: [
+    {
+      description: "",
+      exercises: [
+        {
+          exercise_slug: "squat",
+          sets: [
+            {
+              reps_recommended: 8,
+              rest_recommended: 90,
+              weight_recommended: 24,
+            },
+            {
+              reps_recommended: 8,
+              rest_recommended: 90,
+              weight_recommended: null,
+            },
+          ],
+        },
+      ],
+      name: "Full Body A",
+    },
+    {
+      description: "",
+      exercises: [
+        {
+          exercise_slug: "row",
+          sets: [
+            {
+              reps_recommended: 10,
+              rest_recommended: 60,
+              weight_recommended: 40,
+            },
+          ],
+        },
+      ],
+      name: "Full Body B",
+    },
+  ],
+};
+
+describe("parseNewPlanProposal", () => {
+  it("reads a whole new Plan", () => {
+    expect(parseNewPlanProposal(NEW_PLAN)).toMatchObject({
+      details: { frequency: 3, name: "3-Day Full Body" },
+      workouts: [{ name: "Full Body A" }, { name: "Full Body B" }],
+    });
+  });
+
+  it("draws nothing for a change or a malformed input", () => {
+    expect(parseNewPlanProposal(INPUT)).toBeNull();
+    expect(parseNewPlanProposal({ ...NEW_PLAN, workouts: "none" })).toBeNull();
+    expect(parseNewPlanProposal(null)).toBeNull();
+  });
+});
+
+describe("showNewPlanProposal", () => {
+  const proposal = parseNewPlanProposal(NEW_PLAN);
+
+  if (proposal === null) {
+    throw new Error("The fixture should parse");
+  }
+
+  const shown = showNewPlanProposal(proposal);
+
+  it("shows the name and only the details it sets, but the duration", () => {
+    expect(shown.name).toBe("3-Day Full Body");
+    expect(shown.nameMark).toBeNull();
+    expect(shown.details).toEqual([
+      { detail: "goal", mark: null, value: "strength" },
+      { detail: "frequency", mark: null, value: 3 },
+      { detail: "place", mark: null, value: "gym" },
+    ]);
+    expect(shown.workoutDuration).toBe(60);
+  });
+
+  it("marks nothing, every Workout, Exercise and set being new", () => {
+    expect(shown.unchangedWorkouts).toEqual([]);
+    expect(shown.workouts.map(({ mark, name }) => [name, mark])).toEqual([
+      ["Full Body A", null],
+      ["Full Body B", null],
+    ]);
+
+    const marks = shown.workouts.flatMap(({ exercises }) =>
+      exercises.flatMap((exercise) => [
+        exercise.mark,
+        ...exercise.sets.map(({ mark }) => mark),
+      ])
+    );
+
+    expect(marks.every((mark) => mark === null)).toBe(true);
+  });
+
+  it("keeps a set with no weight weightless", () => {
+    expect(
+      shown.workouts[0]?.exercises[0]?.sets.map(({ weight }) => weight)
+    ).toEqual([24, 0]);
+  });
+
+  it("shows no details for a Plan that leaves them unset", () => {
+    const bare = parseNewPlanProposal({
+      ...NEW_PLAN,
+      details: { frequency: 3, name: "Bare" },
+    });
+
+    expect(bare && showNewPlanProposal(bare).details).toEqual([
+      { detail: "frequency", mark: null, value: 3 },
+    ]);
+    expect(bare && showNewPlanProposal(bare).workoutDuration).toBeNull();
   });
 });
