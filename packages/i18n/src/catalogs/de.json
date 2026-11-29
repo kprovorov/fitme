@@ -174,7 +174,8 @@
       "profile": {
         "gone": "Dein Profil ist nicht mehr verfügbar.",
         "failed": "Profil konnte nicht geladen werden",
-        "editHint": "Öffnet „Profil bearbeiten“"
+        "editHint": "Öffnet „Profil bearbeiten“",
+        "loading": "Profil wird geladen"
       },
       "weeklyGoal": {
         "label": "Wochenziel",

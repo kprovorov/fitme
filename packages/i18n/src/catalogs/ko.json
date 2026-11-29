@@ -171,7 +171,8 @@
       "profile": {
         "gone": "프로필을 더 이상 사용할 수 없습니다.",
         "failed": "프로필을 불러오지 못했습니다",
-        "editHint": "프로필 편집을 엽니다"
+        "editHint": "프로필 편집을 엽니다",
+        "loading": "프로필을 불러오는 중"
       },
       "weeklyGoal": {
         "label": "주간 목표",

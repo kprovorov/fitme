@@ -180,7 +180,8 @@
       "profile": {
         "gone": "Twój profil nie jest już dostępny.",
         "failed": "Nie udało się wczytać profilu",
-        "editHint": "Otwiera edycję profilu"
+        "editHint": "Otwiera edycję profilu",
+        "loading": "Wczytywanie profilu"
       },
       "weeklyGoal": {
         "label": "Cel tygodniowy",

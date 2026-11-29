@@ -177,7 +177,8 @@
       "profile": {
         "gone": "Il tuo profilo non è più disponibile.",
         "failed": "Impossibile caricare il tuo profilo",
-        "editHint": "Apre Modifica profilo"
+        "editHint": "Apre Modifica profilo",
+        "loading": "Caricamento del tuo profilo"
       },
       "weeklyGoal": {
         "label": "Obiettivo settimanale",

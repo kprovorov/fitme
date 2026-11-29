@@ -177,7 +177,8 @@
       "profile": {
         "gone": "El teu perfil ja no està disponible.",
         "failed": "No s'ha pogut carregar el teu perfil",
-        "editHint": "Obre Edita el perfil"
+        "editHint": "Obre Edita el perfil",
+        "loading": "S'està carregant el teu perfil"
       },
       "weeklyGoal": {
         "label": "Objectiu setmanal",
