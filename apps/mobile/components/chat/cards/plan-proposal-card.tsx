@@ -630,7 +630,6 @@ const ProposalAnswer = ({
         <Button
           disabled={isBusy}
           fill
-          isLoading={!isSaving && answering === "decline"}
           label={t("arnold.proposal.decline")}
           onPress={() => answer(false)}
           testID={PLAN_PROPOSAL_DECLINE}

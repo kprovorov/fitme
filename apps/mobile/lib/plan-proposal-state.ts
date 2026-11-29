@@ -96,7 +96,10 @@ const ErrorResultSchema = z.object({ error: z.string() });
 /**
  * Why the save failed, from the tool error Arnold's save threw: the Plan
  * moved on since Arnold read it, or the Library couldn't be read to check
- * the proposal's Exercises; anything else is a generic failure.
+ * the proposal's Exercises; anything else is a generic failure. The words
+ * matched are Arnold's own: `PLAN_CHANGED` in
+ * `apps/arnold/agent/lib/plan-proposals.ts` and the Library's retry error in
+ * `apps/arnold/agent/lib/exercises.ts`; a reworded one reads as generic.
  */
 export const proposalFailureOf = (result: unknown): ProposalFailure => {
   const parsed = ErrorResultSchema.safeParse(result);

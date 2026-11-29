@@ -853,6 +853,27 @@ describe.each([
     }
   );
 
+  it("goes through the screen's error handling when Accept is refused, and gives the buttons back", async () => {
+    const { presentPaywall } = jest.requireMock<{
+      default: { presentPaywall: jest.Mock };
+    }>("react-native-purchases-ui").default;
+
+    presentPaywall.mockClear();
+
+    await mount();
+    await propose();
+    fakeArnold.failNextSend("pro-required");
+    await press(PLAN_PROPOSAL_ACCEPT);
+    await settle(queryClient);
+
+    expect(presentPaywall).toHaveBeenCalled();
+    expect(fakeArnold.responses).toEqual([]);
+    await waitFor(() => {
+      expect(screen.getByTestId(PLAN_PROPOSAL_ACCEPT)).toBeEnabled();
+    });
+    expect(screen.getByTestId(PLAN_PROPOSAL_DECLINE)).toBeEnabled();
+  });
+
   it("lets only the newest of two proposals be answered", async () => {
     await mount();
     await propose();
