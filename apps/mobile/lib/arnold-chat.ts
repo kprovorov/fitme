@@ -183,12 +183,13 @@ const isDeclined = ({ approval }: ToolCallMessagePart) =>
 /**
  * What the status line says while a turn runs, worked out from the last
  * message of the Conversation: `{ tool }` names the call Arnold is running
- * (the latest call with no result after all of the answer's text; of several
- * calls in one step, the last one still running), and `{ tool: null }` is
- * plain "working": before his first event (no answer yet, or an empty one),
- * and while he thinks between and after calls. `null` once the answer's text
- * streams, and while a call waits for the User's approval, which its card
- * asks for. Only meaningful while the turn runs.
+ * (the latest call with no result; of several calls in one step, the last one
+ * still running), and `{ tool: null }` is plain "working": before his first
+ * event (no answer yet, or an empty one), and while he thinks between and
+ * after calls, whatever narration came before them. `null` once text streams
+ * after every call (the answer, or narration before the first call), and
+ * while a call waits for the User's approval, which its card asks for. Only
+ * meaningful while the turn runs.
  */
 export const arnoldStatusOf = (
   message: ThreadMessage | undefined
@@ -198,15 +199,24 @@ export const arnoldStatusOf = (
   }
 
   let awaitsApproval = false;
+  let sawCall = false;
 
   for (let index = message.content.length - 1; index >= 0; index -= 1) {
     const part = message.content[index];
 
-    if (part?.type === "text" && part.text) {
+    // Text after every call is the answer; before a call it's narration,
+    // which the calls after it outlast.
+    if (part?.type === "text" && part.text && !sawCall) {
       return null;
     }
 
-    if (part?.type !== "tool-call" || part.result !== undefined) {
+    if (part?.type !== "tool-call") {
+      continue;
+    }
+
+    sawCall = true;
+
+    if (part.result !== undefined) {
       continue;
     }
 

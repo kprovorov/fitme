@@ -402,7 +402,10 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   // Reads a message's photos off the device, keeps its copies, then puts it
   // in the Conversation, which starts the turn.
   const appendMessage = useCallback(
-    async (text: string, attachments: readonly ArnoldAttachment[] = []) => {
+    async (
+      text: string,
+      attachments: readonly ArnoldAttachment[] = []
+    ): Promise<boolean> => {
       // Who the photos belong to, read before the files are: reading them
       // takes a moment, and a User who signs out meanwhile must not have
       // them handed back to whoever signs in next.
@@ -454,7 +457,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
           addArnoldAttachments(attachments, sentBy);
         }
 
-        return;
+        return false;
       }
 
       // eve echoes an Attachment's metadata, never its bytes, so the bubble
@@ -483,7 +486,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
         dropSentAttachments(userId, copies);
         releaseSendingAttachments(attachments.length, sentBy);
 
-        return;
+        return false;
       }
 
       // From here the Conversation carries them: its own count, synced
@@ -510,28 +513,31 @@ const useArnoldChat = (userId: string, composer: Composer) => {
           count: attachments.length,
         });
       }
+
+      return true;
     },
     [aui, composer, userId]
   );
 
   const sendMessage = useCallback(
     async (text: string, attachments: readonly ArnoldAttachment[] = []) => {
+      // Working as far as the User can tell while its photos are read; the
+      // turn exists by the time this ends (`isRunning` takes over), or never.
+      setPreparingSends((count) => count + 1);
+
+      const appended = await appendMessage(text, attachments).finally(() => {
+        setPreparingSends((count) => count - 1);
+      });
+
       // VoiceOver and TalkBack hear once per message that Arnold started on
       // it, queued after whatever they are saying, never at each change of
       // the status line, which would talk over his answer.
-      if (isArnoldRedesignEnabled()) {
+      if (appended && isArnoldRedesignEnabled()) {
         AccessibilityInfo.announceForAccessibilityWithOptions(
           t("arnold.status.working"),
           { queue: true }
         );
       }
-
-      // Working as far as the User can tell while its photos are read; the
-      // turn exists by the time this ends (`isRunning` takes over), or never.
-      setPreparingSends((count) => count + 1);
-      await appendMessage(text, attachments).finally(() => {
-        setPreparingSends((count) => count - 1);
-      });
     },
     [appendMessage, t]
   );

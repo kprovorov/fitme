@@ -771,8 +771,13 @@ describe("arnoldStatusOf", () => {
     expect(arnoldStatusOf(answer({ text: "", type: "text" }))).toEqual(working);
   });
 
-  it("is working while Arnold thinks after a call has its result", () => {
+  it("is working while Arnold thinks after a call has its result, narrated or not", () => {
     expect(arnoldStatusOf(answer(call({ result: [] })))).toEqual(working);
+    expect(
+      arnoldStatusOf(
+        answer({ text: "Let me look.", type: "text" }, call({ result: [] }))
+      )
+    ).toEqual(working);
   });
 
   it("gives way once the answer's text streams", () => {
@@ -801,6 +806,14 @@ describe("arnoldStatusOf", () => {
     expect(
       arnoldStatusOf(
         answer(call({ approval: { approved: false, id: "approval" } }))
+      )
+    ).toEqual(working);
+    expect(
+      arnoldStatusOf(
+        answer(
+          { text: "Here's a proposal.", type: "text" },
+          call({ approval: { approved: false, id: "approval" } })
+        )
       )
     ).toEqual(working);
   });

@@ -1433,6 +1433,40 @@ describe.each([
     expect(screen.queryByText(TOOL_NAMES)).toBeNull();
   });
 
+  it("keeps Working… in the pause after a narrated tool", async () => {
+    const settleCall = fakeArnold.holdNextToolCall(
+      { name: "search_exercises", output: [] },
+      { holdAnswer: true, narration: NARRATION }
+    );
+
+    await mount();
+    await send("Find a chest exercise");
+    await screen.findByText(copy.search);
+
+    let answer = () => {
+      // Replaced once the call has settled.
+    };
+
+    await act(async () => {
+      answer = settleCall();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(copy.working)).toBeTruthy();
+    });
+    expect(screen.getByText(/^Let me look\./u)).toBeTruthy();
+
+    await act(async () => {
+      answer();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+    expect(screen.queryByText(copy.working)).toBeNull();
+  });
+
   it("removes the status line on Stop", async () => {
     fakeArnold.holdNextToolCall({ name: "search_exercises", output: [] });
 
