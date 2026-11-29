@@ -1,7 +1,7 @@
 import type { ExperienceLevel, Goal, Place } from "@fitme/core";
 import { formatCount, unitName } from "@fitme/i18n";
 import type { Translator } from "@fitme/i18n";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
@@ -228,7 +228,7 @@ const ProposalExercise = ({
           </MarkedText>
           <Text className="text-footnote text-muted-foreground">
             {runs.map((run, index) => (
-              <Text key={run.key}>
+              <Fragment key={run.key}>
                 {index > 0 ? " · " : ""}
                 <MarkedText
                   className="text-mono-footnote"
@@ -237,7 +237,7 @@ const ProposalExercise = ({
                 >
                   {`${run.count > 1 ? `${String(run.count)}×` : ""}${formatSetTarget(asTarget(run.set), weightLabel, i18n)}`}
                 </MarkedText>
-              </Text>
+              </Fragment>
             ))}
           </Text>
         </View>
@@ -274,17 +274,19 @@ const ProposalWorkout = ({
     ({ mark }) => mark !== "removed"
   ).length;
 
-  const meta = [
+  const metaParts = [
     formatCount(i18n, "exercises", exerciseCount),
     ...(duration === null
       ? []
       : [i18n.t("plannedWorkout.durationMinutes", { minutes: duration })]),
-  ].join(" · ");
+  ];
+
+  const meta = metaParts.join(" · ");
 
   return (
     <View className="gap-2" testID={PLAN_PROPOSAL_WORKOUT}>
       <Pressable
-        accessibilityLabel={`${spokenWithMark(i18n, workout.name, workout.mark)}, ${meta}`}
+        accessibilityLabel={`${spokenWithMark(i18n, workout.name, workout.mark)}, ${metaParts.join(", ")}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         className="min-h-11 flex-row items-center gap-2 active:opacity-80"
