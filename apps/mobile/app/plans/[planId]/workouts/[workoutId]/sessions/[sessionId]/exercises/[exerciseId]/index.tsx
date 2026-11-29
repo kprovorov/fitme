@@ -30,17 +30,13 @@ import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-ses
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
 import { nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
 import { CLIP_SCROLL_EDGE_EFFECTS } from "~/lib/constants";
-import { isNotesEnabled } from "~/lib/feature-flags";
-
-/** How far above the keyboard a focused set input stays. */
-const SET_KEYBOARD_BOTTOM_OFFSET = 62;
 
 /**
- * How far above the keyboard the focused field stays with notes on: room for
- * what sits under the note's field while it's edited (its count, then Cancel
- * and Save), which is more than a set row needs.
+ * How far above the keyboard the focused field stays: room for what sits
+ * under a note's field while it's edited (its count, then Cancel and Save),
+ * which is more than a set row needs.
  */
-const NOTE_KEYBOARD_BOTTOM_OFFSET = 88;
+const KEYBOARD_BOTTOM_OFFSET = 88;
 
 /** Gap between the end of the content and the floating rest timer. */
 const REST_TIMER_GAP = 16;
@@ -205,17 +201,15 @@ const WorkoutSessionExerciseScreen = () => {
             exercise={exercise}
             onOpenGuide={hasGuide ? openGuide : undefined}
           />
-          {isNotesEnabled() ? (
-            // Keyed by the stored slug, so Replace starts the new Exercise's
-            // own, while the Library resolving it doesn't drop a draft.
-            <ExerciseNote
-              exerciseName={exercise.name}
-              exerciseSlug={exercise.slug}
-              key={workoutSessionExercise.exercise_slug}
-              layout="inline"
-              leavesWithoutAsking={isSessionMovingOn}
-            />
-          ) : null}
+          {/* Keyed by the stored slug, so Replace starts the new Exercise's
+              own, while the Library resolving it doesn't drop a draft. */}
+          <ExerciseNote
+            exerciseName={exercise.name}
+            exerciseSlug={exercise.slug}
+            key={workoutSessionExercise.exercise_slug}
+            layout="inline"
+            leavesWithoutAsking={isSessionMovingOn}
+          />
           <Card>
             <WorkoutSessionExerciseSetsTableView
               exerciseId={exerciseId}
@@ -269,11 +263,7 @@ const WorkoutSessionExerciseScreen = () => {
         }}
       />
       <KeyboardAwareScrollView
-        bottomOffset={
-          isNotesEnabled()
-            ? NOTE_KEYBOARD_BOTTOM_OFFSET
-            : SET_KEYBOARD_BOTTOM_OFFSET
-        }
+        bottomOffset={KEYBOARD_BOTTOM_OFFSET}
         contentContainerClassName="gap-sm px-sm pt-xs"
         contentContainerStyle={{
           paddingBottom:

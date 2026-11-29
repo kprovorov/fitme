@@ -11,7 +11,6 @@ import type {
   ExerciseHistoryEntry,
   ExerciseHistorySet,
 } from "~/hooks/queries/exercises";
-import { isNotesEnabled } from "~/lib/feature-flags";
 import { useI18n } from "~/lib/i18n";
 import { formatSetTarget, formatSetWeight } from "~/lib/set-inputs";
 import { cn } from "~/lib/utils";
@@ -121,7 +120,6 @@ const SessionTable = ({
   const i18n = useI18n();
   const logged = entry.sets.toSorted((a, b) => a.order - b.order);
   const date = new Date(entry.session.started_at);
-  const showNotes = isNotesEnabled();
 
   return (
     <View>
@@ -172,7 +170,7 @@ const SessionTable = ({
             .filter(Boolean)
             .join(", ");
 
-          const note = showNotes ? set.note : null;
+          const { note } = set;
 
           const spokenSet = note
             ? t("exerciseHistory.setWithNote", {

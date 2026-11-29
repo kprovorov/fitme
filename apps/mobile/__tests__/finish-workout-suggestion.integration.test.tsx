@@ -199,6 +199,7 @@ jest.mock("expo-router", () => {
     useIsFocused: () => useContext(mockRouteContext).focused,
     useLocalSearchParams: () => useContext(mockRouteContext).params,
     useNavigation: () => ({ getState: mockNavigator.getState }),
+    usePreventRemove: () => undefined,
     useRouter: () => ({
       back: mockNavigator.back,
       dismiss: mockNavigator.dismiss,
@@ -318,23 +319,28 @@ jest.mock("~/components/ui/button", () => {
 });
 
 jest.mock("~/components/ui/dropdown-menu", () => {
-  const { Pressable } =
+  const { Pressable, View: MockView } =
     jest.requireActual<typeof import("react-native")>("react-native");
 
   return {
     DropdownMenu: ({
       items,
+      testID,
     }: {
       items: { label: string; onPress?: () => void }[];
-    }) =>
-      items.map((item) => (
-        <Pressable
-          accessibilityLabel={item.label}
-          accessibilityRole="menuitem"
-          key={item.label}
-          onPress={item.onPress}
-        />
-      )),
+      testID?: string;
+    }) => (
+      <MockView testID={testID}>
+        {items.map((item) => (
+          <Pressable
+            accessibilityLabel={item.label}
+            accessibilityRole="menuitem"
+            key={item.label}
+            onPress={item.onPress}
+          />
+        ))}
+      </MockView>
+    ),
   };
 });
 
@@ -553,7 +559,12 @@ describe.each(ENTRY_ROUTES)(
 
     /** Edits a set that was tracked already. */
     const editSet = async (order: number, reps: string) => {
-      await fireEvent.press(focused().getByTestId(`edit-set-button-${order}`));
+      await fireEvent.press(
+        within(focused().getByTestId(`set-menu-${order}`)).getByRole(
+          "menuitem",
+          { name: "Edit Set" }
+        )
+      );
       await trackSet(order, reps);
     };
 
@@ -587,7 +598,7 @@ describe.each(ENTRY_ROUTES)(
       await editSet(2, "8");
 
       expect(focused().queryByTestId("log-set-button-2")).toBeNull();
-      expect(focused().getByTestId("edit-set-button-2")).toBeTruthy();
+      expect(focused().getByTestId("set-menu-2")).toBeTruthy();
       expect(focused().queryByText(SET_SAVE_ERROR)).toBeNull();
     });
 
@@ -769,7 +780,7 @@ describe.each(ENTRY_ROUTES)(
         weight_completed: 42.5,
         weight_recommended: null,
       });
-      expect(focused().getByTestId("edit-set-button-2")).toBeTruthy();
+      expect(focused().getByTestId("set-menu-2")).toBeTruthy();
       expect(focused().queryByText(SET_SAVE_ERROR)).toBeNull();
     });
 

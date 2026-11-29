@@ -68,6 +68,7 @@ jest.mock("expo-router", () => {
     useIsFocused: () => true,
     useLocalSearchParams: () => stub.useStubParams(mockParams.current),
     useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
+    usePreventRemove: stub.usePreventRemoveStub,
     useRouter: () => ({
       ...stub.stubRouter,
       push: (href: Parameters<typeof stub.stubRouter.push>[0]) => {

@@ -29,7 +29,6 @@ import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workout
 import PlanWorkoutSessionRoute from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
-import { setNotesEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
@@ -213,7 +212,6 @@ beforeEach(() => {
   jest.spyOn(Alert, "alert").mockReturnValue(undefined);
   backend.reset();
   storage.clearAll();
-  setNotesEnabled(true);
   backend.seedProfile(FAKE_USER_ID);
   serveExercises([
     fakeExercise("squat", {
@@ -250,17 +248,6 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
-});
-
-describe("the notes flag", () => {
-  it("off, keeps the pencil and shows no note", async () => {
-    setNotesEnabled(false);
-    await open(WORKOUT, SESSION, EXERCISE);
-
-    expect(screen.getByTestId("edit-set-button-1")).toBeTruthy();
-    expect(screen.queryByTestId("set-menu-1")).toBeNull();
-    expect(screen.queryByText(FELT_EASY)).toBeNull();
-  });
 });
 
 describe("a set's note on the Workout Session Exercise screen", () => {

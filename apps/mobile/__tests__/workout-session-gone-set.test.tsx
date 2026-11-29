@@ -42,6 +42,7 @@ jest.mock("expo-router", () => {
     useIsFocused: () => true,
     useLocalSearchParams: () => stub.useStubParams(mockParams.current),
     useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
+    usePreventRemove: stub.usePreventRemoveStub,
     useRouter: () => ({ ...stub.stubRouter, canGoBack: () => true }),
   };
 });
@@ -105,9 +106,9 @@ jest.mock("~/components/ui/dialog", () =>
   jest.requireActual("~/test-utils/dialog-stub")
 );
 
-jest.mock("~/components/ui/dropdown-menu", () => ({
-  DropdownMenu: () => null,
-}));
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
 
 const LOG_SET_ROUTE = "PATCH /v1/workout-session-sets/{id}";
 const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
@@ -148,6 +149,12 @@ const removeElsewhere = (id: string) => {
 
 const press = async (name: string) => {
   await fireEvent.press(screen.getByRole("button", { name }));
+};
+
+/** Opens logged set `number` for editing, through its ••• menu. */
+const editSet = async (number: number) => {
+  await press(`More actions for set ${number}`);
+  await fireEvent.press(screen.getByRole("menuitem", { name: "Edit Set" }));
 };
 
 const log = async (name: string) => {
@@ -199,7 +206,7 @@ describe.each([
   it("goes away once editing it answers 404", async () => {
     await mountScreen();
     removeElsewhere("s1-e1-s1");
-    await press("Edit set 1");
+    await editSet(1);
     await log("Log set 1");
 
     expect(screen.queryByText(SAVE_ERROR)).toBeNull();
@@ -229,7 +236,7 @@ describe.each([
     fakePublicApi.failNext(SESSION_ROUTE, "network");
     await log("Log set 2");
     backend.sets = backend.sets.filter(({ id }) => id === "s1-e1-s1");
-    await press("Edit set 2");
+    await editSet(2);
     fakePublicApi.failNext(SESSION_ROUTE, "network");
     await log("Log set 2");
 
@@ -239,7 +246,9 @@ describe.each([
 
     expect(screen.queryByText(SAVE_ERROR)).toBeNull();
     expect(screen.queryByRole("button", { name: "Log set 2" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit set 2" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "More actions for set 2" })
+    ).toBeNull();
   });
 
   it("reads the Workout Session again when an added set's Exercise is gone", async () => {

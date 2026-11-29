@@ -2,8 +2,7 @@
  * The User's note on the Library's Exercise detail screen (FIT-835, Figma's
  * B1–B4 frames, FIT-820): read, written, changed and cleared through the
  * fake Public API's note routes, whose rows each save is checked against, in
- * English and Ukrainian. Behind the notes flag, which asks for nothing when
- * off.
+ * English and Ukrainian.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -11,7 +10,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 
 import ExerciseScreen from "~/app/exercises/[exerciseSlug]/index";
-import { setNotesEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
@@ -134,7 +132,6 @@ beforeEach(() => {
   backend.reset();
   storage.clearAll();
   resetStubRouter();
-  setNotesEnabled(true);
   leaveGuard.enabled = false;
   leaveGuard.onLeave = null;
   serveExercises([BENCH_PRESS], {
@@ -146,18 +143,6 @@ beforeEach(() => {
     .spyOn(AccessibilityInfo, "announceForAccessibility")
     .mockReturnValue(undefined);
   jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
-});
-
-describe("the notes flag", () => {
-  it("off, shows no note and asks for none", async () => {
-    setNotesEnabled(false);
-    backend.seedExerciseNote("dumbbell-bench-press", SETUP);
-    await renderDetail();
-
-    expect(screen.getByText("Dumbbell Bench Press")).toBeTruthy();
-    expect(screen.queryByTestId("exercise-note")).toBeNull();
-    expect(fakePublicApi.count(NOTES)).toBe(0);
-  });
 });
 
 describe("the Exercise note on the detail screen", () => {

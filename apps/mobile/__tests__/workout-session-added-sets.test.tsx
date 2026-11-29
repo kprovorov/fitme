@@ -38,6 +38,7 @@ jest.mock("expo-router", () => {
     useIsFocused: () => true,
     useLocalSearchParams: () => stub.useStubParams(mockParams.current),
     useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
+    usePreventRemove: stub.usePreventRemoveStub,
     useRouter: () => ({ ...stub.stubRouter, canGoBack: () => true }),
   };
 });
@@ -76,9 +77,9 @@ jest.mock("~/components/ui/dialog", () =>
   jest.requireActual("~/test-utils/dialog-stub")
 );
 
-jest.mock("~/components/ui/dropdown-menu", () => ({
-  DropdownMenu: () => null,
-}));
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
 
 const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
 
@@ -169,7 +170,9 @@ describe("a set added with Add Set and not logged yet", () => {
     await mountSession();
 
     // The logged set, read back, and no unlogged row left in its place.
-    expect(screen.getByRole("button", { name: "Edit set 3" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "More actions for set 3" })
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Log set 3" })).toBeNull();
     expect(screen.queryByLabelText("Set 4 reps")).toBeNull();
   });

@@ -42,6 +42,7 @@ jest.mock("expo-router", () => {
     useIsFocused: () => true,
     useLocalSearchParams: () => stub.useStubParams(mockParams.current),
     useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
+    usePreventRemove: stub.usePreventRemoveStub,
     useRouter: () => ({ ...stub.stubRouter, canGoBack: () => true }),
   };
 });
@@ -105,9 +106,9 @@ jest.mock("~/components/ui/dialog", () =>
   jest.requireActual("~/test-utils/dialog-stub")
 );
 
-jest.mock("~/components/ui/dropdown-menu", () => ({
-  DropdownMenu: () => null,
-}));
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
 
 const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
 const SESSION_ROUTE = "GET /v1/workout-sessions/{id}";
@@ -205,7 +206,7 @@ describe.each([
 
     // Only the first unlogged one can be logged: stored order 3 is set 2.
     await log("Log set 1");
-    expect(screen.getByTestId("edit-set-button-1")).toBeTruthy();
+    expect(screen.getByTestId("set-menu-1")).toBeTruthy();
     expect(screen.getByTestId("log-set-button-2")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Log set 2" })).toBeTruthy();
   });
@@ -219,7 +220,7 @@ describe.each([
     for (const number of [1, 2, 3, 4]) {
       expect(screen.getByLabelText(`Set ${number}, logged`)).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: `Edit set ${number}` })
+        screen.getByRole("button", { name: `More actions for set ${number}` })
       ).toBeTruthy();
     }
 

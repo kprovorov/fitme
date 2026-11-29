@@ -31,7 +31,6 @@ import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workout
 import PlanWorkoutSessionRoute from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
-import { setNotesEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -215,7 +214,6 @@ beforeEach(() => {
   jest.spyOn(Alert, "alert").mockReturnValue(undefined);
   backend.reset();
   storage.clearAll();
-  setNotesEnabled(true);
   backend.seedProfile(FAKE_USER_ID);
   serveExercises([
     fakeExercise("squat", {
@@ -244,18 +242,6 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
-});
-
-describe("the notes flag", () => {
-  it("off, shows no note and asks for none", async () => {
-    setNotesEnabled(false);
-    backend.seedExerciseNote("squat", SETUP);
-    await open(WORKOUT, SESSION, EXERCISE);
-
-    expect(screen.getByTestId("log-set-button-2")).toBeTruthy();
-    expect(screen.queryByTestId("exercise-note")).toBeNull();
-    expect(fakePublicApi.count(NOTES)).toBe(0);
-  });
 });
 
 describe("the Exercise note on the Workout Session Exercise screen", () => {
