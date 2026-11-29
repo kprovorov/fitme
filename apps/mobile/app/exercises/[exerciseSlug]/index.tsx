@@ -16,7 +16,6 @@ import { H3, Large, P } from "~/components/ui/typography";
 import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
 import { CLIP_SCROLL_EDGE_EFFECTS } from "~/lib/constants";
 import type { Exercise } from "~/lib/exercises";
-import { isNotesEnabled } from "~/lib/feature-flags";
 
 /**
  * What sits under the note's field while it's edited (its count, then Cancel
@@ -68,12 +67,10 @@ const ExerciseContent = ({ exercise }: { exercise: Exercise }) => {
           onPress={openGuide}
           size="lg"
         />
-        {isNotesEnabled() ? (
-          <ExerciseNote
-            exerciseName={exercise.name}
-            exerciseSlug={exercise.slug}
-          />
-        ) : null}
+        <ExerciseNote
+          exerciseName={exercise.name}
+          exerciseSlug={exercise.slug}
+        />
         <MuscleGroupsCard
           primary={exercise.muscle_groups}
           secondary={exercise.secondary_muscle_groups}

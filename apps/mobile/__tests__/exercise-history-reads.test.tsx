@@ -4,7 +4,7 @@
  * entries and their sets (a bodyweight set and a set's target
  * among them), the next page read as the screen scrolls near its end, and a
  * failed read with and without a page already read, and each past set's
- * note, read-only, behind the notes flag (FIT-837), in English and Ukrainian.
+ * note, read-only (FIT-837), in English and Ukrainian.
  *
  * Mounts the real screen on the fake Public API, with the fake Library naming
  * the Exercises; the SwiftUI-backed primitives are swapped for plain
@@ -17,7 +17,6 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import { setNotesEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -397,7 +396,6 @@ describe("the Exercise history card's set notes", () => {
     "Lower back arched on rep 8, stopped one rep early.\nLighter warm-up next time.";
 
   beforeEach(() => {
-    setNotesEnabled(true);
     // A past session of three sets: a note on the first and the last.
     seedPast("past-1", "2026-02-03T10:00:00.000Z", [12, 12, 10]);
     setSet("past-1-e1-s1", {
@@ -471,17 +469,6 @@ describe("the Exercise history card's set notes", () => {
     // Once, in Progress.
     expect(screen.getAllByText(SHORT_NOTE)).toHaveLength(1);
     expect(screen.getAllByText(LONG_NOTE)).toHaveLength(1);
-  });
-
-  it("shows no note with the flag off", async () => {
-    setNotesEnabled(false);
-    await mountExerciseScreen();
-
-    expect(screen.queryByText(SHORT_NOTE)).toBeNull();
-    expect(screen.queryByText(LONG_NOTE)).toBeNull();
-    expect(
-      screen.getByLabelText("Set 1: 12 reps, 45 kg. Target 12×45kg")
-    ).toBeTruthy();
   });
 
   it("reads and shows the notes in Ukrainian", async () => {

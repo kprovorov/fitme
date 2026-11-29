@@ -53,6 +53,7 @@ jest.mock("expo-router", () => {
   return {
     Stack: { Screen: stub.StackScreenStub },
     useLocalSearchParams: () => params.current,
+    usePreventRemove: stub.usePreventRemoveStub,
     useRouter: () => stub.stubRouter,
   };
 });

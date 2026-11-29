@@ -30,7 +30,6 @@ import type {
 } from "~/hooks/queries/workout-sessions";
 import { hasRefusingSessionEnded } from "~/hooks/refused-session-write";
 import { analytics } from "~/lib/analytics";
-import { isNotesEnabled } from "~/lib/feature-flags";
 import { useI18n } from "~/lib/i18n";
 import {
   describeSetTarget,
@@ -281,7 +280,7 @@ const SetNumberCell = ({
 };
 
 /**
- * A logged set's note (behind the notes flag), one this row just logged
+ * A logged set's note, one this row just logged
  * included, whose id the read may not have yet: what its line under the row
  * takes, and the ••• menu replacing the pencil (Edit Set, Add or Edit Note)
  * while it can be written (not in a finished Workout Session).
@@ -300,7 +299,7 @@ const useLoggedSetNote = ({
   set: WorkoutSessionSet | null;
 }) => {
   const { t } = useTranslation();
-  const setId = isNotesEnabled() && isDone ? (set?.id ?? savedSetId) : null;
+  const setId = isDone ? (set?.id ?? savedSetId) : null;
   const note = setId === null ? null : (set?.note ?? null);
   const canEdit = setId !== null && !readOnly;
   // A set no longer logged (or its Workout Session finished) closes its

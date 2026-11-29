@@ -1,41 +1,41 @@
 /**
- * The notes flag: off unless the build turns it on, switched by a test with
- * its setter and put back after each test.
+ * The Arnold redesign flag: off unless the build turns it on, switched by a
+ * test with its setter and put back after each test.
  */
 import { describe, expect, it } from "@jest/globals";
 
 import {
-  isNotesEnabled,
+  isArnoldRedesignEnabled,
   resetFeatureFlags,
-  setNotesEnabled,
+  setArnoldRedesignEnabled,
 } from "~/lib/feature-flags";
 
-describe("the notes flag", () => {
+describe("the Arnold redesign flag", () => {
   it("is off by default", () => {
-    expect(isNotesEnabled()).toBe(false);
+    expect(isArnoldRedesignEnabled()).toBe(false);
   });
 
   it("is switched on and off by its setter", () => {
-    setNotesEnabled(true);
-    expect(isNotesEnabled()).toBe(true);
+    setArnoldRedesignEnabled(true);
+    expect(isArnoldRedesignEnabled()).toBe(true);
 
-    setNotesEnabled(false);
-    expect(isNotesEnabled()).toBe(false);
+    setArnoldRedesignEnabled(false);
+    expect(isArnoldRedesignEnabled()).toBe(false);
   });
 
   it("goes back to the build's value on reset", () => {
-    setNotesEnabled(true);
+    setArnoldRedesignEnabled(true);
     resetFeatureFlags();
 
-    expect(isNotesEnabled()).toBe(false);
+    expect(isArnoldRedesignEnabled()).toBe(false);
   });
 
   it("is switched on here, for the next test to find off", () => {
-    setNotesEnabled(true);
-    expect(isNotesEnabled()).toBe(true);
+    setArnoldRedesignEnabled(true);
+    expect(isArnoldRedesignEnabled()).toBe(true);
   });
 
   it("is off again after the last test switched it on", () => {
-    expect(isNotesEnabled()).toBe(false);
+    expect(isArnoldRedesignEnabled()).toBe(false);
   });
 });

@@ -68,6 +68,7 @@ jest.mock("expo-router", () => {
     useIsFocused: () => true,
     useLocalSearchParams: () => stub.useStubParams(mockParams.current),
     useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
+    usePreventRemove: stub.usePreventRemoveStub,
     useRouter: () => ({ ...stub.stubRouter, canGoBack: () => true }),
   };
 });
@@ -134,9 +135,9 @@ jest.mock("~/components/ui/dialog", () =>
   jest.requireActual("~/test-utils/dialog-stub")
 );
 
-jest.mock("~/components/ui/dropdown-menu", () => ({
-  DropdownMenu: () => null,
-}));
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
 
 const READ = "GET /v1/workout-sessions/{id}";
 const START = "POST /v1/workout-sessions";
@@ -739,7 +740,7 @@ describe("start and Finish", () => {
     await settle(queryClient);
 
     expect(screen.getByText("1/2")).toBeTruthy();
-    expect(screen.getByLabelText("Edit set 1")).toBeTruthy();
+    expect(screen.getByLabelText("More actions for set 1")).toBeTruthy();
     expect(screen.getByText("800 kg")).toBeTruthy();
     expect(fakePublicApi.count(READ)).toBe(0);
   });

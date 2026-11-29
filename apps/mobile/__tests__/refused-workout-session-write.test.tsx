@@ -18,7 +18,7 @@ import {
 } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router, Slot, usePathname } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect } from "react";
@@ -105,23 +105,28 @@ jest.mock("~/components/ui/dialog", () =>
 
 // Each card's menu, as one item per action.
 jest.mock("~/components/ui/dropdown-menu", () => {
-  const { Pressable } =
+  const { Pressable, View } =
     jest.requireActual<typeof import("react-native")>("react-native");
 
   return {
     DropdownMenu: ({
       items,
+      testID,
     }: {
       items: { label: string; onPress?: () => void }[];
-    }) =>
-      items.map((item) => (
-        <Pressable
-          accessibilityLabel={item.label}
-          accessibilityRole="menuitem"
-          key={item.label}
-          onPress={item.onPress}
-        />
-      )),
+      testID?: string;
+    }) => (
+      <View testID={testID}>
+        {items.map((item) => (
+          <Pressable
+            accessibilityLabel={item.label}
+            accessibilityRole="menuitem"
+            key={item.label}
+            onPress={item.onPress}
+          />
+        ))}
+      </View>
+    ),
   };
 });
 
@@ -251,7 +256,13 @@ const logSet: Write = {
 };
 
 const editSet: Write = {
-  before: () => press(screen.getByTestId("edit-set-button-1")),
+  before: async () => {
+    await press(
+      within(screen.getByTestId("set-menu-1")).getByRole("menuitem", {
+        name: "Edit Set",
+      })
+    );
+  },
   name: "editing a logged set",
   route: LOG_SET,
   screens: [WORKOUT, SESSION, EXERCISE],

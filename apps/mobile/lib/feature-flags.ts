@@ -4,25 +4,10 @@
  * switches it with its setter, and `after-each.ts` puts every flag back.
  */
 
-const notesFromEnv = () => process.env.EXPO_PUBLIC_NOTES === "true";
-
 const arnoldRedesignFromEnv = () =>
   process.env.EXPO_PUBLIC_ARNOLD_REDESIGN === "true";
 
-let notes = notesFromEnv();
 let arnoldRedesign = arnoldRedesignFromEnv();
-
-/**
- * Notes (project "Notes on Exercises and sets"): the User's notes on an
- * Exercise and on a logged set. Off, the app asks for no notes and shows none.
- * Removed by the project's "Turn on notes" ticket.
- */
-export const isNotesEnabled = (): boolean => notes;
-
-/** Switches notes on or off, for a test. */
-export const setNotesEnabled = (enabled: boolean): void => {
-  notes = enabled;
-};
 
 /**
  * The Arnold redesign (project "Arnold redesign: cards and Plan Proposals",
@@ -39,6 +24,5 @@ export const setArnoldRedesignEnabled = (enabled: boolean): void => {
 
 /** Puts every flag back to the build's own value. */
 export const resetFeatureFlags = (): void => {
-  notes = notesFromEnv();
   arnoldRedesign = arnoldRedesignFromEnv();
 };

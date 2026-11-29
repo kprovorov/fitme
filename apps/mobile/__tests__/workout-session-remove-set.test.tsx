@@ -57,6 +57,7 @@ jest.mock("expo-router", () => {
     useIsFocused: () => true,
     useLocalSearchParams: () => stub.useStubParams(mockParams.current),
     useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
+    usePreventRemove: stub.usePreventRemoveStub,
     useRouter: () => ({ ...stub.stubRouter, canGoBack: () => true }),
   };
 });
@@ -132,9 +133,9 @@ jest.mock("~/components/ui/dialog", () =>
   jest.requireActual("~/test-utils/dialog-stub")
 );
 
-jest.mock("~/components/ui/dropdown-menu", () => ({
-  DropdownMenu: () => null,
-}));
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
 
 const REMOVE_ROUTE = "DELETE /v1/workout-session-sets/{id}";
 const LOG_SET_ROUTE = "PATCH /v1/workout-session-sets/{id}";
@@ -174,6 +175,12 @@ const mountExercise = () => {
 
 const press = async (name: string) => {
   await fireEvent.press(screen.getByRole("button", { name }));
+};
+
+/** Opens logged set `number` for editing, through its ••• menu. */
+const editSet = async (number: number) => {
+  await press(`More actions for set ${number}`);
+  await fireEvent.press(screen.getByRole("menuitem", { name: "Edit Set" }));
 };
 
 /** Swipes set `number` of the `exercise`th Exercise (the first by default). */
@@ -874,7 +881,7 @@ describe.each([
 
   it("asks for a logged set being edited, keeping its saved values on Cancel", async () => {
     await mountScreen();
-    await press("Edit set 1");
+    await editSet(1);
     await fireEvent.changeText(screen.getByLabelText("Set 1 reps"), "12");
     await swipeFully(1);
 
@@ -1023,7 +1030,7 @@ describe.each([
     await mountScreen();
     // The read after the edit waits, so only the save knows the new reps.
     const resumeRead = fakePublicApi.pause(SESSION_ROUTE);
-    await press("Edit set 1");
+    await editSet(1);
     await fireEvent.changeText(screen.getByLabelText("Set 1 reps"), "12");
     await press("Log set 1");
     await until(() => fakePublicApi.count(LOG_SET_ROUTE) === 1);

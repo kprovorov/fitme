@@ -28,7 +28,6 @@ import {
   useOpenWorkoutSessionQuery,
   useWorkoutSessionQuery,
 } from "~/hooks/queries/workout-sessions";
-import { setNotesEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
 import type { FakeToolCall } from "~/test-utils/fake-arnold";
@@ -347,7 +346,6 @@ beforeEach(() => {
   });
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
-  setNotesEnabled(true);
 });
 
 describe("a set Arnold removes from the open Workout Session", () => {
