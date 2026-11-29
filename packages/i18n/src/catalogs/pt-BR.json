@@ -193,6 +193,75 @@
         "gone": "Esta sessão de treino não está mais disponível.",
         "failed": "Não foi possível carregar esta sessão de treino"
       }
+    },
+    "proposal": {
+      "accept": "Aceitar",
+      "askForChanges": "Peça alterações…",
+      "decline": "Recusar",
+      "declined": "Você recusou esta proposta.",
+      "listLastSeparator": " e ",
+      "listSeparator": ", ",
+      "marks": {
+        "added": "Adicionado",
+        "addedSpoken": "{{item}}, adicionado",
+        "changed": "Alterado",
+        "changedSpoken": "{{item}}, alterado",
+        "removed": "Removido",
+        "removedSpoken": "{{item}}, removido"
+      },
+      "newPlan": "Novo plano",
+      "notSaved": {
+        "checkFailed": "Não foi possível verificar os exercícios deste plano. Tente novamente.",
+        "failed": "Não foi possível salvar o plano. Tente novamente.",
+        "planChanged": "Seu plano mudou desde que o Arnold o leu. Ele pode propor de novo a partir do plano mais recente.",
+        "title": "Não foi possível salvar esta proposta"
+      },
+      "saveNewPlan": "Salvar plano",
+      "saved": "Salvo: {{changes}}.",
+      "savedChanges": {
+        "exercisesAdded_one": "{{count, number}} exercício adicionado",
+        "exercisesAdded_many": "{{count, number}} exercícios adicionados",
+        "exercisesAdded_other": "{{count, number}} exercícios adicionados",
+        "exercisesRemoved_one": "{{count, number}} exercício removido",
+        "exercisesRemoved_many": "{{count, number}} exercícios removidos",
+        "exercisesRemoved_other": "{{count, number}} exercícios removidos",
+        "setsAdded_one": "{{count, number}} série adicionada",
+        "setsAdded_many": "{{count, number}} séries adicionadas",
+        "setsAdded_other": "{{count, number}} séries adicionadas",
+        "setsChanged_one": "{{count, number}} série atualizada",
+        "setsChanged_many": "{{count, number}} séries atualizadas",
+        "setsChanged_other": "{{count, number}} séries atualizadas",
+        "setsRemoved_one": "{{count, number}} série removida",
+        "setsRemoved_many": "{{count, number}} séries removidas",
+        "setsRemoved_other": "{{count, number}} séries removidas",
+        "workoutsAdded_one": "{{count, number}} treino adicionado",
+        "workoutsAdded_many": "{{count, number}} treinos adicionados",
+        "workoutsAdded_other": "{{count, number}} treinos adicionados",
+        "workoutsChanged_one": "{{count, number}} treino alterado",
+        "workoutsChanged_many": "{{count, number}} treinos alterados",
+        "workoutsChanged_other": "{{count, number}} treinos alterados",
+        "workoutsRemoved_one": "{{count, number}} treino removido",
+        "workoutsRemoved_many": "{{count, number}} treinos removidos",
+        "workoutsRemoved_other": "{{count, number}} treinos removidos"
+      },
+      "savedNewPlan": "Salvo e ativado: {{changes}}.",
+      "savedNewPlanCounts": {
+        "exercises_one": "{{count, number}} exercício",
+        "exercises_many": "{{count, number}} exercícios",
+        "exercises_other": "{{count, number}} exercícios",
+        "sets_one": "{{count, number}} série",
+        "sets_many": "{{count, number}} séries",
+        "sets_other": "{{count, number}} séries",
+        "workouts_one": "{{count, number}} treino",
+        "workouts_many": "{{count, number}} treinos",
+        "workouts_other": "{{count, number}} treinos"
+      },
+      "saving": "Salvando…",
+      "unchanged_one": "{{workouts}} não muda.",
+      "unchanged_many": "{{workouts}} não mudam.",
+      "unchanged_other": "{{workouts}} não mudam.",
+      "viewPlan": "Ver plano",
+      "withdrawn": "Esta proposta não está mais ativa."
     }
   },
   "auth": {

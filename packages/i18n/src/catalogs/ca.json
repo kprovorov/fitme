@@ -193,6 +193,75 @@
         "gone": "Aquesta sessió d'entrenament ja no està disponible.",
         "failed": "No s'ha pogut carregar aquesta sessió d'entrenament"
       }
+    },
+    "proposal": {
+      "accept": "Accepta",
+      "askForChanges": "Demana canvis…",
+      "decline": "Rebutja",
+      "declined": "Has rebutjat aquesta proposta.",
+      "listLastSeparator": " i ",
+      "listSeparator": ", ",
+      "marks": {
+        "added": "Afegit",
+        "addedSpoken": "{{item}}, afegit",
+        "changed": "Canviat",
+        "changedSpoken": "{{item}}, canviat",
+        "removed": "Eliminat",
+        "removedSpoken": "{{item}}, eliminat"
+      },
+      "newPlan": "Pla nou",
+      "notSaved": {
+        "checkFailed": "No s'han pogut comprovar els exercicis d'aquest pla. Torna-ho a provar.",
+        "failed": "No s'ha pogut desar el pla. Torna-ho a provar.",
+        "planChanged": "El teu pla ha canviat des que l'Arnold el va llegir. Pot tornar a proposar-ho a partir del pla més recent.",
+        "title": "No s'ha pogut desar aquesta proposta"
+      },
+      "saveNewPlan": "Desa el pla",
+      "saved": "Desat: {{changes}}.",
+      "savedChanges": {
+        "exercisesAdded_one": "{{count, number}} exercici afegit",
+        "exercisesAdded_many": "{{count, number}} exercicis afegits",
+        "exercisesAdded_other": "{{count, number}} exercicis afegits",
+        "exercisesRemoved_one": "{{count, number}} exercici eliminat",
+        "exercisesRemoved_many": "{{count, number}} exercicis eliminats",
+        "exercisesRemoved_other": "{{count, number}} exercicis eliminats",
+        "setsAdded_one": "{{count, number}} sèrie afegida",
+        "setsAdded_many": "{{count, number}} sèries afegides",
+        "setsAdded_other": "{{count, number}} sèries afegides",
+        "setsChanged_one": "{{count, number}} sèrie actualitzada",
+        "setsChanged_many": "{{count, number}} sèries actualitzades",
+        "setsChanged_other": "{{count, number}} sèries actualitzades",
+        "setsRemoved_one": "{{count, number}} sèrie eliminada",
+        "setsRemoved_many": "{{count, number}} sèries eliminades",
+        "setsRemoved_other": "{{count, number}} sèries eliminades",
+        "workoutsAdded_one": "{{count, number}} entrenament afegit",
+        "workoutsAdded_many": "{{count, number}} entrenaments afegits",
+        "workoutsAdded_other": "{{count, number}} entrenaments afegits",
+        "workoutsChanged_one": "{{count, number}} entrenament canviat",
+        "workoutsChanged_many": "{{count, number}} entrenaments canviats",
+        "workoutsChanged_other": "{{count, number}} entrenaments canviats",
+        "workoutsRemoved_one": "{{count, number}} entrenament eliminat",
+        "workoutsRemoved_many": "{{count, number}} entrenaments eliminats",
+        "workoutsRemoved_other": "{{count, number}} entrenaments eliminats"
+      },
+      "savedNewPlan": "Desat i activat: {{changes}}.",
+      "savedNewPlanCounts": {
+        "exercises_one": "{{count, number}} exercici",
+        "exercises_many": "{{count, number}} exercicis",
+        "exercises_other": "{{count, number}} exercicis",
+        "sets_one": "{{count, number}} sèrie",
+        "sets_many": "{{count, number}} sèries",
+        "sets_other": "{{count, number}} sèries",
+        "workouts_one": "{{count, number}} entrenament",
+        "workouts_many": "{{count, number}} entrenaments",
+        "workouts_other": "{{count, number}} entrenaments"
+      },
+      "saving": "Desant…",
+      "unchanged_one": "{{workouts}} no canvia.",
+      "unchanged_many": "{{workouts}} no canvien.",
+      "unchanged_other": "{{workouts}} no canvien.",
+      "viewPlan": "Mostra el pla",
+      "withdrawn": "Aquesta proposta ja no està activa."
     }
   },
   "auth": {

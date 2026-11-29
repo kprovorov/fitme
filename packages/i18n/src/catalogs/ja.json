@@ -187,6 +187,51 @@
         "gone": "このトレーニングセッションは利用できなくなりました。",
         "failed": "トレーニングセッションを読み込めませんでした"
       }
+    },
+    "proposal": {
+      "accept": "承認",
+      "askForChanges": "変更を依頼…",
+      "decline": "却下",
+      "declined": "この提案を却下しました。",
+      "listLastSeparator": "、",
+      "listSeparator": "、",
+      "marks": {
+        "added": "追加",
+        "addedSpoken": "{{item}}、追加",
+        "changed": "変更",
+        "changedSpoken": "{{item}}、変更",
+        "removed": "削除",
+        "removedSpoken": "{{item}}、削除"
+      },
+      "newPlan": "新しいプラン",
+      "notSaved": {
+        "checkFailed": "このプランの種目を確認できませんでした。もう一度お試しください。",
+        "failed": "プランを保存できませんでした。もう一度お試しください。",
+        "planChanged": "Arnoldが読み込んだ後にプランが変更されました。Arnoldは最新のプランをもとに再提案できます。",
+        "title": "この提案を保存できませんでした"
+      },
+      "saveNewPlan": "プランを保存",
+      "saved": "保存しました：{{changes}}。",
+      "savedChanges": {
+        "exercisesAdded_other": "{{count, number}}種目を追加",
+        "exercisesRemoved_other": "{{count, number}}種目を削除",
+        "setsAdded_other": "{{count, number}}セットを追加",
+        "setsChanged_other": "{{count, number}}セットを更新",
+        "setsRemoved_other": "{{count, number}}セットを削除",
+        "workoutsAdded_other": "{{count, number}}ワークアウトを追加",
+        "workoutsChanged_other": "{{count, number}}ワークアウトを変更",
+        "workoutsRemoved_other": "{{count, number}}ワークアウトを削除"
+      },
+      "savedNewPlan": "保存して有効にしました：{{changes}}。",
+      "savedNewPlanCounts": {
+        "exercises_other": "{{count, number}}種目",
+        "sets_other": "{{count, number}}セット",
+        "workouts_other": "{{count, number}}ワークアウト"
+      },
+      "saving": "保存中…",
+      "unchanged_other": "{{workouts}}は変更ありません。",
+      "viewPlan": "プランを見る",
+      "withdrawn": "この提案は無効になりました。"
     }
   },
   "auth": {

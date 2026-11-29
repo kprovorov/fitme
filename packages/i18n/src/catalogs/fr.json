@@ -193,6 +193,75 @@
         "gone": "Cet entraînement n'est plus disponible.",
         "failed": "Impossible de charger cet entraînement"
       }
+    },
+    "proposal": {
+      "accept": "Accepter",
+      "askForChanges": "Demander des modifications…",
+      "decline": "Refuser",
+      "declined": "Tu as refusé cette proposition.",
+      "listLastSeparator": " et ",
+      "listSeparator": ", ",
+      "marks": {
+        "added": "Ajouté",
+        "addedSpoken": "{{item}}, ajouté",
+        "changed": "Modifié",
+        "changedSpoken": "{{item}}, modifié",
+        "removed": "Supprimé",
+        "removedSpoken": "{{item}}, supprimé"
+      },
+      "newPlan": "Nouveau programme",
+      "notSaved": {
+        "checkFailed": "Impossible de vérifier les exercices de ce programme. Réessaie.",
+        "failed": "Impossible d'enregistrer le programme. Réessaie.",
+        "planChanged": "Ton programme a changé depuis qu'Arnold l'a lu. Il peut faire une nouvelle proposition à partir du programme le plus récent.",
+        "title": "Impossible d'enregistrer cette proposition"
+      },
+      "saveNewPlan": "Enregistrer le programme",
+      "saved": "Enregistré : {{changes}}.",
+      "savedChanges": {
+        "exercisesAdded_one": "{{count, number}} exercice ajouté",
+        "exercisesAdded_many": "{{count, number}} exercices ajoutés",
+        "exercisesAdded_other": "{{count, number}} exercices ajoutés",
+        "exercisesRemoved_one": "{{count, number}} exercice supprimé",
+        "exercisesRemoved_many": "{{count, number}} exercices supprimés",
+        "exercisesRemoved_other": "{{count, number}} exercices supprimés",
+        "setsAdded_one": "{{count, number}} série ajoutée",
+        "setsAdded_many": "{{count, number}} séries ajoutées",
+        "setsAdded_other": "{{count, number}} séries ajoutées",
+        "setsChanged_one": "{{count, number}} série mise à jour",
+        "setsChanged_many": "{{count, number}} séries mises à jour",
+        "setsChanged_other": "{{count, number}} séries mises à jour",
+        "setsRemoved_one": "{{count, number}} série supprimée",
+        "setsRemoved_many": "{{count, number}} séries supprimées",
+        "setsRemoved_other": "{{count, number}} séries supprimées",
+        "workoutsAdded_one": "{{count, number}} séance ajoutée",
+        "workoutsAdded_many": "{{count, number}} séances ajoutées",
+        "workoutsAdded_other": "{{count, number}} séances ajoutées",
+        "workoutsChanged_one": "{{count, number}} séance modifiée",
+        "workoutsChanged_many": "{{count, number}} séances modifiées",
+        "workoutsChanged_other": "{{count, number}} séances modifiées",
+        "workoutsRemoved_one": "{{count, number}} séance supprimée",
+        "workoutsRemoved_many": "{{count, number}} séances supprimées",
+        "workoutsRemoved_other": "{{count, number}} séances supprimées"
+      },
+      "savedNewPlan": "Enregistré et activé : {{changes}}.",
+      "savedNewPlanCounts": {
+        "exercises_one": "{{count, number}} exercice",
+        "exercises_many": "{{count, number}} exercices",
+        "exercises_other": "{{count, number}} exercices",
+        "sets_one": "{{count, number}} série",
+        "sets_many": "{{count, number}} séries",
+        "sets_other": "{{count, number}} séries",
+        "workouts_one": "{{count, number}} séance",
+        "workouts_many": "{{count, number}} séances",
+        "workouts_other": "{{count, number}} séances"
+      },
+      "saving": "Enregistrement…",
+      "unchanged_one": "{{workouts}} ne change pas.",
+      "unchanged_many": "{{workouts}} ne changent pas.",
+      "unchanged_other": "{{workouts}} ne changent pas.",
+      "viewPlan": "Voir le programme",
+      "withdrawn": "Cette proposition n'est plus active."
     }
   },
   "auth": {
