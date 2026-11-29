@@ -317,11 +317,28 @@ export const PromptInputAction = ({
   />
 );
 
+/** The composer's own shape, holding the text field and Send. */
+export const COMPOSER_FIELD = "composer-field";
+
 /**
- * Glass-wrapped container for the textarea and submit button.
+ * Glass-wrapped container for the textarea and submit button. A `leading`
+ * action (the Arnold redesign's "+") sits inside it at its leading edge, as
+ * Send sits at its trailing one, and both stay on the last line as a long
+ * message grows the field.
  */
-export const PromptInputBody = ({ children }: { children: ReactNode }) => (
-  <ComposerSurface className="flex-1 flex-row" isInteractive>
+export const PromptInputBody = ({
+  children,
+  leading,
+}: {
+  children: ReactNode;
+  leading?: ReactNode;
+}) => (
+  <ComposerSurface
+    className={cn("flex-1 flex-row", leading !== undefined && "items-end")}
+    isInteractive
+    testID={COMPOSER_FIELD}
+  >
+    {leading}
     {children}
   </ComposerSurface>
 );
@@ -331,9 +348,15 @@ export const PromptInputBody = ({ children }: { children: ReactNode }) => (
  * input value from `ChatContext`.
  */
 export const PromptInputTextarea = ({
+  afterLeadingAction,
   placeholder,
   maxLength = 1000,
 }: {
+  /**
+   * The field follows an action inside the composer (`PromptInputBody`'s
+   * `leading`), whose 44 pt target already holds the gap before the text.
+   */
+  afterLeadingAction?: boolean;
   placeholder: string;
   maxLength?: number;
 }) => {
@@ -351,7 +374,10 @@ export const PromptInputTextarea = ({
 
   return (
     <TextInput
-      className="text-callout text-foreground dark:text-foreground max-h-25 flex-1 py-3 pr-2 pl-4"
+      className={cn(
+        "text-callout text-foreground dark:text-foreground max-h-25 flex-1 py-3 pr-2",
+        afterLeadingAction ? "pl-0" : "pl-4"
+      )}
       cursorColor={foreground}
       maxLength={maxLength}
       multiline
@@ -368,10 +394,16 @@ export const PromptInputTextarea = ({
 /**
  * Submit button that sends the current input and its Attachments. While the
  * model is generating it's Stop, which cancels the turn, when the chat offers
- * one (`onStop`), and a spinner when it doesn't. Reads state from
- * `ChatContext`.
+ * one (`onStop`), and a spinner when it doesn't. `prominent` (the Arnold
+ * redesign) draws a Send that can send in the primary lime, as the app's
+ * other main actions are; one that can't looks the same either way. Reads
+ * state from `ChatContext`.
  */
-export const PromptInputSubmit = () => {
+export const PromptInputSubmit = ({
+  prominent = false,
+}: {
+  prominent?: boolean;
+}) => {
   const { attachments, input, isGenerating, isLoading, onSend, onStop } =
     useChatContext();
 
@@ -404,7 +436,8 @@ export const PromptInputSubmit = () => {
       accessibilityRole="button"
       className={cn(
         "border-continuous m-1.25 h-8.5 w-8.5 items-center justify-center rounded-full active:opacity-70",
-        disabled ? "bg-secondary" : "bg-foreground"
+        disabled && "bg-secondary",
+        !disabled && (prominent ? "bg-primary" : "bg-foreground")
       )}
       disabled={disabled}
       onPress={onSend}
@@ -417,9 +450,11 @@ export const PromptInputSubmit = () => {
         <SymbolImage
           className={cn(
             "text-body-emphasized",
-            disabled
-              ? "text-muted-foreground"
-              : "text-background dark:text-background"
+            disabled && "text-muted-foreground",
+            !disabled &&
+              (prominent
+                ? "text-primary-foreground dark:text-primary-foreground"
+                : "text-background dark:text-background")
           )}
           name="arrow.up"
           sfEffect="scale/up"
