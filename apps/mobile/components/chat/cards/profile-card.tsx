@@ -20,7 +20,7 @@ import type { Profile } from "~/hooks/queries/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
-import { measurementSystemOf, weightUnitOf } from "~/lib/profile";
+import { measurementSystemOf } from "~/lib/profile";
 
 /** The skeleton's rows: Age, Height, Weight and Units. */
 const SKELETON_ROWS = ["age", "height", "weight", "units"];
@@ -66,6 +66,7 @@ const ProfileCardBody = ({ profile }: { profile: Profile }) => {
   const i18n = useI18n();
   const choices = useChoiceLabels();
   const system = measurementSystemOf(profile);
+  const isMetric = system === "metric";
 
   const age = t("profileForm.ageValue", { count: profile.age });
   const height = formatHeight(i18n, profile.height, system);
@@ -78,12 +79,12 @@ const ProfileCardBody = ({ profile }: { profile: Profile }) => {
     `${t("profileForm.height")}, ${spokenUnit(
       i18n,
       profile.height,
-      system === "metric" ? "cm" : "in"
+      isMetric ? "cm" : "in"
     )}`,
     `${t("profileForm.weight")}, ${spokenUnit(
       i18n,
       profile.weight,
-      weightUnitOf(profile)
+      isMetric ? "kg" : "lbs"
     )}`,
     `${t("profile.rows.units")}, ${units}`,
   ].join(", ");
@@ -95,6 +96,9 @@ const ProfileCardBody = ({ profile }: { profile: Profile }) => {
       accessibilityRole="button"
       className="active:opacity-80"
       onPress={() => router.push("/edit-profile")}
+      // Sentry's touch breadcrumbs would otherwise take the label, which
+      // holds the User's age, height and weight.
+      sentry-label="arnold-profile-card"
       testID={PROFILE_CARD}
     >
       <Card>

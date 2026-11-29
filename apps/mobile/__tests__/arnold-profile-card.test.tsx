@@ -220,8 +220,8 @@ const { EXPO_PUBLIC_API_URL } = process.env;
 
 let queryClient: QueryClient;
 
-const mount = async () => {
-  queryClient = createTestQueryClient();
+const mount = async (client = createTestQueryClient()) => {
+  queryClient = client;
   await render(
     <QueryClientProvider client={queryClient}>
       <InAppLanguage>
@@ -349,6 +349,8 @@ describe.each([
     expect(card.props.accessibilityRole).toBe("button");
     expect(card.props.accessibilityLabel).toBe(copy.metricLabel);
     expect(card.props.accessibilityHint).toBe(copy.hint);
+    // The label holds the User's numbers: Sentry's breadcrumbs take this instead.
+    expect(card.props["sentry-label"]).toBe("arnold-profile-card");
 
     for (const bubble of screen.getAllByTestId(ARNOLD_BUBBLE)) {
       expect(within(bubble).queryByTestId(PROFILE_CARD)).toBeNull();
@@ -460,7 +462,8 @@ describe.each([
       seeded.measurement_system = "us";
     }
 
-    await mount();
+    // The same query client: the Profile read before is still in its cache.
+    await mount(queryClient);
 
     await waitFor(() => {
       expect(screen.getByText(copy.usWeight)).toBeTruthy();
