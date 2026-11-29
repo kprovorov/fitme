@@ -508,6 +508,18 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     [input, sendText, setInput]
   );
 
+  // Empties the composer when it holds `text`, the message just sent: a
+  // refused try puts its text there, and the send that follows must not
+  // leave it behind. Read from the store, so it sees the latest draft.
+  const clearInputIf = useCallback(
+    (text: string) => {
+      if (composer.get().trim() === text.trim()) {
+        setInput("");
+      }
+    },
+    [composer, setInput]
+  );
+
   // Where each copy of this Conversation's is, looked up once per name:
   // asking the device is a file check, and every bubble on screen is drawn
   // again on each streamed chunk. A copy's place doesn't change while the
@@ -585,6 +597,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   );
 
   return {
+    clearInputIf,
     errorMessage:
       errorAction === "show"
         ? t(errorMessageKeys[arnoldErrorKind(eveError)])
@@ -658,6 +671,7 @@ const ArnoldChat = ({
     }
 
     void chat.sendMessage(initialMessage);
+    chat.clearInputIf(initialMessage);
   }, [initialMessage, isPro, chat, router]);
 
   const handleSend = useCallback(() => {
@@ -682,7 +696,11 @@ const ArnoldChat = ({
         return;
       }
 
-      chat.sendText(text, attachments);
+      // A refused try left this same text in the composer: once it goes
+      // out, nothing of it stays behind. A different draft is the User's.
+      if (chat.sendText(text, attachments)) {
+        chat.clearInputIf(text);
+      }
     },
     [attachments, isPro, chat]
   );

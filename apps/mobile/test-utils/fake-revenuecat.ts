@@ -22,7 +22,12 @@
  * answers the product's `subscriptionPeriod`), store, expiry date and
  * `managementURL`; `setFree()` takes it back; `failReads()` fails every
  * `getCustomerInfo` with RevenueCat's network error until the customer is
- * set again. `holdReads()` holds every read until the function it returns is
+ * set again. `startAnonymous()` makes RevenueCat know nobody until `logIn`,
+ * as after a fresh install or a sign-out: until then every read answers a
+ * free customer, whatever `setPro` said, and `getAppUserID` an anonymous id
+ * (otherwise it answers whoever `logIn` named last, else the signed-in
+ * User of `~/test-utils/signed-in-user`). `logIns` lists every `logIn`'s id.
+ * `holdReads()` holds every read until the function it returns is
  * called. `restorePurchases` answers the customer and counts in
  * `restores`, and `failNextRestore(failure?)` fails the next one (offline by
  * default, or the User cancelling or a store problem). Every change tells
@@ -40,6 +45,8 @@ import type {
   PurchasesStoreProduct,
   Store,
 } from "react-native-purchases";
+
+import { signedInUserId } from "~/test-utils/signed-in-user";
 
 /** Where a Fitme Pro customer's Subscription stands. */
 export type ProState =
@@ -271,7 +278,12 @@ const customerInfoOf = (
   };
 };
 
+const ANONYMOUS_APP_USER_ID = "$RCAnonymousID:fake";
+
 let customer: Customer = { kind: "free" };
+let anonymous = false;
+let appUserId: string | null = null;
+let logIns: string[] = [];
 let restores = 0;
 let restoreFailures: RestoreFailure[] = [];
 const listeners = new Set<(info: CustomerInfo) => void>();
@@ -296,10 +308,18 @@ const customerInfoNow = (): CustomerInfo =>
 
 let heldReads: (() => void)[] | null = null;
 
-const answerRead = (): Promise<CustomerInfo> =>
-  customer.kind === "failing"
-    ? Promise.reject(purchasesError())
-    : Promise.resolve(customerInfoOf(customer));
+/** Anonymous after `startAnonymous()` until someone is logged in. */
+const knowsNobody = () => anonymous && appUserId === null;
+
+const answerRead = (): Promise<CustomerInfo> => {
+  if (customer.kind === "failing") {
+    return Promise.reject(purchasesError());
+  }
+
+  return Promise.resolve(
+    customerInfoOf(knowsNobody() ? { kind: "free" } : customer)
+  );
+};
 
 /** A customer read, answered once any hold on reads is released. */
 const readCustomer = (): Promise<CustomerInfo> => {
@@ -367,6 +387,13 @@ const Purchases = {
   configure: () => {
     // Nothing to set up: the customer is the fake's.
   },
+  getAppUserID: (): Promise<string> =>
+    Promise.resolve(
+      appUserId ??
+        (anonymous
+          ? ANONYMOUS_APP_USER_ID
+          : (signedInUserId() ?? ANONYMOUS_APP_USER_ID))
+    ),
   getCustomerInfo: readCustomer,
   getProducts: (identifiers: string[]): Promise<PurchasesStoreProduct[]> =>
     Promise.resolve(
@@ -378,9 +405,17 @@ const Purchases = {
     ),
   invalidateCustomerInfoCache: () => Promise.resolve(),
   // Signing in and out never fail on `failReads()`, which fails the reads.
-  logIn: () =>
-    Promise.resolve({ created: false, customerInfo: customerInfoNow() }),
-  logOut: () => Promise.resolve(customerInfoNow()),
+  logIn: (id: string) => {
+    appUserId = id;
+    logIns.push(id);
+
+    return Promise.resolve({ created: false, customerInfo: customerInfoNow() });
+  },
+  logOut: () => {
+    appUserId = null;
+
+    return Promise.resolve(customerInfoNow());
+  },
   removeCustomerInfoUpdateListener: (
     listener: (info: CustomerInfo) => void
   ) => {
@@ -437,8 +472,15 @@ export const fakeRevenueCat = {
   failNextRestore: (failure: RestoreFailure = "network") => {
     restoreFailures.push(failure);
   },
+  /** Every `logIn`, by the id it named, in order. */
+  get logIns(): readonly string[] {
+    return logIns;
+  },
   reset: () => {
     customer = { kind: "free" };
+    anonymous = false;
+    appUserId = null;
+    logIns = [];
     heldReads = null;
     restores = 0;
     restoreFailures = [];
@@ -447,6 +489,11 @@ export const fakeRevenueCat = {
   /** How many times `restorePurchases` was called, failed ones included. */
   get restores() {
     return restores;
+  },
+  /** RevenueCat knows nobody until `logIn`: every read answers free. */
+  startAnonymous: () => {
+    anonymous = true;
+    appUserId = null;
   },
   setFree: () => {
     setCustomer({ kind: "free" });

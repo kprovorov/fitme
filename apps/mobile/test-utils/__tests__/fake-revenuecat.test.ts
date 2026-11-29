@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import Purchases from "react-native-purchases";
 
 import { useCustomerInfoQuery, useIsProQuery } from "~/hooks/revenueCat";
+import { FAKE_USER_ID } from "~/test-utils/fake-public-api";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
@@ -23,6 +24,22 @@ jest.mock(
       "~/test-utils/fake-revenuecat"
     ).purchasesModule
 );
+
+// The signed-in User, whom the reads name to RevenueCat; the real Clerk SDK
+// opens a MessagePort at import that keeps Jest alive.
+jest.mock("~/lib/clerk", () => {
+  const { signedInUserId } = jest.requireActual<
+    typeof import("~/test-utils/signed-in-user")
+  >("~/test-utils/signed-in-user");
+
+  return {
+    getClerk: () => {
+      const id = signedInUserId();
+
+      return { user: id ? { id } : null };
+    },
+  };
+});
 
 /** Reads both queries the way a screen does, once settled. */
 const readCustomer = async () => {
@@ -165,6 +182,24 @@ describe("fake RevenueCat customer", () => {
     fakeRevenueCat.setFree();
     const again = await readCustomer();
     expect(again.isPro.data).toBe(false);
+  });
+
+  it("knows nobody after startAnonymous until the User is logged in", async () => {
+    fakeRevenueCat.startAnonymous();
+    fakeRevenueCat.setPro("renewing");
+
+    await expect(Purchases.getAppUserID()).resolves.toBe("$RCAnonymousID:fake");
+    await expect(Purchases.getCustomerInfo()).resolves.toHaveProperty(
+      "entitlements.active",
+      {}
+    );
+
+    // The real reads log the signed-in User in first, then answer Pro.
+    const { isPro } = await readCustomer();
+
+    expect(isPro.data).toBe(true);
+    expect(new Set(fakeRevenueCat.logIns)).toEqual(new Set([FAKE_USER_ID]));
+    await expect(Purchases.getAppUserID()).resolves.toBe(FAKE_USER_ID);
   });
 
   it("holds reads until released, then answers the customer as it stands", async () => {
