@@ -637,6 +637,7 @@ const ProposalAnswer = ({
           fill
           label={t("arnold.proposal.decline")}
           onPress={() => answer(false)}
+          size="lg"
           testID={PLAN_PROPOSAL_DECLINE}
           variant="secondary"
         />
@@ -649,6 +650,7 @@ const ProposalAnswer = ({
           label={t("arnold.proposal.accept")}
           loadingLabel={t("arnold.proposal.saving")}
           onPress={() => answer(true)}
+          size="lg"
           testID={PLAN_PROPOSAL_ACCEPT}
         />
       </View>
@@ -726,7 +728,7 @@ const NotSavedProposal = ({ reason }: { reason: ProposalFailure }) => {
 
   return (
     <Card testID={PLAN_PROPOSAL_NOT_SAVED}>
-      <View className="gap-1">
+      <View className="gap-2">
         <Text
           accessibilityRole="header"
           className="text-headline text-card-foreground"
