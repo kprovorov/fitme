@@ -75,7 +75,9 @@ const calendarDayIn = (instant: Date, timeZone: string) => {
       timeZone,
       year: "numeric",
     }).formatToParts(instant)) {
-      parts[part.type] = Number(part.value);
+      if (part.type !== "literal") {
+        parts[part.type] = Number(part.value);
+      }
     }
 
     return parts.year && parts.month && parts.day

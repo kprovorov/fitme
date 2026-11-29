@@ -51,21 +51,31 @@ const weekResult = (t: TFunction, i18n: Translator, week: GoalWeek) => {
  * last completed weeks, newest first. One button opening History, VoiceOver
  * reading each week as History's chart reads it.
  */
-const WeeklyGoalCardBody = ({ goal }: { goal: ShownWeeklyGoal }) => {
+const WeeklyGoalCardBody = ({
+  weeklyGoal,
+}: {
+  weeklyGoal: ShownWeeklyGoal;
+}) => {
   const router = useRouter();
   const { t } = useTranslation();
   const i18n = useI18n();
-  const weeks = goalWeeksOf(goal);
-  const { count, goal: target } = goal.this_week;
+  const weeks = goalWeeksOf(weeklyGoal);
+  const { streak } = weeklyGoal;
 
+  // The week the card says and the week VoiceOver reads are one: the current
+  // week Arnold counted, or, should an answer lack one, its `this_week`.
   const thisWeek: GoalWeek = weeks.find((week) => week.current) ?? {
-    count,
+    count: weeklyGoal.this_week.count,
     current: true,
-    goal: target,
-    hit: count >= target,
+    goal: weeklyGoal.this_week.goal,
+    hit: weeklyGoal.this_week.count >= weeklyGoal.this_week.goal,
     kind: "tracked",
+    // Unread: `weekLabel` names the current week "This week".
     start: new Date(0),
   };
+
+  const { count } = thisWeek;
+  const target = thisWeek.goal ?? weeklyGoal.this_week.goal;
 
   const recent = weeks
     .filter((week) => !week.current)
@@ -83,7 +93,7 @@ const WeeklyGoalCardBody = ({ goal }: { goal: ShownWeeklyGoal }) => {
   const spoken = [
     t("arnold.cards.weeklyGoal.label"),
     weekLabel(t, i18n, thisWeek),
-    goal.streak > 0 ? t("history.streak.spoken", { count: goal.streak }) : null,
+    streak > 0 ? t("history.streak.spoken", { count: streak }) : null,
     ...recent.map((week) => weekLabel(t, i18n, week)),
   ]
     .filter(Boolean)
@@ -114,7 +124,7 @@ const WeeklyGoalCardBody = ({ goal }: { goal: ShownWeeklyGoal }) => {
             >
               {extra ? `${progress} ${extra}` : progress}
             </Text>
-            {goal.streak > 0 ? (
+            {streak > 0 ? (
               <Badge
                 className="max-w-full"
                 icon="flame.fill"
@@ -122,7 +132,7 @@ const WeeklyGoalCardBody = ({ goal }: { goal: ShownWeeklyGoal }) => {
                 variant="secondary"
               >
                 <Text className="shrink">
-                  {t("history.streak.badge", { count: goal.streak })}
+                  {t("history.streak.badge", { count: streak })}
                 </Text>
               </Badge>
             ) : null}
@@ -176,7 +186,7 @@ const WeeklyGoalCardBody = ({ goal }: { goal: ShownWeeklyGoal }) => {
  * read draws nothing.
  */
 export const WeeklyGoalCard = ({ result }: ArnoldCardProps) => {
-  const goal = shownWeeklyGoal(result);
+  const weeklyGoal = shownWeeklyGoal(result);
 
-  return goal ? <WeeklyGoalCardBody goal={goal} /> : null;
+  return weeklyGoal ? <WeeklyGoalCardBody weeklyGoal={weeklyGoal} /> : null;
 };
