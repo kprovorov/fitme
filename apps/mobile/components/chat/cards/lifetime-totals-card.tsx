@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 import {
   LIFETIME_TOTALS_CARD,
@@ -42,7 +42,11 @@ const LifetimeTotalsCardBody = ({
       testID={LIFETIME_TOTALS_CARD}
     >
       <Card>
-        <LifetimeTotalsStats totals={totals} />
+        {/* The card is read as one element: TalkBack would otherwise also
+            focus each total, reading every number twice. */}
+        <View importantForAccessibility="no-hide-descendants">
+          <LifetimeTotalsStats totals={totals} />
+        </View>
       </Card>
     </Pressable>
   );
