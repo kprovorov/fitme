@@ -22,10 +22,11 @@ import {
   useEffectEvent,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 import RevenueCatUI from "react-native-purchases-ui";
 
 import {
@@ -77,7 +78,7 @@ import {
   getArnoldUrl,
   isRefusedSend,
   loadSavedArnoldConversation,
-  runningToolOf,
+  arnoldStatusOf,
   saveArnoldConversation,
   saveArnoldSession,
   savedArnoldSessionId,
@@ -189,6 +190,9 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   const eveError = useLiveEveError(reportedError, isRunning, events.length);
   const resetSession = useEveReset();
   const streamingStore = useMemo(() => createStreamingStore(), []);
+  // Sends still reading their photos: no turn exists yet, but Arnold is
+  // already working on them as far as the User can tell.
+  const [preparingSends, setPreparingSends] = useState(0);
   const prevStreamingTextRef = useRef<string>("");
 
   // The last send, given back to the composer when Arnold refuses it or it
@@ -395,8 +399,13 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     }
   }, [messages, isRunning, streamingStore]);
 
-  const sendMessage = useCallback(
-    async (text: string, attachments: readonly ArnoldAttachment[] = []) => {
+  // Reads a message's photos off the device, keeps its copies, then puts it
+  // in the Conversation, which starts the turn.
+  const appendMessage = useCallback(
+    async (
+      text: string,
+      attachments: readonly ArnoldAttachment[] = []
+    ): Promise<boolean> => {
       // Who the photos belong to, read before the files are: reading them
       // takes a moment, and a User who signs out meanwhile must not have
       // them handed back to whoever signs in next.
@@ -448,7 +457,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
           addArnoldAttachments(attachments, sentBy);
         }
 
-        return;
+        return false;
       }
 
       // eve echoes an Attachment's metadata, never its bytes, so the bubble
@@ -477,7 +486,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
         dropSentAttachments(userId, copies);
         releaseSendingAttachments(attachments.length, sentBy);
 
-        return;
+        return false;
       }
 
       // From here the Conversation carries them: its own count, synced
@@ -504,8 +513,33 @@ const useArnoldChat = (userId: string, composer: Composer) => {
           count: attachments.length,
         });
       }
+
+      return true;
     },
     [aui, composer, userId]
+  );
+
+  const sendMessage = useCallback(
+    async (text: string, attachments: readonly ArnoldAttachment[] = []) => {
+      // Working as far as the User can tell while its photos are read; the
+      // turn exists by the time this ends (`isRunning` takes over), or never.
+      setPreparingSends((count) => count + 1);
+
+      const appended = await appendMessage(text, attachments).finally(() => {
+        setPreparingSends((count) => count - 1);
+      });
+
+      // VoiceOver and TalkBack hear once per message that Arnold started on
+      // it, queued after whatever they are saying, never at each change of
+      // the status line, which would talk over his answer.
+      if (appended && isArnoldRedesignEnabled()) {
+        AccessibilityInfo.announceForAccessibilityWithOptions(
+          t("arnold.status.working"),
+          { queue: true }
+        );
+      }
+    },
+    [appendMessage, t]
   );
 
   // Sends `text` with the picked photos, as Send does: the composer's text,
@@ -598,16 +632,25 @@ const useArnoldChat = (userId: string, composer: Composer) => {
 
   const redesign = isArnoldRedesignEnabled();
 
-  // What Arnold is doing while a tool runs, in the catalog's words for it:
-  // "Working…" for a tool this build has no words for, never its name. Gone
-  // once his answer's text has started or the turn has ended.
-  const runningTool = isRunning ? runningToolOf(messages.at(-1)) : null;
+  // That Arnold is working, from the moment a message is sent until his
+  // answer's text streams or the turn ends: a send still reading its photos
+  // counts, before the turn exists. A known tool's own words while it runs,
+  // "Working…" otherwise, never a tool's name.
+  const isWorking = isRunning || preparingSends > 0;
   let status: string | null = null;
 
-  if (redesign && runningTool !== null) {
-    status = isArnoldToolName(runningTool)
-      ? t(`arnold.status.tools.${runningTool}`)
-      : t("arnold.status.working");
+  if (redesign && isWorking && !eveError) {
+    const shown =
+      preparingSends > 0 && !isRunning
+        ? { tool: null }
+        : arnoldStatusOf(messages.at(-1));
+
+    if (shown !== null) {
+      status =
+        shown.tool !== null && isArnoldToolName(shown.tool)
+          ? t(`arnold.status.tools.${shown.tool}`)
+          : t("arnold.status.working");
+    }
   }
 
   // Stop cancels the running turn: what Arnold already wrote stays, nothing
