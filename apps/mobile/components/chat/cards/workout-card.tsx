@@ -2,6 +2,7 @@ import { formatCount } from "@fitme/i18n";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
+import type { SFSymbol } from "sf-symbols-typescript";
 import { ScopedVariables } from "uniwind";
 
 import {
@@ -17,7 +18,6 @@ import {
 } from "~/components/chat/cards/workout-card-result";
 import ExerciseImage from "~/components/exercises/exercise-image";
 import { SymbolImage } from "~/components/symbol-image";
-import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
@@ -45,6 +45,19 @@ const SHOWN_THUMBNAILS = 4;
 
 /** The skeleton's thumbnails, one per slot. */
 const SKELETON_THUMBNAILS = ["a", "b", "c", "d"];
+
+/** One of the Workout's details: an SF Symbol and its text (Figma's Meta). */
+const MetaItem = ({ icon, label }: { icon: SFSymbol; label: string }) => (
+  <View className="flex-row items-center gap-1 py-0.5">
+    <SymbolImage
+      className="text-footnote-emphasized text-foreground"
+      name={icon}
+    />
+    <Text className="text-footnote-emphasized text-muted-foreground">
+      {label}
+    </Text>
+  </View>
+);
 
 interface WorkoutCardBodyProps {
   /** The Plan's Workout duration in minutes, `null` while it's unset. */
@@ -166,17 +179,14 @@ const WorkoutCardBody = ({
               />
             </View>
             <View className="gap-xs flex-row flex-wrap items-center">
-              <Badge icon="bolt.fill" variant="ghost">
-                <Text>{exerciseCount}</Text>
-              </Badge>
+              <MetaItem icon="bolt.fill" label={exerciseCount} />
               {durationMinutes === null ? null : (
-                <Badge icon="timer" variant="ghost">
-                  <Text>
-                    {t("plannedWorkout.durationMinutes", {
-                      minutes: durationMinutes,
-                    })}
-                  </Text>
-                </Badge>
+                <MetaItem
+                  icon="timer"
+                  label={t("plannedWorkout.durationMinutes", {
+                    minutes: durationMinutes,
+                  })}
+                />
               )}
             </View>
           </View>
