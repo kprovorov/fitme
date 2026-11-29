@@ -26,6 +26,8 @@ import { useExercises } from "~/hooks/queries/library";
 import type { ShownExercise as LibraryExercise } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
 import { useProfileQuery } from "~/hooks/queries/profiles";
+import { analytics } from "~/lib/analytics";
+import type { PlanProposalProperties } from "~/lib/analytics";
 import { useChoiceLabels } from "~/lib/choices";
 import type { ChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
@@ -48,6 +50,7 @@ import type {
 } from "~/lib/plan-proposal";
 import {
   newestProposalCallId,
+  planProposalProperties,
   proposalStateOf,
   SAVED_CHANGE_KEYS,
 } from "~/lib/plan-proposal-state";
@@ -58,6 +61,7 @@ import type {
 import { weightUnitOf } from "~/lib/profile";
 import { describeSetTarget, formatSetTarget } from "~/lib/set-inputs";
 import { cn } from "~/lib/utils";
+import { signedInUserId } from "~/lib/write-answers";
 
 export const PLAN_PROPOSAL_CARD = "arnold-plan-proposal-card";
 
@@ -675,14 +679,19 @@ const NewPlanBody = ({
  * paid turn for an answer to an approval already settled. Both are off while
  * the Conversation resumes, for the same reason. Accept shows it's saving
  * while the approved save runs; a request that fails gives the buttons back.
+ * An answer Arnold took sends `Plan Proposal Accepted` or `Declined` with the
+ * proposal's counts, once, since a second tap answers nothing, and only
+ * while whoever answered is still signed in.
  */
 const ProposalAnswer = ({
   acceptLabel,
   isSaving,
+  properties,
   respondToApproval,
 }: {
   acceptLabel: string;
   isSaving: boolean;
+  properties: PlanProposalProperties | null;
   respondToApproval: (approved: boolean) => Promise<void>;
 }) => {
   const { t } = useTranslation();
@@ -695,6 +704,28 @@ const ProposalAnswer = ({
   // nothing is answered before it has
   const isResuming = useAuiState((state) => state.thread.isLoading);
 
+  /**
+   * Answers the held call; once Arnold took it, sends its event, unless
+   * whoever answered (`answeredBy`) has signed out meanwhile.
+   */
+  const respond = async (approved: boolean, answeredBy: string | null) => {
+    try {
+      await respondToApproval(approved);
+    } catch {
+      answeringRef.current = false;
+      setAnswering(null);
+
+      return;
+    }
+
+    if (properties && answeredBy !== null && signedInUserId() === answeredBy) {
+      void analytics.send(
+        approved ? "Plan Proposal Accepted" : "Plan Proposal Declined",
+        properties
+      );
+    }
+  };
+
   const answer = (approved: boolean) => {
     if (answeringRef.current || isSaving || isResuming) {
       return;
@@ -702,10 +733,7 @@ const ProposalAnswer = ({
 
     answeringRef.current = true;
     setAnswering(approved ? "accept" : "decline");
-    respondToApproval(approved).catch(() => {
-      answeringRef.current = false;
-      setAnswering(null);
-    });
+    void respond(approved, signedInUserId());
   };
 
   const isBusy = isSaving || isResuming || answering !== null;
@@ -932,6 +960,7 @@ export const PlanProposalCard = ({
               : t("arnold.proposal.accept")
           }
           isSaving={state.kind === "saving"}
+          properties={planProposalProperties(input)}
           respondToApproval={respondToApproval}
         />
       ) : null;
