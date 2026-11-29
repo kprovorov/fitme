@@ -93,6 +93,9 @@ const WeeklyGoalCardBody = ({
   const spoken = [
     t("arnold.cards.weeklyGoal.label"),
     weekLabel(t, i18n, thisWeek),
+    // A week begun without a Plan keeps "no goal recorded", but the card
+    // still shows it against the Plan's goal, so VoiceOver hears that too.
+    thisWeek.goal === null ? progress : null,
     streak > 0 ? t("history.streak.spoken", { count: streak }) : null,
     ...recent.map((week) => weekLabel(t, i18n, week)),
   ]

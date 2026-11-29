@@ -469,6 +469,28 @@ describe.each([
     readsNothing();
   });
 
+  it("reads this week against the Plan's goal when the week began without one", async () => {
+    await mount();
+    await ask({
+      ...answer(
+        [
+          week("2026-11-15T22:00:00Z", 0, null, "unknown"),
+          week("2026-11-22T22:00:00Z", 2, null, "unknown", true),
+        ],
+        0
+      ),
+    });
+
+    const card = screen.getByTestId(WEEKLY_GOAL_CARD);
+
+    expect(within(card).getByTestId(WEEKLY_GOAL_PROGRESS).props.children).toBe(
+      copy.streakProgress
+    );
+    expect(card.props.accessibilityLabel).toContain(
+      `. ${copy.streakProgress}.`
+    );
+  });
+
   it("draws nothing for a result it can't read", async () => {
     await mount();
     await ask({ weeks: "a shape from a newer Arnold" });
