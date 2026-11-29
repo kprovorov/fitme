@@ -185,7 +185,8 @@
       },
       "workoutSession": {
         "gone": "此训练记录已不可用。",
-        "failed": "无法加载此训练记录"
+        "failed": "无法加载此训练记录",
+        "loading": "正在加载训练记录"
       }
     },
     "proposal": {
@@ -618,6 +619,7 @@
     },
     "loadError": "无法加载你的训练记录。请检查网络连接后重试。",
     "untitledWorkout": "训练",
+    "inProgress": "进行中",
     "duration": "时长{{duration}}",
     "thisMonth": "本月",
     "stats": {

@@ -194,7 +194,8 @@
       },
       "workoutSession": {
         "gone": "Ta sesja treningowa nie jest już dostępna.",
-        "failed": "Nie udało się wczytać sesji treningowej"
+        "failed": "Nie udało się wczytać sesji treningowej",
+        "loading": "Wczytywanie sesji treningowej"
       }
     },
     "proposal": {
@@ -699,6 +700,7 @@
     },
     "loadError": "Nie udało się wczytać twoich treningów. Sprawdź połączenie i spróbuj ponownie.",
     "untitledWorkout": "Trening",
+    "inProgress": "W toku",
     "duration": "Czas {{duration}}",
     "thisMonth": "Ten miesiąc",
     "stats": {

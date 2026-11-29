@@ -191,7 +191,8 @@
       },
       "workoutSession": {
         "gone": "Aquesta sessió d'entrenament ja no està disponible.",
-        "failed": "No s'ha pogut carregar aquesta sessió d'entrenament"
+        "failed": "No s'ha pogut carregar aquesta sessió d'entrenament",
+        "loading": "S'està carregant la sessió d'entrenament"
       }
     },
     "proposal": {
@@ -672,6 +673,7 @@
     },
     "loadError": "No s'han pogut carregar els entrenaments. Comprova la connexió i torna-ho a provar.",
     "untitledWorkout": "Entrenament",
+    "inProgress": "En curs",
     "duration": "Durada {{duration}}",
     "thisMonth": "Aquest mes",
     "stats": {

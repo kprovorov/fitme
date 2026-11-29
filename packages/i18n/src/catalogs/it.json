@@ -191,7 +191,8 @@
       },
       "workoutSession": {
         "gone": "Questa sessione di allenamento non è più disponibile.",
-        "failed": "Impossibile caricare questa sessione di allenamento"
+        "failed": "Impossibile caricare questa sessione di allenamento",
+        "loading": "Caricamento della sessione di allenamento"
       }
     },
     "proposal": {
@@ -672,6 +673,7 @@
     },
     "loadError": "Impossibile caricare i tuoi allenamenti. Controlla la connessione e riprova.",
     "untitledWorkout": "Allenamento",
+    "inProgress": "In corso",
     "duration": "Durata {{duration}}",
     "thisMonth": "Questo mese",
     "stats": {
