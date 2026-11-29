@@ -866,11 +866,7 @@ const ArnoldChat = ({
         >
           <ConversationScrollButton />
           <PromptInput>
-            {redesign ? (
-              // The redesign's "+" is a menu that picks at once, and says
-              // inside itself which cap is full rather than going dead.
-              <AddPhotoMenu />
-            ) : (
+            {redesign ? null : (
               <Link asChild href="/arnold/attachments">
                 {/* Disabled once the Conversation is full of photos: the
                     sheet would have nothing to offer, so the composer says
@@ -886,8 +882,14 @@ const ArnoldChat = ({
                 </PromptInputAction>
               </Link>
             )}
-            <PromptInputBody>
+            <PromptInputBody
+              // The redesign's "+" is a menu that picks at once, and says
+              // inside itself which cap is full rather than going dead. It
+              // sits inside the composer, as Send does.
+              leading={redesign ? <AddPhotoMenu /> : undefined}
+            >
               <PromptInputTextarea
+                afterLeadingAction={redesign}
                 placeholder={
                   // Typing while a Plan Proposal waits withdraws it, so the
                   // composer says that's how to ask for something different
@@ -896,7 +898,7 @@ const ArnoldChat = ({
                     : t("arnold.composer.placeholder")
                 }
               />
-              <PromptInputSubmit />
+              <PromptInputSubmit prominent={redesign} />
             </PromptInputBody>
           </PromptInput>
         </Conversation>

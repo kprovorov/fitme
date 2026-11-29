@@ -24,12 +24,14 @@ import {
   screen,
   userEvent,
   waitFor,
+  within,
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Alert } from "react-native";
 import type { AlertButton } from "react-native";
 
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
+import { COMPOSER_FIELD } from "~/components/chat/prompt-input";
 import { Toaster } from "~/components/ui/toast";
 import {
   clearArnoldAttachments,
@@ -724,6 +726,29 @@ describe.each([
     await send(prefix);
   };
 
+  it("sits inside the composer, before the text field", async () => {
+    await mount();
+    const field = within(screen.getByTestId(COMPOSER_FIELD));
+
+    expect(field.getByRole("button", { name: copy.addToChat })).toBeTruthy();
+    expect(field.getByPlaceholderText(copy.composer)).toBeTruthy();
+  });
+
+  it("draws Send lime once it can send, and as today while it can't", async () => {
+    await mount();
+    const sendButton = () => screen.getByRole("button", { name: copy.send });
+
+    expect(sendButton()).toBeDisabled();
+    expect(sendButton().props.className).toContain("bg-secondary");
+
+    await userEvent
+      .setup()
+      .type(screen.getByPlaceholderText(copy.composer), "Hi");
+
+    expect(sendButton()).toBeEnabled();
+    expect(sendButton().props.className).toContain("bg-primary");
+  });
+
   it("holds Take Photo and Choose from Library, and opens no sheet", async () => {
     await mount();
     await openMenu();
@@ -863,6 +888,25 @@ describe('the composer\'s "+" with the Arnold redesign off', () => {
     expect(pushedRoutes()).toEqual([
       expect.objectContaining({ pathname: "/arnold/attachments" }),
     ]);
+  });
+
+  it("stands outside the composer, with today's white Send", async () => {
+    setArnoldRedesignEnabled(false);
+    await mount();
+
+    expect(
+      within(screen.getByTestId(COMPOSER_FIELD)).queryByRole("button", {
+        name: "Add to chat",
+      })
+    ).toBeNull();
+
+    await userEvent
+      .setup()
+      .type(screen.getByPlaceholderText("Message Arnold"), "Hi");
+
+    expect(
+      screen.getByRole("button", { name: "Send message" }).props.className
+    ).toContain("bg-foreground");
   });
 });
 
