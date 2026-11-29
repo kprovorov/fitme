@@ -239,6 +239,8 @@ interface FakeSession {
   notify: () => void;
   /** Each open stream's own `flush`, called by `notify`. */
   readers: Set<() => void>;
+  /** Each open stream's own way to fail its body, for `breakStreams`. */
+  breakers: Set<(error: Error) => void>;
   sessionId: string;
   turns: number;
   /** The turn waiting on a held tool call, which a cancel can stop. */
@@ -352,6 +354,7 @@ const newSession = (sessionId: string): FakeSession => {
   const readers = new Set<() => void>();
 
   return {
+    breakers: new Set(),
     closed: false,
     lastTurnId: null,
     lines: [],
@@ -773,6 +776,20 @@ class FakeArnold {
    */
   strandSession(sessionId: string) {
     this.stranded.add(sessionId);
+  }
+
+  /**
+   * Fails the body of every stream the app has open, mid-read, with `error`:
+   * a connection the phone dropped, as iOS reports it ("The network
+   * connection was lost."), which eve's reader doesn't take for a
+   * disconnect. The session goes on; a stream opened after it reads on.
+   */
+  breakStreams(error = new Error("The network connection was lost.")) {
+    for (const session of this.sessions.values()) {
+      for (const fail of session.breakers) {
+        fail(error);
+      }
+    }
   }
 
   /** The sessions the app created, oldest first. */
@@ -1795,6 +1812,7 @@ class FakeArnold {
     // turn boundary; serving a dropped stream is guarded on top of that.
     let ended = false;
     let flush: (() => void) | undefined;
+    let breaker: ((error: Error) => void) | undefined;
 
     const body = new ReadableStream<Uint8Array>({
       cancel() {
@@ -1802,6 +1820,10 @@ class FakeArnold {
 
         if (flush) {
           session.readers.delete(flush);
+        }
+
+        if (breaker) {
+          session.breakers.delete(breaker);
         }
       },
       start(controller) {
@@ -1836,9 +1858,28 @@ class FakeArnold {
           if (ended && flush) {
             session.readers.delete(flush);
           }
+
+          if (ended && breaker) {
+            session.breakers.delete(breaker);
+          }
+        };
+
+        breaker = (error) => {
+          if (ended) {
+            return;
+          }
+
+          ended = true;
+
+          if (flush) {
+            session.readers.delete(flush);
+          }
+
+          controller.error(error);
         };
 
         session.readers.add(flush);
+        session.breakers.add(breaker);
         flush();
       },
     });

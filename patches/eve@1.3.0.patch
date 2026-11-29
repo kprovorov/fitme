@@ -1,5 +1,16 @@
+diff --git a/dist/src/client/ndjson.js b/dist/src/client/ndjson.js
+index 64427f9cf18caf6b7d5e4c6fab8c77c2c3260773..14299dd215a006618fe6e3cb25fb24d1addd228d 100644
+--- a/dist/src/client/ndjson.js
++++ b/dist/src/client/ndjson.js
+@@ -1,3 +1,3 @@
+ import{classifyRecord}from"#protocol/session-events/envelope.js";import{throwIfAborted}from"#client/abort-signal.js";function isStreamDisconnectError(e){if(e instanceof DOMException)return e.name===`AbortError`;if(!(e instanceof Error))return!1;let t=`code`in e&&typeof e.code==`string`?e.code:void 0;return e.name===`AbortError`||e.message===`terminated`||t===`UND_ERR_SOCKET`||e instanceof TypeError&&/^(?:failed to fetch|fetch failed|load failed|networkerror when attempting to fetch resource\.)$/i.test(e.message)||/abort|cancel|disconnect|premature close|socket|terminated/i.test(e.message)}async function*readNdjsonStream(e,t={}){let n=e.getReader();let r=new TextDecoder;let i=``;let a=!1;let abort=()=>{n.cancel().catch(()=>{})};t.signal?.addEventListener(`abort`,abort,{once:!0});try{for(;;){throwIfAborted(t.signal);let e=await readWithIdleTimeout(n,t.idleTimeoutMs);if(throwIfAborted(t.signal),e.done){a=!0,i+=r.decode();break}e.value&&(i+=r.decode(e.value,{stream:!0}));let o=i.indexOf(`
+ `);for(;o!==-1;){let e=i.slice(0,o).trim();i=i.slice(o+1),e.length>0&&(yield parseRecord(e)),o=i.indexOf(`
+-`)}}let e=i.trim();e.length>0&&(yield parseRecord(e))}finally{t.signal?.removeEventListener(`abort`,abort),a||n.cancel().catch(()=>{}),n.releaseLock()}}function parseRecord(e){let t;try{t=JSON.parse(e)}catch{return{kind:`invalid`,value:e}}return classifyRecord(t)}async function readWithIdleTimeout(e,t){let n;try{return t===void 0?await e.read():await Promise.race([e.read(),new Promise((e,r)=>{n=setTimeout(()=>r(new DOMException(`Session stream was idle.`,`AbortError`)),t)})])}catch(e){throw e instanceof TypeError?Error(`Session stream disconnected.`,{cause:e}):e}finally{n!==void 0&&clearTimeout(n)}}export{isStreamDisconnectError,readNdjsonStream};
+\ No newline at end of file
++`)}}let e=i.trim();e.length>0&&(yield parseRecord(e))}finally{t.signal?.removeEventListener(`abort`,abort),a||n.cancel().catch(()=>{}),n.releaseLock()}}function parseRecord(e){let t;try{t=JSON.parse(e)}catch{return{kind:`invalid`,value:e}}return classifyRecord(t)}async function readWithIdleTimeout(e,t){let n;try{return t===void 0?await e.read():await Promise.race([e.read(),new Promise((e,r)=>{n=setTimeout(()=>r(new DOMException(`Session stream was idle.`,`AbortError`)),t)})])}catch(e){throw isStreamDisconnectError(e)?e:Error(`Session stream disconnected.`,{cause:e})}finally{n!==void 0&&clearTimeout(n)}}export{isStreamDisconnectError,readNdjsonStream};
+\ No newline at end of file
 diff --git a/dist/src/client/open-stream.js b/dist/src/client/open-stream.js
-index a39cb317d9d0f6ccbe72e90d560bed3def57ed8d..7370e4b9072045cb0ba1d58caa061d939a319d0c 100644
+index a39cb317d9d0f6ccbe72e90d560bed3def57ed8d..5f38b173a29a2e05a49f761666fdbc7f711fed9e 100644
 --- a/dist/src/client/open-stream.js
 +++ b/dist/src/client/open-stream.js
 @@ -1 +1 @@

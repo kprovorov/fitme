@@ -75,6 +75,13 @@ patchedDependencies:
   # the closure out of the loop. 1.4.0 still has it: on a bump, try without the
   # patch first; if mobile's fake-arnold and arnold-screen tests fail, make it
   # again for the new version.
+  # It also has eve's reader (dist/src/client/ndjson.js) take any failure of a
+  # stream body's read for a disconnect, so it reads on from where it was: eve
+  # only knew a few English phrases, and on iOS expo/fetch fails a dropped
+  # stream with URLSession's own localized words ("The network connection was
+  # lost."), which eve took for a fatal error mid-turn (FIT-942). Keep that
+  # part on a bump unless eve reconnects on any read failure itself; mobile's
+  # arnold-base-screen "a turn's errors" tests fail without it.
   eve@1.3.0: patches/eve@1.3.0.patch
   uniwind@1.12.2: patches/uniwind@1.12.2.patch
 

@@ -24,6 +24,7 @@ import {
   arnoldRunConfig,
   clearSavedArnoldConversation,
   echoedAttachmentNames,
+  echoedMessageCount,
   getArnoldUrl,
   isRefusedSend,
   loadSavedArnoldConversation,
@@ -391,6 +392,13 @@ describe("echoedAttachmentNames", () => {
   it("names none for a Conversation of text alone", () => {
     expect(echoedAttachmentNames([echo("turn_0", [])]).size).toBe(0);
     expect(echoedAttachmentNames([]).size).toBe(0);
+  });
+
+  it("counts every message Arnold echoed, with or without photos", () => {
+    expect(
+      echoedMessageCount([echo("turn_0", []), echo("turn_1", ["b.jpg"])])
+    ).toBe(2);
+    expect(echoedMessageCount([])).toBe(0);
   });
 });
 

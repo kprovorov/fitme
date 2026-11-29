@@ -63,6 +63,7 @@ import type { ArnoldAttachment } from "~/hooks/arnold-attachments";
 import { useArnoldEdits } from "~/hooks/arnold-edits";
 import { useSelectedArnoldModel } from "~/hooks/arnold-model";
 import { useArnoldPlanProposals } from "~/hooks/arnold-plan-proposals";
+import { useLiveEveError } from "~/hooks/live-eve-error";
 import { useIsProQuery } from "~/hooks/revenueCat";
 import { analytics } from "~/lib/analytics";
 import { readAttachmentDataUrl } from "~/lib/arnold-attachment-picker";
@@ -72,6 +73,7 @@ import {
   arnoldRunConfig,
   clearSavedArnoldConversation,
   echoedAttachmentNames,
+  echoedMessageCount,
   getArnoldUrl,
   isRefusedSend,
   loadSavedArnoldConversation,
@@ -183,7 +185,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   // Arnold's Plan Proposals: one arriving, and its save landing, which reads
   // the Plans again (ADR 0027).
   useArnoldPlanProposals(messages, userId);
-  const eveError = useEveError();
+  const reportedError = useEveError();
+  const eveError = useLiveEveError(reportedError, isRunning, events.length);
   const resetSession = useEveReset();
   const streamingStore = useMemo(() => createStreamingStore(), []);
   const prevStreamingTextRef = useRef<string>("");
@@ -199,9 +202,26 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   const lastSentRef = useRef<{
     attachments: readonly ArnoldAttachment[];
     copies: readonly string[];
+    /** How many messages Arnold had echoed when this one went out. */
+    echoedBefore: number;
     owner: string | null;
     text: string;
   } | null>(null);
+
+  // Once Arnold echoes the send, it is his: the turn may still fail or its
+  // stream break, but the message stays in the Conversation, so it is never
+  // given back. Declared before the error handling below, so an echo and an
+  // error landing together still leave the composer alone.
+  const echoed = useMemo(() => echoedMessageCount(events), [events]);
+  const echoedRef = useRef(echoed);
+
+  useEffect(() => {
+    echoedRef.current = echoed;
+
+    if (lastSentRef.current && echoed > lastSentRef.current.echoedBefore) {
+      lastSentRef.current = null;
+    }
+  }, [echoed]);
 
   // Which Conversation the screen is on: bumped whenever one replaces it.
   const conversationRef = useRef(0);
@@ -280,6 +300,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     resetSession();
   }, [isBusy, resetSession, userId]);
 
+  const handledErrorRef = useRef<unknown>(undefined);
+
   // Read the current reset callback without retriggering error handling:
   // `useEveReset` returns a new function each time.
   const resetFailedConversation = useEffectEvent(() => newConversation());
@@ -305,6 +327,13 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     if (action === "none") {
       return;
     }
+
+    // Once per error: one hidden while a turn ran, then shown, acts once.
+    if (handledErrorRef.current === eveError) {
+      return;
+    }
+
+    handledErrorRef.current = eveError;
 
     // The refused message goes back into the composer, to send again: its
     // text, and its Attachments as the thumbnails they were. Nothing of it
@@ -375,7 +404,13 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       // The Conversation the copies go under, read before the awaits with
       // the owner, so a reset meanwhile can't send them somewhere else.
       const sentUnder = savedArnoldSessionId(userId);
-      lastSentRef.current = { attachments, copies: [], owner: sentBy, text };
+      lastSentRef.current = {
+        attachments,
+        copies: [],
+        echoedBefore: echoedRef.current,
+        owner: sentBy,
+        text,
+      };
       const conversation = conversationRef.current;
       // The composer has let go of these and the Conversation hasn't got
       // them yet, so their slots are held until one of the two is true
@@ -425,7 +460,13 @@ const useArnoldChat = (userId: string, composer: Composer) => {
 
       // Remembered with the message, so a refusal takes them back off the
       // device along with giving its photos back to the composer.
-      lastSentRef.current = { attachments, copies, owner: sentBy, text };
+      lastSentRef.current = {
+        attachments,
+        copies,
+        echoedBefore: echoedRef.current,
+        owner: sentBy,
+        text,
+      };
 
       // Checked after both awaits, the photos' read and their copy, so a
       // Conversation the User left while either ran takes the message with
