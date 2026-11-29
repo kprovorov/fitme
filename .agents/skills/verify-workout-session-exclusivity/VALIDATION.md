@@ -1,4 +1,62 @@
-# Validation, 2026-11-28
+# Validation, 2026-11-29
+
+## Maintenance against current main
+
+**Outcome: updated, coverage record only. The Plan Proposal save is a new caller of `savePlan`, whose deletion of left-out Workouts is the modeled `RemoveWorkout`; model, property, bounds, runner and migration guard unchanged; no current-code exclusivity violation found within the stated bounds.**
+
+Audited source: `f8155812a88fa323f3b5e76ccf569b2214ba3e9c`, equal to `origin/main` after `git fetch` on 2026-11-29, and the commit the checks ran on. Previous sync: `f222bfb9c8e6a7118969e6108ed5a39b492598f3` (32 commits). No product code, migration, property, model, bound or script was changed.
+
+Tools: Node 26.13.1, OpenJDK 27, TLC 1.7.4 (cached jar, pinned SHA-256 unchanged), PostgreSQL 17.11 (Homebrew).
+
+### Baseline
+
+The unchanged runner passed before any edit: same-user 2,360 distinct / 9,401 generated, two-users 2,770 / 12,045, SQL replay PASS. One migration was added, `20261128120000_plan_request_keys.sql`; it never names `workout_sessions` or `workout_sessions_one_open_per_user_idx`, so the guard let it through (reviewed below). That pass only said the old description still held; the audit below is what says it still describes the code.
+
+### Correspondence audit
+
+`packages/services/src/workout-sessions.ts`, `packages/services/src/delete-user-data.ts`, `packages/services/src/plan-update.ts`, `packages/db/src/index.ts`, `apps/api/src`, `apps/mcp/src`, `apps/jobs` and the unique index's migration have no hunk in the range. Every Drizzle write to `workout_sessions` outside tests is still one of: the insert in `insertOrResume`, `claimNow`, `claimForgotten`, `deleteWorkoutSession`, `discardForgottenWorkoutSession`, `deleteUserData` and the Plan Update's `plan_changes_applied_at` stamp. In `packages/services/src/plans.ts` only `createPlan` changed (its optional `requestKey` and `repeatedPlan`); `savePlan`, `deleteLeftOut` and `updatePlan` are unchanged. The only new production code naming `workout_sessions` is `lockPlan`'s table lock in `plan-proposals.ts`.
+
+| Commit | Change and correspondence decision |
+| --- | --- |
+| `ac4e66b2`: the previous resync, PR #813 | This skill only. No effect. |
+| `41087b97`: FIT-900, PR #824 | `packages/services/src/plan-proposals.ts`: `planVersion` (a hash of a read Plan) and `savePlanProposal`. `lockPlan` takes ROW EXCLUSIVE on `plans`, `workout_sessions`, `workouts`, `workout_exercises`, `workout_exercise_sets`, `weekly_goal_changes`, then `FOR NO KEY UPDATE` on the Plan, its Workouts, Exercises and sets; nothing writes a session row. The merge drops `removedWorkoutIds` and saves through the unchanged `savePlan`, so a removed Workout's sessions, an open one included, lose their link through `ON DELETE SET NULL`: a new path to the modeled `RemoveWorkout`. An orphaned open session keeps `user_id` and so the User's key. Named in the Plans row; its lock ordering joins the excluded list. |
+| `7051cb46`: FIT-899, PR #823 | `20261128120000_plan_request_keys.sql`: `plans.request_key` and the partial unique index `plans_user_id_request_key_key` on `plans(user_id, request_key)`. Writes and indexes `plans` only. No effect; named in the no-effect migrations paragraph. Drizzle's schema lists it. |
+| `4f6e054f`: FIT-907, PR #831 | `createPlan` inserts the Plan row `ON CONFLICT DO NOTHING` on that key and, on a repeat, reads the first Plan and writes nothing more. No session row. No effect. |
+| `6d720f8b`, `545ba864`: FIT-914, FIT-918 (PRs #832, #835) | Arnold's `propose_plan`. Read: each Accept is one `asUser` over `savePlanProposal` (a change) or `createPlan` with `heldCallKey` (a new Plan); the policy (`agent/lib/plan-proposals.ts`) only reads. Same effect as `41087b97`. Named in the Plans row. |
+| `6e0dfaf4`, `4a90c7ec`, `e8e32e40`, `9d5d4d37`: FIT-905, FIT-906, FIT-913, FIT-909 (PRs #822, #826, #829, #827) | Arnold's read and show tools: `get_exercise_history`, `get_weekly_goal`, `get_lifetime_totals`, `get_plan`, and `show_*`. Their only `@fitme/services/workout-sessions` imports are `listWorkoutSessions` and `getWorkoutSession` (reads). No effect; named in the read-only row. |
+| `4d69cc5d`, `6ee27e36`, `22917410`, `61d686e0`: FIT-910, FIT-898, FIT-908, FIT-901 (PRs #828, #820, #825, #833) | Which tools a build is offered, the Legacy Library index for Covers, and the turn caps. No database write of their own. No effect. |
+| `566da143`, `96be3baf`: FIT-917, FIT-921 (PRs #834, #837) | Arnold's prompt and evals. No effect. |
+| `bd55713e`, `00bb8abf`: core (PR #816, FIT-893 PR #818) | Card ids, tool names, client context, and Weekly goal weeks in a time zone: pure functions. No effect. |
+| `92a0d3ee`, `663ea2ab`, `dc3dc2f1`: docs (PRs #815, #817, FIT-880 PR #814) | ADR 0027, the Plan Proposal glossary entry, research notes. ADR 0013 and the Workout Session, Discard and Forgotten Workout Session entries are unchanged. No effect. |
+| `5bc717b9`: PR #821 | Git hook stubs. No effect. |
+| `4aeec118`, `384b8017`, `9f67c22d`, `7a100457`, `463cf4b2`, `cef9caf4`, `c28fd47c`, `790a8f2e`, `f8155812`, `1dcbe658`: mobile and i18n (PRs #812, #819, #830, #836, #839–#843, #838) | App code, the fake Arnold, catalogs and tests; the app reaches sessions only through the Public API. No effect. |
+
+`packages/services/integration/plan-proposals.test.ts` starts and finishes its sessions through `startWorkoutSession` and `finishWorkoutSession` and only reads `workout_sessions.workout_id` directly: no direct insert or reopen fixture.
+
+### What changed in the verification
+
+- `SKILL.md`: the sync commit; the Plans row names `createPlan`'s request key, `savePlanProposal` / `lockPlan` and Arnold's `propose_plan`, and says a removed Workout's open session stays an orphan holding the key and the new locks affect scheduling only; Arnold's new read and show tools join the read-only row; the request key migration joins the no-effect migrations; the Plan Proposal save's lock ordering and its merge and version marker join the excluded list. Why: the code changed shape (a new caller reaches `RemoveWorkout`), not the promise.
+
+### Results
+
+| Check | Outcome and result |
+| --- | --- |
+| One User, three insertion transactions, optional initial orphan | Updated: PASS, 2,360 distinct / 9,401 generated, queue exhausted |
+| Two Users, three insertion transactions, optional initial orphan | Updated: PASS, 2,770 distinct / 12,045 generated, queue exhausted |
+| Extracted actual index, isolated PostgreSQL replay | Updated: PASS |
+| Migration guard regressions | 6 of 6 |
+| Scratch migration with `UNIQUE` removed | Expected failure, caught by TLC and Postgres |
+| Scratch migration indexed by `workout_id` | Expected failure, caught by TLC and Postgres |
+| Unmodified source after both mutations | PASS in both TLC configs and SQL |
+| `/statechart` | Run on this run's generated model, each config and `view.mjs` (`TLA2TOOLS` pointed at the runner's cached pinned jar): `OneOpenPerUser` and `NoDeadlock` hold in both. The 2,360 and 2,770 states are over its 500-state chart budget, so it drew no chart. |
+
+The state counts equal the previous validation's, as an unchanged model must give. The two index mutations show the unchanged check can still fail. The replay-isolation regressions were not rerun, because the SQL runner didn't change.
+
+### Remaining limits
+
+As before. The Plan Proposal path is audited by reading the code only: the runner never reads the TypeScript, and `packages/services/integration/plan-proposals.test.ts` is not run by this checker. The model's `RemoveWorkout` acts on committed sessions; a Workout deleted while a start's insert referencing it is still pending is left to the foreign key's own locking, as for every other Workout deletion.
+
+## Previous validation, 2026-11-28
 
 ## Maintenance against current main
 
