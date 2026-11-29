@@ -114,7 +114,10 @@ interface SetRun {
 
 const hundredths = (weight: number) => Math.round(weight * 100);
 
-/** Consecutive sets alike in reps, weight and mark, drawn once. */
+/**
+ * Consecutive sets alike in reps, weight, rest and mark, drawn once: a run
+ * never hides a set whose rest differs.
+ */
 const setRuns = (sets: readonly ShownSet[]): SetRun[] => {
   const runs: SetRun[] = [];
 
@@ -125,6 +128,7 @@ const setRuns = (sets: readonly ShownSet[]): SetRun[] => {
       last &&
       last.mark === set.mark &&
       last.set.reps === set.reps &&
+      last.set.rest === set.rest &&
       hundredths(last.set.weight) === hundredths(set.weight)
     ) {
       last.count += 1;
@@ -274,7 +278,7 @@ const ProposalWorkout = ({
     formatCount(i18n, "exercises", exerciseCount),
     ...(duration === null
       ? []
-      : [i18n.t("duration.minutes", { minutes: duration })]),
+      : [i18n.t("plannedWorkout.durationMinutes", { minutes: duration })]),
   ].join(" · ");
 
   return (
@@ -378,7 +382,9 @@ const detailItem = (
     case "workout_duration": {
       return {
         icon: "clock",
-        label: translator.t("duration.minutes", { minutes: Number(value) }),
+        label: translator.t("plannedWorkout.durationMinutes", {
+          minutes: Number(value),
+        }),
         spoken: translator.t("planEditor.duration"),
       };
     }
@@ -524,7 +530,18 @@ export const PlanProposalCard = ({ input }: ArnoldCardProps) => {
           </MarkedText>
         ) : null}
         <ProposalDetails details={shown.details} />
-        {shown.workouts.length ? <Separator /> : null}
+        {marksUnavailable ? (
+          <Text
+            className="text-footnote text-muted-foreground"
+            testID={PLAN_PROPOSAL_MARKS_UNAVAILABLE}
+          >
+            {t("arnold.proposal.marksUnavailable")}
+          </Text>
+        ) : null}
+        {shown.workouts.length &&
+        (shown.name || shown.details.length || marksUnavailable) ? (
+          <Separator />
+        ) : null}
         {shown.workouts.map((workout) => (
           <ProposalWorkout
             duration={shown.workoutDuration}
@@ -543,14 +560,6 @@ export const PlanProposalCard = ({ input }: ArnoldCardProps) => {
               count: unchanged.length,
               workouts: listText(i18n, unchanged),
             })}
-          </Text>
-        ) : null}
-        {marksUnavailable ? (
-          <Text
-            className="text-footnote text-muted-foreground"
-            testID={PLAN_PROPOSAL_MARKS_UNAVAILABLE}
-          >
-            {t("arnold.proposal.marksUnavailable")}
           </Text>
         ) : null}
       </View>

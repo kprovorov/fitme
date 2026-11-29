@@ -345,4 +345,112 @@ describe("comparePlanProposal", () => {
       { detail: "frequency", mark: null, value: 4 },
     ]);
   });
+
+  /** A proposal changing only Upper A, to `exercises` under `name`. */
+  const upperA = (
+    exercises: { exercise_slug: string; id?: string; sets: unknown[] }[],
+    description = ""
+  ) => {
+    const parsed = parsePlanProposal({
+      plan_id: "plan-1",
+      workouts: [{ description, exercises, id: "w-upper", name: "Upper A" }],
+    });
+
+    if (parsed === null) {
+      throw new Error("The fixture should parse");
+    }
+
+    return comparePlanProposal(parsed, PLAN);
+  };
+
+  it("marks a Workout whose only change is its description", () => {
+    const described = upperA(
+      [
+        {
+          exercise_slug: "bench",
+          id: "ex-bench",
+          sets: [proposedSet("b1", 5, 100)],
+        },
+      ],
+      "Heavy day"
+    );
+
+    expect(
+      described.workouts.map(({ mark, name }) => [name, mark])
+    ).toStrictEqual([["Upper A", "changed"]]);
+  });
+
+  it("marks an Exercise whose sets only moved, and a Workout whose Exercises did", () => {
+    const plan: FullPlan = {
+      ...PLAN,
+      workouts: [
+        {
+          cover: null,
+          description: "",
+          exercises: [
+            {
+              exercise_slug: "bench",
+              id: "ex-a",
+              order: 1,
+              sets: [set("a1", 5, 100), set("a2", 8, 80)],
+            },
+            {
+              exercise_slug: "fly",
+              id: "ex-b",
+              order: 2,
+              sets: [set("b1", 12, 15)],
+            },
+            {
+              exercise_slug: "dip",
+              id: "ex-c",
+              order: 3,
+              sets: [set("c1", 8, 0)],
+            },
+          ],
+          id: "w-upper",
+          name: "Upper A",
+          order: 1,
+        },
+      ],
+    };
+
+    const parsed = parsePlanProposal({
+      plan_id: "plan-1",
+      workouts: [
+        {
+          description: "",
+          exercises: [
+            {
+              exercise_slug: "dip",
+              id: "ex-c",
+              sets: [proposedSet("c1", 8, 0)],
+            },
+            {
+              exercise_slug: "bench",
+              id: "ex-a",
+              sets: [proposedSet("a2", 8, 80), proposedSet("a1", 5, 100)],
+            },
+          ],
+          id: "w-upper",
+          name: "Upper A",
+        },
+      ],
+    });
+
+    if (parsed === null) {
+      throw new Error("The fixture should parse");
+    }
+
+    const [upper] = comparePlanProposal(parsed, plan).workouts;
+
+    expect(upper?.mark).toBe("changed");
+    // The removed Fly stays after the Exercise it followed in the Plan
+    expect(
+      upper?.exercises.map(({ exerciseSlug, mark }) => [exerciseSlug, mark])
+    ).toStrictEqual([
+      ["dip", null],
+      ["bench", "changed"],
+      ["fly", "removed"],
+    ]);
+  });
 });

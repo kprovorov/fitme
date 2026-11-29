@@ -168,20 +168,49 @@ const sameId = (id: string | undefined, other: string) =>
 const hundredths = (weight: number) => Math.round(weight * 100);
 
 /**
- * `shown` with each removed row put back at the place it had in the Plan, so
- * a removal reads where the row was.
+ * `shown` with each removed row put back where it was in the Plan: after the
+ * row that came before it there (by id), or first when none did. So a
+ * removal reads next to its old neighbours even when the rest moved.
  */
-const withRemoved = <T>(
+const withRemoved = <T extends { key: string }>(
   shown: T[],
+  planned: readonly { id: string }[],
   removed: { index: number; row: T }[]
 ): T[] => {
   const result = [...shown];
 
   for (const { index, row } of removed) {
-    result.splice(Math.min(index, result.length), 0, row);
+    const before = planned[index - 1];
+
+    const after = before
+      ? result.findIndex(({ key }) => sameId(key, before.id))
+      : -1;
+
+    result.splice(after + 1, 0, row);
   }
 
   return result;
+};
+
+/**
+ * Whether the rows a proposal keeps are in the order the Plan has them: a
+ * proposal that only moves rows still changes what Accept saves.
+ */
+const keepsOrder = (
+  proposed: readonly { id?: string }[],
+  planned: readonly { id: string }[]
+) => {
+  const kept = proposed.flatMap(({ id }) =>
+    planned.some((read) => sameId(id, read.id)) ? [id?.toLowerCase()] : []
+  );
+
+  const read = planned.flatMap(({ id }) =>
+    proposed.some((sent) => sameId(sent.id, id)) ? [id.toLowerCase()] : []
+  );
+
+  return (
+    kept.length === read.length && kept.every((id, index) => id === read[index])
+  );
 };
 
 const unmarkedSet = (set: ProposedSet, index: number): ShownSet => ({
@@ -230,7 +259,7 @@ const compareSets = (
       : [{ index, row: removedSet(set) }]
   );
 
-  return withRemoved(shown, removed);
+  return withRemoved(shown, planned, removed);
 };
 
 const unmarkedExercise = (
@@ -270,6 +299,7 @@ const compareExercises = (
 
     const isSame =
       read.exercise_slug === exercise.exerciseSlug &&
+      keepsOrder(exercise.sets, read.sets) &&
       sets.every(({ mark }) => mark === null);
 
     return { ...row, mark: isSame ? null : "changed", sets };
@@ -281,7 +311,7 @@ const compareExercises = (
       : [{ index, row: removedExercise(exercise) }]
   );
 
-  return withRemoved(shown, removed);
+  return withRemoved(shown, planned, removed);
 };
 
 const unmarkedWorkout = (
@@ -307,7 +337,9 @@ const compareDetails = (
     const proposed = details[detail] ?? null;
 
     if (plan === null) {
-      return proposed === null ? [] : [{ detail, mark: null, value: proposed }];
+      return proposed === null || proposed === ""
+        ? []
+        : [{ detail, mark: null, value: proposed }];
     }
 
     const read = plan[detail] ?? null;
@@ -332,10 +364,12 @@ const compareDetails = (
  *
  * Rows match by id, whatever its case; a row without one, or with one the
  * Plan doesn't have there, is added. A set differing in reps, weight (in
- * hundredths, as stored) or rest is changed; an Exercise with another slug
- * or any marked set is changed, and a Workout renamed or with any marked
- * Exercise is changed. A removed row is kept where it was, marked removed. A
- * Workout sent as the Plan has it counts as unchanged.
+ * hundredths, as stored) or rest is changed; an Exercise with another slug,
+ * its sets in another order or any marked set is changed, and so is a
+ * Workout renamed, with another description, its Exercises in another order
+ * or any marked Exercise. A removed row is kept after the row it followed in
+ * the Plan, marked removed. A Workout sent as the Plan has it counts as
+ * unchanged.
  */
 export const comparePlanProposal = (
   proposal: PlanProposalChange,
@@ -379,7 +413,10 @@ export const comparePlanProposal = (
       const exercises = compareExercises(sent.exercises, read.exercises);
 
       const isSame =
-        sent.name === read.name && exercises.every(({ mark }) => mark === null);
+        sent.name === read.name &&
+        sent.description === read.description &&
+        keepsOrder(sent.exercises, read.exercises) &&
+        exercises.every(({ mark }) => mark === null);
 
       if (isSame) {
         unchangedWorkouts.push(read.name);
