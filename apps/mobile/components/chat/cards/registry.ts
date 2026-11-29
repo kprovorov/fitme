@@ -1,4 +1,5 @@
 import { ExerciseCard } from "./exercise-card";
+import { ExerciseHistoryCard } from "./exercise-history-card";
 import { PlanCard } from "./plan-card";
 import { ProfileCard } from "./profile-card";
 import type { ArnoldCardRegistry } from "./types";
@@ -22,4 +23,5 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_plan: { announced: true, Card: PlanCard },
   show_workout_session: { announced: true, Card: WorkoutSessionCard },
   show_profile: { announced: true, Card: ProfileCard },
+  show_exercise_history: { announced: true, Card: ExerciseHistoryCard },
 };
