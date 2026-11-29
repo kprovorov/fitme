@@ -2,6 +2,7 @@ import { ExerciseCard } from "./exercise-card";
 import { ExerciseHistoryCard } from "./exercise-history-card";
 import { LifetimeTotalsCard } from "./lifetime-totals-card";
 import { PlanCard } from "./plan-card";
+import { PlanProposalCard } from "./plan-proposal-card";
 import { ProfileCard } from "./profile-card";
 import type { ArnoldCardRegistry } from "./types";
 import { WeeklyGoalCard } from "./weekly-goal-card";
@@ -28,4 +29,11 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_exercise_history: { announced: true, Card: ExerciseHistoryCard },
   show_weekly_goal: { announced: true, Card: WeeklyGoalCard },
   show_lifetime_totals: { announced: true, Card: LifetimeTotalsCard },
+  // Not announced until Accept and Decline land (FIT-931), so Arnold never
+  // offers a real User the tool before the flow is complete
+  propose_plan: {
+    announced: false,
+    Card: PlanProposalCard,
+    drawnWhile: "waiting",
+  },
 };

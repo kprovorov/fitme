@@ -212,7 +212,9 @@
         "removed": "Entfernt",
         "removedSpoken": "{{item}}, entfernt"
       },
+      "marksUnavailable": "Dein Plan konnte nicht geladen werden, daher sind die Änderungen nicht markiert.",
       "newPlan": "Neuer Plan",
+      "note": "Notiz",
       "notSaved": {
         "checkFailed": "Die Übungen dieses Plans konnten nicht geprüft werden. Versuch es noch einmal.",
         "failed": "Der Plan konnte nicht gespeichert werden. Versuch es noch einmal.",

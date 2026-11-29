@@ -215,7 +215,9 @@
         "removed": "Removido",
         "removedSpoken": "{{item}}, removido"
       },
+      "marksUnavailable": "Não foi possível carregar o teu plano, por isso as alterações não estão assinaladas.",
       "newPlan": "Novo plano",
+      "note": "Nota",
       "notSaved": {
         "checkFailed": "Não foi possível verificar os exercícios deste plano. Tente novamente.",
         "failed": "Não foi possível guardar o plano. Tente novamente.",

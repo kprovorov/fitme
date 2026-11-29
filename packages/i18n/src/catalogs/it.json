@@ -215,7 +215,9 @@
         "removed": "Rimosso",
         "removedSpoken": "{{item}}, rimosso"
       },
+      "marksUnavailable": "Impossibile caricare il tuo piano, quindi le modifiche non sono evidenziate.",
       "newPlan": "Nuovo piano",
+      "note": "Nota",
       "notSaved": {
         "checkFailed": "Impossibile verificare gli esercizi di questo piano. Riprova.",
         "failed": "Impossibile salvare il piano. Riprova.",

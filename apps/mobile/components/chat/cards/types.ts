@@ -1,11 +1,14 @@
 import type { ArnoldCard } from "@fitme/core";
 import type { ComponentType } from "react";
 
-/** What a card is drawn from: its show tool's call, once it has succeeded. */
+/**
+ * What a card is drawn from: its show tool's call, once it has succeeded, or
+ * a call waiting for the User's approval (the Plan Proposal).
+ */
 export interface ArnoldCardProps {
   /** The tool call's input, as Arnold sent it. */
   input: unknown;
-  /** The tool's successful result. */
+  /** The tool's successful result; nothing for a call still waiting. */
   result: unknown;
   toolCallId: string;
 }
@@ -20,6 +23,12 @@ export interface ArnoldCardEntry {
   announced: boolean;
   /** Draws the card, at full width outside Arnold's bubble. */
   Card: ComponentType<ArnoldCardProps>;
+  /**
+   * When the card is drawn: once its call has succeeded (the show tools), or
+   * while eve holds its call for the User's approval (the Plan Proposal, ADR
+   * 0027). Succeeded by default.
+   */
+  drawnWhile?: "succeeded" | "waiting";
 }
 
 export type ArnoldCardRegistry = Partial<

@@ -212,7 +212,9 @@
         "removed": "Removed",
         "removedSpoken": "{{item}}, removed"
       },
+      "marksUnavailable": "Couldn't load your Plan, so what changes isn't marked.",
       "newPlan": "New Plan",
+      "note": "Note",
       "notSaved": {
         "checkFailed": "Couldn't check this plan's exercises. Try again.",
         "failed": "Couldn't save the plan. Try again.",

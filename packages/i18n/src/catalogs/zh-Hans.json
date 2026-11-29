@@ -209,7 +209,9 @@
         "removed": "删除",
         "removedSpoken": "{{item}}，删除"
       },
+      "marksUnavailable": "无法加载你的计划，因此未标出更改。",
       "newPlan": "新计划",
+      "note": "备注",
       "notSaved": {
         "checkFailed": "无法检查此计划的动作。请重试。",
         "failed": "无法保存计划。请重试。",

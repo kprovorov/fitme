@@ -209,7 +209,9 @@
         "removed": "削除",
         "removedSpoken": "{{item}}、削除"
       },
+      "marksUnavailable": "プランを読み込めなかったため、変更箇所は表示されていません。",
       "newPlan": "新しいプラン",
+      "note": "メモ",
       "notSaved": {
         "checkFailed": "このプランの種目を確認できませんでした。もう一度お試しください。",
         "failed": "プランを保存できませんでした。もう一度お試しください。",
