@@ -167,6 +167,10 @@
         "gone": "Deze oefeningen zijn niet meer beschikbaar.",
         "failed": "Kan deze oefeningen niet laden"
       },
+      "lifetimeTotals": {
+        "label": "Totalen",
+        "openHint": "Opent je profiel"
+      },
       "plan": {
         "gone": "Dit plan is niet meer beschikbaar.",
         "failed": "Kan dit plan niet laden"

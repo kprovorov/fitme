@@ -164,6 +164,10 @@
         "gone": "這些動作已無法使用。",
         "failed": "無法載入這些動作"
       },
+      "lifetimeTotals": {
+        "label": "累計數據",
+        "openHint": "開啟個人資料"
+      },
       "plan": {
         "gone": "此計畫已無法使用。",
         "failed": "無法載入此計畫"

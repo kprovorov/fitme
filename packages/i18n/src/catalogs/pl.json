@@ -173,6 +173,10 @@
         "gone": "Te ćwiczenia nie są już dostępne.",
         "failed": "Nie udało się wczytać ćwiczeń"
       },
+      "lifetimeTotals": {
+        "label": "Łączne wyniki",
+        "openHint": "Otwiera profil"
+      },
       "plan": {
         "gone": "Ten plan nie jest już dostępny.",
         "failed": "Nie udało się wczytać planu"
