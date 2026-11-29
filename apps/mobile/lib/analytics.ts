@@ -46,6 +46,18 @@ interface WorkoutSessionProperties {
   workout_id?: string;
 }
 
+/**
+ * What a Plan Proposal holds (ADR 0027): a whole new Plan or a change to one,
+ * and how many Workouts, Exercises and sets it sends. Counts only: never a
+ * name, an Exercise, a weight or any text of the Conversation.
+ */
+export interface PlanProposalProperties {
+  exercise_count: number;
+  kind: "change" | "new_plan";
+  set_count: number;
+  workout_count: number;
+}
+
 /** What a Note is on: an Exercise, or a logged set. Never the note's text. */
 type NoteTarget = "exercise" | "set";
 
@@ -65,6 +77,10 @@ export interface AnalyticsEvents {
   "Plan Activated": { plan_id: string };
   "Plan Deleted": { plan_id: string };
   "Plan Edited": { plan_id: string };
+  "Plan Proposal Accepted": PlanProposalProperties;
+  "Plan Proposal Declined": PlanProposalProperties;
+  /** A Plan Proposal arriving live, never one a reopened screen replays. */
+  "Plan Proposal Suggested": PlanProposalProperties;
   "Plan Saved": { plan_id: string; source: PlanSource };
   "Plan Update Accepted": PlanUpdateProperties;
   "Plan Update Declined": PlanUpdateProperties;

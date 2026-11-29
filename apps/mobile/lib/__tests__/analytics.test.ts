@@ -141,6 +141,21 @@ describe("analytics", () => {
       void analytics.send("User Logged In", { method: "email" });
       // @ts-expect-error: the source is one of two
       void analytics.send("Plan Saved", { plan_id: "plan-1", source: "web" });
+      void analytics.send("Plan Proposal Accepted", {
+        exercise_count: 3,
+        kind: "change",
+        // @ts-expect-error: a Plan Proposal's events carry counts, never a name
+        name: "Push Pull Legs",
+        set_count: 9,
+        workout_count: 1,
+      });
+      // @ts-expect-error: not one of the Plan Proposal's events
+      void analytics.send("Plan Proposal Saved", {
+        exercise_count: 3,
+        kind: "change",
+        set_count: 9,
+        workout_count: 1,
+      });
     };
 
     expect(typeChecksOnly).toBeInstanceOf(Function);

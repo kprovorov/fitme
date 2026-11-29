@@ -357,12 +357,12 @@ describe.each([
     expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(0);
   };
 
-  it("announces every card but the Plan Proposal in every send", async () => {
+  it("announces every card, the Plan Proposal included, in every send", async () => {
     await mount();
     await ask(totals(128, 96 * HOUR, 412_800, "kg"));
 
     expect(fakeArnold.sent.at(-1)?.clientContext).toMatchObject({
-      cards: arnoldCardIds.filter((id) => id !== "plan_proposal"),
+      cards: [...arnoldCardIds],
     });
   });
 

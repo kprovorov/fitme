@@ -13,6 +13,7 @@ import { getCalendars } from "expo-localization";
 import { z } from "zod";
 
 import { getSelectedArnoldModelId } from "~/lib/arnold-model";
+import { forgetCountedProposals } from "~/lib/arnold-plan-proposals";
 import {
   followSentAttachments,
   forgetSentAttachments,
@@ -524,8 +525,10 @@ export const clearSavedArnoldConversation = (userId: string) => {
   storage.remove(eventsKey(userId));
   storage.remove(oldSessionKey(userId));
   storage.remove(oldEventsKey(userId));
-  // The Conversation is forgotten, so its Attachments go with it (ADR 0018).
+  // The Conversation is forgotten, so its Attachments go with it (ADR 0018),
+  // and so do the Plan Proposals counted in it.
   forgetSentAttachments(userId);
+  forgetCountedProposals(userId);
 };
 
 export const saveArnoldConversation = (

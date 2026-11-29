@@ -4,6 +4,10 @@ import type {
 } from "@assistant-ui/react-native";
 import { z } from "zod";
 
+import type { PlanProposalProperties } from "~/lib/analytics";
+import { parseNewPlanProposal, parsePlanProposal } from "~/lib/plan-proposal";
+import type { ProposedWorkout } from "~/lib/plan-proposal";
+
 /** The tool whose held call is a Plan Proposal (ADR 0027). */
 export const PROPOSE_PLAN_TOOL = "propose_plan";
 
@@ -174,6 +178,76 @@ export const isProposalWaiting = (messages: readonly ThreadMessage[]) => {
 
   return newest !== undefined && proposalStateOf(newest).kind === "waiting";
 };
+
+/**
+ * What a Plan Proposal's events carry (ADR 0026, ADR 0027): whether it is a
+ * new Plan or a change, and how many Workouts, Exercises and sets it sends
+ * (for a change, the Workouts it changes or adds). Counts only, never a name,
+ * a slug or a weight; `null` for an input the card can't draw either.
+ */
+export const planProposalProperties = (
+  input: unknown
+): PlanProposalProperties | null => {
+  const change = parsePlanProposal(input);
+  const newPlan = change === null ? parseNewPlanProposal(input) : null;
+
+  const workouts: ProposedWorkout[] | undefined =
+    change?.workouts ?? newPlan?.workouts;
+
+  if (workouts === undefined) {
+    return null;
+  }
+
+  const exercises = workouts.flatMap((workout) => workout.exercises);
+
+  return {
+    exercise_count: exercises.length,
+    kind: change === null ? "new_plan" : "change",
+    set_count: exercises.reduce(
+      (total, exercise) => total + exercise.sets.length,
+      0
+    ),
+    workout_count: workouts.length,
+  };
+};
+
+/** A Plan Proposal of the Conversation, as the app follows it live. */
+export interface ProposalInConversation {
+  /** The Plan a saved proposal saved: the one it changed, or the new one. */
+  planId: string | null;
+  properties: PlanProposalProperties;
+  state: ProposalState["kind"];
+  toolCallId: string;
+}
+
+/**
+ * Every Plan Proposal eve held in the Conversation, oldest first, with its
+ * state and its events' properties; one whose input the card can't draw is
+ * left out, as the card draws nothing for it.
+ */
+export const proposalsInConversation = (
+  messages: readonly ThreadMessage[]
+): ProposalInConversation[] =>
+  proposalCalls(messages).flatMap((call) => {
+    const properties = planProposalProperties(call.args);
+
+    if (properties === null) {
+      return [];
+    }
+
+    const state = proposalStateOf(call);
+    const savedPlanId = state.kind === "saved" ? state.planId : null;
+    const changedPlanId = parsePlanProposal(call.args)?.planId ?? null;
+
+    return [
+      {
+        planId: savedPlanId ?? changedPlanId,
+        properties,
+        state: state.kind,
+        toolCallId: call.toolCallId,
+      },
+    ];
+  });
 
 /** The order a saved proposal's counts are named in. */
 export const SAVED_CHANGE_KEYS = [

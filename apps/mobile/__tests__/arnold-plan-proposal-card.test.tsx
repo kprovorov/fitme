@@ -447,7 +447,7 @@ describe.each([
       label.startsWith(String(copy.names[slug]))
     );
 
-  it("is drawn from the waiting call, outside Arnold's bubble, and isn't announced", async () => {
+  it("is drawn from the waiting call, outside Arnold's bubble, and is announced", async () => {
     await mount();
     await propose();
 
@@ -461,8 +461,7 @@ describe.each([
 
     const { clientContext } = fakeArnold.sent.at(-1) ?? {};
 
-    expect(clientContext?.cards).toEqual(expect.any(Array));
-    expect(clientContext?.cards).not.toContain("plan_proposal");
+    expect(clientContext?.cards).toContain("plan_proposal");
     // Nothing is saved while it waits
     expect(fakeArnold.responses).toEqual([]);
   });

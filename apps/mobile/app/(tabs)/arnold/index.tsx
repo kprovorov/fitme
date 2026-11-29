@@ -62,6 +62,7 @@ import {
 import type { ArnoldAttachment } from "~/hooks/arnold-attachments";
 import { useArnoldEdits } from "~/hooks/arnold-edits";
 import { useSelectedArnoldModel } from "~/hooks/arnold-model";
+import { useArnoldPlanProposals } from "~/hooks/arnold-plan-proposals";
 import { useIsProQuery } from "~/hooks/revenueCat";
 import { analytics } from "~/lib/analytics";
 import { readAttachmentDataUrl } from "~/lib/arnold-attachment-picker";
@@ -179,6 +180,9 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   // What Arnold changed (a set removed, an Exercise note, a set's note) is
   // read again, so it shows when the User is back on it.
   useArnoldEdits(messages);
+  // Arnold's Plan Proposals: one arriving, and its save landing, which reads
+  // the Plans again (ADR 0027).
+  useArnoldPlanProposals(messages, userId);
   const eveError = useEveError();
   const resetSession = useEveReset();
   const streamingStore = useMemo(() => createStreamingStore(), []);

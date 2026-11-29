@@ -29,7 +29,7 @@ export interface WriteStarter {
 }
 
 /** The signed-in User's Clerk id, or `null` when nobody is. */
-const signedInUserId = (): string | null => {
+export const signedInUserId = (): string | null => {
   try {
     return getCurrentUserId();
   } catch {
