@@ -60,6 +60,9 @@ const WorkoutSessionCardBody = ({ session }: { session: WorkoutSession }) => {
         className="p-sm"
         entry={historyEntryOf(session, records)}
         href={hrefOf(session)}
+        // History's records are in its own read's unit, which a measurement
+        // system switched between the two reads makes another than the session's.
+        recordsWeightUnit={history?.weightUnit}
         testID={WORKOUT_SESSION_CARD}
         weightUnit={session.weight_unit}
       />
@@ -114,7 +117,12 @@ export const WorkoutSessionCard = ({ result }: ArnoldCardProps) => {
       return { status: "gone" };
     }
 
-    if (session) {
+    // Read again because it ended elsewhere, and that read failed: the card
+    // can't show it open any more, so it offers Try Again rather than staying
+    // on a session the open Workout Session's read no longer names.
+    const endedUnread = isOpen && stillOpen === false && !isFetching;
+
+    if (session && !(endedUnread && error)) {
       return { status: "shown" };
     }
 

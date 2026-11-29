@@ -43,6 +43,7 @@ import type { FakeToolCall } from "~/test-utils/fake-arnold";
 import {
   backend,
   FAKE_PUBLIC_API_URL,
+  FAKE_USER_ID,
   fakePublicApi,
 } from "~/test-utils/fake-public-api";
 import { InAppLanguage } from "~/test-utils/in-app-language";
@@ -289,6 +290,7 @@ describe.each([
       "Workout session-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms. Personal record: Bench press, 100 kilograms × 5 reps",
     loading: "Loading workout session",
     name: "English",
+    poundsRecord: "Bench press, 220.46 pounds × 5 reps",
     record: "PR",
     send: "Send message",
     tryAgain: "Try Again",
@@ -305,6 +307,7 @@ describe.each([
       "Workout session-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів. Особистий рекорд: Bench press, 100 кілограмів × 5 повторень",
     loading: "Завантаження заняття",
     name: "Ukrainian",
+    poundsRecord: "Bench press, 220,46 фунта × 5 повторень",
     record: "Рекорд",
     send: "Надіслати повідомлення",
     tryAgain: "Спробувати ще раз",
@@ -461,6 +464,50 @@ describe.each([
     await ask(showSession());
 
     expect(screen.getByText(copy.gone)).toBeTruthy();
+  });
+
+  it("offers Try Again when the read of a session ended elsewhere fails", async () => {
+    seedSession({ finished: false });
+    await mount();
+    await ask(showSession());
+
+    backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
+    fakePublicApi.failNext("GET /v1/workout-sessions/{id}", { status: 503 });
+    await queryClient.invalidateQueries({ queryKey: ["open-workout-session"] });
+    await settle(queryClient);
+
+    const failed = screen.getByTestId(ARNOLD_CARD_FAILED);
+
+    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+
+    await fireEvent.press(within(failed).getByText(copy.tryAgain));
+    await settle(queryClient);
+
+    expect(screen.getByText(copy.gone)).toBeTruthy();
+  });
+
+  it("reads the Personal records in History's own unit", async () => {
+    seedSession();
+    earnRecord();
+    await mount();
+    await ask(showSession());
+
+    // The measurement system switched after the session was read: History's
+    // next read answers its records in pounds, the session's stays in kg.
+    backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
+
+    for (const record of backend.personalRecords) {
+      record.weight = 220.46;
+    }
+
+    await queryClient.invalidateQueries({
+      queryKey: ["workout-sessions-history"],
+    });
+    await settle(queryClient);
+
+    expect(
+      spaced(screen.getByTestId(WORKOUT_SESSION_CARD).props.accessibilityLabel)
+    ).toContain(copy.poundsRecord);
   });
 
   it("fails with Try Again, which reads it again", async () => {

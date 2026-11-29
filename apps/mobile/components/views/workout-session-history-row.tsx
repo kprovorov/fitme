@@ -49,6 +49,8 @@ interface WorkoutSessionHistoryRowProps {
   entry: WorkoutSessionHistoryRowEntry;
   /** Where a tap goes: its Workout Summary unless the caller says otherwise. */
   href?: Href;
+  /** The unit the Personal records' weights are in, when not `weightUnit`. */
+  recordsWeightUnit?: WorkoutSessionHistory["weightUnit"];
   testID?: string;
   weightUnit: WorkoutSessionHistory["weightUnit"];
 }
@@ -63,6 +65,7 @@ const WorkoutSessionHistoryRow = ({
   className,
   entry,
   href,
+  recordsWeightUnit,
   testID,
   weightUnit,
 }: WorkoutSessionHistoryRowProps) => {
@@ -117,7 +120,7 @@ const WorkoutSessionHistoryRow = ({
                   exerciseName: (slug) => exercises[slug]?.name ?? slug,
                   i18n,
                   records,
-                  weightUnit,
+                  weightUnit: recordsWeightUnit ?? weightUnit,
                 }),
               })
             : label
