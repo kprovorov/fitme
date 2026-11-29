@@ -1,5 +1,6 @@
 import { ExerciseCard } from "./exercise-card";
 import type { ArnoldCardRegistry } from "./types";
+import { WorkoutCard } from "./workout-card";
 
 export type {
   ArnoldCardEntry,
@@ -14,4 +15,5 @@ export type {
  */
 export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_exercises: { announced: true, Card: ExerciseCard },
+  show_workout: { announced: true, Card: WorkoutCard },
 };
