@@ -174,7 +174,8 @@
       "profile": {
         "gone": "Your Profile isn't available anymore.",
         "failed": "Couldn't load your Profile",
-        "editHint": "Opens Edit Profile"
+        "editHint": "Opens Edit Profile",
+        "loading": "Loading your Profile"
       },
       "weeklyGoal": {
         "label": "Weekly goal",

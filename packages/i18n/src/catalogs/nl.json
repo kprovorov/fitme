@@ -174,7 +174,8 @@
       "profile": {
         "gone": "Je profiel is niet meer beschikbaar.",
         "failed": "Kan je profiel niet laden",
-        "editHint": "Opent Profiel bewerken"
+        "editHint": "Opent Profiel bewerken",
+        "loading": "Je profiel laden"
       },
       "weeklyGoal": {
         "label": "Weekdoel",

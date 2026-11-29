@@ -171,7 +171,8 @@
       "profile": {
         "gone": "你的个人资料已不可用。",
         "failed": "无法加载你的个人资料",
-        "editHint": "打开编辑个人资料"
+        "editHint": "打开编辑个人资料",
+        "loading": "正在加载你的个人资料"
       },
       "weeklyGoal": {
         "label": "每周目标",

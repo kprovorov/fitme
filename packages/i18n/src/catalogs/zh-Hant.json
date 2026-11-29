@@ -171,7 +171,8 @@
       "profile": {
         "gone": "你的個人檔案已無法使用。",
         "failed": "無法載入你的個人檔案",
-        "editHint": "開啟編輯個人檔案"
+        "editHint": "開啟編輯個人檔案",
+        "loading": "正在載入你的個人檔案"
       },
       "weeklyGoal": {
         "label": "每週目標",
