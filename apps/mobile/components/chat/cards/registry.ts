@@ -3,6 +3,7 @@ import { ExerciseHistoryCard } from "./exercise-history-card";
 import { PlanCard } from "./plan-card";
 import { ProfileCard } from "./profile-card";
 import type { ArnoldCardRegistry } from "./types";
+import { WeeklyGoalCard } from "./weekly-goal-card";
 import { WorkoutCard } from "./workout-card";
 import { WorkoutSessionCard } from "./workout-session-card";
 
@@ -24,4 +25,5 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_workout_session: { announced: true, Card: WorkoutSessionCard },
   show_profile: { announced: true, Card: ProfileCard },
   show_exercise_history: { announced: true, Card: ExerciseHistoryCard },
+  show_weekly_goal: { announced: true, Card: WeeklyGoalCard },
 };
