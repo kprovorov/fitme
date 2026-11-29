@@ -1143,6 +1143,16 @@ describe.each([
     expect(within(card).getByText(`2×8×60${copy.lbs}`)).toBeTruthy();
   });
 
+  it("shows its weights with no unit until the Profile is read, never a guessed one", async () => {
+    backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
+    fakePublicApi.failNext("GET /v1/profile", { status: 500 });
+    await mount();
+    const card = await propose();
+
+    expect(within(card).getByText("2×8×60")).toBeTruthy();
+    expect(within(card).queryByText(`2×8×60${copy.kg}`)).toBeNull();
+  });
+
   it("shows none of the details it leaves unset", async () => {
     await mount();
     await propose(newPlanProposal({ frequency: 3, name: "Bare Plan" }));

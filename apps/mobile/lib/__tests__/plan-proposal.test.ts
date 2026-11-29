@@ -524,6 +524,12 @@ describe("parseNewPlanProposal", () => {
     expect(parseNewPlanProposal({ ...NEW_PLAN, workouts: "none" })).toBeNull();
     expect(parseNewPlanProposal(null)).toBeNull();
   });
+
+  it("draws nothing for a new Plan without a name or a Workout", () => {
+    expect(parseNewPlanProposal({})).toBeNull();
+    expect(parseNewPlanProposal({ ...NEW_PLAN, details: {} })).toBeNull();
+    expect(parseNewPlanProposal({ ...NEW_PLAN, workouts: [] })).toBeNull();
+  });
 });
 
 describe("showNewPlanProposal", () => {

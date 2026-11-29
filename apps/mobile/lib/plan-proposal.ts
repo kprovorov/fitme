@@ -148,9 +148,9 @@ export type PlanProposalChange = z.infer<typeof PlanProposalChangeSchema>;
  */
 const NewPlanProposalSchema = z
   .object({
-    details: ProposedDetailsSchema.default({}),
+    details: ProposedDetailsSchema.extend({ name: z.string().min(1) }),
     plan_id: z.undefined().optional(),
-    workouts: z.array(ProposedWorkoutSchema).default([]),
+    workouts: z.array(ProposedWorkoutSchema).min(1),
   })
   .transform(({ details, workouts }) => ({ details, workouts }));
 
@@ -178,7 +178,8 @@ export const parsePlanProposal = (
 
 /**
  * A `propose_plan` call's input as a whole new Plan, or `null` for one that
- * isn't: a change (with a `plan_id`), or anything malformed.
+ * isn't: a change (with a `plan_id`), or anything malformed, a new Plan
+ * without a name or a Workout included (Arnold never holds one).
  */
 export const parseNewPlanProposal = (
   input: unknown

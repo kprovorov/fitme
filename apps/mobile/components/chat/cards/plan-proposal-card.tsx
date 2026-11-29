@@ -638,7 +638,8 @@ const isFirst = (_workout: ShownWorkout, index: number) => index === 0;
 
 /**
  * A whole new Plan: nothing is marked, since all of it is new. Its weights
- * are in the Profile's unit, as no Plan exists yet.
+ * are in the Profile's unit, as no Plan exists yet: until the Profile is read
+ * they're drawn with no unit rather than a guessed one.
  */
 const NewPlanBody = ({
   footer,
@@ -651,6 +652,10 @@ const NewPlanBody = ({
   const { data: profile } = useProfileQuery();
   const library = useExercises(proposedSlugs(proposal.workouts));
 
+  // `null` is a User with no Profile, whose unit is metric, as Arnold's
+  const weightLabel =
+    profile === undefined ? "" : unitName(i18n, weightUnitOf(profile));
+
   return (
     <ProposalView
       footer={footer}
@@ -658,19 +663,18 @@ const NewPlanBody = ({
       library={library}
       marksUnavailable={false}
       shown={showNewPlanProposal(proposal)}
-      weightLabel={unitName(i18n, weightUnitOf(profile))}
+      weightLabel={weightLabel}
     />
   );
 };
 
 /**
- * Accept (Save Plan for a new Plan) and Decline under a proposal waiting
- * for the User. Pressing one
- * holds both until the Conversation says how it went, so they can't both
- * run and a second tap answers nothing: eve starts a new, paid turn for an
- * answer to an approval already settled. Both are off while the
- * Conversation resumes, for the same reason. Accept shows it's saving while the
- * approved save runs; a request that fails gives the buttons back.
+ * Accept (Save Plan for a new Plan) and Decline under a proposal waiting for
+ * the User. Pressing one holds both until the Conversation says how it went,
+ * so they can't both run and a second tap answers nothing: eve starts a new,
+ * paid turn for an answer to an approval already settled. Both are off while
+ * the Conversation resumes, for the same reason. Accept shows it's saving
+ * while the approved save runs; a request that fails gives the buttons back.
  */
 const ProposalAnswer = ({
   acceptLabel,
