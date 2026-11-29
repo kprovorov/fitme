@@ -593,7 +593,8 @@ const ProposalBody = ({
  * Accept and Decline under a proposal waiting for the User. Pressing one
  * holds both until the Conversation says how it went, so they can't both
  * run and a second tap answers nothing: eve starts a new, paid turn for an
- * answer to an approval already settled. Accept shows it's saving while the
+ * answer to an approval already settled. Both are off while the
+ * Conversation resumes, for the same reason. Accept shows it's saving while the
  * approved save runs; a request that fails gives the buttons back.
  */
 const ProposalAnswer = ({
@@ -608,9 +609,13 @@ const ProposalAnswer = ({
   const [answering, setAnswering] = useState<"accept" | "decline" | null>(null);
 
   const answeringRef = useRef(false);
+  // A reopened Conversation draws from its saved log until the resume
+  // catches up, which may still show as waiting a proposal answered since:
+  // nothing is answered before it has
+  const isResuming = useAuiState((state) => state.thread.isLoading);
 
   const answer = (approved: boolean) => {
-    if (answeringRef.current || isSaving) {
+    if (answeringRef.current || isSaving || isResuming) {
       return;
     }
 
@@ -622,7 +627,7 @@ const ProposalAnswer = ({
     });
   };
 
-  const isBusy = isSaving || answering !== null;
+  const isBusy = isSaving || isResuming || answering !== null;
 
   return (
     <View className="flex-row gap-2 pt-2">

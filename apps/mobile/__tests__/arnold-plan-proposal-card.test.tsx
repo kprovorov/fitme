@@ -874,6 +874,23 @@ describe.each([
     expect(screen.getByTestId(PLAN_PROPOSAL_DECLINE)).toBeEnabled();
   });
 
+  it("shows a withdrawn proposal in that state on a reopened screen", async () => {
+    await mount();
+    await propose();
+    await send("Make it 10 reps instead", copy.askForChanges);
+    await screen.findByTestId(PLAN_PROPOSAL_ENDED);
+    await settle(queryClient);
+    await screen.unmount();
+
+    await mount();
+
+    await expect(
+      screen.findByTestId(PLAN_PROPOSAL_ENDED)
+    ).resolves.toHaveTextContent(copy.withdrawn);
+    expect(screen.queryByTestId(PLAN_PROPOSAL_ACCEPT)).toBeNull();
+    expect(screen.getByPlaceholderText(copy.composer)).toBeTruthy();
+  });
+
   it("lets only the newest of two proposals be answered", async () => {
     await mount();
     await propose();
