@@ -340,10 +340,13 @@ describe.each([
     await settle(queryClient);
   };
 
-  /** The card's three values, then their captions. */
+  /**
+   * The card's values, each before its caption: hidden from accessibility
+   * inside the card, which reads them as one element.
+   */
   const shown = () =>
     within(screen.getByTestId(LIFETIME_TOTALS_CARD))
-      .getAllByText(/.+/u)
+      .getAllByText(/.+/u, { includeHiddenElements: true })
       .map((text) => text.props.children as string);
 
   const label = () =>
