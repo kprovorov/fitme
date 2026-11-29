@@ -275,6 +275,64 @@ export const useExercises = (slugs: readonly string[]) => {
   return shown;
 };
 
+/**
+ * Where one Exercise of a card stands: still `loading`, `shown` with its
+ * summary (a failed refresh keeps the one read), `gone` (the Library no
+ * longer has it) or `failed` with nothing read.
+ */
+export type ExerciseLookup =
+  | { slug: string; status: "loading" }
+  | { exercise: ExerciseSummary; slug: string; status: "shown" }
+  | { slug: string; status: "gone" }
+  | { error: Error; slug: string; status: "failed" };
+
+/**
+ * The Exercises with these slugs as they are now, in the App language, each
+ * with where it stands (see `ExerciseLookup`), in the order asked and each
+ * slug once, plus `retry`, which reads every failed one again. Over the same
+ * queries as `useExercises`, so both share one lookup and one cached copy.
+ */
+export const useExerciseLookups = (slugs: readonly string[]) => {
+  const unique = [...new Set(slugs)].filter(Boolean);
+  const language = useAppLanguage();
+
+  const results = useQueries({
+    queries: unique.map((slug) => exerciseSummaryQuery(language, slug)),
+  });
+
+  const lookups = unique.map((slug, index): ExerciseLookup => {
+    const result = results[index];
+
+    if (result?.data) {
+      return { exercise: result.data, slug, status: "shown" };
+    }
+
+    if (result?.data === null) {
+      return { slug, status: "gone" };
+    }
+
+    if (result?.error) {
+      return { error: result.error, slug, status: "failed" };
+    }
+
+    return { slug, status: "loading" };
+  });
+
+  const isRetrying = results.some(
+    (result) => result.isFetching && result.data === undefined
+  );
+
+  const retry = () => {
+    for (const result of results) {
+      if (result.error && result.data === undefined) {
+        void result.refetch();
+      }
+    }
+  };
+
+  return { isRetrying, lookups, retry };
+};
+
 /** One Exercise as a row shows it (see `useExercises`); none asked for without a slug. */
 export const useExercise = (slug: string | undefined): ShownExercise => {
   const shown = useExercises(slug ? [slug] : []);

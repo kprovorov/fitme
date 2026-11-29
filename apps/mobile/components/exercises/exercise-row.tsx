@@ -38,6 +38,45 @@ export const ExerciseRowSeparator = () => (
   </View>
 );
 
+interface ExerciseRowContentProps {
+  // What VoiceOver reads for the row instead of its text ("Add Bench Press").
+  accessibilityLabel?: string;
+  exercise: Pick<ExerciseSummary, "muscle_groups" | "name" | "thumbnail_url">;
+  onPress: () => void;
+  // What ends the row: the Library's chevron, the picker's "+" or swap.
+  trailing?: React.ReactNode;
+}
+
+/**
+ * The inside of an Exercise's row (thumbnail, name and Muscle groups), with
+ * no surface of its own: `ExerciseRow` draws it on the Library's grouped
+ * list, and a card that already is the surface (Arnold's Exercise list) draws
+ * it straight on its `Card`, so both read the same to VoiceOver.
+ */
+export const ExerciseRowContent = ({
+  accessibilityLabel,
+  exercise,
+  onPress,
+  trailing,
+}: ExerciseRowContentProps) => {
+  const labels = useChoiceLabels();
+
+  return (
+    <MenuListItem accessibilityLabel={accessibilityLabel} onPress={onPress}>
+      <ExerciseImage exercise={exercise} radius={8} size={50} />
+      <View className="flex-1">
+        <Text variant="large">{exercise.name}</Text>
+        {exercise.muscle_groups.length > 0 && (
+          <Text variant="muted">
+            {exercise.muscle_groups.map(labels.muscleGroup).join(", ")}
+          </Text>
+        )}
+      </View>
+      {trailing}
+    </MenuListItem>
+  );
+};
+
 interface ExerciseRowProps {
   // What VoiceOver reads for the row instead of its text ("Add Bench Press").
   accessibilityLabel?: string;
@@ -63,8 +102,6 @@ export const ExerciseRow = ({
   onExercisePress,
   trailing,
 }: ExerciseRowProps) => {
-  const labels = useChoiceLabels();
-
   // The press never waits on what picking does (the picker's save).
   const handlePress = useCallback(() => {
     onExercisePress(exercise);
@@ -78,21 +115,12 @@ export const ExerciseRow = ({
         isLast && "rounded-b-card border-b"
       )}
     >
-      <MenuListItem
+      <ExerciseRowContent
         accessibilityLabel={accessibilityLabel}
+        exercise={exercise}
         onPress={handlePress}
-      >
-        <ExerciseImage exercise={exercise} radius={8} size={50} />
-        <View className="flex-1">
-          <Text variant="large">{exercise.name}</Text>
-          {exercise.muscle_groups.length > 0 && (
-            <Text variant="muted">
-              {exercise.muscle_groups.map(labels.muscleGroup).join(", ")}
-            </Text>
-          )}
-        </View>
-        {trailing}
-      </MenuListItem>
+        trailing={trailing}
+      />
     </View>
   );
 };
