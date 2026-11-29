@@ -43,6 +43,7 @@ import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeArnold } from "~/test-utils/fake-arnold";
+import type { FakeToolCall } from "~/test-utils/fake-arnold";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import {
   backend,
@@ -276,7 +277,7 @@ const proposed = (
  * Leg Curl is replaced by a Step-Up in place; a Lunge is added; Pull is
  * removed and Arms added; the Plan goes to 4 Workouts a week.
  */
-const proposal = () => {
+const proposal = (): FakeToolCall["input"] => {
   const plan = backend.nestedPlan(PLAN);
   const [lower] = plan.workouts;
   const [squat, curl] = lower?.exercises ?? [];
