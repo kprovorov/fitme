@@ -79,12 +79,17 @@ jest.mock("react-native-purchases-ui", () => ({
 }));
 
 // The real Clerk SDK opens a MessagePort at import that keeps Jest alive.
-jest.mock("~/lib/clerk", () => ({
-  getCurrentUserId: () =>
-    jest.requireActual<typeof import("~/test-utils/fake-public-api")>(
-      "~/test-utils/fake-public-api"
-    ).FAKE_USER_ID,
-}));
+jest.mock("~/lib/clerk", () => {
+  const userId = jest.requireActual<
+    typeof import("~/test-utils/fake-public-api")
+  >("~/test-utils/fake-public-api").FAKE_USER_ID;
+
+  return {
+    // The signed-in User, whom the Pro read names to RevenueCat.
+    getClerk: () => ({ user: { id: userId } }),
+    getCurrentUserId: () => userId,
+  };
+});
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 

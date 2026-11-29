@@ -120,9 +120,15 @@ jest.mock("react-native-purchases", () => {
   const { proEntitlement } =
     jest.requireActual<typeof import("@fitme/core")>("@fitme/core");
 
+  const userId = jest.requireActual<
+    typeof import("~/test-utils/fake-public-api")
+  >("~/test-utils/fake-public-api").FAKE_USER_ID;
+
   return {
     __esModule: true,
     default: {
+      // RevenueCat already knows the signed-in User.
+      getAppUserID: () => Promise.resolve(userId),
       getCustomerInfo: () =>
         Promise.resolve({
           entitlements: {
@@ -140,12 +146,17 @@ jest.mock("react-native-purchases-ui", () => ({
 }));
 
 // The real Clerk SDK opens a MessagePort at import, which keeps Jest alive.
-jest.mock("~/lib/clerk", () => ({
-  getCurrentUserId: () =>
-    jest.requireActual<typeof import("~/test-utils/fake-public-api")>(
-      "~/test-utils/fake-public-api"
-    ).FAKE_USER_ID,
-}));
+jest.mock("~/lib/clerk", () => {
+  const userId = jest.requireActual<
+    typeof import("~/test-utils/fake-public-api")
+  >("~/test-utils/fake-public-api").FAKE_USER_ID;
+
+  return {
+    // The signed-in User, whom the Pro read names to RevenueCat.
+    getClerk: () => ({ user: { id: userId } }),
+    getCurrentUserId: () => userId,
+  };
+});
 
 jest.mock("@clerk/expo", () => ({
   useUser: () => ({ isLoaded: true, user: { id: "user-1" } }),

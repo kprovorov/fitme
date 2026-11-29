@@ -3,10 +3,33 @@ import Purchases from "react-native-purchases";
 import type { CustomerInfo } from "react-native-purchases";
 import { createMutation, createQuery } from "react-query-kit";
 
+import { getClerk } from "~/lib/clerk";
 import { subscriptionOf } from "~/lib/subscription";
 import type { Subscription } from "~/lib/subscription";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
+
+/**
+ * The signed-in Clerk User's customer, never another's. RevenueCat starts
+ * every launch, and every sign-in, as whoever it last knew (an anonymous
+ * customer after a sign-out or a fresh install) until `auth-sync.tsx` logs
+ * the User in, and a screen can read before that lands: a Pro User was then
+ * answered free, and the Arnold screen showed them the paywall (FIT-939).
+ * So a read logs the User in first whenever RevenueCat names someone else,
+ * which is a no-op on RevenueCat's side once `auth-sync` has done it too.
+ * Signed out, it reads whoever RevenueCat knows.
+ */
+const readSignedInCustomer = async (): Promise<CustomerInfo> => {
+  const userId = getClerk().user?.id;
+
+  if (userId && (await Purchases.getAppUserID()) !== userId) {
+    const { customerInfo } = await Purchases.logIn(userId);
+
+    return customerInfo;
+  }
+
+  return await Purchases.getCustomerInfo();
+};
 
 export const useCustomerInfoQuery = createQuery<CustomerInfo | null>({
   fetcher: async (): Promise<CustomerInfo | null> => {
@@ -14,7 +37,7 @@ export const useCustomerInfoQuery = createQuery<CustomerInfo | null>({
       return null;
     }
 
-    return await Purchases.getCustomerInfo();
+    return await readSignedInCustomer();
   },
   queryKey: ["rc-customer-info"],
 });
@@ -25,7 +48,7 @@ export const useIsProQuery = createQuery<boolean>({
       return false;
     }
 
-    const customerInfo = await Purchases.getCustomerInfo();
+    const customerInfo = await readSignedInCustomer();
 
     return customerInfo.entitlements.active[proEntitlement] !== undefined;
   },
@@ -40,7 +63,7 @@ export const useIsProQuery = createQuery<boolean>({
  */
 export const useSubscriptionQuery = createQuery<Subscription>({
   fetcher: async (): Promise<Subscription> =>
-    subscriptionOf(IS_E2E ? null : await Purchases.getCustomerInfo()),
+    subscriptionOf(IS_E2E ? null : await readSignedInCustomer()),
   queryKey: ["rc-customer-info", "subscription"],
   retry: false,
 });
