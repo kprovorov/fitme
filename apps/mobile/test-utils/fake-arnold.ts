@@ -239,6 +239,8 @@ interface FakeSession {
   notify: () => void;
   /** Each open stream's own `flush`, called by `notify`. */
   readers: Set<() => void>;
+  /** Each open stream's own way to fail its body, for `breakStreams`. */
+  breakers: Set<(error: Error) => void>;
   sessionId: string;
   turns: number;
   /** The turn waiting on a held tool call, which a cancel can stop. */
@@ -352,6 +354,7 @@ const newSession = (sessionId: string): FakeSession => {
   const readers = new Set<() => void>();
 
   return {
+    breakers: new Set(),
     closed: false,
     lastTurnId: null,
     lines: [],
@@ -601,6 +604,8 @@ class FakeArnold {
   /** Bumped by `reset()`, so a request in flight then answers nothing. */
   private epoch = 0;
   private failures: ArnoldFailure[] = [];
+  /** The next stream opens' failures, each the error its `fetch` rejects with. */
+  private streamOpenFailures: Error[] = [];
   /** How many of the next turns fail after their message was echoed. */
   private failTurns = 0;
   /** The tool calls each of the next turns makes, in turn order. */
@@ -651,6 +656,7 @@ class FakeArnold {
     this.unhandled = [];
     this.failures = [];
     this.failTurns = 0;
+    this.streamOpenFailures = [];
     this.toolCalls = [];
     this.heldCalls = [];
     this.approvalCalls = [];
@@ -775,6 +781,35 @@ class FakeArnold {
     this.stranded.add(sessionId);
   }
 
+  /**
+   * Fails the body of every stream the app has open, mid-read, with `error`:
+   * a connection the phone dropped, as iOS reports it ("The network
+   * connection was lost."), which eve's reader doesn't take for a
+   * disconnect. The session goes on; a stream opened after it reads on.
+   */
+  breakStreams(error = new Error("The network connection was lost.")) {
+    for (const session of this.sessions.values()) {
+      for (const fail of session.breakers) {
+        fail(error);
+      }
+    }
+  }
+
+  /**
+   * Fails the next `count` requests opening a session's stream, their
+   * `fetch` rejecting with `error` before any answer: a phone still offline
+   * when eve reads on, as expo/fetch rejects one on iOS ("fetch failed: The
+   * network connection was lost."). The opens after them answer as usual.
+   */
+  failStreamOpens(
+    count: number,
+    error = new Error("fetch failed: The network connection was lost.")
+  ) {
+    for (let open = 0; open < count; open += 1) {
+      this.streamOpenFailures.push(error);
+    }
+  }
+
   /** The sessions the app created, oldest first. */
   get sessionIds(): string[] {
     return [...this.sessions.keys()];
@@ -830,6 +865,12 @@ class FakeArnold {
       }
 
       if (method === "GET" && action === "/stream") {
+        const failure = this.streamOpenFailures.shift();
+
+        if (failure) {
+          throw failure;
+        }
+
         return this.stream(id, url);
       }
 
@@ -1795,6 +1836,7 @@ class FakeArnold {
     // turn boundary; serving a dropped stream is guarded on top of that.
     let ended = false;
     let flush: (() => void) | undefined;
+    let breaker: ((error: Error) => void) | undefined;
 
     const body = new ReadableStream<Uint8Array>({
       cancel() {
@@ -1802,6 +1844,10 @@ class FakeArnold {
 
         if (flush) {
           session.readers.delete(flush);
+        }
+
+        if (breaker) {
+          session.breakers.delete(breaker);
         }
       },
       start(controller) {
@@ -1836,9 +1882,28 @@ class FakeArnold {
           if (ended && flush) {
             session.readers.delete(flush);
           }
+
+          if (ended && breaker) {
+            session.breakers.delete(breaker);
+          }
+        };
+
+        breaker = (error) => {
+          if (ended) {
+            return;
+          }
+
+          ended = true;
+
+          if (flush) {
+            session.readers.delete(flush);
+          }
+
+          controller.error(error);
         };
 
         session.readers.add(flush);
+        session.breakers.add(breaker);
         flush();
       },
     });

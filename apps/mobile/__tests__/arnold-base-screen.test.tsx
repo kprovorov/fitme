@@ -1338,3 +1338,228 @@ describe("Stop and the status line with the Arnold redesign off", () => {
     await settle(queryClient);
   });
 });
+
+/** Any error line the screen can show, in either language. */
+const ERROR_LINE =
+  /Something went wrong|Щось пішло не так|Couldn't reach Arnold|Не вдалося зв’язатися/u;
+
+/** Five reads in one model step, as the Claude turn of FIT-942 asked for. */
+const FIVE_READS = [
+  "get_active_plan",
+  "list_exercise_notes",
+  "get_workouts_history",
+  "get_weekly_goal",
+  "get_user_profile",
+].map((name) => ({ name, output: { success: true } }));
+
+describe.each([
+  {
+    addToChat: "Add to chat",
+    composer: "Message Arnold",
+    device: "en-US",
+    generic: "Something went wrong. Try again.",
+    name: "English",
+    network: "Couldn't reach Arnold. Check your connection and try again.",
+    pickedPhoto: "Photo 1 of 1",
+    send: "Send message",
+    stop: "Stop answering",
+    takePhoto: "Take Photo",
+  },
+  {
+    addToChat: "Додати до чату",
+    composer: "Повідомлення для Arnold",
+    device: "uk-UA",
+    generic: "Щось пішло не так. Спробуйте ще раз.",
+    name: "Ukrainian",
+    network:
+      "Не вдалося зв’язатися з Arnold. Перевірте з’єднання й спробуйте ще раз.",
+    pickedPhoto: "Фото 1 з 1",
+    send: "Надіслати повідомлення",
+    stop: "Зупинити відповідь",
+    takePhoto: "Зробити фото",
+  },
+])("a turn's errors in $name (FIT-942)", (copy) => {
+  beforeEach(() => {
+    setDeviceLanguages([copy.device]);
+  });
+
+  const composer = () => screen.getByPlaceholderText(copy.composer);
+
+  /** Types `text` and presses Send. */
+  const send = async (text: string) => {
+    const user = userEvent.setup();
+    await user.type(composer(), text);
+    await user.press(screen.getByRole("button", { name: copy.send }));
+  };
+
+  it("answers a turn asking for five tools in one step, with no error and nothing given back", async () => {
+    fakeArnold.callToolsNextTurn(FIVE_READS);
+    await mount();
+    await send("Review my current plan");
+
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(ERROR_LINE)).toBeNull();
+    expect(composer().props.value).toBe("");
+    expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
+  });
+
+  // The cause: on iOS expo/fetch fails a dropped stream's body with
+  // URLSession's own words, which eve's reader took for a fatal error
+  // rather than a disconnect to read on from.
+  it("reads on when the stream breaks mid-turn: no error, Stop until the answer, nothing given back", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_active_plan", output: { success: true } },
+      { narration: NARRATION }
+    );
+
+    await mount();
+    await send("Review my current plan");
+    await screen.findByRole("button", { name: copy.stop });
+
+    await act(async () => {
+      fakeArnold.breakStreams(new Error("The network connection was lost."));
+      await drain();
+    });
+
+    expect(screen.queryByText(ERROR_LINE)).toBeNull();
+    expect(composer().props.value).toBe("");
+    expect(screen.getByRole("button", { name: copy.stop })).toBeTruthy();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(ERROR_LINE)).toBeNull();
+    expect(composer().props.value).toBe("");
+    expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
+  });
+
+  it("reads on when the stream breaks and the phone is still offline as eve opens it again", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_active_plan", output: { success: true } },
+      { narration: NARRATION }
+    );
+
+    await mount();
+    await send("Review my current plan");
+    await screen.findByRole("button", { name: copy.stop });
+
+    await act(async () => {
+      fakeArnold.failStreamOpens(2);
+      fakeArnold.breakStreams(new Error("The network connection was lost."));
+      await drain();
+    });
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(
+      () => {
+        expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+      },
+      { timeout: 5000 }
+    );
+    await settle(queryClient);
+
+    expect(screen.queryByText(ERROR_LINE)).toBeNull();
+    expect(composer().props.value).toBe("");
+    expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
+  });
+
+  it("still shows a send that never reached Arnold, and gives its text and photo back", async () => {
+    const uri = "file:///photos/gym.jpg";
+    fileSystem.write(uri, "gym-bytes");
+    jest.mocked(takePhoto).mockResolvedValue({
+      image: { height: 1200, uri, width: 1600 },
+      status: "taken",
+    });
+    fakeArnold.failNextSend("network");
+    await mount();
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: copy.addToChat }));
+    await userEvent
+      .setup()
+      .press(screen.getByRole("menuitem", { name: copy.takePhoto }));
+    await settle(queryClient);
+    await send("What is this machine?");
+
+    await expect(screen.findByText(copy.network)).resolves.toBeTruthy();
+    await waitFor(() => {
+      expect(composer().props.value).toBe("What is this machine?");
+    });
+    expect(screen.getByLabelText(copy.pickedPhoto)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
+  });
+
+  it("keeps a failed turn's echoed message out of the composer, and clears its error on the next send", async () => {
+    fakeArnold.failNextTurn();
+    await mount();
+    await send("Review my current plan");
+
+    await expect(screen.findByText(copy.generic)).resolves.toBeTruthy();
+    await settle(queryClient);
+
+    // Arnold took the message: it stays in the Conversation, not the composer.
+    expect(screen.getByText("Review my current plan")).toBeTruthy();
+    expect(composer().props.value).toBe("");
+    expect(screen.queryByRole("button", { name: copy.stop })).toBeNull();
+
+    await send("Try again");
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(ERROR_LINE)).toBeNull();
+    expect(composer().props.value).toBe("");
+  });
+});
+
+describe("a turn's errors with the Arnold redesign off (FIT-942)", () => {
+  beforeEach(() => {
+    setArnoldRedesignEnabled(false);
+  });
+
+  it("reads on when the stream breaks mid-turn, with no error and nothing given back", async () => {
+    const release = fakeArnold.holdNextToolCall({
+      name: "get_active_plan",
+      output: { success: true },
+    });
+
+    await mount();
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByPlaceholderText("Message Arnold"),
+      "Show my plan"
+    );
+    await user.press(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => {
+      expect(fakeArnold.sent).toHaveLength(1);
+    });
+
+    await act(async () => {
+      await drain();
+      fakeArnold.breakStreams(new Error("The request timed out."));
+      await drain();
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(ERROR_LINE)).toBeNull();
+    expect(screen.getByPlaceholderText("Message Arnold").props.value).toBe("");
+  });
+});

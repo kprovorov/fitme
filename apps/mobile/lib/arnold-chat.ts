@@ -412,6 +412,27 @@ export const echoedAttachmentNames = (
   return names;
 };
 
+/**
+ * How many messages Arnold has echoed in the Conversation: one
+ * `delivery.consumed` per message a turn took. A send is Arnold's once the
+ * count grows past what it was when the send went out, so whatever eve
+ * reports after that (a stream read that broke mid-turn) never hands the
+ * message back to the composer.
+ */
+export const echoedMessageCount = (
+  events: readonly SessionStreamEvent[]
+): number => {
+  let count = 0;
+
+  for (const event of events) {
+    if (event.type === "delivery.consumed") {
+      count += 1;
+    }
+  }
+
+  return count;
+};
+
 /** The User's current Conversation, enough for eve to resume it. */
 export interface SavedArnoldConversation {
   /** An ordered prefix of the session's stream, to render before resuming. */
