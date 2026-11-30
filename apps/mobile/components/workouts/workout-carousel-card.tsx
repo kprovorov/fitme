@@ -135,7 +135,7 @@ const WorkoutCarouselCard = ({
 
   const variant = isNext ? "default" : "secondary";
 
-  const action = () => {
+  const renderAction = () => {
     if (ownOpenSession) {
       return (
         <Button
@@ -248,7 +248,7 @@ const WorkoutCarouselCard = ({
             </View>
           ) : null}
         </Pressable>
-        {action()}
+        {renderAction()}
       </View>
     </Card>
   );

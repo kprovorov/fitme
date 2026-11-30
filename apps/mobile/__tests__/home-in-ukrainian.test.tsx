@@ -231,14 +231,21 @@ describe("home in Ukrainian", () => {
     expect(screen.getByText("+4")).toBeTruthy();
   });
 
-  it("reads Continue on the card of the open Workout Session", async () => {
+  it("puts the open Workout Session's card first, reading Continue in lime", async () => {
     seedActivePlan();
-    backend.seed({ exercises: [], id: "s1" });
+    backend.seed({ exercises: [], id: "s1", workoutId: "workout-3" });
     await mount();
 
+    const cards = screen.getAllByTestId(/^workout-card-open-/u);
+    expect(cards[0]?.props.accessibilityLabel).toBe(
+      "Спина, 5 вправ, 60 хвилин"
+    );
     expect(
-      screen.getByRole("button", { name: "Продовжити: Ноги" }).props.variant
+      screen.getByRole("button", { name: "Продовжити: Спина" }).props.variant
     ).toBe("default");
+    expect(
+      screen.getByRole("button", { name: "Почати: Ноги" }).props.variant
+    ).toBe("secondary");
     expect(screen.getByText("Продовжити")).toBeTruthy();
     expect(screen.getAllByText("Почати")).toHaveLength(2);
   });
