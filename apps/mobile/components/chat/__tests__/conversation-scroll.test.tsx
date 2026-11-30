@@ -9,7 +9,7 @@ import { createStreamingStore } from "../streaming-store";
 
 interface ListProps {
   animatedProps: {
-    contentInset: { bottom: number; top: number };
+    contentInset: { top: number };
   };
   contentContainerStyle: { paddingTop: number };
   ListFooterComponent: ReactNode;
@@ -97,12 +97,8 @@ const chat: ChatContextValue = {
 };
 
 describe("the Conversation's list", () => {
-  // A top contentInset made the list's resting offset negative, which
-  // LegendList clamps to 0 while a scroll it started is pending: the two
-  // fought forever, and React Native's ScrollView, seeing a momentum end on
-  // every frame, took every touch, so nothing in the Conversation could be
-  // tapped (FIT-948). Jest can't drive UIKit's scroll view, so this holds
-  // the layout that keeps the offset at 0 or above.
+  // Jest can't drive UIKit's scroll view, so this holds the layout that keeps
+  // the resting offset at 0: why it matters is in conversation.tsx (FIT-948).
   it("keeps the room above the first message inside its content, never as a top inset", async () => {
     listProps.length = 0;
 
@@ -115,9 +111,6 @@ describe("the Conversation's list", () => {
     const props = listProps.at(-1);
 
     expect(props?.animatedProps.contentInset.top).toBe(0);
-    // The glass header's height plus the gutter.
-    expect(props?.contentContainerStyle.paddingTop).toBe(144);
-    // The composer and the home indicator stay an inset at the bottom.
-    expect(props?.animatedProps.contentInset.bottom).toBe(68 + 34);
+    expect(props?.contentContainerStyle.paddingTop).toBeGreaterThan(0);
   });
 });

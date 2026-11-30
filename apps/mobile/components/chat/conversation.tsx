@@ -51,7 +51,10 @@ import type { WorkoutPlan } from "./workout-plan-card";
 
 const IS_GLASS = isLiquidGlassAvailable();
 
-/** The room above the first message: under the glass header, or a gutter. */
+/** The list's gutter around its messages. */
+const LIST_GUTTER = 16;
+
+/** The room above the gutter: under the glass header, or a gap of its own. */
 const TOP_SPACE = IS_GLASS ? 128 : 16;
 
 /**
@@ -63,9 +66,9 @@ const TOP_SPACE = IS_GLASS ? 128 : 16;
  * no card, starter prompt or link could be tapped (FIT-948).
  */
 const LIST_CONTENT_STYLE = {
-  padding: 16,
+  padding: LIST_GUTTER,
   paddingBottom: 8,
-  paddingTop: TOP_SPACE + 16,
+  paddingTop: TOP_SPACE + LIST_GUTTER,
 } as const;
 
 type AnimatableLegendListProps = LegendListProps<ThreadMessage> & {
