@@ -54,9 +54,6 @@
       "stop": "답변 중지"
     },
     "attachments": {
-      "title": "채팅에 추가",
-      "camera": "카메라",
-      "photos": "사진",
       "pickedPhoto": "사진 {{total, number}}장 중 {{position, number}}번째",
       "removePhoto": "사진 {{total, number}}장 중 {{position, number}}번째 삭제",
       "pickFailed": "사진을 추가하지 못했어요. 다른 사진으로 시도해 주세요.",
@@ -78,11 +75,6 @@
       "proCheckUnavailable": "Fitme Pro 구독을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
       "network": "Arnold에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.",
       "generic": "문제가 발생했어요. 다시 시도해 주세요."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "다음 메시지부터 적용돼요",
-      "loading": "모델 불러오는 중",
-      "unavailable": "지금은 모델을 불러올 수 없어요. 메시지에는 Arnold의 기본 모델이 사용돼요."
     },
     "planCard": {
       "frequency_other": "주 {{count, number}}회",

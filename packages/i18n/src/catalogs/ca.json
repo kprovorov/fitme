@@ -54,9 +54,6 @@
       "stop": "Deixa de respondre"
     },
     "attachments": {
-      "title": "Afegeix al xat",
-      "camera": "Càmera",
-      "photos": "Fotos",
       "pickedPhoto": "Foto {{position, number}} de {{total, number}}",
       "removePhoto": "Elimina la foto {{position, number}} de {{total, number}}",
       "pickFailed": "No s'ha pogut afegir aquesta foto. Prova'n una altra.",
@@ -82,11 +79,6 @@
       "proCheckUnavailable": "No s'ha pogut comprovar la subscripció a Fitme Pro. Torna-ho a provar d'aquí a un moment.",
       "network": "No s'ha pogut connectar amb l'Arnold. Comprova la connexió i torna-ho a provar.",
       "generic": "S'ha produït un error. Torna-ho a provar."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "S'aplica al missatge següent",
-      "loading": "S'estan carregant els models",
-      "unavailable": "Els models no estan disponibles ara mateix. Els teus missatges fan servir el model predeterminat de l'Arnold."
     },
     "planCard": {
       "frequency_one": "{{count, number}}× / setmana",

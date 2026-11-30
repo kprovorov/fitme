@@ -54,9 +54,6 @@
       "stop": "Dejar de responder"
     },
     "attachments": {
-      "title": "Añadir al chat",
-      "camera": "Cámara",
-      "photos": "Fotos",
       "pickedPhoto": "Foto {{position, number}} de {{total, number}}",
       "removePhoto": "Quitar la foto {{position, number}} de {{total, number}}",
       "pickFailed": "No se pudo añadir esa foto. Prueba con otra.",
@@ -82,11 +79,6 @@
       "proCheckUnavailable": "No se ha podido comprobar tu suscripción a Fitme Pro. Inténtalo de nuevo en un momento.",
       "network": "No se ha podido conectar con Arnold. Comprueba tu conexión e inténtalo de nuevo.",
       "generic": "Algo ha ido mal. Inténtalo de nuevo."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "Se aplica a tu próximo mensaje",
-      "loading": "Cargando modelos",
-      "unavailable": "Los modelos no están disponibles ahora. Tus mensajes usan el modelo predeterminado de Arnold."
     },
     "planCard": {
       "frequency_one": "{{count, number}}× / semana",

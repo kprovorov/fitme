@@ -54,9 +54,6 @@
       "stop": "Stop answering"
     },
     "attachments": {
-      "title": "Add to chat",
-      "camera": "Camera",
-      "photos": "Photos",
       "pickedPhoto": "Photo {{position, number}} of {{total, number}}",
       "removePhoto": "Remove photo {{position, number}} of {{total, number}}",
       "pickFailed": "Couldn't add that photo. Try another one.",
@@ -80,11 +77,6 @@
       "proCheckUnavailable": "Couldn't check your Fitme Pro subscription. Try again in a moment.",
       "network": "Couldn't reach Arnold. Check your connection and try again.",
       "generic": "Something went wrong. Try again."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "Applies to your next message",
-      "loading": "Loading models",
-      "unavailable": "Models aren't available right now. Your messages use Arnold's default model."
     },
     "planCard": {
       "frequency_one": "{{count, number}}x / week",

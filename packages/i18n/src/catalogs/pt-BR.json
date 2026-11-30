@@ -54,9 +54,6 @@
       "stop": "Parar resposta"
     },
     "attachments": {
-      "title": "Adicionar à conversa",
-      "camera": "Câmera",
-      "photos": "Fotos",
       "pickedPhoto": "Foto {{position, number}} de {{total, number}}",
       "removePhoto": "Remover foto {{position, number}} de {{total, number}}",
       "pickFailed": "Não foi possível adicionar esta foto. Tente outra.",
@@ -82,11 +79,6 @@
       "proCheckUnavailable": "Não foi possível verificar sua assinatura do Fitme Pro. Tente novamente em instantes.",
       "network": "Não foi possível acessar o Arnold. Verifique sua conexão e tente novamente.",
       "generic": "Algo deu errado. Tente novamente."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "Válido para sua próxima mensagem",
-      "loading": "Carregando modelos",
-      "unavailable": "Os modelos não estão disponíveis no momento. Suas mensagens usam o modelo padrão do Arnold."
     },
     "planCard": {
       "frequency_one": "{{count, number}}× / semana",
