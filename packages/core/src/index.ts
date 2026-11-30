@@ -18,6 +18,8 @@ export * from "./notes";
 
 export * from "./personal-records";
 
+export * from "./this-week";
+
 export * from "./training-progress";
 
 export * from "./utils";
