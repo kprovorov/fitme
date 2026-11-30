@@ -31,18 +31,26 @@ const ExerciseContent = ({ exercise }: { exercise: Exercise }) => {
   return (
     <>
       {exercise.video_url ? (
-        <View
-          accessibilityLabel={t("exercise.spoken.clip", {
-            name: exercise.name,
-          })}
-          accessibilityRole="image"
-          accessible
-          testID="exercise-clip"
-        >
-          <ExerciseVideo url={exercise.video_url} />
+        // Inset from the screen's edges on a card's radius, as Figma's
+        // Exercise Detail draws it, in its 370:225 box.
+        <View className="px-sm">
+          <View
+            accessibilityLabel={t("exercise.spoken.clip", {
+              name: exercise.name,
+            })}
+            accessibilityRole="image"
+            accessible
+            className="rounded-card border-continuous overflow-hidden"
+            testID="exercise-clip"
+          >
+            <ExerciseVideo
+              className="aspect-370/225"
+              url={exercise.video_url}
+            />
+          </View>
         </View>
       ) : null}
-      <View className="gap-md px-sm py-md">
+      <View className="gap-md px-sm pt-sm pb-md">
         <View className="gap-sm">
           <H3>{exercise.name}</H3>
           <ExerciseBadges
