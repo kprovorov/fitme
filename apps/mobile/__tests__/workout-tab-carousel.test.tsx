@@ -1,4 +1,3 @@
-import type { MuscleGroup } from "@fitme/core";
 /**
  * The Workout tab's carousel on the mounted-screen seam: the real tab screen
  * with the Public API swapped for its fake, Exercises served by its
@@ -16,6 +15,10 @@ import {
 import { Alert, ScrollView } from "react-native";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
+import {
+  EXERCISE_IMAGE,
+  EXERCISE_IMAGE_PLACEHOLDER,
+} from "~/components/exercises/exercise-image";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import {
   backend,
@@ -73,12 +76,24 @@ const START = "POST /v1/workout-sessions";
 const FINISH = /^Finish/u;
 const ELAPSED_TIME = /\d+:\d\d/u;
 
-// The "+N" badge, whatever N is.
-const MORE_BADGE = /^\+/u;
+// A card's own testID, `workout-card-<Workout id>`.
+const CARD_ID = /^workout-card-workout-/u;
 
 // A Workout Session screen of `workout-legs`.
 const LEGS_SESSION_PATH =
   /^\/plans\/plan-1\/workouts\/workout-legs\/sessions\/.+/u;
+
+/** Eight Exercises the Library serves, for the "+N" slot. */
+const FULL_BODY_SLUGS = [
+  "bench-press",
+  "push-up",
+  "dips",
+  "fly",
+  "squat",
+  "lunge",
+  "row",
+  "curl",
+];
 
 let queryClient = createTestQueryClient();
 
@@ -99,14 +114,20 @@ const mount = async () => {
   await settle(queryClient);
 };
 
-const exercise = (slug: string, muscleGroups: MuscleGroup[]) =>
-  fakeExercise(slug, { muscle_groups: muscleGroups });
+const cardOf = (workoutId: string) =>
+  screen.getByTestId(`workout-card-${workoutId}`);
 
-/** The cards' Workout names, in the carousel's order. */
-const cardNames = () =>
+/** The cards' Workout ids, in the carousel's order. */
+const cardIds = () =>
   within(screen.getByTestId("workout-carousel"))
-    .getAllByRole("heading")
-    .map((heading) => heading.props.children);
+    .getAllByTestId(CARD_ID)
+    .map((card) =>
+      String(card.props.testID).replace("workout-card-workout-", "")
+    );
+
+/** The card's one button opening its Workout screen. */
+const cardButtonOf = (workoutId: string) =>
+  screen.getByTestId(`workout-card-open-${workoutId}`);
 
 /** Opens Workout Session `s1` of the Plan's Workout `workoutId`. */
 const openSessionOf = (workoutId: string, workoutName: string) => {
@@ -119,22 +140,24 @@ const openSessionOf = (workoutId: string, workoutName: string) => {
   }
 };
 
-const cardOf = (workoutId: string) =>
-  screen.getByTestId(`workout-card-${workoutId}`);
+/** Opens a Workout Session whose Workout is gone (or of another Plan). */
+const openOrphanSession = () => {
+  backend.sessions.push({
+    finished_at: null,
+    id: "orphan",
+    plan_id: null,
+    started_at: "2026-10-29T09:00:00.000Z",
+    workout_id: null,
+    workoutName: "Gone",
+  });
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, "alert").mockReturnValue(undefined);
   backend.reset();
   backend.seedProfile(FAKE_USER_ID);
-  serveExercises([
-    exercise("bench-press", ["chest", "triceps"]),
-    exercise("push-up", ["chest", "triceps", "shoulders"]),
-    exercise("dips", ["triceps", "chest"]),
-    exercise("fly", ["chest"]),
-    exercise("squat", ["quadriceps", "glutes", "hamstrings", "lower-back"]),
-    exercise("lunge", ["quadriceps", "glutes", "calves", "core"]),
-  ]);
+  serveExercises(FULL_BODY_SLUGS.map((slug) => fakeExercise(slug)));
   backend.seedPlan({
     id: "plan-1",
     is_active: true,
@@ -166,6 +189,12 @@ beforeEach(() => {
         name: "Pull",
         order: 2,
       },
+      {
+        exercises: FULL_BODY_SLUGS.map((slug) => ({ sets: 2, slug })),
+        id: "workout-full",
+        name: "Full Body",
+        order: 4,
+      },
     ],
   });
 });
@@ -174,72 +203,153 @@ describe("the Workout tab's carousel", () => {
   it("shows the Next Workout first, then the rest in rotation order", async () => {
     await mount();
 
-    expect(screen.getByTestId("workout-carousel")).toBeTruthy();
-    expect(cardNames()).toEqual(["Push", "Pull", "Legs"]);
+    expect(cardIds()).toEqual(["push", "pull", "legs", "full"]);
     expect(screen.queryByText("Next Workout")).toBeNull();
-    expect(screen.queryByText("Upcoming")).toBeNull();
   });
 
-  it("shows each card's Exercise count and the Plan's duration", async () => {
+  it("shows each card's name, Exercise count and the Plan's duration", async () => {
     await mount();
 
     const push = within(cardOf("workout-push"));
+    expect(push.getByText("Push")).toBeTruthy();
     expect(push.getByText("4 exercises")).toBeTruthy();
     expect(push.getByText("60 min")).toBeTruthy();
-    expect(push.getByLabelText("60 minutes")).toBeTruthy();
     expect(within(cardOf("workout-pull")).getByText("1 exercise")).toBeTruthy();
   });
 
-  it("badges the most trained muscle groups first, three of them, then +N", async () => {
+  it("shows a thumbnail per Exercise, in the Workout's order", async () => {
     await mount();
 
-    // Chest and triceps in four and three Exercises, then shoulders.
     const push = within(cardOf("workout-push"));
-    expect(push.getByText("Chest")).toBeTruthy();
-    expect(push.getByText("Triceps")).toBeTruthy();
-    expect(push.getByText("Shoulders")).toBeTruthy();
-    expect(push.queryByText(MORE_BADGE)).toBeNull();
-
-    // Quadriceps and glutes in both, then hamstrings (met first) and three more.
-    const legs = within(cardOf("workout-legs"));
-    expect(legs.getByText("Quadriceps")).toBeTruthy();
-    expect(legs.getByText("Glutes")).toBeTruthy();
-    expect(legs.getByText("Hamstrings")).toBeTruthy();
-    expect(legs.queryByText("Calves")).toBeNull();
-    expect(legs.getByText("+3")).toBeTruthy();
-    expect(legs.getByLabelText("and 3 more muscle groups")).toBeTruthy();
+    expect(push.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(4);
+    expect(push.queryByTestId("workout-card-more-workout-push")).toBeNull();
   });
 
-  it("shows no badges for Exercises the Library hasn't resolved", async () => {
+  it("puts +N in the last of six slots past them", async () => {
+    await mount();
+
+    // Eight Exercises: five thumbnails, then "+3" in the sixth slot.
+    const full = within(cardOf("workout-full"));
+    expect(full.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(5);
+    expect(
+      within(full.getByTestId("workout-card-more-workout-full")).getByText("+3")
+    ).toBeTruthy();
+  });
+
+  it("shows six thumbnails and no +N when six Exercises fit", async () => {
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID);
+    backend.seedPlan({
+      id: "plan-1",
+      is_active: true,
+      name: "Strength",
+      workouts: [
+        {
+          exercises: FULL_BODY_SLUGS.slice(0, 6).map((slug) => ({
+            sets: 2,
+            slug,
+          })),
+          id: "workout-six",
+          name: "Six",
+        },
+      ],
+    });
+    await mount();
+
+    const six = within(cardOf("workout-six"));
+    expect(six.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(6);
+    expect(six.queryByTestId("workout-card-more-workout-six")).toBeNull();
+  });
+
+  it("shows a dumbbell tile for an Exercise the Library hasn't resolved", async () => {
     await mount();
 
     const pull = within(cardOf("workout-pull"));
-    expect(pull.queryByText(MORE_BADGE)).toBeNull();
-    expect(pull.queryByText("Chest")).toBeNull();
+    // The tile is decoration, hidden from VoiceOver.
+    expect(
+      pull.getAllByTestId(EXERCISE_IMAGE_PLACEHOLDER, {
+        includeHiddenElements: true,
+      })
+    ).toHaveLength(1);
+    expect(pull.queryByTestId(EXERCISE_IMAGE)).toBeNull();
   });
 
-  it("reads each card's name and both buttons", async () => {
+  it("shows no Cover, muscle-group badges or Preview", async () => {
     await mount();
 
-    for (const name of ["Push", "Pull", "Legs"]) {
-      expect(screen.getByRole("heading", { name })).toBeTruthy();
-      expect(
-        screen.getByRole("button", { name: `Preview ${name}` })
-      ).toBeTruthy();
+    expect(screen.queryByTestId("workout-cover-workout-push")).toBeNull();
+    expect(screen.queryByText("Chest")).toBeNull();
+    expect(screen.queryByText("Preview")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Preview Push" })).toBeNull();
+  });
+
+  it("reads each card as one button with its details, then its Start", async () => {
+    await mount();
+
+    const card = cardButtonOf("workout-push");
+    expect(card.props).toMatchObject({
+      accessibilityHint: "Opens the workout",
+      accessibilityLabel: "Push, 4 exercises, 60 minutes",
+      accessibilityRole: "button",
+    });
+    expect(
+      screen.getByRole("button", { name: "Full Body, 8 exercises, 60 minutes" })
+    ).toBeTruthy();
+
+    for (const name of ["Push", "Pull", "Legs", "Full Body"]) {
       expect(
         screen.getByRole("button", { name: `Start ${name}` })
       ).toBeTruthy();
     }
   });
 
-  it("opens the Workout screen on Preview", async () => {
+  it("leaves the duration out of the card and its label while it's unset", async () => {
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID);
+    backend.seedPlan({
+      id: "plan-1",
+      is_active: true,
+      name: "Strength",
+      workout_duration: null,
+      workouts: [
+        {
+          exercises: [{ sets: 3, slug: "squat" }],
+          id: "workout-legs",
+          name: "Legs",
+        },
+      ],
+    });
     await mount();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Preview Pull" }));
+    expect(screen.queryByText("60 min")).toBeNull();
+    expect(cardButtonOf("workout-legs").props.accessibilityLabel).toBe(
+      "Legs, 1 exercise"
+    );
+  });
+
+  it("opens the Workout screen when the card is tapped", async () => {
+    await mount();
+
+    await fireEvent.press(cardButtonOf("workout-pull"));
 
     expect(mockPush).toHaveBeenCalledWith(
       "/plans/plan-1/workouts/workout-pull"
     );
+    expect(fakePublicApi.count(START)).toBe(0);
+  });
+
+  it("gives only the Next Workout the lime Start, the others outlined", async () => {
+    await mount();
+
+    expect(
+      screen.getByRole("button", { name: "Start Push" }).props.variant
+    ).toBe("default");
+
+    for (const name of ["Pull", "Legs", "Full Body"]) {
+      expect(
+        screen.getByRole("button", { name: `Start ${name}` }).props.variant
+      ).toBe("secondary");
+    }
   });
 
   it("starts any card's Workout and opens its session", async () => {
@@ -274,21 +384,24 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("puts the open session's Workout first, reading Continue", async () => {
+  it("puts the open session's Workout first, reading Continue in lime", async () => {
     openSessionOf("workout-legs", "Legs");
     await mount();
 
-    expect(cardNames()).toEqual(["Legs", "Push", "Pull"]);
+    expect(cardIds()).toEqual(["legs", "push", "pull", "full"]);
     expect(
       within(cardOf("workout-legs")).queryByRole("button", {
         name: "Start Legs",
       })
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "Start Push" })).toBeTruthy();
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Continue Legs" })
-    );
+    const continueLegs = screen.getByRole("button", { name: "Continue Legs" });
+    expect(continueLegs.props.variant).toBe("default");
+    expect(
+      screen.getByRole("button", { name: "Start Push" }).props.variant
+    ).toBe("secondary");
+
+    await fireEvent.press(continueLegs);
 
     expect(within(cardOf("workout-legs")).getByText("Continue")).toBeTruthy();
     expect(mockPush).toHaveBeenCalledWith(
@@ -308,7 +421,7 @@ describe("the Workout tab's carousel", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Start Legs" }));
     await settle(queryClient);
 
-    expect(cardNames()).toEqual(["Legs", "Push", "Pull"]);
+    expect(cardIds()).toEqual(["legs", "push", "pull", "full"]);
     expect(scrollTo).toHaveBeenLastCalledWith({ animated: false, x: 0 });
   });
 
@@ -350,18 +463,58 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("alerts the same without a name when the open session's Workout is gone", async () => {
-    backend.sessions.push({
-      finished_at: null,
-      id: "orphan",
-      plan_id: null,
-      started_at: "2026-10-29T09:00:00.000Z",
-      workout_id: null,
-      workoutName: "Gone",
-    });
+  it("blocks the first card's Start while a Workout outside the Plan is in progress", async () => {
+    openOrphanSession();
     await mount();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Start Push" }));
+    const push = within(cardOf("workout-push"));
+    expect(push.queryByRole("button", { name: "Start Push" })).toBeNull();
+    expect(push.getByTestId("start-workout-button").props).toMatchObject({
+      accessibilityState: expect.objectContaining({ disabled: true }),
+    });
+    expect(
+      push.getByText("Finish or discard your workout in progress first")
+    ).toBeTruthy();
+
+    await fireEvent.press(
+      push.getByRole("button", { name: "Continue Workout" })
+    );
+    expect(mockPush).toHaveBeenCalledWith("/workout-sessions/orphan");
+    expect(fakePublicApi.count(START)).toBe(0);
+
+    // The other cards keep their outlined Start.
+    expect(
+      screen.getByRole("button", { name: "Start Pull" }).props.variant
+    ).toBe("secondary");
+  });
+
+  it("names the Workout on the blocked card when the session is another Plan's", async () => {
+    backend.seedPlan({
+      id: "plan-2",
+      name: "Old",
+      workouts: [
+        {
+          exercises: [{ sets: 3, slug: "squat" }],
+          id: "workout-old",
+          name: "Old Legs",
+        },
+      ],
+    });
+    openSessionOf("workout-old", "Old Legs");
+    await mount();
+
+    const push = within(cardOf("workout-push"));
+    expect(push.getByText("Finish or discard Old Legs first")).toBeTruthy();
+    expect(
+      push.getByRole("button", { name: "Continue Old Legs" })
+    ).toBeTruthy();
+  });
+
+  it("alerts without a name when another card's Start finds the session's Workout gone", async () => {
+    openOrphanSession();
+    await mount();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Start Pull" }));
     await settle(queryClient);
 
     expect(Alert.alert).toHaveBeenCalledWith(

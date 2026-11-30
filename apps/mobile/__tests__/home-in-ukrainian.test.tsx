@@ -12,7 +12,6 @@ import { Pressable, Text } from "react-native";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
-import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import {
   backend,
   FAKE_USER_ID,
@@ -45,6 +44,8 @@ const MockHeader = ({ options }: { options: MockHeaderOptions }) => (
   </>
 );
 
+const mockPush = jest.fn();
+
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
   Stack: {
@@ -57,7 +58,7 @@ jest.mock("expo-router", () => ({
     back: jest.fn(),
     canGoBack: () => true,
     dismiss: jest.fn(),
-    push: jest.fn(),
+    push: mockPush,
     replace: jest.fn(),
   }),
 }));
@@ -121,6 +122,7 @@ const exercises = (prefix: string, count: number) =>
   }));
 
 beforeEach(() => {
+  mockPush.mockClear();
   backend.reset();
   backend.seedProfile(FAKE_USER_ID);
   setDeviceLanguages(["uk-UA"]);
@@ -171,18 +173,62 @@ describe("home in Ukrainian", () => {
     expect(screen.getByText("About Сила")).toBeTruthy();
     expect(screen.queryByText("Середній рівень")).toBeNull();
 
-    // Each card's count with its plural form, the Plan's duration, its
-    // name and both buttons, as VoiceOver reads them.
+    // Each card's count with its plural form and the Plan's duration.
     expect(screen.getByText("1 вправа")).toBeTruthy();
     expect(screen.getByText("3 вправи")).toBeTruthy();
     expect(screen.getByText("5 вправ")).toBeTruthy();
     expect(screen.getAllByText("60 хв")).toHaveLength(3);
-    expect(screen.getAllByLabelText("60 хвилин")).toHaveLength(3);
-    expect(screen.getByRole("heading", { name: "Ноги" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Огляд: Ноги" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Почати: Ноги" })).toBeTruthy();
-    expect(screen.getAllByText("Огляд")).toHaveLength(3);
+    expect(screen.queryByText("Огляд")).toBeNull();
+  });
+
+  it("reads each card as one button with its details, then its Start", async () => {
+    seedActivePlan();
+    await mount();
+
+    const legs = screen.getByRole("button", {
+      name: "Ноги, 1 вправа, 60 хвилин",
+    });
+
+    expect(legs.props.accessibilityHint).toBe("Відкриває тренування");
+    expect(
+      screen.getByRole("button", { name: "Спина, 5 вправ, 60 хвилин" })
+    ).toBeTruthy();
     expect(screen.getAllByText("Почати")).toHaveLength(3);
+
+    await fireEvent.press(legs);
+    expect(mockPush).toHaveBeenCalledWith(
+      "/plans/plan-1/workouts/workout-of-s1"
+    );
+  });
+
+  it("gives only the Next Workout the lime Start, the others outlined", async () => {
+    seedActivePlan();
+    await mount();
+
+    expect(
+      screen.getByRole("button", { name: "Почати: Ноги" }).props.variant
+    ).toBe("default");
+    expect(
+      screen.getByRole("button", { name: "Почати: Груди" }).props.variant
+    ).toBe("secondary");
+    expect(
+      screen.getByRole("button", { name: "Почати: Спина" }).props.variant
+    ).toBe("secondary");
+  });
+
+  it("counts the Exercises past six slots as +N", async () => {
+    backend.seedPlan({
+      id: "plan-1",
+      is_active: true,
+      name: "Сила",
+      workouts: [
+        { exercises: exercises("full", 9), id: "workout-1", name: "Усе тіло" },
+      ],
+    });
+    await mount();
+
+    expect(screen.getByText("9 вправ")).toBeTruthy();
+    expect(screen.getByText("+4")).toBeTruthy();
   });
 
   it("reads Continue on the card of the open Workout Session", async () => {
@@ -191,23 +237,34 @@ describe("home in Ukrainian", () => {
     await mount();
 
     expect(
-      screen.getByRole("button", { name: "Продовжити: Ноги" })
-    ).toBeTruthy();
+      screen.getByRole("button", { name: "Продовжити: Ноги" }).props.variant
+    ).toBe("default");
     expect(screen.getByText("Продовжити")).toBeTruthy();
     expect(screen.getAllByText("Почати")).toHaveLength(2);
   });
 
-  it("names the muscle groups in Ukrainian, with the rest counted in their plural form", async () => {
-    serveExercises([
-      fakeExercise("pull-1", {
-        muscle_groups: ["back", "shoulders", "biceps", "forearms", "traps"],
-      }),
-    ]);
+  it("blocks the first card's Start while a Workout outside the Plan is in progress", async () => {
     seedActivePlan();
+    backend.sessions.push({
+      finished_at: null,
+      id: "orphan",
+      plan_id: null,
+      started_at: "2026-10-29T09:00:00.000Z",
+      workout_id: null,
+      workoutName: "Gone",
+    });
     await mount();
 
-    expect(screen.getByText("+2")).toBeTruthy();
-    expect(screen.getByLabelText("і ще 2 групи м’язів")).toBeTruthy();
+    expect(
+      screen.getByText("Спершу завершіть або відкиньте поточне тренування")
+    ).toBeTruthy();
+    expect(screen.getByText("Почати тренування")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Почати: Ноги" })).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Продовжити тренування" })
+    );
+    expect(mockPush).toHaveBeenCalledWith("/workout-sessions/orphan");
   });
 
   it("says the User is all set when the Plan has no Workouts", async () => {
@@ -254,7 +311,7 @@ describe("home in Ukrainian", () => {
     );
     await settle(queryClient);
 
-    expect(screen.getByRole("heading", { name: "Ноги" })).toBeTruthy();
+    expect(screen.getByText("Ноги")).toBeTruthy();
   });
 
   it("gives the wait in Ukrainian when the Plans' read is rate limited", async () => {
