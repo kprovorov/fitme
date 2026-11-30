@@ -18,15 +18,18 @@ import {
   followSentAttachments,
   forgetSentAttachments,
 } from "~/lib/arnold-sent-attachments";
+import { resolveBackendUrl } from "~/lib/backend-url";
 import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 
 /**
  * Arnold's (`apps/arnold`) base URL; its eve routes live under `/eve/v1`.
- * `EXPO_PUBLIC_ARNOLD_URL`, empty when unset. Read on each call so tests can
- * set it.
+ * `EXPO_PUBLIC_ARNOLD_URL` (a path resolved against the bundle's origin:
+ * `resolveBackendUrl`), empty when unset. Read on each call so tests can set
+ * it.
  */
-export const getArnoldUrl = () => process.env.EXPO_PUBLIC_ARNOLD_URL || "";
+export const getArnoldUrl = () =>
+  resolveBackendUrl(process.env.EXPO_PUBLIC_ARNOLD_URL);
 
 /**
  * A send's client context, `ArnoldClientContext` but for the model: that's

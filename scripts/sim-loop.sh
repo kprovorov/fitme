@@ -8,20 +8,37 @@
 #
 # Usage:
 #   scripts/sim-loop.sh [up] [--rebuild]   bring it up (reusing what's running)
+#   scripts/sim-loop.sh up --cloud [--build]
+#                                          the same on an EAS cloud simulator
+#                                          (no Mac needed); --build starts an EAS
+#                                          dev client build when none matches
 #   scripts/sim-loop.sh status             what's up, and the sign-in steps
 #   scripts/sim-loop.sh down [--delete]    stop the API and Metro and shut the
-#                                          simulator down; --delete also deletes
-#                                          the simulator and the test User
+#                                          simulator down (or stop the cloud
+#                                          session); --delete also deletes the
+#                                          simulator and the test User
 #
 # Everything is per worktree, so two worktrees run it in parallel: the ports
 # come from the OS (never 3003), the simulator is named after the worktree and
 # the test User's address too. What it started is kept in
 # node_modules/.cache/sim-loop (state.json and the logs), so a rerun reuses it.
 #
+# --cloud runs the app on an EAS cloud simulator instead, from any machine
+# (Linux included). The simulator can't reach this machine's localhost, so
+# Metro serves through Expo's account-signed tunnel and proxies the backends
+# under /__backend/ (apps/mobile/metro/backend-proxy.mjs): the app's
+# EXPO_PUBLIC_API_URL becomes /__backend/api, which it resolves against the
+# tunnel it loaded its bundle from (apps/mobile/lib/backend-url.ts), and Arnold
+# and the Library go the same way when Infisical points them at localhost. The
+# dev client is an EAS build of the development-simulator profile matching the
+# project's native fingerprint; with none, --build starts one (~20 min, and it
+# counts towards the EAS build quota the releases use too). The session bills
+# until `down` stops it, or until it has been idle for 30 minutes.
+#
 # FITME_SIM_LOOP_DRY_RUN=1 prints every command that would start, build,
 # install, boot or call out instead of running it (scripts/sim-loop.test.mjs).
-# Needs macOS with Xcode, a started Supabase stack (scripts/setup.sh) and
-# `infisical login` (scripts/with-dev-env.sh).
+# Needs macOS with Xcode (or --cloud and `eas login`), a started Supabase stack
+# (scripts/setup.sh) and `infisical login` (scripts/with-dev-env.sh).
 set -euo pipefail
 
 worktree="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -38,6 +55,15 @@ readonly DERIVED_DATA="$HOME/Library/Developer/fitme-dd/$name"
 readonly BUILT_APP="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/FitmeProject.app"
 readonly API_START_SECONDS=90
 readonly METRO_START_SECONDS=120
+readonly TUNNEL_START_SECONDS=90
+readonly SCHEME=fitme
+readonly EAS_PROFILE=development-simulator
+# A cloud session boots in about 90 s to 15 min.
+readonly SESSION_START_POLLS=64
+readonly SESSION_POLL_SECONDS=15
+# A session nobody drives stops itself, so a forgotten one doesn't bill on.
+readonly SESSION_IDLE_MINUTES=30
+mobile="$worktree/apps/mobile"
 
 say() { echo "sim-loop: $*"; }
 die() {
@@ -71,7 +97,7 @@ simctl_json() {
 }
 
 usage() {
-  sed -n '9,15p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '9,19p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 # Starts a long-running command in its own process group (so `down` stops its
@@ -323,6 +349,170 @@ ensure_metro() {
   die "Metro didn't come up: see $cache/metro.log"
 }
 
+# --- Cloud (--cloud) -----------------------------------------------------------------
+
+# EAS's CLI, run from the app (its project, and where it keeps the session's
+# .env.eas-simulator, gitignored: it holds the session's token). Latest, since
+# the simulator commands are experimental and move with it.
+eas_cli() {
+  (cd "$mobile" && npx --yes eas-cli@latest "$@")
+}
+
+# Like ensure_metro, through Expo's tunnel, with the backend proxy: the app
+# reaches every backend on this machine through the tunnel it loads from.
+ensure_cloud_metro() {
+  local pid port marker attempt tunnel
+  marker="tunnel:http://127.0.0.1:$api_port"
+  pid="$(get metro_pid)"
+  port="$(get metro_port)"
+  if alive "$pid" && [[ "$(get metro_api_url)" == "$marker" ]] &&
+    ready "http://127.0.0.1:$port/status" 5 "$pid" "$port" &&
+    [[ -n "$(get metro_tunnel)" ]]; then
+    say "Metro already up on :$port behind $(get metro_tunnel) (pid $pid)"
+    metro_port="$port"
+    metro_tunnel="$(get metro_tunnel)"
+    return 0
+  fi
+  stop_ours "$pid"
+  set_state metro_tunnel=
+  for attempt in 1 2 3; do
+    port="$(node "$helper" free-port)"
+    say "Metro on :$port behind Expo's tunnel, proxying the API on :$api_port (attempt $attempt)"
+    # with-backend-env inside with-dev-env.sh, so it sees Infisical's Arnold
+    # and Library URLs and proxies the ones on localhost.
+    pid="$(start_detached metro "$worktree/scripts/with-dev-env.sh" Mobile -- \
+      node "$helper" with-backend-env "$api_port" \
+      env EXPO_UNSTABLE_TUNNEL_V2=1 \
+      pnpm --filter @fitme/mobile exec expo start --dev-client --tunnel --port "$port")"
+    set_state metro_pid="$pid" metro_port="$port" metro_api_url="$marker"
+    if ready "http://127.0.0.1:$port/status" "$METRO_START_SECONDS" "$pid" "$port"; then
+      if [[ -n "$dry_run" ]]; then
+        tunnel="https://<tunnel>.on.expo.app"
+      else
+        tunnel="$(node "$helper" tunnel-url "$port" "$TUNNEL_START_SECONDS" || true)"
+      fi
+      if [[ -n "$tunnel" ]]; then
+        metro_port="$port"
+        metro_tunnel="$tunnel"
+        set_state metro_tunnel="$tunnel"
+        return 0
+      fi
+      say "Metro's tunnel didn't come up: see $cache/metro.log"
+    fi
+    stop_ours "$pid"
+    set_state metro_pid= metro_port= metro_api_url=
+  done
+  die "Metro didn't come up behind the tunnel: see $cache/metro.log"
+}
+
+# The newest EAS simulator dev client build matching the project's native
+# fingerprint, as "<id> <artifact url>"; with none, --build starts one.
+ensure_cloud_dev_client() {
+  local fingerprint found
+  if [[ -n "$dry_run" ]]; then
+    run eas_cli fingerprint:generate -p ios -e "$EAS_PROFILE" --json
+    run eas_cli build:list --platform ios --build-profile "$EAS_PROFILE" --status finished --json --limit 20 --non-interactive
+    dev_build_id="<build id>"
+    return 0
+  fi
+  say "matching an EAS dev client build to the native fingerprint"
+  fingerprint="$(eas_cli fingerprint:generate -p ios -e "$EAS_PROFILE" --json 2>>"$cache/eas.log" |
+    node "$helper" json-field hash)"
+  [[ -n "$fingerprint" ]] || die "couldn't work out the native fingerprint: see $cache/eas.log"
+  found="$(eas_cli build:list --platform ios --build-profile "$EAS_PROFILE" --status finished \
+    --json --limit 20 --non-interactive 2>>"$cache/eas.log" |
+    node "$helper" dev-client-build "$fingerprint")"
+  if [[ -z "$found" ]]; then
+    [[ -n "$build" ]] ||
+      die "no EAS $EAS_PROFILE build matches the native fingerprint $fingerprint: rerun with --build to start one (~20 min, uses the EAS build quota)"
+    say "building a dev client on EAS (~20 min; output in $cache/eas.log)"
+    eas_cli build --platform ios --profile "$EAS_PROFILE" --non-interactive --wait \
+      >>"$cache/eas.log" 2>&1 || die "the EAS build failed: see $cache/eas.log"
+    found="$(eas_cli build:list --platform ios --build-profile "$EAS_PROFILE" --status finished \
+      --json --limit 20 --non-interactive 2>>"$cache/eas.log" |
+      node "$helper" dev-client-build "$fingerprint")"
+    [[ -n "$found" ]] ||
+      die "the new EAS build doesn't match the fingerprint $fingerprint: see $cache/eas.log"
+  fi
+  dev_build_id="${found%% *}"
+  say "dev client build $dev_build_id"
+  set_state dev_client_source="eas:$dev_build_id"
+}
+
+cloud_session_phase() {
+  eas_cli simulator:get --id "$1" --json --non-interactive 2>>"$cache/eas.log" |
+    node "$helper" session-phase 2>/dev/null || echo ended
+}
+
+stop_cloud_session() {
+  local id
+  id="$(get cloud_session_id)"
+  [[ -n "$id" ]] || return 0
+  say "stopping the cloud simulator session $id"
+  run eas_cli simulator:stop --id "$id" --non-interactive || true
+  # Forget it, so nothing later reuses a stopped session.
+  [[ -n "$dry_run" ]] || printf '# managed by eas-cli\n' >"$mobile/.env.eas-simulator"
+  set_state cloud_session_id= cloud_session_tunnel=
+}
+
+# A live session opened on this Metro is reused; anything else is stopped and
+# a new one started, which installs the dev client and opens it on Metro.
+ensure_cloud_session() {
+  local id link attempt phase start_args
+  id="$(get cloud_session_id)"
+  if [[ -n "$id" && -z "$dry_run" ]]; then
+    if [[ "$(get cloud_session_tunnel)" == "$metro_tunnel" &&
+      "$(cloud_session_phase "$id")" == live ]]; then
+      say "cloud simulator session $id already live on this Metro"
+      cloud_session_id="$id"
+      return 0
+    fi
+    stop_cloud_session
+  fi
+  link="$(node "$helper" dev-client-url "$SCHEME" "$metro_tunnel")"
+  say "starting a cloud simulator session (bills until \`scripts/sim-loop.sh down\`)"
+  [[ -n "$dry_run" ]] || printf '# managed by eas-cli\n' >"$mobile/.env.eas-simulator"
+  # Metro first: the session opens the link once, while it starts.
+  start_args=(simulator:start --platform ios --type agent-device
+    --build-id "$dev_build_id"
+    --launch-arg -EXDevMenuIsOnboardingFinished --launch-arg 1
+    --launch-arg -EXDevMenuShowsAtLaunch --launch-arg 0
+    --launch-arg -EXDevMenuShowFloatingActionButton --launch-arg 0
+    --open-url "$link"
+    --max-idle-time-minutes "$SESSION_IDLE_MINUTES"
+    --name "sim-loop $name" --non-interactive)
+  if [[ -n "$dry_run" ]]; then
+    run eas_cli "${start_args[@]}"
+  else
+    eas_cli "${start_args[@]}" >>"$cache/eas.log" 2>&1 ||
+      die "the cloud simulator session didn't start: see $cache/eas.log"
+  fi
+  if [[ -n "$dry_run" ]]; then
+    cloud_session_id="<session id>"
+    return 0
+  fi
+  id="$(eas_cli simulator:get --json --non-interactive 2>>"$cache/eas.log" |
+    node "$helper" json-field id)"
+  [[ -n "$id" ]] || die "no session id from eas simulator:get: see $cache/eas.log"
+  set_state cloud_session_id="$id" cloud_session_tunnel="$metro_tunnel"
+  for attempt in $(seq 1 "$SESSION_START_POLLS"); do
+    phase="$(cloud_session_phase "$id")"
+    if [[ "$phase" == live ]]; then
+      say "cloud simulator session $id is live"
+      cloud_session_id="$id"
+      return 0
+    fi
+    if [[ "$phase" == ended ]]; then
+      stop_cloud_session
+      die "the cloud simulator session $id ended while booting: see $cache/eas.log"
+    fi
+    say "waiting for the session to boot ($attempt/$SESSION_START_POLLS)"
+    sleep "$SESSION_POLL_SECONDS"
+  done
+  stop_cloud_session
+  die "the cloud simulator session $id didn't boot in time"
+}
+
 # --- Test User and data --------------------------------------------------------------
 
 seed() {
@@ -364,13 +554,70 @@ Tear down: device_close first, then scripts/sim-loop.sh down
 EOF
 }
 
+report_cloud() {
+  local id email user_pw api metro tunnel
+  id="${cloud_session_id:-$(get cloud_session_id)}"
+  api="${api_port:-$(get api_port)}"
+  metro="${metro_port:-$(get metro_port)}"
+  tunnel="${metro_tunnel:-$(get metro_tunnel)}"
+  if [[ -z "$id" || -z "$api" || -z "$metro" ]]; then
+    say "the cloud loop isn't running: scripts/sim-loop.sh up --cloud"
+    return 0
+  fi
+  email="$(get email)"
+  user_pw="$(get password)"
+  cat <<EOF
+
+Cloud simulator  session $id (bills until stopped, or 30 idle minutes)
+Public API       http://localhost:$api   log: $cache/api.log
+Metro            :$metro behind $tunnel   log: $cache/metro.log
+Backends         the app reaches them at $tunnel/__backend/<api|arnold|library>
+Test User        ${email:-none yet}
+
+The app is already open on this Metro, on Welcome. Drive it from $mobile
+with agent-device through the session (\$ad below is
+\`npx --yes eas-cli@latest simulator:exec npx agent-device@latest\`, each
+command with --platform ios):
+  \$ad open $BUNDLE_ID --foreground      attach (the first load bundles for ~1 min)
+  \$ad press 'label="Log in"'
+  \$ad snapshot -i                       the Email and Password field refs
+  \$ad fill <email ref> $email
+  \$ad fill 'label="Password"' $user_pw
+  \$ad press 'label="Log In"'
+  \$ad press 'role=button label="Not Now"'   iOS's Save Password sheet
+  \$ad screenshot /tmp/shot.png
+To watch it, \`simulator:get --json\` has a webPreviewUrl.
+
+Tear down: scripts/sim-loop.sh down (stops the session, which ends billing;
+--delete also deletes the test User).
+EOF
+}
+
 # --- Commands ------------------------------------------------------------------
 
+up_cloud() {
+  set_state mode=cloud
+  mkdir -p "$cache"
+  node "$worktree/scripts/mobile-types.mjs" >/dev/null
+  ensure_database
+  ensure_api
+  ensure_cloud_metro
+  ensure_cloud_dev_client
+  ensure_cloud_session
+  seed
+  report_cloud
+}
+
 up() {
+  if [[ -n "$cloud" ]]; then
+    up_cloud
+    return 0
+  fi
   if [[ -z "$dry_run" ]]; then
-    [[ "$(uname -s)" == Darwin ]] || die "needs macOS with Xcode"
+    [[ "$(uname -s)" == Darwin ]] || die "needs macOS with Xcode (or --cloud, for an EAS cloud simulator)"
     command -v xcrun >/dev/null || die "needs Xcode's xcrun"
   fi
+  [[ "$(get mode)" != cloud ]] || die "this worktree's loop is on a cloud simulator: scripts/sim-loop.sh down first"
   mkdir -p "$cache"
   # Typecheck inputs Metro would otherwise write first (gitignored).
   node "$worktree/scripts/mobile-types.mjs" >/dev/null
@@ -385,10 +632,11 @@ up() {
 
 down() {
   local pid udid
+  stop_cloud_session
   for pid in "$(get metro_pid)" "$(get api_pid)"; do
     stop_ours "$pid"
   done
-  set_state metro_pid= api_pid= metro_api_url= metro_port= api_port=
+  set_state metro_pid= api_pid= metro_api_url= metro_port= api_port= metro_tunnel= mode=
   udid="$(get sim_udid)"
   if [[ -n "$udid" ]]; then
     say "shutting down $udid"
@@ -410,6 +658,11 @@ down() {
 command="up"
 rebuild=""
 delete=""
+cloud=""
+build=""
+dev_build_id=""
+metro_tunnel=""
+cloud_session_id=""
 api_port=""
 metro_port=""
 sim_udid=""
@@ -418,6 +671,8 @@ while [[ $# -gt 0 ]]; do
     up | down | status) command="$1" ;;
     --rebuild) rebuild=1 ;;
     --delete) delete=1 ;;
+    --cloud) cloud=1 ;;
+    --build) build=1 ;;
     -h | --help)
       usage
       exit 0
@@ -434,5 +689,11 @@ done
 case "$command" in
   up) up ;;
   down) down ;;
-  status) report ;;
+  status)
+    if [[ "$(get mode)" == cloud ]]; then
+      report_cloud
+    else
+      report
+    fi
+    ;;
 esac

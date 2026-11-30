@@ -10,7 +10,7 @@
     "prebuild": "expo prebuild",
     "reset-project": "node ./scripts/reset-project.js",
     "start": "expo start",
-    "test": "jest --ci --passWithNoTests",
+    "test": "jest --ci --passWithNoTests && node --test \"metro/*.test.mjs\"",
     "test:e2e": "maestro test e2e/flows/**/*.yaml",
     "test:watch": "jest --watchAll",
     "typecheck": "node ../../scripts/mobile-types.mjs && tsc --noEmit",
@@ -140,6 +140,10 @@
     ],
     "setupFilesAfterEnv": [
       "<rootDir>/test-utils/after-each.ts"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/metro/"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@rn-primitives/.*|@sentry/.*|@formatjs/.*|native-base|react-native-svg|uniwind|mdast-.*|micromark.*|unist-.*|decode-named-character-reference|character-entities|devlop|markdown-table|longest-streak|zwitch|ccount|escape-string-regexp|eve/|@assistant-ui/.*|assistant-cloud/|assistant-stream/|ai/|@ai-sdk/.*|@workflow/.*|nanoid/|standard-navigation|zod/)"

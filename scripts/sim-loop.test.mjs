@@ -10,17 +10,22 @@ import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  cloudBackendEnv,
   deleteUser,
+  devClientUrl,
   findSimulator,
   freePort,
   isDevClient,
+  pickDevClientBuild,
   pickSimulatorType,
   readState,
   seed,
   seedData,
   seedPlanBody,
+  simulatorSessionPhase,
   simulatorUdids,
   testEmail,
+  tunnelOrigin,
   writeState,
 } from "./sim-loop.mjs";
 
@@ -582,12 +587,140 @@ function field(value, key) {
     : undefined;
 }
 
+void describe("the cloud loop", () => {
+  void test("proxies the API and the backends on localhost, and leaves the rest", () => {
+    assert.deepEqual(
+      cloudBackendEnv(
+        {
+          EXPO_PUBLIC_API_URL: "http://localhost:3003",
+          EXPO_PUBLIC_ARNOLD_URL: "http://localhost:3005",
+          EXPO_PUBLIC_LIBRARY_URL: "https://library.fitmeproject.com",
+        },
+        "52811"
+      ),
+      {
+        EXPO_PUBLIC_API_URL: "/__backend/api",
+        EXPO_PUBLIC_ARNOLD_URL: "/__backend/arnold",
+        FITME_BACKEND_PROXY:
+          "api=http://127.0.0.1:52811,arnold=http://localhost:3005",
+      }
+    );
+  });
+
+  void test("keeps a backend's path, and skips one that's unset or not a URL", () => {
+    assert.deepEqual(
+      cloudBackendEnv(
+        {
+          EXPO_PUBLIC_ARNOLD_URL: "not a url",
+          EXPO_PUBLIC_LIBRARY_URL: "http://127.0.0.1:3006/v1/",
+        },
+        "4000"
+      ),
+      {
+        EXPO_PUBLIC_API_URL: "/__backend/api",
+        EXPO_PUBLIC_LIBRARY_URL: "/__backend/library/v1",
+        FITME_BACKEND_PROXY:
+          "api=http://127.0.0.1:4000,library=http://127.0.0.1:3006",
+      }
+    );
+  });
+
+  void test("reads the tunnel's origin off the manifest, never a LAN URL", () => {
+    assert.equal(
+      tunnelOrigin({
+        launchAsset: {
+          url: "https://abc.on.expo.app/node_modules/expo-router/entry.bundle?platform=ios",
+        },
+      }),
+      "https://abc.on.expo.app"
+    );
+    assert.equal(
+      tunnelOrigin({
+        launchAsset: { url: "http://192.168.1.5:8081/entry.bundle" },
+      }),
+      undefined
+    );
+    assert.equal(tunnelOrigin({}), undefined);
+  });
+
+  void test("picks the newest live simulator dev client of the fingerprint", () => {
+    const now = Date.parse("2026-11-30T00:00:00Z");
+
+    const build = (
+      /** @type {string} */ id,
+      /** @type {Record<string, unknown>} */ overrides = {}
+    ) => ({
+      artifacts: { buildUrl: `https://expo.dev/artifacts/eas/${id}.tar.gz` },
+      createdAt: "2026-11-20T00:00:00Z",
+      expirationDate: "2026-12-20T00:00:00Z",
+      fingerprint: { hash: "abc" },
+      id,
+      isForIosSimulator: true,
+      status: "FINISHED",
+      ...overrides,
+    });
+
+    assert.deepEqual(
+      pickDevClientBuild(
+        [
+          build("old", { createdAt: "2026-11-10T00:00:00Z" }),
+          build("newest", { createdAt: "2026-11-25T00:00:00Z" }),
+          build("other", {
+            createdAt: "2026-11-29T00:00:00Z",
+            fingerprint: { hash: "def" },
+          }),
+          build("expired", {
+            createdAt: "2026-11-28T00:00:00Z",
+            expirationDate: "2026-11-29T00:00:00Z",
+          }),
+          build("device", {
+            createdAt: "2026-11-27T00:00:00Z",
+            isForIosSimulator: false,
+          }),
+        ],
+        "abc",
+        now
+      ),
+      { id: "newest", url: "https://expo.dev/artifacts/eas/newest.tar.gz" }
+    );
+    assert.equal(pickDevClientBuild([build("x")], "zzz", now), undefined);
+    assert.equal(pickDevClientBuild({}, "abc", now), undefined);
+  });
+
+  void test("a session is live once it runs with its connection", () => {
+    assert.equal(
+      simulatorSessionPhase({ remoteConfig: {}, status: "IN_PROGRESS" }),
+      "live"
+    );
+    assert.equal(simulatorSessionPhase({ status: "IN_PROGRESS" }), "starting");
+    assert.equal(simulatorSessionPhase({ status: "NEW" }), "starting");
+    assert.equal(simulatorSessionPhase({ status: "STOPPED" }), "ended");
+    assert.equal(simulatorSessionPhase(undefined), "ended");
+  });
+
+  void test("the dev client link opens the tunnel", () => {
+    assert.equal(
+      devClientUrl("fitme", "https://abc.on.expo.app"),
+      "fitme://expo-development-client/?url=https%3A%2F%2Fabc.on.expo.app"
+    );
+  });
+});
+
 // The shell script itself: its dry run prints every command that would start,
 // build, boot or call out, and must never reach one. Run under macOS's
 // /bin/bash 3.2 where there is one, in a throwaway repository, with tripwires on
 // PATH for every external command it may run.
 const SCRIPTS = ["sim-loop.sh", "sim-loop.mjs", "mobile-types.mjs"];
-const TRIPWIRES = ["xcrun", "xcodebuild", "pod", "infisical", "pnpm", "expo"];
+
+const TRIPWIRES = [
+  "xcrun",
+  "xcodebuild",
+  "pod",
+  "infisical",
+  "pnpm",
+  "expo",
+  "npx",
+];
 
 const dryRunRepo = () => {
   const root = tempDir("fitme-sim-loop-");
@@ -666,6 +799,41 @@ void describe("sim-loop.sh dry run", () => {
     // It still writes the gitignored typecheck inputs.
     assert.ok(
       fs.existsSync(path.join(repo.root, "apps/mobile/uniwind-types.d.ts"))
+    );
+  });
+
+  void test("up --cloud prints the cloud loop and runs none of it", () => {
+    const repo = dryRunRepo();
+    const result = runDry(repo, ["up", "--cloud"]);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.existsSync(repo.log), false, "a tripwire ran");
+    const output = `${result.stdout}${result.stderr}`;
+    assert.match(
+      output,
+      /with-dev-env\.sh Api -- env PORT=\d+ pnpm --filter @fitme\/api dev/u
+    );
+    assert.match(
+      output,
+      /eas_cli fingerprint:generate -p ios -e development-simulator --json/u
+    );
+    assert.match(
+      output,
+      /with-dev-env\.sh Mobile -- node .*sim-loop\.mjs with-backend-env \d+ env EXPO_UNSTABLE_TUNNEL_V2=1 pnpm --filter @fitme\/mobile exec expo start --dev-client --tunnel --port \d+/u
+    );
+    assert.match(
+      output,
+      /eas_cli simulator:start --platform ios --type agent-device --build-id <build id> .*--open-url fitme:\/\/expo-development-client\/\?url=https%3A%2F%2F%3Ctunnel%3E\.on\.expo\.app .*--max-idle-time-minutes 30/u
+    );
+    assert.match(output, /with-dev-env\.sh Mcp -- node .*sim-loop\.mjs seed/u);
+    assert.match(output, /\$ad open com\.fitmeproject\.ios --foreground/u);
+    assert.doesNotMatch(output, /xcrun|xcodebuild/u);
+    assert.doesNotMatch(output, /PORT=3003|localhost:3003/u);
+    assert.equal(
+      fs.existsSync(
+        path.join(repo.root, "node_modules/.cache/sim-loop/state.json")
+      ),
+      false
     );
   });
 

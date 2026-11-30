@@ -1,4 +1,4 @@
-const TRAILING_SLASH = /\/$/u;
+import { resolveBackendUrl } from "~/lib/backend-url";
 
 export const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
 
@@ -32,8 +32,9 @@ export const isDevToolsSyncEnabled = () =>
   process.env.EXPO_PUBLIC_DEVTOOLS_SYNC === "true";
 
 /**
- * Base URL of `apps/api` (`EXPO_PUBLIC_API_URL`), without a trailing slash;
- * empty when unset. Read on each call so tests can set it.
+ * Base URL of `apps/api` (`EXPO_PUBLIC_API_URL`, a path resolved against the
+ * bundle's origin: `resolveBackendUrl`), without a trailing slash; empty when
+ * unset. Read on each call so tests can set it.
  */
 export const getApiUrl = () =>
-  (process.env.EXPO_PUBLIC_API_URL ?? "").replace(TRAILING_SLASH, "");
+  resolveBackendUrl(process.env.EXPO_PUBLIC_API_URL);
