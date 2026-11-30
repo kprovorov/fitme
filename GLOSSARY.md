@@ -24,6 +24,8 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Workout**: A single training day inside a Plan: an ordered list of exercises with target sets. _Avoid_: Routine
 
+**Next Workout**: The Workout a User should do next: the Workout of their open Workout Session when it's in their active Plan, else the first Workout in their active Plan's rotation. Finishing a Workout Session moves its Workout to the end of the rotation. _Avoid_: Today's workout, upcoming workout, current workout
+
 **Workout Session**: One occurrence of a User performing a Workout, with the sets actually completed. At most one Workout Session per User can be open at a time: another Workout can't be started until it's finished or discarded. _Avoid_: Session (ambiguous with a sign-in session), training log
 
 **Discard**: Ending an open Workout Session without keeping it, as if it had never been started: its logged sets are gone for good and its Workout keeps its place in the Plan. Only an open Workout Session can be discarded; removing a finished one is deleting it. _Avoid_: Cancel, abandon, delete (for an open Workout Session)
@@ -56,7 +58,7 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Difficulty**: How hard an Exercise is to learn and perform: beginner, intermediate or advanced. Each Exercise has exactly one. _Avoid_: Level, experience level (that's the User's)
 
-**Cover**: A photo from the Legacy Library (for now) that a Workout's card shows behind its content, tagged with the muscle groups it suits. Each Workout gets one when it's created, matched to the muscle group its Exercises train most, and no two Workouts of a Plan share one. Identified by a permanent id that never changes. _Avoid_: Thumbnail, background, workout image
+**Cover**: A photo from the Legacy Library (for now) assigned to a Workout, tagged with the muscle groups it suits. Each Workout gets one when it's created, matched to the muscle group its Exercises train most, and no two Workouts of a Plan share one. Identified by a permanent id that never changes. _Avoid_: Thumbnail, background, workout image
 
 ### Library
 
