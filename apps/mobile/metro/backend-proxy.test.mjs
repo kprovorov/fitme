@@ -10,19 +10,21 @@ import {
 } from "./backend-proxy.mjs";
 
 /**
- * Starts a server on a free port of 127.0.0.1.
+ * Starts a server on a free port of a loopback address.
  *
  * @param {http.RequestListener} listener What it answers.
+ * @param {string} host The address, 127.0.0.1 unless given.
  * @returns {Promise<{ origin: string, server: http.Server }>} Its origin.
  */
-const listen = async (listener) => {
+const listen = async (listener, host = "127.0.0.1") => {
   const server = http.createServer(listener);
-  server.listen(0, "127.0.0.1");
+  server.listen(0, host);
   await once(server, "listening");
   const address = server.address();
   assert.ok(address && typeof address === "object");
+  const shown = host.includes(":") ? `[${host}]` : host;
 
-  return { origin: `http://127.0.0.1:${address.port}`, server };
+  return { origin: `http://${shown}:${address.port}`, server };
 };
 
 /** @type {{ body: string, headers: http.IncomingHttpHeaders, method: string | undefined, url: string | undefined }[]} */
@@ -42,6 +44,15 @@ const backend = await listen((req, res) => {
     return;
   }
 
+  if (req.url === "/drop") {
+    res.writeHead(200, { "content-type": "application/x-ndjson" });
+    res.write('{"line":1}\n', () => {
+      res.destroy();
+    });
+
+    return;
+  }
+
   let body = "";
   req.setEncoding("utf-8");
   req.on("data", (chunk) => {
@@ -57,8 +68,13 @@ const backend = await listen((req, res) => {
   });
 });
 
+const ipv6 = await listen((_req, res) => {
+  res.writeHead(200);
+  res.end("ipv6");
+}, "::1");
+
 const targets = parseBackendTargets(
-  `api=${backend.origin},down=http://127.0.0.1:1`
+  `api=${backend.origin},down=http://127.0.0.1:1,v6=${ipv6.origin}`
 );
 
 const proxy = createBackendProxy(targets);
@@ -73,6 +89,7 @@ const front = await listen((req, res) => {
 after(() => {
   front.server.close();
   backend.server.close();
+  ipv6.server.close();
 });
 
 void describe("parseBackendTargets", () => {
@@ -157,6 +174,21 @@ void describe("the proxy", () => {
     assert.equal(decoder.decode(second.value), '{"line":2}\n');
     const end = await reader.read();
     assert.equal(end.done, true);
+  });
+
+  void it("cuts the answer short when the backend drops mid-answer", async () => {
+    const answer = await fetch(`${front.origin}/__backend/api/drop`);
+    assert.ok(answer.body);
+    const reader = answer.body.getReader();
+    const first = await reader.read();
+    assert.equal(new TextDecoder().decode(first.value), '{"line":1}\n');
+    await assert.rejects(reader.read());
+  });
+
+  void it("reaches a backend on an IPv6 loopback", async () => {
+    const answer = await fetch(`${front.origin}/__backend/v6/health`);
+    assert.equal(answer.status, 200);
+    assert.equal(await answer.text(), "ipv6");
   });
 
   void it("leaves every other path to Metro", async () => {

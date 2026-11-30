@@ -18,6 +18,7 @@
 
 import http from "node:http";
 import https from "node:https";
+import { pipeline } from "node:stream/promises";
 
 export const BACKEND_PROXY_PREFIX = "/__backend/";
 
@@ -26,6 +27,9 @@ export const BACKEND_PROXY_PREFIX = "/__backend/";
  */
 
 const NAME = /^[a-z][a-z0-9-]*$/u;
+
+/** An IPv6 host's brackets, which `URL.hostname` keeps and Node's requests refuse. */
+const IPV6_BRACKETS = /^\[|\]$/gu;
 
 /**
  * Hop-by-hop headers (RFC 9110, 7.6.1) and `host`, which the request to the
@@ -116,6 +120,27 @@ const answerError = (res, status, message) => {
 };
 
 /**
+ * Sends the backend's answer on to the app as it arrives. A backend that drops
+ * mid-answer (Arnold restarting) cuts the app's answer short too, rather than
+ * leaving it waiting for the rest.
+ *
+ * @param {import("node:http").IncomingMessage} answer The backend's answer.
+ * @param {import("node:http").ServerResponse} res The app's response.
+ * @returns {Promise<void>} Settles once the answer has ended either way.
+ */
+const relay = async (answer, res) => {
+  res.writeHead(answer.statusCode ?? 502, forwardedHeaders(answer.headers));
+  // Sent at once, so a streamed answer's first bytes aren't held back.
+  res.flushHeaders();
+
+  try {
+    await pipeline(answer, res);
+  } catch {
+    res.destroy();
+  }
+};
+
+/**
  * The middleware for these backends: a request under `/__backend/<name>/` goes
  * to that backend, with the prefix taken off; anything else goes to `next`.
  *
@@ -147,17 +172,14 @@ export const createBackendProxy = (targets) => (req, res, next) => {
   const outgoing = (target.protocol === "https:" ? https : http).request(
     {
       headers: forwardedHeaders(req.headers),
-      hostname: target.hostname,
+      hostname: target.hostname.replaceAll(IPV6_BRACKETS, ""),
       method: req.method,
       path: path.startsWith("?") ? `/${path}` : path,
       port: target.port,
       protocol: target.protocol,
     },
     (answer) => {
-      res.writeHead(answer.statusCode ?? 502, forwardedHeaders(answer.headers));
-      // Sent at once, so a streamed answer's first bytes aren't held back.
-      res.flushHeaders();
-      answer.pipe(res);
+      void relay(answer, res);
     }
   );
 
