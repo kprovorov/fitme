@@ -80,6 +80,24 @@ const PersonalRecord = z
       "A Personal record a Workout Session earned when it was finished: its best set of the Exercise beat the User's results in earlier finished Workout Sessions. Retained from then on",
   });
 
+const TrainedExercise = z
+  .object({
+    exercise_slug: z.string().openapi({
+      description:
+        "The Exercise slug as stored, unchecked against the Library, including legacy values",
+      example: "barbell-bench-press",
+    }),
+    set_count: z.int().min(1).openapi({
+      description:
+        "Its sets with positive reps in the Workout Session, added up when the Exercise is in it more than once",
+      example: 4,
+    }),
+  })
+  .openapi("TrainedExercise", {
+    description:
+      "An Exercise trained in a Workout Session: one with at least one set with positive reps",
+  });
+
 const WorkoutSessionSummary = z
   .object({
     ...sessionFields,
@@ -98,6 +116,10 @@ const WorkoutSessionSummary = z
         "The Personal records it earned when it was finished, one per Exercise at most, by Exercise slug; empty for none",
     }),
     set_count: z.int().openapi({ example: 15 }),
+    trained_exercises: z.array(TrainedExercise).openapi({
+      description:
+        "The Exercises with at least one set with positive reps, each slug once with its count of such sets, highest set count first (ties by slug); slugs as stored, unchecked against the Library; empty for none",
+    }),
     volume: z.number().openapi({
       description:
         "Weight × reps over its logged sets, in the page's `weight_unit`; a set without a weight adds 0",

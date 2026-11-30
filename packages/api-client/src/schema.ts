@@ -4173,6 +4173,8 @@ export interface components {
       personal_records: components["schemas"]["PersonalRecord"][];
       /** @example 15 */
       set_count: number;
+      /** @description The Exercises with at least one set with positive reps, each slug once with its count of such sets, highest set count first (ties by slug); slugs as stored, unchecked against the Library; empty for none */
+      trained_exercises: components["schemas"]["TrainedExercise"][];
       /**
        * @description Weight × reps over its logged sets, in the page's `weight_unit`; a set without a weight adds 0
        * @example 4250
@@ -4198,6 +4200,19 @@ export interface components {
        * @example 102.5
        */
       weight: number;
+    };
+    /** @description An Exercise trained in a Workout Session: one with at least one set with positive reps */
+    TrainedExercise: {
+      /**
+       * @description The Exercise slug as stored, unchecked against the Library, including legacy values
+       * @example barbell-bench-press
+       */
+      exercise_slug: string;
+      /**
+       * @description Its sets with positive reps in the Workout Session, added up when the Exercise is in it more than once
+       * @example 4
+       */
+      set_count: number;
     };
   };
   responses: never;

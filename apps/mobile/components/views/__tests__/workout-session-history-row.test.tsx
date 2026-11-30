@@ -40,6 +40,7 @@ const entry: WorkoutSessionHistoryEntry = {
   set_count: 1,
   started_at: startedAt.toISOString(),
   status: "finished",
+  trained_exercises: [],
   volume: 12_505,
   workout: { id: "workout-1", name: "Lower A" },
 };

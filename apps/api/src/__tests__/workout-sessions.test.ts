@@ -10,6 +10,8 @@ import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
 const WORKOUT_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 
+const PLAN = { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" };
+
 const summary: WorkoutSessionSummary = {
   completed_rep_count: 8,
   exercise_count: 2,
@@ -17,7 +19,7 @@ const summary: WorkoutSessionSummary = {
   id: SESSION_ID,
   logged_set_count: 1,
   personal_records: [],
-  plan: { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" },
+  plan: PLAN,
   set_count: 5,
   started_at: "2026-10-01T10:00:00.123456+00:00",
   status: "in_progress",
@@ -42,17 +44,12 @@ const finishedSummary: WorkoutSessionSummary = {
   plan: null,
   started_at: "2026-09-30T10:00:00+00:00",
   status: "finished",
+  trained_exercises: [
+    { exercise_slug: "barbell-bench-press", set_count: 4 },
+    { exercise_slug: "Legacy_Squat", set_count: 2 },
+  ],
   workout: null,
 };
-
-/**
- * A summary as the route answers it: `trained_exercises` isn't in the
- * contract yet, so the response schema strips it.
- */
-const served = ({
-  trained_exercises: _notServedYet,
-  ...answered
-}: WorkoutSessionSummary) => answered;
 
 type ListOptions = Parameters<UserServices["listWorkoutSessions"]>[0];
 
@@ -97,7 +94,7 @@ describe("gET /v1/workout-sessions", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
-      data: [served(summary), served(finishedSummary)],
+      data: [summary, finishedSummary],
       hasMore: false,
       total: 2,
       weight_unit: "kg",
@@ -116,7 +113,7 @@ describe("gET /v1/workout-sessions", () => {
     );
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: [served(summary)],
+      data: [summary],
       hasMore: true,
       total: 3,
       weight_unit: "kg",
@@ -143,6 +140,32 @@ describe("gET /v1/workout-sessions", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.data[0].personal_records).toStrictEqual([record]);
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("answers the Exercises trained in each session as the services give them", async () => {
+    const { services } = listing({
+      sessions: [summary, finishedSummary],
+      total: 2,
+    });
+
+    const { app, reported } = testApp({ services });
+
+    const response = await get(app, "/v1/workout-sessions");
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(
+      body.data.map(
+        (session: WorkoutSessionSummary) => session.trained_exercises
+      )
+    ).toStrictEqual([
+      [],
+      [
+        { exercise_slug: "barbell-bench-press", set_count: 4 },
+        { exercise_slug: "Legacy_Squat", set_count: 2 },
+      ],
+    ]);
     expect(reported).toStrictEqual([]);
   });
 
@@ -181,25 +204,30 @@ describe("gET /v1/workout-sessions", () => {
   });
 
   it("never shows fields beyond the contract", async () => {
-    const { services } = listing({
-      sessions: [
-        // SAFETY: The typed summary supplies every required field; its non-null plan and workout only gain internal fields.
-        {
-          ...summary,
-          plan: { ...summary.plan, deleted_at: null },
-          user_id: "user_alice",
-          workout: { id: WORKOUT_ID, name: "Push", order: 1 },
-        } as WorkoutSessionSummary,
-      ],
-      total: 1,
-    });
+    const PULL_UP = { exercise_slug: "pull-up", set_count: 3 };
+
+    const withInternals = {
+      ...summary,
+      plan: { ...PLAN, deleted_at: null },
+      trained_exercises: [{ ...PULL_UP, muscle_groups: ["lats"] }],
+      user_id: "user_alice",
+      workout: { id: WORKOUT_ID, name: "Push", order: 1 },
+    };
+
+    // A summary with fields beyond the contract, as a service might add them.
+    const { services } = listing({ sessions: [withInternals], total: 1 });
 
     const { app } = testApp({ services });
 
     const response = await get(app, "/v1/workout-sessions");
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: [served(summary)],
+      data: [
+        {
+          ...summary,
+          trained_exercises: [PULL_UP],
+        },
+      ],
       hasMore: false,
       total: 1,
       weight_unit: "kg",
