@@ -521,7 +521,9 @@
   "duration": {
     "hoursMinutes": "{{hours, number}}시간 {{minutes, number}}분",
     "hours": "{{hours, number}}시간",
-    "minutes": "{{minutes, number}}분"
+    "minutes": "{{minutes, number}}분",
+    "shortHoursMinutes": "{{hours, number}}시간 {{minutes}}분",
+    "shortMinutes": "{{minutes, number}}분"
   },
   "editProfile": {
     "title": "프로필 편집",
@@ -668,7 +670,9 @@
       "continue": "계속하기",
       "continueNamed": "{{name}} 계속하기",
       "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_other": "외 근육 부위 {{count, number}}개"
+      "moreMuscleGroupsSpoken_other": "외 근육 부위 {{count, number}}개",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_other": "외 운동 {{count, number}}개"
     },
     "allSet": "잘했어요! 모두 마쳤어요!",
     "empty": {
@@ -680,6 +684,45 @@
     "loadError": {
       "title": "계획을 불러오지 못했어요",
       "message": "연결 상태를 확인하고 다시 시도해 주세요."
+    },
+    "loading": "계획을 불러오는 중",
+    "noActivePlan": {
+      "title": "활성 계획이 없어요",
+      "message": "기존 계획을 활성화하거나 새 계획을 만들어 주세요."
+    },
+    "thisWeek": {
+      "title": "이번 주",
+      "workouts": {
+        "progress": "{{done, number}} / {{goal, number}}",
+        "overGoal": "{{goal, number}} / {{goal, number}} +{{extra, number}}",
+        "streak_other": "{{count, number}}주 연속",
+        "label": "이번 주 운동: {{progress}}",
+        "trainedOn": "운동한 요일: {{days}}",
+        "noDaysTrained": "이번 주에는 아직 운동 기록이 없어요",
+        "openHint": "기록을 열어요"
+      },
+      "volume": {
+        "label": "이번 주 볼륨: {{volume}}"
+      },
+      "time": {
+        "label": "이번 주 운동 시간: {{time}}",
+        "moreThanLastWeek": "지난주 대비 +{{duration}}",
+        "lessThanLastWeek": "지난주 대비 −{{duration}}",
+        "moreThanLastWeekSpoken": "지난주보다 {{duration}} 많음",
+        "lessThanLastWeekSpoken": "지난주보다 {{duration}} 적음",
+        "sameAsLastWeek": "지난주와 같음"
+      },
+      "muscles": {
+        "title": "운동한 근육",
+        "count_other": "근육 부위 {{count, number}}개",
+        "more": "+{{count, number}}",
+        "moreSpoken_other": "외 근육 부위 {{count, number}}개",
+        "caption": "이번 주 운동 기준으로 표시",
+        "emptyTitle": "아직 운동한 근육이 없어요",
+        "emptyMessage": "운동을 완료하면 집중 부위를 볼 수 있어요.",
+        "mapLabel": "근육 지도. 이번 주 운동한 부위: {{muscleGroups}}",
+        "mapLabelEmpty": "근육 지도. 이번 주에는 아직 운동한 부위가 없어요"
+      }
     }
   },
   "languages": {

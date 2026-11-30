@@ -7,6 +7,7 @@ import {
   formatDuration,
   formatHeight,
   formatNumber,
+  formatShortDuration,
   formatTrainingTime,
   formatUnit,
   formatVolume,
@@ -14,6 +15,7 @@ import {
   formatWorkoutDuration,
   setDeviceConventions,
   spokenCompactVolume,
+  spokenDuration,
   spokenTrainingTime,
   spokenUnit,
   spokenVolume,
@@ -255,6 +257,35 @@ describe("duration formatting", () => {
 
   it("reads a negative span as no time at all", () => {
     expect(formatDuration(en, -MINUTE_MS)).toBe("0min");
+  });
+});
+
+describe("short duration formatting", () => {
+  const MINUTE_MS = 60_000;
+
+  it("writes hours and two-digit minutes", () => {
+    expect(formatShortDuration(en, 135 * MINUTE_MS)).toBe("2h 15m");
+    expect(formatShortDuration(en, 185 * MINUTE_MS)).toBe("3h 05m");
+    expect(formatShortDuration(en, 60 * MINUTE_MS)).toBe("1h 00m");
+    expect(formatShortDuration(uk, 185 * MINUTE_MS)).toBe("3 год 05 хв");
+  });
+
+  it("writes minutes alone under an hour", () => {
+    expect(formatShortDuration(en, 42 * MINUTE_MS + 20_000)).toBe("42m");
+    expect(formatShortDuration(en, 0)).toBe("0m");
+    expect(formatShortDuration(uk, 25 * MINUTE_MS)).toBe("25 хв");
+  });
+
+  it("reads a negative span as no time at all", () => {
+    expect(formatShortDuration(en, -MINUTE_MS)).toBe("0m");
+  });
+
+  it("spells a duration out for VoiceOver", () => {
+    expect(spokenDuration(en, 135 * MINUTE_MS)).toBe("2 hours 15 minutes");
+    expect(spokenDuration(en, 60 * MINUTE_MS)).toBe("1 hour");
+    expect(spokenDuration(en, 25 * MINUTE_MS)).toBe("25 minutes");
+    expect(spokenDuration(en, 0)).toBe("0 minutes");
+    expect(spokenDuration(uk, 125 * MINUTE_MS)).toBe("2 години 5 хвилин");
   });
 });
 

@@ -521,7 +521,9 @@
   "duration": {
     "hoursMinutes": "{{hours, number}}小时{{minutes, number}}分",
     "hours": "{{hours, number}}小时",
-    "minutes": "{{minutes, number}}分钟"
+    "minutes": "{{minutes, number}}分钟",
+    "shortHoursMinutes": "{{hours, number}}小时{{minutes}}分",
+    "shortMinutes": "{{minutes, number}}分钟"
   },
   "editProfile": {
     "title": "编辑个人资料",
@@ -668,7 +670,9 @@
       "continue": "继续",
       "continueNamed": "继续{{name}}",
       "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_other": "以及另外{{count, number}}个肌群"
+      "moreMuscleGroupsSpoken_other": "以及另外{{count, number}}个肌群",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_other": "以及另外{{count, number}}个动作"
     },
     "allSet": "做得好！全部完成了！",
     "empty": {
@@ -680,6 +684,45 @@
     "loadError": {
       "title": "无法加载你的计划",
       "message": "请检查网络连接后重试。"
+    },
+    "loading": "正在加载你的计划",
+    "noActivePlan": {
+      "title": "没有启用的计划",
+      "message": "启用已有计划，或创建一个新计划。"
+    },
+    "thisWeek": {
+      "title": "本周",
+      "workouts": {
+        "progress": "{{done, number}} / {{goal, number}}",
+        "overGoal": "{{goal, number}} / {{goal, number}} +{{extra, number}}",
+        "streak_other": "连续{{count, number}}周",
+        "label": "本周训练：{{progress}}",
+        "trainedOn": "训练日：{{days}}",
+        "noDaysTrained": "本周还没有训练",
+        "openHint": "打开历史记录"
+      },
+      "volume": {
+        "label": "本周训练总量：{{volume}}"
+      },
+      "time": {
+        "label": "本周训练时间：{{time}}",
+        "moreThanLastWeek": "比上周 +{{duration}}",
+        "lessThanLastWeek": "比上周 −{{duration}}",
+        "moreThanLastWeekSpoken": "比上周多{{duration}}",
+        "lessThanLastWeekSpoken": "比上周少{{duration}}",
+        "sameAsLastWeek": "与上周持平"
+      },
+      "muscles": {
+        "title": "已训练肌群",
+        "count_other": "{{count, number}}个肌群",
+        "more": "+{{count, number}}",
+        "moreSpoken_other": "以及另外{{count, number}}个肌群",
+        "caption": "根据本周训练高亮显示",
+        "emptyTitle": "还没有训练任何肌群",
+        "emptyMessage": "完成一次训练即可查看你的训练重点。",
+        "mapLabel": "肌肉图。本周已训练：{{muscleGroups}}",
+        "mapLabelEmpty": "肌肉图。本周还没有训练任何肌群"
+      }
     }
   },
   "languages": {

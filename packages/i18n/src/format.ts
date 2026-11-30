@@ -176,6 +176,10 @@ const DATE_STYLES = {
   shortDayMonth: { day: "numeric", month: "short" },
   /** A date tile's weekday: `Wed`, `ср`. */
   weekday: { weekday: "short" },
+  /** A day circle's initial: `W`, `С`. */
+  narrowWeekday: { weekday: "narrow" },
+  /** A weekday spelled out: `Wednesday`, `середа`. */
+  longWeekday: { weekday: "long" },
   /** `Wed, Oct 21`, `ср, 21 жовт.`. */
   weekdayDayMonth: { day: "numeric", month: "short", weekday: "short" },
   /** `Wed, Oct 21, 2026`, `ср, 21 жовт. 2026 р.`. */
@@ -313,6 +317,46 @@ export const formatDuration = (
   return hours > 0
     ? translator.t("duration.hoursMinutes", { hours, minutes })
     : translator.t("duration.minutes", { minutes });
+};
+
+const TWO_DIGITS = { minimumIntegerDigits: 2 } as const;
+
+/**
+ * A length of time, compact: hours and two-digit minutes, or minutes alone
+ * under an hour: `2h 15m`, `3h 05m`, `42m` (`3 год 05 хв`).
+ */
+export const formatShortDuration = (
+  translator: Translator,
+  durationMs: number
+): string => {
+  const totalMinutes = totalMinutesOf(durationMs);
+  const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
+  const minutes = totalMinutes % MINUTES_PER_HOUR;
+
+  return hours > 0
+    ? translator.t("duration.shortHoursMinutes", {
+        hours,
+        minutes: formatNumber(translator, minutes, TWO_DIGITS),
+      })
+    : translator.t("duration.shortMinutes", { minutes });
+};
+
+/** A length of time spelled out for VoiceOver: `2 hours 15 minutes`, `1 hour`. */
+export const spokenDuration = (
+  translator: Translator,
+  durationMs: number
+): string => {
+  const totalMinutes = totalMinutesOf(durationMs);
+  const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
+  const minutes = totalMinutes % MINUTES_PER_HOUR;
+
+  if (hours === 0) {
+    return formatCount(translator, "minutes", minutes);
+  }
+
+  return minutes === 0
+    ? formatCount(translator, "hours", hours)
+    : `${formatCount(translator, "hours", hours)} ${formatCount(translator, "minutes", minutes)}`;
 };
 
 /** A finished workout's length: `42min`, `1h 5min` (`42 хв`, `1 год 5 хв`). */

@@ -599,7 +599,9 @@
   "duration": {
     "hoursMinutes": "{{hours, number}} год {{minutes, number}} хв",
     "hours": "{{hours, number}} год",
-    "minutes": "{{minutes, number}} хв"
+    "minutes": "{{minutes, number}} хв",
+    "shortHoursMinutes": "{{hours, number}} год {{minutes}} хв",
+    "shortMinutes": "{{minutes, number}} хв"
   },
   "editProfile": {
     "title": "Редагувати профіль",
@@ -767,7 +769,12 @@
       "moreMuscleGroupsSpoken_one": "і ще {{count, number}} група м’язів",
       "moreMuscleGroupsSpoken_few": "і ще {{count, number}} групи м’язів",
       "moreMuscleGroupsSpoken_many": "і ще {{count, number}} груп м’язів",
-      "moreMuscleGroupsSpoken_other": "і ще {{count, number}} групи м’язів"
+      "moreMuscleGroupsSpoken_other": "і ще {{count, number}} групи м’язів",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_one": "і ще {{count, number}} вправа",
+      "moreExercisesSpoken_few": "і ще {{count, number}} вправи",
+      "moreExercisesSpoken_many": "і ще {{count, number}} вправ",
+      "moreExercisesSpoken_other": "і ще {{count, number}} вправи"
     },
     "allSet": "Чудова робота! Усе готово!",
     "empty": {
@@ -779,6 +786,54 @@
     "loadError": {
       "title": "Не вдалося завантажити план",
       "message": "Перевірте з’єднання й спробуйте ще раз."
+    },
+    "loading": "Завантаження плану",
+    "noActivePlan": {
+      "title": "Немає активного плану",
+      "message": "Активуйте один зі своїх планів або створіть новий."
+    },
+    "thisWeek": {
+      "title": "Цей тиждень",
+      "workouts": {
+        "progress": "{{done, number}} з {{goal, number}}",
+        "overGoal": "{{goal, number}} з {{goal, number}} +{{extra, number}}",
+        "streak_one": "{{count, number}} тиж. поспіль",
+        "streak_few": "{{count, number}} тиж. поспіль",
+        "streak_many": "{{count, number}} тиж. поспіль",
+        "streak_other": "{{count, number}} тиж. поспіль",
+        "label": "Тренування цього тижня: {{progress}}",
+        "trainedOn": "Дні тренувань: {{days}}",
+        "noDaysTrained": "Цього тижня ще немає тренувань",
+        "openHint": "Відкриває історію"
+      },
+      "volume": {
+        "label": "Обсяг цього тижня: {{volume}}"
+      },
+      "time": {
+        "label": "Час тренувань цього тижня: {{time}}",
+        "moreThanLastWeek": "+{{duration}} проти минулого тижня",
+        "lessThanLastWeek": "−{{duration}} проти минулого тижня",
+        "moreThanLastWeekSpoken": "на {{duration}} більше, ніж минулого тижня",
+        "lessThanLastWeekSpoken": "на {{duration}} менше, ніж минулого тижня",
+        "sameAsLastWeek": "Як минулого тижня"
+      },
+      "muscles": {
+        "title": "Треновані м’язи",
+        "count_one": "{{count, number}} група м’язів",
+        "count_few": "{{count, number}} групи м’язів",
+        "count_many": "{{count, number}} груп м’язів",
+        "count_other": "{{count, number}} групи м’язів",
+        "more": "+{{count, number}}",
+        "moreSpoken_one": "і ще {{count, number}} група м’язів",
+        "moreSpoken_few": "і ще {{count, number}} групи м’язів",
+        "moreSpoken_many": "і ще {{count, number}} груп м’язів",
+        "moreSpoken_other": "і ще {{count, number}} групи м’язів",
+        "caption": "Підсвічено за тренуваннями цього тижня",
+        "emptyTitle": "Ще немає тренованих м’язів",
+        "emptyMessage": "Завершіть тренування, щоб побачити свій фокус.",
+        "mapLabel": "Карта м’язів. Треновано цього тижня: {{muscleGroups}}",
+        "mapLabelEmpty": "Карта м’язів. Цього тижня м’язи ще не треновано"
+      }
     }
   },
   "languages": {

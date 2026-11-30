@@ -573,7 +573,9 @@
   "duration": {
     "hoursMinutes": "{{hours, number}} h {{minutes, number}} min",
     "hours": "{{hours, number}} h",
-    "minutes": "{{minutes, number}} min"
+    "minutes": "{{minutes, number}} min",
+    "shortHoursMinutes": "{{hours, number}} h {{minutes}} min",
+    "shortMinutes": "{{minutes, number}} min"
   },
   "editProfile": {
     "title": "Edita el perfil",
@@ -734,7 +736,11 @@
       "moreMuscleGroups": "+{{count, number}}",
       "moreMuscleGroupsSpoken_one": "i {{count, number}} grup muscular més",
       "moreMuscleGroupsSpoken_other": "i {{count, number}} grups musculars més",
-      "moreMuscleGroupsSpoken_many": "i {{count, number}} grups musculars més"
+      "moreMuscleGroupsSpoken_many": "i {{count, number}} grups musculars més",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_one": "i {{count, number}} exercici més",
+      "moreExercisesSpoken_many": "i {{count, number}} exercicis més",
+      "moreExercisesSpoken_other": "i {{count, number}} exercicis més"
     },
     "allSet": "Bona feina! Tot a punt!",
     "empty": {
@@ -746,6 +752,51 @@
     "loadError": {
       "title": "No s'ha pogut carregar el pla",
       "message": "Comprova la connexió i torna-ho a provar."
+    },
+    "loading": "S'està carregant el pla",
+    "noActivePlan": {
+      "title": "Cap pla actiu",
+      "message": "Activa un dels teus plans o crea'n un de nou."
+    },
+    "thisWeek": {
+      "title": "Aquesta setmana",
+      "workouts": {
+        "progress": "{{done, number}} de {{goal, number}}",
+        "overGoal": "{{goal, number}} de {{goal, number}} +{{extra, number}}",
+        "streak_one": "Ratxa de {{count, number}} setm.",
+        "streak_many": "Ratxa de {{count, number}} setm.",
+        "streak_other": "Ratxa de {{count, number}} setm.",
+        "label": "Entrenaments d'aquesta setmana: {{progress}}",
+        "trainedOn": "Dies entrenats: {{days}}",
+        "noDaysTrained": "Encara no hi ha entrenaments aquesta setmana",
+        "openHint": "Obre l'historial"
+      },
+      "volume": {
+        "label": "Volum d'aquesta setmana: {{volume}}"
+      },
+      "time": {
+        "label": "Temps d'entrenament aquesta setmana: {{time}}",
+        "moreThanLastWeek": "+{{duration}} vs. la setmana passada",
+        "lessThanLastWeek": "−{{duration}} vs. la setmana passada",
+        "moreThanLastWeekSpoken": "{{duration}} més que la setmana passada",
+        "lessThanLastWeekSpoken": "{{duration}} menys que la setmana passada",
+        "sameAsLastWeek": "Igual que la setmana passada"
+      },
+      "muscles": {
+        "title": "Músculs treballats",
+        "count_one": "{{count, number}} grup muscular",
+        "count_many": "{{count, number}} grups musculars",
+        "count_other": "{{count, number}} grups musculars",
+        "more": "+{{count, number}}",
+        "moreSpoken_one": "i {{count, number}} grup muscular més",
+        "moreSpoken_many": "i {{count, number}} grups musculars més",
+        "moreSpoken_other": "i {{count, number}} grups musculars més",
+        "caption": "Destacats segons els entrenaments d'aquesta setmana",
+        "emptyTitle": "Encara no has treballat cap múscul",
+        "emptyMessage": "Acaba un entrenament per veure el teu focus.",
+        "mapLabel": "Mapa muscular. Treballats aquesta setmana: {{muscleGroups}}",
+        "mapLabelEmpty": "Mapa muscular. Aquesta setmana encara no has treballat cap múscul"
+      }
     }
   },
   "languages": {
