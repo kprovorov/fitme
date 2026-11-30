@@ -1239,7 +1239,9 @@ describe.each(ENTRY_ROUTES)(
       // Its sets can't change (the API refuses, 409 `session_finished`), so
       // a set not logged offers no ✓ (FIT-938).
       expect(focused().queryByTestId("log-set-button-2")).toBeNull();
-      expect(fakePublicApi.count(LOG_SET)).toBe(0);
+      expect(focused().getByTestId("set-reps-input-2").props.editable).toBe(
+        false
+      );
       expect(isSuggestionShown()).toBe(false);
       expect(mockPresentations.count).toBe(0);
     });
