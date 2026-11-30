@@ -521,7 +521,10 @@
   "duration": {
     "hoursMinutes": "{{hours, number}}時間{{minutes, number}}分",
     "hours": "{{hours, number}}時間",
-    "minutes": "{{minutes, number}}分"
+    "minutes": "{{minutes, number}}分",
+    "shortHoursMinutes": "{{hours, number}}時間{{minutes}}分",
+    "shortMinutes": "{{minutes, number}}分",
+    "spokenHoursMinutes": "{{hours}}{{minutes}}"
   },
   "editProfile": {
     "title": "プロフィールを編集",
@@ -668,7 +671,9 @@
       "continue": "再開",
       "continueNamed": "{{name}}を再開",
       "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_other": "ほか{{count, number}}部位"
+      "moreMuscleGroupsSpoken_other": "ほか{{count, number}}部位",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_other": "ほか{{count, number}}種目"
     },
     "allSet": "お疲れさまです！すべて完了しました！",
     "empty": {
@@ -680,6 +685,45 @@
     "loadError": {
       "title": "プランを読み込めませんでした",
       "message": "接続を確認して、もう一度お試しください。"
+    },
+    "loading": "プランを読み込み中",
+    "noActivePlan": {
+      "title": "有効なプランがありません",
+      "message": "既存のプランを有効にするか、新しいプランを作成してください。"
+    },
+    "thisWeek": {
+      "title": "今週",
+      "workouts": {
+        "progress": "{{done, number}} / {{goal, number}}",
+        "overGoal": "{{goal, number}} / {{goal, number}} +{{extra, number}}",
+        "streak_other": "{{count, number}}週連続",
+        "label": "今週のワークアウト：{{progress}}",
+        "trainedOn": "トレーニングした日：{{days}}",
+        "noDaysTrained": "今週はまだワークアウトがありません",
+        "openHint": "履歴を開きます"
+      },
+      "volume": {
+        "label": "今週の総負荷量：{{volume}}"
+      },
+      "time": {
+        "label": "今週のトレーニング時間：{{time}}",
+        "moreThanLastWeek": "先週比 +{{duration}}",
+        "lessThanLastWeek": "先週比 −{{duration}}",
+        "moreThanLastWeekSpoken": "先週より{{duration}}多い",
+        "lessThanLastWeekSpoken": "先週より{{duration}}少ない",
+        "sameAsLastWeek": "先週と同じ"
+      },
+      "muscles": {
+        "title": "鍛えた筋肉",
+        "count_other": "{{count, number}}部位",
+        "more": "+{{count, number}}",
+        "moreSpoken_other": "ほか{{count, number}}部位",
+        "caption": "今週のワークアウトから表示",
+        "emptyTitle": "まだ鍛えた筋肉はありません",
+        "emptyMessage": "ワークアウトを完了すると、重点部位が表示されます。",
+        "mapLabel": "筋肉マップ。今週鍛えた部位：{{muscleGroups}}",
+        "mapLabelEmpty": "筋肉マップ。今週はまだ鍛えた部位がありません"
+      }
     }
   },
   "languages": {

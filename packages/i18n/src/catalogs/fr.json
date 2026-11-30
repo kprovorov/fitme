@@ -573,7 +573,10 @@
   "duration": {
     "hoursMinutes": "{{hours, number}} h {{minutes, number}} min",
     "hours": "{{hours, number}} h",
-    "minutes": "{{minutes, number}} min"
+    "minutes": "{{minutes, number}} min",
+    "shortHoursMinutes": "{{hours, number}} h {{minutes}} min",
+    "shortMinutes": "{{minutes, number}} min",
+    "spokenHoursMinutes": "{{hours}} et {{minutes}}"
   },
   "editProfile": {
     "title": "Modifier le profil",
@@ -734,7 +737,11 @@
       "moreMuscleGroups": "+{{count, number}}",
       "moreMuscleGroupsSpoken_one": "et {{count, number}} autre groupe musculaire",
       "moreMuscleGroupsSpoken_other": "et {{count, number}} autres groupes musculaires",
-      "moreMuscleGroupsSpoken_many": "et {{count, number}} autres groupes musculaires"
+      "moreMuscleGroupsSpoken_many": "et {{count, number}} autres groupes musculaires",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_one": "et {{count, number}} autre exercice",
+      "moreExercisesSpoken_many": "et {{count, number}} autres exercices",
+      "moreExercisesSpoken_other": "et {{count, number}} autres exercices"
     },
     "allSet": "Bravo ! Tout est terminé !",
     "empty": {
@@ -746,6 +753,51 @@
     "loadError": {
       "title": "Impossible de charger ton programme",
       "message": "Vérifie ta connexion et réessaie."
+    },
+    "loading": "Chargement de ton programme",
+    "noActivePlan": {
+      "title": "Aucun programme actif",
+      "message": "Active l'un de tes programmes ou crées-en un nouveau."
+    },
+    "thisWeek": {
+      "title": "Cette semaine",
+      "workouts": {
+        "progress": "{{done, number}} sur {{goal, number}}",
+        "overGoal": "{{goal, number}} sur {{goal, number}} +{{extra, number}}",
+        "streak_one": "{{count, number}} sem. d'affilée",
+        "streak_many": "{{count, number}} sem. d'affilée",
+        "streak_other": "{{count, number}} sem. d'affilée",
+        "label": "Séances de cette semaine : {{progress}}",
+        "trainedOn": "Jours d'entraînement : {{days}}",
+        "noDaysTrained": "Aucune séance cette semaine pour l'instant",
+        "openHint": "Ouvre l'historique"
+      },
+      "volume": {
+        "label": "Volume de cette semaine : {{volume}}"
+      },
+      "time": {
+        "label": "Temps d'entraînement cette semaine : {{time}}",
+        "moreThanLastWeek": "+{{duration}} vs semaine dernière",
+        "lessThanLastWeek": "−{{duration}} vs semaine dernière",
+        "moreThanLastWeekSpoken": "{{duration}} de plus que la semaine dernière",
+        "lessThanLastWeekSpoken": "{{duration}} de moins que la semaine dernière",
+        "sameAsLastWeek": "Comme la semaine dernière"
+      },
+      "muscles": {
+        "title": "Muscles travaillés",
+        "count_one": "{{count, number}} groupe musculaire",
+        "count_many": "{{count, number}} groupes musculaires",
+        "count_other": "{{count, number}} groupes musculaires",
+        "more": "+{{count, number}}",
+        "moreSpoken_one": "et {{count, number}} autre groupe musculaire",
+        "moreSpoken_many": "et {{count, number}} autres groupes musculaires",
+        "moreSpoken_other": "et {{count, number}} autres groupes musculaires",
+        "caption": "Mis en évidence d'après les séances de cette semaine",
+        "emptyTitle": "Aucun muscle travaillé pour l'instant",
+        "emptyMessage": "Termine une séance pour voir ton focus.",
+        "mapLabel": "Carte musculaire. Travaillés cette semaine : {{muscleGroups}}",
+        "mapLabelEmpty": "Carte musculaire. Aucun muscle travaillé cette semaine"
+      }
     }
   },
   "languages": {

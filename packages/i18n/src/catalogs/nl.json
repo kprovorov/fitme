@@ -547,7 +547,10 @@
   "duration": {
     "hoursMinutes": "{{hours, number}} u {{minutes, number}} min",
     "hours": "{{hours, number}} u",
-    "minutes": "{{minutes, number}} min"
+    "minutes": "{{minutes, number}} min",
+    "shortHoursMinutes": "{{hours, number}} u {{minutes}} min",
+    "shortMinutes": "{{minutes, number}} min",
+    "spokenHoursMinutes": "{{hours}} en {{minutes}}"
   },
   "editProfile": {
     "title": "Profiel bewerken",
@@ -701,7 +704,10 @@
       "continueNamed": "Doorgaan met {{name}}",
       "moreMuscleGroups": "+{{count, number}}",
       "moreMuscleGroupsSpoken_one": "en nog {{count, number}} spiergroep",
-      "moreMuscleGroupsSpoken_other": "en nog {{count, number}} spiergroepen"
+      "moreMuscleGroupsSpoken_other": "en nog {{count, number}} spiergroepen",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_one": "en nog {{count, number}} oefening",
+      "moreExercisesSpoken_other": "en nog {{count, number}} oefeningen"
     },
     "allSet": "Goed gedaan! Je bent helemaal klaar!",
     "empty": {
@@ -713,6 +719,48 @@
     "loadError": {
       "title": "Je schema kon niet worden geladen",
       "message": "Controleer je verbinding en probeer het opnieuw."
+    },
+    "loading": "Schema laden",
+    "noActivePlan": {
+      "title": "Geen actief schema",
+      "message": "Activeer een van je schema's of maak een nieuw schema."
+    },
+    "thisWeek": {
+      "title": "Deze week",
+      "workouts": {
+        "progress": "{{done, number}} van {{goal, number}}",
+        "overGoal": "{{goal, number}} van {{goal, number}} +{{extra, number}}",
+        "streak_one": "{{count, number}} wk op rij",
+        "streak_other": "{{count, number}} wk op rij",
+        "label": "Trainingen deze week: {{progress}}",
+        "trainedOn": "Getraind op {{days}}",
+        "noDaysTrained": "Nog geen trainingen deze week",
+        "openHint": "Opent de geschiedenis"
+      },
+      "volume": {
+        "label": "Volume deze week: {{volume}}"
+      },
+      "time": {
+        "label": "Trainingstijd deze week: {{time}}",
+        "moreThanLastWeek": "+{{duration}} t.o.v. vorige week",
+        "lessThanLastWeek": "−{{duration}} t.o.v. vorige week",
+        "moreThanLastWeekSpoken": "{{duration}} meer dan vorige week",
+        "lessThanLastWeekSpoken": "{{duration}} minder dan vorige week",
+        "sameAsLastWeek": "Gelijk aan vorige week"
+      },
+      "muscles": {
+        "title": "Getrainde spieren",
+        "count_one": "{{count, number}} spiergroep",
+        "count_other": "{{count, number}} spiergroepen",
+        "more": "+{{count, number}}",
+        "moreSpoken_one": "en nog {{count, number}} spiergroep",
+        "moreSpoken_other": "en nog {{count, number}} spiergroepen",
+        "caption": "Uitgelicht op basis van de trainingen van deze week",
+        "emptyTitle": "Nog geen spieren getraind",
+        "emptyMessage": "Rond een training af om je focus te zien.",
+        "mapLabel": "Spierkaart. Deze week getraind: {{muscleGroups}}",
+        "mapLabelEmpty": "Spierkaart. Deze week nog geen spieren getraind"
+      }
     }
   },
   "languages": {

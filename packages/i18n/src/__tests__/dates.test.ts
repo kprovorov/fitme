@@ -120,6 +120,15 @@ describe("dates", () => {
     expect(formatDate(uk, evening, "shortDayMonth")).toBe("21 жовт.");
   });
 
+  it("writes a day's initial and its full name for a week's day circles", () => {
+    expect(formatDate(on("en", "US"), evening, "narrowWeekday")).toBe("W");
+    expect(formatDate(on("en", "US"), evening, "longWeekday")).toBe(
+      "Wednesday"
+    );
+    expect(formatDate(on("uk", "UA"), evening, "narrowWeekday")).toBe("С");
+    expect(formatDate(on("uk", "UA"), evening, "longWeekday")).toBe("середа");
+  });
+
   it("orders an English date the device region's way", () => {
     expect(formatDate(on("en", "US"), evening, "dayMonth")).toBe("October 21");
     expect(formatDate(on("en", "GB"), evening, "dayMonth")).toBe("21 October");

@@ -573,7 +573,10 @@
   "duration": {
     "hoursMinutes": "{{hours, number}} h {{minutes, number}} min",
     "hours": "{{hours, number}} h",
-    "minutes": "{{minutes, number}} min"
+    "minutes": "{{minutes, number}} min",
+    "shortHoursMinutes": "{{hours, number}} h {{minutes}} min",
+    "shortMinutes": "{{minutes, number}} min",
+    "spokenHoursMinutes": "{{hours}} y {{minutes}}"
   },
   "editProfile": {
     "title": "Editar perfil",
@@ -734,7 +737,11 @@
       "moreMuscleGroups": "+{{count, number}}",
       "moreMuscleGroupsSpoken_one": "y {{count, number}} grupo muscular más",
       "moreMuscleGroupsSpoken_other": "y {{count, number}} grupos musculares más",
-      "moreMuscleGroupsSpoken_many": "y {{count, number}} grupos musculares más"
+      "moreMuscleGroupsSpoken_many": "y {{count, number}} grupos musculares más",
+      "moreExercises": "+{{count, number}}",
+      "moreExercisesSpoken_one": "y {{count, number}} ejercicio más",
+      "moreExercisesSpoken_many": "y {{count, number}} ejercicios más",
+      "moreExercisesSpoken_other": "y {{count, number}} ejercicios más"
     },
     "allSet": "¡Buen trabajo! ¡Todo listo!",
     "empty": {
@@ -746,6 +753,51 @@
     "loadError": {
       "title": "No se ha podido cargar tu plan",
       "message": "Comprueba tu conexión e inténtalo de nuevo."
+    },
+    "loading": "Cargando tu plan",
+    "noActivePlan": {
+      "title": "Ningún plan activo",
+      "message": "Activa uno de tus planes o crea uno nuevo."
+    },
+    "thisWeek": {
+      "title": "Esta semana",
+      "workouts": {
+        "progress": "{{done, number}} de {{goal, number}}",
+        "overGoal": "{{goal, number}} de {{goal, number}} +{{extra, number}}",
+        "streak_one": "Racha de {{count, number}} sem.",
+        "streak_many": "Racha de {{count, number}} sem.",
+        "streak_other": "Racha de {{count, number}} sem.",
+        "label": "Entrenamientos de esta semana: {{progress}}",
+        "trainedOn": "Días entrenados: {{days}}",
+        "noDaysTrained": "Aún no hay entrenamientos esta semana",
+        "openHint": "Abre el historial"
+      },
+      "volume": {
+        "label": "Volumen de esta semana: {{volume}}"
+      },
+      "time": {
+        "label": "Tiempo de entrenamiento esta semana: {{time}}",
+        "moreThanLastWeek": "+{{duration}} vs. la semana pasada",
+        "lessThanLastWeek": "−{{duration}} vs. la semana pasada",
+        "moreThanLastWeekSpoken": "{{duration}} más que la semana pasada",
+        "lessThanLastWeekSpoken": "{{duration}} menos que la semana pasada",
+        "sameAsLastWeek": "Igual que la semana pasada"
+      },
+      "muscles": {
+        "title": "Músculos trabajados",
+        "count_one": "{{count, number}} grupo muscular",
+        "count_many": "{{count, number}} grupos musculares",
+        "count_other": "{{count, number}} grupos musculares",
+        "more": "+{{count, number}}",
+        "moreSpoken_one": "y {{count, number}} grupo muscular más",
+        "moreSpoken_many": "y {{count, number}} grupos musculares más",
+        "moreSpoken_other": "y {{count, number}} grupos musculares más",
+        "caption": "Resaltados según los entrenamientos de esta semana",
+        "emptyTitle": "Aún no has trabajado ningún músculo",
+        "emptyMessage": "Termina un entrenamiento para ver tu enfoque.",
+        "mapLabel": "Mapa muscular. Trabajados esta semana: {{muscleGroups}}",
+        "mapLabelEmpty": "Mapa muscular. Aún no has trabajado ningún músculo esta semana"
+      }
     }
   },
   "languages": {
