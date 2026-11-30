@@ -117,11 +117,23 @@ export interface WorkoutSessionSummary {
   started_at: string;
   status: WorkoutSessionStatus;
   /**
+   * The Exercises it has with a set with positive reps, each slug once (as
+   * stored, unchecked: ADR 0010) with its count of such sets, an Exercise in
+   * it twice adding up; most sets first, ties by slug. Empty for none.
+   */
+  trained_exercises: TrainedExercise[];
+  /**
    * Weight × reps over its logged sets, in the User's unit; a set without a
    * weight adds nothing.
    */
   volume: number;
   workout: NamedRef | null;
+}
+
+export interface TrainedExercise {
+  exercise_slug: string;
+  /** Its sets with positive reps in the Workout Session. */
+  set_count: number;
 }
 
 export type WorkoutSessionStatusFilter = "all" | WorkoutSessionStatus;
@@ -212,6 +224,31 @@ const statusCondition = (status: WorkoutSessionStatusFilter) => {
     : undefined;
 };
 
+/**
+ * A Workout Session's trained Exercises (`WorkoutSessionSummary`'s
+ * `trained_exercises`), correlated to the outer `workout_sessions` row so the
+ * page's own statement works it out. Ties by slug in byte order ("C"), so the
+ * order never depends on the database's locale.
+ */
+const trainedExercisesOfSession = sql<TrainedExercise[]>`(
+  select coalesce(
+    json_agg(
+      json_build_object('exercise_slug', trained.slug, 'set_count', trained.set_count)
+      order by trained.set_count desc, trained.slug collate "C"
+    ),
+    '[]'::json
+  )
+  from (
+    select ${workoutSessionExercises.exerciseSlug} as slug, count(*)::int as set_count
+    from ${workoutSessionExercises}
+    join ${workoutSessionExerciseSets}
+      on ${workoutSessionExerciseSets.workoutSessionExerciseId} = ${workoutSessionExercises.id}
+    where ${workoutSessionExercises.workoutSessionId} = ${workoutSessions.id}
+      and ${workoutSessionExerciseSets.repsCompleted} > 0
+    group by ${workoutSessionExercises.exerciseSlug}
+  ) as trained
+)`;
+
 const countOf = (subquery: SQL) =>
   sql<number>`(${subquery})::int`.mapWith(Number);
 
@@ -253,6 +290,7 @@ export const listWorkoutSessions = async (
       setCount: countOf(
         sql`select count(*) from ${workoutSessionExerciseSets} where ${workoutSessionExerciseSets.workoutSessionExerciseId} in (${sessionExerciseIds})`
       ),
+      trainedExercises: trainedExercisesOfSession,
       // counted in the page's own statement, so it matches the rows
       total: sql<number>`(count(*) over ())::int`.mapWith(Number),
       volume:
@@ -286,6 +324,7 @@ export const listWorkoutSessions = async (
       set_count: row.setCount,
       started_at: row.startedAt,
       status: statusOf(row.finishedAt),
+      trained_exercises: row.trainedExercises,
       volume: row.volume,
       ...refsOf(row),
     })),

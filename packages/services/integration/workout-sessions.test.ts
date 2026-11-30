@@ -32,6 +32,7 @@ const runId = randomUUID().replaceAll("-", "").slice(0, 12);
 const owner = `user_svcSessOwner${runId}`;
 const intruder = `user_svcSessIntruder${runId}`;
 const lifter = `user_svcSessLifter${runId}`;
+const trainer = `user_svcSessTrainer${runId}`;
 
 /** How PostgREST rendered timestamps, e.g. 2026-10-01T10:00:00.123+00:00. */
 const POSTGREST_TIMESTAMP =
@@ -199,7 +200,7 @@ describe("workout sessions", () => {
   });
 
   afterAll(async () => {
-    await deleteTestUsers([owner, intruder, lifter]);
+    await deleteTestUsers([owner, intruder, lifter, trainer]);
   });
 
   describe("listing workout sessions", () => {
@@ -223,6 +224,7 @@ describe("workout sessions", () => {
           set_count: 3,
           started_at: timestampMatcher,
           status: "in_progress",
+          trained_exercises: [],
           volume: 0,
           workout: { id: seeded.workoutId, name: "Day A" },
         },
@@ -237,6 +239,7 @@ describe("workout sessions", () => {
           set_count: 1,
           started_at: "2026-10-01T10:00:00+00:00",
           status: "finished",
+          trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
           volume: 480,
           workout: { id: seeded.workoutId, name: "Day A" },
         },
@@ -379,6 +382,142 @@ describe("workout sessions", () => {
       ]);
     });
 
+    it("lists each session's trained Exercises with their positive-rep set counts", async () => {
+      const curlSlug = `test-sess-curl-${runId}`;
+      const rowSlug = `test-sess-row-${runId}`;
+      const logged = "2026-10-07T10:30:00Z";
+
+      const [trained, untrained] = await withService(async (tx) => {
+        const sessions = await tx
+          .insert(workoutSessions)
+          .values([
+            {
+              finishedAt: "2026-10-07T11:00:00Z",
+              startedAt: "2026-10-07T10:00:00Z",
+              userId: trainer,
+            },
+            {
+              finishedAt: "2026-10-06T11:00:00Z",
+              startedAt: "2026-10-06T10:00:00Z",
+              userId: trainer,
+            },
+          ])
+          .returning({ id: workoutSessions.id });
+
+        const [squatFirst, curl, squatAgain, row, bench, emptyBench] = await tx
+          .insert(workoutSessionExercises)
+          .values([
+            // The same Exercise twice in one session: its sets add up.
+            {
+              exerciseSlug: squatSlug,
+              order: 1,
+              workoutSessionId: sessions[0].id,
+            },
+            {
+              exerciseSlug: curlSlug,
+              order: 2,
+              workoutSessionId: sessions[0].id,
+            },
+            {
+              exerciseSlug: squatSlug,
+              order: 3,
+              workoutSessionId: sessions[0].id,
+            },
+            // Ties curl's count: ties go by slug.
+            {
+              exerciseSlug: rowSlug,
+              order: 4,
+              workoutSessionId: sessions[0].id,
+            },
+            // No positive-rep set: left out.
+            {
+              exerciseSlug: benchSlug,
+              order: 5,
+              workoutSessionId: sessions[0].id,
+            },
+            {
+              exerciseSlug: benchSlug,
+              order: 1,
+              workoutSessionId: sessions[1].id,
+            },
+          ])
+          .returning({ id: workoutSessionExercises.id });
+
+        const positive = (workoutSessionExerciseId: string, order: number) => ({
+          loggedAt: logged,
+          order,
+          repsCompleted: 8,
+          weightCompleted: "40.00",
+          workoutSessionExerciseId,
+        });
+
+        await tx.insert(workoutSessionExerciseSets).values([
+          positive(squatFirst.id, 1),
+          positive(squatFirst.id, 2),
+          // Zero reps and never logged: neither counts.
+          {
+            loggedAt: logged,
+            order: 3,
+            repsCompleted: 0,
+            workoutSessionExerciseId: squatFirst.id,
+          },
+          {
+            order: 4,
+            repsRecommended: 8,
+            workoutSessionExerciseId: squatFirst.id,
+          },
+          positive(squatAgain.id, 1),
+          positive(curl.id, 1),
+          positive(row.id, 1),
+          // Bodyweight counts: reps, no weight.
+          {
+            loggedAt: logged,
+            order: 2,
+            repsCompleted: 12,
+            workoutSessionExerciseId: row.id,
+          },
+          positive(curl.id, 2),
+          {
+            loggedAt: logged,
+            order: 1,
+            repsCompleted: 0,
+            weightCompleted: "60.00",
+            workoutSessionExerciseId: bench.id,
+          },
+          {
+            order: 1,
+            repsRecommended: 8,
+            workoutSessionExerciseId: emptyBench.id,
+          },
+        ]);
+
+        return sessions;
+      });
+
+      const page = await asUser(
+        trainer,
+        async (tx) =>
+          await listWorkoutSessions(tx, { limit: 20, offset: 0, status: "all" })
+      );
+
+      expect(
+        page.sessions.map(({ id, trained_exercises }) => ({
+          id,
+          trained_exercises,
+        }))
+      ).toStrictEqual([
+        {
+          id: trained.id,
+          trained_exercises: [
+            { exercise_slug: squatSlug, set_count: 3 },
+            { exercise_slug: curlSlug, set_count: 2 },
+            { exercise_slug: rowSlug, set_count: 2 },
+          ],
+        },
+        { id: untrained.id, trained_exercises: [] },
+      ]);
+    });
+
     it("never lists another User's sessions", async () => {
       const page = await asUser(
         intruder,
@@ -391,6 +530,7 @@ describe("workout sessions", () => {
           expect.objectContaining({
             id: intruderSessionId,
             plan: null,
+            trained_exercises: [],
             workout: null,
           }),
         ],

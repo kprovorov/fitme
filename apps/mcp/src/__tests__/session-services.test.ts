@@ -193,6 +193,8 @@ describe("list_workout_sessions", () => {
     set_count: 3,
     started_at: "2026-10-01T10:00:00+00:00",
     status: "in_progress" as const,
+    // passed through as the services answer it
+    trained_exercises: [{ exercise_slug: "barbell-back-squat", set_count: 2 }],
     volume: 1280,
     workout: null,
   };

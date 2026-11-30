@@ -147,6 +147,7 @@ const summary = (
   set_count: 1,
   started_at: startedAt,
   status: "finished",
+  trained_exercises: [],
   volume: 100,
   workout: null,
 });
