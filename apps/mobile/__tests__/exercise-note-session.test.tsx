@@ -82,9 +82,9 @@ jest.mock("~/components/exercises/exercise-image", () => () => null);
 jest.mock("~/components/exercises/exercise-video", () => () => null);
 
 // The body diagram reads theme colors uniwind has no stylesheet for in Jest.
-jest.mock("~/components/views/workout-session-summary-body", () => ({
-  WorkoutSessionSummaryBodyBack: () => null,
-  WorkoutSessionSummaryBodyFront: () => null,
+jest.mock("~/components/muscle-map", () => ({
+  MuscleMapBack: () => null,
+  MuscleMapFront: () => null,
 }));
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
