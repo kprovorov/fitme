@@ -21,6 +21,7 @@ const summary: WorkoutSessionSummary = {
   set_count: 5,
   started_at: "2026-10-01T10:00:00.123456+00:00",
   status: "in_progress",
+  trained_exercises: [],
   volume: 644,
   workout: { id: WORKOUT_ID, name: "Push" },
 };
@@ -43,6 +44,15 @@ const finishedSummary: WorkoutSessionSummary = {
   status: "finished",
   workout: null,
 };
+
+/**
+ * A summary as the route answers it: `trained_exercises` isn't in the
+ * contract yet, so the response schema strips it.
+ */
+const served = ({
+  trained_exercises: _notServedYet,
+  ...answered
+}: WorkoutSessionSummary) => answered;
 
 type ListOptions = Parameters<UserServices["listWorkoutSessions"]>[0];
 
@@ -87,7 +97,7 @@ describe("gET /v1/workout-sessions", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
-      data: [summary, finishedSummary],
+      data: [served(summary), served(finishedSummary)],
       hasMore: false,
       total: 2,
       weight_unit: "kg",
@@ -106,7 +116,7 @@ describe("gET /v1/workout-sessions", () => {
     );
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: [summary],
+      data: [served(summary)],
       hasMore: true,
       total: 3,
       weight_unit: "kg",
@@ -189,7 +199,7 @@ describe("gET /v1/workout-sessions", () => {
     const response = await get(app, "/v1/workout-sessions");
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: [summary],
+      data: [served(summary)],
       hasMore: false,
       total: 1,
       weight_unit: "kg",
