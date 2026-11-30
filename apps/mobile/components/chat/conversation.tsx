@@ -60,8 +60,9 @@ const TOP_SPACE = IS_GLASS ? 128 : 16;
 /**
  * The top space is padding inside the content, never a top `contentInset`:
  * an inset makes the resting offset negative, which LegendList clamps to 0
- * while a scroll it started is pending. The two then fought forever, each
- * `scrollTo` firing `onMomentumScrollEnd`, so React Native's ScrollView
+ * while a scroll it started is pending. With the inset it called
+ * `scrollTo(0)` on every scroll event, without end, each one firing
+ * `onMomentumScrollEnd`, so React Native's ScrollView
  * counted itself as decelerating and took every touch in the Conversation:
  * no card, starter prompt or link could be tapped (FIT-948).
  */
