@@ -45,6 +45,11 @@ interface WorkoutSessionExerciseSetFormProps {
   onSubmit: (
     values: WorkoutSessionExerciseSetFormValues
   ) => void | Promise<void>;
+  /**
+   * A finished Workout Session's row: its values only, with nothing in the
+   * check column to edit or log it.
+   */
+  readOnly?: boolean;
   recommendedValues?: { reps: string; weight: string };
   /** The set's 1-based number, as shown on its row. */
   setIndex: number;
@@ -183,6 +188,7 @@ const WorkoutSessionExerciseSetForm = ({
   isDone,
   isEditing,
   loggedMenu,
+  readOnly = false,
   setIndex,
 }: WorkoutSessionExerciseSetFormProps) => {
   const { t } = useTranslation();
@@ -288,7 +294,9 @@ const WorkoutSessionExerciseSetForm = ({
 
   let checkCell: ReactNode;
 
-  if (showsLoggedValues && loggedMenu) {
+  if (readOnly || (disabled && !showsLoggedValues)) {
+    checkCell = <View className={SET_CHECK_COLUMN_CLASS} />;
+  } else if (showsLoggedValues && loggedMenu) {
     checkCell = (
       <View className={cn(SET_CHECK_COLUMN_CLASS, "justify-center")}>
         {/* Its 44 pt frame overflows the 28 pt column on every side. */}
@@ -318,8 +326,6 @@ const WorkoutSessionExerciseSetForm = ({
         />
       </SetCheckCell>
     );
-  } else if (disabled) {
-    checkCell = <View className={SET_CHECK_COLUMN_CLASS} />;
   } else {
     checkCell = (
       <SetCheckCell

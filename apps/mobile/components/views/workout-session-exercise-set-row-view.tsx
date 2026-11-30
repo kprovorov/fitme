@@ -77,7 +77,10 @@ interface WorkoutSessionExerciseSetRowViewProps {
    * place of the target; the target shows without one.
    */
   previousSet?: PreviousSet;
-  /** A finished Workout Session: a set's note shows, but can't be edited. */
+  /**
+   * A finished Workout Session: the set and its note show, but nothing on the
+   * row edits or logs them.
+   */
   readOnly?: boolean;
   sessionId: string;
   /** The User's weight unit, for the second cell. */
@@ -465,11 +468,14 @@ const WorkoutSessionExerciseSetRowView = ({
     setJustLogged(false);
   }
 
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditingOpen, setIsEditingOpen] = useState(false);
+  // A finished Workout Session takes no set write but a note's (FIT-938):
+  // a set open for editing closes, and nothing logs.
+  const isEditing = isEditingOpen && !readOnly;
   // What the last save on this row created or logged, for its note.
   const [savedSetId, setSavedSetId] = useState<string | null>(null);
   const isDone = loggedReps !== null || justLogged;
-  const isEditable = !isDone || isEditing;
+  const isEditable = !readOnly && (!isDone || isEditing);
 
   const { handleSaveError, rereadSession, saveError, setSaveError } =
     useSetSaveError(exerciseId, workoutSessionExerciseSet, sessionId);
@@ -495,7 +501,7 @@ const WorkoutSessionExerciseSetRowView = ({
     });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSaveError(null);
-    setIsEditing(false);
+    setIsEditingOpen(false);
     setJustLogged(true);
     trackSetCompleted();
 
@@ -530,7 +536,7 @@ const WorkoutSessionExerciseSetRowView = ({
   const { weightRecommended, repsRecommended, weightCompleted, repsCompleted } =
     getSetValues(workoutSessionExerciseSet, initialValues);
 
-  const handleEdit = () => setIsEditing(true);
+  const handleEdit = () => setIsEditingOpen(true);
   // A logged set reads as done until it's opened for editing.
   const showsLogged = isDone && !isEditing;
 
@@ -613,6 +619,7 @@ const WorkoutSessionExerciseSetRowView = ({
       error={saveError}
       isDone={isDone}
       isEditing={isEditable}
+      readOnly={readOnly}
       leading={
         <>
           <SetNumberCell

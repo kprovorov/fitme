@@ -1236,13 +1236,10 @@ describe.each(ENTRY_ROUTES)(
       await openExercise("Squat");
 
       expect(focused().queryByText("Add Set")).toBeNull();
-      // Its sets can't change: the API refuses (409 `session_finished`).
-      await trackSet(2);
-
-      expect(focused().getByText(SET_SAVE_ERROR)).toBeTruthy();
-      expect(
-        backend.sets.find(({ id }) => id === "s1-e1-s2")?.reps_completed
-      ).toBeNull();
+      // Its sets can't change (the API refuses, 409 `session_finished`), so
+      // a set not logged offers no ✓ (FIT-938).
+      expect(focused().queryByTestId("log-set-button-2")).toBeNull();
+      expect(fakePublicApi.count(LOG_SET)).toBe(0);
       expect(isSuggestionShown()).toBe(false);
       expect(mockPresentations.count).toBe(0);
     });
