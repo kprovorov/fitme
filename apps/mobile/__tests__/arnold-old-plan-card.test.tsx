@@ -295,6 +295,9 @@ describe.each([
     });
     await settle(queryClient);
     await unmount();
+    // Offline from here: the reopened screen can't read the card off
+    // Arnold's stream, so it draws it from the saved Conversation alone.
+    fakeArnold.failStreamOpens(1000);
   };
 
   it("draws it inside Arnold's bubble when the screen is opened again", async () => {

@@ -96,8 +96,8 @@ const NO_ATTACHMENT_URI = () => undefined;
 
 /**
  * The header title, showing the model and picking another from a menu. The
- * header calls `headerTitle` as a plain
- * function, so the title is an element here, with its hooks in its own fiber.
+ * header calls `headerTitle` as a plain function, so the title is an element
+ * here, with its hooks in its own fiber.
  */
 const renderArnoldTitle = () => <ArnoldTitle />;
 
@@ -249,8 +249,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     return total;
   }, [events, messages]);
 
-  // The "+" sheet is a screen of its own, outside this runtime, so it reads
-  // the count from the store rather than the Conversation. Declared before
+  // The "+" menu reads the count from the store, with what's picked and
+  // what a send holds, rather than off the Conversation. Declared before
   // the error handling below, so that by the time a refused send's
   // Attachments are given back the Conversation has stopped counting them
   // and there is room for them in the composer.

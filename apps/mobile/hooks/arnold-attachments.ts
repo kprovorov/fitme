@@ -28,8 +28,8 @@ const NONE: readonly ArnoldAttachment[] = [];
 /**
  * The Attachments picked for Arnold's next message, in memory only (never
  * MMKV): the composer's "+" menu picks them and the composer shows them,
- * outside the Arnold runtime. They are a draft, like the composer's
- * text: a sent message empties them, and a refused or failed one is given
+ * and they outlive the Arnold runtime a new Conversation remounts. They are a
+ * draft, like the composer's text: a sent message empties them, and a refused or failed one is given
  * them back (`app/(tabs)/arnold/index.tsx`).
  */
 let picked = NONE;
@@ -37,10 +37,10 @@ let owner: string | null = null;
 let nextId = 0;
 
 /**
- * How many Attachments the Conversation on screen already carries. The "+"
- * menu sits outside the Arnold runtime, so the Arnold screen counts them (off
- * the Conversation it renders) and leaves the count here for the menu to
- * read.
+ * How many Attachments the Conversation on screen already carries. The
+ * Arnold screen counts them (off the Conversation it renders) and leaves the
+ * count here, where the "+" menu reads it with what's picked and what a send
+ * holds.
  */
 let sent = 0;
 

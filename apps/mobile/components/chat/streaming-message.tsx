@@ -18,8 +18,9 @@ export const StreamingMessage = ({ store }: { store: StreamingStore }) => {
 };
 
 /**
- * The answer still arriving. There's no bubble until Arnold has written something (Figma's `Answering / Stop` frame):
- * Stop says the turn runs, and the status line, while a tool does.
+ * The answer still arriving. There's no bubble until Arnold has written
+ * something (Figma's `Answering / Stop` frame): Stop says the turn runs, and
+ * the status line, while a tool does.
  */
 export const StreamingAnswer = ({ store }: { store: StreamingStore }) => {
   const text = useSyncExternalStore(store.subscribe, store.get);
