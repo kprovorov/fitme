@@ -106,7 +106,7 @@ describe("formatPlanChange", () => {
     });
   });
 
-  it("shows a bodyweight set's weight as 0", () => {
+  it("shows a bodyweight set as its reps alone, with no unit", () => {
     expect(
       formatPlanChange(
         {
@@ -114,11 +114,56 @@ describe("formatPlanChange", () => {
           kind: "add_exercise",
           sets: [{ reps: 12, weight: 0 }],
         },
+        "lbs",
+        nameOf,
+        i18n
+      )
+    ).toEqual({
+      accessibilityLabel: "Add Squat: 12 reps",
+      text: "Add Squat · 12",
+    });
+  });
+
+  it("puts the unit after the last weighted set when bodyweight sets are mixed in", () => {
+    expect(
+      formatPlanChange(
+        {
+          exercise_slug: "squat",
+          kind: "add_sets",
+          sets: [
+            { reps: 10, weight: 60 },
+            { reps: 10, weight: 0 },
+          ],
+        },
         "kg",
         nameOf,
         i18n
+      )
+    ).toEqual({
+      accessibilityLabel:
+        "Add 2 sets to Squat: 10 reps at 60 kilograms, 10 reps",
+      text: "Add 2 sets to Squat · 10×60\u00A0kg, 10",
+    });
+    expect(
+      formatPlanChange(
+        {
+          exercise_slug: "dumbbell-press",
+          kind: "replace_exercise",
+          replaced_exercise_slug: "bench-press",
+          sets: [
+            { reps: 12, weight: 0 },
+            { reps: 8, weight: 30 },
+            { reps: 6, weight: 32.5 },
+            { reps: 15, weight: 0 },
+          ],
+        },
+        "lbs",
+        nameOf,
+        i18n
       ).text
-    ).toBe("Add Squat · 12×0\u00A0kg");
+    ).toBe(
+      "Replace Bench Press with Dumbbell Press · 12, 8×30, 6×32.5\u00A0lbs, 15"
+    );
   });
 });
 
@@ -180,6 +225,43 @@ describe("formatPlanChange in Ukrainian", () => {
     });
   });
 
+  it("shows a bodyweight set as its reps alone, mixed with weighted ones", () => {
+    expect(
+      formatPlanChange(
+        {
+          exercise_slug: "squat",
+          kind: "add_sets",
+          sets: [
+            { reps: 10, weight: 62.5 },
+            { reps: 12, weight: 0 },
+          ],
+        },
+        "kg",
+        nameOf,
+        uk
+      )
+    ).toEqual({
+      accessibilityLabel:
+        "Додати 2 підходи до «Squat»: 10 повторень по 62,5 кілограма, 12 повторень",
+      text: "Додати 2 підходи до «Squat» · 10×62,5\u00A0кг, 12",
+    });
+    expect(
+      formatPlanChange(
+        {
+          exercise_slug: "squat",
+          kind: "add_exercise",
+          sets: [{ reps: 1, weight: 0 }],
+        },
+        "lbs",
+        nameOf,
+        uk
+      )
+    ).toEqual({
+      accessibilityLabel: "Додати «Squat»: 1 повторення",
+      text: "Додати «Squat» · 1",
+    });
+  });
+
   it.each([
     [1, "Додати 1 підхід до «Squat»"],
     [2, "Додати 2 підходи до «Squat»"],
@@ -233,6 +315,22 @@ describe("formatSetRemoval", () => {
       });
     }
   );
+
+  it("names a bodyweight Plan set by its reps alone", () => {
+    const bodyweight = {
+      exercise_slug: "squat",
+      sets: [{ reps: 10, weight: 0 }],
+    };
+
+    expect(formatSetRemoval(bodyweight, "lbs", nameOf, i18n)).toEqual({
+      accessibilityLabel: "Remove 1 set from Squat: 10 reps",
+      text: "Remove 1 set from Squat · 10",
+    });
+    expect(formatSetRemoval(bodyweight, "kg", nameOf, uk)).toEqual({
+      accessibilityLabel: "Видалити 1 підхід із «Squat»: 10 повторень",
+      text: "Видалити 1 підхід із «Squat» · 10",
+    });
+  });
 
   it.each([
     [1, "Видалити 1 підхід із «Squat»"],

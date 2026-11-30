@@ -28,19 +28,36 @@ export interface PlanChangeLine {
   text: string;
 }
 
-// The unit stays on the last set's line: a no-break space before it, so a
-// line that wraps never leaves the unit alone on the next one.
+// A set with no weight is bodyweight: its reps alone, as the sets table's
+// target column shows it.
+const isBodyweight = ({ weight }: PlanUpdateSet) => !(weight > 0);
+
+// The unit follows the last weighted set: a no-break space before it, so a
+// line that wraps never leaves the unit alone on the next one. A line of
+// bodyweight sets has no unit at all.
 const setsText = (
   translator: Translator,
   sets: PlanUpdateSet[],
   unit: WeightUnit
-) =>
-  `${sets
-    .map(
-      ({ reps, weight }) =>
-        `${formatNumber(translator, reps)}×${formatNumber(translator, weight)}`
-    )
-    .join(", ")}\u00A0${unitName(translator, unit)}`;
+) => {
+  const lastWeighted = sets.findLastIndex((set) => !isBodyweight(set));
+
+  return sets
+    .map((set, index) => {
+      const reps = formatNumber(translator, set.reps);
+
+      if (isBodyweight(set)) {
+        return reps;
+      }
+
+      const text = `${reps}×${formatNumber(translator, set.weight)}`;
+
+      return index === lastWeighted
+        ? `${text}\u00A0${unitName(translator, unit)}`
+        : text;
+    })
+    .join(", ");
+};
 
 const spokenSets = (
   translator: Translator,
@@ -48,12 +65,16 @@ const spokenSets = (
   unit: WeightUnit
 ) =>
   sets
-    .map(({ reps, weight }) =>
-      translator.t("planUpdate.changes.spokenSet", {
-        reps: formatCount(translator, "reps", reps),
-        weight: spokenUnit(translator, weight, unit),
-      })
-    )
+    .map((set) => {
+      const reps = formatCount(translator, "reps", set.reps);
+
+      return isBodyweight(set)
+        ? reps
+        : translator.t("planUpdate.changes.spokenSet", {
+            reps,
+            weight: spokenUnit(translator, set.weight, unit),
+          });
+    })
     .join(", ");
 
 /**
@@ -100,7 +121,8 @@ const lineWithSets = (
  * by `nameOf` its slug, its text, numbers, units and counts from
  * `translator`'s catalog: "Replace Bench Press with Dumbbell Press · 8×30,
  * 6×30 kg", "Add Cable Fly · 12×15 kg", "Remove Dips", "Add 1 set to Squat ·
- * 5×100 kg" ("Додати 2 підходи до «Squat» · 5×62,5, 5×62,5 кг").
+ * 5×100 kg" ("Додати 2 підходи до «Squat» · 5×62,5, 5×62,5 кг"), a
+ * bodyweight set as its reps alone ("Add 2 sets to Dips · 10×20 kg, 10").
  */
 export const formatPlanChange = (
   change: PlanUpdateChange,
