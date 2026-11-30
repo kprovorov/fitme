@@ -11,17 +11,12 @@ import ExerciseVideo from "~/components/exercises/exercise-video";
 import { MuscleGroupsCard } from "~/components/exercises/muscle-groups-card";
 import { TextListCard } from "~/components/exercises/text-list-card";
 import { ExerciseNote } from "~/components/notes/exercise-note";
+import { NOTE_EDITOR_KEYBOARD_OFFSET } from "~/components/notes/note-editor";
 import { Button } from "~/components/ui/button";
 import { H3, Large, P } from "~/components/ui/typography";
 import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
 import { CLIP_SCROLL_EDGE_EFFECTS } from "~/lib/constants";
 import type { Exercise } from "~/lib/exercises";
-
-/**
- * What sits under the note's field while it's edited (its count, then Cancel
- * and Save), so the keyboard leaves them in view too.
- */
-const NOTE_EDITOR_BELOW_FIELD = 88;
 
 /** The Exercise in full, top to bottom as Figma's Exercise Detail · Content. */
 const ExerciseContent = ({ exercise }: { exercise: Exercise }) => {
@@ -177,7 +172,7 @@ const ExerciseScreen = () => {
       />
       {/* Keeps the note's field, its count and Save above the keyboard. */}
       <KeyboardAwareScrollView
-        bottomOffset={NOTE_EDITOR_BELOW_FIELD}
+        bottomOffset={NOTE_EDITOR_KEYBOARD_OFFSET}
         className="flex-1"
         contentContainerClassName="grow"
         contentInsetAdjustmentBehavior="automatic"

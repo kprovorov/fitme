@@ -5,6 +5,7 @@ import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { NOTE_EDITOR_KEYBOARD_OFFSET } from "~/components/notes/note-editor";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { H4 } from "~/components/ui/typography";
@@ -16,13 +17,6 @@ import { useDiscardWorkoutSession } from "~/hooks/discard-workout-session";
 import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
 import { useFinishWorkoutSession } from "~/hooks/finish-workout-session";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
-
-/**
- * Space kept between a focused field and the keyboard: room for what sits
- * under a set note's field while it's edited (its count, then Cancel and
- * Save), as on the Exercise screen.
- */
-const KEYBOARD_BOTTOM_OFFSET = 88;
 
 /** Past this text scale Finish goes under the name, which would break mid-word. */
 const STACKED_FONT_SCALE = 1.4;
@@ -165,7 +159,7 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
         }}
       />
       <KeyboardAwareScrollView
-        bottomOffset={KEYBOARD_BOTTOM_OFFSET}
+        bottomOffset={NOTE_EDITOR_KEYBOARD_OFFSET}
         contentContainerClassName="gap-sm px-sm pt-xs"
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         contentInsetAdjustmentBehavior="automatic"
