@@ -523,7 +523,8 @@
     "hours": "{{hours, number}}시간",
     "minutes": "{{minutes, number}}분",
     "shortHoursMinutes": "{{hours, number}}시간 {{minutes}}분",
-    "shortMinutes": "{{minutes, number}}분"
+    "shortMinutes": "{{minutes, number}}분",
+    "spokenHoursMinutes": "{{hours}} {{minutes}}"
   },
   "editProfile": {
     "title": "프로필 편집",

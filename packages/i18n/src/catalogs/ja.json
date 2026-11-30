@@ -523,7 +523,8 @@
     "hours": "{{hours, number}}時間",
     "minutes": "{{minutes, number}}分",
     "shortHoursMinutes": "{{hours, number}}時間{{minutes}}分",
-    "shortMinutes": "{{minutes, number}}分"
+    "shortMinutes": "{{minutes, number}}分",
+    "spokenHoursMinutes": "{{hours}}{{minutes}}"
   },
   "editProfile": {
     "title": "プロフィールを編集",

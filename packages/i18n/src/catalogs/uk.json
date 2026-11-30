@@ -601,7 +601,8 @@
     "hours": "{{hours, number}} год",
     "minutes": "{{minutes, number}} хв",
     "shortHoursMinutes": "{{hours, number}} год {{minutes}} хв",
-    "shortMinutes": "{{minutes, number}} хв"
+    "shortMinutes": "{{minutes, number}} хв",
+    "spokenHoursMinutes": "{{hours}} {{minutes}}"
   },
   "editProfile": {
     "title": "Редагувати профіль",

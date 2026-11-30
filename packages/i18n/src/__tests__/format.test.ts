@@ -287,6 +287,13 @@ describe("short duration formatting", () => {
     expect(spokenDuration(en, 0)).toBe("0 minutes");
     expect(spokenDuration(uk, 125 * MINUTE_MS)).toBe("2 години 5 хвилин");
   });
+
+  it("joins hours and minutes the language's way", () => {
+    expect(spokenDuration(createI18n("de"), 135 * MINUTE_MS)).toBe(
+      "2 Stunden und 15 Minuten"
+    );
+    expect(spokenDuration(createI18n("ja"), 135 * MINUTE_MS)).toBe("2時間15分");
+  });
 });
 
 describe("volume formatting", () => {

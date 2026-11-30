@@ -549,7 +549,8 @@
     "hours": "{{hours, number}} h",
     "minutes": "{{minutes, number}} min",
     "shortHoursMinutes": "{{hours, number}} h {{minutes}} min",
-    "shortMinutes": "{{minutes, number}} min"
+    "shortMinutes": "{{minutes, number}} min",
+    "spokenHoursMinutes": "{{hours}} und {{minutes}}"
   },
   "editProfile": {
     "title": "Profil bearbeiten",

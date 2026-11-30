@@ -176,7 +176,10 @@ const DATE_STYLES = {
   shortDayMonth: { day: "numeric", month: "short" },
   /** A date tile's weekday: `Wed`, `ср`. */
   weekday: { weekday: "short" },
-  /** A day circle's initial: `W`, `С`. */
+  /**
+   * A day circle's initial: `W`, `С`. Display only: two days can share one
+   * (`T` for Tuesday and Thursday), so speak `longWeekday` instead.
+   */
   narrowWeekday: { weekday: "narrow" },
   /** A weekday spelled out: `Wednesday`, `середа`. */
   longWeekday: { weekday: "long" },
@@ -356,7 +359,10 @@ export const spokenDuration = (
 
   return minutes === 0
     ? formatCount(translator, "hours", hours)
-    : `${formatCount(translator, "hours", hours)} ${formatCount(translator, "minutes", minutes)}`;
+    : translator.t("duration.spokenHoursMinutes", {
+        hours: formatCount(translator, "hours", hours),
+        minutes: formatCount(translator, "minutes", minutes),
+      });
 };
 
 /** A finished workout's length: `42min`, `1h 5min` (`42 хв`, `1 год 5 хв`). */

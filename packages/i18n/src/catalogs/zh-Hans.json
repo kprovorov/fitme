@@ -523,7 +523,8 @@
     "hours": "{{hours, number}}小时",
     "minutes": "{{minutes, number}}分钟",
     "shortHoursMinutes": "{{hours, number}}小时{{minutes}}分",
-    "shortMinutes": "{{minutes, number}}分钟"
+    "shortMinutes": "{{minutes, number}}分钟",
+    "spokenHoursMinutes": "{{hours}}{{minutes}}"
   },
   "editProfile": {
     "title": "编辑个人资料",
