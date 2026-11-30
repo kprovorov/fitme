@@ -54,9 +54,6 @@
       "stop": "Arrêter la réponse"
     },
     "attachments": {
-      "title": "Ajouter à la discussion",
-      "camera": "Appareil photo",
-      "photos": "Photos",
       "pickedPhoto": "Photo {{position, number}} sur {{total, number}}",
       "removePhoto": "Retirer la photo {{position, number}} sur {{total, number}}",
       "pickFailed": "Impossible d'ajouter cette photo. Essaie avec une autre.",
@@ -82,11 +79,6 @@
       "proCheckUnavailable": "Impossible de vérifier ton abonnement Fitme Pro. Réessaie dans un instant.",
       "network": "Impossible de joindre Arnold. Vérifie ta connexion et réessaie.",
       "generic": "Une erreur est survenue. Réessaie."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "S'applique à ton prochain message",
-      "loading": "Chargement des modèles",
-      "unavailable": "Les modèles sont indisponibles pour le moment. Tes messages utilisent le modèle par défaut d'Arnold."
     },
     "planCard": {
       "frequency_one": "{{count, number}}× / semaine",

@@ -54,9 +54,6 @@
       "stop": "停止回答"
     },
     "attachments": {
-      "title": "新增到聊天",
-      "camera": "相機",
-      "photos": "照片",
       "pickedPhoto": "第{{position, number}}張照片，共{{total, number}}張",
       "removePhoto": "移除第{{position, number}}張照片，共{{total, number}}張",
       "pickFailed": "無法新增這張照片。請換一張再試一次。",
@@ -78,11 +75,6 @@
       "proCheckUnavailable": "無法驗證你的 Fitme Pro 訂閱。請稍後再試一次。",
       "network": "無法連線到 Arnold。請檢查網路連線後再試一次。",
       "generic": "出了點問題，請再試一次。"
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "用於你的下一則訊息",
-      "loading": "正在載入模型",
-      "unavailable": "模型目前無法使用。你的訊息將使用 Arnold 的預設模型。"
     },
     "planCard": {
       "frequency_other": "每週{{count, number}}次",

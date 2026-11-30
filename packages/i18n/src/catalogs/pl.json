@@ -54,9 +54,6 @@
       "stop": "Zatrzymaj odpowiedź"
     },
     "attachments": {
-      "title": "Dodaj do czatu",
-      "camera": "Aparat",
-      "photos": "Zdjęcia",
       "pickedPhoto": "Zdjęcie {{position, number}} z {{total, number}}",
       "removePhoto": "Usuń zdjęcie {{position, number}} z {{total, number}}",
       "pickFailed": "Nie udało się dodać tego zdjęcia. Spróbuj innego.",
@@ -84,11 +81,6 @@
       "proCheckUnavailable": "Nie udało się sprawdzić subskrypcji Fitme Pro. Spróbuj ponownie za chwilę.",
       "network": "Nie udało się połączyć z Arnoldem. Sprawdź połączenie i spróbuj ponownie.",
       "generic": "Coś poszło nie tak. Spróbuj ponownie."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "Dotyczy następnej wiadomości",
-      "loading": "Wczytywanie modeli",
-      "unavailable": "Modele są teraz niedostępne. Twoje wiadomości korzystają z domyślnego modelu Arnolda."
     },
     "planCard": {
       "frequency_one": "{{count, number}}× / tydzień",

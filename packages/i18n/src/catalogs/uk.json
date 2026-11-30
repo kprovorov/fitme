@@ -54,9 +54,6 @@
       "stop": "Зупинити відповідь"
     },
     "attachments": {
-      "title": "Додати до чату",
-      "camera": "Камера",
-      "photos": "Фото",
       "pickedPhoto": "Фото {{position, number}} з {{total, number}}",
       "removePhoto": "Видалити фото {{position, number}} з {{total, number}}",
       "pickFailed": "Не вдалося додати це фото. Спробуйте інше.",
@@ -84,11 +81,6 @@
       "proCheckUnavailable": "Не вдалося перевірити підписку Fitme Pro. Спробуйте трохи згодом.",
       "network": "Не вдалося зв’язатися з Arnold. Перевірте з’єднання й спробуйте ще раз.",
       "generic": "Щось пішло не так. Спробуйте ще раз."
-    },
-    "modelPicker": {
-      "appliesToNextMessage": "Діє з наступного повідомлення",
-      "loading": "Завантаження моделей",
-      "unavailable": "Моделі зараз недоступні. Ваші повідомлення використовують стандартну модель Arnold."
     },
     "planCard": {
       "frequency_one": "{{count, number}} раз на тиждень",
