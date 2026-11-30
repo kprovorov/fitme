@@ -5,6 +5,8 @@ import path from "node:path";
 import { getSentryExpoConfig } from "@sentry/react-native/metro.js";
 import { withUniwindConfig } from "uniwind/metro";
 
+import { withBackendProxy } from "./metro/backend-proxy.mjs";
+
 /** @typedef {new (options: { root: string }) => object} CacheStoreClass */
 
 const config = getSentryExpoConfig(import.meta.dirname);
@@ -32,7 +34,12 @@ const rootedInWorktree = (stores) =>
       })
   );
 
-export default {
-  ...uniwindConfig,
-  cacheStores: rootedInWorktree(uniwindConfig.cacheStores),
-};
+// The backends this machine runs, reachable through Metro (and so through a
+// tunnel) when FITME_BACKEND_PROXY names them: metro/backend-proxy.mjs.
+export default withBackendProxy(
+  {
+    ...uniwindConfig,
+    cacheStores: rootedInWorktree(uniwindConfig.cacheStores),
+  },
+  process.env.FITME_BACKEND_PROXY
+);

@@ -23,6 +23,19 @@
 //                                    Session through the Public API
 //   delete-user <state file>         deletes that Clerk User
 //
+// The cloud loop (--cloud):
+//
+//   with-backend-env <api port> <cmd> [args …]
+//                                    runs cmd with Metro's backend proxy and
+//                                    the app's backend URLs set for a tunnel
+//   tunnel-url <metro port> [secs]   Metro's https tunnel origin, once it's up
+//   dev-client-build <fingerprint>   stdin `eas build:list --json`: "<id> <url>"
+//                                    of the newest simulator dev client for it
+//   dev-client-url <scheme> <tunnel> the dev client's link that opens Metro
+//   session-phase                    stdin `eas simulator:get --json`: live,
+//                                    starting or ended
+//   json-field <key>                 stdin JSON: that top-level field's text
+//
 // seed and delete-user read CLERK_SECRET_KEY (the development instance's,
 // sk_test_…) from the environment: run them under scripts/with-dev-env.sh Mcp.
 // Nothing here prints the key.
@@ -811,6 +824,166 @@ export const waitForHttp = async (url, deadline, pid) => {
   return await waitForHttp(url, deadline, pid);
 };
 
+// --- The cloud loop (--cloud) ---------------------------------------------------
+
+/** The prefix Metro proxies backends under: apps/mobile/metro/backend-proxy.mjs. */
+const BACKEND_PREFIX = "/__backend";
+
+/** The backends besides the API, each with the variable the app reads it from. */
+const PROXIED_BACKENDS = [
+  ["arnold", "EXPO_PUBLIC_ARNOLD_URL"],
+  ["library", "EXPO_PUBLIC_LIBRARY_URL"],
+];
+
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
+
+/**
+ * @param {string} value A URL.
+ * @returns {URL | undefined} It, when it's on this machine's loopback.
+ */
+const loopbackUrl = (value) => {
+  const url = URL.parse(value);
+
+  return url && LOOPBACK_HOSTS.has(url.hostname) ? url : undefined;
+};
+
+/**
+ * What Metro's environment needs for the app on a cloud simulator to reach
+ * this machine's backends through the tunnel: each backend on this machine
+ * (the API at its port, and Arnold and the Library when their `EXPO_PUBLIC_*`
+ * value is a loopback URL) goes in `FITME_BACKEND_PROXY`, and the app's
+ * variable becomes the proxy's path for it. A backend elsewhere (the deployed
+ * Library) is left as it is: the simulator reaches it on its own.
+ *
+ * @param {NodeJS.ProcessEnv} env The environment Metro would start with.
+ * @param {string} apiPort This worktree's Public API port.
+ * @returns {Record<string, string>} The variables to set over it.
+ */
+export const cloudBackendEnv = (env, apiPort) => {
+  const targets = [`api=http://127.0.0.1:${apiPort}`];
+  /** @type {Record<string, string>} */
+  const vars = { EXPO_PUBLIC_API_URL: `${BACKEND_PREFIX}/api` };
+
+  for (const [name, key] of PROXIED_BACKENDS) {
+    const url = loopbackUrl(env[key] ?? "");
+
+    if (url) {
+      targets.push(`${name}=${url.origin}`);
+      vars[key] =
+        `${BACKEND_PREFIX}/${name}${url.pathname.replace(/\/$/u, "")}`;
+    }
+  }
+
+  vars.FITME_BACKEND_PROXY = targets.join(",");
+
+  return vars;
+};
+
+/**
+ * The tunnel's origin from the manifest Metro serves: where its launch asset
+ * (the bundle) is, once the tunnel is up. Before that Metro answers a LAN URL,
+ * which a cloud simulator can't reach.
+ *
+ * @param {unknown} manifest Metro's manifest for iOS.
+ * @returns {string | undefined} The https origin, when the tunnel is up.
+ */
+export const tunnelOrigin = (manifest) => {
+  const url = text(field(field(manifest, "launchAsset"), "url"));
+  const parsed = URL.parse(url);
+
+  return parsed?.protocol === "https:" ? parsed.origin : undefined;
+};
+
+/**
+ * The newest finished simulator dev client build EAS has for this native
+ * fingerprint, still downloadable.
+ *
+ * @param {unknown} builds `eas build:list --json`.
+ * @param {string} fingerprint The project's iOS fingerprint hash.
+ * @param {number} now Epoch ms.
+ * @returns {{ id: string, url: string } | undefined} Its id and artifact.
+ */
+export const pickDevClientBuild = (builds, fingerprint, now) => {
+  const matching = list(builds)
+    .filter(
+      (build) =>
+        field(build, "status") === "FINISHED" &&
+        field(build, "isForIosSimulator") === true &&
+        field(field(build, "fingerprint"), "hash") === fingerprint &&
+        Date.parse(text(field(build, "expirationDate"))) > now
+    )
+    .toSorted(
+      (a, b) =>
+        Date.parse(text(field(b, "createdAt"))) -
+        Date.parse(text(field(a, "createdAt")))
+    );
+
+  const [newest] = matching;
+  const id = text(field(newest, "id"));
+  const url = text(field(field(newest, "artifacts"), "buildUrl"));
+
+  return id !== "" && url !== "" ? { id, url } : undefined;
+};
+
+/**
+ * Where an EAS simulator session is, from `eas simulator:get --json`.
+ *
+ * @param {unknown} session The session.
+ * @returns {"live" | "starting" | "ended"} `live` once it can be driven.
+ */
+export const simulatorSessionPhase = (session) => {
+  const status = text(field(session, "status"));
+
+  if (status === "IN_PROGRESS" && field(session, "remoteConfig")) {
+    return "live";
+  }
+
+  if (status === "NEW" || status === "IN_QUEUE" || status === "IN_PROGRESS") {
+    return "starting";
+  }
+
+  return "ended";
+};
+
+/**
+ * The dev client's deep link that opens the app on this Metro.
+ *
+ * @param {string} scheme The app's URL scheme.
+ * @param {string} tunnel Metro's tunnel origin.
+ * @returns {string} The link.
+ */
+export const devClientUrl = (scheme, tunnel) =>
+  `${scheme}://expo-development-client/?url=${encodeURIComponent(tunnel)}`;
+
+/**
+ * Runs a command with the cloud backends' variables over this environment,
+ * its stdio this process's, and answers its exit code.
+ *
+ * @param {string} apiPort This worktree's Public API port.
+ * @param {string} cmd The command.
+ * @param {string[]} cmdArgs Its arguments.
+ * @returns {Promise<number>} Its exit code.
+ */
+const runWithBackendEnv = (apiPort, cmd, cmdArgs) =>
+  // oxlint-disable-next-line promise/avoid-new -- a child process reports its exit through an event.
+  new Promise((resolve, reject) => {
+    const child = spawn(cmd, cmdArgs, {
+      env: { ...process.env, ...cloudBackendEnv(process.env, apiPort) },
+      stdio: "inherit",
+    });
+
+    for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM"])) {
+      process.on(signal, () => {
+        child.kill(signal);
+      });
+    }
+
+    child.on("error", reject);
+    child.on("exit", (code, signal) => {
+      resolve(code ?? (signal ? 1 : 0));
+    });
+  });
+
 /** @returns {unknown} stdin, parsed as JSON. */
 const stdinJson = () => JSON.parse(fs.readFileSync(0, "utf-8"));
 
@@ -830,6 +1003,20 @@ const parsePairs = (pairs) =>
 /** @type {Record<string, (args: string[]) => Promise<number> | number>} */
 const COMMANDS = {
   alive: ([pid]) => (isAlive(Number(pid)) ? 0 : 1),
+  "dev-client-build": ([fingerprint = ""]) => {
+    const build = pickDevClientBuild(stdinJson(), fingerprint, Date.now());
+
+    if (build) {
+      console.log(`${build.id} ${build.url}`);
+    }
+
+    return 0;
+  },
+  "dev-client-url": ([scheme = "", tunnel = ""]) => {
+    console.log(devClientUrl(scheme, tunnel));
+
+    return 0;
+  },
   "delete-user": async ([stateFile = ""]) => {
     const deleted = await deleteUser({
       fetchFn: fetch,
@@ -856,6 +1043,11 @@ const COMMANDS = {
     return 0;
   },
   "is-dev-client": ([app = ""]) => (app !== "" && isDevClient(app) ? 0 : 1),
+  "session-phase": () => {
+    console.log(simulatorSessionPhase(stdinJson()));
+
+    return 0;
+  },
   "pick-sim-type": () => {
     const picked = pickSimulatorType(stdinJson());
 
@@ -864,6 +1056,11 @@ const COMMANDS = {
     }
 
     console.log(`${picked.deviceType} ${picked.runtime}`);
+
+    return 0;
+  },
+  "json-field": ([key = ""]) => {
+    console.log(text(field(stdinJson(), key)));
 
     return 0;
   },
@@ -933,6 +1130,47 @@ const COMMANDS = {
     }
 
     return 0;
+  },
+  "tunnel-url": async ([metroPort = "", seconds = "60"]) => {
+    const deadline = Date.now() + Number(seconds) * 1000;
+
+    for (;;) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- polled until the tunnel is up.
+        const response = await fetch(`http://127.0.0.1:${metroPort}/`, {
+          headers: {
+            accept: "application/expo+json",
+            "expo-platform": "ios",
+          },
+          signal: AbortSignal.timeout(5000),
+        });
+
+        // oxlint-disable-next-line no-await-in-loop -- polled until the tunnel is up.
+        const origin = tunnelOrigin(await response.json());
+
+        if (origin) {
+          console.log(origin);
+
+          return 0;
+        }
+      } catch {
+        // Metro isn't answering a manifest yet.
+      }
+
+      if (Date.now() >= deadline) {
+        return 1;
+      }
+
+      // oxlint-disable-next-line no-await-in-loop -- polled until the tunnel is up.
+      await sleep(POLL_MS);
+    }
+  },
+  "with-backend-env": async ([apiPort = "", cmd = "", ...cmdArgs]) => {
+    if (apiPort === "" || cmd === "") {
+      throw new Error("usage: with-backend-env <api port> <cmd> [args …]");
+    }
+
+    return await runWithBackendEnv(apiPort, cmd, cmdArgs);
   },
   "wait-http": async ([url = "", seconds = "60", pid]) =>
     (await waitForHttp(

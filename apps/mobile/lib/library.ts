@@ -1,6 +1,7 @@
 import { createLibrary, LibraryUnavailableError } from "@fitme/library-sdk";
 import type { Library } from "@fitme/library-sdk";
 
+import { resolveBackendUrl } from "~/lib/backend-url";
 import { getClerk } from "~/lib/clerk";
 
 const notConfigured = () =>
@@ -24,7 +25,7 @@ let library: Library | undefined;
  */
 export const getLibrary = (): Library => {
   if (!library) {
-    const url = process.env.EXPO_PUBLIC_LIBRARY_URL;
+    const url = resolveBackendUrl(process.env.EXPO_PUBLIC_LIBRARY_URL);
     library = url
       ? createLibrary({
           token: async () => (await getClerk().session?.getToken()) ?? null,
