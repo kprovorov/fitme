@@ -1,9 +1,9 @@
 /**
- * Arnold's Plan card (ADR 0027, FIT-923), behind the Arnold redesign flag:
- * the real Arnold screen over the fake Arnold, whose turn calls `show_plan`,
- * and the fake Public API's Plans. The card shows the Plan as it is now, in
- * its four states, with the Active badge only while it's active and only the
- * details it has; a tap opens the Plan's screen.
+ * Arnold's Plan card (ADR 0027, FIT-923): the real Arnold screen over the fake
+ * Arnold, whose turn calls `show_plan`, and the fake Public API's Plans. The
+ * card shows the Plan as it is now, in its four states, with the Active badge
+ * only while it's active and only the details it has; a tap opens the Plan's
+ * screen.
  */
 import {
   afterEach,
@@ -34,7 +34,6 @@ import {
 } from "~/components/chat/cards/card-shell";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
 import { PLAN_CARD } from "~/components/chat/cards/plan-card-result";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -260,7 +259,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
 });
 

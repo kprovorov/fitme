@@ -17,7 +17,7 @@ export type {
 
 /**
  * The cards this build draws, by their show tool's name (`@fitme/core`'s
- * `arnoldCards`), read only while the Arnold redesign flag is on. Each card's
+ * `arnoldCards`). Each card's
  * ticket adds its one line here, in `arnoldCards`' order.
  */
 export const arnoldCardRegistry: ArnoldCardRegistry = {

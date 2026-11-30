@@ -61,7 +61,7 @@ beforeEach(() => {
 describe("the composer's native material", () => {
   it("passes Expo's material enum unchanged through the real Uniwind wrapper", async () => {
     await render(
-      <PromptInputBody>
+      <PromptInputBody leading={null}>
         <Text>Composer body</Text>
       </PromptInputBody>
     );
@@ -76,7 +76,7 @@ describe("the composer's native material", () => {
   it("keeps the blur fallback where native glass is unavailable", async () => {
     jest.mocked(isLiquidGlassAvailable).mockReturnValue(false);
     await render(
-      <PromptInputBody>
+      <PromptInputBody leading={null}>
         <Text>Composer body</Text>
       </PromptInputBody>
     );

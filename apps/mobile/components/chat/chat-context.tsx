@@ -27,7 +27,7 @@ export interface ChatContextValue {
   /** A saved Conversation is replaying; sends wait for it. */
   isLoading?: boolean;
   messages: readonly ThreadMessage[];
-  /** Starts a Conversation of its own, as the header's "+" does. */
+  /** Starts a Conversation of its own, as the header's button does. */
   onNewConversation?: () => void;
   /**
    * Opens the full-screen viewer on one message's Attachments, at the one
@@ -41,11 +41,8 @@ export interface ChatContextValue {
   /** Removes one picked Attachment, by its id (a thumbnail's ×). */
   onRemoveAttachment?: (id: string) => void;
   onSend: () => void;
-  /**
-   * Cancels the turn that's running. Given, Send is Stop while a turn runs
-   * (the Arnold redesign); without it Send shows a spinner instead.
-   */
-  onStop?: () => void;
+  /** Cancels the turn that's running: Send is Stop while a turn runs. */
+  onStop: () => void;
   setInput: (value: string) => void;
   /**
    * What Arnold is doing while a tool runs, in the App language ("Reading

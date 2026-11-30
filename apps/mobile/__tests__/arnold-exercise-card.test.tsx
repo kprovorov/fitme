@@ -1,11 +1,10 @@
 /**
- * Arnold's Exercise card (ADR 0027, FIT-916), behind the Arnold redesign
- * flag: the real Arnold screen over the fake Arnold, whose turn calls
- * `show_exercises`, and the fake Public API's Exercise routes. One Exercise
- * is a card with its badges, several are rows of one card in Arnold's order,
- * each read as it is now in the App language: loading, shown, gone and
- * failed with Try Again. A tap opens the Exercise detail screen, and a send
- * announces the card.
+ * Arnold's Exercise card (ADR 0027, FIT-916): the real Arnold screen over the
+ * fake Arnold, whose turn calls `show_exercises`, and the fake Public API's
+ * Exercise routes. One Exercise is a card with its badges, several are rows of
+ * one card in Arnold's order, each read as it is now in the App language:
+ * loading, shown, gone and failed with Try Again. A tap opens the Exercise
+ * detail screen, and a send announces the card.
  */
 import {
   afterEach,
@@ -39,7 +38,6 @@ import {
   EXERCISE_LIST_CARD,
 } from "~/components/chat/cards/exercise-card-result";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -284,7 +282,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   serveExercises([benchPress(), fly, incline]);
 });
 
@@ -515,25 +512,5 @@ describe.each([
         )
       ).toBeTruthy();
     });
-  });
-});
-
-describe("with the Arnold redesign off", () => {
-  it("draws no card and announces none", async () => {
-    setArnoldRedesignEnabled(false);
-    await mount();
-    fakeArnold.callToolsNextTurn([showExercises([BENCH])]);
-    const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText("Message Arnold"), "Show me");
-    await user.press(screen.getByLabelText("Send message"));
-    await waitFor(() => {
-      expect(screen.queryAllByText(FAKE_ARNOLD_REPLY).length).toBeGreaterThan(
-        0
-      );
-    });
-    await settle(queryClient);
-
-    expect(screen.queryByTestId(ARNOLD_CARDS)).toBeNull();
-    expect(fakeArnold.sent.at(-1)?.clientContext).not.toHaveProperty("cards");
   });
 });

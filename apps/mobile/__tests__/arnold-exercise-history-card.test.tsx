@@ -1,10 +1,9 @@
 /**
- * Arnold's Exercise history card (ADR 0027, FIT-927), behind the Arnold
- * redesign flag: the real Arnold screen over the fake Arnold, whose turn
- * calls `show_exercise_history`. The card draws exactly what the tool
- * answered, in the answer's weight unit, reading none of its numbers; a tap
- * opens the Exercise's detail screen, and a result it can't read draws
- * nothing.
+ * Arnold's Exercise history card (ADR 0027, FIT-927): the real Arnold screen
+ * over the fake Arnold, whose turn calls `show_exercise_history`. The card
+ * draws exactly what the tool answered, in the answer's weight unit, reading
+ * none of its numbers; a tap opens the Exercise's detail screen, and a result
+ * it can't read draws nothing.
  */
 import {
   afterEach,
@@ -35,7 +34,6 @@ import {
   EXERCISE_HISTORY_RECORD,
 } from "~/components/chat/cards/exercise-history-card-result";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -338,7 +336,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
 });
 

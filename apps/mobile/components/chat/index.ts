@@ -11,10 +11,7 @@ export {
   useConversationContext,
 } from "./conversation";
 
-export {
-  ConversationEmptyState,
-  ConversationStarters,
-} from "./conversation-empty-state";
+export { ConversationStarters } from "./conversation-empty-state";
 
 // Messages
 export { ARNOLD_BUBBLE, SENT_PHOTO_IMAGE } from "./message";
@@ -26,7 +23,6 @@ export {
   ATTACHMENT_TRAY,
   CONVERSATION_FULL_NOTICE,
   PromptInput,
-  PromptInputAction,
   PromptInputBody,
   PromptInputSubmit,
   PromptInputTextarea,

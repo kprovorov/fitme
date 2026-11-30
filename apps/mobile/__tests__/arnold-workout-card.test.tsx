@@ -1,10 +1,10 @@
 /**
- * Arnold's Workout card (ADR 0027, FIT-920), behind the Arnold redesign
- * flag: the real Arnold screen over the fake Arnold, whose turn calls
- * `show_workout`, and the fake Public API's Plans and Workout Sessions. The
- * card shows the Workout as it is now, read through its Plan, in its four
- * states; Start starts a Workout Session, Continue opens its own, another
- * Workout's open session blocks Start, and a tap opens the Workout screen.
+ * Arnold's Workout card (ADR 0027, FIT-920): the real Arnold screen over the
+ * fake Arnold, whose turn calls `show_workout`, and the fake Public API's Plans
+ * and Workout Sessions. The card shows the Workout as it is now, read through
+ * its Plan, in its four states; Start starts a Workout Session, Continue opens
+ * its own, another Workout's open session blocks Start, and a tap opens the
+ * Workout screen.
  */
 import {
   afterEach,
@@ -38,7 +38,6 @@ import {
   WORKOUT_CARD,
   WORKOUT_CARD_MORE,
 } from "~/components/chat/cards/workout-card-result";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -286,7 +285,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
   backend.seedPlan(plan());
 });

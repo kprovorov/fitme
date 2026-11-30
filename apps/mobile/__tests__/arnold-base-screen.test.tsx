@@ -1,11 +1,9 @@
 /**
- * The Arnold screen's base, behind the Arnold redesign flag (project "Arnold
- * redesign: cards and Plan Proposals"): the real screen over the fake Arnold
- * and the fake Public API, which serves the model list, in English and
- * Ukrainian. The header's title is drawn from its `headerTitle`, and its
- * menu through the dropdown menu's stand-in. Each ticket of the redesign's
- * base screen adds its part here; with the flag off, the screen's own tests
- * (`arnold-screen.test.tsx`, `model-picker-screen.test.tsx`) hold today's.
+ * The Arnold screen's base (project "Arnold redesign: cards and Plan
+ * Proposals"): the real screen over the fake Arnold and the fake Public API,
+ * which serves the model list, in English and Ukrainian. The header's title
+ * is drawn from its `headerTitle`, and its menu through the dropdown menu's
+ * stand-in.
  */
 import { arnoldModels, defaultArnoldModelId } from "@fitme/core";
 import {
@@ -45,7 +43,6 @@ import {
 import type { PickedImage } from "~/lib/arnold-attachment-picker";
 import { savedArnoldSessionId } from "~/lib/arnold-chat";
 import { SELECTED_MODEL_KEY } from "~/lib/arnold-model";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -307,7 +304,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   clearArnoldAttachments();
   setConversationAttachmentCount(0);
   jest.mocked(pickLibraryPhotos).mockReset();
@@ -430,7 +426,7 @@ describe.each([
     );
   });
 
-  it("saves a pick as the model picker does, and the next send carries it", async () => {
+  it("saves a pick, and the next send carries it", async () => {
     await mount();
     const user = userEvent.setup();
     await user.press(title(defaultModel.label));
@@ -599,39 +595,6 @@ describe.each([
   });
 });
 
-describe("the header with the Arnold redesign off", () => {
-  it("is today's: the plain title and the model picker's button", async () => {
-    setArnoldRedesignEnabled(false);
-    await mount();
-
-    expect(screen.queryByRole("button", { name: /^Arnold, /u })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: defaultModel.label })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "New conversation" })
-    ).toBeTruthy();
-  });
-
-  it("resets at once, asking nothing, as today", async () => {
-    setArnoldRedesignEnabled(false);
-    await mount();
-    const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText("Message Arnold"), "Hi");
-    await user.press(screen.getByLabelText("Send message"));
-    await waitFor(() => {
-      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
-    });
-    await settle(queryClient);
-
-    await user.press(screen.getByRole("button", { name: "New conversation" }));
-    await settle(queryClient);
-
-    expect(alerts()).toEqual([]);
-    expect(screen.queryByText(FAKE_ARNOLD_REPLY)).toBeNull();
-  });
-});
-
 describe.each([
   {
     addToChat: "Add to chat",
@@ -734,7 +697,7 @@ describe.each([
     expect(field.getByPlaceholderText(copy.composer)).toBeTruthy();
   });
 
-  it("draws Send lime once it can send, and as today while it can't", async () => {
+  it("draws Send lime once it can send, and secondary while it can't", async () => {
     await mount();
     const sendButton = () => screen.getByRole("button", { name: copy.send });
 
@@ -876,40 +839,6 @@ describe.each([
   });
 });
 
-describe('the composer\'s "+" with the Arnold redesign off', () => {
-  it("opens the Attachments sheet, as today", async () => {
-    setArnoldRedesignEnabled(false);
-    await mount();
-    await userEvent
-      .setup()
-      .press(screen.getByRole("button", { name: "Add to chat" }));
-
-    expect(screen.queryByRole("menuitem")).toBeNull();
-    expect(pushedRoutes()).toEqual([
-      expect.objectContaining({ pathname: "/arnold/attachments" }),
-    ]);
-  });
-
-  it("stands outside the composer, with today's white Send", async () => {
-    setArnoldRedesignEnabled(false);
-    await mount();
-
-    expect(
-      within(screen.getByTestId(COMPOSER_FIELD)).queryByRole("button", {
-        name: "Add to chat",
-      })
-    ).toBeNull();
-
-    await userEvent
-      .setup()
-      .type(screen.getByPlaceholderText("Message Arnold"), "Hi");
-
-    expect(
-      screen.getByRole("button", { name: "Send message" }).props.className
-    ).toContain("bg-foreground");
-  });
-});
-
 describe.each([
   {
     composer: "Message Arnold",
@@ -1030,18 +959,6 @@ describe.each([
       "Draft"
     );
     expect(fakeArnold.sent.map(({ text }) => text)).toEqual([first]);
-  });
-});
-
-describe("the empty state with the Arnold redesign off", () => {
-  it("is today's, with no starter prompts", async () => {
-    setArnoldRedesignEnabled(false);
-    await mount();
-
-    expect(screen.getByText("Ask Arnold")).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Build me a plan" })
-    ).toBeNull();
   });
 });
 
@@ -1521,38 +1438,6 @@ describe.each([
   });
 });
 
-describe("Stop and the status line with the Arnold redesign off", () => {
-  it("keeps today's Send, with no Stop and no status line", async () => {
-    setArnoldRedesignEnabled(false);
-
-    const release = fakeArnold.holdNextToolCall({
-      name: "get_active_plan",
-      output: { success: true },
-    });
-
-    await mount();
-    const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText("Message Arnold"), "Plan?");
-    await user.press(screen.getByRole("button", { name: "Send message" }));
-    await waitFor(() => {
-      expect(fakeArnold.sent).toHaveLength(1);
-    });
-    await act(drain);
-
-    expect(screen.queryByRole("button", { name: "Stop answering" })).toBeNull();
-    expect(screen.queryByText("Reading your plan…")).toBeNull();
-
-    await act(async () => {
-      release();
-      await drain();
-    });
-    await waitFor(() => {
-      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
-    });
-    await settle(queryClient);
-  });
-});
-
 /** Any error line the screen can show, in either language. */
 const ERROR_LINE =
   /Something went wrong|Щось пішло не так|Couldn't reach Arnold|Не вдалося зв’язатися/u;
@@ -1736,44 +1621,5 @@ describe.each([
 
     expect(screen.queryByText(ERROR_LINE)).toBeNull();
     expect(composer().props.value).toBe("");
-  });
-});
-
-describe("a turn's errors with the Arnold redesign off (FIT-942)", () => {
-  beforeEach(() => {
-    setArnoldRedesignEnabled(false);
-  });
-
-  it("reads on when the stream breaks mid-turn, with no error and nothing given back", async () => {
-    const release = fakeArnold.holdNextToolCall({
-      name: "get_active_plan",
-      output: { success: true },
-    });
-
-    await mount();
-    const user = userEvent.setup();
-    await user.type(
-      screen.getByPlaceholderText("Message Arnold"),
-      "Show my plan"
-    );
-    await user.press(screen.getByRole("button", { name: "Send message" }));
-    await waitFor(() => {
-      expect(fakeArnold.sent).toHaveLength(1);
-    });
-
-    await act(async () => {
-      await drain();
-      fakeArnold.breakStreams(new Error("The request timed out."));
-      await drain();
-      release();
-      await drain();
-    });
-    await waitFor(() => {
-      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
-    });
-    await settle(queryClient);
-
-    expect(screen.queryByText(ERROR_LINE)).toBeNull();
-    expect(screen.getByPlaceholderText("Message Arnold").props.value).toBe("");
   });
 });

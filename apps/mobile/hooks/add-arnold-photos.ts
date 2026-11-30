@@ -16,14 +16,11 @@ import { openAppSettings } from "~/lib/external-links";
 
 /**
  * Adding a photo to Arnold's next message (ADR 0018), from the camera or the
- * library: the one place both are run, shared by the Attachments sheet and
- * the redesign's "+" menu, so the two ask for the same slots, add the same
- * thumbnails and fail the same way.
+ * library, behind the composer's "+" menu: both ask for the same slots, add
+ * the same thumbnails and fail the same way.
  *
- * `onAdded` runs once something was added (the sheet closes itself), and
- * `onFailed` once nothing the User picked or took could be read (the sheet
- * says so inside itself, the menu in a toast). A cancelled picker or camera
- * calls neither.
+ * `onFailed` runs once nothing the User picked or took could be read (the
+ * menu says so in a toast). A cancelled picker or camera calls nothing.
  */
 /**
  * Whether the User a pick started for is still the one signed in: what comes
@@ -33,13 +30,7 @@ import { openAppSettings } from "~/lib/external-links";
 const isStillFor = (startedFor: string | null) =>
   arnoldAttachmentsOwner() === startedFor;
 
-export const useAddArnoldPhotos = ({
-  onAdded,
-  onFailed,
-}: {
-  onAdded?: () => void;
-  onFailed: () => void;
-}) => {
+export const useAddArnoldPhotos = ({ onFailed }: { onFailed: () => void }) => {
   const { t } = useTranslation();
   const remaining = useRemainingAttachmentSlots();
   // Nothing more fits: both ways in are disabled and say why, so the cap is
@@ -78,7 +69,6 @@ export const useAddArnoldPhotos = ({
       if (picked) {
         if (picked.images.length > 0) {
           addArnoldAttachments(picked.images, startedFor);
-          onAdded?.();
         } else if (picked.failed > 0 && isStillFor(startedFor)) {
           onFailed();
         }
@@ -93,7 +83,7 @@ export const useAddArnoldPhotos = ({
     }
 
     setIsPicking(false);
-  }, [onAdded, onFailed, remaining]);
+  }, [onFailed, remaining]);
 
   const openCamera = useCallback(async () => {
     // Never opened without room, so a photo is never taken for nothing.
@@ -128,7 +118,6 @@ export const useAddArnoldPhotos = ({
         );
       } else if (photo.status === "taken") {
         addArnoldAttachments([photo.image], startedFor);
-        onAdded?.();
       }
       // Cancelled: nothing taken, nothing to say.
     } catch (error) {
@@ -141,7 +130,7 @@ export const useAddArnoldPhotos = ({
     }
 
     setIsPicking(false);
-  }, [onAdded, onFailed, remaining, t]);
+  }, [onFailed, remaining, t]);
 
   return { fullMessage, isFull, isPicking, openCamera, pickPhotos };
 };

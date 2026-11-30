@@ -1,9 +1,9 @@
 /**
- * Arnold's Weekly goal card (ADR 0027, FIT-928), behind the Arnold redesign
- * flag: the real Arnold screen over the fake Arnold, whose turn calls
- * `show_weekly_goal`. The card draws exactly the weeks the tool answered, in
- * the time zone Arnold counted them in, reading none of its numbers; a tap
- * opens History, and a result it can't read draws nothing.
+ * Arnold's Weekly goal card (ADR 0027, FIT-928): the real Arnold screen over
+ * the fake Arnold, whose turn calls `show_weekly_goal`. The card draws exactly
+ * the weeks the tool answered, in the time zone Arnold counted them in, reading
+ * none of its numbers; a tap opens History, and a result it can't read draws
+ * nothing.
  */
 import {
   afterEach,
@@ -35,7 +35,6 @@ import {
   WEEKLY_GOAL_STREAK,
   WEEKLY_GOAL_WEEK,
 } from "~/components/chat/cards/weekly-goal-card-result";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -319,7 +318,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
 });
 

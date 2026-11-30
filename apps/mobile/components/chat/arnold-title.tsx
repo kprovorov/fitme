@@ -13,10 +13,9 @@ import { useSelectedArnoldModel } from "~/hooks/arnold-model";
 const BAR_TITLE_FONT_SCALE = 1;
 
 /**
- * The Arnold screen's header title with the Arnold redesign on (Figma, the
- * Arnold page's header frames): "Arnold" with the model the next message runs
- * on under it, opening a native menu of the served models with the current
- * one checked. A pick is saved as the model picker saves it. Without a served
+ * The Arnold screen's header title (Figma, the Arnold page's header frames):
+ * "Arnold" with the model the next message runs on under it, opening a native
+ * menu of the served models with the current one checked. Without a served
  * list (offline, first run) it's "Arnold" alone and opens nothing, and chat
  * still works on Arnold's default model.
  *

@@ -1,20 +1,20 @@
 /**
- * Arnold's Plan Proposal card for a waiting change (ADR 0027, FIT-930),
- * behind the Arnold redesign flag: the real Arnold screen over the fake
- * Arnold, whose turn holds a `propose_plan` call for the User's approval, and
- * the fake Public API's Plan, which the card compares the proposal with. The
- * proposal is built from the fake's own rows, so each mark is the comparison
- * with the Plan as the fake holds it: a changed, an added and a removed set,
- * an added and a replaced Exercise, an added and a removed Workout, a changed
- * detail and the line for the Workouts left as they are. While the Plan
- * loads nothing is marked; when it can't be read the card says so.
+ * Arnold's Plan Proposal card for a waiting change (ADR 0027, FIT-930): the
+ * real Arnold screen over the fake Arnold, whose turn holds a `propose_plan`
+ * call for the User's approval, and the fake Public API's Plan, which the card
+ * compares the proposal with. The proposal is built from the fake's own rows,
+ * so each mark is the comparison with the Plan as the fake holds it: a changed,
+ * an added and a removed set, an added and a replaced Exercise, an added and a
+ * removed Workout, a changed detail and the line for the Workouts left as they
+ * are. While the Plan loads nothing is marked; when it can't be read the card
+ * says so.
  *
  * Then answering it (FIT-931): Accept approves the held call, which Arnold's
  * save runs, and the card ends saved with a link to the Plan; Decline denies
  * it; a typed message withdraws it; a failed save ends not saved with its
- * reason. Every state is read from the Conversation alone, so a reopened
- * screen shows it again, and only the newest proposal can be answered. The
- * app itself writes no Plan.
+ * reason. Every state is read from the Conversation alone, so a reopened screen
+ * shows it again, and only the newest proposal can be answered. The app itself
+ * writes no Plan.
  *
  * A whole new Plan (FIT-932) is drawn the same way: nothing marked, only its
  * first Workout open, its weights in the Profile's unit, and Save Plan for
@@ -56,7 +56,6 @@ import {
   PLAN_PROPOSAL_UNCHANGED,
   PLAN_PROPOSAL_WORKOUT,
 } from "~/components/chat/cards/plan-proposal-card";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeArnold } from "~/test-utils/fake-arnold";
@@ -364,7 +363,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
   backend.seedPlan(PLAN);
   serveExercises(

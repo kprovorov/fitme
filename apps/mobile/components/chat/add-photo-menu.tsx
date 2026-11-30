@@ -6,16 +6,13 @@ import { useAddArnoldPhotos } from "~/hooks/add-arnold-photos";
 import { showToast } from "~/lib/toast";
 
 /**
- * The composer's "+" with the Arnold redesign on (Figma, the Arnold page's
- * composer frames): a native pull-down menu with Take Photo and Choose from
- * Library, one step shorter than the Attachments sheet it replaces. Each item
- * runs exactly what the sheet's Camera and Photos buttons run
- * (`useAddArnoldPhotos`).
+ * The composer's "+" (Figma, the Arnold page's composer frames): a native
+ * pull-down menu with Take Photo and Choose from Library, each running
+ * `useAddArnoldPhotos`.
  *
  * At a cap (ADR 0018) the menu still opens, with both items disabled and the
  * full one named under each, so the User learns why rather than meeting a
- * dead button. A photo that can't be read is said in a toast, since there is
- * no sheet left to say it in.
+ * dead button. A photo that can't be read is said in a toast.
  */
 export const AddPhotoMenu = () => {
   const { t } = useTranslation();

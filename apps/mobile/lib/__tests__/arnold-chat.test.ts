@@ -13,7 +13,6 @@ import {
 } from "@jest/globals";
 import type { SessionStreamEvent } from "eve/client";
 
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceTimeZone } from "~/test-utils/device-locales";
 import type * as InMemoryFileSystem from "~/test-utils/in-memory-file-system";
@@ -112,25 +111,42 @@ describe("arnoldRunConfig", () => {
     storage.set(SELECTED_MODEL_KEY, "anthropic/claude-haiku-4.5");
 
     expect(arnoldRunConfig()).toEqual({
-      custom: { language: "en", model: "anthropic/claude-haiku-4.5" },
+      custom: {
+        cards: [],
+        timeZone: "UTC",
+        language: "en",
+        model: "anthropic/claude-haiku-4.5",
+      },
     });
   });
 
   it("sends the App language without a model, so Arnold uses its default model", () => {
-    expect(arnoldRunConfig()).toEqual({ custom: { language: "en" } });
+    expect(arnoldRunConfig()).toEqual({
+      custom: { cards: [], timeZone: "UTC", language: "en" },
+    });
   });
 
   it("reads the model and the App language at send time", async () => {
     writeCachedArnoldModels(models);
     expect(arnoldRunConfig()).toEqual({
-      custom: { language: "en", model: "openai/gpt-5.5" },
+      custom: {
+        cards: [],
+        timeZone: "UTC",
+        language: "en",
+        model: "openai/gpt-5.5",
+      },
     });
 
     storage.set(SELECTED_MODEL_KEY, "anthropic/claude-haiku-4.5");
     await i18n.changeLanguage("uk");
 
     expect(arnoldRunConfig()).toEqual({
-      custom: { language: "uk", model: "anthropic/claude-haiku-4.5" },
+      custom: {
+        cards: [],
+        timeZone: "UTC",
+        language: "uk",
+        model: "anthropic/claude-haiku-4.5",
+      },
     });
   });
 
@@ -150,23 +166,20 @@ describe("arnoldRunConfig", () => {
     "nl",
   ])("sends %s as the App language", async (language) => {
     await i18n.changeLanguage(language);
-    expect(arnoldRunConfig()).toEqual({ custom: { language } });
+    expect(arnoldRunConfig()).toEqual({
+      custom: { cards: [], timeZone: "UTC", language },
+    });
   });
 
   it("sends English when the language isn't an App language", async () => {
     await i18n.changeLanguage("ru");
 
-    expect(arnoldRunConfig()).toEqual({ custom: { language: "en" } });
+    expect(arnoldRunConfig()).toEqual({
+      custom: { cards: [], timeZone: "UTC", language: "en" },
+    });
   });
 
-  it("sends no cards and no time zone with the Arnold redesign off, as an old build", () => {
-    setDeviceTimeZone("Europe/Kyiv");
-
-    expect(arnoldRunConfig()).toEqual({ custom: { language: "en" } });
-  });
-
-  it("sends the announced cards, an empty list with none, and the device's time zone with the Arnold redesign on", () => {
-    setArnoldRedesignEnabled(true);
+  it("sends the announced cards, an empty list with none, and the device's time zone", () => {
     setDeviceTimeZone("Europe/Kyiv");
     writeCachedArnoldModels(models);
 
@@ -180,13 +193,7 @@ describe("arnoldRunConfig", () => {
     });
   });
 
-  it("sends the cards it's given, with the Arnold redesign on only", () => {
-    expect(arnoldRunConfig(["workout"])).toEqual({
-      custom: { language: "en" },
-    });
-
-    setArnoldRedesignEnabled(true);
-
+  it("sends the cards it's given", () => {
     expect(arnoldRunConfig(["workout", "plan"]).custom.cards).toEqual([
       "workout",
       "plan",
@@ -194,8 +201,6 @@ describe("arnoldRunConfig", () => {
   });
 
   it("reads the time zone at send time, and leaves it out when the device names none", () => {
-    setArnoldRedesignEnabled(true);
-
     expect(arnoldRunConfig().custom.timeZone).toBe("UTC");
 
     setDeviceTimeZone(null);
