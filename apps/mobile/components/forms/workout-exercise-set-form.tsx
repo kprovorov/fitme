@@ -86,16 +86,11 @@ export const SET_TABLE_MAX_FONT_SCALE = 1.4;
 
 /**
  * A REPS or KG cell: an input to log, or the logged value in the same box.
- * Each takes half the width the other columns leave.
+ * Each takes half the width the other columns leave, so the two read as a
+ * pair; a long weight shrinks its text to fit (`SetNumberInput`). The
+ * table's headings use the same split.
  */
 const CELL_CLASS = "h-10 flex-1";
-
-/**
- * The KG cell: twice the REPS cell, since it holds the longest number
- * (`10000.55`), so the largest one reads in full on the narrowest iPhone.
- * The table's headings use the same split.
- */
-const WEIGHT_CELL_CLASS = "h-10 flex-2";
 
 /** Width of a set table's `#` column: the set number, or a logged set's check. */
 export const SET_NUMBER_COLUMN_CLASS = "w-7";
@@ -145,17 +140,10 @@ export const SetCheckCell = ({
  * A logged value, shown dimmed in place of its input until the set is
  * edited: a ghost Input's box, with no stroke.
  */
-const LoggedValue = ({
-  value,
-  wide = false,
-}: {
-  value?: string;
-  /** The KG cell, twice as wide. */
-  wide?: boolean;
-}) => (
+const LoggedValue = ({ value }: { value?: string }) => (
   <View
     className={cn(
-      wide ? WEIGHT_CELL_CLASS : CELL_CLASS,
+      CELL_CLASS,
       "border-continuous items-center justify-center rounded-lg border border-transparent opacity-50"
     )}
   >
@@ -245,7 +233,7 @@ const WorkoutSessionExerciseSetForm = ({
     }) => (
       <SetNumberInput
         accessibilityLabel={t("sets.row.weightInput", { order: setIndex })}
-        containerClassName={WEIGHT_CELL_CLASS}
+        containerClassName={CELL_CLASS}
         editable={!isFormDisabled}
         error={!!fieldError}
         keyboardType="decimal-pad"
@@ -363,7 +351,7 @@ const WorkoutSessionExerciseSetForm = ({
           />
         )}
         {showsLoggedValues ? (
-          <LoggedValue value={recommendedValues?.weight} wide />
+          <LoggedValue value={recommendedValues?.weight} />
         ) : (
           <Controller
             control={form.control}

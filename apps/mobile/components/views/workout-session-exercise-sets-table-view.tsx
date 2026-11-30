@@ -122,7 +122,7 @@ const WorkoutSessionExerciseSetsTableView = ({
             : t("sets.columns.target")}
         </ColumnLabel>
         <ColumnLabel className="flex-1">{t("sets.columns.reps")}</ColumnLabel>
-        <ColumnLabel className="flex-2">{weightLabel}</ColumnLabel>
+        <ColumnLabel className="flex-1">{weightLabel}</ColumnLabel>
         <View className={SET_CHECK_COLUMN_CLASS} />
       </View>
 
