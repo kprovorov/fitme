@@ -11,6 +11,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ExerciseNote } from "~/components/notes/exercise-note";
+import { NOTE_EDITOR_KEYBOARD_OFFSET } from "~/components/notes/note-editor";
 import { Card } from "~/components/ui/card";
 import ExerciseHistoryView from "~/components/views/exercise-history-view";
 import type {
@@ -30,13 +31,6 @@ import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-ses
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
 import { nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
 import { CLIP_SCROLL_EDGE_EFFECTS } from "~/lib/constants";
-
-/**
- * How far above the keyboard the focused field stays: room for what sits
- * under a note's field while it's edited (its count, then Cancel and Save),
- * which is more than a set row needs.
- */
-const KEYBOARD_BOTTOM_OFFSET = 88;
 
 /** Gap between the end of the content and the floating rest timer. */
 const REST_TIMER_GAP = 16;
@@ -263,7 +257,7 @@ const WorkoutSessionExerciseScreen = () => {
         }}
       />
       <KeyboardAwareScrollView
-        bottomOffset={KEYBOARD_BOTTOM_OFFSET}
+        bottomOffset={NOTE_EDITOR_KEYBOARD_OFFSET}
         contentContainerClassName="gap-sm px-sm pt-xs"
         contentContainerStyle={{
           paddingBottom:

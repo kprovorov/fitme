@@ -11,6 +11,27 @@ import { savedNoteLength } from "~/lib/note-drafts";
 import type { NoteSaveFailure } from "~/lib/note-drafts";
 import { cn } from "~/lib/utils";
 
+/**
+ * How much of an empty note's field sits under its caret: the Textarea's 80 pt
+ * minimum, less its top stroke and padding and the first line the caret is on.
+ */
+const FIELD_BELOW_FIRST_LINE = 80 - 1 - 8 - 22;
+
+/** What sits under the field: a gap, the count, a gap, then Cancel and Save. */
+const BELOW_FIELD = 8 + 16 + 8 + 28;
+
+/** Room left between Cancel and Save and the keyboard. */
+const ABOVE_KEYBOARD = 16;
+
+/**
+ * The `bottomOffset` a `KeyboardAwareScrollView` holding a note's editor needs
+ * so the whole editor clears the keyboard when it opens. The scroll view keeps
+ * that far between the keyboard and the focused field's caret, not its bottom
+ * edge, and an empty note's caret is on the first line of an 80 pt field.
+ */
+export const NOTE_EDITOR_KEYBOARD_OFFSET =
+  FIELD_BELOW_FIRST_LINE + BELOW_FIELD + ABOVE_KEYBOARD;
+
 /** The character count under the field, red with its message at the limit. */
 const NoteCounter = ({ draft, testID }: { draft: string; testID: string }) => {
   const { t } = useTranslation();
