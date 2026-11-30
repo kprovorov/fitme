@@ -5,7 +5,7 @@
  * way; a free User does, with their text kept; and whatever is sent leaves
  * the composer empty, a refused try's text included. The real screen and
  * the real Pro read over the fake Arnold and the fake RevenueCat customer,
- * in English and Ukrainian, the Arnold redesign flag on and off.
+ * in English and Ukrainian, for a starter prompt and a typed message.
  */
 import {
   afterEach,
@@ -32,7 +32,6 @@ import {
   clearArnoldAttachments,
   setConversationAttachmentCount,
 } from "~/hooks/arnold-attachments";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -353,11 +352,7 @@ describe.each([
     await settle(queryClient);
   };
 
-  describe("with the Arnold redesign", () => {
-    beforeEach(() => {
-      setArnoldRedesignEnabled(true);
-    });
-
+  describe("a starter prompt", () => {
     it("sends a Pro User's starter once a read still on its way answers", async () => {
       fakeRevenueCat.setPro("renewing");
       const release = fakeRevenueCat.holdReads();
@@ -433,11 +428,7 @@ describe.each([
     });
   });
 
-  describe("with the Arnold redesign off", () => {
-    beforeEach(() => {
-      setArnoldRedesignEnabled(false);
-    });
-
+  describe("a typed message", () => {
     it("sends a Pro User's message while RevenueCat doesn't know them yet", async () => {
       fakeRevenueCat.startAnonymous();
       fakeRevenueCat.setPro("renewing");

@@ -36,7 +36,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { SymbolImage } from "@/components/symbol-image";
-import { isArnoldRedesignEnabled } from "~/lib/feature-flags";
 
 import { TouchableGlass } from "../touchable-glass";
 import { KeyboardGestureArea } from "../tw";
@@ -140,18 +139,16 @@ const ConversationMessage = ({
     return null;
   }
 
-  // Arnold's cards, behind the redesign flag: at full width below his
-  // bubble, never inside it, so no card ever sits inside another.
-  const redesign = isArnoldRedesignEnabled();
-
-  const cards = redesign ? (
+  // Arnold's cards: at full width below his bubble, never inside it, so no
+  // card ever sits inside another.
+  const cards = (
     <ArnoldToolCards
       messageId={item.id}
       parts={item.content.filter(
         (part): part is ToolCallMessagePart => part.type === "tool-call"
       )}
     />
-  ) : null;
+  );
 
   if (isStreaming) {
     return (
@@ -184,13 +181,13 @@ const ConversationMessage = ({
       !part.isError
   );
 
-  // An answer stopped before Arnold wrote anything has nothing to show: with
-  // the redesign it draws no bubble at all, rather than an empty one.
+  // An answer stopped before Arnold wrote anything has nothing to show: it
+  // draws no bubble at all, rather than an empty one.
   const isEmpty = textParts.length === 0 && plans.length === 0;
 
   return (
     <>
-      {redesign && isEmpty ? null : (
+      {isEmpty ? null : (
         <Message from="assistant">
           {textParts.map((part) => (
             <MessageResponse key={part.id}>{part.text}</MessageResponse>

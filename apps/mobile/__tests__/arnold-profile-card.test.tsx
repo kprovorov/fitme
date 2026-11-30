@@ -1,9 +1,9 @@
 /**
- * Arnold's Profile card (ADR 0027, FIT-926), behind the Arnold redesign
- * flag: the real Arnold screen over the fake Arnold, whose turn calls
- * `show_profile`, and the fake Public API's Profile. The card shows the
- * Profile as it is now, in its four states, in metric and US units, each
- * value read with its unit spelled out; a tap opens Edit Profile.
+ * Arnold's Profile card (ADR 0027, FIT-926): the real Arnold screen over the
+ * fake Arnold, whose turn calls `show_profile`, and the fake Public API's
+ * Profile. The card shows the Profile as it is now, in its four states, in
+ * metric and US units, each value read with its unit spelled out; a tap opens
+ * Edit Profile.
  */
 import {
   afterEach,
@@ -34,7 +34,6 @@ import {
 } from "~/components/chat/cards/card-shell";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
 import { PROFILE_CARD } from "~/components/chat/cards/profile-card-result";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -239,7 +238,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
 });
 

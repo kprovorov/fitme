@@ -17,8 +17,8 @@ export type {
 
 /**
  * The cards this build draws, by their show tool's name (`@fitme/core`'s
- * `arnoldCards`), read only while the Arnold redesign flag is on. Each card's
- * ticket adds its one line here, in `arnoldCards`' order.
+ * `arnoldCards`). Each card's ticket adds its one line here, in
+ * `arnoldCards`' order.
  */
 export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_exercises: { announced: true, Card: ExerciseCard },

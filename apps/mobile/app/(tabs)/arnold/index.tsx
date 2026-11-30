@@ -15,7 +15,7 @@ import { useUser } from "@clerk/expo";
 import { isArnoldToolName } from "@fitme/core";
 import { captureException } from "@sentry/react-native";
 import * as Haptics from "expo-haptics";
-import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useCallback,
   useEffect,
@@ -32,13 +32,11 @@ import RevenueCatUI from "react-native-purchases-ui";
 import {
   ChatProvider,
   Conversation,
-  ConversationEmptyState,
   ConversationStarters,
   ConversationScrollButton,
   createStreamingStore,
   messageText,
   PromptInput,
-  PromptInputAction,
   PromptInputBody,
   PromptInputSubmit,
   PromptInputTextarea,
@@ -46,7 +44,6 @@ import {
 import { AddPhotoMenu } from "@/components/chat/add-photo-menu";
 import { ArnoldTitle } from "@/components/chat/arnold-title";
 import { announcedArnoldCardIds } from "@/components/chat/cards/lookup";
-import { SymbolImage } from "@/components/symbol-image";
 import {
   addArnoldAttachments,
   arnoldAttachmentsOwner,
@@ -62,7 +59,6 @@ import {
 } from "~/hooks/arnold-attachments";
 import type { ArnoldAttachment } from "~/hooks/arnold-attachments";
 import { useArnoldEdits } from "~/hooks/arnold-edits";
-import { useSelectedArnoldModel } from "~/hooks/arnold-model";
 import { useArnoldPlanProposals } from "~/hooks/arnold-plan-proposals";
 import { useLiveEveError } from "~/hooks/live-eve-error";
 import { useIsProQuery } from "~/hooks/revenueCat";
@@ -91,7 +87,6 @@ import {
   sentAttachmentUri,
 } from "~/lib/arnold-sent-attachments";
 import { getClerk } from "~/lib/clerk";
-import { isArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { isProposalWaiting } from "~/lib/plan-proposal-state";
 
 const getArnoldToken = async () => (await getClerk().session?.getToken()) ?? "";
@@ -100,8 +95,9 @@ const getArnoldToken = async () => (await getClerk().session?.getToken()) ?? "";
 const NO_ATTACHMENT_URI = () => undefined;
 
 /**
- * The redesign's header title. The header calls `headerTitle` as a plain
- * function, so the title is an element here, with its hooks in its own fiber.
+ * The header title, showing the model and picking another from a menu. The
+ * header calls `headerTitle` as a plain function, so the title is an element
+ * here, with its hooks in its own fiber.
  */
 const renderArnoldTitle = () => <ArnoldTitle />;
 
@@ -253,8 +249,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     return total;
   }, [events, messages]);
 
-  // The "+" sheet is a screen of its own, outside this runtime, so it reads
-  // the count from the store rather than the Conversation. Declared before
+  // The "+" menu reads the count from the store, with what's picked and
+  // what a send holds, rather than off the Conversation. Declared before
   // the error handling below, so that by the time a refused send's
   // Attachments are given back the Conversation has stopped counting them
   // and there is room for them in the composer.
@@ -532,7 +528,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       // VoiceOver and TalkBack hear once per message that Arnold started on
       // it, queued after whatever they are saying, never at each change of
       // the status line, which would talk over his answer.
-      if (appended && isArnoldRedesignEnabled()) {
+      if (appended) {
         AccessibilityInfo.announceForAccessibilityWithOptions(
           t("arnold.status.working"),
           { queue: true }
@@ -630,8 +626,6 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     [events, uriOf]
   );
 
-  const redesign = isArnoldRedesignEnabled();
-
   // That Arnold is working, from the moment a message is sent until his
   // answer's text streams or the turn ends: a send still reading its photos
   // counts, before the turn exists. A known tool's own words while it runs,
@@ -639,7 +633,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   const isWorking = isRunning || preparingSends > 0;
   let status: string | null = null;
 
-  if (redesign && isWorking && !eveError) {
+  if (isWorking && !eveError) {
     const shown =
       preparingSends > 0 && !isRunning
         ? { tool: null }
@@ -693,8 +687,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     newConversation,
     onOpenAttachment,
     onSend,
-    // The redesign's Send is Stop while a turn runs; today's shows a spinner.
-    onStop: redesign ? stop : undefined,
+    // Send is Stop while a turn runs.
+    onStop: stop,
     sendMessage,
     sendText,
     setInput,
@@ -714,15 +708,14 @@ const ArnoldChat = ({
   userId: string;
 }) => {
   const chat = useArnoldChat(userId, composer);
-  // The Attachments picked for the next message live outside this screen:
-  // the "+" sheet, a screen away, picks them. They are this User's alone.
+  // The Attachments picked for the next message live outside this screen.
+  // They are this User's alone.
   useArnoldAttachmentsOwner(userId);
   const attachments = useArnoldAttachments();
   // The Conversation's own cap, counting what's picked: at it, "+" is
   // disabled and the composer offers a new Conversation (ADR 0018).
   const isConversationFull = useIsConversationFull();
   const { t } = useTranslation();
-  const { model } = useSelectedArnoldModel();
 
   const { initialMessage } = useLocalSearchParams<{
     initialMessage?: string;
@@ -789,7 +782,6 @@ const ArnoldChat = ({
   );
 
   const { isBusy, messages, newConversation } = chat;
-  const redesign = isArnoldRedesignEnabled();
 
   // The confirm runs the latest reset, which refuses while a turn runs: one
   // can start while the alert is up.
@@ -799,7 +791,7 @@ const ArnoldChat = ({
     newConversationRef.current = newConversation;
   }, [newConversation]);
 
-  // The redesign asks before it throws a Conversation away: with messages in
+  // It asks before it throws a Conversation away: with messages in
   // it, a destructive confirmation; an empty one resets at once. The header's
   // button and the full-Conversation notice's both come here.
   const askNewConversation = useCallback(() => {
@@ -827,8 +819,6 @@ const ArnoldChat = ({
     );
   }, [isBusy, messages.length, newConversation, t]);
 
-  const onNewConversation = redesign ? askNewConversation : newConversation;
-
   return (
     <>
       <Stack.Screen
@@ -839,36 +829,18 @@ const ArnoldChat = ({
             fontWeight: "bold",
           },
           headerTransparent: true,
-          // The redesign's title shows the model and picks another from a
-          // menu, so the right side holds only New Conversation.
-          headerTitle: redesign ? renderArnoldTitle : undefined,
+          // The title shows the model and picks another from a menu, so the
+          // right side holds only New Conversation.
+          headerTitle: renderArnoldTitle,
           title: t("arnold.title"),
           unstable_headerRightItems: () => [
-            ...(redesign
-              ? []
-              : [
-                  {
-                    icon: {
-                      name: "cpu",
-                      type: "sfSymbol",
-                    } as const,
-                    label: model?.label ?? t("arnold.model"),
-                    onPress: () => {
-                      router.push("/arnold/model-picker");
-                    },
-                    type: "button" as const,
-                  },
-                ]),
             {
               accessibilityLabel: t("arnold.newConversation"),
               disabled: isBusy,
-              icon: {
-                // The redesign's compose icon says it starts something new.
-                name: redesign ? "square.and.pencil" : "plus",
-                type: "sfSymbol",
-              },
+              // The compose icon says it starts something new.
+              icon: { name: "square.and.pencil", type: "sfSymbol" },
               label: t("arnold.newConversation"),
-              onPress: onNewConversation,
+              onPress: askNewConversation,
               type: "button",
             },
           ],
@@ -879,69 +851,45 @@ const ArnoldChat = ({
           ...chat,
           attachments,
           isConversationFull,
-          onNewConversation,
+          onNewConversation: askNewConversation,
           onRemoveAttachment: removeArnoldAttachment,
           onSend: handleSend,
         }}
       >
         <Conversation
           emptyState={
-            redesign ? (
-              <ConversationStarters
-                description={t("arnold.emptyState.description")}
-                disabled={isBusy}
-                onStart={handleStarter}
-                starters={[
-                  t("arnold.emptyState.starters.buildPlan"),
-                  t("arnold.emptyState.starters.reviewActivePlan"),
-                  t("arnold.emptyState.starters.lastWeek"),
-                  t("arnold.emptyState.starters.exerciseForm"),
-                ]}
-                title={t("arnold.emptyState.title")}
-              />
-            ) : (
-              <ConversationEmptyState
-                description={t("arnold.emptyState.description")}
-                title={t("arnold.emptyState.title")}
-              />
-            )
+            <ConversationStarters
+              description={t("arnold.emptyState.description")}
+              disabled={isBusy}
+              onStart={handleStarter}
+              starters={[
+                t("arnold.emptyState.starters.buildPlan"),
+                t("arnold.emptyState.starters.reviewActivePlan"),
+                t("arnold.emptyState.starters.lastWeek"),
+                t("arnold.emptyState.starters.exerciseForm"),
+              ]}
+              title={t("arnold.emptyState.title")}
+            />
           }
         >
           <ConversationScrollButton />
           <PromptInput>
-            {redesign ? null : (
-              <Link asChild href="/arnold/attachments">
-                {/* Disabled once the Conversation is full of photos: the
-                    sheet would have nothing to offer, so the composer says
-                    why and offers a new Conversation instead. */}
-                <PromptInputAction
-                  accessibilityLabel={t("arnold.composer.addToChat")}
-                  disabled={isConversationFull}
-                >
-                  <SymbolImage
-                    className="text-body text-muted-foreground"
-                    name="plus"
-                  />
-                </PromptInputAction>
-              </Link>
-            )}
             <PromptInputBody
-              // The redesign's "+" is a menu that picks at once, and says
-              // inside itself which cap is full rather than going dead. It
-              // sits inside the composer, as Send does.
-              leading={redesign ? <AddPhotoMenu /> : undefined}
+              // The "+" is a menu that picks at once, and says inside itself
+              // which cap is full rather than going dead. It sits inside the
+              // composer, as Send does.
+              leading={<AddPhotoMenu />}
             >
               <PromptInputTextarea
-                afterLeadingAction={redesign}
                 placeholder={
                   // Typing while a Plan Proposal waits withdraws it, so the
                   // composer says that's how to ask for something different
-                  redesign && isProposalWaiting(messages)
+                  isProposalWaiting(messages)
                     ? t("arnold.proposal.askForChanges")
                     : t("arnold.composer.placeholder")
                 }
               />
-              <PromptInputSubmit prominent={redesign} />
+              <PromptInputSubmit />
             </PromptInputBody>
           </PromptInput>
         </Conversation>

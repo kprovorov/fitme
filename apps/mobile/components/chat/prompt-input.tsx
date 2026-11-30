@@ -7,13 +7,7 @@ import {
 import { useCallback, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import Animated, {
   createAnimatedComponent,
@@ -23,7 +17,6 @@ import Animated, {
 import { ScopedVariables, useCSSVariable, withUniwind } from "uniwind";
 
 import { SymbolImage } from "@/components/symbol-image";
-import { TouchableGlass } from "@/components/touchable-glass";
 import { Image } from "@/components/tw";
 import { Button } from "~/components/ui/button";
 import { MAX_ATTACHMENTS_PER_CONVERSATION } from "~/hooks/arnold-attachments";
@@ -289,40 +282,12 @@ export const PromptInput = ({ children }: { children: ReactNode }) => {
   );
 };
 
-/**
- * A circular glass button for actions (e.g. attachments, camera). Disabled it
- * dims and reports itself as such: liquid glass only stops taking them, which
- * on its own would leave the button looking live.
- */
-export const PromptInputAction = ({
-  disabled,
-  ...props
-}: {
-  accessibilityLabel: string;
-  children: ReactNode;
-  disabled?: boolean;
-  onPress?: () => void;
-}) => (
-  <TouchableGlass
-    accessibilityRole="button"
-    accessibilityState={{ disabled: Boolean(disabled) }}
-    accessible
-    disabled={disabled}
-    hitSlop={4}
-    {...props}
-    className={cn(
-      "h-11 w-11 items-center justify-center rounded-full",
-      disabled && "opacity-50"
-    )}
-  />
-);
-
 /** The composer's own shape, holding the text field and Send. */
 export const COMPOSER_FIELD = "composer-field";
 
 /**
- * Glass-wrapped container for the textarea and submit button. A `leading`
- * action (the Arnold redesign's "+") sits inside it at its leading edge, as
+ * Glass-wrapped container for the textarea and submit button. The `leading`
+ * action (the composer's "+") sits inside it at its leading edge, as
  * Send sits at its trailing one, and both stay on the last line as a long
  * message grows the field.
  */
@@ -331,10 +296,10 @@ export const PromptInputBody = ({
   leading,
 }: {
   children: ReactNode;
-  leading?: ReactNode;
+  leading: ReactNode;
 }) => (
   <ComposerSurface
-    className={cn("flex-1 flex-row", leading !== undefined && "items-end")}
+    className="flex-1 flex-row items-end"
     isInteractive
     testID={COMPOSER_FIELD}
   >
@@ -348,15 +313,9 @@ export const PromptInputBody = ({
  * input value from `ChatContext`.
  */
 export const PromptInputTextarea = ({
-  afterLeadingAction,
   placeholder,
   maxLength = 1000,
 }: {
-  /**
-   * The field follows an action inside the composer (`PromptInputBody`'s
-   * `leading`), whose 44 pt target already holds the gap before the text.
-   */
-  afterLeadingAction?: boolean;
   placeholder: string;
   maxLength?: number;
 }) => {
@@ -374,10 +333,10 @@ export const PromptInputTextarea = ({
 
   return (
     <TextInput
-      className={cn(
-        "text-callout text-foreground dark:text-foreground max-h-25 flex-1 py-3 pr-2",
-        afterLeadingAction ? "pl-0" : "pl-4"
-      )}
+      // No padding before the text: the field follows the action inside the
+      // composer (`PromptInputBody`'s `leading`), whose 44 pt target already
+      // holds the gap.
+      className="text-callout text-foreground dark:text-foreground max-h-25 flex-1 py-3 pr-2 pl-0"
       cursorColor={foreground}
       maxLength={maxLength}
       multiline
@@ -393,26 +352,17 @@ export const PromptInputTextarea = ({
 
 /**
  * Submit button that sends the current input and its Attachments. While the
- * model is generating it's Stop, which cancels the turn, when the chat offers
- * one (`onStop`), and a spinner when it doesn't. `prominent` (the Arnold
- * redesign) draws a Send that can send in the primary lime, as the app's
- * other main actions are; one that can't looks the same either way. Reads
- * state from `ChatContext`.
+ * model is generating it's Stop, which cancels the turn (`onStop`). A Send
+ * that can send is the primary lime, as the app's other main actions are.
+ * Reads state from `ChatContext`.
  */
-export const PromptInputSubmit = ({
-  prominent = false,
-}: {
-  prominent?: boolean;
-}) => {
+export const PromptInputSubmit = () => {
   const { attachments, input, isGenerating, isLoading, onSend, onStop } =
     useChatContext();
 
   const { t } = useTranslation();
 
-  // SAFETY: The foreground theme token is a CSS color string in every theme.
-  const foreground = useCSSVariable("--color-foreground") as string;
-
-  if (isGenerating && onStop) {
+  if (isGenerating) {
     // Figma's `Stop`: the lime circle, live whatever the composer holds.
     return (
       <Button
@@ -428,7 +378,7 @@ export const PromptInputSubmit = ({
   // A photo on its own is a message too (ADR 0018): "what is this machine?"
   // can be just a picture.
   const hasMessage = Boolean(input.trim()) || Boolean(attachments?.length);
-  const disabled = !hasMessage || isGenerating || isLoading;
+  const disabled = !hasMessage || isLoading;
 
   return (
     <Pressable
@@ -437,29 +387,20 @@ export const PromptInputSubmit = ({
       className={cn(
         "border-continuous m-1.25 h-8.5 w-8.5 items-center justify-center rounded-full active:opacity-70",
         disabled && "bg-secondary",
-        !disabled && (prominent ? "bg-primary" : "bg-foreground")
+        !disabled && "bg-primary"
       )}
       disabled={disabled}
       onPress={onSend}
     >
-      {isGenerating ? (
-        <Animated.View entering={FadeIn} exiting={FadeOut}>
-          <ActivityIndicator color={foreground} size="small" />
-        </Animated.View>
-      ) : (
-        <SymbolImage
-          className={cn(
-            "text-body-emphasized",
-            disabled && "text-muted-foreground",
-            !disabled &&
-              (prominent
-                ? "text-primary-foreground dark:text-primary-foreground"
-                : "text-background dark:text-background")
-          )}
-          name="arrow.up"
-          sfEffect="scale/up"
-        />
-      )}
+      <SymbolImage
+        className={cn(
+          "text-body-emphasized",
+          disabled && "text-muted-foreground",
+          !disabled && "text-primary-foreground dark:text-primary-foreground"
+        )}
+        name="arrow.up"
+        sfEffect="scale/up"
+      />
     </Pressable>
   );
 };

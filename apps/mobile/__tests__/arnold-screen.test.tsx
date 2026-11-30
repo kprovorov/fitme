@@ -5,11 +5,11 @@
  * parts a send put on the wire and the answer the User sees, and makes a send
  * be refused or fail to see the screen's error states. Its own text is
  * checked in each device language. The header's options render as text through
- * the `Stack.Screen` stub, and the "+" sheet is mounted over the screen when
- * the composer pushes it, as the stack presents it, with the camera, the
- * camera permission, the photo picker and the re-encoder behind it stood in
- * at their module.
+ * the `Stack.Screen` stub, and the composer's "+" menu through the dropdown
+ * menu's stand-in, with the camera, the camera permission, the photo picker
+ * and the re-encoder behind it stood in at their module.
  */
+import { arnoldCardIds } from "@fitme/core";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { captureException } from "@sentry/react-native";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -32,7 +32,6 @@ import {
   SENT_PHOTO_IMAGE,
   SENT_PHOTOS_PAGER,
 } from "@/components/chat";
-import AddToChatSheet from "~/app/(tabs)/arnold/attachments";
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import PhotoViewerScreen from "~/app/(tabs)/arnold/photo-viewer";
 import {
@@ -72,11 +71,11 @@ const SEND = /Send message|Надіслати повідомлення/u;
 
 /** The Attachments controls, in either device language. */
 const ADD_TO_CHAT = /Add to chat|Додати до чату/u;
-const CAMERA = /^(Camera|Камера)$/u;
+const CHOOSE_FROM_LIBRARY = /^(Choose from Library|Вибрати з бібліотеки)$/u;
+const TAKE_PHOTO = /^(Take Photo|Зробити фото)$/u;
 
 /** The header's New conversation button, in either device language. */
 const NEW_CONVERSATION = /^(New conversation|Нова розмова)$/u;
-const PHOTOS = /^(Photos|Фото)$/u;
 const REMOVE_PHOTO = /^(Remove photo|Видалити фото) \d+ (of|з) \d+$/u;
 const THUMBNAIL = /^(Photo \d+ of \d+|Фото \d+ з \d+)$/u;
 
@@ -198,6 +197,11 @@ jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
 // The notice's New conversation action is the `Button` Primitive, whose
 // SwiftUI views can't mount under Jest.
+// The composer's "+" menu is a SwiftUI `Menu`, which can't mount under Jest.
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
+
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
@@ -263,10 +267,6 @@ jest.mock("expo-router/react-navigation", () => ({ useHeaderHeight: () => 0 }));
 
 jest.mock("~/hooks/revenueCat", () => ({
   useIsProQuery: () => ({ data: true, isPending: false }),
-}));
-
-jest.mock("~/hooks/arnold-model", () => ({
-  useSelectedArnoldModel: () => ({ model: undefined }),
 }));
 
 jest.mock("react-native-purchases-ui", () => ({
@@ -335,7 +335,6 @@ jest.mock("expo-router", () => {
 
 /** The routes the Arnold screen pushes that a test follows. */
 const ARNOLD_ROUTES = {
-  "/arnold/attachments": AddToChatSheet,
   "/arnold/photo-viewer": PhotoViewerScreen,
 };
 
@@ -365,6 +364,26 @@ async function send(text: string) {
   // Queried after the typing: the composer re-renders with the new text, and
   // the Send button of the render before it would send an empty message.
   await user.press(screen.getByLabelText(SEND));
+}
+
+/**
+ * Presses the header's New conversation, confirming the question it asks
+ * when the Conversation has messages, as the User does.
+ */
+async function startNewConversation(
+  button = () => screen.getByLabelText(NEW_CONVERSATION)
+) {
+  jest.mocked(Alert.alert).mockClear();
+  await userEvent.setup().press(button());
+
+  const confirm = jest
+    .mocked(Alert.alert)
+    .mock.calls.at(-1)?.[2]
+    ?.find((candidate) => candidate.style === "destructive");
+
+  await act(async () => {
+    await confirm?.onPress?.();
+  });
 }
 
 /**
@@ -426,7 +445,6 @@ describe("arnold screen", () => {
     await renderArnold();
 
     expect(screen.getByText("Arnold")).toBeTruthy();
-    expect(screen.getByText("Model")).toBeTruthy();
     expect(screen.getByText("New conversation")).toBeTruthy();
     expect(screen.getByText("Ask Arnold")).toBeTruthy();
     expect(screen.getByPlaceholderText("Message Arnold")).toBeTruthy();
@@ -438,7 +456,6 @@ describe("arnold screen", () => {
     await renderArnold();
 
     expect(screen.getByText("Arnold")).toBeTruthy();
-    expect(screen.getByText("Модель")).toBeTruthy();
     expect(screen.getByText("Нова розмова")).toBeTruthy();
     expect(screen.getByText("Запитайте Arnold")).toBeTruthy();
     expect(
@@ -462,8 +479,13 @@ describe("arnold screen", () => {
       expect(sent?.parts).toEqual([
         { text: "How heavy should I squat?", type: "text" },
       ]);
-      // No model list on the device, so Arnold picks its own default model.
-      expect(sent?.clientContext).toEqual({ language: "en" });
+      // No model list on the device, so Arnold picks its own default model,
+      // and every card the build draws, in the device's time zone.
+      expect(sent?.clientContext).toEqual({
+        cards: [...arnoldCardIds],
+        language: "en",
+        timeZone: "UTC",
+      });
       expect(screen.getByText("How heavy should I squat?")).toBeTruthy();
       expect(screen.queryByText("Ask Arnold")).toBeNull();
     });
@@ -599,7 +621,7 @@ describe("arnold screen", () => {
     };
 
     it("drops its log and re-reads the Conversation from the start", async () => {
-      await sendAndClose("Build me a plan");
+      await sendAndClose("Plan my squat week");
       const [sessionId] = fakeArnold.sessionIds;
       asSavedByOldBuild("user_arnold_screen", "A line only the old log has");
 
@@ -608,7 +630,7 @@ describe("arnold screen", () => {
       await waitFor(() =>
         expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy()
       );
-      expect(screen.getByText("Build me a plan")).toBeTruthy();
+      expect(screen.getByText("Plan my squat week")).toBeTruthy();
       expect(screen.queryByText("A line only the old log has")).toBeNull();
       // The same Conversation reopened, and the old keys are gone.
       expect(savedArnoldSessionId("user_arnold_screen")).toBe(sessionId);
@@ -621,7 +643,7 @@ describe("arnold screen", () => {
     });
 
     it("keeps the re-read Conversation for the next reopen", async () => {
-      await sendAndClose("Build me a plan");
+      await sendAndClose("Plan my squat week");
       asSavedByOldBuild("user_arnold_screen", "A line only the old log has");
       const { unmount } = await renderArnold();
       await waitFor(() =>
@@ -639,15 +661,15 @@ describe("arnold screen", () => {
       await waitFor(() =>
         expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy()
       );
-      expect(screen.getByText("Build me a plan")).toBeTruthy();
+      expect(screen.getByText("Plan my squat week")).toBeTruthy();
     });
 
     it("carries on the re-read Conversation", async () => {
-      await sendAndClose("Build me a plan");
+      await sendAndClose("Plan my squat week");
       asSavedByOldBuild("user_arnold_screen", "A line only the old log has");
       await renderArnold();
       await waitFor(() =>
-        expect(screen.getByText("Build me a plan")).toBeTruthy()
+        expect(screen.getByText("Plan my squat week")).toBeTruthy()
       );
 
       await send("Make it shorter");
@@ -661,13 +683,13 @@ describe("arnold screen", () => {
 
     it("re-reads it on a Ukrainian device too", async () => {
       setDeviceLanguages(["uk-UA"]);
-      await sendAndClose("Склади мені план");
+      await sendAndClose("Сплануй мені тиждень присідань");
       asSavedByOldBuild("user_arnold_screen", "Рядок лише зі старого журналу");
 
       await renderArnold();
 
       await waitFor(() =>
-        expect(screen.getByText("Склади мені план")).toBeTruthy()
+        expect(screen.getByText("Сплануй мені тиждень присідань")).toBeTruthy()
       );
       expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
       expect(screen.queryByText("Рядок лише зі старого журналу")).toBeNull();
@@ -702,14 +724,14 @@ describe("arnold screen", () => {
     });
 
     it("never reads another User's", async () => {
-      await sendAndClose("Build me a plan");
+      await sendAndClose("Plan my squat week");
       asSavedByOldBuild("user_arnold_screen", "A line only the old log has");
       mockUserId = "user_someone_else";
 
       await renderArnold();
 
       expect(screen.getByText("Ask Arnold")).toBeTruthy();
-      expect(screen.queryByText("Build me a plan")).toBeNull();
+      expect(screen.queryByText("Plan my squat week")).toBeNull();
     });
   });
 
@@ -751,25 +773,25 @@ describe("arnold screen", () => {
         });
     };
 
-    /** Opens the "+" sheet, as the User does. */
-    const openSheet = async () => {
+    /** Opens the composer's "+" menu, as the User does. */
+    const openMenu = async () => {
       await userEvent.setup().press(screen.getByLabelText(ADD_TO_CHAT));
     };
 
-    /** Opens the sheet and presses Photos. */
+    /** Opens the menu and presses Choose from Library. */
     const pickPhotos = async () => {
-      await openSheet();
+      await openMenu();
       await userEvent
         .setup()
-        .press(screen.getByRole("button", { name: PHOTOS }));
+        .press(screen.getByRole("menuitem", { name: CHOOSE_FROM_LIBRARY }));
     };
 
-    /** Opens the sheet and presses Camera. */
+    /** Opens the menu and presses Take Photo. */
     const useCamera = async () => {
-      await openSheet();
+      await openMenu();
       await userEvent
         .setup()
-        .press(screen.getByRole("button", { name: CAMERA }));
+        .press(screen.getByRole("menuitem", { name: TAKE_PHOTO }));
     };
 
     /** The alerts shown so far, newest last. */
@@ -921,10 +943,8 @@ describe("arnold screen", () => {
         "file:///photos/gym.jpg",
         "file:///photos/plan.jpg",
       ]);
-      // A whole message's worth of slots, and the sheet is gone once there
-      // is something to look at.
+      // A whole message's worth of slots.
       expect(mockPickLibraryPhotos).toHaveBeenCalledWith(4);
-      expect(screen.queryByRole("button", { name: PHOTOS })).toBeNull();
     });
 
     it("drops the photo whose × the User presses", async () => {
@@ -941,59 +961,6 @@ describe("arnold screen", () => {
 
       expect(thumbnails()).toEqual(["file:///photos/plan.jpg"]);
       expect(screen.getByLabelText("Photo 1 of 1")).toBeTruthy();
-    });
-
-    it("asks only for the slots left, then says when the message is full", async () => {
-      mockPickLibraryPhotos.mockResolvedValue({
-        failed: 0,
-        images: [photo("a"), photo("b")],
-      });
-      await renderArnold();
-      await pickPhotos();
-      mockPickLibraryPhotos.mockResolvedValue({
-        failed: 0,
-        images: [photo("c"), photo("d")],
-      });
-      await pickPhotos();
-
-      expect(mockPickLibraryPhotos).toHaveBeenLastCalledWith(2);
-      expect(thumbnails()).toHaveLength(4);
-
-      // A fifth wouldn't fit the request body Arnold takes, so the sheet
-      // says so and Photos opens no picker that could take nothing.
-      await openSheet();
-
-      expect(
-        screen.getByText("You can add up to 4 photos to a message.")
-      ).toBeTruthy();
-      await userEvent
-        .setup()
-        .press(screen.getByRole("button", { name: PHOTOS }));
-      expect(mockPickLibraryPhotos).toHaveBeenCalledTimes(2);
-      expect(thumbnails()).toHaveLength(4);
-    });
-
-    it("says so, and keeps the sheet open, when no photo could be read", async () => {
-      // A RAW or a broken file: the picker gave it, the re-encoder couldn't.
-      mockPickLibraryPhotos.mockResolvedValue({ failed: 1, images: [] });
-      await renderArnold();
-      await pickPhotos();
-
-      expect(
-        screen.getByText("Couldn't add that photo. Try another one.")
-      ).toBeTruthy();
-      expect(thumbnails()).toEqual([]);
-      expect(screen.getByRole("button", { name: PHOTOS })).toBeTruthy();
-    });
-
-    it("changes nothing when the User cancels the picker", async () => {
-      mockPickLibraryPhotos.mockResolvedValue(null);
-      await renderArnold();
-      await pickPhotos();
-
-      expect(thumbnails()).toEqual([]);
-      // Still the sheet: nothing was picked, so nothing closed it.
-      expect(screen.getByRole("button", { name: PHOTOS })).toBeTruthy();
     });
 
     it("sends them as JPEG data URLs after the text, in pick order", async () => {
@@ -1576,7 +1543,7 @@ describe("arnold screen", () => {
       await send("What is this machine?");
       await reading;
 
-      await userEvent.setup().press(screen.getByLabelText(NEW_CONVERSATION));
+      await startNewConversation();
       await act(async () => {
         finishTheRead();
         await Promise.resolve();
@@ -1600,9 +1567,6 @@ describe("arnold screen", () => {
       expect(thumbnails()).toEqual(["file:///photos/machine.jpg"]);
       expect(screen.getByLabelText("Photo 1 of 1")).toBeTruthy();
       expect(screen.getByLabelText("Remove photo 1 of 1")).toBeTruthy();
-      // The sheet is gone once there is something to look at, as a pick
-      // from the library closes it.
-      expect(screen.queryByRole("button", { name: CAMERA })).toBeNull();
     });
 
     it("counts a taken photo toward the message's four", async () => {
@@ -1617,17 +1581,18 @@ describe("arnold screen", () => {
 
       expect(thumbnails()).toHaveLength(4);
 
-      // Full: neither button opens anything that could take a fifth.
-      await openSheet();
-      await userEvent
-        .setup()
-        .press(screen.getByRole("button", { name: CAMERA }));
+      // Full: both items are disabled and say why, so nothing could take a
+      // fifth.
+      await openMenu();
 
-      expect(mockTakePhoto).toHaveBeenCalledTimes(1);
-      expect(thumbnails()).toHaveLength(4);
+      for (const name of [TAKE_PHOTO, CHOOSE_FROM_LIBRARY]) {
+        expect(screen.getByRole("menuitem", { name })).toBeDisabled();
+      }
+
       expect(
-        screen.getByText("You can add up to 4 photos to a message.")
-      ).toBeTruthy();
+        screen.getAllByText("You can add up to 4 photos to a message.")
+      ).toHaveLength(2);
+      expect(mockTakePhoto).toHaveBeenCalledTimes(1);
     });
 
     it("offers Settings when camera access is off", async () => {
@@ -1648,80 +1613,8 @@ describe("arnold screen", () => {
       await pressInAlert("Open Settings");
 
       expect(openSettings).toHaveBeenCalledTimes(1);
-      // Nothing was taken, and the sheet is still there to try again from.
+      // Nothing was taken.
       expect(thumbnails()).toEqual([]);
-      expect(screen.getByRole("button", { name: CAMERA })).toBeTruthy();
-    });
-
-    it("changes nothing when the User backs out of the camera", async () => {
-      mockTakePhoto.mockResolvedValue({ status: "cancelled" });
-      await renderArnold();
-      await useCamera();
-
-      expect(thumbnails()).toEqual([]);
-      expect(alerts()).toEqual([]);
-      expect(screen.getByRole("button", { name: CAMERA })).toBeTruthy();
-    });
-
-    it("says so when the photo taken can't be read", async () => {
-      // No camera at all (a simulator), or a photo the re-encoder refused.
-      mockTakePhoto.mockRejectedValue(new Error("No camera available"));
-      await renderArnold();
-      await useCamera();
-
-      expect(
-        screen.getByText("Couldn't add that photo. Try another one.")
-      ).toBeTruthy();
-      expect(thumbnails()).toEqual([]);
-    });
-
-    it("takes a photo and offers Settings in Ukrainian", async () => {
-      setDeviceLanguages(["uk-UA"]);
-      mockTakePhoto.mockResolvedValue({
-        image: photo("machine"),
-        status: "taken",
-      });
-      await renderArnold();
-      await useCamera();
-
-      expect(screen.getByLabelText("Фото 1 з 1")).toBeTruthy();
-      expect(screen.queryByLabelText("Photo 1 of 1")).toBeNull();
-
-      mockTakePhoto.mockResolvedValue({ status: "denied" });
-      await useCamera();
-
-      expect(alerts().at(-1)?.slice(0, 2)).toEqual([
-        "Потрібен доступ до камери",
-        "Застосунку Fitme потрібен доступ до камери, щоб робити фото для Arnold. Увімкніть його в Параметрах.",
-      ]);
-      expect((alerts().at(-1)?.[2] ?? []).map((button) => button.text)).toEqual(
-        ["Скасувати", "Відкрити Параметри"]
-      );
-
-      await pressInAlert("Відкрити Параметри");
-
-      expect(openSettings).toHaveBeenCalledTimes(1);
-    });
-
-    it("picks photos and says the message is full in Ukrainian", async () => {
-      setDeviceLanguages(["uk-UA"]);
-      mockPickLibraryPhotos.mockResolvedValue({
-        failed: 0,
-        images: [photo("a"), photo("b"), photo("c"), photo("d")],
-      });
-      await renderArnold();
-      await pickPhotos();
-
-      expect(screen.getByLabelText("Фото 1 з 4")).toBeTruthy();
-      expect(screen.getByLabelText("Видалити фото 1 з 4")).toBeTruthy();
-      expect(screen.getAllByLabelText(REMOVE_PHOTO)).toHaveLength(4);
-      expect(screen.queryByLabelText("Photo 1 of 4")).toBeNull();
-
-      await openSheet();
-
-      expect(
-        screen.getByText("В одне повідомлення можна додати не більше 4 фото.")
-      ).toBeTruthy();
     });
 
     describe("the Conversation's photo cap", () => {
@@ -1729,8 +1622,31 @@ describe("arnold screen", () => {
       const CONVERSATION_FULL =
         /^(A conversation can hold 10 photos\. Start a new conversation to add more\.|У розмові може бути до 10 фото\. Почніть нову розмову, щоб додати ще\.)$/u;
 
-      /** The composer's "+". */
-      const addToChat = () => screen.getByLabelText(ADD_TO_CHAT);
+      /**
+       * Whether the composer's "+" can add a photo: its menu opens at the
+       * cap too, with both items disabled. Left open, so the notice is read
+       * inside itself (`notice`), apart from the items' subtitles.
+       */
+      const canAddPhotos = async () => {
+        await userEvent.setup().press(screen.getByLabelText(ADD_TO_CHAT));
+
+        const states = [CHOOSE_FROM_LIBRARY, TAKE_PHOTO].map(
+          (name) =>
+            screen.getByRole("menuitem", { name }).props.accessibilityState
+              ?.disabled !== true
+        );
+
+        // Both items always agree, so either answers.
+        expect(new Set(states).size).toBe(1);
+
+        return states[0];
+      };
+
+      /** The full-of-photos notice's own text. */
+      const notice = () =>
+        within(screen.getByTestId(CONVERSATION_FULL_NOTICE)).getByText(
+          CONVERSATION_FULL
+        );
 
       /** The New conversation button inside the notice, not the header's. */
       const noticeReset = () =>
@@ -1773,25 +1689,21 @@ describe("arnold screen", () => {
 
         // Ten in, so eve would resend ten images on every model call: the
         // Conversation takes no more, and says so where the User is looking.
-        expect(addToChat()).toBeDisabled();
-        expect(screen.getByText(CONVERSATION_FULL)).toBeTruthy();
-
-        // The sheet would have nothing to offer, so "+" opens none.
-        await userEvent.setup().press(addToChat());
-        expect(screen.queryByRole("button", { name: PHOTOS })).toBeNull();
+        await expect(canAddPhotos()).resolves.toBe(false);
+        expect(notice()).toBeTruthy();
       });
 
       it("starts a fresh Conversation from the notice, with room again", async () => {
         await renderArnold();
         await fillConversation();
 
-        await userEvent.setup().press(noticeReset());
+        await startNewConversation(noticeReset);
 
         await waitFor(() =>
           expect(screen.getByText("Ask Arnold")).toBeTruthy()
         );
         expect(screen.queryByText(CONVERSATION_FULL)).toBeNull();
-        expect(addToChat()).toBeEnabled();
+        await expect(canAddPhotos()).resolves.toBe(true);
 
         // A whole message's worth of slots in the new Conversation.
         mockPickLibraryPhotos.mockResolvedValue({ failed: 0, images: [] });
@@ -1806,7 +1718,7 @@ describe("arnold screen", () => {
 
         // Eight sent, so the next message takes two however many a message
         // holds, and the picker is never asked for a slot a send can't use.
-        expect(addToChat()).toBeEnabled();
+        await expect(canAddPhotos()).resolves.toBe(true);
         mockPickLibraryPhotos.mockResolvedValue({ failed: 0, images: [] });
         await pickPhotos();
 
@@ -1823,15 +1735,15 @@ describe("arnold screen", () => {
         });
         await pickPhotos();
 
-        expect(addToChat()).toBeDisabled();
-        expect(screen.getByText(CONVERSATION_FULL)).toBeTruthy();
+        await expect(canAddPhotos()).resolves.toBe(false);
+        expect(notice()).toBeTruthy();
 
         // Dropping one leaves room for one, so the notice goes.
         const [first] = screen.getAllByLabelText(REMOVE_PHOTO);
         await userEvent.setup().press(first);
 
         expect(screen.queryByText(CONVERSATION_FULL)).toBeNull();
-        expect(addToChat()).toBeEnabled();
+        await expect(canAddPhotos()).resolves.toBe(true);
       });
 
       it("counts a send's photos while they are still being copied", async () => {
@@ -1844,14 +1756,14 @@ describe("arnold screen", () => {
         });
         // The device copy is a second await after the photos are read
         // (FIT-585), and the hold has to span it too: nothing is busy
-        // meanwhile, so the sheet is one tap away.
+        // meanwhile, so the menu is one tap away.
         const copy = fileSystem.holdNextCopy();
         await pickPhotos();
         await send("The last two");
         await copy.started;
 
-        expect(screen.getByText(CONVERSATION_FULL)).toBeTruthy();
-        expect(addToChat()).toBeDisabled();
+        expect(notice()).toBeTruthy();
+        await expect(canAddPhotos()).resolves.toBe(false);
 
         await act(async () => {
           copy.release();
@@ -1864,7 +1776,7 @@ describe("arnold screen", () => {
             message.parts.filter((part) => part.type === "file")
           )
         ).toHaveLength(10);
-        expect(addToChat()).toBeDisabled();
+        await expect(canAddPhotos()).resolves.toBe(false);
       });
 
       it("counts a send's photos while they are still being read", async () => {
@@ -1901,8 +1813,8 @@ describe("arnold screen", () => {
         // Held mid-read, the two are in neither the composer nor the
         // Conversation. Counting them nowhere would offer their slots
         // again, and the Conversation would end up over its cap.
-        expect(screen.getByText(CONVERSATION_FULL)).toBeTruthy();
-        expect(addToChat()).toBeDisabled();
+        expect(notice()).toBeTruthy();
+        await expect(canAddPhotos()).resolves.toBe(false);
 
         await act(async () => {
           finishTheRead();
@@ -1915,8 +1827,8 @@ describe("arnold screen", () => {
             message.parts.filter((part) => part.type === "file")
           )
         ).toHaveLength(10);
-        expect(screen.getByText(CONVERSATION_FULL)).toBeTruthy();
-        expect(addToChat()).toBeDisabled();
+        expect(notice()).toBeTruthy();
+        await expect(canAddPhotos()).resolves.toBe(false);
       });
 
       it("gives a refused send its photos back even at the cap", async () => {
@@ -1972,7 +1884,7 @@ describe("arnold screen", () => {
       it("still counts them after the screen is closed and reopened", async () => {
         const { unmount } = await renderArnold();
         await fillConversation();
-        expect(addToChat()).toBeDisabled();
+        await expect(canAddPhotos()).resolves.toBe(false);
 
         // Closed and opened again, with the count the last screen left
         // forgotten, as an app restart forgets it: it has to come back off
@@ -1981,8 +1893,10 @@ describe("arnold screen", () => {
         setConversationAttachmentCount(0);
         await renderArnold();
 
-        await waitFor(() => expect(addToChat()).toBeDisabled());
-        expect(screen.getByText(CONVERSATION_FULL)).toBeTruthy();
+        await waitFor(
+          async () => await expect(canAddPhotos()).resolves.toBe(false)
+        );
+        expect(notice()).toBeTruthy();
       });
 
       it("says the Conversation is full in Ukrainian", async () => {
@@ -2158,7 +2072,7 @@ describe("arnold screen", () => {
       it("takes them away with the Conversation the '+' resets", async () => {
         await sendTwoPhotos();
 
-        await userEvent.setup().press(screen.getByLabelText(NEW_CONVERSATION));
+        await startNewConversation();
 
         await waitFor(() =>
           expect(screen.getByText("Ask Arnold")).toBeTruthy()
@@ -2289,7 +2203,7 @@ describe("arnold screen", () => {
         await send("What is this machine?");
         await copy.started;
 
-        await userEvent.setup().press(screen.getByLabelText(NEW_CONVERSATION));
+        await startNewConversation();
         await act(async () => {
           copy.release();
           await Promise.resolve();

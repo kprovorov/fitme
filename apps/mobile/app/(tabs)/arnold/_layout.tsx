@@ -40,20 +40,6 @@ const StackLayout = () => {
         }}
       />
 
-      <Stack.Screen
-        name="attachments"
-        options={{
-          headerLargeTitleShadowVisible: false,
-          headerTransparent: GLASS,
-          presentation: "formSheet",
-          sheetAllowedDetents: "fitToContents",
-          // following https://m3.material.io/components/bottom-sheets/specs
-          sheetCornerRadius: IS_ANDROID ? 28 : undefined,
-          sheetGrabberVisible: true,
-          title: t("arnold.attachments.title"),
-        }}
-      />
-
       {/*
         A sent photo, full-screen: it covers the tab bar as well, since it is
         the photo that is being looked at and nothing else. Its own Screen
@@ -62,19 +48,6 @@ const StackLayout = () => {
       <Stack.Screen
         name="photo-viewer"
         options={{ presentation: "fullScreenModal" }}
-      />
-
-      <Stack.Screen
-        name="model-picker"
-        options={{
-          headerLargeTitleShadowVisible: false,
-          headerTransparent: GLASS,
-          presentation: "formSheet",
-          sheetAllowedDetents: "fitToContents",
-          sheetCornerRadius: IS_ANDROID ? 28 : undefined,
-          sheetGrabberVisible: true,
-          title: t("arnold.model"),
-        }}
       />
     </Stack>
   );

@@ -18,7 +18,6 @@ import {
   followSentAttachments,
   forgetSentAttachments,
 } from "~/lib/arnold-sent-attachments";
-import { isArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 
@@ -47,12 +46,10 @@ type ArnoldRunContext = Omit<ArnoldClientContext, "model"> & {
  * the device) only the language is sent, so Arnold picks its own default
  * model.
  *
- * With the Arnold redesign flag on it also carries the cards the build
- * announces (`cards`, the screen's `announcedArnoldCardIds()`, a list even
- * when empty) and the device's IANA time zone
- * (`timeZone`, from its calendar; left out when the device names none). Off,
- * it carries neither, so Arnold treats the build as an old one and keeps
- * today's tools.
+ * It also carries the cards the build announces (`cards`, the screen's
+ * `announcedArnoldCardIds()`, a list even when empty) and the device's IANA
+ * time zone (`timeZone`, from its calendar; left out when the device names
+ * none), so Arnold offers the build its cards and `propose_plan`.
  */
 export const arnoldRunConfig = (
   announcedCards: readonly ArnoldCardId[] = []
@@ -65,14 +62,12 @@ export const arnoldRunConfig = (
 
   const custom: ArnoldRunContext = model ? { language, model } : { language };
 
-  if (isArnoldRedesignEnabled()) {
-    custom.cards = announcedCards;
+  custom.cards = announcedCards;
 
-    const timeZone = getCalendars()[0]?.timeZone;
+  const timeZone = getCalendars()[0]?.timeZone;
 
-    if (timeZone) {
-      custom.timeZone = timeZone;
-    }
+  if (timeZone) {
+    custom.timeZone = timeZone;
   }
 
   return { custom };

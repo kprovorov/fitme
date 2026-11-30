@@ -1,10 +1,10 @@
 import { arnoldCardIds } from "@fitme/core";
 /**
- * Arnold's Lifetime totals card (ADR 0027, FIT-929), behind the Arnold
- * redesign flag: the real Arnold screen over the fake Arnold, whose turn calls
- * `show_lifetime_totals`. The card draws exactly the totals the tool answered,
- * in the weight unit it carries, reading none of its numbers; a tap opens
- * Profile, and a result it can't read draws nothing.
+ * Arnold's Lifetime totals card (ADR 0027, FIT-929): the real Arnold screen
+ * over the fake Arnold, whose turn calls `show_lifetime_totals`. The card draws
+ * exactly the totals the tool answered, in the weight unit it carries, reading
+ * none of its numbers; a tap opens Profile, and a result it can't read draws
+ * nothing.
  */
 import {
   afterEach,
@@ -30,7 +30,6 @@ import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import { ARNOLD_BUBBLE } from "~/components/chat";
 import { LIFETIME_TOTALS_CARD } from "~/components/chat/cards/lifetime-totals-card-result";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -257,7 +256,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
 });
 

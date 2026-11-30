@@ -1,13 +1,12 @@
 /**
- * A Plan Proposal's save landing live (ADR 0027, FIT-933), behind the Arnold
- * redesign flag: the app makes no Plan write of its own for one, so it
- * notices Arnold's save. The real Arnold screen over the fake Arnold, whose
- * turn holds a `propose_plan` call for the User's approval, beside a mounted
- * Plans read over the fake Public API, whose requests a test counts. A save
- * landing live reads the Plans again and sends its events once; one a
- * reopened screen replays does neither; one a resume brings back past the
- * saved Conversation does both; and nothing is sent once the User has signed
- * out. The proposal's own events carry counts only.
+ * A Plan Proposal's save landing live (ADR 0027, FIT-933): the app makes no
+ * Plan write of its own for one, so it notices Arnold's save. The real Arnold
+ * screen over the fake Arnold, whose turn holds a `propose_plan` call for the
+ * User's approval, beside a mounted Plans read over the fake Public API, whose
+ * requests a test counts. A save landing live reads the Plans again and sends
+ * its events once; one a reopened screen replays does neither; one a resume
+ * brings back past the saved Conversation does both; and nothing is sent once
+ * the User has signed out. The proposal's own events carry counts only.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -30,7 +29,6 @@ import {
 } from "~/components/chat/cards/plan-proposal-card";
 import { usePlanSummariesQuery } from "~/hooks/queries/plans";
 import { WEEKLY_GOALS_QUERY_KEY } from "~/hooks/queries/weekly-goals";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeArnold } from "~/test-utils/fake-arnold";
@@ -402,7 +400,6 @@ beforeEach(() => {
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
-  setArnoldRedesignEnabled(true);
   backend.reset();
   backend.seedPlan(structuredClone(PLAN));
   serveExercises([
@@ -430,27 +427,13 @@ describe("a Plan Proposal arriving", () => {
     expect(named("Plan Proposal Suggested")).toHaveLength(1);
   });
 
-  it("announces every card, the Plan Proposal included, with the flag on", async () => {
+  it("announces every card, the Plan Proposal included", async () => {
     await mount();
     await propose(change());
 
     expect(fakeArnold.sent.at(-1)?.clientContext?.cards).toContain(
       "plan_proposal"
     );
-  });
-
-  it("announces no card with the flag off", async () => {
-    setArnoldRedesignEnabled(false);
-    await mount();
-    const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(COMPOSER), "Hi");
-    await user.press(screen.getByLabelText(SEND));
-    await waitFor(() => {
-      expect(fakeArnold.sent).toHaveLength(1);
-    });
-    await settle(queryClient);
-
-    expect(fakeArnold.sent.at(-1)?.clientContext).not.toHaveProperty("cards");
   });
 });
 

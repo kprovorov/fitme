@@ -1,5 +1,5 @@
 /**
- * The model picker's hook on the seam the screens use: `useSelectedArnoldModel`
+ * The model menu's hook on the seam the screens use: `useSelectedArnoldModel`
  * over the real query, the fake Public API and MMKV.
  */
 import { arnoldModels, defaultArnoldModelId } from "@fitme/core";

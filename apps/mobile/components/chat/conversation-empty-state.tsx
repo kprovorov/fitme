@@ -1,38 +1,10 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
-import type { SFSymbol } from "sf-symbols-typescript";
 
-import { SymbolImage } from "@/components/symbol-image";
 import { H3 } from "~/components/ui/typography";
 import { cn } from "~/lib/utils";
 
-/** What the Conversation shows while it has no messages. */
-export const ConversationEmptyState = ({
-  title,
-  description,
-  icon = "bubble.left.and.bubble.right",
-}: {
-  title: string;
-  description?: string;
-  icon?: SFSymbol;
-}) => (
-  <View className="flex-1 items-center justify-center gap-2">
-    <SymbolImage
-      className="text-large-title text-muted-foreground"
-      name={icon}
-    />
-    <Text className="text-foreground text-title-2-emphasized dark:text-foreground text-center">
-      {title}
-    </Text>
-    {description ? (
-      <Text className="text-muted-foreground text-subhead dark:text-muted-foreground text-center">
-        {description}
-      </Text>
-    ) : null}
-  </View>
-);
-
 /**
- * The Arnold redesign's empty Conversation (Figma, the Arnold page's `Empty
+ * The empty Conversation (Figma, the Arnold page's `Empty
  * state` frame): a greeting, then the starter prompts as pills. Tapping one
  * sends its text as the User's own message, so each is a button named by
  * that text.

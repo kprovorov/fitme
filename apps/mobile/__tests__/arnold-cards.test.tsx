@@ -1,10 +1,9 @@
 /**
- * Arnold's cards (ADR 0027), behind the Arnold redesign flag: the real
- * Arnold screen over the fake Arnold, with stand-in cards in the card
- * registry. A send reads the announced cards and the device's time zone off
- * the wire, and a registered show tool's successful result is drawn as its
- * card at full width outside Arnold's bubble. A failed call and a tool the
- * build doesn't register draw nothing, and with the flag off nothing changes.
+ * Arnold's cards (ADR 0027): the real Arnold screen over the fake Arnold, with
+ * stand-in cards in the card registry. A send reads the announced cards and the
+ * device's time zone off the wire, and a registered show tool's successful
+ * result is drawn as its card at full width outside Arnold's bubble. A failed
+ * call and a tool the build doesn't register draw nothing.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -26,7 +25,6 @@ import type {
   ArnoldCardProps,
   ArnoldCardRegistry,
 } from "~/components/chat/cards/registry";
-import { setArnoldRedesignEnabled } from "~/lib/feature-flags";
 import { storage } from "~/lib/mmkv";
 import { setDeviceTimeZone } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -270,7 +268,6 @@ beforeEach(() => {
 
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
-  setArnoldRedesignEnabled(true);
 });
 
 const registerCards = () => {
@@ -302,15 +299,6 @@ describe("the client context", () => {
       language: "en",
       timeZone: "UTC",
     });
-  });
-
-  it("is today's with the Arnold redesign off", async () => {
-    setArnoldRedesignEnabled(false);
-    registerCards();
-    await mount();
-    await send("Hi");
-
-    expect(fakeArnold.sent.at(-1)?.clientContext).toEqual({ language: "en" });
   });
 });
 
@@ -378,16 +366,5 @@ describe("a card", () => {
     await send("Show it");
 
     expect(screen.queryByTestId(ARNOLD_CARDS)).toBeNull();
-  });
-
-  it("isn't drawn with the Arnold redesign off", async () => {
-    setArnoldRedesignEnabled(false);
-    registerCards();
-    await mount();
-    fakeArnold.callToolsNextTurn([shownWorkout]);
-    await send("Show my workout");
-
-    expect(screen.queryByTestId(ARNOLD_CARDS)).toBeNull();
-    expect(screen.queryByText(WORKOUT_CARD)).toBeNull();
   });
 });
