@@ -520,6 +520,42 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 });
 
+// FIT-938: the API refuses every set write but a note's once it's finished,
+// and the refusal says nothing then, so an edit would look saved.
+describe("a finished Workout Session's rows", () => {
+  beforeEach(() => {
+    Object.assign(backend.sessions[0], {
+      finished_at: "2026-10-08T11:00:00.000Z",
+    });
+  });
+
+  const expectNoSetControls = () => {
+    for (const number of [1, 2, 3]) {
+      expect(screen.queryByTestId(`edit-set-button-${number}`)).toBeNull();
+      expect(screen.queryByTestId(`set-menu-${number}`)).toBeNull();
+      expect(screen.queryByTestId(`log-set-button-${number}`)).toBeNull();
+    }
+  };
+
+  it("offer no edit or log control on the Workout Session Exercise screen", async () => {
+    await open(WORKOUT, SESSION, EXERCISE);
+
+    expectNoSetControls();
+    expect(screen.getByText(FELT_EASY)).toBeTruthy();
+    // Read-only: its text opens no editor.
+    expect(
+      screen.queryByRole("button", { name: `Note on set 2: ${FELT_EASY}` })
+    ).toBeNull();
+  });
+
+  it("offer no edit or log control on the Workout Session screen", async () => {
+    await open(WORKOUT, SESSION);
+
+    expectNoSetControls();
+    expect(screen.getByText(FELT_EASY)).toBeTruthy();
+  });
+});
+
 describe("a set's note on the Workout Session's Exercise cards", () => {
   it("shows the note in two lines and adds one from the row", async () => {
     await open(WORKOUT, SESSION);
