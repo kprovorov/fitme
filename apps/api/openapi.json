@@ -2023,6 +2023,13 @@
             "type": "integer",
             "example": 15
           },
+          "trained_exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainedExercise"
+            },
+            "description": "The Exercises with at least one set with positive reps, each slug once with its count of such sets, highest set count first (ties by slug); slugs as stored, unchecked against the Library; empty for none"
+          },
           "volume": {
             "type": "number",
             "description": "Weight × reps over its logged sets, in the page's `weight_unit`; a set without a weight adds 0",
@@ -2041,6 +2048,7 @@
           "logged_set_count",
           "personal_records",
           "set_count",
+          "trained_exercises",
           "volume"
         ]
       },
@@ -2069,6 +2077,24 @@
         },
         "required": ["exercise_slug", "kind", "reps", "weight"],
         "description": "A Personal record a Workout Session earned when it was finished: its best set of the Exercise beat the User's results in earlier finished Workout Sessions. Retained from then on"
+      },
+      "TrainedExercise": {
+        "type": "object",
+        "properties": {
+          "exercise_slug": {
+            "type": "string",
+            "description": "The Exercise slug as stored, unchecked against the Library, including legacy values",
+            "example": "barbell-bench-press"
+          },
+          "set_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Its sets with positive reps in the Workout Session, added up when the Exercise is in it more than once",
+            "example": 4
+          }
+        },
+        "required": ["exercise_slug", "set_count"],
+        "description": "An Exercise trained in a Workout Session: one with at least one set with positive reps"
       }
     },
     "parameters": {}
