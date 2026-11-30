@@ -11,6 +11,7 @@ import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { MuscleMapBack, MuscleMapFront } from "~/components/muscle-map";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
@@ -20,10 +21,6 @@ import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions"
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
 import { useI18n } from "~/lib/i18n";
 
-import {
-  WorkoutSessionSummaryBodyBack,
-  WorkoutSessionSummaryBodyFront,
-} from "./workout-session-summary-body";
 import WorkoutSessionSummaryExerciseRow from "./workout-session-summary-exercise-row";
 import WorkoutSessionSummaryStat from "./workout-session-summary-stat";
 
@@ -137,8 +134,8 @@ const WorkoutSessionSummaryView = ({
         </VStack>
 
         <View className="flex flex-row items-center justify-center gap-3">
-          <WorkoutSessionSummaryBodyFront groups={muscleGroups} />
-          <WorkoutSessionSummaryBodyBack groups={muscleGroups} />
+          <MuscleMapFront groups={muscleGroups} />
+          <MuscleMapBack groups={muscleGroups} />
         </View>
       </View>
 

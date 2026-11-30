@@ -212,6 +212,10 @@ const GROUP_SYNONYMS: Partial<Record<LegacyMuscleGroup, ShownMuscleGroup[]>> = {
 };
 
 interface BodyDiagramProps extends Omit<SvgProps, "viewBox"> {
+  /**
+   * The Muscle groups to light. A group the map has no region for (the new
+   * Library's adductors, tibialis and neck) lights nothing.
+   */
   groups: ReadonlySet<ShownMuscleGroup>;
 }
 
@@ -263,10 +267,11 @@ const renderRegions = (
     ))
   );
 
-export const WorkoutSessionSummaryBodyFront = ({
-  groups,
-  ...props
-}: BodyDiagramProps) => {
+/**
+ * The Muscle Map's front view: the worked Muscle groups lit on the body. Drawn
+ * at the Workout Summary's size unless `width` and `height` say otherwise.
+ */
+export const MuscleMapFront = ({ groups, ...props }: BodyDiagramProps) => {
   const fills = useFills();
 
   return (
@@ -295,10 +300,8 @@ export const WorkoutSessionSummaryBodyFront = ({
   );
 };
 
-export const WorkoutSessionSummaryBodyBack = ({
-  groups,
-  ...props
-}: BodyDiagramProps) => {
+/** The Muscle Map's back view, as `MuscleMapFront` draws the front. */
+export const MuscleMapBack = ({ groups, ...props }: BodyDiagramProps) => {
   const fills = useFills();
 
   return (
