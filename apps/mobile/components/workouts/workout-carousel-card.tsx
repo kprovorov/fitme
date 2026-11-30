@@ -1,123 +1,95 @@
-import type { MuscleGroup } from "@fitme/core";
 import { formatCount } from "@fitme/i18n";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, View } from "react-native";
+import type { SFSymbol } from "sf-symbols-typescript";
+import { ScopedVariables } from "uniwind";
 
-import { useCovers, useExercises } from "~/hooks/queries/library";
+import ExerciseImage from "~/components/exercises/exercise-image";
+import { SymbolImage } from "~/components/symbol-image";
+import { Button } from "~/components/ui/button";
+import { Card } from "~/components/ui/card";
+import { Text } from "~/components/ui/text";
+import { BlockedStart } from "~/components/workout-sessions/blocked-start";
+import { shownExercise, useExercises } from "~/hooks/queries/library";
 import type { PlanWorkout } from "~/hooks/queries/plans";
-import { useOwnOpenWorkoutSession } from "~/hooks/queries/workout-sessions";
+import {
+  useOpenWorkoutSessionQuery,
+  useOwnOpenWorkoutSession,
+} from "~/hooks/queries/workout-sessions";
 import {
   openSessionPath,
   useStartWorkout,
   workoutSessionPath,
 } from "~/hooks/start-workout";
-import { useChoiceLabels } from "~/lib/choices";
-import { sizedThumbnailUrl } from "~/lib/exercise-media";
 import { useI18n } from "~/lib/i18n";
 
-import { SymbolImage } from "../symbol-image";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { Card } from "../ui/card";
-import { Text } from "../ui/text";
-import { H4 } from "../ui/typography";
+/** How many slots the thumbnail row has; past them, the last reads "+N". */
+export const THUMBNAIL_SLOTS = 6;
 
-/** Past this text scale Preview and Start stack, or their labels break mid-word. */
-const STACKED_FONT_SCALE = 1.4;
+/** A thumbnail's largest side and its corner radius (Figma's ExerciseThumbnail). */
+const THUMBNAIL_MAX_SIZE = 50;
+const THUMBNAIL_RADIUS = 10;
 
-/** How many muscle-group badges a card shows before "+N". */
-export const SHOWN_MUSCLE_GROUPS = 3;
+/** The card's padding (`sm`) on each side, and the gap between slots (`xs`). */
+const CARD_PADDING = 16;
+const THUMBNAIL_GAP = 8;
 
 /**
- * The Workout's muscle groups, most-trained first, as the Cover picker ranks
- * them (`@fitme/core/covers`): each counts once per Exercise training it, and
- * a tie goes to the group met first.
+ * A slot's side: Figma's 50 pt where six fit the card's width, smaller on a
+ * narrower phone, so the row never runs past the card.
  */
-const rankMuscleGroups = (
-  exercises: readonly (readonly MuscleGroup[])[]
-): MuscleGroup[] => {
-  const counts = new Map<MuscleGroup, number>();
+const thumbnailSize = (cardWidth: number) =>
+  Math.min(
+    THUMBNAIL_MAX_SIZE,
+    Math.floor(
+      (cardWidth - 2 * CARD_PADDING - (THUMBNAIL_SLOTS - 1) * THUMBNAIL_GAP) /
+        THUMBNAIL_SLOTS
+    )
+  );
 
-  for (const groups of exercises) {
-    for (const group of new Set(groups)) {
-      counts.set(group, (counts.get(group) ?? 0) + 1);
-    }
-  }
-
-  // Map keeps insertion order and the sort is stable, so ties stay first-met.
-  return [...counts.entries()]
-    .toSorted(([, a], [, b]) => b - a)
-    .map(([group]) => group);
-};
-
-/** The card's height (`min-h-100`), which its Cover is sized for. */
-const CARD_HEIGHT = 400;
-
-const coverStyle = { ...StyleSheet.absoluteFill, opacity: 0.8 };
+/** One of the Workout's details: an SF Symbol and its text (Figma's Meta). */
+const MetaItem = ({ icon, label }: { icon: SFSymbol; label: string }) => (
+  <View className="flex-row items-center gap-1 py-0.5">
+    <SymbolImage
+      className="text-footnote-emphasized text-foreground"
+      name={icon}
+    />
+    <Text className="text-footnote-emphasized text-muted-foreground">
+      {label}
+    </Text>
+  </View>
+);
 
 interface WorkoutCarouselCardProps {
   /** The Plan's Workout duration in minutes, `null` when it's unset. */
   durationMinutes: number | null;
+  /**
+   * Whether it's the Next Workout's card (the carousel's first): the only
+   * one with the lime Start or Continue, and the one showing Start blocked
+   * while a Workout outside the Plan is in progress.
+   */
+  isNext: boolean;
   /** The Plan the Workout is in. */
   planId: string;
-  /** The card's width, in points, which its Cover is sized for. */
+  /** The card's width, in points, which its thumbnails are sized for. */
   width: number;
   workout: PlanWorkout;
 }
 
 /**
- * The Workout's Cover, from the Library's list, at the card's size in device
- * pixels. None (so the card stays black) for a Workout without one, an id
- * the list doesn't have, no list yet or at all, or an image that fails to
- * load.
- */
-const WorkoutCover = ({
-  coverId,
-  testID,
-  width,
-}: {
-  coverId: string | null;
-  testID: string;
-  width: number;
-}) => {
-  const covers = useCovers();
-  const [failedUrl, setFailedUrl] = useState<string>();
-  const imageUrl = coverId ? covers.get(coverId)?.image_url : undefined;
-
-  const uri = imageUrl
-    ? sizedThumbnailUrl(imageUrl, Math.round(width), CARD_HEIGHT)
-    : undefined;
-
-  const onError = useCallback(() => setFailedUrl(uri), [uri]);
-
-  if (!uri || failedUrl === uri) {
-    return null;
-  }
-
-  return (
-    <Image
-      contentFit="cover"
-      onError={onError}
-      source={{ uri }}
-      style={coverStyle}
-      testID={testID}
-    />
-  );
-};
-
-/**
- * A Workout on the Workout tab's carousel (Figma `WorkoutCard`): its muscle
- * groups as badges at the top right, then at the bottom its name, Exercise
- * count and the Plan's duration (hidden while that's unset, ADR 0017),
- * Preview (its Workout screen) and Start (a new Workout Session through
- * `useStartWorkout`), or Continue (its open Workout Session) when it has
- * one. The card itself isn't a tap target.
+ * A Workout on the Workout tab's carousel (Figma `Workout Card`): its name
+ * with a chevron, its Exercise count and the Plan's duration (left out while
+ * that's unset, ADR 0017), and its Exercises' thumbnails in order (six slots,
+ * the last "+N" past them), all one button opening its Workout screen. Under
+ * it Start (a new Workout Session through `useStartWorkout`), or Continue for
+ * its own open Workout Session: lime on the Next Workout's card, outlined on
+ * the others. The Next Workout's card shows the blocked Start while another
+ * Workout's session is open; the others still ask the API, whose 409 alerts.
  */
 const WorkoutCarouselCard = ({
   durationMinutes,
+  isNext,
   planId,
   width,
   workout,
@@ -125,170 +97,158 @@ const WorkoutCarouselCard = ({
   const router = useRouter();
   const { t } = useTranslation();
   const i18n = useI18n();
-  const labels = useChoiceLabels();
-  const { fontScale } = useWindowDimensions();
-  const stacked = fontScale > STACKED_FONT_SCALE;
 
   const openSession = (sessionId: string) => {
     router.push(workoutSessionPath(planId, workout.id, sessionId));
   };
 
-  // Another Workout's open session still lets Start ask the API, whose 409
-  // alerts "Finish or discard <Workout> first" with a way into it (that
-  // session's own card reads Continue).
-  const { isStarting, startWorkout } = useStartWorkout(
+  const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     workout.id,
     openSession,
     { onContinueBlocking: (open) => router.push(openSessionPath(open)) }
   );
 
+  const { isPending: isOpenSessionPending } = useOpenWorkoutSessionQuery();
   const ownOpenSession = useOwnOpenWorkoutSession(workout.id);
-
-  const continueWorkout = () => {
-    if (ownOpenSession) {
-      openSession(ownOpenSession.id);
-    }
-  };
 
   const exercises = workout.exercises.toSorted((a, b) => a.order - b.order);
 
+  // Six slots: every Exercise when they fit, else five and "+N" in the last.
+  const thumbnails =
+    exercises.length > THUMBNAIL_SLOTS
+      ? exercises.slice(0, THUMBNAIL_SLOTS - 1)
+      : exercises;
+
+  const hiddenCount = exercises.length - thumbnails.length;
+
+  // Only the Exercises it draws are looked up.
   const shownBySlug = useExercises(
-    exercises.map(({ exercise_slug }) => exercise_slug)
+    thumbnails.map(({ exercise_slug }) => exercise_slug)
   );
 
-  // Only Exercises the Library has answered for count, so no badges show
-  // before it has.
-  const muscleGroups = rankMuscleGroups(
-    exercises.flatMap(({ exercise_slug }) => {
-      const shown = shownBySlug[exercise_slug];
+  const exerciseCount = formatCount(i18n, "exercises", exercises.length);
+  const size = thumbnailSize(width);
 
-      return shown?.isResolved ? [shown.muscle_groups] : [];
-    })
-  );
-
-  const hiddenGroups = muscleGroups.length - SHOWN_MUSCLE_GROUPS;
-
-  const openPreview = () => {
+  const openWorkout = () => {
     router.push(`/plans/${planId}/workouts/${workout.id}`);
   };
 
+  const variant = isNext ? "default" : "secondary";
+
+  const renderAction = () => {
+    if (ownOpenSession) {
+      return (
+        <Button
+          accessibilityLabel={t("home.card.continueNamed", {
+            name: workout.name,
+          })}
+          label={t("home.card.continue")}
+          onPress={() => openSession(ownOpenSession.id)}
+          size="lg"
+          variant={variant}
+        />
+      );
+    }
+
+    if (isNext && blockedBy) {
+      return (
+        <BlockedStart
+          blockedBy={blockedBy}
+          onContinue={() => router.push(openSessionPath(blockedBy))}
+        />
+      );
+    }
+
+    return (
+      <Button
+        accessibilityLabel={t("home.card.startNamed", { name: workout.name })}
+        // The Next Workout's Start waits for the open Workout Session, so it
+        // never shows lime and then blocked (a failed read never blocks).
+        isLoading={isStarting || (isNext && isOpenSessionPending)}
+        label={t("home.card.start")}
+        onPress={startWorkout}
+        size="lg"
+        variant={variant}
+      />
+    );
+  };
+
   return (
-    <Card
-      // The Cover, then the readability scrim over it, not decoration: the
-      // bottom half darkens to the card fill, solid from three quarters down,
-      // under the name and buttons.
-      background={
-        <>
-          <WorkoutCover
-            coverId={workout.cover}
-            testID={`workout-cover-${workout.id}`}
-            width={width}
-          />
-          <View className="to-card/90 absolute inset-x-0 top-1/2 bottom-0 bg-linear-to-b from-transparent to-50%" />
-        </>
-      }
-      className="min-h-100 flex-1"
-      padding="none"
-      testID={`workout-card-${workout.id}`}
-    >
-      <View className="gap-xs p-sm flex-1">
-        <View className="gap-xs flex-row flex-wrap justify-end">
-          {muscleGroups.slice(0, SHOWN_MUSCLE_GROUPS).map((group) => (
-            <Badge key={group} variant="secondary">
-              <Text>{labels.muscleGroup(group)}</Text>
-            </Badge>
-          ))}
-          {hiddenGroups > 0 ? (
-            <Badge
-              accessibilityLabel={t("home.card.moreMuscleGroupsSpoken", {
-                count: hiddenGroups,
-              })}
-              accessible
-              variant="muted"
-            >
-              <Text>
-                {t("home.card.moreMuscleGroups", { count: hiddenGroups })}
-              </Text>
-            </Badge>
-          ) : null}
-        </View>
-        <View className="gap-xs flex-1 justify-end">
-          <H4 className="text-primary">{workout.name}</H4>
-          <View className="gap-x-sm flex-row flex-wrap">
-            <View accessible className="flex-row items-center gap-1 py-0.5">
-              <SymbolImage
-                className="text-footnote-emphasized text-foreground"
-                name="bolt.fill"
-              />
-              <Text className="text-footnote-emphasized text-muted-foreground">
-                {formatCount(i18n, "exercises", workout.exercises.length)}
-              </Text>
-            </View>
-            {durationMinutes === null ? null : (
-              <View
-                accessibilityLabel={formatCount(
-                  i18n,
-                  "minutes",
-                  durationMinutes
-                )}
-                accessible
-                className="flex-row items-center gap-1 py-0.5"
+    <Card className="flex-1" testID={`workout-card-${workout.id}`}>
+      <View className="gap-sm flex-1 justify-between">
+        <Pressable
+          accessibilityHint={t("workoutCard.openHint")}
+          accessibilityLabel={[
+            workout.name,
+            exerciseCount,
+            ...(durationMinutes === null
+              ? []
+              : [formatCount(i18n, "minutes", durationMinutes)]),
+          ].join(", ")}
+          accessibilityRole="button"
+          className="gap-3 active:opacity-70"
+          onPress={openWorkout}
+          testID={`workout-card-open-${workout.id}`}
+        >
+          <View className="gap-1">
+            <View className="gap-xs flex-row items-center">
+              <Text
+                className="text-title-3-emphasized flex-1"
+                numberOfLines={1}
               >
-                <SymbolImage
-                  className="text-footnote-emphasized text-foreground"
-                  name="timer"
-                />
-                <Text className="text-footnote-emphasized text-muted-foreground">
-                  {t("plannedWorkout.durationMinutes", {
+                {workout.name}
+              </Text>
+              <SymbolImage
+                className="text-footnote-emphasized text-muted-foreground"
+                name="chevron.right"
+              />
+            </View>
+            <View className="gap-xs flex-row flex-wrap items-center">
+              <MetaItem icon="bolt.fill" label={exerciseCount} />
+              {durationMinutes === null ? null : (
+                <MetaItem
+                  icon="timer"
+                  label={t("plannedWorkout.durationMinutes", {
                     minutes: durationMinutes,
                   })}
-                </Text>
-              </View>
-            )}
-          </View>
-          {/* Stacked, Start (the main action) goes on top. */}
-          <View
-            className={stacked ? "gap-xs flex-col-reverse" : "gap-sm flex-row"}
-          >
-            <View className={stacked ? undefined : "flex-1"}>
-              <Button
-                accessibilityLabel={t("home.card.previewNamed", {
-                  name: workout.name,
-                })}
-                label={t("home.card.preview")}
-                onPress={openPreview}
-                size="lg"
-                variant="secondary"
-              />
-            </View>
-            <View className={stacked ? undefined : "flex-1"}>
-              {ownOpenSession ? (
-                <Button
-                  accessibilityLabel={t("home.card.continueNamed", {
-                    name: workout.name,
-                  })}
-                  icon="play.circle.fill"
-                  iconPosition="trailing"
-                  label={t("home.card.continue")}
-                  onPress={continueWorkout}
-                  size="lg"
-                />
-              ) : (
-                <Button
-                  accessibilityLabel={t("home.card.startNamed", {
-                    name: workout.name,
-                  })}
-                  icon="play.circle.fill"
-                  iconPosition="trailing"
-                  isLoading={isStarting}
-                  label={t("home.card.start")}
-                  onPress={startWorkout}
-                  size="lg"
                 />
               )}
             </View>
           </View>
-        </View>
+          {thumbnails.length > 0 ? (
+            <View className="gap-xs flex-row">
+              {thumbnails.map(({ exercise_slug, id }) => (
+                <ExerciseImage
+                  exercise={
+                    shownBySlug[exercise_slug] ??
+                    shownExercise(exercise_slug, null)
+                  }
+                  key={id}
+                  radius={THUMBNAIL_RADIUS}
+                  size={size}
+                />
+              ))}
+              {hiddenCount > 0 ? (
+                <ScopedVariables
+                  variables={{
+                    "--workout-card-thumbnail-radius": THUMBNAIL_RADIUS,
+                    "--workout-card-thumbnail-size": size,
+                  }}
+                >
+                  <View
+                    className="bg-secondary size-(--workout-card-thumbnail-size) items-center justify-center rounded-(--workout-card-thumbnail-radius)"
+                    testID={`workout-card-more-${workout.id}`}
+                  >
+                    <Text className="text-mono-subhead text-muted-foreground">
+                      {t("home.card.moreExercises", { count: hiddenCount })}
+                    </Text>
+                  </View>
+                </ScopedVariables>
+              ) : null}
+            </View>
+          ) : null}
+        </Pressable>
+        {renderAction()}
       </View>
     </Card>
   );

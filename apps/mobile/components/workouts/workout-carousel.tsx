@@ -88,7 +88,7 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
         snapToInterval={pageWidth}
         testID="workout-carousel"
       >
-        {workouts.map((workout) => (
+        {workouts.map((workout, index) => (
           <ScopedVariables
             key={workout.id}
             variables={{ "--carousel-card-width": cardWidth }}
@@ -96,6 +96,7 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
             <View className="w-(--carousel-card-width)">
               <WorkoutCarouselCard
                 durationMinutes={plan.workout_duration}
+                isNext={index === 0}
                 planId={plan.id}
                 width={cardWidth}
                 workout={workout}

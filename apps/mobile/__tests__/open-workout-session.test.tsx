@@ -118,11 +118,14 @@ const mountAll = async () => {
   await settle(queryClient);
 };
 
-/** The cards' Workout names, in the carousel's order. */
+// A card's button opening its Workout screen, `workout-card-open-<id>`.
+const CARD_BUTTON = /^workout-card-open-/u;
+
+/** The cards' Workout names, in the carousel's order, as VoiceOver reads them first. */
 const cardNames = () =>
   within(screen.getByTestId("workout-carousel"))
-    .getAllByRole("heading")
-    .map((heading) => heading.props.children);
+    .getAllByTestId(CARD_BUTTON)
+    .map((card) => String(card.props.accessibilityLabel).split(", ")[0]);
 
 const cardOf = (workoutId: string) =>
   screen.getByTestId(`workout-card-${workoutId}`);

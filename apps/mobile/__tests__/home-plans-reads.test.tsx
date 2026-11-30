@@ -1,8 +1,7 @@
-import type { Cover } from "@fitme/library-sdk";
 /**
  * The Workout tab's Plans, read through the Public API: the real tab screen
- * with the client's `fetch` swapped for the fake Public API and the Library
- * for its fake (both from `test-utils/`).
+ * with the client's `fetch` swapped for the fake Public API (from
+ * `test-utils/`).
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,7 +19,6 @@ import { PLANS_QUERY_KEY } from "~/hooks/queries/plans";
 import { invalidateWeighedQueries } from "~/hooks/queries/settings";
 import { storage } from "~/lib/mmkv";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
-import { serveLibrary } from "~/test-utils/fake-library";
 import {
   backend,
   FAKE_USER_ID,
@@ -87,20 +85,14 @@ const LIST_PLANS = "GET /v1/plans";
 
 const RATE_LIMITED_12 = "Too many requests: please try again in 12 s.";
 
-const LEGS_COVER: Cover = {
-  id: "3f2b8a4e-6c1d-4e5f-9a7b-1c2d3e4f5a6b",
-  image_url:
-    "https://media.test/storage/v1/render/image/public/exercise-media/covers/legs.jpg",
-  muscle_groups: ["quadriceps"],
-};
-
 const STRENGTH: SeedPlan = {
   id: "plan-1",
   is_active: true,
   name: "Strength",
   workouts: [
     {
-      cover: LEGS_COVER.id,
+      // Assigned by the backend (ADR 0014), never shown on the card.
+      cover: "3f2b8a4e-6c1d-4e5f-9a7b-1c2d3e4f5a6b",
       exercises: [
         { sets: 3, slug: "squat" },
         { sets: 3, slug: "lunge" },
@@ -166,11 +158,16 @@ const pullToRefresh = async () => {
 const cardOf = (workoutId: string) =>
   within(screen.getByTestId(`workout-card-${workoutId}`));
 
-/** The cards' Workout names, in the carousel's order. */
-const cardNames = () =>
+// A card's own testID, `workout-card-<Workout id>`.
+const CARD_ID = /^workout-card-workout-/u;
+
+/** The cards' Workout ids, in the carousel's order. */
+const cardIds = () =>
   within(screen.getByTestId("workout-carousel"))
-    .getAllByRole("heading")
-    .map((heading) => heading.props.children);
+    .getAllByTestId(CARD_ID)
+    .map((card) =>
+      String(card.props.testID).replace("workout-card-workout-", "")
+    );
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -186,8 +183,6 @@ beforeEach(() => {
     fakeExercise("squat", { muscle_groups: ["quadriceps", "glutes"] }),
     fakeExercise("lunge", { muscle_groups: ["quadriceps", "calves"] }),
   ]);
-  // Covers still come from the Library API.
-  serveLibrary([LEGS_COVER]);
 });
 
 describe("the Workout tab's Plans", () => {
@@ -214,7 +209,7 @@ describe("the Workout tab's Plans", () => {
       backend.seedPlan(STRENGTH);
       await mount();
 
-      expect(cardNames()).toEqual(["Push", "Legs"]);
+      expect(cardIds()).toEqual(["push", "legs"]);
       expect(cardOf("workout-push").getByText("3 exercises")).toBeTruthy();
       expect(cardOf("workout-legs").getByText("2 exercises")).toBeTruthy();
     } finally {
@@ -238,34 +233,21 @@ describe("the Workout tab's Plans", () => {
     await mount();
 
     expect(screen.getByRole("heading", { name: "Strength" })).toBeTruthy();
-    expect(cardNames()).toEqual(["Push", "Legs"]);
-    // Each card's muscle groups from its Exercises' slugs, through the
-    // Library, its Exercise count and the Plan's duration.
-    expect(cardOf("workout-push").getByText("Chest")).toBeTruthy();
-    expect(cardOf("workout-push").getByText("Triceps")).toBeTruthy();
-    expect(cardOf("workout-push").getByText("Shoulders")).toBeTruthy();
+    expect(cardIds()).toEqual(["push", "legs"]);
+    // Each card's name, its Exercise count and the Plan's duration.
+    expect(cardOf("workout-push").getByText("Push")).toBeTruthy();
     expect(cardOf("workout-push").getByText("3 exercises")).toBeTruthy();
-    expect(cardOf("workout-legs").getByText("Quadriceps")).toBeTruthy();
     expect(cardOf("workout-legs").getByText("2 exercises")).toBeTruthy();
     expect(screen.getAllByText("60 min")).toHaveLength(2);
-    // Legs' Cover behind its card; Push has none.
-    expect(
-      screen.queryByTestId("workout-cover-workout-legs", {
-        includeHiddenElements: true,
-      })
-    ).toBeTruthy();
-    expect(
-      screen.queryByTestId("workout-cover-workout-push", {
-        includeHiddenElements: true,
-      })
-    ).toBeNull();
   });
 
   it("opens a card's Workout screen in the active Plan", async () => {
     backend.seedPlan(STRENGTH);
     await mount();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Preview Legs" }));
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Legs, 2 exercises, 60 minutes" })
+    );
 
     expect(mockPush).toHaveBeenCalledWith(
       "/plans/plan-1/workouts/workout-legs"
@@ -284,7 +266,7 @@ describe("the Workout tab's Plans", () => {
 
     resume();
     await settle(queryClient);
-    expect(cardNames()).toEqual(["Push", "Legs"]);
+    expect(cardIds()).toEqual(["push", "legs"]);
   });
 
   it("asks to activate a Plan, with Manage Plans, when none is active", async () => {
@@ -341,7 +323,7 @@ describe("the Workout tab's Plans", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
     await settle(queryClient);
 
-    expect(cardNames()).toEqual(["Push", "Legs"]);
+    expect(cardIds()).toEqual(["push", "legs"]);
   });
 
   it("shows the load error, not a guessed empty state, when the Plans can't be read without an active one", async () => {
@@ -365,7 +347,7 @@ describe("the Workout tab's Plans", () => {
     fakePublicApi.failNext(LIST_PLANS, { status: 500 });
     await mount();
 
-    expect(cardNames()).toEqual(["Push", "Legs"]);
+    expect(cardIds()).toEqual(["push", "legs"]);
     expect(screen.queryByText("Couldn't load your plan")).toBeNull();
   });
 
@@ -378,7 +360,7 @@ describe("the Workout tab's Plans", () => {
     await pullToRefresh();
 
     expect(fakePublicApi.count(ACTIVE_PLAN)).toBe(2);
-    expect(cardNames()).toEqual(["Push", "Legs"]);
+    expect(cardIds()).toEqual(["push", "legs"]);
     expect(screen.queryByText("Couldn't load your plan")).toBeNull();
   });
 

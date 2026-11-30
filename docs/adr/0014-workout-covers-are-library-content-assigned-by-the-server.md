@@ -20,3 +20,4 @@ The Workout cards on the Workout tab show a photo behind their content, a Cover.
 - A Plan never shares a Cover between Workouts only while the Library holds at least as many Covers as the Plan has Workouts (up to `MAX_WORKOUTS_PER_PLAN`, 14); below that the picker reuses the least-used one. There is no unique index on (Plan, Cover) for the same reason.
 - Workouts created before Covers get theirs from a one-off backfill script run through `withService` with the Library lookup (Postgres can't call the Library); a Workout still without one shows a black card.
 - Replacing a Plan's Workouts gives the new Workouts fresh Covers.
+- Since the Workout tab's redesign (2026-11-30) the Workout cards show no Cover, so no screen shows one. The server still picks and stores them as above, so a later screen can show them again.

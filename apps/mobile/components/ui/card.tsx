@@ -48,8 +48,8 @@ const CardVariantContext = React.createContext<CardVariant>("default");
 
 type CardProps = Omit<ViewProps, "style"> & {
   /**
-   * Drawn behind the content, filling the card and clipped to its radius
-   * (the Workout card's Cover). It isn't padded, whatever `padding` is.
+   * Drawn behind the content, filling the card and clipped to its radius. It
+   * isn't padded, whatever `padding` is.
    */
   background?: React.ReactNode;
   padding?: keyof typeof cardPadding;

@@ -1406,7 +1406,9 @@ describe("starting a Workout from Home", () => {
     await startApp();
 
     await fireEvent.press(
-      focused().getByRole("button", { name: "Preview Leg Day" })
+      focused().getByRole("button", {
+        name: "Leg Day, 1 exercise, 60 minutes",
+      })
     );
     await settle();
     expect(mockNavigator.routes.at(-1)?.name).toBe("workout");
@@ -1439,7 +1441,9 @@ describe("starting a Workout from Home", () => {
     await act(() => mockNavigator.dismiss());
     await settle();
     await fireEvent.press(
-      focused().getByRole("button", { name: "Preview Leg Day" })
+      focused().getByRole("button", {
+        name: "Leg Day, 1 exercise, 60 minutes",
+      })
     );
     await settle();
     expect(
