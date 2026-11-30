@@ -51,6 +51,23 @@ import type { WorkoutPlan } from "./workout-plan-card";
 
 const IS_GLASS = isLiquidGlassAvailable();
 
+/** The room above the first message: under the glass header, or a gutter. */
+const TOP_SPACE = IS_GLASS ? 128 : 16;
+
+/**
+ * The top space is padding inside the content, never a top `contentInset`:
+ * an inset makes the resting offset negative, which LegendList clamps to 0
+ * while a scroll it started is pending. The two then fought forever, each
+ * `scrollTo` firing `onMomentumScrollEnd`, so React Native's ScrollView
+ * counted itself as decelerating and took every touch in the Conversation:
+ * no card, starter prompt or link could be tapped (FIT-948).
+ */
+const LIST_CONTENT_STYLE = {
+  padding: 16,
+  paddingBottom: 8,
+  paddingTop: TOP_SPACE + 16,
+} as const;
+
 type AnimatableLegendListProps = LegendListProps<ThreadMessage> & {
   ref?: React.Ref<LegendListRef>;
 };
@@ -396,8 +413,6 @@ export const Conversation = ({
   );
 
   // -- Animated styles -----------------------------------------------------
-  const topPadding = IS_GLASS ? 128 : 16;
-
   const footerSpacerStyle = useAnimatedStyle(() => {
     const scrollHeight = scrollViewHeight.value;
 
@@ -407,8 +422,9 @@ export const Conversation = ({
 
     const keyboard = Math.abs(keyboardHeight.value);
     const bottom = composerHeight.value + Math.max(insets.bottom, keyboard);
+    // The messages' height includes the top space: it's the content's padding.
     const blankSpace = scrollHeight - messagesOnlyHeight.value - bottom;
-    const footerHeight = Math.max(0, blankSpace - topPadding);
+    const footerHeight = Math.max(0, blankSpace);
 
     currentFooterHeight.set(footerHeight);
 
@@ -441,7 +457,7 @@ export const Conversation = ({
     const bottom = composerHeight.value + Math.max(insets.bottom, keyboard);
 
     return {
-      contentInset: { bottom, left: 0, right: 0, top: topPadding },
+      contentInset: { bottom, left: 0, right: 0, top: 0 },
       scrollIndicatorInsets: { bottom, left: 0, right: 0, top: 0 },
     };
   });
@@ -496,11 +512,7 @@ export const Conversation = ({
           <AnimatedLegendList
             animatedProps={listAnimatedProps}
             automaticallyAdjustsScrollIndicatorInsets={false}
-            contentContainerStyle={{
-              padding: 16,
-              // transparent header spacing.
-              paddingBottom: 8,
-            }}
+            contentContainerStyle={LIST_CONTENT_STYLE}
             data={messages}
             estimatedItemSize={80}
             extraData={isGenerating}
