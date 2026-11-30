@@ -16,6 +16,7 @@
     "./names": "./src/names.ts",
     "./notes": "./src/notes.ts",
     "./personal-records": "./src/personal-records.ts",
+    "./this-week": "./src/this-week.ts",
     "./training-progress": "./src/training-progress.ts",
     "./formatters": "./src/formatters.ts",
     "./weekly-goals": "./src/weekly-goals.ts",
