@@ -35,7 +35,7 @@
  * carrying given query parameters.
  */
 
-import type { PublicApiFetch } from "@fitme/api-client";
+import type { components, PublicApiFetch } from "@fitme/api-client";
 import {
   arnoldModels,
   cleanNote,
@@ -1430,7 +1430,10 @@ const sessionBody = (session: SessionRow) => {
       ? { id: session.plan_id, name: plan?.name ?? null }
       : null,
     started_at: session.started_at,
-    status: session.finished_at === null ? "in_progress" : "finished",
+    status:
+      session.finished_at === null
+        ? ("in_progress" as const)
+        : ("finished" as const),
     weight_unit: weightUnit(),
     workout: session.workout_id
       ? { id: session.workout_id, name: session.workoutName }
@@ -1440,10 +1443,45 @@ const sessionBody = (session: SessionRow) => {
 
 const SUMMARY_LIMITS = { default: 20, max: 50 } as const;
 
+type TrainedExercise = components["schemas"]["TrainedExercise"];
+
+type WorkoutSessionSummary = components["schemas"]["WorkoutSessionSummary"];
+
+/**
+ * A summary's `trained_exercises`, by the services' rule: each Exercise with
+ * a set with positive reps, a slug once with its such sets added up, most
+ * sets first, ties by slug; `[]` for none.
+ */
+const trainedExercises = (
+  exercises: {
+    exercise_slug: string;
+    sets: { reps_completed: number | null }[];
+  }[]
+): TrainedExercise[] => {
+  const counts = new Map<string, number>();
+
+  for (const { exercise_slug, sets } of exercises) {
+    const positive = sets.filter((set) => (set.reps_completed ?? 0) > 0).length;
+
+    if (positive > 0) {
+      counts.set(exercise_slug, (counts.get(exercise_slug) ?? 0) + positive);
+    }
+  }
+
+  return [...counts]
+    .map(([exercise_slug, set_count]) => ({ exercise_slug, set_count }))
+    .toSorted(
+      (a, b) =>
+        b.set_count - a.set_count ||
+        a.exercise_slug.localeCompare(b.exercise_slug)
+    );
+};
+
 /**
  * `listWorkoutSessions`: a page of the User's Workout Sessions, newest start
- * first, each with its counts, completed reps and volume (weight × reps over
- * its logged sets), in the Profile's unit. `limit` (1–50, default 20),
+ * first (never another User's), each with its counts, completed reps, volume
+ * (weight × reps over its logged sets) in the Profile's unit and the
+ * Exercises it trained (`trained_exercises`). `limit` (1–50, default 20),
  * `offset` and `status` (`all`, `in_progress`, `finished`) as the API reads
  * them; an offset past the end is an empty page.
  */
@@ -1470,41 +1508,45 @@ const listSessions = (
   const matching = backend.sessions
     .filter(
       (session) =>
-        status === "all" ||
-        (status === "finished") === (session.finished_at !== null)
+        ownerOf(session) === FAKE_USER_ID &&
+        (status === "all" ||
+          (status === "finished") === (session.finished_at !== null))
     )
     .toSorted(
       (a, b) =>
         b.started_at.localeCompare(a.started_at) || a.id.localeCompare(b.id)
     );
 
-  const page = matching.slice(offset, offset + limit).map((session) => {
-    const { exercises, ...body } = sessionBody(session);
-    const sets = exercises.flatMap((exercise) => exercise.sets);
-    const { weight_unit: _unit, ...summary } = body;
+  const page = matching
+    .slice(offset, offset + limit)
+    .map((session): WorkoutSessionSummary => {
+      const { exercises, ...body } = sessionBody(session);
+      const sets = exercises.flatMap((exercise) => exercise.sets);
+      const { weight_unit: _unit, ...summary } = body;
 
-    return {
-      ...summary,
-      completed_rep_count: sets.reduce(
-        (total, set) => total + (set.reps_completed ?? 0),
-        0
-      ),
-      exercise_count: exercises.length,
-      logged_set_count: sets.filter((set) => set.logged_at !== null).length,
-      personal_records: backend.personalRecords
-        .filter((record) => record.workout_session_id === session.id)
-        .map(({ workout_session_id: _session, ...record }) => record)
-        .toSorted((a, b) => a.exercise_slug.localeCompare(b.exercise_slug)),
-      set_count: sets.length,
-      volume: round2(
-        sets.reduce(
-          (total, set) =>
-            total + (set.weight_completed ?? 0) * (set.reps_completed ?? 0),
+      return {
+        ...summary,
+        completed_rep_count: sets.reduce(
+          (total, set) => total + (set.reps_completed ?? 0),
           0
-        )
-      ),
-    };
-  });
+        ),
+        exercise_count: exercises.length,
+        logged_set_count: sets.filter((set) => set.logged_at !== null).length,
+        personal_records: backend.personalRecords
+          .filter((record) => record.workout_session_id === session.id)
+          .map(({ workout_session_id: _session, ...record }) => record)
+          .toSorted((a, b) => a.exercise_slug.localeCompare(b.exercise_slug)),
+        set_count: sets.length,
+        trained_exercises: trainedExercises(exercises),
+        volume: round2(
+          sets.reduce(
+            (total, set) =>
+              total + (set.weight_completed ?? 0) * (set.reps_completed ?? 0),
+            0
+          )
+        ),
+      };
+    });
 
   return json(200, {
     data: page,
