@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { cleanNote } from "@fitme/core/notes";
 import type { NoteRefusal } from "@fitme/core/notes";
 import {
+  personalRecords,
   plans,
   workoutExerciseSets,
   workoutExercises,
@@ -615,6 +616,63 @@ export const withPreviousSets = async (
     exercises: session.exercises.map((exercise) => ({
       ...exercise,
       previous_sets: previous.get(exercise.exercise_slug) ?? [],
+    })),
+  };
+};
+
+/** A Workout Session carrying the Personal records it earned. */
+export type WithPersonalRecords<T> = T & {
+  /**
+   * By Exercise slug, one per slug at most, weights in the User's unit (0 for
+   * bodyweight); empty for none, and always for an open Workout Session.
+   */
+  personal_records: WorkoutSessionPersonalRecord[];
+};
+
+/**
+ * `session` with the Personal records it earned (ADR 0015), read in the same
+ * `tx` (from `asUser`; the User id is filtered on as well as RLS), so a
+ * finish's own records are there once the finish has awarded them. The rows
+ * are the ones the session summaries read (`personalRecordsOfSession`), so the
+ * two agree. It takes no lock: the caller has already locked the Profile
+ * units, so the weights are in the unit it answers with. An open session has
+ * none and isn't read.
+ */
+export const withPersonalRecords = async <
+  T extends Pick<WorkoutSessionDetail, "id" | "status">,
+>(
+  tx: Transaction,
+  userId: string,
+  session: T
+): Promise<WithPersonalRecords<T>> => {
+  if (session.status === "in_progress") {
+    return { ...session, personal_records: [] };
+  }
+
+  const rows = await tx
+    .select({
+      exerciseSlug: personalRecords.exerciseSlug,
+      // The table's own check holds it to these kinds.
+      kind: sql<WorkoutSessionPersonalRecord["kind"]>`${personalRecords.kind}`,
+      reps: personalRecords.reps,
+      weight: personalRecords.weight,
+    })
+    .from(personalRecords)
+    .where(
+      and(
+        eq(personalRecords.workoutSessionId, session.id),
+        eq(personalRecords.userId, userId)
+      )
+    )
+    .orderBy(asc(personalRecords.exerciseSlug));
+
+  return {
+    ...session,
+    personal_records: rows.map((row) => ({
+      exercise_slug: row.exerciseSlug,
+      kind: row.kind,
+      reps: row.reps,
+      weight: Number(row.weight),
     })),
   };
 };
