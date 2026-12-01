@@ -346,6 +346,8 @@ describe("workout Session reads against the local stack", () => {
           ],
           finished_at: null,
           id: seeded.openId,
+          // open: none yet
+          personal_records: [],
           plan: { id: seeded.planId, name: "Sessions plan" },
           started_at: "2026-10-02T10:00:00.123456+00:00",
           status: "in_progress",

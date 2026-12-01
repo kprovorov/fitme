@@ -4,13 +4,10 @@ import {
   MAX_REPS,
   MAX_WEIGHT,
 } from "@fitme/core/limits";
-import type {
-  WorkoutSessionSet,
-  WorkoutSessionWithPreviousSets,
-} from "@fitme/services/workout-sessions";
+import type { WorkoutSessionSet } from "@fitme/services/workout-sessions";
 import { describe, expect, it } from "vitest";
 
-import type { UserServices } from "../services.js";
+import type { UserServices, WorkoutSessionInFull } from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
@@ -52,9 +49,10 @@ const sessionFields = {
 } as const;
 
 /** The Workout Session as the services answer it: with their internals. */
-const session: WorkoutSessionWithPreviousSets & { user_id: string } = {
+const session: WorkoutSessionInFull & { user_id: string } = {
   ...sessionFields,
   exercises: [sessionExercise],
+  personal_records: [],
   user_id: "user_alice",
 };
 
@@ -62,18 +60,32 @@ const session: WorkoutSessionWithPreviousSets & { user_id: string } = {
 const shown = {
   ...sessionFields,
   exercises: [sessionExercise],
+  personal_records: [],
   weight_unit: "lbs",
 };
 
-const finishedSession: WorkoutSessionWithPreviousSets = {
+/** The Personal records the finish awarded, in the answer's unit. */
+const personalRecords: WorkoutSessionInFull["personal_records"] = [
+  {
+    exercise_slug: "barbell-bench-press",
+    kind: "weight",
+    reps: 6,
+    weight: 185,
+  },
+  { exercise_slug: "pull-up", kind: "reps", reps: 12, weight: 0 },
+];
+
+const finishedSession: WorkoutSessionInFull = {
   ...session,
   finished_at: "2026-10-01T11:00:00+00:00",
+  personal_records: personalRecords,
   status: "finished",
 };
 
 const shownFinished = {
   ...shown,
   finished_at: "2026-10-01T11:00:00+00:00",
+  personal_records: personalRecords,
   status: "finished",
 };
 
@@ -120,7 +132,7 @@ const recording = <M extends keyof UserServices>(
 };
 
 describe("pOST /v1/workout-sessions", () => {
-  it("answers 201 with the new Workout Session in full", async () => {
+  it("answers 201 with the new Workout Session in full, with no Personal records", async () => {
     const { calls, services } = recording("startWorkoutSession", {
       value: { resumed: false, session, status: "started" },
       weightUnit: "lbs",
@@ -274,7 +286,7 @@ describe("pOST /v1/workout-sessions", () => {
 });
 
 describe("pOST /v1/workout-sessions/:id/finish", () => {
-  it("answers the finished Workout Session with already_finished: false", async () => {
+  it("answers the finished Workout Session, with the Personal records the finish awarded, and already_finished: false", async () => {
     const { calls, services } = recording("finishWorkoutSession", {
       value: {
         alreadyFinished: false,
@@ -301,7 +313,7 @@ describe("pOST /v1/workout-sessions/:id/finish", () => {
     expect(calls).toStrictEqual([SESSION_ID]);
   });
 
-  it("answers already_finished: true on a repeat", async () => {
+  it("answers already_finished: true on a repeat, with the same Personal records", async () => {
     const { services } = recording("finishWorkoutSession", {
       value: {
         alreadyFinished: true,

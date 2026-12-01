@@ -84,6 +84,7 @@ import {
   replaceExerciseInWorkoutSession,
   setWorkoutSessionSetNote,
   startWorkoutSession,
+  withPersonalRecords,
   withPreviousSets,
 } from "@fitme/services/workout-sessions";
 import type {
@@ -102,6 +103,7 @@ import type {
   SetWorkoutSessionSetNoteResult,
   StartWorkoutSessionResult,
   WorkoutSessionDetail,
+  WithPersonalRecords,
   WorkoutSessionPage,
   WorkoutSessionWithPreviousSets,
 } from "@fitme/services/workout-sessions";
@@ -139,11 +141,16 @@ export interface Weighed<T> {
 }
 
 /**
- * A start or finish result whose Workout Session carries its Previous sets
- * (ADR 0025), worked out in the same transaction.
+ * A Workout Session in full as the Public API answers it: each Exercise with
+ * its Previous sets (ADR 0025), and the Personal records it earned (ADR 0015),
+ * both worked out in the same transaction as the session.
  */
-export type WithPreviousSets<R> = R extends { session: WorkoutSessionDetail }
-  ? Omit<R, "session"> & { session: WorkoutSessionWithPreviousSets }
+export type WorkoutSessionInFull =
+  WithPersonalRecords<WorkoutSessionWithPreviousSets>;
+
+/** A start or finish result whose Workout Session is in full. */
+export type WithSessionInFull<R> = R extends { session: WorkoutSessionDetail }
+  ? Omit<R, "session"> & { session: WorkoutSessionInFull }
   : R;
 
 /**
@@ -202,10 +209,12 @@ export interface UserServices {
   /**
    * Finishes one of the User's Workout Sessions and moves its Workout to the
    * end of the Plan's rotation; a repeat changes nothing (`alreadyFinished`).
+   * The session comes back in full, with the Personal records the finish
+   * awarded (a repeat's are the first finish's).
    */
   finishWorkoutSession: (
     sessionId: string
-  ) => Promise<Weighed<WithPreviousSets<FinishWorkoutSessionResult>>>;
+  ) => Promise<Weighed<WithSessionInFull<FinishWorkoutSessionResult>>>;
   /** The active Plan in full, or `null` with none. */
   getActivePlan: () => Promise<Weighed<PlanDetail> | null>;
   /**
@@ -227,11 +236,11 @@ export interface UserServices {
   getWeeklyGoals: (timeZone: string) => Promise<WeeklyGoals>;
   /**
    * One of the User's Workout Sessions in full, each Exercise with its
-   * Previous sets, or `null` (missing, foreign).
+   * Previous sets, with its Personal records, or `null` (missing, foreign).
    */
   getWorkoutSession: (
     sessionId: string
-  ) => Promise<Weighed<WorkoutSessionWithPreviousSets> | null>;
+  ) => Promise<Weighed<WorkoutSessionInFull> | null>;
   /** Every Exercise note of the User, by Exercise slug. */
   listExerciseNotes: () => Promise<ExerciseNote[]>;
   listPlans: () => Promise<PlanSummary[]>;
@@ -323,7 +332,7 @@ export interface UserServices {
    */
   startWorkoutSession: (
     workoutId: string
-  ) => Promise<Weighed<WithPreviousSets<StartWorkoutSessionResult>>>;
+  ) => Promise<Weighed<WithSessionInFull<StartWorkoutSessionResult>>>;
   /**
    * Changes only the given metadata fields of a live Plan of the User; its
    * Workouts and their ids stay. The Plan in full, or `null` with nothing
@@ -372,6 +381,21 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     },
   };
 
+  /**
+   * `session` in full: its Previous sets and its Personal records, read in
+   * `tx` after the Profile units were locked, so their weights are in the
+   * answer's unit.
+   */
+  const inFull = async (
+    tx: Transaction,
+    session: WorkoutSessionDetail
+  ): Promise<WorkoutSessionInFull> =>
+    await withPersonalRecords(
+      tx,
+      userId,
+      await withPreviousSets(tx, userId, session)
+    );
+
   /** `read` (or a write, with `write`) in its units, or `null` when it finds nothing. */
   const weighed = async <T>(
     read: (tx: Transaction) => Promise<T | null>,
@@ -411,10 +435,7 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
         const result = await finishWorkoutSession(tx, sessionId);
 
         return result.status === "finished"
-          ? {
-              ...result,
-              session: await withPreviousSets(tx, userId, result.session),
-            }
+          ? { ...result, session: await inFull(tx, result.session) }
           : result;
       }, write),
     getActivePlan: () => weighed((tx) => getActivePlan(tx, userId)),
@@ -431,7 +452,7 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       weighed(async (tx) => {
         const session = await getWorkoutSession(tx, sessionId);
 
-        return session && (await withPreviousSets(tx, userId, session));
+        return session && (await inFull(tx, session));
       }),
     listExerciseNotes: () =>
       asUser(userId, (tx) => listExerciseNotes(tx, userId)),
@@ -486,10 +507,7 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
         const result = await startWorkoutSession(tx, workoutId);
 
         return result.status === "started"
-          ? {
-              ...result,
-              session: await withPreviousSets(tx, userId, result.session),
-            }
+          ? { ...result, session: await inFull(tx, result.session) }
           : result;
       }, write),
     // Metadata only: never `workouts`, so Workout ids stay.

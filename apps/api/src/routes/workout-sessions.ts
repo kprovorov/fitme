@@ -71,7 +71,7 @@ const PersonalRecord = z
     reps: z.int().openapi({ example: 5 }),
     weight: z.number().openapi({
       description:
-        "In the page's `weight_unit`; 0 is a bodyweight record. Converted with every other weight when the measurement system changes",
+        "In the answer's `weight_unit`; 0 is a bodyweight record. Converted with every other weight when the measurement system changes",
       example: 102.5,
     }),
   })
@@ -181,6 +181,10 @@ const WorkoutSession = z
   .object({
     ...sessionFields,
     exercises: z.array(SessionExercise).openapi({ description: "In order" }),
+    personal_records: z.array(PersonalRecord).openapi({
+      description:
+        "The Personal records it earned when it was finished, one per Exercise at most, by Exercise slug, ordered by slug; the same ones the Workout Session's summary carries. Empty for none, and always empty while it's open. A finish answers the records that finish awarded, and a repeated finish the same ones",
+    }),
     weight_unit: WeightUnit,
   })
   .openapi("WorkoutSession");
