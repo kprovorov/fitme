@@ -35,6 +35,7 @@ import {
   planUpdateProperties,
 } from "~/lib/plan-changes";
 import type { PlanUpdate } from "~/lib/plan-changes";
+import { celebrationHref } from "~/lib/workout-summary";
 import { isStillWriteStarter, rememberWriteStarter } from "~/lib/write-answers";
 
 interface NavigationState {
@@ -261,8 +262,6 @@ export const useFinishWorkoutSession = (
           return;
         }
 
-        const summary = `/workout-sessions/${sessionId}/summary` as const;
-
         if (
           isSessionScreenBelow(
             navigation.getState(),
@@ -273,7 +272,8 @@ export const useFinishWorkoutSession = (
           router.dismiss(screensAboveSession);
         }
 
-        router.replace(summary);
+        // The celebration: only the app's own Finish opens it.
+        router.replace(celebrationHref(sessionId));
       };
 
       let preview: PlanUpdate | null;

@@ -28,7 +28,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
-import type { ComponentType, ReactElement, Ref } from "react";
+import type { ComponentType, ReactElement, ReactNode, Ref } from "react";
 import { Pressable, Text } from "react-native";
 import type { PressableProps } from "react-native";
 import type { SearchBarCommands, SearchBarProps } from "react-native-screens";
@@ -303,12 +303,14 @@ const HeaderItems = ({ items }: { items: HeaderItem[] }) =>
 
 /**
  * `<Stack.Screen>`: its title as a header, its left and right items as
- * buttons, and its search bar.
+ * buttons, its `headerLeft` (what Android's native stack draws in place of
+ * the items) as given, and its search bar.
  */
 export const StackScreenStub = ({
   options,
 }: {
   options?: {
+    headerLeft?: () => ReactNode;
     headerSearchBarOptions?: SearchBarProps & { ref?: Ref<SearchBarCommands> };
     title?: string;
     unstable_headerLeftItems?: () => HeaderItem[];
@@ -316,6 +318,7 @@ export const StackScreenStub = ({
   };
 }) => (
   <>
+    {options?.headerLeft?.()}
     <HeaderItems items={options?.unstable_headerLeftItems?.() ?? []} />
     {options?.title ? (
       <Text accessibilityRole="header">{options.title}</Text>

@@ -497,6 +497,7 @@
     }
   },
   "common": {
+    "back": "Wstecz",
     "cancel": "Anuluj",
     "confirm": "Potwierdź",
     "tryAgain": "Spróbuj ponownie",

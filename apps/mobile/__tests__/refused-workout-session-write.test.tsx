@@ -146,7 +146,8 @@ const PICKER = "/workout-sessions/s1/exercise-picker" as const;
 
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
-const DONE = "Workout Complete!";
+/** The Summary it lands on: the History entry, titled by its Workout. */
+const SUMMARY_TITLE = "Workout s1";
 const SAVE_ERROR = "Couldn't save this set. Try again.";
 
 // Each test mounts whole screens and steps through many requests.
@@ -379,7 +380,7 @@ describe.each(WRITES)("$name refused because it's finished", (write) => {
 
     expect(fakePublicApi.count(write.route)).toBeGreaterThan(0);
     expect(pathname).toBe(SUMMARY);
-    expect(screen.getByText(DONE)).toBeTruthy();
+    expect(screen.getByRole("header", { name: SUMMARY_TITLE })).toBeTruthy();
     expect(alerts()).toEqual([]);
 
     await go(() => router.back());

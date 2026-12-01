@@ -123,6 +123,11 @@ const SUMMARY = `${BARE_SESSION}/summary`;
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
 const DONE = "Workout Complete!";
+const CONTINUE = "Continue";
+
+/** The History entry's title: the session's Workout. */
+const HISTORY_TITLE = "Workout s1";
+
 const FINISH_BUTTON = "finish-workout-button";
 const POLL_MS = 30_000;
 
@@ -374,11 +379,15 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
     await notice();
 
     expect(pathname).toBe(SUMMARY);
-    expect(screen.getByText(DONE)).toBeTruthy();
+    // The History entry, not the celebration: the User didn't just finish it.
+    expect(screen.getByRole("header", { name: HISTORY_TITLE })).toBeTruthy();
+    expect(screen.queryByText(DONE)).toBeNull();
+    expect(screen.queryByText(CONTINUE)).toBeNull();
     expect(alerts()).toEqual([]);
     expect(fakePublicApi.count(PLAN_UPDATE)).toBe(0);
 
-    await go(() => router.back());
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    await settle(queryClient);
     expect(pathname).toBe(WORKOUT);
   });
 
@@ -615,6 +624,10 @@ describe("the app's own Finish", () => {
     await fireEvent.press(screen.getByText("Keep plan as is"));
     await settle(queryClient);
     expect(pathname).toBe(SUMMARY);
+    // Its own Finish: the celebration, with no back item.
+    expect(screen.getByText(DONE)).toBeTruthy();
+    expect(screen.getByText(CONTINUE)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
   it("moves on when its answer is lost but the read says finished", async () => {
@@ -757,7 +770,9 @@ describe("in Ukrainian", () => {
     await poll();
 
     expect(pathname).toBe(SUMMARY);
-    expect(screen.getByText("Тренування завершено!")).toBeTruthy();
+    expect(screen.getByRole("header", { name: HISTORY_TITLE })).toBeTruthy();
+    expect(screen.queryByText("Тренування завершено!")).toBeNull();
+    expect(screen.getByRole("button", { name: "Назад" })).toBeTruthy();
     expect(alerts()).toEqual([]);
   });
 

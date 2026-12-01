@@ -2,6 +2,7 @@ import type { MuscleGroup } from "@fitme/core";
 import { loggedExercises } from "@fitme/core";
 import {
   formatCount,
+  formatDate,
   formatNumber,
   formatVolume,
   formatWorkoutDuration,
@@ -12,10 +13,12 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { MuscleMapBack, MuscleMapFront } from "~/components/muscle-map";
-import { Button } from "~/components/ui/button";
+import { Card } from "~/components/ui/card";
 import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
 import { VStack } from "~/components/ui/vstack";
+import SummaryHero from "~/components/workout-sessions/summary-hero";
+import type { SummaryHeroTone } from "~/components/workout-sessions/summary-hero";
 import { useExercises } from "~/hooks/queries/library";
 import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
@@ -24,14 +27,34 @@ import { useI18n } from "~/lib/i18n";
 import WorkoutSessionSummaryExerciseRow from "./workout-session-summary-exercise-row";
 import WorkoutSessionSummaryStat from "./workout-session-summary-stat";
 
+/**
+ * The History entry's hero, or the celebration's: muted ("Workout Finished")
+ * once nothing was logged.
+ */
+const heroTone = (
+  isCelebration: boolean,
+  isNothingLogged: boolean
+): SummaryHeroTone => {
+  if (!isCelebration) {
+    return "history";
+  }
+
+  return isNothingLogged ? "finished" : "celebration";
+};
+
 interface WorkoutSessionSummaryViewProps {
-  onContinue: () => void;
+  /** Opened by the app's own Finish: the celebration, else the History entry. */
+  isCelebration: boolean;
   workoutSession: WorkoutSession;
 }
 
+/**
+ * The Workout Summary's content: its hero, then the stats, the Muscle Map and
+ * the logged Exercises, or one card saying nothing was logged.
+ */
 const WorkoutSessionSummaryView = ({
+  isCelebration,
   workoutSession,
-  onContinue,
 }: WorkoutSessionSummaryViewProps) => {
   const i18n = useI18n();
   const { t } = useTranslation();
@@ -92,82 +115,95 @@ const WorkoutSessionSummaryView = ({
     0
   );
 
+  const isNothingLogged = exercises.length === 0;
+
+  const hero = (
+    <SummaryHero
+      date={formatDate(
+        i18n,
+        new Date(workoutSession.started_at),
+        "weekdayDayMonthYear"
+      )}
+      tone={heroTone(isCelebration, isNothingLogged)}
+      workoutName={workoutSession.workout?.name ?? t("history.untitledWorkout")}
+    />
+  );
+
+  if (isNothingLogged) {
+    return (
+      <View className="gap-lg w-full">
+        {hero}
+        <Card className="mx-sm" variant="ghost">
+          <Text className="text-body text-muted-foreground text-center">
+            {t("workoutSummary.nothingLogged")}
+          </Text>
+        </Card>
+      </View>
+    );
+  }
+
   return (
-    <View className="gap-md flex w-full flex-col items-stretch justify-center">
-      <Text className="text-center" variant="h2">
-        {t("workoutSummary.title")}
-      </Text>
-
-      <View className="px-md flex flex-row items-start justify-between gap-4">
-        <VStack className="items-start">
-          <WorkoutSessionSummaryStat
-            icon="clock"
-            title={t("workoutSession.stats.duration")}
-            value={
-              workoutSession.finished_at
-                ? formatWorkoutDuration(
-                    i18n,
-                    workoutSession.started_at,
-                    workoutSession.finished_at
-                  )
-                : "—"
-            }
-          />
-          <WorkoutSessionSummaryStat
-            icon="scalemass.fill"
-            spokenValue={spokenVolume(i18n, volume, weightUnit)}
-            title={t("workoutSession.stats.volume")}
-            value={formatVolume(i18n, volume, weightUnit)}
-          />
-          <WorkoutSessionSummaryStat
-            icon="dumbbell.fill"
-            spokenValue={formatCount(i18n, "exercises", exercises.length)}
-            title={t("workoutSummary.stats.exercises")}
-            value={formatNumber(i18n, exercises.length)}
-          />
-          <WorkoutSessionSummaryStat
-            icon="bolt.fill"
-            spokenValue={formatCount(i18n, "sets", setsLogged)}
-            title={t("workoutSession.stats.sets")}
-            value={formatNumber(i18n, setsLogged)}
-          />
-        </VStack>
-
-        <View className="flex flex-row items-center justify-center gap-3">
-          <MuscleMapFront groups={muscleGroups} />
-          <MuscleMapBack groups={muscleGroups} />
-        </View>
-      </View>
-
-      <Separator />
-
+    <View className="gap-lg w-full">
+      {hero}
       <View className="gap-md flex w-full flex-col items-stretch justify-center">
-        {exercises.map((exercise, index) => (
-          <Fragment key={exercise.id}>
-            {index > 0 && <Separator />}
-            <WorkoutSessionSummaryExerciseRow
-              exercise={shownBySlug[exercise.exercise_slug]}
-              personalRecord={personalRecordFor(exercise.exercise_slug)}
-              planId={workoutSession.plan?.id ?? null}
-              sessionId={workoutSession.id}
-              workoutId={workoutSession.workout?.id ?? null}
-              workoutSessionExercise={exercise}
+        <View className="px-md flex flex-row items-start justify-between gap-4">
+          <VStack className="items-start">
+            <WorkoutSessionSummaryStat
+              icon="clock"
+              title={t("workoutSession.stats.duration")}
+              value={
+                workoutSession.finished_at
+                  ? formatWorkoutDuration(
+                      i18n,
+                      workoutSession.started_at,
+                      workoutSession.finished_at
+                    )
+                  : "—"
+              }
             />
-          </Fragment>
-        ))}
-      </View>
+            <WorkoutSessionSummaryStat
+              icon="scalemass.fill"
+              spokenValue={spokenVolume(i18n, volume, weightUnit)}
+              title={t("workoutSession.stats.volume")}
+              value={formatVolume(i18n, volume, weightUnit)}
+            />
+            <WorkoutSessionSummaryStat
+              icon="dumbbell.fill"
+              spokenValue={formatCount(i18n, "exercises", exercises.length)}
+              title={t("workoutSummary.stats.exercises")}
+              value={formatNumber(i18n, exercises.length)}
+            />
+            <WorkoutSessionSummaryStat
+              icon="bolt.fill"
+              spokenValue={formatCount(i18n, "sets", setsLogged)}
+              title={t("workoutSession.stats.sets")}
+              value={formatNumber(i18n, setsLogged)}
+            />
+          </VStack>
 
-      <Separator />
+          <View className="flex flex-row items-center justify-center gap-3">
+            <MuscleMapFront groups={muscleGroups} />
+            <MuscleMapBack groups={muscleGroups} />
+          </View>
+        </View>
 
-      <View className="px-md flex w-full flex-col items-center justify-center gap-4">
-        <Button
-          className="w-full"
-          icon="arrow.right"
-          iconPosition="trailing"
-          label={t("workoutSummary.continue")}
-          onPress={onContinue}
-          size="lg"
-        />
+        <Separator />
+
+        <View className="gap-md flex w-full flex-col items-stretch justify-center">
+          {exercises.map((exercise, index) => (
+            <Fragment key={exercise.id}>
+              {index > 0 && <Separator />}
+              <WorkoutSessionSummaryExerciseRow
+                exercise={shownBySlug[exercise.exercise_slug]}
+                personalRecord={personalRecordFor(exercise.exercise_slug)}
+                planId={workoutSession.plan?.id ?? null}
+                sessionId={workoutSession.id}
+                workoutId={workoutSession.workout?.id ?? null}
+                workoutSessionExercise={exercise}
+              />
+            </Fragment>
+          ))}
+        </View>
       </View>
     </View>
   );

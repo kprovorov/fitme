@@ -446,6 +446,7 @@
     }
   },
   "common": {
+    "back": "返回",
     "cancel": "取消",
     "confirm": "確認",
     "tryAgain": "再試一次",

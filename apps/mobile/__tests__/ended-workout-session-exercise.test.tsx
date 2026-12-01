@@ -128,7 +128,8 @@ const PICKER = `${BARE_SESSION}/exercise-picker` as const;
 
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
-const DONE = "Workout Complete!";
+/** The Summary it lands on: the History entry, titled by its Workout. */
+const SUMMARY_TITLE = "Workout s1";
 
 const EXERCISE_LOAD_ERROR = "Couldn't Load Exercise";
 
@@ -361,7 +362,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
     await notice();
 
     expect(pathname).toBe(SUMMARY);
-    expect(screen.getByText(DONE)).toBeTruthy();
+    expect(screen.getByRole("header", { name: SUMMARY_TITLE })).toBeTruthy();
     expect(alerts()).toEqual([]);
     expect(fakePublicApi.count(PLAN_UPDATE)).toBe(0);
 
@@ -393,7 +394,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
       await notice();
 
       expect(pathname).toBe(SUMMARY);
-      expect(screen.getByText(DONE)).toBeTruthy();
+      expect(screen.getByRole("header", { name: SUMMARY_TITLE })).toBeTruthy();
       expect(alerts()).toEqual([]);
     }
   );
@@ -602,7 +603,8 @@ describe("in Ukrainian", () => {
     await poll();
 
     expect(pathname).toBe(SUMMARY);
-    expect(screen.getByText("Тренування завершено!")).toBeTruthy();
+    expect(screen.getByRole("header", { name: SUMMARY_TITLE })).toBeTruthy();
+    expect(screen.queryByText("Тренування завершено!")).toBeNull();
     expect(alerts()).toEqual([]);
   });
 

@@ -30,6 +30,9 @@ import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 const mockSessions: { current: WorkoutSession[] } = { current: [] };
 
+// The Summary's route params: the celebration unless a test says otherwise.
+const mockParams: { current: Record<string, string> } = { current: {} };
+
 // History's read, which the Summary takes its Personal records from: only the
 // fields it reads.
 const mockHistory: {
@@ -59,8 +62,10 @@ jest.mock("expo-router", () => ({
       return options.title ? <Text>{options.title}</Text> : null;
     },
   },
-  useLocalSearchParams: () => ({ workoutSessionId: "session-1" }),
+  useLocalSearchParams: () => mockParams.current,
   useRouter: () => ({
+    back: jest.fn(),
+    canGoBack: () => true,
     navigate: jest.fn(),
     push: jest.fn(),
     replace: jest.fn(),
@@ -170,6 +175,7 @@ const mount = async (children: ReactNode) => {
 };
 
 beforeEach(() => {
+  mockParams.current = { celebrate: "true", workoutSessionId: "session-1" };
   mockSessions.current = [longSession];
   mockHistory.current = undefined;
   serveExercises([
@@ -194,6 +200,8 @@ describe("the Workout Summary in Ukrainian", () => {
 
     expect(screen.getByText("ср, 21 жовт. 2026 р.")).toBeTruthy();
     expect(screen.getByText("Тренування завершено!")).toBeTruthy();
+    // Its Workout is gone: History's untitled-Workout name.
+    expect(screen.getByText("Тренування")).toBeTruthy();
     expect(screen.getByLabelText("Тривалість: 1 год 5 хв")).toBeTruthy();
     expect(screen.getByLabelText(LONG_SESSION_VOLUME)).toBeTruthy();
     expect(screen.getByLabelText("Вправи: 3 вправи")).toBeTruthy();
