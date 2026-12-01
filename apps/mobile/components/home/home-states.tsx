@@ -4,59 +4,32 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { ExerciseUnavailable } from "~/components/exercises/exercise-unavailable";
-import { CreatePlanChoices } from "~/components/plans/create-plan-choices";
-import { SymbolImage } from "~/components/symbol-image";
+import { CreatePlanEmptyState } from "~/components/plans/create-plan-empty-state";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
-import { Large, Muted } from "~/components/ui/typography";
-import { CREATE_PLAN_NAMING_STEP } from "~/lib/plan-draft";
-
-/** The empty state's symbol, standing alone over its title. */
-const EMPTY_SYMBOL_SIZE = 48;
 
 /** The skeleton's Plan badges and Workout card thumbnails. */
 const SKELETON_BADGES = ["frequency", "goal", "place"] as const;
 const SKELETON_THUMBNAILS = ["a", "b", "c", "d", "e", "f"] as const;
 
 /**
- * With no active Plan (Figma's Workout Tab · Carousel No Active Plan): the
- * dumbbell, what's missing, and the two Create Plan choices. With no Plans at
- * all it says there are none; with Plans but none active it asks to activate
- * one, with Manage Plans above the choices.
+ * With no active Plan (Figma's Workout Tab · Carousel No Active Plan): with
+ * no Plans at all it says there are none; with Plans but none active it asks
+ * to activate one, with Manage Plans above the Create Plan choices.
  */
 export const HomeNoActivePlan = ({ hasPlans }: { hasPlans: boolean }) => {
   const { t } = useTranslation();
   const router = useRouter();
-
-  const buildByHand = useCallback(() => {
-    router.push({
-      params: { step: CREATE_PLAN_NAMING_STEP },
-      pathname: "/plans/create",
-    });
-  }, [router]);
-
-  const openPlanner = useCallback(() => router.push("/planner"), [router]);
   const managePlans = useCallback(() => router.push("/plans"), [router]);
 
   return (
-    <View className="gap-md flex-1 justify-center" testID="home-no-active-plan">
-      <View className="gap-sm items-center">
-        <SymbolImage
-          className="text-muted-foreground"
-          name="dumbbell"
-          size={EMPTY_SYMBOL_SIZE}
-        />
-        <View className="gap-xs items-center">
-          <Large className="text-center">
-            {hasPlans ? t("home.noActivePlan.title") : t("plans.empty.title")}
-          </Large>
-          <Muted className="text-center">
-            {hasPlans
-              ? t("home.noActivePlan.message")
-              : t("plans.empty.message")}
-          </Muted>
-        </View>
-      </View>
+    <CreatePlanEmptyState
+      message={
+        hasPlans ? t("home.noActivePlan.message") : t("plans.empty.message")
+      }
+      testID="home-no-active-plan"
+      title={hasPlans ? t("home.noActivePlan.title") : t("plans.empty.title")}
+    >
       {/* The Plan menu sits above the active Plan's Workouts, so with Plans
           but none active this is the way to the Plans list. */}
       {hasPlans ? (
@@ -67,13 +40,7 @@ export const HomeNoActivePlan = ({ hasPlans }: { hasPlans: boolean }) => {
           size="lg"
         />
       ) : null}
-      <View className="gap-4">
-        <CreatePlanChoices
-          onBuildByHand={buildByHand}
-          onOpenPlanner={openPlanner}
-        />
-      </View>
-    </View>
+    </CreatePlanEmptyState>
   );
 };
 
