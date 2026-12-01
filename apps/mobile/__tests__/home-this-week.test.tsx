@@ -12,11 +12,23 @@ import {
   jest,
 } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import { THIS_WEEK_SECTION } from "~/components/home/this-week";
+import {
+  THIS_WEEK_MUSCLE_MAP,
+  THIS_WEEK_MUSCLES_COUNT,
+  THIS_WEEK_MUSCLES_NAMES,
+  THIS_WEEK_MUSCLES_SUMMARY,
+} from "~/components/home/this-week-muscles-card";
 import {
   THIS_WEEK_TIME,
   THIS_WEEK_TIME_CARD,
@@ -34,6 +46,12 @@ import {
 } from "~/components/home/this-week-workouts-card";
 import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
+import {
+  EXERCISES_UNAVAILABLE,
+  failExercises,
+  fakeExercise,
+  serveExercises,
+} from "~/test-utils/fake-exercises";
 import {
   backend,
   FAKE_USER_ID,
@@ -146,6 +164,129 @@ const workoutAt = (
       workout_session_exercise_id: `${id}-e1`,
     });
   }
+};
+
+/**
+ * A finished 45-minute Workout Session started at `local`, each of its
+ * Exercises holding `sets` logged sets of 10 × 50.
+ */
+const sessionAt = (local: string, exercises: [string, number][]) => {
+  seeded += 1;
+  const id = `session-${seeded}`;
+  const start = kyiv(local);
+
+  backend.sessions.push({
+    finished_at: new Date(start.getTime() + 45 * MINUTE_MS).toISOString(),
+    id,
+    plan_id: "plan-1",
+    started_at: start.toISOString(),
+    workout_id: "workout-1",
+    workoutName: "Legs",
+  });
+
+  for (const [exerciseIndex, [slug, sets]] of exercises.entries()) {
+    const exerciseId = `${id}-e${exerciseIndex + 1}`;
+
+    backend.exercises.push({
+      exercise_slug: slug,
+      id: exerciseId,
+      order: exerciseIndex + 1,
+      workout_session_id: id,
+    });
+
+    for (let index = 0; index < sets; index += 1) {
+      backend.sets.push({
+        id: `${exerciseId}-s${index + 1}`,
+        logged_at: start.toISOString(),
+        order: index + 1,
+        reps_completed: 10,
+        reps_recommended: 10,
+        rest_recommended: null,
+        weight_completed: 50,
+        weight_recommended: 50,
+        workout_session_exercise_id: exerciseId,
+      });
+    }
+  }
+};
+
+/**
+ * The Library: a squat (quadriceps and glutes, hamstrings secondary), a
+ * bench press (chest, triceps secondary), a row (back), a calf raise
+ * (calves), a hip adduction (adductors, which the map has no region for) and
+ * a deadlift (hamstrings); the old `bench-press` replaced by
+ * `barbell-bench-press`.
+ */
+const serveLibrary = () =>
+  serveExercises(
+    [
+      fakeExercise("squat", {
+        muscle_groups: ["quadriceps", "glutes"],
+        secondary_muscle_groups: ["hamstrings"],
+      }),
+      fakeExercise("barbell-bench-press", {
+        muscle_groups: ["chest"],
+        secondary_muscle_groups: ["triceps"],
+      }),
+      fakeExercise("barbell-row", { muscle_groups: ["back"] }),
+      fakeExercise("calf-raise", { muscle_groups: ["calves"] }),
+      // Each read by one test only, so no earlier test has kept a copy
+      fakeExercise("seated-calf-raise", { muscle_groups: ["calves"] }),
+      fakeExercise("donkey-calf-raise", { muscle_groups: ["calves"] }),
+      fakeExercise("cable-row", { muscle_groups: ["back"] }),
+      fakeExercise("hip-adduction", { muscle_groups: ["adductors"] }),
+      fakeExercise("deadlift", { muscle_groups: ["hamstrings"] }),
+    ],
+    { replacedSlugs: { "bench-press": "barbell-bench-press" } }
+  );
+
+/**
+ * This week: chest 4 sets (the old bench press slug, its replacement's),
+ * quadriceps, glutes and back 3 each, calves 2, and an Exercise the Library
+ * doesn't know; last week a deadlift, which doesn't count.
+ */
+const seedMuscles = () => {
+  sessionAt("2026-11-23T08:00", [["squat", 3]]);
+  sessionAt("2026-11-24T19:00", [
+    ["bench-press", 2],
+    ["barbell-bench-press", 2],
+    ["mystery-move", 5],
+  ]);
+  sessionAt("2026-11-26T07:30", [
+    ["barbell-row", 3],
+    ["calf-raise", 2],
+  ]);
+  sessionAt("2026-11-18T08:00", [["deadlift", 6]]);
+};
+
+/** How many of the Muscle Map's regions are lit, front and back. */
+const litRegions = () => {
+  let lit = 0;
+
+  const walk = (node: unknown) => {
+    const element = node as {
+      children?: unknown[];
+      props?: { d?: string; fillOpacity?: number };
+    } | null;
+
+    if (!element || typeof element !== "object") {
+      return;
+    }
+
+    if (element.props?.d && element.props.fillOpacity === 1) {
+      lit += 1;
+    }
+
+    for (const child of element.children ?? []) {
+      walk(child);
+    }
+  };
+
+  walk(
+    screen.getByTestId(THIS_WEEK_MUSCLE_MAP, { includeHiddenElements: true })
+  );
+
+  return lit;
 };
 
 /** The Weekly goal set to `target` in October, long before this week. */
@@ -451,6 +592,189 @@ describe("This Week on the Workout tab", () => {
   });
 });
 
+describe("Muscles Trained on the Workout tab", () => {
+  it("counts this week's primary Muscle groups and names the first three by sets", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    seedMuscles();
+    await mount();
+
+    // Chest 4; back, glutes and quadriceps 3 each, in core's order; calves 2.
+    // Triceps and hamstrings (secondary), the unknown Exercise and last
+    // week's deadlift count toward none.
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("5 muscle groups");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Chest, Back, Glutes +2");
+    expect(
+      screen.getByText("Highlighted from this week's workouts")
+    ).toBeTruthy();
+  });
+
+  it("reads the card, and the map as the Muscle groups trained", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    seedMuscles();
+    await mount();
+
+    expect(labelOf(THIS_WEEK_MUSCLES_SUMMARY)).toBe(
+      "Muscles Trained, 5 muscle groups, Chest, Back, Glutes and 2 more muscle groups"
+    );
+    expect(labelOf(THIS_WEEK_MUSCLE_MAP)).toBe(
+      "Muscle map. Trained this week: Chest, Back, Glutes, Quadriceps, Calves"
+    );
+  });
+
+  it("counts an old slug as the Exercise replacing it", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [["bench-press", 3]]);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Chest");
+  });
+
+  it("counts an Exercise the Library doesn't know toward no Muscle group", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [
+      ["mystery-move", 8],
+      ["calf-raise", 2],
+    ]);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Calves");
+  });
+
+  it("lights the trained Muscle groups on the map", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [["calf-raise", 2]]);
+    await mount();
+
+    // Calves: four regions on the front, four on the back
+    expect(litRegions()).toBe(8);
+  });
+
+  it("counts and names adductors but lights nothing for them", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [["hip-adduction", 3]]);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Adductors");
+    expect(labelOf(THIS_WEEK_MUSCLE_MAP)).toBe(
+      "Muscle map. Trained this week: Adductors"
+    );
+    expect(litRegions()).toBe(0);
+  });
+
+  it("says nothing is trained yet over a grey map in an empty week", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-18T08:00", [["deadlift", 6]]);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("No muscles trained yet");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe(
+      "Finish a workout to see your focus."
+    );
+    expect(
+      screen.queryByText("Highlighted from this week's workouts")
+    ).toBeNull();
+    expect(labelOf(THIS_WEEK_MUSCLE_MAP)).toBe(
+      "Muscle map. No muscles trained this week"
+    );
+    expect(litRegions()).toBe(0);
+  });
+
+  it("shows — rather than an empty week while the Exercises load", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [["seated-calf-raise", 2]]);
+    const release = fakePublicApi.pause("GET /v1/exercises");
+    queryClient = createTestQueryClient();
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <InAppLanguage>
+          <HomeScreen />
+        </InAppLanguage>
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(textOf(THIS_WEEK_PROGRESS)).toBe("1 of 4"));
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(screen.queryByText("No muscles trained yet")).toBeNull();
+
+    release();
+    await settle(queryClient);
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
+  });
+
+  it("shows — rather than a partial count when one Exercise can't be read", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    // The squat is read (and kept) first; the row's first read then fails
+    sessionAt("2026-11-23T08:00", [["squat", 3]]);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("2 muscle groups");
+
+    sessionAt("2026-11-24T19:00", [["cable-row", 3]]);
+    failExercises(EXERCISES_UNAVAILABLE);
+    await mount();
+
+    expect(textOf(THIS_WEEK_PROGRESS)).toBe("2 of 4");
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(litRegions()).toBe(0);
+  });
+
+  it("shows — when the Exercises can't be read, never an empty week", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [["donkey-calf-raise", 2]]);
+    failExercises(EXERCISES_UNAVAILABLE);
+    await mount();
+
+    expect(textOf(THIS_WEEK_PROGRESS)).toBe("1 of 4");
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(screen.queryByText("No muscles trained yet")).toBeNull();
+    expect(litRegions()).toBe(0);
+  });
+
+  it("shows — when History's read fails with nothing read", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    seedMuscles();
+    fakePublicApi.failNext(
+      "GET /v1/workout-sessions",
+      { status: 500 },
+      { status: "finished" }
+    );
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(screen.queryByTestId(THIS_WEEK_MUSCLES_NAMES)).toBeNull();
+    expect(labelOf(THIS_WEEK_MUSCLES_SUMMARY)).toBe(
+      "Muscles Trained, Not available"
+    );
+    expect(litRegions()).toBe(0);
+  });
+});
+
 describe("This Week across Monday midnight", () => {
   beforeEach(() => {
     // The minute clock too, so the test can move it past midnight.
@@ -557,6 +881,64 @@ describe("This Week in Ukrainian", () => {
     expect(textOf(THIS_WEEK_PROGRESS)).toBe("—");
     expect(labelOf(THIS_WEEK_VOLUME_CARD)).toBe(
       "Обсяг цього тижня: Недоступно"
+    );
+  });
+
+  it("shows and reads Muscles Trained in Ukrainian", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    seedMuscles();
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("5 груп м’язів");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Груди, Спина, Сідниці +2");
+    expect(labelOf(THIS_WEEK_MUSCLES_SUMMARY)).toBe(
+      "Треновані м’язи, 5 груп м’язів, Груди, Спина, Сідниці і ще 2 групи м’язів"
+    );
+    expect(labelOf(THIS_WEEK_MUSCLE_MAP)).toBe(
+      "Карта м’язів. Треновано цього тижня: Груди, Спина, Сідниці, Квадрицепс, Литки"
+    );
+  });
+
+  it("counts adductors, an old slug and an unknown Exercise in Ukrainian", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [
+      ["bench-press", 3],
+      ["hip-adduction", 2],
+      ["mystery-move", 5],
+    ]);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("2 групи м’язів");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Груди, Привідні м’язи");
+  });
+
+  it("says nothing is trained yet, and shows — on a failed read, in Ukrainian", async () => {
+    seedActivePlan();
+    goalOf(4);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("Ще немає тренованих м’язів");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe(
+      "Завершіть тренування, щоб побачити свій фокус."
+    );
+    expect(labelOf(THIS_WEEK_MUSCLE_MAP)).toBe(
+      "Карта м’язів. Цього тижня м’язи ще не треновано"
+    );
+
+    fakePublicApi.failNext(
+      "GET /v1/workout-sessions",
+      { status: 500 },
+      { status: "finished" }
+    );
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(labelOf(THIS_WEEK_MUSCLES_SUMMARY)).toBe(
+      "Треновані м’язи, Недоступно"
     );
   });
 });
