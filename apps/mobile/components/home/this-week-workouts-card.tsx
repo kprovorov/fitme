@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import {
+  DAY_INITIAL_MAX_FONT_SCALE,
   ThisWeekCardTitle,
   UNAVAILABLE,
 } from "~/components/home/this-week-card-title";
@@ -18,7 +19,6 @@ import { cn } from "~/lib/utils";
 export const THIS_WEEK_WORKOUTS_CARD = "this-week-workouts-card";
 export const THIS_WEEK_PROGRESS = "this-week-progress";
 export const THIS_WEEK_STREAK = "this-week-streak";
-export const THIS_WEEK_DAY = "this-week-day";
 
 type DayState = "future" | "missed" | "today" | "trained" | "trainedToday";
 
@@ -27,10 +27,14 @@ const isSameDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-/** How a day's circle looks: trained (a lime check), today (ringed), or not. */
+/**
+ * How a day's circle looks: trained (a lime check), today (ringed), missed,
+ * or still to come. With History unread (`trained` `null`) a past day is
+ * drawn as one still to come, never as missed.
+ */
 const dayStateOf = (
   day: ThisWeekDay,
-  trained: boolean,
+  trained: boolean | null,
   now: Date
 ): DayState => {
   if (isSameDay(day.date, now)) {
@@ -41,8 +45,27 @@ const dayStateOf = (
     return "trained";
   }
 
-  return day.date.getTime() > now.getTime() ? "future" : "missed";
+  return trained === null || day.date.getTime() > now.getTime()
+    ? "future"
+    : "missed";
 };
+
+/** A count and the words around it, which Figma sets in two fonts. */
+const NUMBER_PATTERN = /(?<count>\+?\d+)/u;
+
+/**
+ * The progress line in parts, the numbers (`3`, `4`, `+1`) in mono and the
+ * words between them (`of`, `з`) in the text font, as Figma draws it.
+ */
+const progressParts = (text: string) =>
+  text
+    .split(NUMBER_PATTERN)
+    .filter((part) => part !== "")
+    .map((part, position) => ({
+      key: `${position}:${part}`,
+      numeric: NUMBER_PATTERN.test(part),
+      text: part,
+    }));
 
 const Check = () => (
   <SymbolImage
@@ -81,6 +104,7 @@ const DayCircle = ({ day, state }: { day: ThisWeekDay; state: DayState }) => {
         </View>
       )}
       <Text
+        maxFontSizeMultiplier={DAY_INITIAL_MAX_FONT_SCALE}
         className={cn(
           "text-caption-2-emphasized",
           state === "today" || state === "trainedToday"
@@ -126,7 +150,7 @@ export const ThisWeekWorkoutsCard = ({
   const historyRead = done !== null;
 
   const states = days.map((day) =>
-    dayStateOf(day, historyRead && day.trained, now)
+    dayStateOf(day, historyRead ? day.trained : null, now)
   );
 
   const known = done !== null && goal !== null;
@@ -218,11 +242,17 @@ export const ThisWeekWorkoutsCard = ({
                 </Badge>
               ) : null}
             </View>
-            <Text
-              className="text-mono-title-2-semibold"
-              testID={THIS_WEEK_PROGRESS}
-            >
-              {progress}
+            <Text className="text-title-2" testID={THIS_WEEK_PROGRESS}>
+              {progressParts(progress).map((part) => (
+                <Text
+                  className={
+                    part.numeric ? "text-mono-title-2-semibold" : "text-title-2"
+                  }
+                  key={part.key}
+                >
+                  {part.text}
+                </Text>
+              ))}
             </Text>
           </View>
           <View className="flex-row items-center justify-between">

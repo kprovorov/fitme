@@ -8,6 +8,13 @@ import { Text } from "~/components/ui/text";
 export const UNAVAILABLE = "—";
 
 /**
+ * How far a day's initial under its circle or bar grows with the text size:
+ * seven share the card's width, so at the largest sizes they'd collide on
+ * the smallest iPhone. VoiceOver reads the days in the card's label.
+ */
+export const DAY_INITIAL_MAX_FONT_SCALE = 2;
+
+/**
  * A This Week card's title (Figma's Card Title): a muted SF Symbol and the
  * card's name in Subhead Emphasized, both `muted-foreground`, never lime.
  */

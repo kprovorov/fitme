@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  DAY_INITIAL_MAX_FONT_SCALE,
   ThisWeekCardTitle,
   UNAVAILABLE,
 } from "~/components/home/this-week-card-title";
@@ -91,7 +92,7 @@ export const ThisWeekVolumeCard = ({
         </View>
         <View
           accessibilityElementsHidden
-          className="flex-row items-end justify-between"
+          className="flex-row items-end"
           importantForAccessibility="no-hide-descendants"
         >
           {days.map((day) => {
@@ -99,10 +100,10 @@ export const ThisWeekVolumeCard = ({
 
             return (
               <View
-                className="w-4 items-center gap-1"
+                className="min-w-4 flex-1 items-center gap-1"
                 key={day.date.toISOString()}
               >
-                <View className="h-11 w-4 items-center justify-end">
+                <View className="h-11 items-center justify-end">
                   <View
                     className={cn(
                       "w-3 rounded-full",
@@ -116,7 +117,10 @@ export const ThisWeekVolumeCard = ({
                     testID={THIS_WEEK_VOLUME_BAR}
                   />
                 </View>
-                <Text className="text-caption-2 text-muted-foreground">
+                <Text
+                  className="text-caption-2 text-muted-foreground"
+                  maxFontSizeMultiplier={DAY_INITIAL_MAX_FONT_SCALE}
+                >
                   {formatDate(i18n, day.date, "narrowWeekday")}
                 </Text>
               </View>

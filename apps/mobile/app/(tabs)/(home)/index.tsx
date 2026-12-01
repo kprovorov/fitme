@@ -99,20 +99,21 @@ const HomeScreen = () => {
   // first frame while another Workout is in progress.
   const { refetch: refetchOpenSession } = useOpenWorkoutSessionQuery();
 
-  // This Week's reads: every finished Workout Session (re-read after a
-  // finish) and the Weekly goals, for this week's goal and the streak. Either
-  // failing only blanks the values that depend on it; the cards still work.
+  // This Week's reads, only with an active Plan (This Week is hidden
+  // without one): every finished Workout Session (re-read after a finish) and
+  // the Weekly goals, for this week's goal and the streak. Neither polls, so
+  // the counts and the streak change together, on a finish or a refresh.
+  // Either failing only blanks the values that depend on it.
+  const hasActivePlan = Boolean(activePlan);
+
   const { data: history, refetch: refetchHistory } =
-    useWorkoutSessionHistoryQuery();
+    useWorkoutSessionHistoryQuery({ enabled: hasActivePlan });
 
   const calendars = useCalendars();
   const timeZone = calendars[0]?.timeZone ?? "UTC";
 
   const { data: weeklyGoals, refetch: refetchWeeklyGoals } =
-    useWeeklyGoalsQuery({
-      refetchInterval: REFRESH_INTERVAL_MS,
-      variables: { timeZone },
-    });
+    useWeeklyGoalsQuery({ enabled: hasActivePlan, variables: { timeZone } });
 
   const refetchPlanReads = useCallback(
     () => Promise.all([refetchActivePlan(), refetchPlans()]),
@@ -127,12 +128,14 @@ const HomeScreen = () => {
         await Purchases.invalidateCustomerInfoCache();
       }
 
-      await Promise.all([
-        refetchPlanReads(),
-        refetchOpenSession(),
-        refetchHistory(),
-        refetchWeeklyGoals(),
-      ]);
+      // This Week's reads go too, without holding the spinner: History is
+      // every page of finished Workout Sessions.
+      if (hasActivePlan) {
+        void refetchHistory();
+        void refetchWeeklyGoals();
+      }
+
+      await Promise.all([refetchPlanReads(), refetchOpenSession()]);
     } catch (error) {
       setRefreshing(false);
       throw error;
@@ -140,6 +143,7 @@ const HomeScreen = () => {
 
     setRefreshing(false);
   }, [
+    hasActivePlan,
     refetchPlanReads,
     refetchOpenSession,
     refetchHistory,

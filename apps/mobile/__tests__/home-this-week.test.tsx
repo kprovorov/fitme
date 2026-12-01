@@ -202,8 +202,23 @@ const mount = async () => {
   await settle(queryClient);
 };
 
+/** A Text's whole string, its nested parts (the progress line's) joined. */
+const flatten = (children: unknown): string => {
+  if (Array.isArray(children)) {
+    return children.map(flatten).join("");
+  }
+
+  if (typeof children === "string" || typeof children === "number") {
+    return String(children);
+  }
+
+  const element = children as { props?: { children?: unknown } } | null;
+
+  return element?.props ? flatten(element.props.children) : "";
+};
+
 const textOf = (testID: string) =>
-  screen.getByTestId(testID).props.children as string;
+  flatten(screen.getByTestId(testID).props.children);
 
 const labelOf = (testID: string) =>
   screen.getByTestId(testID).props.accessibilityLabel as string;
