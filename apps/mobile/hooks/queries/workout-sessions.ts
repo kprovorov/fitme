@@ -537,9 +537,12 @@ export const fetchWorkoutSessionHistory =
     return await readAttempt(1);
   };
 
+/** History's read: every finished Workout Session. */
+export const WORKOUT_SESSION_HISTORY_QUERY_KEY = ["workout-sessions-history"];
+
 export const useWorkoutSessionHistoryQuery = createQuery<WorkoutSessionHistory>(
   {
     fetcher: fetchWorkoutSessionHistory,
-    queryKey: ["workout-sessions-history"],
+    queryKey: WORKOUT_SESSION_HISTORY_QUERY_KEY,
   }
 );

@@ -19,6 +19,7 @@ import { Text } from "~/components/ui/text";
 import SummaryHero from "~/components/workout-sessions/summary-hero";
 import type { SummaryHeroTone } from "~/components/workout-sessions/summary-hero";
 import SummaryRecords from "~/components/workout-sessions/summary-records";
+import SummaryThisWeek from "~/components/workout-sessions/summary-this-week";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
 import { useStackedLayout } from "~/hooks/stacked-layout";
@@ -65,7 +66,8 @@ interface WorkoutSessionSummaryViewProps {
  * Volume, Exercises and Sets beside the Muscle Map, lit for the logged
  * Exercises' primary Muscle groups and read as one element naming them) and
  * the Exercises card (a row per logged Exercise), or one card saying nothing
- * was logged. At the accessibility text sizes the map sits under the stats.
+ * was logged. The celebration ends with This Week, logged or not. At the
+ * accessibility text sizes the map sits under the stats.
  */
 const WorkoutSessionSummaryView = ({
   isCelebration,
@@ -133,6 +135,12 @@ const WorkoutSessionSummaryView = ({
 
   const isNothingLogged = exercises.length === 0;
 
+  // The celebration's This Week, under the rest, with or without anything
+  // logged; the History entry never shows it.
+  const thisWeek = isCelebration ? (
+    <SummaryThisWeek sessionId={workoutSession.id} />
+  ) : null;
+
   const hero = (
     <SummaryHero
       date={formatDate(
@@ -154,6 +162,7 @@ const WorkoutSessionSummaryView = ({
             {t("workoutSummary.nothingLogged")}
           </Text>
         </Card>
+        {thisWeek}
       </View>
     );
   }
@@ -276,6 +285,8 @@ const WorkoutSessionSummaryView = ({
           </Card>
         </View>
       </View>
+
+      {thisWeek}
     </View>
   );
 };
