@@ -21,8 +21,10 @@ import { initializePersonalRecords } from "../src/personal-records";
 import { updateProfile } from "../src/profile";
 import {
   finishWorkoutSession,
+  getWorkoutSession,
   listWorkoutSessions,
   logSet,
+  withPersonalRecords,
 } from "../src/workout-sessions";
 import { deleteTestUsers, withUserTablesLocked } from "./delete-test-users";
 
@@ -1080,6 +1082,136 @@ describe("personal records", () => {
       ).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "reps", reps: 8, weight: 185 },
       ]);
+    });
+  });
+
+  describe("a Workout Session read with its records", () => {
+    /** Finishes the open session and reads it with its records, in one transaction. */
+    const finishAndRead = async (sessionId: string, userId = owner) =>
+      await asUser(userId, async (tx) => {
+        const finished = await finishWorkoutSession(tx, sessionId);
+
+        if (finished.status !== "finished") {
+          throw new Error(`Workout Session ${sessionId} wasn't finished`);
+        }
+
+        return {
+          finished,
+          read: await withPersonalRecords(tx, userId, finished.session),
+        };
+      });
+
+    const readWithRecords = async (sessionId: string, userId = owner) =>
+      await asUser(userId, async (tx) => {
+        const session = await getWorkoutSession(tx, sessionId);
+
+        return session === null
+          ? null
+          : await withPersonalRecords(tx, userId, session);
+      });
+
+    it("answers the records a finish awarded, read in the finish's own transaction", async () => {
+      await seedSession({
+        exercises: { [PULL_UP]: [[0, 8]], [SQUAT]: [[100, 5]] },
+        startedAt: "2026-10-01T10:00:00Z",
+      });
+
+      const sessionId = await seedSession({
+        exercises: { [SQUAT]: [[105, 5]], [PULL_UP]: [[0, 10]] },
+        finished: false,
+        startedAt: "2026-10-20T10:00:00Z",
+      });
+
+      const { finished, read } = await finishAndRead(sessionId);
+
+      expect(read.personal_records).toStrictEqual([
+        { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 105 },
+        { exercise_slug: PULL_UP, kind: "reps", reps: 10, weight: 0 },
+      ]);
+      expect(read).toStrictEqual({
+        ...finished.session,
+        personal_records: read.personal_records,
+      });
+      // The services' own session read keeps its output.
+      expect(finished.session).not.toHaveProperty("personal_records");
+      await expect(readWithRecords(sessionId)).resolves.toStrictEqual(read);
+      await expect(recordsOf(sessionId)).resolves.toStrictEqual(
+        read.personal_records
+      );
+    });
+
+    it("answers a bodyweight record with weight 0", async () => {
+      await seedSession({ exercises: { [PULL_UP]: [[0, 8]] } });
+
+      const sessionId = await seedSession({
+        exercises: {
+          [PULL_UP]: [
+            [null, 4],
+            [0, 12],
+          ],
+        },
+        finished: false,
+        startedAt: "2026-10-20T10:00:00Z",
+      });
+
+      const { read } = await finishAndRead(sessionId);
+
+      expect(read.personal_records).toStrictEqual([
+        { exercise_slug: PULL_UP, kind: "reps", reps: 12, weight: 0 },
+      ]);
+    });
+
+    it("answers an empty list for an open Workout Session and for a baseline", async () => {
+      const open = await seedSession({
+        exercises: { [SQUAT]: [[100, 5]] },
+        finished: false,
+      });
+
+      await expect(readWithRecords(open)).resolves.toMatchObject({
+        personal_records: [],
+        status: "in_progress",
+      });
+
+      const { read } = await finishAndRead(open);
+
+      expect(read.personal_records).toStrictEqual([]);
+      await expect(readWithRecords(open)).resolves.toMatchObject({
+        personal_records: [],
+        status: "finished",
+      });
+    });
+
+    it("never answers another User's records", async () => {
+      const other = newUser("Other");
+      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+
+      const sessionId = await seedSession({
+        exercises: { [SQUAT]: [[105, 5]] },
+        finished: false,
+        startedAt: "2026-10-20T10:00:00Z",
+      });
+
+      const { finished, read } = await finishAndRead(sessionId);
+
+      expect(read.personal_records).toHaveLength(1);
+      // RLS hides them from the other User...
+      await expect(
+        asUser(
+          other,
+          async (tx) => await withPersonalRecords(tx, other, finished.session)
+        )
+      ).resolves.toMatchObject({ personal_records: [] });
+      // ...and the User id filter does too, where RLS doesn't apply.
+      await expect(
+        withService(
+          async (tx) => await withPersonalRecords(tx, other, finished.session)
+        )
+      ).resolves.toMatchObject({ personal_records: [] });
+      await expect(
+        withService(
+          async (tx) => await withPersonalRecords(tx, owner, finished.session)
+        )
+      ).resolves.toStrictEqual(read);
     });
   });
 });
