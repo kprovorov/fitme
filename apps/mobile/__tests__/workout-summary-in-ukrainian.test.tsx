@@ -61,6 +61,13 @@ jest.mock("~/hooks/queries/workout-sessions", () => ({
 // serve: `workout-summary-this-week.test.tsx` covers it in Ukrainian.
 jest.mock("~/components/workout-sessions/summary-this-week", () => () => null);
 
+// The Next row reads the active Plan, which this file doesn't serve:
+// `workout-summary-next-workout.test.tsx` covers it in Ukrainian.
+jest.mock(
+  "~/components/workout-sessions/summary-next-workout",
+  () => () => null
+);
+
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
 }));
