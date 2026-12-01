@@ -6,19 +6,15 @@ import { View } from "react-native";
 
 import { ExerciseUnavailable } from "~/components/exercises/exercise-unavailable";
 import { ActivePlanCard } from "~/components/plans/active-plan-card";
-import { CreatePlanChoices } from "~/components/plans/create-plan-choices";
+import { CreatePlanEmptyState } from "~/components/plans/create-plan-empty-state";
 import { PlanRow } from "~/components/plans/plan-row";
 import { SymbolImage } from "~/components/symbol-image";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
-import { H4, Large, Muted } from "~/components/ui/typography";
+import { H4 } from "~/components/ui/typography";
 import { usePlanActions } from "~/hooks/plan-actions";
 import type { PlanMenuAction } from "~/hooks/plan-actions";
 import type { PlanSummary } from "~/hooks/queries/plans";
-import { CREATE_PLAN_NAMING_STEP } from "~/lib/plan-draft";
-
-/** The empty state's symbol, standing alone over its title. */
-const EMPTY_SYMBOL_SIZE = 48;
 
 /** How many rows the skeleton's list card draws. */
 const SKELETON_ROWS = ["first", "second", "third"] as const;
@@ -105,45 +101,6 @@ const NoActivePlanCard = () => {
   );
 };
 
-/** No Plans at all: the two Create Plan choices, right there. */
-const NoPlans = () => {
-  const { t } = useTranslation();
-  const router = useRouter();
-
-  const buildByHand = useCallback(() => {
-    router.push({
-      params: { step: CREATE_PLAN_NAMING_STEP },
-      pathname: "/plans/create",
-    });
-  }, [router]);
-
-  const openPlanner = useCallback(() => {
-    router.push("/planner");
-  }, [router]);
-
-  return (
-    <View className="gap-md flex-1 justify-center">
-      <View className="gap-sm items-center">
-        <SymbolImage
-          className="text-muted-foreground"
-          name="dumbbell"
-          size={EMPTY_SYMBOL_SIZE}
-        />
-        <View className="gap-xs items-center">
-          <Large className="text-center">{t("plans.empty.title")}</Large>
-          <Muted className="text-center">{t("plans.empty.message")}</Muted>
-        </View>
-      </View>
-      <View className="gap-4">
-        <CreatePlanChoices
-          onBuildByHand={buildByHand}
-          onOpenPlanner={openPlanner}
-        />
-      </View>
-    </View>
-  );
-};
-
 interface MyPlansViewProps {
   error: unknown;
   /** Whether a read is on its way, so Try Again shows the skeleton. */
@@ -225,7 +182,12 @@ export const MyPlansView = ({
   }
 
   if (plans.length === 0) {
-    return <NoPlans />;
+    return (
+      <CreatePlanEmptyState
+        message={t("plans.empty.message")}
+        title={t("plans.empty.title")}
+      />
+    );
   }
 
   const active = plans.find((plan) => plan.is_active);

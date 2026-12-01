@@ -63,6 +63,13 @@ import { createTestQueryClient, settle } from "~/test-utils/query-client";
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 
+// The Create Plan tiles' paywall (no Plan active); its real module is ESM
+// Jest can't load.
+jest.mock("react-native-purchases-ui", () => ({
+  __esModule: true,
+  default: { presentPaywall: () => Promise.resolve() },
+}));
+
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
   Stack: { Screen: () => null },
@@ -587,7 +594,7 @@ describe("This Week on the Workout tab", () => {
     goalOf(4);
     await mount();
 
-    expect(screen.getByText("No active plan")).toBeTruthy();
+    expect(screen.getByText("No Active Plan")).toBeTruthy();
     expect(screen.queryByTestId(THIS_WEEK_SECTION)).toBeNull();
   });
 });

@@ -33,6 +33,13 @@ import {
 
 const mockPush = jest.fn();
 
+// The Create Plan tiles' paywall (no Plan active); its real module is ESM
+// Jest can't load.
+jest.mock("react-native-purchases-ui", () => ({
+  __esModule: true,
+  default: { presentPaywall: () => Promise.resolve() },
+}));
+
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: unknown }) => children,
   Stack: { Screen: () => null },
@@ -273,7 +280,7 @@ describe("the Workout tab's Plans", () => {
     backend.seedPlan({ ...STRENGTH, is_active: false });
     await mount();
 
-    expect(screen.getByText("No active plan")).toBeTruthy();
+    expect(screen.getByText("No Active Plan")).toBeTruthy();
     expect(
       screen.getByText("Activate one of your plans, or create a new one.")
     ).toBeTruthy();
@@ -282,31 +289,25 @@ describe("the Workout tab's Plans", () => {
     expect(mockPush).toHaveBeenCalledWith("/plans");
   });
 
-  it("offers to create a Plan, with no Manage Plans, when there's none", async () => {
+  it("offers both ways to make a Plan, with no Manage Plans, when there's none", async () => {
     await mount();
 
-    expect(screen.getByText("No active plan")).toBeTruthy();
+    expect(screen.getByText("No Plans Yet")).toBeTruthy();
     expect(
-      screen.getByText(
-        "You don't have an active workout plan. Create one to get started."
-      )
+      screen.getByText("Create your first workout plan to get started.")
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Manage Plans" })).toBeNull();
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Create Workout Plan" })
-    );
-    expect(mockPush).toHaveBeenCalledWith("/plans/create");
+    expect(
+      screen.getByRole("button", { name: "Build it yourself" })
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask Arnold" })).toBeTruthy();
   });
 
   it("leaves out a deleted Plan, which is never the active one", async () => {
     backend.seedPlan({ ...STRENGTH, deleted_at: "2026-10-24T12:00:00.000Z" });
     await mount();
 
-    expect(
-      screen.getByText(
-        "You don't have an active workout plan. Create one to get started."
-      )
-    ).toBeTruthy();
+    expect(screen.getByText("No Plans Yet")).toBeTruthy();
   });
 
   it("shows the load error when the active Plan can't be read, and recovers on Try Again", async () => {
@@ -318,7 +319,7 @@ describe("the Workout tab's Plans", () => {
     expect(
       screen.getByText("Check your connection and try again.")
     ).toBeTruthy();
-    expect(screen.queryByText("No active plan")).toBeNull();
+    expect(screen.queryByText("No Active Plan")).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
     await settle(queryClient);
@@ -332,7 +333,7 @@ describe("the Workout tab's Plans", () => {
     await mount();
 
     expect(screen.getByText("Couldn't load your plan")).toBeTruthy();
-    expect(screen.queryByText("No active plan")).toBeNull();
+    expect(screen.queryByText("No Active Plan")).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
     await settle(queryClient);
