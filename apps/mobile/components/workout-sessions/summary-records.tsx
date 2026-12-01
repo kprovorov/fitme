@@ -85,11 +85,12 @@ const SummaryRecords = ({
                     className="px-sm flex-row items-center gap-3 py-3"
                     testID={SUMMARY_RECORD_ROW}
                   >
-                    <View className="bg-primary/16 size-8 shrink-0 items-center justify-center rounded-full">
+                    {/* Figma's Trophy Tile: a `primary` tint at 16% under the lime trophy. */}
+                    <View className="size-8 shrink-0 items-center justify-center rounded-full">
+                      <View className="bg-primary absolute inset-0 rounded-full opacity-16" />
                       <SymbolImage
-                        className="text-primary"
+                        className="text-subhead text-primary"
                         name="trophy.fill"
-                        size={18}
                       />
                     </View>
                     <View className="flex-1 gap-0.5">
