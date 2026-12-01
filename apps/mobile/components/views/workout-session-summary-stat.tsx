@@ -13,6 +13,11 @@ interface WorkoutSessionSummaryStatProps {
   value: string;
 }
 
+/**
+ * One stat of the Summary's Stats card (Figma's Summary Stat, 2185:884): a
+ * muted icon and title over the value in Mono, read by VoiceOver as one
+ * element, the title then the spoken value.
+ */
 const WorkoutSessionSummaryStat = ({
   icon,
   spokenValue,
@@ -28,18 +33,18 @@ const WorkoutSessionSummaryStat = ({
         value: spokenValue ?? value,
       })}
       accessible
-      className="flex flex-col items-start justify-center gap-1"
+      className="items-start gap-1"
     >
-      <View className="flex flex-row items-center justify-center gap-1">
+      <View className="flex-row items-center gap-1">
         <SymbolImage
           className="text-footnote text-muted-foreground"
           name={icon}
         />
-        <Text className="text-footnote" variant="muted">
-          {title}
-        </Text>
+        <Text className="text-footnote text-muted-foreground">{title}</Text>
       </View>
-      <Text className="text-title-1-emphasized">{value}</Text>
+      <Text className="text-mono-title-2-semibold text-foreground">
+        {value}
+      </Text>
     </View>
   );
 };

@@ -1,5 +1,5 @@
 import type { MuscleGroup } from "@fitme/core";
-import { loggedExercises } from "@fitme/core";
+import { loggedExercises, muscleGroups } from "@fitme/core";
 import {
   formatCount,
   formatDate,
@@ -16,16 +16,25 @@ import { MuscleMapBack, MuscleMapFront } from "~/components/muscle-map";
 import { Card } from "~/components/ui/card";
 import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
-import { VStack } from "~/components/ui/vstack";
 import SummaryHero from "~/components/workout-sessions/summary-hero";
 import type { SummaryHeroTone } from "~/components/workout-sessions/summary-hero";
 import { useExercises } from "~/hooks/queries/library";
 import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import { useStackedLayout } from "~/hooks/stacked-layout";
+import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
 
 import WorkoutSessionSummaryExerciseRow from "./workout-session-summary-exercise-row";
 import WorkoutSessionSummaryStat from "./workout-session-summary-stat";
+
+export const SUMMARY_STATS_CARD = "summary-stats-card";
+export const SUMMARY_MUSCLE_MAP = "summary-muscle-map";
+
+/** The Muscle Map at Figma's size in the Stats card (2189:27068). */
+const MAP_HEIGHT = 230;
+const FRONT_WIDTH = 73;
+const BACK_WIDTH = 76;
 
 /**
  * The History entry's hero, or the celebration's: muted ("Workout Finished")
@@ -49,8 +58,11 @@ interface WorkoutSessionSummaryViewProps {
 }
 
 /**
- * The Workout Summary's content: its hero, then the stats, the Muscle Map and
- * the logged Exercises, or one card saying nothing was logged.
+ * The Workout Summary's content: its hero, then the Stats card (Duration,
+ * Volume, Exercises and Sets beside the Muscle Map, lit for the logged
+ * Exercises' primary Muscle groups and read as one element naming them) and
+ * the Exercises card (a row per logged Exercise), or one card saying nothing
+ * was logged. At the accessibility text sizes the map sits under the stats.
  */
 const WorkoutSessionSummaryView = ({
   isCelebration,
@@ -58,6 +70,8 @@ const WorkoutSessionSummaryView = ({
 }: WorkoutSessionSummaryViewProps) => {
   const i18n = useI18n();
   const { t } = useTranslation();
+  const labels = useChoiceLabels();
+  const stacked = useStackedLayout();
   // Weights are in the session's own unit, the User's when it was read.
   const weightUnit = workoutSession.weight_unit;
 
@@ -92,7 +106,9 @@ const WorkoutSessionSummaryView = ({
       : null;
   };
 
-  const muscleGroups = new Set<MuscleGroup>(
+  // The primary Muscle groups the logged Exercises trained: the map lights
+  // each, and VoiceOver names them in core's order.
+  const lit = new Set<MuscleGroup>(
     exercises.flatMap(
       ({ exercise_slug }) => shownBySlug[exercise_slug]?.muscle_groups ?? []
     )
@@ -142,14 +158,22 @@ const WorkoutSessionSummaryView = ({
     );
   }
 
+  const trained = muscleGroups.filter((group) => lit.has(group));
+
   return (
     <View className="gap-lg w-full">
       {hero}
-      <View className="gap-md flex w-full flex-col items-stretch justify-center">
-        <View className="px-md flex flex-row items-start justify-between gap-4">
-          <VStack className="items-start">
+
+      <Card className="mx-sm" testID={SUMMARY_STATS_CARD}>
+        <View className={stacked ? "gap-sm" : "flex-row items-start gap-3"}>
+          <View className={stacked ? "gap-sm" : "gap-sm flex-1"}>
             <WorkoutSessionSummaryStat
               icon="clock"
+              spokenValue={
+                workoutSession.finished_at
+                  ? undefined
+                  : t("profile.totals.unavailable")
+              }
               title={t("workoutSession.stats.duration")}
               value={
                 workoutSession.finished_at
@@ -179,30 +203,69 @@ const WorkoutSessionSummaryView = ({
               title={t("workoutSession.stats.sets")}
               value={formatNumber(i18n, setsLogged)}
             />
-          </VStack>
+          </View>
 
-          <View className="flex flex-row items-center justify-center gap-3">
-            <MuscleMapFront groups={muscleGroups} />
-            <MuscleMapBack groups={muscleGroups} />
+          <View
+            accessibilityElementsHidden={trained.length === 0}
+            accessibilityLabel={
+              trained.length > 0
+                ? t("workoutSummary.mapLabel", {
+                    muscleGroups: trained.map(labels.muscleGroup).join(", "),
+                  })
+                : undefined
+            }
+            accessibilityRole={trained.length > 0 ? "image" : undefined}
+            accessible={trained.length > 0}
+            className={
+              stacked ? "flex-row gap-3 self-center" : "flex-row gap-3"
+            }
+            importantForAccessibility={
+              trained.length > 0 ? "yes" : "no-hide-descendants"
+            }
+            testID={SUMMARY_MUSCLE_MAP}
+          >
+            <MuscleMapFront
+              groups={lit}
+              height={MAP_HEIGHT}
+              width={FRONT_WIDTH}
+            />
+            <MuscleMapBack
+              groups={lit}
+              height={MAP_HEIGHT}
+              width={BACK_WIDTH}
+            />
           </View>
         </View>
+      </Card>
 
-        <Separator />
-
-        <View className="gap-md flex w-full flex-col items-stretch justify-center">
-          {exercises.map((exercise, index) => (
-            <Fragment key={exercise.id}>
-              {index > 0 && <Separator />}
-              <WorkoutSessionSummaryExerciseRow
-                exercise={shownBySlug[exercise.exercise_slug]}
-                personalRecord={personalRecordFor(exercise.exercise_slug)}
-                planId={workoutSession.plan?.id ?? null}
-                sessionId={workoutSession.id}
-                workoutId={workoutSession.workout?.id ?? null}
-                workoutSessionExercise={exercise}
-              />
-            </Fragment>
-          ))}
+      <View className="gap-xs">
+        <View className="px-lg">
+          <Text
+            accessibilityRole="header"
+            className="text-title-3-emphasized text-foreground"
+          >
+            {t("workoutSummary.stats.exercises")}
+          </Text>
+        </View>
+        <View className="px-sm">
+          <Card padding="none">
+            {/* Clips a pressed first or last row to the card's corners. */}
+            <View className="rounded-card overflow-hidden py-1">
+              {exercises.map((exercise, index) => (
+                <Fragment key={exercise.id}>
+                  {index > 0 && <Separator className="mr-sm ml-19.5 w-auto" />}
+                  <WorkoutSessionSummaryExerciseRow
+                    exercise={shownBySlug[exercise.exercise_slug]}
+                    personalRecord={personalRecordFor(exercise.exercise_slug)}
+                    planId={workoutSession.plan?.id ?? null}
+                    sessionId={workoutSession.id}
+                    workoutId={workoutSession.workout?.id ?? null}
+                    workoutSessionExercise={exercise}
+                  />
+                </Fragment>
+              ))}
+            </View>
+          </Card>
         </View>
       </View>
     </View>
