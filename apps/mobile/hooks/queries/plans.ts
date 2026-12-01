@@ -58,6 +58,9 @@ export const usePlanSummariesQuery = createQuery<PlanSummary[]>({
   retry: false,
 });
 
+/** The active Plan's read, under `PLANS_QUERY_KEY`. */
+export const ACTIVE_PLAN_QUERY_KEY = [...PLANS_QUERY_KEY, "active"];
+
 /**
  * The User's active Plan in full through `GET /v1/plans/active`, or `null`
  * without one: Home's Workout cards. Under `PLANS_QUERY_KEY`, so every write
@@ -74,7 +77,7 @@ export const useActivePlanQuery = createQuery<FullPlan | null>({
 
     return data.data;
   },
-  queryKey: [...PLANS_QUERY_KEY, "active"],
+  queryKey: ACTIVE_PLAN_QUERY_KEY,
   // Never retried, like the summaries.
   retry: false,
 });
