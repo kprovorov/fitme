@@ -10,13 +10,13 @@ import { Text } from "~/components/ui/text";
 import { shownExercise } from "~/hooks/queries/library";
 import type { ShownExercise } from "~/hooks/queries/library";
 import type {
+  WorkoutSession,
   WorkoutSessionExercise,
-  WorkoutSessionHistory,
-  WorkoutSessionHistoryEntry,
 } from "~/hooks/queries/workout-sessions";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 import { spokenPersonalRecords } from "~/lib/personal-records";
+import type { PersonalRecord } from "~/lib/personal-records";
 
 /** The row's thumbnail (Figma's ExerciseThumbnail at the Summary's size). */
 const THUMBNAIL_SIZE = 50;
@@ -32,17 +32,16 @@ interface WorkoutSessionSummaryExerciseRowProps {
   /** The Exercise as resolved by `useExercises`. */
   exercise: ShownExercise | undefined;
   /**
-   * The Personal record the session earned for this Exercise, as History
-   * read it, with the unit History's weights are in; `null` for none.
+   * The Personal record the session earned for this Exercise, from the
+   * session's own read; `null` for none.
    */
-  personalRecord: {
-    record: WorkoutSessionHistoryEntry["personal_records"][number];
-    weightUnit: WorkoutSessionHistory["weightUnit"];
-  } | null;
+  personalRecord: PersonalRecord | null;
   planId: string | null;
   sessionId: string;
   workoutId: string | null;
   workoutSessionExercise: WorkoutSessionExercise;
+  /** The unit the session's weights are in. */
+  weightUnit: WorkoutSession["weight_unit"];
 }
 
 /**
@@ -60,6 +59,7 @@ const WorkoutSessionSummaryExerciseRow = ({
   workoutId,
   sessionId,
   workoutSessionExercise,
+  weightUnit,
 }: WorkoutSessionSummaryExerciseRowProps) => {
   const router = useRouter();
   const i18n = useI18n();
@@ -88,8 +88,8 @@ const WorkoutSessionSummaryExerciseRow = ({
         records: spokenPersonalRecords({
           exerciseName: () => exercise.name,
           i18n,
-          records: [personalRecord.record],
-          weightUnit: personalRecord.weightUnit,
+          records: [personalRecord],
+          weightUnit,
         }),
       })
     : label;

@@ -1,4 +1,4 @@
-import { formatCount, formatDate, formatUnit, spokenUnit } from "@fitme/i18n";
+import { formatCount, formatDate } from "@fitme/i18n";
 import type { Translator } from "@fitme/i18n";
 import { isThisYear } from "date-fns";
 import { useRouter } from "expo-router";
@@ -14,39 +14,14 @@ import {
   loggedSetsOf,
   shownExerciseHistory,
 } from "~/components/chat/cards/exercise-history-card-result";
-import type {
-  ShownExerciseHistory,
-  ShownHistoryResult,
-} from "~/components/chat/cards/exercise-history-card-result";
+import type { ShownExerciseHistory } from "~/components/chat/cards/exercise-history-card-result";
 import type { ArnoldCardProps } from "~/components/chat/cards/types";
 import { SymbolImage } from "~/components/symbol-image";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { useExerciseLookups } from "~/hooks/queries/library";
 import { useI18n } from "~/lib/i18n";
-
-type WeightUnit = ShownExerciseHistory["weight_unit"];
-
-/**
- * A result as the card writes it (`80 kg × 6`, `Bodyweight × 12`), or, with
- * `spoken`, with its unit spelled out for VoiceOver (`80 kilograms × 6`).
- */
-const resultText = (
-  i18n: Translator,
-  result: ShownHistoryResult,
-  unit: WeightUnit,
-  spoken = false
-) =>
-  result.weight === 0
-    ? i18n.t("arnold.cards.exerciseHistory.bodyweightResult", {
-        reps: result.reps,
-      })
-    : i18n.t("arnold.cards.exerciseHistory.result", {
-        reps: result.reps,
-        weight: spoken
-          ? spokenUnit(i18n, result.weight, unit)
-          : formatUnit(i18n, result.weight, unit),
-      });
+import { recordResultText } from "~/lib/personal-records";
 
 /** A session's date: `Oct 29`, with the year once it's not this one. */
 const entryDate = (i18n: Translator, startedAt: string) => {
@@ -102,14 +77,14 @@ const ExerciseHistoryCardBody = ({
       id: entry.id,
       shown: best
         ? t("arnold.cards.exerciseHistory.entry", {
-            result: resultText(i18n, best, unit),
+            result: recordResultText(i18n, best, unit),
             sets,
           })
         : sets,
       spoken: best
         ? t("arnold.cards.exerciseHistory.entrySpoken", {
             date,
-            result: resultText(i18n, best, unit, true),
+            result: recordResultText(i18n, best, unit, true),
             sets,
           })
         : `${date}: ${sets}`,
@@ -119,7 +94,7 @@ const ExerciseHistoryCardBody = ({
   const spoken = [
     t("arnold.cards.exerciseHistory.label", { exercise: exercise.name }),
     record
-      ? `${t("arnold.cards.exerciseHistory.personalRecord")}, ${resultText(
+      ? `${t("arnold.cards.exerciseHistory.personalRecord")}, ${recordResultText(
           i18n,
           record,
           unit,
@@ -167,7 +142,7 @@ const ExerciseHistoryCardBody = ({
                 {t("arnold.cards.exerciseHistory.personalRecord")}
               </Text>
               <Text className="text-mono-body-semibold">
-                {resultText(i18n, record, unit)}
+                {recordResultText(i18n, record, unit)}
               </Text>
             </View>
           ) : null}
