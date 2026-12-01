@@ -2,16 +2,19 @@ import { useUser } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
 import { useCalendars } from "expo-localization";
 import { Stack, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { HeaderHeightContext } from "expo-router/react-navigation";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Purchases from "react-native-purchases";
+import { initialWindowMetrics } from "react-native-safe-area-context";
 
 import Logo from "~/components/brand/logo";
 import {
@@ -38,6 +41,12 @@ import {
 import { storage } from "~/lib/mmkv";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
+
+/**
+ * The tab bar's own height over the home indicator (UIKit's standard bar),
+ * which the scroll view's automatic bottom inset adds to the safe area.
+ */
+const TAB_BAR_HEIGHT = 49;
 
 /** How often the tab reads its Plans again while it's open: every minute. */
 const REFRESH_INTERVAL_MS = 60_000;
@@ -77,6 +86,12 @@ const HomeScreen = () => {
   const { t } = useTranslation();
   const { user } = useUser();
   const { data: profile } = useProfileQuery();
+  const { height } = useWindowDimensions();
+  // The context rather than `useHeaderHeight`, which throws outside a
+  // navigator (a screen test renders the tab on its own); the home
+  // indicator's inset as the app started (the app is portrait only).
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  const bottomInset = initialWindowMetrics?.insets.bottom ?? 0;
   const [refreshing, setRefreshing] = useState(false);
 
   // Two reads in parallel, each refreshed every minute: the active Plan in
@@ -250,7 +265,16 @@ const HomeScreen = () => {
         }}
       />
       <ScrollView
-        contentContainerClassName="grow px-sm pt-2.5 pb-md"
+        contentContainerClassName="px-sm pt-2.5 pb-md"
+        // The visible height between the header and the tab bar, not the
+        // whole frame (which the automatic insets push down by the header),
+        // so the empty and error states centre where they're seen.
+        contentContainerStyle={{
+          minHeight: Math.max(
+            0,
+            height - headerHeight - bottomInset - TAB_BAR_HEIGHT
+          ),
+        }}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={
           <RefreshControl onRefresh={onRefresh} refreshing={refreshing} />

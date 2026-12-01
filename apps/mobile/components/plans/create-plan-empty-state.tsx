@@ -47,13 +47,17 @@ export const CreatePlanEmptyState = ({
   return (
     <View className="gap-md flex-1 justify-center" testID={testID}>
       <View className="gap-sm items-center">
+        {/* Figma's No Plans Yet draws it in the foreground color. */}
         <SymbolImage
-          className="text-muted-foreground"
+          className="text-foreground"
           name="dumbbell"
           size={EMPTY_SYMBOL_SIZE}
         />
         <View className="gap-xs items-center">
-          <Large className="text-center">{title}</Large>
+          {/* A heading, so VoiceOver's rotor finds it. */}
+          <Large accessibilityRole="header" className="text-center">
+            {title}
+          </Large>
           <Muted className="text-center">{message}</Muted>
         </View>
       </View>
