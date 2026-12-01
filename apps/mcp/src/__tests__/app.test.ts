@@ -15,13 +15,9 @@ import { createApp } from "../create-app.js";
 import type { ServicesFactory } from "../services.js";
 import { fakeServices, ignoreReports, recordingReporter } from "./harness.js";
 import {
-  CLERK_API_URL,
   CLERK_FRONTEND_API,
   METADATA_URL,
-  PUBLISHABLE_KEY,
-  acceptedTokens,
   callTool,
-  clerkFetch,
   clerkToken,
   initialize,
   listTools,
@@ -31,6 +27,7 @@ import {
   requestMethod,
   rpc,
   signInAs,
+  stubAppEnv,
   verifiedTokens,
 } from "./http-harness.js";
 import type { TestApp } from "./http-harness.js";
@@ -156,19 +153,7 @@ const oversized = (version: string) =>
   });
 
 describe("mcp app", () => {
-  beforeEach(() => {
-    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_secret");
-    vi.stubEnv("CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
-    vi.stubEnv(
-      "FITME_DATABASE_URL",
-      "postgresql://fitme.test:secret@127.0.0.1:1/postgres?application_name=mcp"
-    );
-    vi.stubEnv("MCP_PUBLIC_URL", "");
-    acceptedTokens.clear();
-    verifiedTokens.length = 0;
-    vi.stubEnv("CLERK_API_URL", CLERK_API_URL);
-    vi.stubGlobal("fetch", clerkFetch);
-  });
+  beforeEach(stubAppEnv);
 
   afterEach(() => {
     vi.unstubAllEnvs();

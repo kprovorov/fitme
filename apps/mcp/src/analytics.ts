@@ -53,7 +53,7 @@ type CaptureEvent = Parameters<BeforeSendFn>[0];
  * property that isn't listed is removed. The event's own fields (its name,
  * distinct id and timestamp) stay.
  */
-export const allowedEvent = (event: CaptureEvent): CaptureEvent | null => {
+export const toAllowedEvent = (event: CaptureEvent): CaptureEvent | null => {
   if (!ALLOWED_EVENTS.has(event.event)) {
     return null;
   }
@@ -108,7 +108,7 @@ export const createAnalytics = ({
   // Each one set explicitly, those off by default too: a later release may
   // change a default
   const options: MCPAnalyticsOptions = {
-    beforeSend: allowedEvent,
+    beforeSend: toAllowedEvent,
     captureModel: false,
     collectFeedback: false,
     context: false,

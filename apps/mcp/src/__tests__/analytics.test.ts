@@ -2,7 +2,7 @@ import { PostHog } from "posthog-node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  allowedEvent,
+  toAllowedEvent,
   analyticsFromEnv,
   createAnalytics,
 } from "../analytics.js";
@@ -11,16 +11,13 @@ import { createApp } from "../create-app.js";
 import type { UserServices } from "../services.js";
 import { SET_ID, fakeServices, recordingReporter } from "./harness.js";
 import {
-  CLERK_API_URL,
-  PUBLISHABLE_KEY,
-  acceptedTokens,
   callTool,
-  clerkFetch,
   clerkToken,
   initialize,
   listTools,
   readMessage,
   signInAs,
+  stubAppEnv,
 } from "./http-harness.js";
 import type { TestApp } from "./http-harness.js";
 import { RecordingPostHog } from "./recording-posthog.js";
@@ -86,6 +83,12 @@ const createAnalyticsApp = ({
 } = {}) => {
   const { reportError, reported } = recordingReporter();
   const logged: string[] = [];
+  // Resolves on the SDK's first log line, so a test waits for it directly
+  let logOnce: () => void = () => undefined;
+
+  const firstLog = new Promise<void>((resolve) => {
+    logOnce = resolve;
+  });
 
   const app = createApp({
     analytics:
@@ -94,6 +97,7 @@ const createAnalyticsApp = ({
             client,
             logger: (message) => {
               logged.push(message);
+              logOnce();
             },
             serverBuild,
           })
@@ -104,7 +108,7 @@ const createAnalyticsApp = ({
     reportError,
   });
 
-  return { app, client, logged, reported };
+  return { app, client, firstLog, logged, reported };
 };
 
 const TOKEN = clerkToken("user_alice");
@@ -122,17 +126,8 @@ const answerOf = async (response: Response) => ({
 
 describe("MCP usage analytics", () => {
   beforeEach(() => {
-    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_secret");
-    vi.stubEnv("CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
-    vi.stubEnv(
-      "FITME_DATABASE_URL",
-      "postgresql://fitme.test:secret@127.0.0.1:1/postgres?application_name=mcp"
-    );
-    vi.stubEnv("MCP_PUBLIC_URL", "");
-    vi.stubEnv("CLERK_API_URL", CLERK_API_URL);
+    stubAppEnv();
     vi.stubEnv("POSTHOG_PROJECT_API_KEY", "");
-    vi.stubGlobal("fetch", clerkFetch);
-    acceptedTokens.clear();
     signInAs("user_alice");
   });
 
@@ -330,17 +325,20 @@ describe("MCP usage analytics", () => {
       flush: new Error("PostHog is down"),
     });
 
-    const { app, reported } = createAnalyticsApp({ client });
+    const { app, firstLog, logged, reported } = createAnalyticsApp({
+      client,
+    });
 
     const expected = await answerOf(
       await logSet(createAnalyticsApp({ analytics: null }).app)
     );
 
     const response = await logSet(app);
-    await client.flushed();
+    await firstLog;
 
     await expect(answerOf(response)).resolves.toStrictEqual(expected);
     expect(reported).toStrictEqual([]);
+    expect(logged.join("\n")).toContain("PostHog is down");
   });
 
   it("answers without waiting for the flush", async () => {
@@ -427,10 +425,10 @@ describe("MCP usage analytics", () => {
   });
 });
 
-describe(allowedEvent, () => {
+describe(toAllowedEvent, () => {
   const event = (
     name: string,
-    properties: Parameters<typeof allowedEvent>[0]["properties"]
+    properties: Parameters<typeof toAllowedEvent>[0]["properties"]
   ) => ({
     distinct_id: "user_alice",
     event: name,
@@ -440,10 +438,10 @@ describe(allowedEvent, () => {
   });
 
   it("drops an event that isn't listed whole", () => {
-    expect(allowedEvent(event("$exception", {}))).toBeNull();
-    expect(allowedEvent(event("$mcp_initialize", {}))).toBeNull();
-    expect(allowedEvent(event("$mcp_tools_list", {}))).toBeNull();
-    expect(allowedEvent(event("$mcp_something_new", {}))).toBeNull();
+    expect(toAllowedEvent(event("$exception", {}))).toBeNull();
+    expect(toAllowedEvent(event("$mcp_initialize", {}))).toBeNull();
+    expect(toAllowedEvent(event("$mcp_tools_list", {}))).toBeNull();
+    expect(toAllowedEvent(event("$mcp_something_new", {}))).toBeNull();
   });
 
   it("keeps the listed properties and the event's own fields, and removes every other property", () => {
@@ -471,7 +469,7 @@ describe(allowedEvent, () => {
     };
 
     expect(
-      allowedEvent(
+      toAllowedEvent(
         event("$mcp_tool_call", {
           ...listed,
           $groups: { team: "fitme" },

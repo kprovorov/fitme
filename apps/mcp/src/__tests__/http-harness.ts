@@ -3,7 +3,7 @@ import type {
   JSONRPCRequest,
 } from "@modelcontextprotocol/sdk/types.js";
 import { Hono } from "hono";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { z } from "zod";
 
 import type { createApp } from "../create-app.js";
@@ -214,4 +214,23 @@ export const readToolResult = async (response: Response) => {
   } = ToolResultMessage.parse(await readMessage(response));
 
   return { isError: isError === true, text: String(content.text) };
+};
+
+/**
+ * The environment the app needs to serve the MCP endpoint, with Clerk's
+ * Backend API answered by the stand-in above. No token is accepted until
+ * `signInAs`; undo with `vi.unstubAllEnvs()` and `vi.unstubAllGlobals()`.
+ */
+export const stubAppEnv = () => {
+  vi.stubEnv("CLERK_SECRET_KEY", "sk_test_secret");
+  vi.stubEnv("CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
+  vi.stubEnv(
+    "FITME_DATABASE_URL",
+    "postgresql://fitme.test:secret@127.0.0.1:1/postgres?application_name=mcp"
+  );
+  vi.stubEnv("MCP_PUBLIC_URL", "");
+  vi.stubEnv("CLERK_API_URL", CLERK_API_URL);
+  vi.stubGlobal("fetch", clerkFetch);
+  acceptedTokens.clear();
+  verifiedTokens.length = 0;
 };
