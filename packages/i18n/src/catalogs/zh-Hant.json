@@ -664,24 +664,13 @@
     "planMenu": "計畫選項",
     "logo": "Fitme",
     "card": {
-      "preview": "預覽",
-      "previewNamed": "預覽{{name}}",
       "start": "開始",
       "startNamed": "開始{{name}}",
       "continue": "繼續",
       "continueNamed": "繼續{{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_other": "以及另外{{count, number}}個肌群",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_other": "以及另外{{count, number}}個動作"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "做得好！全部完成了！",
-    "empty": {
-      "title": "沒有啟用的計畫",
-      "message": "你還沒有啟用的訓練計畫。建立一個，開始訓練吧。",
-      "inactiveMessage": "啟用已有計畫，或建立一個新計畫。",
-      "action": "建立訓練計畫"
-    },
     "loadError": {
       "title": "無法載入你的計畫",
       "message": "請檢查網路連線後再試一次。"

@@ -760,30 +760,13 @@
     "planMenu": "Opcje planu",
     "logo": "Fitme",
     "card": {
-      "preview": "Podgląd",
-      "previewNamed": "Podgląd {{name}}",
       "start": "Rozpocznij",
       "startNamed": "Rozpocznij {{name}}",
       "continue": "Kontynuuj",
       "continueNamed": "Kontynuuj {{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "i jeszcze {{count, number}} grupa mięśniowa",
-      "moreMuscleGroupsSpoken_few": "i jeszcze {{count, number}} grupy mięśniowe",
-      "moreMuscleGroupsSpoken_many": "i jeszcze {{count, number}} grup mięśniowych",
-      "moreMuscleGroupsSpoken_other": "i jeszcze {{count, number}} grupy mięśniowej",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "i jeszcze {{count, number}} ćwiczenie",
-      "moreExercisesSpoken_few": "i jeszcze {{count, number}} ćwiczenia",
-      "moreExercisesSpoken_many": "i jeszcze {{count, number}} ćwiczeń",
-      "moreExercisesSpoken_other": "i jeszcze {{count, number}} ćwiczenia"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Dobra robota! Wszystko gotowe!",
-    "empty": {
-      "title": "Brak aktywnego planu",
-      "message": "Nie masz aktywnego planu treningowego. Utwórz go, aby zacząć.",
-      "inactiveMessage": "Aktywuj jeden ze swoich planów lub utwórz nowy.",
-      "action": "Utwórz plan treningowy"
-    },
     "loadError": {
       "title": "Nie udało się wczytać planu",
       "message": "Sprawdź połączenie i spróbuj ponownie."

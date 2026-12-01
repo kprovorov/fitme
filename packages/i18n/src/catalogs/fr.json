@@ -728,28 +728,13 @@
     "planMenu": "Options du programme",
     "logo": "Fitme",
     "card": {
-      "preview": "Aperçu",
-      "previewNamed": "Aperçu de {{name}}",
       "start": "Commencer",
       "startNamed": "Commencer {{name}}",
       "continue": "Continuer",
       "continueNamed": "Continuer {{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "et {{count, number}} autre groupe musculaire",
-      "moreMuscleGroupsSpoken_other": "et {{count, number}} autres groupes musculaires",
-      "moreMuscleGroupsSpoken_many": "et {{count, number}} autres groupes musculaires",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "et {{count, number}} autre exercice",
-      "moreExercisesSpoken_many": "et {{count, number}} autres exercices",
-      "moreExercisesSpoken_other": "et {{count, number}} autres exercices"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Bravo ! Tout est terminé !",
-    "empty": {
-      "title": "Aucun programme actif",
-      "message": "Tu n'as pas de programme d'entraînement actif. Crée-en un pour commencer.",
-      "inactiveMessage": "Active l'un de tes programmes ou crées-en un nouveau.",
-      "action": "Créer un programme"
-    },
     "loadError": {
       "title": "Impossible de charger ton programme",
       "message": "Vérifie ta connexion et réessaie."

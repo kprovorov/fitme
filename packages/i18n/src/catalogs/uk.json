@@ -760,30 +760,13 @@
     "planMenu": "Параметри плану",
     "logo": "Fitme",
     "card": {
-      "preview": "Огляд",
-      "previewNamed": "Огляд: {{name}}",
       "start": "Почати",
       "startNamed": "Почати: {{name}}",
       "continue": "Продовжити",
       "continueNamed": "Продовжити: {{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "і ще {{count, number}} група м’язів",
-      "moreMuscleGroupsSpoken_few": "і ще {{count, number}} групи м’язів",
-      "moreMuscleGroupsSpoken_many": "і ще {{count, number}} груп м’язів",
-      "moreMuscleGroupsSpoken_other": "і ще {{count, number}} групи м’язів",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "і ще {{count, number}} вправа",
-      "moreExercisesSpoken_few": "і ще {{count, number}} вправи",
-      "moreExercisesSpoken_many": "і ще {{count, number}} вправ",
-      "moreExercisesSpoken_other": "і ще {{count, number}} вправи"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Чудова робота! Усе готово!",
-    "empty": {
-      "title": "Немає активного плану",
-      "message": "У вас немає активного плану тренувань. Створіть його, щоб почати.",
-      "inactiveMessage": "Активуйте один зі своїх планів або створіть новий.",
-      "action": "Створити план тренувань"
-    },
     "loadError": {
       "title": "Не вдалося завантажити план",
       "message": "Перевірте з’єднання й спробуйте ще раз."

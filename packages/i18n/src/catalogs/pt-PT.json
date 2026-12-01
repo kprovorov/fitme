@@ -728,28 +728,13 @@
     "planMenu": "Opções do plano",
     "logo": "Fitme",
     "card": {
-      "preview": "Pré-visualizar",
-      "previewNamed": "Pré-visualizar {{name}}",
       "start": "Iniciar",
       "startNamed": "Iniciar {{name}}",
       "continue": "Continuar",
       "continueNamed": "Continuar {{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "e mais {{count, number}} grupo muscular",
-      "moreMuscleGroupsSpoken_other": "e mais {{count, number}} grupos musculares",
-      "moreMuscleGroupsSpoken_many": "e mais {{count, number}} grupos musculares",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "e mais {{count, number}} exercício",
-      "moreExercisesSpoken_many": "e mais {{count, number}} exercícios",
-      "moreExercisesSpoken_other": "e mais {{count, number}} exercícios"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Bom trabalho! Está tudo pronto!",
-    "empty": {
-      "title": "Nenhum plano ativo",
-      "message": "Não tens um plano de treino ativo. Cria um para começar.",
-      "inactiveMessage": "Ativa um dos teus planos ou cria um novo.",
-      "action": "Criar plano de treino"
-    },
     "loadError": {
       "title": "Não foi possível carregar o teu plano",
       "message": "Verifica a tua ligação e tenta novamente."

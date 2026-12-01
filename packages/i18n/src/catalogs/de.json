@@ -696,26 +696,13 @@
     "planMenu": "Planoptionen",
     "logo": "Fitme",
     "card": {
-      "preview": "Vorschau",
-      "previewNamed": "Vorschau von {{name}}",
       "start": "Starten",
       "startNamed": "{{name}} starten",
       "continue": "Fortsetzen",
       "continueNamed": "{{name}} fortsetzen",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "und {{count, number}} weitere Muskelgruppe",
-      "moreMuscleGroupsSpoken_other": "und {{count, number}} weitere Muskelgruppen",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "und {{count, number}} weitere Übung",
-      "moreExercisesSpoken_other": "und {{count, number}} weitere Übungen"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Gut gemacht! Alles erledigt!",
-    "empty": {
-      "title": "Kein aktiver Plan",
-      "message": "Du hast keinen aktiven Trainingsplan. Erstelle einen, um loszulegen.",
-      "inactiveMessage": "Aktiviere einen deiner Pläne oder erstelle einen neuen.",
-      "action": "Trainingsplan erstellen"
-    },
     "loadError": {
       "title": "Dein Plan konnte nicht geladen werden",
       "message": "Prüfe deine Verbindung und versuche es erneut."

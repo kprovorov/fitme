@@ -728,28 +728,13 @@
     "planMenu": "Opcions del pla",
     "logo": "Fitme",
     "card": {
-      "preview": "Previsualitza",
-      "previewNamed": "Previsualitza {{name}}",
       "start": "Comença",
       "startNamed": "Comença {{name}}",
       "continue": "Continua",
       "continueNamed": "Continua {{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "i {{count, number}} grup muscular més",
-      "moreMuscleGroupsSpoken_other": "i {{count, number}} grups musculars més",
-      "moreMuscleGroupsSpoken_many": "i {{count, number}} grups musculars més",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "i {{count, number}} exercici més",
-      "moreExercisesSpoken_many": "i {{count, number}} exercicis més",
-      "moreExercisesSpoken_other": "i {{count, number}} exercicis més"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Bona feina! Tot a punt!",
-    "empty": {
-      "title": "Cap pla actiu",
-      "message": "No tens cap pla d'entrenament actiu. Crea'n un per començar.",
-      "inactiveMessage": "Activa un dels teus plans o crea'n un de nou.",
-      "action": "Crea un pla d'entrenament"
-    },
     "loadError": {
       "title": "No s'ha pogut carregar el pla",
       "message": "Comprova la connexió i torna-ho a provar."
