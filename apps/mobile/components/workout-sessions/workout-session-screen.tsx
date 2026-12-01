@@ -10,7 +10,7 @@ import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { H4 } from "~/components/ui/typography";
 import WorkoutSessionView from "~/components/views/workout-session-view";
-import SessionLoadError from "~/components/workout-sessions/session-load-error";
+import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
 import WorkoutSessionStats from "~/components/workout-sessions/workout-session-stats";
 import { useDiscardWorkoutSession } from "~/hooks/discard-workout-session";
@@ -102,10 +102,10 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
 
     if (isError) {
       return (
-        <SessionLoadError
+        <SessionUnavailable
           error={error}
-          message={t("workoutSession.loadError")}
           onRetry={retry}
+          title={t("workoutSession.loadErrorTitle")}
         />
       );
     }
@@ -160,7 +160,7 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
       />
       <KeyboardAwareScrollView
         bottomOffset={NOTE_EDITOR_KEYBOARD_OFFSET}
-        contentContainerClassName="gap-sm px-sm pt-xs"
+        contentContainerClassName="gap-sm grow px-sm pt-xs"
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

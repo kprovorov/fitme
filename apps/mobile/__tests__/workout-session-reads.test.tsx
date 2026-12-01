@@ -146,11 +146,11 @@ const PLAN_UPDATE = "GET /v1/workout-sessions/{id}/plan-update";
 const LIST = "GET /v1/workout-sessions";
 const IN_PROGRESS = { status: "in_progress" };
 
-const SESSION_LOAD_ERROR =
-  "Couldn't load this workout. Check your connection and try again.";
+const SESSION_LOAD_ERROR = "Couldn't Load Workout";
 
-const EXERCISE_LOAD_ERROR =
-  "Couldn't load this exercise. Check your connection and try again.";
+const EXERCISE_LOAD_ERROR = "Couldn't Load Exercise";
+
+const CONNECTION_LINE = "Check your connection and try again.";
 
 const RATE_LIMITED = "Too many requests: please try again in 12 s.";
 
@@ -300,6 +300,7 @@ describe("the Workout Session screen", () => {
     await mountSession();
 
     expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
+    expect(screen.getByText(CONNECTION_LINE)).toBeTruthy();
     expect(screen.queryByText("Workout s1")).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
@@ -313,8 +314,9 @@ describe("the Workout Session screen", () => {
     fakePublicApi.failNext(READ, { retryAfterSeconds: 12, status: 429 });
     await mountSession();
 
+    expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
     expect(screen.getByText(RATE_LIMITED)).toBeTruthy();
-    expect(screen.queryByText(SESSION_LOAD_ERROR)).toBeNull();
+    expect(screen.queryByText(CONNECTION_LINE)).toBeNull();
   });
 
   it("keeps the session on screen when a refresh fails", async () => {

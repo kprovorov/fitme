@@ -22,7 +22,7 @@ import WorkoutSessionExerciseSetsTableView from "~/components/views/workout-sess
 import RestTimer from "~/components/workout-sessions/rest-timer";
 import type { Rest } from "~/components/workout-sessions/rest-timer";
 import SessionExerciseHeader from "~/components/workout-sessions/session-exercise-header";
-import SessionLoadError from "~/components/workout-sessions/session-load-error";
+import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
 import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
 import { isSessionMovingOn } from "~/hooks/ending-workout-session";
@@ -226,10 +226,10 @@ const WorkoutSessionExerciseScreen = () => {
 
     if (isError || workoutSession) {
       return (
-        <SessionLoadError
+        <SessionUnavailable
           error={error}
-          message={t("workoutSessionExercise.loadError")}
           onRetry={retry}
+          title={t("workoutSessionExercise.loadErrorTitle")}
         />
       );
     }
@@ -258,7 +258,7 @@ const WorkoutSessionExerciseScreen = () => {
       />
       <KeyboardAwareScrollView
         bottomOffset={NOTE_EDITOR_KEYBOARD_OFFSET}
-        contentContainerClassName="gap-sm px-sm pt-xs"
+        contentContainerClassName="gap-sm grow px-sm pt-xs"
         contentContainerStyle={{
           paddingBottom:
             insets.bottom +

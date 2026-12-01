@@ -117,8 +117,7 @@ const FAILED = [
   "Check your connection and try again.",
 ];
 
-const SESSION_LOAD_ERROR =
-  "Couldn't load this workout. Check your connection and try again.";
+const SESSION_LOAD_ERROR = "Couldn't Load Workout";
 
 // Each test mounts whole screens and steps through many requests.
 jest.setTimeout(30_000);
