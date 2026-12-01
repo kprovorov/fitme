@@ -2,11 +2,18 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LayoutChangeEvent } from "react-native";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScopedVariables } from "uniwind";
 
 import { Button } from "~/components/ui/button";
+import { Text } from "~/components/ui/text";
 import WorkoutSessionSummaryView from "~/components/views/workout-session-summary-view";
 import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { useHeaderItemColors } from "~/hooks/header-item-colors";
@@ -16,6 +23,38 @@ import type { SummaryParams } from "~/lib/workout-summary";
 
 /** Space between the content's end (or Continue) and the bottom. */
 const BOTTOM_GAP = 16;
+
+/** Back to what's under the Summary, or to the Workout tab with nothing there. */
+const useSummaryBack = () => {
+  const router = useRouter();
+
+  return useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/");
+    }
+  }, [router]);
+};
+
+/**
+ * The back item on Android, whose native stack draws no header items (the
+ * iOS `unstable_headerLeftItems` below): a text button, as Home's Profile is.
+ */
+const AndroidBackButton = () => {
+  const { t } = useTranslation();
+  const goBack = useSummaryBack();
+
+  return (
+    <Pressable accessibilityRole="button" hitSlop={8} onPress={goBack}>
+      <Text className="text-primary" variant="large">
+        {t("common.back")}
+      </Text>
+    </Pressable>
+  );
+};
+
+const renderAndroidBackButton = () => <AndroidBackButton />;
 
 /**
  * The celebration's pinned Continue (Figma's Bottom Bar): above the safe
@@ -96,13 +135,7 @@ const WorkoutSessionSummaryScreen = () => {
 
   const handleContinue = useCallback(() => router.replace("/"), [router]);
 
-  const goBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/");
-    }
-  }, [router]);
+  const goBack = useSummaryBack();
 
   const backItems = useMemo(
     () => () => [
@@ -156,6 +189,12 @@ const WorkoutSessionSummaryScreen = () => {
           headerShown: true,
           headerTransparent: true,
           title: "",
+          // Android's native stack has no header items, so back is a text
+          // button there; iOS shows the items below and ignores this.
+          headerLeft:
+            Platform.OS === "android" && !showsContinue
+              ? renderAndroidBackButton
+              : undefined,
           // The celebration drops its back item only once Continue shows: while
           // the session loads or fails to, back is the only way out.
           unstable_headerLeftItems: showsContinue ? undefined : backItems,

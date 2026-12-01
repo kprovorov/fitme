@@ -7,14 +7,21 @@
  * native header for its items as buttons. A session finished elsewhere
  * landing on the History entry is `ended-workout-session.test.tsx`'s.
  */
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router, Slot, usePathname } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Platform, Text, View } from "react-native";
 
 import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
 import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
@@ -425,6 +432,36 @@ describe("the History entry", () => {
 
     expect(screen.getByRole("header", { name: "Workout" })).toBeTruthy();
     expectHistoryEntry("Workout");
+  });
+});
+
+describe("on Android", () => {
+  beforeEach(() => {
+    // Android's native stack draws no header items: back is `headerLeft`.
+    jest.replaceProperty(Platform, "OS", "android");
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("gives the History entry a back button, going to the Workout tab", async () => {
+    logEverySet();
+    finishSeeded();
+    await open(SUMMARY);
+
+    await fireEvent.press(screen.getByText("Back"));
+    await settle(queryClient);
+    expect(pathname).toBe("/");
+  });
+
+  it("gives the celebration no back button once it shows", async () => {
+    logEverySet();
+    await open("/", WORKOUT, SESSION);
+    await finishInApp();
+
+    expect(screen.getByText("Workout Complete!")).toBeTruthy();
+    expect(screen.queryByText("Back")).toBeNull();
   });
 });
 
