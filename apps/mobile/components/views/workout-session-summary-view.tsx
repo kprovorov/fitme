@@ -18,12 +18,13 @@ import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
 import SummaryHero from "~/components/workout-sessions/summary-hero";
 import type { SummaryHeroTone } from "~/components/workout-sessions/summary-hero";
-import { useExercises } from "~/hooks/queries/library";
-import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
+import SummaryRecords from "~/components/workout-sessions/summary-records";
+import { shownExercise, useExercises } from "~/hooks/queries/library";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
+import { sessionPersonalRecords } from "~/lib/personal-records";
 
 import WorkoutSessionSummaryExerciseRow from "./workout-session-summary-exercise-row";
 import WorkoutSessionSummaryStat from "./workout-session-summary-stat";
@@ -58,7 +59,9 @@ interface WorkoutSessionSummaryViewProps {
 }
 
 /**
- * The Workout Summary's content: its hero, then the Stats card (Duration,
+ * The Workout Summary's content: its hero, then the Personal records the
+ * session earned ("New Records" in the celebration, "Records" otherwise),
+ * the Stats card (Duration,
  * Volume, Exercises and Sets beside the Muscle Map, lit for the logged
  * Exercises' primary Muscle groups and read as one element naming them) and
  * the Exercises card (a row per logged Exercise), or one card saying nothing
@@ -84,27 +87,24 @@ const WorkoutSessionSummaryView = ({
     [workoutSession.exercises]
   );
 
-  const shownBySlug = useExercises(
-    exercises.map(({ exercise_slug }) => exercise_slug)
-  );
+  // The Personal records the session earned (ADR 0015), from its own read,
+  // so they draw with the rest of the screen: the same rows History's
+  // summaries carry. A first result is the baseline, so a first-ever session
+  // earns none.
+  const records = sessionPersonalRecords(workoutSession);
 
-  // The Personal records are the server's (ADR 0015), as History shows them:
-  // the session's own entry in History's read. A first result is the
-  // baseline, so a first-ever session earns none; until History is read,
-  // no trophy shows.
-  const { data: history } = useWorkoutSessionHistoryQuery();
+  const shownBySlug = useExercises([
+    ...new Set([
+      ...exercises.map(({ exercise_slug }) => exercise_slug),
+      ...records.map(({ exercise_slug }) => exercise_slug),
+    ]),
+  ]);
 
-  const records = history?.sessions.find(
-    ({ id }) => id === workoutSession.id
-  )?.personal_records;
+  const shownName = (slug: string) =>
+    (shownBySlug[slug] ?? shownExercise(slug, null)).name;
 
-  const personalRecordFor = (slug: string) => {
-    const record = records?.find(({ exercise_slug }) => exercise_slug === slug);
-
-    return history && record
-      ? { record, weightUnit: history.weightUnit }
-      : null;
-  };
+  const personalRecordFor = (slug: string) =>
+    records.find(({ exercise_slug }) => exercise_slug === slug) ?? null;
 
   // The primary Muscle groups the logged Exercises trained: the map lights
   // each, and VoiceOver names them in core's order.
@@ -163,6 +163,13 @@ const WorkoutSessionSummaryView = ({
   return (
     <View className="gap-lg w-full">
       {hero}
+
+      <SummaryRecords
+        exerciseName={shownName}
+        isCelebration={isCelebration}
+        records={records}
+        weightUnit={weightUnit}
+      />
 
       <Card className="mx-sm" testID={SUMMARY_STATS_CARD}>
         <View className={stacked ? "gap-sm" : "flex-row items-start gap-3"}>
@@ -257,6 +264,7 @@ const WorkoutSessionSummaryView = ({
                   <WorkoutSessionSummaryExerciseRow
                     exercise={shownBySlug[exercise.exercise_slug]}
                     personalRecord={personalRecordFor(exercise.exercise_slug)}
+                    weightUnit={weightUnit}
                     planId={workoutSession.plan?.id ?? null}
                     sessionId={workoutSession.id}
                     workoutId={workoutSession.workout?.id ?? null}

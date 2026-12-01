@@ -33,25 +33,6 @@ const mockSessions: { current: WorkoutSession[] } = { current: [] };
 // The Summary's route params: the celebration unless a test says otherwise.
 const mockParams: { current: Record<string, string> } = { current: {} };
 
-// History's read, which the Summary takes its Personal records from: only the
-// fields it reads.
-const mockHistory: {
-  current:
-    | {
-        sessions: {
-          id: string;
-          personal_records: {
-            exercise_slug: string;
-            kind: "reps" | "weight";
-            reps: number;
-            weight: number;
-          }[];
-        }[];
-        weightUnit: "kg" | "lbs";
-      }
-    | undefined;
-} = { current: undefined };
-
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
   Stack: {
@@ -73,7 +54,6 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("~/hooks/queries/workout-sessions", () => ({
-  useWorkoutSessionHistoryQuery: () => ({ data: mockHistory.current }),
   useWorkoutSessionQuery: () => ({ data: mockSessions.current[0] }),
 }));
 
@@ -177,7 +157,6 @@ const mount = async (children: ReactNode) => {
 beforeEach(() => {
   mockParams.current = { celebrate: "true", workoutSessionId: "session-1" };
   mockSessions.current = [longSession];
-  mockHistory.current = undefined;
   serveExercises([
     fakeExercise("bench-press", {
       name: "Bench Press",
@@ -213,22 +192,19 @@ describe("the Workout Summary in Ukrainian", () => {
   });
 
   it("reads a row's Personal record the way History's row does", async () => {
-    mockHistory.current = {
-      sessions: [
-        {
-          id: "session-1",
-          personal_records: [
-            {
-              exercise_slug: "bench-press",
-              kind: "weight",
-              reps: 10,
-              weight: 50,
-            },
-          ],
-        },
-      ],
-      weightUnit: "kg",
-    };
+    mockSessions.current = [
+      {
+        ...longSession,
+        personal_records: [
+          {
+            exercise_slug: "bench-press",
+            kind: "weight",
+            reps: 10,
+            weight: 50,
+          },
+        ],
+      },
+    ];
     await mount(<WorkoutSessionSummaryScreen />);
 
     expect(
