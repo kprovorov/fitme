@@ -345,7 +345,7 @@ const PersonalDataHandling = () => (
 const PrivacyPolicyPage = () => (
   <Prose className="p-6">
     <h1>Privacy Policy</h1>
-    <p>Last updated: November 14, 2026</p>
+    <p>Last updated: December 1, 2026</p>
     <p>
       This Privacy Policy describes Our policies and procedures on the
       collection, use and disclosure of Your information when You use the
@@ -478,10 +478,11 @@ const PrivacyPolicyPage = () => (
     </p>
     <p>
       Fitme uses Clerk to authenticate the connection, Supabase to store and
-      retrieve Fitme records, and Vercel to host the connection. Information
-      returned to ChatGPT is shared with OpenAI to provide the interaction. Your
-      use of ChatGPT is also subject to OpenAI&apos;s own privacy policy and
-      Your ChatGPT account settings.
+      retrieve Fitme records, Vercel to host the connection, and PostHog to
+      record which tools are called, as described under Analytics and connection
+      logs. Information returned to ChatGPT is shared with OpenAI to provide the
+      interaction. Your use of ChatGPT is also subject to OpenAI&apos;s own
+      privacy policy and Your ChatGPT account settings.
     </p>
     <p>
       Disconnecting the connection does not itself delete Your Fitme account or
@@ -490,7 +491,7 @@ const PrivacyPolicyPage = () => (
       support page for help with Your data.
     </p>
     <ArnoldSection />
-    <h4>Mobile analytics and connection logs</h4>
+    <h4>Analytics and connection logs</h4>
     <p>
       The mobile app sends product analytics to PostHog, which stores them in
       the United States. This analytics information helps Us understand how the
@@ -531,8 +532,20 @@ const PrivacyPolicyPage = () => (
       of Your messages.
     </p>
     <p>
-      The Fitme connection server does not directly send tool calls to PostHog,
-      Segment or Mixpanel. Its normal access logs record the request method,
+      When a service You connected, such as ChatGPT, calls the Fitme connection,
+      the connection server sends PostHog a record of each tool call. The record
+      holds Your account identifier, which tool was called and when, the names
+      of the fields the request filled in, how long the call took, whether it
+      succeeded, the name and version of the service that called, and an
+      identifier that groups the calls of one conversation. It never holds the
+      contents of tool requests or responses: not Your profile, plans, workout
+      records, repetitions, weights or notes. It holds no IP address or
+      location. We use it to see which tools are used and to fix the ones that
+      fail. These records are deleted with Your other analytics when You delete
+      Your Account.
+    </p>
+    <p>
+      The connection server&apos;s normal access logs record the request method,
       URL, response status, and processing time rather than the contents of tool
       requests and responses. Hosting and authentication providers also process
       technical information to operate their services.
