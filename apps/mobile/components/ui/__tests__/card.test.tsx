@@ -33,6 +33,7 @@ describe("Card", () => {
   it.each([
     ["default", ["border", "border-border", "bg-card"]],
     ["ghost", ["border", "border-border", "bg-transparent"]],
+    ["highlighted", ["border", "border-primary", "bg-card"]],
     ["primary", ["bg-primary"]],
   ] as const)("draws the %s surface", async (variant, expected) => {
     await render(

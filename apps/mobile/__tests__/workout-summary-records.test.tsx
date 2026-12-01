@@ -540,6 +540,13 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         workoutId: "workout-1",
       });
       weigh("s0-e1-s1", 80);
+      // The celebration's This Week reads History; the records never wait
+      // on it, so they show though it fails.
+      fakePublicApi.failNext(
+        "GET /v1/workout-sessions",
+        { status: 500 },
+        HISTORY_READ
+      );
       await finishInApp();
 
       expect(
@@ -548,9 +555,6 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       const [row] = recordRows();
       expect(within(row).getByText(expected.squatFinished.result)).toBeTruthy();
       expect(row.props.accessibilityLabel).toBe(expected.squatFinished.spoken);
-      expect(
-        fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ)
-      ).toBe(0);
     });
 
     it("shows none for a first Workout Session ever, its result the baseline", async () => {

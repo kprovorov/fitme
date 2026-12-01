@@ -16,6 +16,7 @@ import {
   LIFETIME_TOTALS_QUERY_KEY,
   OPEN_WORKOUT_SESSION_QUERY_KEY,
   useWorkoutSessionQuery,
+  WORKOUT_SESSION_HISTORY_QUERY_KEY,
 } from "~/hooks/queries/workout-sessions";
 import type {
   OpenWorkoutSession,
@@ -137,7 +138,7 @@ export const readsChangedByFinish = (): InvalidateQueryFilters[] => [
   { queryKey: ["exercise-history"] },
   // History's months and Weekly goal chart count it now (a finish may
   // also start goal tracking)
-  { queryKey: ["workout-sessions-history"] },
+  { queryKey: WORKOUT_SESSION_HISTORY_QUERY_KEY },
   { queryKey: WEEKLY_GOALS_QUERY_KEY },
   // Profile's Lifetime totals count it too.
   { queryKey: LIFETIME_TOTALS_QUERY_KEY },

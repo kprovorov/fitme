@@ -57,6 +57,10 @@ jest.mock("~/hooks/queries/workout-sessions", () => ({
   useWorkoutSessionQuery: () => ({ data: mockSessions.current[0] }),
 }));
 
+// This Week reads History and the Weekly goals, which this file doesn't
+// serve: `workout-summary-this-week.test.tsx` covers it in Ukrainian.
+jest.mock("~/components/workout-sessions/summary-this-week", () => () => null);
+
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
 }));
