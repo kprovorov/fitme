@@ -1406,6 +1406,18 @@ const previousSets = (session: SessionRow, exerciseSlug: string) => {
   );
 };
 
+/**
+ * The Personal records a Workout Session earned when it was finished, by
+ * Exercise slug, weights as the rows hold them; none while it's open.
+ */
+const sessionPersonalRecords = (session: SessionRow) =>
+  session.finished_at === null
+    ? []
+    : backend.personalRecords
+        .filter((record) => record.workout_session_id === session.id)
+        .map(({ workout_session_id: _session, ...record }) => record)
+        .toSorted((a, b) => a.exercise_slug.localeCompare(b.exercise_slug));
+
 /** A Workout Session in full, as `GET /v1/workout-sessions/{id}` shows it. */
 const sessionBody = (session: SessionRow) => {
   const plan = backend.plans.find(({ id }) => id === session.plan_id);
@@ -1426,6 +1438,7 @@ const sessionBody = (session: SessionRow) => {
       })),
     finished_at: session.finished_at,
     id: session.id,
+    personal_records: sessionPersonalRecords(session),
     plan: session.plan_id
       ? { id: session.plan_id, name: plan?.name ?? null }
       : null,
@@ -1532,10 +1545,6 @@ const listSessions = (
         ),
         exercise_count: exercises.length,
         logged_set_count: sets.filter((set) => set.logged_at !== null).length,
-        personal_records: backend.personalRecords
-          .filter((record) => record.workout_session_id === session.id)
-          .map(({ workout_session_id: _session, ...record }) => record)
-          .toSorted((a, b) => a.exercise_slug.localeCompare(b.exercise_slug)),
         set_count: sets.length,
         trained_exercises: trainedExercises(exercises),
         volume: round2(
