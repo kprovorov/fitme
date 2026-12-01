@@ -1,5 +1,6 @@
 import { useUser } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
+import { useCalendars } from "expo-localization";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,7 +29,11 @@ import {
   usePlanSummariesQuery,
 } from "~/hooks/queries/plans";
 import { useProfileQuery } from "~/hooks/queries/profiles";
-import { useOpenWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useWeeklyGoalsQuery } from "~/hooks/queries/weekly-goals";
+import {
+  useOpenWorkoutSessionQuery,
+  useWorkoutSessionHistoryQuery,
+} from "~/hooks/queries/workout-sessions";
 import { storage } from "~/lib/mmkv";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
@@ -94,6 +99,22 @@ const HomeScreen = () => {
   // first frame while another Workout is in progress.
   const { refetch: refetchOpenSession } = useOpenWorkoutSessionQuery();
 
+  // This Week's reads, only with an active Plan (This Week is hidden
+  // without one): every finished Workout Session (re-read after a finish) and
+  // the Weekly goals, for this week's goal and the streak. Neither polls, so
+  // the counts and the streak change together, on a finish or a refresh.
+  // Either failing only blanks the values that depend on it.
+  const hasActivePlan = Boolean(activePlan);
+
+  const { data: history, refetch: refetchHistory } =
+    useWorkoutSessionHistoryQuery({ enabled: hasActivePlan });
+
+  const calendars = useCalendars();
+  const timeZone = calendars[0]?.timeZone ?? "UTC";
+
+  const { data: weeklyGoals, refetch: refetchWeeklyGoals } =
+    useWeeklyGoalsQuery({ enabled: hasActivePlan, variables: { timeZone } });
+
   const refetchPlanReads = useCallback(
     () => Promise.all([refetchActivePlan(), refetchPlans()]),
     [refetchActivePlan, refetchPlans]
@@ -107,6 +128,13 @@ const HomeScreen = () => {
         await Purchases.invalidateCustomerInfoCache();
       }
 
+      // This Week's reads go too, without holding the spinner: History is
+      // every page of finished Workout Sessions.
+      if (hasActivePlan) {
+        void refetchHistory();
+        void refetchWeeklyGoals();
+      }
+
       await Promise.all([refetchPlanReads(), refetchOpenSession()]);
     } catch (error) {
       setRefreshing(false);
@@ -114,7 +142,13 @@ const HomeScreen = () => {
     }
 
     setRefreshing(false);
-  }, [refetchPlanReads, refetchOpenSession]);
+  }, [
+    hasActivePlan,
+    refetchPlanReads,
+    refetchOpenSession,
+    refetchHistory,
+    refetchWeeklyGoals,
+  ]);
 
   const router = useRouter();
 
@@ -164,7 +198,13 @@ const HomeScreen = () => {
 
   const renderContent = () => {
     if (activePlan) {
-      return <HomeView plan={activePlan} />;
+      return (
+        <HomeView
+          history={history}
+          plan={activePlan}
+          weeklyGoals={weeklyGoals}
+        />
+      );
     }
 
     if (activePlanFailed || plansFailed) {

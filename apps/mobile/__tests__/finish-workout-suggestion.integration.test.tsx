@@ -392,7 +392,10 @@ function HomeScreen() {
   const { data: plan } = useActivePlanQuery();
   useOpenWorkoutSessionQuery();
 
-  return plan ? <HomeView plan={plan} /> : null;
+  // This Week isn't what this suite checks: its values stay unread.
+  return plan ? (
+    <HomeView history={undefined} plan={plan} weeklyGoals={undefined} />
+  ) : null;
 }
 
 const SCREENS: Record<RouteName, () => ReactNode> = {

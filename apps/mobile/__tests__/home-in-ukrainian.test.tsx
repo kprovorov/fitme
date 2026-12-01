@@ -146,8 +146,9 @@ describe("home in Ukrainian", () => {
     seedActivePlan();
     await mount();
 
-    // The tab's title and the Workouts heading read the same in Ukrainian.
-    expect(screen.getAllByText("Тренування")).toHaveLength(2);
+    // The tab's title, the Workouts heading and This Week's Workouts card
+    // read the same in Ukrainian.
+    expect(screen.getAllByText("Тренування")).toHaveLength(3);
     expect(screen.getByRole("heading", { name: "Тренування" })).toBeTruthy();
     await fireEvent.press(
       screen.getByRole("button", { name: "Параметри плану" })

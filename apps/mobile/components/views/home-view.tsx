@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { ThisWeekSection } from "~/components/home/this-week";
+import type { ThisWeekReads } from "~/components/home/this-week";
 import type { FullPlan } from "~/hooks/queries/plans";
 
 import PlanHeader from "../plans/plan-header";
@@ -8,12 +10,13 @@ import PlanMenu from "../plans/plan-menu";
 import { H3 } from "../ui/typography";
 import WorkoutCarousel from "../workouts/workout-carousel";
 
-interface HomeViewProps {
+interface HomeViewProps extends ThisWeekReads {
   /** The active Plan, as `GET /v1/plans/active` answers it. */
   plan: FullPlan;
 }
 
-const HomeView = ({ plan }: HomeViewProps) => {
+/** The active Plan's header, its Workouts' carousel and This Week under it. */
+const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
   const { t } = useTranslation();
 
   return (
@@ -36,6 +39,11 @@ const HomeView = ({ plan }: HomeViewProps) => {
           <H3 className="text-center">{t("home.allSet")}</H3>
         )}
       </View>
+      <ThisWeekSection
+        history={history}
+        plan={plan}
+        weeklyGoals={weeklyGoals}
+      />
     </View>
   );
 };
