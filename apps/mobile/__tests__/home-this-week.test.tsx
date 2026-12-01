@@ -12,7 +12,13 @@ import {
   jest,
 } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
@@ -40,7 +46,12 @@ import {
 } from "~/components/home/this-week-workouts-card";
 import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
-import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
+import {
+  EXERCISES_UNAVAILABLE,
+  failExercises,
+  fakeExercise,
+  serveExercises,
+} from "~/test-utils/fake-exercises";
 import {
   backend,
   FAKE_USER_ID,
@@ -219,6 +230,9 @@ const serveLibrary = () =>
       }),
       fakeExercise("barbell-row", { muscle_groups: ["back"] }),
       fakeExercise("calf-raise", { muscle_groups: ["calves"] }),
+      // Each read by one test only, so no earlier test has kept a copy
+      fakeExercise("seated-calf-raise", { muscle_groups: ["calves"] }),
+      fakeExercise("donkey-calf-raise", { muscle_groups: ["calves"] }),
       fakeExercise("hip-adduction", { muscle_groups: ["adductors"] }),
       fakeExercise("deadlift", { muscle_groups: ["hamstrings"] }),
     ],
@@ -678,6 +692,45 @@ describe("Muscles Trained on the Workout tab", () => {
     expect(labelOf(THIS_WEEK_MUSCLE_MAP)).toBe(
       "Muscle map. No muscles trained this week"
     );
+    expect(litRegions()).toBe(0);
+  });
+
+  it("shows — rather than an empty week while the Exercises load", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [["seated-calf-raise", 2]]);
+    const release = fakePublicApi.pause("GET /v1/exercises");
+    queryClient = createTestQueryClient();
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <InAppLanguage>
+          <HomeScreen />
+        </InAppLanguage>
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(textOf(THIS_WEEK_PROGRESS)).toBe("1 of 4"));
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(screen.queryByText("No muscles trained yet")).toBeNull();
+
+    release();
+    await settle(queryClient);
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
+  });
+
+  it("shows — when the Exercises can't be read, never an empty week", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    sessionAt("2026-11-24T19:00", [["donkey-calf-raise", 2]]);
+    failExercises(EXERCISES_UNAVAILABLE);
+    await mount();
+
+    expect(textOf(THIS_WEEK_PROGRESS)).toBe("1 of 4");
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(screen.queryByText("No muscles trained yet")).toBeNull();
     expect(litRegions()).toBe(0);
   });
 

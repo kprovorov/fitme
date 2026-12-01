@@ -9,7 +9,7 @@ import {
 import { MuscleMapBack, MuscleMapFront } from "~/components/muscle-map";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
-import { useExercises } from "~/hooks/queries/library";
+import { shownExercise, useExerciseLookups } from "~/hooks/queries/library";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
 import { trainedMuscleGroupsOf } from "~/lib/muscles-trained";
@@ -39,8 +39,9 @@ interface ThisWeekMusclesCardProps {
  * The Muscles Trained card: how many Muscle groups this week's workouts
  * worked, the first three by sets then "+N", and the Muscle Map with them
  * lit (adductors, tibialis and neck are counted and named but have no region
- * to light). With nothing trained it says so over a grey map; unread, the
- * count is "—". The copy is one VoiceOver element, the map another, read as
+ * to light). With nothing trained it says so over a grey map. Unread (History,
+ * or the trained Exercises' lookups, loading or failed, or none of them a
+ * Library Exercise), the count is "—". The copy is one VoiceOver element, the map another, read as
  * the list of Muscle groups trained.
  */
 export const ThisWeekMusclesCard = ({
@@ -50,14 +51,29 @@ export const ThisWeekMusclesCard = ({
   const labels = useChoiceLabels();
   const stacked = useStackedLayout();
 
-  const shownBySlug = useExercises(
+  const { lookups } = useExerciseLookups(
     (trainedExercises ?? []).map(({ exercise_slug }) => exercise_slug)
   );
 
-  const trained = trainedExercises
-    ? trainedMuscleGroupsOf(trainedExercises, shownBySlug)
-    : null;
+  const shownBySlug = Object.fromEntries(
+    lookups.map((lookup) => [
+      lookup.slug,
+      shownExercise(
+        lookup.slug,
+        lookup.status === "shown" ? lookup.exercise : null
+      ),
+    ])
+  );
 
+  const groups =
+    trainedExercises && !lookups.some(({ status }) => status === "loading")
+      ? trainedMuscleGroupsOf(trainedExercises, shownBySlug)
+      : [];
+
+  const isEmpty = trainedExercises?.length === 0;
+  // Unread: History, or the Exercises' lookups, still on their way or
+  // failed, or every trained Exercise unknown to the Library.
+  const trained = groups.length > 0 ? groups : null;
   const names = (trained ?? []).map(({ group }) => labels.muscleGroup(group));
   const named = names.slice(0, NAMED_GROUPS).join(", ");
   const more = names.length - NAMED_GROUPS;
@@ -68,7 +84,7 @@ export const ThisWeekMusclesCard = ({
   let detail: string | null = null;
   let spokenDetail: string | null = null;
 
-  if (trained && trained.length === 0) {
+  if (isEmpty) {
     headline = t("home.thisWeek.muscles.emptyTitle");
     spokenHeadline = headline;
     detail = t("home.thisWeek.muscles.emptyMessage");
@@ -116,25 +132,27 @@ export const ThisWeekMusclesCard = ({
               </Text>
             ) : null}
           </View>
-          {trained && trained.length > 0 ? (
+          {trained ? (
             <Text className="text-footnote text-muted-foreground">
               {t("home.thisWeek.muscles.caption")}
             </Text>
           ) : null}
         </View>
         <View
-          accessibilityElementsHidden={!trained}
+          accessibilityElementsHidden={!(trained || isEmpty)}
           accessibilityLabel={
-            trained && trained.length > 0
+            trained
               ? t("home.thisWeek.muscles.mapLabel", {
                   muscleGroups: names.join(", "),
                 })
               : t("home.thisWeek.muscles.mapLabelEmpty")
           }
           accessibilityRole="image"
-          accessible={Boolean(trained)}
-          className="flex-row gap-2 self-center"
-          importantForAccessibility={trained ? "yes" : "no-hide-descendants"}
+          accessible={Boolean(trained || isEmpty)}
+          className="flex-row gap-1 self-center"
+          importantForAccessibility={
+            trained || isEmpty ? "yes" : "no-hide-descendants"
+          }
           testID={THIS_WEEK_MUSCLE_MAP}
         >
           <MuscleMapFront
