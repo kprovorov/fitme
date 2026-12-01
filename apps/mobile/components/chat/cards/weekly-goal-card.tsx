@@ -18,16 +18,15 @@ import {
   shownWeeklyGoal,
 } from "~/components/chat/cards/weekly-goal-card-result";
 import type { ShownWeeklyGoal } from "~/components/chat/cards/weekly-goal-card-result";
-import { Badge } from "~/components/ui/badge";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { weekLabel } from "~/components/views/weekly-goal-week-label";
+import { WeeklyGoalProgress } from "~/components/weekly-goal-progress";
 import { useI18n } from "~/lib/i18n";
-import { cn } from "~/lib/utils";
-
-/** A count past the goal, as History's chart writes it (`+1`), or nothing. */
-const extraOf = (t: TFunction, count: number, goal: number) =>
-  count > goal ? t("history.weeklyGoal.extra", { count: count - goal }) : null;
+import {
+  weeklyGoalExtra,
+  weeklyGoalProgress,
+} from "~/lib/weekly-goal-progress";
 
 /** A past week's result: `2 of 3`, `4 of 3 +1`, or `2 workouts` before tracking. */
 const weekResult = (t: TFunction, i18n: Translator, week: GoalWeek) => {
@@ -40,7 +39,7 @@ const weekResult = (t: TFunction, i18n: Translator, week: GoalWeek) => {
     goal: week.goal,
   });
 
-  const extra = extraOf(t, week.count, week.goal);
+  const extra = weeklyGoalExtra(t, week.count, week.goal);
 
   return extra ? `${result} ${extra}` : result;
 };
@@ -82,13 +81,7 @@ const WeeklyGoalCardBody = ({
     .slice(-RECENT_WEEK_ROWS)
     .toReversed();
 
-  const progress = t("history.weeklyGoal.progress", {
-    count: target,
-    done: Math.min(count, target),
-  });
-
-  const extra = extraOf(t, count, target);
-  const filled = Math.min(count, target);
+  const progress = weeklyGoalProgress(t, count, target);
 
   const spoken = [
     t("arnold.cards.weeklyGoal.label"),
@@ -116,44 +109,16 @@ const WeeklyGoalCardBody = ({
     >
       <Card>
         <View className="gap-md">
-          <View
-            // Wrapping, so the streak moves under the progress at the
-            // largest text sizes rather than being squeezed out.
-            className="gap-x-sm flex-row flex-wrap items-center justify-between gap-y-1"
-          >
-            <Text
-              className="text-body-emphasized shrink"
-              testID={WEEKLY_GOAL_PROGRESS}
-            >
-              {extra ? `${progress} ${extra}` : progress}
-            </Text>
-            {streak > 0 ? (
-              <Badge
-                className="max-w-full"
-                icon="flame.fill"
-                testID={WEEKLY_GOAL_STREAK}
-                variant="secondary"
-              >
-                <Text className="shrink">
-                  {t("history.streak.badge", { count: streak })}
-                </Text>
-              </Badge>
-            ) : null}
-          </View>
-          <View className="flex-row gap-2">
-            {Array.from({ length: target }, (_, index) => index).map(
-              (index) => (
-                <View
-                  className={cn(
-                    "h-2 flex-1 rounded-full",
-                    index < filled ? "bg-primary" : "bg-secondary"
-                  )}
-                  key={index}
-                  testID={WEEKLY_GOAL_PIP}
-                />
-              )
-            )}
-          </View>
+          <WeeklyGoalProgress
+            count={count}
+            goal={target}
+            streak={streak}
+            testIDs={{
+              pip: WEEKLY_GOAL_PIP,
+              progress: WEEKLY_GOAL_PROGRESS,
+              streak: WEEKLY_GOAL_STREAK,
+            }}
+          />
           {recent.length > 0 ? (
             <View className="gap-sm">
               <Text className="text-footnote-emphasized text-muted-foreground">
