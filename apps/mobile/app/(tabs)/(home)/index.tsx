@@ -1,5 +1,6 @@
 import { useUser } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
+import { useCalendars } from "expo-localization";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,7 +29,11 @@ import {
   usePlanSummariesQuery,
 } from "~/hooks/queries/plans";
 import { useProfileQuery } from "~/hooks/queries/profiles";
-import { useOpenWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useWeeklyGoalsQuery } from "~/hooks/queries/weekly-goals";
+import {
+  useOpenWorkoutSessionQuery,
+  useWorkoutSessionHistoryQuery,
+} from "~/hooks/queries/workout-sessions";
 import { storage } from "~/lib/mmkv";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
@@ -94,6 +99,21 @@ const HomeScreen = () => {
   // first frame while another Workout is in progress.
   const { refetch: refetchOpenSession } = useOpenWorkoutSessionQuery();
 
+  // This Week's reads: every finished Workout Session (re-read after a
+  // finish) and the Weekly goals, for this week's goal and the streak. Either
+  // failing only blanks the values that depend on it; the cards still work.
+  const { data: history, refetch: refetchHistory } =
+    useWorkoutSessionHistoryQuery();
+
+  const calendars = useCalendars();
+  const timeZone = calendars[0]?.timeZone ?? "UTC";
+
+  const { data: weeklyGoals, refetch: refetchWeeklyGoals } =
+    useWeeklyGoalsQuery({
+      refetchInterval: REFRESH_INTERVAL_MS,
+      variables: { timeZone },
+    });
+
   const refetchPlanReads = useCallback(
     () => Promise.all([refetchActivePlan(), refetchPlans()]),
     [refetchActivePlan, refetchPlans]
@@ -107,14 +127,24 @@ const HomeScreen = () => {
         await Purchases.invalidateCustomerInfoCache();
       }
 
-      await Promise.all([refetchPlanReads(), refetchOpenSession()]);
+      await Promise.all([
+        refetchPlanReads(),
+        refetchOpenSession(),
+        refetchHistory(),
+        refetchWeeklyGoals(),
+      ]);
     } catch (error) {
       setRefreshing(false);
       throw error;
     }
 
     setRefreshing(false);
-  }, [refetchPlanReads, refetchOpenSession]);
+  }, [
+    refetchPlanReads,
+    refetchOpenSession,
+    refetchHistory,
+    refetchWeeklyGoals,
+  ]);
 
   const router = useRouter();
 
@@ -164,7 +194,13 @@ const HomeScreen = () => {
 
   const renderContent = () => {
     if (activePlan) {
-      return <HomeView plan={activePlan} />;
+      return (
+        <HomeView
+          history={history}
+          plan={activePlan}
+          weeklyGoals={weeklyGoals}
+        />
+      );
     }
 
     if (activePlanFailed || plansFailed) {
