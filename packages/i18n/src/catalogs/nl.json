@@ -696,26 +696,13 @@
     "planMenu": "Schema-opties",
     "logo": "Fitme",
     "card": {
-      "preview": "Bekijken",
-      "previewNamed": "{{name}} bekijken",
       "start": "Starten",
       "startNamed": "{{name}} starten",
       "continue": "Doorgaan",
       "continueNamed": "Doorgaan met {{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "en nog {{count, number}} spiergroep",
-      "moreMuscleGroupsSpoken_other": "en nog {{count, number}} spiergroepen",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "en nog {{count, number}} oefening",
-      "moreExercisesSpoken_other": "en nog {{count, number}} oefeningen"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Goed gedaan! Je bent helemaal klaar!",
-    "empty": {
-      "title": "Geen actief schema",
-      "message": "Je hebt geen actief trainingsschema. Maak er een om te beginnen.",
-      "inactiveMessage": "Activeer een van je schema's of maak een nieuw schema.",
-      "action": "Trainingsschema maken"
-    },
     "loadError": {
       "title": "Je schema kon niet worden geladen",
       "message": "Controleer je verbinding en probeer het opnieuw."

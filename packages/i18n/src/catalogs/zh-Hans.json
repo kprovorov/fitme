@@ -664,24 +664,13 @@
     "planMenu": "计划选项",
     "logo": "Fitme",
     "card": {
-      "preview": "预览",
-      "previewNamed": "预览{{name}}",
       "start": "开始",
       "startNamed": "开始{{name}}",
       "continue": "继续",
       "continueNamed": "继续{{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_other": "以及另外{{count, number}}个肌群",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_other": "以及另外{{count, number}}个动作"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "做得好！全部完成了！",
-    "empty": {
-      "title": "没有启用的计划",
-      "message": "你还没有启用的训练计划。创建一个，开始训练吧。",
-      "inactiveMessage": "启用已有计划，或创建一个新计划。",
-      "action": "创建训练计划"
-    },
     "loadError": {
       "title": "无法加载你的计划",
       "message": "请检查网络连接后重试。"

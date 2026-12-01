@@ -728,28 +728,13 @@
     "planMenu": "Opzioni del piano",
     "logo": "Fitme",
     "card": {
-      "preview": "Anteprima",
-      "previewNamed": "Anteprima di {{name}}",
       "start": "Inizia",
       "startNamed": "Inizia {{name}}",
       "continue": "Continua",
       "continueNamed": "Continua {{name}}",
-      "moreMuscleGroups": "+{{count, number}}",
-      "moreMuscleGroupsSpoken_one": "e {{count, number}} altro gruppo muscolare",
-      "moreMuscleGroupsSpoken_many": "e {{count, number}} altri gruppi muscolari",
-      "moreMuscleGroupsSpoken_other": "e {{count, number}} altri gruppi muscolari",
-      "moreExercises": "+{{count, number}}",
-      "moreExercisesSpoken_one": "e {{count, number}} altro esercizio",
-      "moreExercisesSpoken_many": "e altri {{count, number}} esercizi",
-      "moreExercisesSpoken_other": "e altri {{count, number}} esercizi"
+      "moreExercises": "+{{count, number}}"
     },
     "allSet": "Ottimo lavoro! Hai finito!",
-    "empty": {
-      "title": "Nessun piano attivo",
-      "message": "Non hai un piano di allenamento attivo. Creane uno per iniziare.",
-      "inactiveMessage": "Attiva uno dei tuoi piani o creane uno nuovo.",
-      "action": "Crea piano di allenamento"
-    },
     "loadError": {
       "title": "Impossibile caricare il piano",
       "message": "Controlla la connessione e riprova."
