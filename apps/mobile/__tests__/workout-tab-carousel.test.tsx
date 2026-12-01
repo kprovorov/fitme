@@ -29,6 +29,13 @@ import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 const mockPush = jest.fn();
 
+// The Create Plan tiles' paywall (no Plan active); its real module is ESM
+// Jest can't load.
+jest.mock("react-native-purchases-ui", () => ({
+  __esModule: true,
+  default: { presentPaywall: () => Promise.resolve() },
+}));
+
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: unknown }) => children,
   Stack: { Screen: () => null },

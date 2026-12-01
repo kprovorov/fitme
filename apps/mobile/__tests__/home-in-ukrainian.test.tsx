@@ -46,6 +46,13 @@ const MockHeader = ({ options }: { options: MockHeaderOptions }) => (
 
 const mockPush = jest.fn();
 
+// The Create Plan tiles' paywall (no Plan active); its real module is ESM
+// Jest can't load.
+jest.mock("react-native-purchases-ui", () => ({
+  __esModule: true,
+  default: { presentPaywall: () => Promise.resolve() },
+}));
+
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
   Stack: {
@@ -296,7 +303,7 @@ describe("home in Ukrainian", () => {
       screen.getByText("Активуйте один зі своїх планів або створіть новий.")
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Створити план тренувань" })
+      screen.getByRole("button", { name: "Створити самостійно" })
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Керувати планами" })

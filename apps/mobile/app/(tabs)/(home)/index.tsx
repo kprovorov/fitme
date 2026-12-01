@@ -5,7 +5,6 @@ import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ActivityIndicator,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,13 +15,15 @@ import Purchases from "react-native-purchases";
 
 import Logo from "~/components/brand/logo";
 import {
+  HomeLoadError,
+  HomeNoActivePlan,
+  HomeSkeleton,
+} from "~/components/home/home-states";
+import {
   ProfilePhotoButton,
   useProfilePhoto,
 } from "~/components/profile/profile-photo-button";
-import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
-import { H1 } from "~/components/ui/typography";
-import { VStack } from "~/components/ui/vstack";
 import HomeView from "~/components/views/home-view";
 import {
   useActivePlanQuery,
@@ -164,12 +165,6 @@ const HomeScreen = () => {
     }
   }, [profile, user, router]);
 
-  const handleCreatePlan = useCallback(
-    () => router.push("/plans/create"),
-    [router]
-  );
-
-  const handleManagePlans = useCallback(() => router.push("/plans"), [router]);
   const openProfile = useCallback(() => router.push("/profile"), [router]);
   const profilePhoto = useProfilePhoto();
 
@@ -208,62 +203,14 @@ const HomeScreen = () => {
     }
 
     if (activePlanFailed || plansFailed) {
-      return (
-        <VStack className="my-md flex-1">
-          <H1 className="text-center">{t("home.loadError.title")}</H1>
-          <Text className="text-center">
-            {waitSeconds === null
-              ? t("home.loadError.message")
-              : t("common.rateLimited", { seconds: waitSeconds })}
-          </Text>
-          <Button
-            className="w-full"
-            label={t("common.tryAgain")}
-            onPress={retryPlans}
-            size="lg"
-          />
-        </VStack>
-      );
+      return <HomeLoadError onRetry={retryPlans} waitSeconds={waitSeconds} />;
     }
 
     if (activePlan === undefined || !plans) {
-      return (
-        <View
-          className="flex-1 items-center justify-center"
-          testID="home-loading"
-        >
-          <ActivityIndicator colorClassName="accent-foreground" size="large" />
-        </View>
-      );
+      return <HomeSkeleton />;
     }
 
-    return (
-      <VStack className="my-md flex-1">
-        <H1 className="text-center">{t("home.empty.title")}</H1>
-        <Text className="text-center">
-          {plans.length > 0
-            ? t("home.empty.inactiveMessage")
-            : t("home.empty.message")}
-        </Text>
-        <Button
-          className="w-full"
-          label={t("home.empty.action")}
-          onPress={handleCreatePlan}
-          size="lg"
-        />
-        {/* The Plan menu sits above the active Plan's Workouts, so with
-            Plans but none active this is the way to the Plans list. */}
-        {plans.length > 0 ? (
-          <Button
-            className="w-full"
-            label={t("home.managePlans")}
-            onPress={handleManagePlans}
-            size="lg"
-            variant="secondary"
-          />
-        ) : null}
-      </VStack>
-    );
+    return <HomeNoActivePlan hasPlans={plans.length > 0} />;
   };
 
   return (
