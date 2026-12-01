@@ -26,4 +26,4 @@ The mobile app sent its analytics to Segment, which forwarded them to a Mixpanel
 - PostHog drops the client IP before storing an event; country and city are still worked out from it first.
 - App language isn't sent: it belongs to the device and is never stored for a User (`GLOSSARY.md`). PostHog's SDK adds the device's own locale to each event.
 - Old builds keep sending to Segment until the minimum version gate passes the cut-over build. Segment and Mixpanel are switched off, the history imported and their data erased only after that.
-- Analytics only sees what happens in the app. A Workout Session finished by the scheduled job, MCP or Arnold sends no event until the servers send their own.
+- Analytics only sees what happens in the app. A Workout Session finished by the scheduled job, MCP or Arnold sends no event until the servers send their own. The MCP server's usage analytics (ADR 0028) say which tools were called, not what a User did, so they don't change this.
