@@ -319,7 +319,7 @@ beforeEach(() => {
       translations: { uk: { name: "Присідання" } },
     }),
     fakeExercise("pull-up", {
-      muscle_groups: ["lats"],
+      muscle_groups: ["back"],
       name: "Pull-up",
       translations: { uk: { name: "Підтягування" } },
     }),
@@ -328,7 +328,7 @@ beforeEach(() => {
       name: "Bench Press",
       translations: { uk: { name: "Жим лежачи" } },
     }),
-    fakeExercise("row", { muscle_groups: ["upper_back"], name: "Row" }),
+    fakeExercise("row", { muscle_groups: ["back"], name: "Row" }),
   ]);
 });
 
