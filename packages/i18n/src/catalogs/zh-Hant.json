@@ -1382,6 +1382,7 @@
   "workoutSession": {
     "finish": "結束",
     "loadError": "無法載入此訓練。請檢查網路連線後再試一次。",
+    "loadErrorTitle": "無法載入訓練",
     "stats": {
       "duration": "時間",
       "volume": "訓練總量",
@@ -1415,16 +1416,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "無法載入此動作。請檢查網路連線後再試一次。",
+    "loadErrorTitle": "無法載入動作",
     "howTo": "怎麼練？",
     "guideHint": "開啟動作指南"
   },
   "workoutSummary": {
     "title": "訓練完成！",
+    "finished": "訓練已結束",
     "stats": {
       "exercises": "動作"
     },
     "statLabel": "{{title}}：{{value}}",
     "continue": "繼續",
-    "exercise": "{{name}}，{{sets}}"
+    "exercise": "{{name}}，{{sets}}",
+    "nothingLogged": "本次訓練沒有記錄任何組。",
+    "newRecords": "新紀錄",
+    "records": "紀錄",
+    "weeklyGoalReached": "已達成每週目標",
+    "next": "下一個：{{workout}}",
+    "mapLabel": "肌肉圖。本次訓練已訓練：{{muscleGroups}}"
   }
 }

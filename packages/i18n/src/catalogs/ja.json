@@ -1382,6 +1382,7 @@
   "workoutSession": {
     "finish": "終了",
     "loadError": "このワークアウトを読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "loadErrorTitle": "ワークアウトを読み込めませんでした",
     "stats": {
       "duration": "時間",
       "volume": "総負荷量",
@@ -1415,16 +1416,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "この種目を読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "loadErrorTitle": "種目を読み込めませんでした",
     "howTo": "やり方",
     "guideHint": "種目のガイドを開きます"
   },
   "workoutSummary": {
     "title": "ワークアウト完了！",
+    "finished": "ワークアウト終了",
     "stats": {
       "exercises": "種目"
     },
     "statLabel": "{{title}}：{{value}}",
     "continue": "次へ",
-    "exercise": "{{name}}、{{sets}}"
+    "exercise": "{{name}}、{{sets}}",
+    "nothingLogged": "このワークアウトに記録されたセットはありません。",
+    "newRecords": "新記録",
+    "records": "記録",
+    "weeklyGoalReached": "週の目標を達成",
+    "next": "次：{{workout}}",
+    "mapLabel": "筋肉マップ。このワークアウトで鍛えた部位：{{muscleGroups}}"
   }
 }

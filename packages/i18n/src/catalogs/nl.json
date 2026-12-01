@@ -1438,6 +1438,7 @@
   "workoutSession": {
     "finish": "Afronden",
     "loadError": "Deze training kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
+    "loadErrorTitle": "Training laden mislukt",
     "stats": {
       "duration": "Duur",
       "volume": "Volume",
@@ -1472,16 +1473,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "Deze oefening kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
+    "loadErrorTitle": "Oefening laden mislukt",
     "howTo": "Hoe werkt het?",
     "guideHint": "Opent de uitleg van de oefening"
   },
   "workoutSummary": {
     "title": "Training voltooid!",
+    "finished": "Training afgerond",
     "stats": {
       "exercises": "Oefeningen"
     },
     "statLabel": "{{title}}: {{value}}",
     "continue": "Doorgaan",
-    "exercise": "{{name}}, {{sets}}"
+    "exercise": "{{name}}, {{sets}}",
+    "nothingLogged": "Geen sets vastgelegd in deze training.",
+    "newRecords": "Nieuwe records",
+    "records": "Records",
+    "weeklyGoalReached": "Weekdoel gehaald",
+    "next": "Volgende: {{workout}}",
+    "mapLabel": "Spierkaart. Getraind in deze training: {{muscleGroups}}"
   }
 }

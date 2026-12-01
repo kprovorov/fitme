@@ -1550,6 +1550,7 @@
   "workoutSession": {
     "finish": "Завершити",
     "loadError": "Не вдалося завантажити тренування. Перевірте з’єднання і спробуйте ще раз.",
+    "loadErrorTitle": "Не вдалося завантажити тренування",
     "stats": {
       "duration": "Тривалість",
       "volume": "Обсяг",
@@ -1586,16 +1587,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "Не вдалося завантажити вправу. Перевірте з’єднання і спробуйте ще раз.",
+    "loadErrorTitle": "Не вдалося завантажити вправу",
     "howTo": "Як виконувати?",
     "guideHint": "Відкриває інструкцію до вправи"
   },
   "workoutSummary": {
     "title": "Тренування завершено!",
+    "finished": "Тренування завершено",
     "stats": {
       "exercises": "Вправи"
     },
     "statLabel": "{{title}}: {{value}}",
     "continue": "Продовжити",
-    "exercise": "{{name}}, {{sets}}"
+    "exercise": "{{name}}, {{sets}}",
+    "nothingLogged": "У цьому тренуванні немає записаних підходів.",
+    "newRecords": "Нові рекорди",
+    "records": "Рекорди",
+    "weeklyGoalReached": "Ціль на тиждень досягнуто",
+    "next": "Далі: {{workout}}",
+    "mapLabel": "Карта м’язів. Треновано в цьому тренуванні: {{muscleGroups}}"
   }
 }
