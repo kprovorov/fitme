@@ -1012,7 +1012,9 @@ describe.each(ENTRY_ROUTES)(
       await settle();
       expect(mockNavigator.routes.map(({ name }) => name)).toEqual(["summary"]);
 
+      // The celebration: the app's own Finish opened it.
       expect(mockNavigator.routes[0]?.params).toEqual({
+        celebrate: "true",
         workoutSessionId: "s1",
       });
       expect(fakePublicApi.count(FINISH)).toBe(1);

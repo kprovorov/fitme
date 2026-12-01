@@ -444,7 +444,9 @@ describe("the Workout Summary", () => {
   it("shows the finished session's stats, read through the Public API", async () => {
     await mountSummary();
 
-    expect(screen.getByText("Workout Complete!")).toBeTruthy();
+    // Opened with no celebration param: the History entry.
+    expect(screen.getByRole("header", { name: "Workout s1" })).toBeTruthy();
+    expect(screen.queryByText("Workout Complete!")).toBeNull();
     expect(screen.getByLabelText("Duration: 1h 0min")).toBeTruthy();
     // 60×5 + 70×5 + 100×5; the skipped Dip doesn't count.
     expect(screen.getByLabelText("Volume: 1,150 kilograms")).toBeTruthy();
@@ -483,7 +485,7 @@ describe("the Workout Summary", () => {
     await mountSummary();
 
     expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
-    expect(screen.queryByText("Workout Complete!")).toBeNull();
+    expect(screen.queryByRole("header", { name: "Workout s1" })).toBeNull();
 
     fakePublicApi.failNext(READ, { retryAfterSeconds: 12, status: 429 });
     await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
@@ -494,7 +496,7 @@ describe("the Workout Summary", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
     await settle(queryClient);
 
-    expect(screen.getByText("Workout Complete!")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Workout s1" })).toBeTruthy();
   });
 });
 
@@ -695,13 +697,18 @@ describe("start and Finish", () => {
     expect(fakePublicApi.count("POST /v1/workout-sessions/{id}/finish")).toBe(
       1
     );
-    // It replaces the session's screen with its Summary
-    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/workout-sessions/s1/summary",
+    // It replaces the session's screen with its Summary, celebrating.
+    expect(
+      pushedRoutes().map(({ params, pathname }) => ({ params, pathname }))
+    ).toEqual([
+      {
+        params: { celebrate: "true", workoutSessionId: "s1" },
+        pathname: "/workout-sessions/[workoutSessionId]/summary",
+      },
     ]);
 
     // The pushed route's screen, in the same app.
-    mockParams.current = { workoutSessionId: "s1" };
+    mockParams.current = { celebrate: "true", workoutSessionId: "s1" };
     await render(
       <QueryClientProvider client={queryClient}>
         <WorkoutSessionSummaryScreen />
@@ -865,8 +872,8 @@ describe("a late Start or Finish answer", () => {
         useWorkoutSessionQuery.getKey({ sessionId: "s1" })
       )
     ).toMatchObject({ finished_at: expect.any(String), id: "s1" });
-    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/workout-sessions/s1/summary",
+    expect(pushedRoutes().map(({ params }) => params)).toEqual([
+      { celebrate: "true", workoutSessionId: "s1" },
     ]);
   });
 

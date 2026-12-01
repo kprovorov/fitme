@@ -22,12 +22,16 @@ import { Alert } from "react-native";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { closePlanUpdatePrompt } from "~/hooks/plan-update-prompt";
 import { i18n } from "~/lib/i18n";
+import { celebrationHref } from "~/lib/workout-summary";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import { createTestQueryClient } from "~/test-utils/query-client";
 
 import { useFinishWorkoutSession } from "../finish-workout-session";
+
+/** The celebration: the app's own Finish opens it. */
+const SUMMARY_HREF = celebrationHref("session-1");
 
 const mockReplace = jest.fn();
 const mockDismiss = jest.fn();
@@ -220,7 +224,7 @@ const LIBRARY = [
   fakeExercise("cable-fly", { name: "Cable Fly" }),
 ];
 
-const SUMMARY = "/workout-sessions/session-1/summary";
+const SUMMARY = SUMMARY_HREF;
 const UPDATE = { name: "Update plan" } as const;
 const RETRY = { name: "Retry" } as const;
 const KEEP = { name: "Keep plan as is" } as const;
@@ -246,11 +250,7 @@ describe("useFinishWorkoutSession", () => {
 
     await act(() => result.current.session.finish());
 
-    await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith(
-        "/workout-sessions/session-1/summary"
-      )
-    );
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY_HREF));
     await settled();
     expect(mockFinishRpc).toHaveBeenCalledWith({ sessionId: "session-1" });
   });
@@ -297,11 +297,7 @@ describe("useFinishWorkoutSession", () => {
 
     await act(() => result.current.exercise.finish());
 
-    await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith(
-        "/workout-sessions/session-1/summary"
-      )
-    );
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY_HREF));
     await settled();
     expect(mockDismiss).not.toHaveBeenCalled();
   });
@@ -392,9 +388,7 @@ describe("useFinishWorkoutSession", () => {
       await pressAlertButton("Finish");
 
       await waitFor(() =>
-        expect(mockReplace).toHaveBeenCalledWith(
-          "/workout-sessions/session-1/summary"
-        )
+        expect(mockReplace).toHaveBeenCalledWith(SUMMARY_HREF)
       );
       await settled();
       expect(mockFinishRpc).toHaveBeenCalledTimes(1);

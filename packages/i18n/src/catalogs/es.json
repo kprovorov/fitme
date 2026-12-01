@@ -480,6 +480,7 @@
     }
   },
   "common": {
+    "back": "Atrás",
     "cancel": "Cancelar",
     "confirm": "Confirmar",
     "tryAgain": "Intentar de nuevo",

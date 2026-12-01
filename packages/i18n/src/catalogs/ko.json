@@ -446,6 +446,7 @@
     }
   },
   "common": {
+    "back": "뒤로",
     "cancel": "취소",
     "confirm": "확인",
     "tryAgain": "다시 시도",

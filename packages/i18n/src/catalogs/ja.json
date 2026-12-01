@@ -446,6 +446,7 @@
     }
   },
   "common": {
+    "back": "戻る",
     "cancel": "キャンセル",
     "confirm": "確認",
     "tryAgain": "再試行",
