@@ -499,6 +499,10 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
 
     expect(card()).toBeNull();
     expect(screen.queryByRole("header", { name: expected.heading })).toBeNull();
+    // Every page of History, for nothing: never read without a goal.
+    expect(fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ)).toBe(
+      0
+    );
   });
 
   it("shows no card on the History entry", async () => {
@@ -560,11 +564,21 @@ describe("waiting for the reads after the finish", () => {
       () =>
         pathname === SUMMARY &&
         screen.queryByText("Workout Complete!") !== null &&
-        fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ) >= 2 &&
-        queryClient.isFetching({ queryKey: ["workout-sessions-history"] }) === 0
+        fakePublicApi.count("GET /v1/weekly-goals") >= 2
     );
+    // Room for anything the stale Weekly goals could start to land.
+    let ticks = 0;
+    await until(() => {
+      ticks += 1;
+
+      return ticks > 50;
+    });
 
     expect(card()).toBeNull();
+    // Without a goal read since the finish, History isn't read again yet.
+    expect(fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ)).toBe(
+      1
+    );
 
     release();
     await settle(queryClient);

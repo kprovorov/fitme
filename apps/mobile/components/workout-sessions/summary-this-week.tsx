@@ -18,6 +18,7 @@ import {
 } from "~/hooks/queries/workout-sessions";
 import type { WorkoutSessionHistory } from "~/hooks/queries/workout-sessions";
 import { useReadSinceFinish } from "~/hooks/read-since-finish";
+import { useNow } from "~/hooks/use-now";
 import { weeklyGoalProgress } from "~/lib/weekly-goal-progress";
 
 export const SUMMARY_THIS_WEEK = "summary-this-week";
@@ -25,6 +26,9 @@ export const SUMMARY_THIS_WEEK_PIP = "summary-this-week-pip";
 export const SUMMARY_THIS_WEEK_PROGRESS = "summary-this-week-progress";
 export const SUMMARY_THIS_WEEK_REACHED = "summary-this-week-reached";
 export const SUMMARY_THIS_WEEK_STREAK = "summary-this-week-streak";
+
+/** How often the week is worked out again, so Monday rolls over. */
+const CLOCK_INTERVAL_MS = 60_000;
 
 interface SummaryThisWeekProps {
   /** The Workout Session just finished, which the week must count. */
@@ -51,20 +55,26 @@ const SummaryThisWeek = ({ sessionId }: SummaryThisWeekProps) => {
   const calendars = useCalendars();
   const timeZone = calendars[0]?.timeZone ?? "UTC";
   const variables = { timeZone };
+  // The week rolls over on a minute clock, as Home's This Week does.
+  const now = useNow(true, CLOCK_INTERVAL_MS);
 
   // The observers fetch; the card reads only what landed since the finish.
-  useWorkoutSessionHistoryQuery();
+  // History is every page of finished Workout Sessions, so it's read only
+  // with a goal to count them against: never without an active Plan.
   useWeeklyGoalsQuery({ variables });
-
-  const history = useReadSinceFinish<WorkoutSessionHistory>(
-    WORKOUT_SESSION_HISTORY_QUERY_KEY
-  );
 
   // react-query-kit's key: the query's own, then its variables.
   const weeklyGoals = useReadSinceFinish<WeeklyGoals>([
     ...WEEKLY_GOALS_QUERY_KEY,
     variables,
   ]);
+
+  const hasGoal = (weeklyGoals?.changes.at(-1)?.target ?? null) !== null;
+  useWorkoutSessionHistoryQuery({ enabled: hasGoal });
+
+  const history = useReadSinceFinish<WorkoutSessionHistory>(
+    WORKOUT_SESSION_HISTORY_QUERY_KEY
+  );
 
   if (
     !history ||
@@ -74,7 +84,12 @@ const SummaryThisWeek = ({ sessionId }: SummaryThisWeekProps) => {
     return null;
   }
 
-  const overview = weeklyGoalOverview(weeklyGoals.changes, history.sessions);
+  const overview = weeklyGoalOverview(
+    weeklyGoals.changes,
+    history.sessions,
+    new Date(now)
+  );
+
   const week = overview?.weeks.at(-1);
 
   if (!overview || !week) {
