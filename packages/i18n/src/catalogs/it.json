@@ -1494,6 +1494,7 @@
   "workoutSession": {
     "finish": "Termina",
     "loadError": "Impossibile caricare questo allenamento. Controlla la connessione e riprova.",
+    "loadErrorTitle": "Impossibile caricare l'allenamento",
     "stats": {
       "duration": "Durata",
       "volume": "Volume",
@@ -1529,16 +1530,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "Impossibile caricare questo esercizio. Controlla la connessione e riprova.",
+    "loadErrorTitle": "Impossibile caricare l'esercizio",
     "howTo": "Come si fa?",
     "guideHint": "Apre la guida dell'esercizio"
   },
   "workoutSummary": {
     "title": "Allenamento completato!",
+    "finished": "Allenamento terminato",
     "stats": {
       "exercises": "Esercizi"
     },
     "statLabel": "{{title}}: {{value}}",
     "continue": "Continua",
-    "exercise": "{{name}}, {{sets}}"
+    "exercise": "{{name}}, {{sets}}",
+    "nothingLogged": "Nessuna serie registrata in questo allenamento.",
+    "newRecords": "Nuovi record",
+    "records": "Record",
+    "weeklyGoalReached": "Obiettivo settimanale raggiunto",
+    "next": "Prossimo: {{workout}}",
+    "mapLabel": "Mappa muscolare. Allenati in questo allenamento: {{muscleGroups}}"
   }
 }

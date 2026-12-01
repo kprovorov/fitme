@@ -1438,6 +1438,7 @@
   "workoutSession": {
     "finish": "Beenden",
     "loadError": "Dieses Training konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "loadErrorTitle": "Training konnte nicht geladen werden",
     "stats": {
       "duration": "Dauer",
       "volume": "Volumen",
@@ -1472,16 +1473,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "Diese Übung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "loadErrorTitle": "Übung konnte nicht geladen werden",
     "howTo": "Wie geht das?",
     "guideHint": "Öffnet die Übungsanleitung"
   },
   "workoutSummary": {
     "title": "Training abgeschlossen!",
+    "finished": "Training beendet",
     "stats": {
       "exercises": "Übungen"
     },
     "statLabel": "{{title}}: {{value}}",
     "continue": "Weiter",
-    "exercise": "{{name}}, {{sets}}"
+    "exercise": "{{name}}, {{sets}}",
+    "nothingLogged": "In diesem Training wurden keine Sätze erfasst.",
+    "newRecords": "Neue Rekorde",
+    "records": "Rekorde",
+    "weeklyGoalReached": "Wochenziel erreicht",
+    "next": "Als Nächstes: {{workout}}",
+    "mapLabel": "Muskelkarte. In diesem Training trainiert: {{muscleGroups}}"
   }
 }

@@ -1438,6 +1438,7 @@
   "workoutSession": {
     "finish": "Finish",
     "loadError": "Couldn't load this workout. Check your connection and try again.",
+    "loadErrorTitle": "Couldn't Load Workout",
     "stats": {
       "duration": "Duration",
       "volume": "Volume",
@@ -1472,16 +1473,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "Couldn't load this exercise. Check your connection and try again.",
+    "loadErrorTitle": "Couldn't Load Exercise",
     "howTo": "How to?",
     "guideHint": "Opens the exercise guide"
   },
   "workoutSummary": {
     "title": "Workout Complete!",
+    "finished": "Workout Finished",
     "stats": {
       "exercises": "Exercises"
     },
     "statLabel": "{{title}}: {{value}}",
     "continue": "Continue",
-    "exercise": "{{name}}, {{sets}}"
+    "exercise": "{{name}}, {{sets}}",
+    "nothingLogged": "No sets logged in this workout.",
+    "newRecords": "New Records",
+    "records": "Records",
+    "weeklyGoalReached": "Weekly Goal Reached",
+    "next": "Next: {{workout}}",
+    "mapLabel": "Muscle map. Trained in this workout: {{muscleGroups}}"
   }
 }

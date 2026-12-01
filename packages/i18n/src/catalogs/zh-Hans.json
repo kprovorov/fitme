@@ -1382,6 +1382,7 @@
   "workoutSession": {
     "finish": "结束",
     "loadError": "无法加载此训练。请检查网络连接后重试。",
+    "loadErrorTitle": "无法加载训练",
     "stats": {
       "duration": "时长",
       "volume": "训练总量",
@@ -1415,16 +1416,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "无法加载此动作。请检查网络连接后重试。",
+    "loadErrorTitle": "无法加载动作",
     "howTo": "如何练习？",
     "guideHint": "打开动作指南"
   },
   "workoutSummary": {
     "title": "训练完成！",
+    "finished": "训练已结束",
     "stats": {
       "exercises": "动作"
     },
     "statLabel": "{{title}}：{{value}}",
     "continue": "继续",
-    "exercise": "{{name}}，{{sets}}"
+    "exercise": "{{name}}，{{sets}}",
+    "nothingLogged": "本次训练没有记录任何组。",
+    "newRecords": "新纪录",
+    "records": "纪录",
+    "weeklyGoalReached": "已达成每周目标",
+    "next": "下一个：{{workout}}",
+    "mapLabel": "肌肉图。本次训练已训练：{{muscleGroups}}"
   }
 }

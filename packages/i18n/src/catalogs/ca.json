@@ -1494,6 +1494,7 @@
   "workoutSession": {
     "finish": "Acaba",
     "loadError": "No s'ha pogut carregar aquest entrenament. Comprova la connexió i torna-ho a provar.",
+    "loadErrorTitle": "No s'ha pogut carregar l'entrenament",
     "stats": {
       "duration": "Durada",
       "volume": "Volum",
@@ -1529,16 +1530,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "No s'ha pogut carregar aquest exercici. Comprova la connexió i torna-ho a provar.",
+    "loadErrorTitle": "No s'ha pogut carregar l'exercici",
     "howTo": "Com es fa?",
     "guideHint": "Obre la guia de l'exercici"
   },
   "workoutSummary": {
     "title": "Entrenament completat!",
+    "finished": "Entrenament acabat",
     "stats": {
       "exercises": "Exercicis"
     },
     "statLabel": "{{title}}: {{value}}",
     "continue": "Continua",
-    "exercise": "{{name}}, {{sets}}"
+    "exercise": "{{name}}, {{sets}}",
+    "nothingLogged": "No hi ha cap sèrie registrada en aquest entrenament.",
+    "newRecords": "Nous rècords",
+    "records": "Rècords",
+    "weeklyGoalReached": "Objectiu setmanal assolit",
+    "next": "Següent: {{workout}}",
+    "mapLabel": "Mapa muscular. Treballats en aquest entrenament: {{muscleGroups}}"
   }
 }

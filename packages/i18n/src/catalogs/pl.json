@@ -1550,6 +1550,7 @@
   "workoutSession": {
     "finish": "Zakończ",
     "loadError": "Nie udało się wczytać tego treningu. Sprawdź połączenie i spróbuj ponownie.",
+    "loadErrorTitle": "Nie udało się wczytać treningu",
     "stats": {
       "duration": "Czas",
       "volume": "Objętość",
@@ -1586,16 +1587,24 @@
   },
   "workoutSessionExercise": {
     "loadError": "Nie udało się wczytać tego ćwiczenia. Sprawdź połączenie i spróbuj ponownie.",
+    "loadErrorTitle": "Nie udało się wczytać ćwiczenia",
     "howTo": "Jak wykonać?",
     "guideHint": "Otwiera instrukcję ćwiczenia"
   },
   "workoutSummary": {
     "title": "Trening ukończony!",
+    "finished": "Trening zakończony",
     "stats": {
       "exercises": "Ćwiczenia"
     },
     "statLabel": "{{title}}: {{value}}",
     "continue": "Kontynuuj",
-    "exercise": "{{name}}, {{sets}}"
+    "exercise": "{{name}}, {{sets}}",
+    "nothingLogged": "W tym treningu nie zapisano żadnych serii.",
+    "newRecords": "Nowe rekordy",
+    "records": "Rekordy",
+    "weeklyGoalReached": "Cel tygodniowy osiągnięty",
+    "next": "Następny: {{workout}}",
+    "mapLabel": "Mapa mięśni. Trenowane w tym treningu: {{muscleGroups}}"
   }
 }
