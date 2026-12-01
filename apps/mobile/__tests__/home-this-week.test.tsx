@@ -233,6 +233,7 @@ const serveLibrary = () =>
       // Each read by one test only, so no earlier test has kept a copy
       fakeExercise("seated-calf-raise", { muscle_groups: ["calves"] }),
       fakeExercise("donkey-calf-raise", { muscle_groups: ["calves"] }),
+      fakeExercise("cable-row", { muscle_groups: ["back"] }),
       fakeExercise("hip-adduction", { muscle_groups: ["adductors"] }),
       fakeExercise("deadlift", { muscle_groups: ["hamstrings"] }),
     ],
@@ -718,6 +719,25 @@ describe("Muscles Trained on the Workout tab", () => {
     await settle(queryClient);
 
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
+  });
+
+  it("shows — rather than a partial count when one Exercise can't be read", async () => {
+    seedActivePlan();
+    goalOf(4);
+    serveLibrary();
+    // The squat is read (and kept) first; the row's first read then fails
+    sessionAt("2026-11-23T08:00", [["squat", 3]]);
+    await mount();
+
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("2 muscle groups");
+
+    sessionAt("2026-11-24T19:00", [["cable-row", 3]]);
+    failExercises(EXERCISES_UNAVAILABLE);
+    await mount();
+
+    expect(textOf(THIS_WEEK_PROGRESS)).toBe("2 of 4");
+    expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
+    expect(litRegions()).toBe(0);
   });
 
   it("shows — when the Exercises can't be read, never an empty week", async () => {

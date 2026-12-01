@@ -66,7 +66,8 @@ export const ThisWeekMusclesCard = ({
   );
 
   const groups =
-    trainedExercises && !lookups.some(({ status }) => status === "loading")
+    trainedExercises &&
+    !lookups.some(({ status }) => status === "loading" || status === "failed")
       ? trainedMuscleGroupsOf(trainedExercises, shownBySlug)
       : [];
 
