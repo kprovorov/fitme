@@ -211,12 +211,11 @@ const finish = (userId: string, sessionId: string) =>
     method: "POST",
   });
 
-/** The owner's records, in lbs, ordered by slug. */
-const ownerRecordsInLbs = () =>
-  [
-    { exercise_slug: bench, kind: "weight", reps: 6, weight: 220.46 },
-    { exercise_slug: pullUp, kind: "reps", reps: 12, weight: 0 },
-  ].toSorted((a, b) => a.exercise_slug.localeCompare(b.exercise_slug));
+/** The owner's records, in lbs, ordered by slug (bench before pull-up). */
+const ownerRecordsInLbs = [
+  { exercise_slug: bench, kind: "weight", reps: 6, weight: 220.46 },
+  { exercise_slug: pullUp, kind: "reps", reps: 12, weight: 0 },
+];
 
 describe("a Workout Session's Personal records against the local stack", () => {
   beforeAll(async () => {
@@ -241,14 +240,14 @@ describe("a Workout Session's Personal records against the local stack", () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ already_finished: false });
     expect(body.data.weight_unit).toBe("lbs");
-    expect(body.data.personal_records).toStrictEqual(ownerRecordsInLbs());
+    expect(body.data.personal_records).toStrictEqual(ownerRecordsInLbs);
   });
 
   it("answers the same records on a later read", async () => {
     const { body } = await read(owner, seeded.ownerOpenId);
 
     expect(body.data.status).toBe("finished");
-    expect(body.data.personal_records).toStrictEqual(ownerRecordsInLbs());
+    expect(body.data.personal_records).toStrictEqual(ownerRecordsInLbs);
   });
 
   it("answers the same records on a repeated finish", async () => {
@@ -256,7 +255,7 @@ describe("a Workout Session's Personal records against the local stack", () => {
 
     expect(status).toBe(200);
     expect(body).toMatchObject({ already_finished: true });
-    expect(body.data.personal_records).toStrictEqual(ownerRecordsInLbs());
+    expect(body.data.personal_records).toStrictEqual(ownerRecordsInLbs);
   });
 
   it("answers an empty list for a first Workout Session ever, the baseline", async () => {
@@ -278,7 +277,7 @@ describe("a Workout Session's Personal records against the local stack", () => {
     ]);
     // ...the owner's carries none of theirs...
     await expect(read(owner, seeded.ownerOpenId)).resolves.toMatchObject({
-      body: { data: { personal_records: ownerRecordsInLbs() } },
+      body: { data: { personal_records: ownerRecordsInLbs } },
     });
     // ...and neither reads the other's session.
     await expect(read(intruder, seeded.ownerOpenId)).resolves.toMatchObject({
@@ -320,7 +319,7 @@ describe("a Workout Session's Personal records against the local stack", () => {
 
     expect(body.data.weight_unit).toBe("kg");
     expect(body.data.personal_records).toStrictEqual(
-      ownerRecordsInLbs().map((record) =>
+      ownerRecordsInLbs.map((record) =>
         record.exercise_slug === bench ? { ...record, weight: 100 } : record
       )
     );

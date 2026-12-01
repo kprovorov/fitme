@@ -149,7 +149,7 @@ export type WorkoutSessionInFull =
   WithPersonalRecords<WorkoutSessionWithPreviousSets>;
 
 /** A start or finish result whose Workout Session is in full. */
-export type InFull<R> = R extends { session: WorkoutSessionDetail }
+export type WithSessionInFull<R> = R extends { session: WorkoutSessionDetail }
   ? Omit<R, "session"> & { session: WorkoutSessionInFull }
   : R;
 
@@ -214,7 +214,7 @@ export interface UserServices {
    */
   finishWorkoutSession: (
     sessionId: string
-  ) => Promise<Weighed<InFull<FinishWorkoutSessionResult>>>;
+  ) => Promise<Weighed<WithSessionInFull<FinishWorkoutSessionResult>>>;
   /** The active Plan in full, or `null` with none. */
   getActivePlan: () => Promise<Weighed<PlanDetail> | null>;
   /**
@@ -332,7 +332,7 @@ export interface UserServices {
    */
   startWorkoutSession: (
     workoutId: string
-  ) => Promise<Weighed<InFull<StartWorkoutSessionResult>>>;
+  ) => Promise<Weighed<WithSessionInFull<StartWorkoutSessionResult>>>;
   /**
    * Changes only the given metadata fields of a live Plan of the User; its
    * Workouts and their ids stay. The Plan in full, or `null` with nothing
