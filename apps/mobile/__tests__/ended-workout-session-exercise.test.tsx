@@ -130,8 +130,7 @@ const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
 const DONE = "Workout Complete!";
 
-const EXERCISE_LOAD_ERROR =
-  "Couldn't load this exercise. Check your connection and try again.";
+const EXERCISE_LOAD_ERROR = "Couldn't Load Exercise";
 
 const POLL_MS = 30_000;
 

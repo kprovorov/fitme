@@ -6,7 +6,7 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import WorkoutSessionSummaryView from "~/components/views/workout-session-summary-view";
-import SessionLoadError from "~/components/workout-sessions/session-load-error";
+import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
 import { useI18n } from "~/lib/i18n";
 
@@ -52,10 +52,10 @@ const WorkoutSessionSummaryScreen = () => {
 
     if (isError) {
       return (
-        <SessionLoadError
+        <SessionUnavailable
           error={error}
-          message={t("workoutSession.loadError")}
           onRetry={retry}
+          title={t("workoutSession.loadErrorTitle")}
         />
       );
     }
@@ -89,6 +89,7 @@ const WorkoutSessionSummaryScreen = () => {
       />
       <ScrollView
         className="bg-background flex-1"
+        contentContainerClassName="grow"
         contentContainerStyle={{
           paddingBottom: insets.bottom + 24,
         }}
