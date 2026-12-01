@@ -20,7 +20,7 @@ import { createApp } from "../create-app.js";
 import type { ServicesFactory } from "../services.js";
 import { fakeServices, ignoreReports, recordingReporter } from "./harness.js";
 
-const SSE_DATA_LINE = /^data: (?<data>.*)$/mu;
+const JSON_CONTENT_TYPE = /^application\/json/u;
 const PLAIN_TEXT = /^text\/plain/u;
 const FIXTURE_SLUG = /^example-/u;
 
@@ -196,11 +196,16 @@ const callTool = (
 ) =>
   rpc(app, { method: "tools/call", params: { arguments: args, name } }, token);
 
-/** The tool result inside a 200 SSE response. */
+/** The one JSON-RPC message a 200 JSON response carries. */
+const readMessage = async (response: Response) => {
+  expect(response.headers.get("Content-Type")).toMatch(JSON_CONTENT_TYPE);
+
+  return await response.json();
+};
+
+/** The tool result inside a 200 JSON response. */
 const readToolResult = async (response: Response) => {
-  const text = await response.text();
-  const data = SSE_DATA_LINE.exec(text)?.groups?.data;
-  const message = JSON.parse(data ?? "{}");
+  const message = await readMessage(response);
   const [content] = message.result.content;
 
   return {
@@ -638,6 +643,113 @@ describe("mcp app", () => {
 
       expect(pingResult.isError).toBeFalsy();
       expect(servicesUserIds).toStrictEqual([]);
+    });
+
+    it("answers initialize, tools/list and tools/call with one JSON-RPC message, never a stream", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+      const token = clerkToken("user_alice");
+
+      const responses = [
+        await initialize(app, token),
+        await listTools(app, token),
+        await callTool(app, "ping", token),
+      ];
+
+      const messages = await Promise.all(responses.map(readMessage));
+
+      expect(responses.map((response) => response.status)).toStrictEqual([
+        200, 200, 200,
+      ]);
+      expect(messages).toStrictEqual([
+        expect.objectContaining({
+          id: 1,
+          jsonrpc: "2.0",
+          result: expect.objectContaining({
+            serverInfo: expect.objectContaining({ name: expect.any(String) }),
+          }),
+        }),
+        expect.objectContaining({
+          id: 1,
+          jsonrpc: "2.0",
+          result: {
+            tools: expect.arrayContaining([
+              expect.objectContaining({ name: "ping" }),
+              expect.objectContaining({ name: "get_profile" }),
+            ]),
+          },
+        }),
+        expect.objectContaining({
+          id: 1,
+          jsonrpc: "2.0",
+          result: expect.objectContaining({ content: expect.any(Array) }),
+        }),
+      ]);
+    });
+
+    it("stays stateless: no Mcp-Session-Id is sent, and none is needed", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+      const token = clerkToken("user_alice");
+
+      const initialized = await initialize(app, token);
+      // A tool call with no session header and no initialize before it on
+      // this server instance.
+      const ping = await callTool(app, "ping", token);
+
+      expect(initialized.headers.get("Mcp-Session-Id")).toBeNull();
+      expect(ping.headers.get("Mcp-Session-Id")).toBeNull();
+      expect(ping.status).toBe(200);
+      await expect(readToolResult(ping)).resolves.toMatchObject({
+        isError: false,
+      });
+    });
+
+    it("answers a POST of notifications only with 202 and no body", async () => {
+      signInAs("user_alice");
+      const { app, reported } = createTestApp();
+
+      const response = await app.request("/", {
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "notifications/initialized",
+        }),
+        headers: {
+          Accept: "application/json, text/event-stream",
+          Authorization: `Bearer ${clerkToken("user_alice")}`,
+          "Content-Type": "application/json",
+        },
+        method: "POST",
+      });
+
+      expect(response.status).toBe(202);
+      await expect(response.text()).resolves.toBe("");
+      expect(reported).toStrictEqual([]);
+    });
+
+    it("reports an unexpected tool failure and shows it as an isError result", async () => {
+      signInAs("user_alice");
+      const crash = new Error("connection reset");
+      const { reportError, reported } = recordingReporter();
+
+      const app = createApp({
+        createServices: () =>
+          fakeServices({ getProfile: () => Promise.reject(crash) }),
+        logRequests: false,
+        reportError,
+      });
+
+      const response = await callTool(
+        app,
+        "get_profile",
+        clerkToken("user_alice")
+      );
+
+      expect(response.status).toBe(200);
+      await expect(readToolResult(response)).resolves.toMatchObject({
+        isError: true,
+      });
+      expect(reported).toStrictEqual([crash]);
     });
 
     it("reports missing database config as a tool error", async () => {
