@@ -28,7 +28,11 @@ import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions"
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
-import { backend, FAKE_USER_ID } from "~/test-utils/fake-public-api";
+import {
+  backend,
+  FAKE_USER_ID,
+  fakePublicApi,
+} from "~/test-utils/fake-public-api";
 import { InAppLanguage } from "~/test-utils/in-app-language";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 import { renderRouter } from "~/test-utils/render-router";
@@ -347,6 +351,20 @@ describe("the celebration", () => {
     expect(screen.queryByLabelText(/^Sets:/u)).toBeNull();
     expect(screen.queryByLabelText(/^Squat/u)).toBeNull();
     expect(screen.getByText("Continue")).toBeTruthy();
+  });
+
+  it("keeps a back item while its session can't be read, so it's never a dead end", async () => {
+    logEverySet();
+    finishSeeded();
+    fakePublicApi.failNext("GET /v1/workout-sessions/{id}", { status: 500 });
+    await open(`${SUMMARY}?celebrate=true`);
+
+    expect(screen.getByText("Couldn't Load Workout")).toBeTruthy();
+    expect(screen.queryByText("Continue")).toBeNull();
+
+    await fireEvent.press(backItem() ?? screen.getByText("missing"));
+    await settle(queryClient);
+    expect(pathname).toBe("/");
   });
 });
 

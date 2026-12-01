@@ -156,7 +156,9 @@ const WorkoutSessionSummaryScreen = () => {
           headerShown: true,
           headerTransparent: true,
           title: "",
-          unstable_headerLeftItems: celebrates ? undefined : backItems,
+          // The celebration drops its back item only once Continue shows: while
+          // the session loads or fails to, back is the only way out.
+          unstable_headerLeftItems: showsContinue ? undefined : backItems,
         }}
       />
       <ScrollView
