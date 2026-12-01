@@ -5,6 +5,8 @@ date: 2026-11-25
 
 # Removed sets leave order gaps, and the Plan Update matches sets by them
 
+Partly amended on 2026-12-01: the Plan Update offers Exercise changes only. It no longer adds sets to, or removes sets from, an Exercise that stays, so nothing matches sets by `order` any more. Removed sets still leave their gaps, the app still numbers rows by position, and an Exercise with every set removed is still offered as `remove_exercise`. The `/v1` contract keeps its fields: `add_sets` is never answered, `set_removals` is always empty, and `include_set_removals` is accepted and ignored.
+
 A User can remove a set from an open Workout Session (in the app, through Arnold, MCP or the Public API), and the Plan Update then offers to remove the matching set from the Plan. A Workout Session's set doesn't know which Plan set it was copied from, but starting a Workout Session copies each Plan set's `order` as is. So removing a set leaves the remaining sets' `order` alone, and a Plan set whose `order` the Workout Session no longer has is one the User removed. This is how removed Exercises are already matched, one level down. The app numbers the rows by position, so the User never sees the gap.
 
 ## Considered options
