@@ -21,9 +21,6 @@ import { spokenPersonalRecords } from "~/lib/personal-records";
 const THUMBNAIL_SIZE = 50;
 const THUMBNAIL_RADIUS = 10;
 
-/** The PR badge's trophy, at the badge's footnote size. */
-const TROPHY_SIZE = 11;
-
 interface WorkoutSessionSummaryExerciseRowProps {
   /** The Exercise as resolved by `useExercises`. */
   exercise: ShownExercise | undefined;
@@ -107,9 +104,8 @@ const WorkoutSessionSummaryExerciseRow = ({
           {personalRecord ? (
             <View className="flex-row items-center gap-1">
               <SymbolImage
-                className="text-primary"
+                className="text-footnote-emphasized text-primary"
                 name="trophy.fill"
-                size={TROPHY_SIZE}
               />
               <Text className="text-footnote-emphasized text-primary">
                 {t("history.personalRecord")}

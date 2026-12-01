@@ -1,3 +1,4 @@
+import type { MuscleGroup } from "@fitme/core";
 import { loggedExercises, muscleGroups } from "@fitme/core";
 import {
   formatCount,
@@ -105,8 +106,9 @@ const WorkoutSessionSummaryView = ({
       : null;
   };
 
-  // The primary Muscle groups the logged Exercises trained, in core's order.
-  const litGroups = new Set<string>(
+  // The primary Muscle groups the logged Exercises trained: the map lights
+  // each, and VoiceOver names them in core's order.
+  const lit = new Set<MuscleGroup>(
     exercises.flatMap(
       ({ exercise_slug }) => shownBySlug[exercise_slug]?.muscle_groups ?? []
     )
@@ -156,8 +158,7 @@ const WorkoutSessionSummaryView = ({
     );
   }
 
-  const trained = muscleGroups.filter((group) => litGroups.has(group));
-  const lit = new Set(trained);
+  const trained = muscleGroups.filter((group) => lit.has(group));
 
   return (
     <View className="gap-lg w-full">
@@ -168,6 +169,11 @@ const WorkoutSessionSummaryView = ({
           <View className={stacked ? "gap-sm" : "gap-sm flex-1"}>
             <WorkoutSessionSummaryStat
               icon="clock"
+              spokenValue={
+                workoutSession.finished_at
+                  ? undefined
+                  : t("profile.totals.unavailable")
+              }
               title={t("workoutSession.stats.duration")}
               value={
                 workoutSession.finished_at
@@ -243,7 +249,8 @@ const WorkoutSessionSummaryView = ({
         </View>
         <View className="px-sm">
           <Card padding="none">
-            <View className="py-1">
+            {/* Clips a pressed first or last row to the card's corners. */}
+            <View className="rounded-card overflow-hidden py-1">
               {exercises.map((exercise, index) => (
                 <Fragment key={exercise.id}>
                   {index > 0 && <Separator className="mr-sm ml-19.5 w-auto" />}
