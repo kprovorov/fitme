@@ -40,13 +40,12 @@ const SummaryNextWorkout = () => {
   return (
     <View
       accessible
-      className="border-border px-sm mx-sm flex-row items-center gap-3 rounded-2xl border py-3"
+      className="border-border border-continuous px-sm mx-sm flex-row items-center gap-3 rounded-2xl border py-3"
       testID={SUMMARY_NEXT_WORKOUT}
     >
       <SymbolImage
-        className="text-foreground"
+        className="text-body-emphasized text-foreground"
         name="figure.strengthtraining.traditional"
-        size={20}
       />
       <Text className="text-body-emphasized text-foreground flex-1">
         {t("workoutSummary.next", { workout: workout.name })}
