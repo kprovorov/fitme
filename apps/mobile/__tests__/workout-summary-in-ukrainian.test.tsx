@@ -128,6 +128,7 @@ const session = (
     exercises,
     finished_at: finishedAt.toISOString(),
     id,
+    personal_records: [],
     plan: null,
     started_at: start.toISOString(),
     status: "finished",

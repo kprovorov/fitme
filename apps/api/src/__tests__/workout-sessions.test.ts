@@ -1,10 +1,11 @@
-import type {
-  WorkoutSessionSummary,
-  WorkoutSessionWithPreviousSets,
-} from "@fitme/services/workout-sessions";
+import type { WorkoutSessionSummary } from "@fitme/services/workout-sessions";
 import { describe, expect, it } from "vitest";
 
-import type { UserServices, Weighed } from "../services.js";
+import type {
+  UserServices,
+  Weighed,
+  WorkoutSessionInFull,
+} from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
@@ -334,8 +335,8 @@ const sessionFields = {
 } as const;
 
 /** The Workout Session as the facade answers it. */
-const fromServices: Weighed<WorkoutSessionWithPreviousSets> = {
-  value: { ...sessionFields, exercises: [exercise] },
+const fromServices: Weighed<WorkoutSessionInFull> = {
+  value: { ...sessionFields, exercises: [exercise], personal_records: [] },
   weightUnit: "lbs",
 };
 
@@ -343,6 +344,7 @@ const fromServices: Weighed<WorkoutSessionWithPreviousSets> = {
 const shown = {
   ...sessionFields,
   exercises: [exercise],
+  personal_records: [],
   weight_unit: "lbs",
 };
 
@@ -366,6 +368,40 @@ describe("gET /v1/workout-sessions/:id", () => {
     await expect(response.json()).resolves.toStrictEqual({ data: shown });
     expect(asked).toStrictEqual([SESSION_ID]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
+  });
+
+  it("answers the Personal records a finished Workout Session earned, in its weight unit", async () => {
+    const personalRecords: WorkoutSessionInFull["personal_records"] = [
+      {
+        exercise_slug: "barbell-bench-press",
+        kind: "weight",
+        reps: 6,
+        weight: 185,
+      },
+      { exercise_slug: "pull-up", kind: "reps", reps: 12, weight: 0 },
+    ];
+
+    const finished = {
+      finished_at: "2026-10-01T11:00:00+00:00",
+      personal_records: personalRecords,
+      status: "finished",
+    } as const;
+
+    const { app } = testApp({
+      services: fakeServices({
+        getWorkoutSession: () =>
+          Promise.resolve({
+            ...fromServices,
+            value: { ...fromServices.value, ...finished },
+          }),
+      }),
+    });
+
+    const response = await get(app, `/v1/workout-sessions/${SESSION_ID}`);
+
+    await expect(response.json()).resolves.toStrictEqual({
+      data: { ...shown, ...finished },
+    });
   });
 
   it("answers 404 not_found when the User has no such Workout Session, unreported", async () => {

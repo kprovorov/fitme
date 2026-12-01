@@ -3945,6 +3945,8 @@ export interface components {
       } | null;
       /** @description In order */
       exercises: components["schemas"]["WorkoutSessionExerciseWithPreviousSets"][];
+      /** @description The Personal records it earned when it was finished, one per Exercise at most, by Exercise slug, ordered by slug; the same ones the Workout Session's summary carries. Empty for none, and always empty while it's open. A finish answers the records that finish awarded, and a repeated finish the same ones */
+      personal_records: components["schemas"]["PersonalRecord"][];
       weight_unit: components["schemas"]["WeightUnit"];
     };
     WorkoutSessionExerciseWithPreviousSets: {
@@ -3982,6 +3984,26 @@ export interface components {
        * @example 80.5
        */
       weight_completed: number | null;
+    };
+    /** @description A Personal record a Workout Session earned when it was finished: its best set of the Exercise beat the User's results in earlier finished Workout Sessions. Retained from then on */
+    PersonalRecord: {
+      /**
+       * @description The Exercise slug as stored, including legacy values
+       * @example barbell-bench-press
+       */
+      exercise_slug: string;
+      /**
+       * @description `weight`: a higher weight than any earlier result of the Exercise; `reps`: more reps at the earlier highest weight
+       * @enum {string}
+       */
+      kind: "weight" | "reps";
+      /** @example 5 */
+      reps: number;
+      /**
+       * @description In the answer's `weight_unit`; 0 is a bodyweight record. Converted with every other weight when the measurement system changes
+       * @example 102.5
+       */
+      weight: number;
     };
     StartWorkoutSession: {
       /**
@@ -4180,26 +4202,6 @@ export interface components {
        * @example 4250
        */
       volume: number;
-    };
-    /** @description A Personal record a Workout Session earned when it was finished: its best set of the Exercise beat the User's results in earlier finished Workout Sessions. Retained from then on */
-    PersonalRecord: {
-      /**
-       * @description The Exercise slug as stored, including legacy values
-       * @example barbell-bench-press
-       */
-      exercise_slug: string;
-      /**
-       * @description `weight`: a higher weight than any earlier result of the Exercise; `reps`: more reps at the earlier highest weight
-       * @enum {string}
-       */
-      kind: "weight" | "reps";
-      /** @example 5 */
-      reps: number;
-      /**
-       * @description In the page's `weight_unit`; 0 is a bodyweight record. Converted with every other weight when the measurement system changes
-       * @example 102.5
-       */
-      weight: number;
     };
     /** @description An Exercise trained in a Workout Session: one with at least one set with positive reps */
     TrainedExercise: {
