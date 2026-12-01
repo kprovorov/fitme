@@ -1549,7 +1549,6 @@
   },
   "workoutSession": {
     "finish": "Zakończ",
-    "loadError": "Nie udało się wczytać tego treningu. Sprawdź połączenie i spróbuj ponownie.",
     "loadErrorTitle": "Nie udało się wczytać treningu",
     "stats": {
       "duration": "Czas",
@@ -1586,7 +1585,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "Nie udało się wczytać tego ćwiczenia. Sprawdź połączenie i spróbuj ponownie.",
     "loadErrorTitle": "Nie udało się wczytać ćwiczenia",
     "howTo": "Jak wykonać?",
     "guideHint": "Otwiera instrukcję ćwiczenia"

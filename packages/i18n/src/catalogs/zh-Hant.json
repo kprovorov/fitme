@@ -1381,7 +1381,6 @@
   },
   "workoutSession": {
     "finish": "結束",
-    "loadError": "無法載入此訓練。請檢查網路連線後再試一次。",
     "loadErrorTitle": "無法載入訓練",
     "stats": {
       "duration": "時間",
@@ -1415,7 +1414,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "無法載入此動作。請檢查網路連線後再試一次。",
     "loadErrorTitle": "無法載入動作",
     "howTo": "怎麼練？",
     "guideHint": "開啟動作指南"

@@ -1381,7 +1381,6 @@
   },
   "workoutSession": {
     "finish": "終了",
-    "loadError": "このワークアウトを読み込めませんでした。接続を確認して、もう一度お試しください。",
     "loadErrorTitle": "ワークアウトを読み込めませんでした",
     "stats": {
       "duration": "時間",
@@ -1415,7 +1414,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "この種目を読み込めませんでした。接続を確認して、もう一度お試しください。",
     "loadErrorTitle": "種目を読み込めませんでした",
     "howTo": "やり方",
     "guideHint": "種目のガイドを開きます"

@@ -1381,7 +1381,6 @@
   },
   "workoutSession": {
     "finish": "마치기",
-    "loadError": "이 운동을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.",
     "loadErrorTitle": "운동을 불러오지 못했어요",
     "stats": {
       "duration": "시간",
@@ -1415,7 +1414,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "이 종목을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.",
     "loadErrorTitle": "종목을 불러오지 못했어요",
     "howTo": "운동 방법",
     "guideHint": "종목 가이드를 엽니다"
