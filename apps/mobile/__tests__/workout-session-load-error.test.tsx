@@ -54,8 +54,6 @@ jest.mock("~/lib/clerk", () => ({
   >("~/test-utils/signed-in-user").getCurrentUserId,
 }));
 
-jest.mock("@sentry/react-native", () => ({ captureException: jest.fn() }));
-
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
 }));
@@ -186,7 +184,6 @@ const LANGUAGES = [
 ];
 
 beforeEach(async () => {
-  backend.reset();
   storage.clearAll();
   resetStubRouter();
   backend.seedProfile(FAKE_USER_ID);

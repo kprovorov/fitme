@@ -22,7 +22,8 @@ interface ExerciseUnavailableProps {
  * What the Exercise detail screen or its guide shows with no Exercise to
  * show (not found, failed to load, no steps): a muted SF Symbol, a title and
  * a muted line, centred, with its one action under them (Figma's
- * `ContentUnavailableView`, FIT-737). The Plan screen's states use it too.
+ * `ContentUnavailableView`, FIT-737). The Plan screen's states and a Workout
+ * Session's load error (`SessionUnavailable`) use it too.
  */
 export const ExerciseUnavailable = ({
   action,
