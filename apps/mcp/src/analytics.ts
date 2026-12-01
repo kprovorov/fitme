@@ -1,0 +1,164 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { instrument } from "@posthog/mcp";
+import type { BeforeSendFn, MCPAnalyticsOptions } from "@posthog/mcp";
+import { PostHog } from "posthog-node";
+
+/**
+ * MCP usage analytics (ADR 0028): one `$mcp_tool_call` event per tool call,
+ * through PostHog's MCP analytics SDK, carrying metadata only. ADR 0028 says
+ * why every option below that touches content or the tool contract is off.
+ */
+
+// The project lives on US Cloud (ADR 0026): the host is fixed
+const POSTHOG_HOST = "https://us.i.posthog.com";
+
+/** The events that may leave the server. */
+const ALLOWED_EVENTS: ReadonlySet<string> = new Set(["$mcp_tool_call"]);
+
+/**
+ * The properties that may leave the server, as `@posthog/mcp` 1.10.0 names
+ * them. Everything else is removed, whatever a later release adds: argument
+ * values (`$mcp_parameters`), the result (`$mcp_response`), the error message,
+ * the tool's description, intent, model, conversation id, `$set`, `$set_once`
+ * and groups among them.
+ */
+const ALLOWED_PROPERTIES: ReadonlySet<string> = new Set([
+  "$mcp_source",
+  "$mcp_tool_name",
+  "$mcp_input_keys",
+  "$mcp_duration_ms",
+  "$mcp_is_error",
+  "$mcp_error_type",
+  "$mcp_server_name",
+  "$mcp_server_version",
+  "$mcp_server_build",
+  "$mcp_client_name",
+  "$mcp_client_version",
+  "$mcp_client_user_agent",
+  "$mcp_vendor_client",
+  "$mcp_protocol_version",
+  "$mcp_interface",
+  "$session_id",
+  "$mcp_session_source",
+  "$lib",
+  "$lib_version",
+  "$geoip_disable",
+]);
+
+type CaptureEvent = Parameters<BeforeSendFn>[0];
+
+/**
+ * The allowlist, applied to every event just before the SDK hands it to the
+ * PostHog client: an event that isn't listed is dropped whole (`null`), and a
+ * property that isn't listed is removed. The event's own fields (its name,
+ * distinct id and timestamp) stay.
+ */
+export const allowedEvent = (event: CaptureEvent): CaptureEvent | null => {
+  if (!ALLOWED_EVENTS.has(event.event)) {
+    return null;
+  }
+
+  return {
+    ...event,
+    properties: Object.fromEntries(
+      Object.entries(event.properties).filter(([name]) =>
+        ALLOWED_PROPERTIES.has(name)
+      )
+    ),
+  };
+};
+
+/** What the endpoint's handler flushes once a request has been answered. */
+export interface RequestAnalytics {
+  /** Resolves once the request's events are handed over; never rejects. */
+  flush: () => Promise<void>;
+}
+
+export interface Analytics {
+  /**
+   * Instruments a request's fresh server: its tool calls are captured as
+   * `userId`, the User id of the request's verified Clerk token.
+   */
+  instrument: (server: McpServer, userId: string) => RequestAnalytics;
+}
+
+interface CreateAnalyticsOptions {
+  /** The instance's one PostHog client. */
+  client: PostHog;
+  /** Where the SDK logs what it couldn't send. Defaults to `console.warn`. */
+  logger?: (message: string) => void;
+  /** The deployment's commit, sent as `$mcp_server_build` when there is one. */
+  serverBuild?: string | undefined;
+}
+
+const logToConsole = (message: string) => {
+  // The SDK logs every event it hands over too; only what went wrong is kept
+  if (message.startsWith("Captured PostHog event ")) {
+    return;
+  }
+
+  console.warn(`[posthog-mcp] ${message}`);
+};
+
+export const createAnalytics = ({
+  client,
+  logger = logToConsole,
+  serverBuild,
+}: CreateAnalyticsOptions): Analytics => {
+  // Each one set explicitly, those off by default too: a later release may
+  // change a default
+  const options: MCPAnalyticsOptions = {
+    beforeSend: allowedEvent,
+    captureModel: false,
+    collectFeedback: false,
+    context: false,
+    enableConversationId: false,
+    enableExceptionAutocapture: false,
+    logger,
+    reportMissing: false,
+    // The next ticket turns it on, with the session token
+    sendInitializeEvent: false,
+    sendToolsListEvent: false,
+  };
+
+  if (serverBuild) {
+    options.serverBuild = serverBuild;
+  }
+
+  return {
+    instrument: (server, userId) =>
+      instrument(server, client, {
+        ...options,
+        // The verified User only: no person properties and no groups, since
+        // the mobile app owns the User's email and name on that person
+        identify: () => Promise.resolve({ distinctId: userId }),
+      }),
+  };
+};
+
+/**
+ * The analytics of an instance: one PostHog client on US Cloud built from
+ * `POSTHOG_PROJECT_API_KEY`, or none without it, so local runs, previews,
+ * tests and CI send nothing.
+ */
+export const analyticsFromEnv = (
+  env: Record<string, string | undefined> = process.env
+): Analytics | undefined => {
+  const key = env.POSTHOG_PROJECT_API_KEY?.trim();
+
+  if (!key) {
+    return undefined;
+  }
+
+  const client = new PostHog(key, { host: POSTHOG_HOST });
+
+  // posthog-node 6 reports a failed delivery here: logged, never thrown
+  client.on("error", (error: unknown) => {
+    logToConsole(`Failed to send PostHog events: ${String(error)}`);
+  });
+
+  return createAnalytics({
+    client,
+    serverBuild: env.VERCEL_GIT_COMMIT_SHA?.trim() || undefined,
+  });
+};

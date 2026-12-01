@@ -1,6 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { waitUntil } from "@vercel/functions";
 import type { Context, Env } from "hono";
+
+import type { RequestAnalytics } from "./analytics.js";
 
 /**
  * The request the transport reads. Nothing in front of the endpoint reads the
@@ -27,6 +30,23 @@ const readableRequest = async (c: Context): Promise<Request> => {
 };
 
 /**
+ * Instruments a request's fresh server for usage analytics (`analytics.ts`),
+ * answering what to flush once the request is answered.
+ */
+export type InstrumentServer<E extends Env> = (
+  server: McpServer,
+  c: Context<E>
+) => RequestAnalytics;
+
+/**
+ * Hands the request's analytics events over in the background: the response
+ * never waits for PostHog, and a failure never reaches the request.
+ */
+const flushInBackground = (analytics: RequestAnalytics) => {
+  waitUntil(analytics.flush().catch(() => undefined));
+};
+
+/**
  * The MCP endpoint's handler: a fresh server and a fresh web-standard
  * Streamable HTTP transport per request, so concurrent requests share no state
  * and the process scales without sticky sessions. The transport is stateless
@@ -34,18 +54,26 @@ const readableRequest = async (c: Context): Promise<Request> => {
  * answers in JSON (`enableJsonResponse`), so every answer is one JSON-RPC
  * message, or a 202 with no body for a POST carrying only notifications,
  * never an event stream. It passes no auth info: tools act as the verified
- * User through their `ToolContext`, built by `createServer`.
+ * User through their `ToolContext`, built by `createServer`. Given
+ * `instrumentServer`, each request's server is instrumented for usage
+ * analytics, flushed once the answer is built; without it nothing changes.
  */
 export const mcpHandler =
-  <E extends Env>(createServer: (c: Context<E>) => McpServer) =>
+  <E extends Env>(
+    createServer: (c: Context<E>) => McpServer,
+    instrumentServer?: InstrumentServer<E>
+  ) =>
   async (c: Context<E>): Promise<Response> => {
     const transport = new WebStandardStreamableHTTPServerTransport({
       enableJsonResponse: true,
       sessionIdGenerator: undefined,
     });
 
+    const server = createServer(c);
+    const analytics = instrumentServer?.(server, c);
+
     try {
-      await createServer(c).connect(transport);
+      await server.connect(transport);
 
       // With JSON answers the response is whole once it resolves, so the
       // transport can close before it goes out.
@@ -54,5 +82,9 @@ export const mcpHandler =
       // A failed close never turns a built answer (a write that committed)
       // into a 500, nor hides the request's own failure.
       await transport.close().catch(() => undefined);
+
+      if (analytics) {
+        flushInBackground(analytics);
+      }
     }
   };

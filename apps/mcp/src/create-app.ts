@@ -10,6 +10,8 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 
+import { analyticsFromEnv } from "./analytics.js";
+import type { Analytics } from "./analytics.js";
 import {
   PROTECTED_RESOURCE_METADATA_PATH,
   protectedResourceMetadata,
@@ -28,6 +30,12 @@ import { createMcpServer } from "./server.js";
 import type { ServicesFactory } from "./services.js";
 
 export interface CreateAppOptions {
+  /**
+   * MCP usage analytics (ADR 0028): every tool call sends PostHog one
+   * metadata-only event. By default `analyticsFromEnv`, which is none without
+   * `POSTHOG_PROJECT_API_KEY`; `null` turns it off (used by tests).
+   */
+  analytics?: Analytics | null;
   /** Overrides the services on `FITME_DATABASE_URL` (used by tests). */
   createServices?: ServicesFactory;
   /**
@@ -84,6 +92,7 @@ const refuseNonPost: MiddlewareHandler = async (c, next) => {
 };
 
 export const createApp = ({
+  analytics = analyticsFromEnv(),
   createServices,
   identifyUser = identifyObservedUser,
   library,
@@ -151,16 +160,20 @@ export const createApp = ({
   // per request, so the process can scale without sticky sessions.
   app.post(
     "/",
-    mcpHandler<{ Variables: AuthVariables }>((c) =>
-      createMcpServer({
-        context: createToolContext({
-          createServices,
-          library: exercises,
-          libraryIndex: index,
-          reportError,
-          user: c.get("clerkUser"),
+    mcpHandler<{ Variables: AuthVariables }>(
+      (c) =>
+        createMcpServer({
+          context: createToolContext({
+            createServices,
+            library: exercises,
+            libraryIndex: index,
+            reportError,
+            user: c.get("clerkUser"),
+          }),
         }),
-      })
+      analytics
+        ? (server, c) => analytics.instrument(server, c.get("clerkUser").userId)
+        : undefined
     )
   );
 
