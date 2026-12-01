@@ -14,12 +14,19 @@ import type {
   WorkoutSessionHistory,
   WorkoutSessionHistoryEntry,
 } from "~/hooks/queries/workout-sessions";
+import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 import { spokenPersonalRecords } from "~/lib/personal-records";
 
 /** The row's thumbnail (Figma's ExerciseThumbnail at the Summary's size). */
 const THUMBNAIL_SIZE = 50;
 const THUMBNAIL_RADIUS = 10;
+
+/**
+ * How many lines a name wraps to, as Figma's Long Names state shows it; at
+ * the accessibility text sizes it wraps in full, never cut.
+ */
+const NAME_LINES = 2;
 
 interface WorkoutSessionSummaryExerciseRowProps {
   /** The Exercise as resolved by `useExercises`. */
@@ -40,9 +47,9 @@ interface WorkoutSessionSummaryExerciseRowProps {
 
 /**
  * One logged Exercise of the Summary's Exercises card (Figma's Summary
- * Exercise Row, 2185:869): its thumbnail, its name (two lines at most), its
- * logged-set count and the PR badge, and a chevron when it opens the
- * Workout Session Exercise screen. VoiceOver reads it as one element: the
+ * Exercise Row, 2185:869): its thumbnail, its name (two lines at most, in
+ * full at the accessibility text sizes), its logged-set count and the PR
+ * badge, and a chevron when it opens the Workout Session Exercise screen. VoiceOver reads it as one element: the
  * name and sets, then its record. A row that can't open (the session's Plan
  * or Workout is gone) isn't a button and has no chevron.
  */
@@ -57,6 +64,7 @@ const WorkoutSessionSummaryExerciseRow = ({
   const router = useRouter();
   const i18n = useI18n();
   const { t } = useTranslation();
+  const stacked = useStackedLayout();
 
   const exercise =
     resolved ?? shownExercise(workoutSessionExercise.exercise_slug, null);
@@ -94,7 +102,10 @@ const WorkoutSessionSummaryExerciseRow = ({
         size={THUMBNAIL_SIZE}
       />
       <View className="flex-1 gap-0.5">
-        <Text className="text-headline text-foreground" numberOfLines={2}>
+        <Text
+          className="text-headline text-foreground"
+          numberOfLines={stacked ? undefined : NAME_LINES}
+        >
           {exercise.name}
         </Text>
         <View className="flex-row flex-wrap items-center gap-x-2">
