@@ -1,11 +1,9 @@
 import { clerkMiddleware } from "@clerk/hono";
-import { streamableHttpHandler } from "@clerk/mcp-tools/hono";
 import {
   identifyUser as identifyObservedUser,
   observeHono,
   reportError as reportToObservability,
 } from "@fitme/observability/node";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Hono } from "hono";
 import type { ErrorHandler, MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
@@ -24,6 +22,7 @@ import { createToolContext } from "./context.js";
 import type { ReportError } from "./context.js";
 import { libraryFromEnv, libraryIndexFromEnv } from "./library.js";
 import type { LibraryIndex, LibraryV2 } from "./library.js";
+import { mcpHandler } from "./mcp-handler.js";
 import { answerUnsupportedProtocolVersion } from "./protocol-version.js";
 import { createMcpServer } from "./server.js";
 import type { ServicesFactory } from "./services.js";
@@ -148,22 +147,22 @@ export const createApp = ({
     answerUnsupportedProtocolVersion
   );
 
-  // Stateless streamable HTTP: a fresh server + transport per request, so the
-  // process can scale without sticky sessions.
-  app.post("/", (c) => {
-    const context = createToolContext({
-      createServices,
-      library: exercises,
-      libraryIndex: index,
-      reportError,
-      user: c.get("clerkUser"),
-    });
-
-    return streamableHttpHandler(
-      () => createMcpServer({ context }),
-      WebStandardStreamableHTTPServerTransport
-    )(c);
-  });
+  // Stateless Streamable HTTP answering in JSON: a fresh server and transport
+  // per request, so the process can scale without sticky sessions.
+  app.post(
+    "/",
+    mcpHandler<{ Variables: AuthVariables }>((c) =>
+      createMcpServer({
+        context: createToolContext({
+          createServices,
+          library: exercises,
+          libraryIndex: index,
+          reportError,
+          user: c.get("clerkUser"),
+        }),
+      })
+    )
+  );
 
   const handleError: ErrorHandler = async (error, c) => {
     if (error instanceof HTTPException) {

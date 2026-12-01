@@ -10,7 +10,7 @@ pnpm mcp test           # vitest (in-memory MCP client + Hono app, fake services
 pnpm mcp test:integration  # vitest against a running Supabase stack (see below)
 ```
 
-The MCP endpoint is the root path: `POST /` (stateless, no session ids). Every other method answers 405 with `Allow: POST`: with no server-initiated SSE stream and no sessions there is nothing for a `GET` or `DELETE` to do, and the SDK's `GET` stream never ended (FIT-469). `GET /health` for liveness, `GET /.well-known/oauth-protected-resource` for OAuth discovery; those two are the only public routes.
+The MCP endpoint is the root path: `POST /` (stateless, no session ids), served by the app's own handler (`src/mcp-handler.ts`): a fresh server and web-standard Streamable HTTP transport per request, answering in JSON (`Content-Type: application/json`, one JSON-RPC message per answer, or a 202 with no body for a `POST` of notifications only), never an event stream. Every other method answers 405 with `Allow: POST`: with no server-initiated SSE stream and no sessions there is nothing for a `GET` or `DELETE` to do, and the SDK's `GET` stream never ended (FIT-469). `GET /health` for liveness, `GET /.well-known/oauth-protected-resource` for OAuth discovery; those two are the only public routes.
 
 ## Integration tests
 
@@ -49,7 +49,7 @@ The MCP endpoint fails closed: without `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KE
 
 ## Authentication
 
-The server implements the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization) (OAuth 2.1). It is the protected resource; the authorization server is Clerk. MCP clients identify themselves with a Client ID Metadata Document (no dynamic client registration), sign the User in on Clerk's hosted sign-in and consent screen, and refresh tokens there. Auth uses `@clerk/hono` (`clerkMiddleware`, `getAuth` with `acceptsToken: "oauth_token"`) and `@clerk/mcp-tools/hono` (`generateProtectedResourceMetadata`, `streamableHttpHandler`); see `src/auth.ts`.
+The server implements the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization) (OAuth 2.1). It is the protected resource; the authorization server is Clerk. MCP clients identify themselves with a Client ID Metadata Document (no dynamic client registration), sign the User in on Clerk's hosted sign-in and consent screen, and refresh tokens there. Auth uses `@clerk/hono` (`clerkMiddleware`, `getAuth` with `acceptsToken: "oauth_token"`) and `@clerk/mcp-tools/hono` (`generateProtectedResourceMetadata`); see `src/auth.ts`. The MCP requests themselves go through the app's own handler (`src/mcp-handler.ts`), not Clerk's.
 
 1. `GET /.well-known/oauth-protected-resource` returns the resource URL and `authorization_servers: ["https://<clerk frontend API>"]` (RFC 9728), derived from `CLERK_PUBLISHABLE_KEY`.
 2. Every request to the MCP endpoint (`initialize`, `tools/list`, `tools/call`, catalog tools included) without a bearer token gets **HTTP 401** with `WWW-Authenticate: Bearer resource_metadata="…"`, so the client starts OAuth.
@@ -112,3 +112,5 @@ curl -s http://localhost:3002/ \
   -H "Authorization: Bearer $CLERK_OAUTH_ACCESS_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_plans","arguments":{}}}'
 ```
+
+The answer is one JSON-RPC message (`Content-Type: application/json`). The `Accept` header still names both types, as the spec requires of every client.
