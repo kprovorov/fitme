@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { ThisWeekMusclesCard } from "~/components/home/this-week-muscles-card";
 import { ThisWeekTimeCard } from "~/components/home/this-week-time-card";
 import { ThisWeekVolumeCard } from "~/components/home/this-week-volume-card";
 import { ThisWeekWorkoutsCard } from "~/components/home/this-week-workouts-card";
@@ -34,9 +35,9 @@ interface ThisWeekSectionProps extends ThisWeekReads {
 /**
  * This Week on the Workout tab, under the carousel: the Workouts card, then
  * the Volume and Time cards side by side (one under another at the largest
- * text sizes). Monday–Sunday on the device's clock, from the finished
- * Workout Session summaries through `@fitme/core`'s `thisWeek`, the goal and
- * the Weekly streak from the Weekly goals. A value whose read hasn't landed
+ * text sizes), then the Muscles Trained card. Monday–Sunday on the device's
+ * clock, from the finished Workout Session summaries through `@fitme/core`'s
+ * `thisWeek`, the goal and the Weekly streak from the Weekly goals. A value whose read hasn't landed
  * (loading, or failed with nothing read) shows "—"; a failed refresh keeps
  * what was read. The screen shows it only with an active Plan.
  */
@@ -93,6 +94,9 @@ export const ThisWeekSection = ({
           durationMs={history ? week.totals.durationMs : null}
         />
       </View>
+      <ThisWeekMusclesCard
+        trainedExercises={history ? week.trainedExercises : null}
+      />
     </View>
   );
 };
