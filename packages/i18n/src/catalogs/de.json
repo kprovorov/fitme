@@ -1437,7 +1437,6 @@
   },
   "workoutSession": {
     "finish": "Beenden",
-    "loadError": "Dieses Training konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "loadErrorTitle": "Training konnte nicht geladen werden",
     "stats": {
       "duration": "Dauer",
@@ -1472,7 +1471,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "Diese Übung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "loadErrorTitle": "Übung konnte nicht geladen werden",
     "howTo": "Wie geht das?",
     "guideHint": "Öffnet die Übungsanleitung"

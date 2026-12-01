@@ -1493,7 +1493,6 @@
   },
   "workoutSession": {
     "finish": "Terminar",
-    "loadError": "No se ha podido cargar este entrenamiento. Comprueba tu conexión e inténtalo de nuevo.",
     "loadErrorTitle": "No se ha podido cargar el entrenamiento",
     "stats": {
       "duration": "Duración",
@@ -1529,7 +1528,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "No se ha podido cargar este ejercicio. Comprueba tu conexión e inténtalo de nuevo.",
     "loadErrorTitle": "No se ha podido cargar el ejercicio",
     "howTo": "¿Cómo se hace?",
     "guideHint": "Abre la guía del ejercicio"

@@ -1437,7 +1437,6 @@
   },
   "workoutSession": {
     "finish": "Afronden",
-    "loadError": "Deze training kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     "loadErrorTitle": "Training laden mislukt",
     "stats": {
       "duration": "Duur",
@@ -1472,7 +1471,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "Deze oefening kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     "loadErrorTitle": "Oefening laden mislukt",
     "howTo": "Hoe werkt het?",
     "guideHint": "Opent de uitleg van de oefening"

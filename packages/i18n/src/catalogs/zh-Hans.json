@@ -1381,7 +1381,6 @@
   },
   "workoutSession": {
     "finish": "结束",
-    "loadError": "无法加载此训练。请检查网络连接后重试。",
     "loadErrorTitle": "无法加载训练",
     "stats": {
       "duration": "时长",
@@ -1415,7 +1414,6 @@
     }
   },
   "workoutSessionExercise": {
-    "loadError": "无法加载此动作。请检查网络连接后重试。",
     "loadErrorTitle": "无法加载动作",
     "howTo": "如何练习？",
     "guideHint": "打开动作指南"
