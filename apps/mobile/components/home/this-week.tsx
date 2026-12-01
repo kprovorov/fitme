@@ -1,4 +1,6 @@
 import { thisWeek, weeklyGoalOverview } from "@fitme/core";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -7,6 +9,7 @@ import { ThisWeekVolumeCard } from "~/components/home/this-week-volume-card";
 import { ThisWeekWorkoutsCard } from "~/components/home/this-week-workouts-card";
 import { H3 } from "~/components/ui/typography";
 import type { FullPlan } from "~/hooks/queries/plans";
+import { WEEKLY_GOALS_QUERY_KEY } from "~/hooks/queries/weekly-goals";
 import type { WeeklyGoals } from "~/hooks/queries/weekly-goals";
 import type { WorkoutSessionHistory } from "~/hooks/queries/workout-sessions";
 import { useStackedLayout } from "~/hooks/stacked-layout";
@@ -46,6 +49,21 @@ export const ThisWeekSection = ({
   const stacked = useStackedLayout();
   const now = new Date(useNow(true, CLOCK_INTERVAL_MS));
   const week = thisWeek(history?.sessions ?? [], now);
+  const queryClient = useQueryClient();
+  const weekStart = week.days[0].date.getTime();
+  const shownWeekStart = useRef(weekStart);
+
+  // The Weekly goals don't poll, but the streak is worked out on the server
+  // over whole weeks: once the clock crosses into a new week, read it again,
+  // so a week that ended short of its goal breaks the streak on screen too.
+  useEffect(() => {
+    if (shownWeekStart.current === weekStart) {
+      return;
+    }
+
+    shownWeekStart.current = weekStart;
+    void queryClient.invalidateQueries({ queryKey: WEEKLY_GOALS_QUERY_KEY });
+  }, [queryClient, shownWeekStart, weekStart]);
 
   // This week's goal as History shows it; the active Plan's frequency when
   // no change of it has been recorded yet.

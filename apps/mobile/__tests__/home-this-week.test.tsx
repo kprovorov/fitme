@@ -12,7 +12,7 @@ import {
   jest,
 } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
@@ -448,6 +448,67 @@ describe("This Week on the Workout tab", () => {
 
     expect(screen.getByText("No active plan")).toBeTruthy();
     expect(screen.queryByTestId(THIS_WEEK_SECTION)).toBeNull();
+  });
+});
+
+describe("This Week across Monday midnight", () => {
+  beforeEach(() => {
+    // The minute clock too, so the test can move it past midnight.
+    jest.useFakeTimers({
+      doNotFake: [
+        "hrtime",
+        "nextTick",
+        "performance",
+        "queueMicrotask",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "requestIdleCallback",
+        "cancelIdleCallback",
+        "setImmediate",
+        "clearImmediate",
+        "setTimeout",
+        "clearTimeout",
+      ],
+      // On the device clock, whatever zone the test runs in.
+      now: new Date(2026, 10, 29, 23, 59, 30),
+    });
+  });
+
+  it("reads the Weekly goals again once a new week starts, so a broken streak goes", async () => {
+    seedActivePlan();
+    goalOf(4);
+    backend.weeklyStreak = 2;
+    await mount();
+
+    expect(screen.getByTestId(THIS_WEEK_STREAK)).toBeTruthy();
+    const reads = fakePublicApi.count("GET /v1/weekly-goals");
+
+    // Last week ended short of its goal: the server's streak is now 0. The
+    // clock's next tick, a minute on, lands on Monday 00:00:30.
+    backend.weeklyStreak = 0;
+    await act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    await settle(queryClient);
+
+    expect(fakePublicApi.count("GET /v1/weekly-goals")).toBe(reads + 1);
+    expect(screen.queryByTestId(THIS_WEEK_STREAK)).toBeNull();
+  });
+
+  it("reads them no more often than that within a week", async () => {
+    seedActivePlan();
+    goalOf(4);
+    await mount();
+
+    const reads = fakePublicApi.count("GET /v1/weekly-goals");
+    // Back to 23:58, so the minute the clock ticks stays on Sunday.
+    jest.setSystemTime(new Date(2026, 10, 29, 23, 58, 0));
+    await act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    await settle(queryClient);
+
+    expect(fakePublicApi.count("GET /v1/weekly-goals")).toBe(reads);
   });
 });
 
