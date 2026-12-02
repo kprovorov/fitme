@@ -142,6 +142,10 @@ const hasOneNameEach = ({
   (routines === undefined || workouts === undefined) &&
   (removed_routine_ids === undefined || removed_workout_ids === undefined);
 
+/** The Routines a proposal sends, under whichever name it sends them. */
+const routinesOf = ({ routines, workouts }: RoutineNames) =>
+  routines ?? workouts ?? [];
+
 /**
  * A Plan Proposal that changes one of the User's Plans (ADR 0027), as Arnold
  * sends it to `propose_plan`: the Plan's id, only the Plan details that
@@ -162,7 +166,7 @@ const PlanProposalChangeSchema = z
     planId: input.plan_id,
     removedRoutineIds:
       input.removed_routine_ids ?? input.removed_workout_ids ?? [],
-    routines: input.routines ?? input.workouts ?? [],
+    routines: routinesOf(input),
   }));
 
 export type PlanProposalChange = z.infer<typeof PlanProposalChangeSchema>;
@@ -182,7 +186,7 @@ const NewPlanProposalSchema = z
   .refine(hasOneNameEach)
   .transform((input) => ({
     details: input.details,
-    routines: input.routines ?? input.workouts ?? [],
+    routines: routinesOf(input),
   }))
   .refine(({ routines }) => routines.length > 0);
 

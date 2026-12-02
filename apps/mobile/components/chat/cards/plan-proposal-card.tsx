@@ -520,7 +520,7 @@ const ProposalView = ({
   weightLabel,
 }: {
   footer: ReactNode;
-  isInitiallyOpen: (workout: ShownRoutine, index: number) => boolean;
+  isInitiallyOpen: (routine: ShownRoutine, index: number) => boolean;
   library: Record<string, LibraryExercise>;
   marksUnavailable: boolean;
   shown: ShownProposal;
@@ -561,14 +561,14 @@ const ProposalView = ({
         (shown.name || shown.details.length || marksUnavailable) ? (
           <Separator />
         ) : null}
-        {shown.routines.map((workout, index) => (
+        {shown.routines.map((routine, index) => (
           <ProposalWorkout
             duration={shown.workoutDuration}
-            initiallyOpen={isInitiallyOpen(workout, index)}
-            key={workout.key}
+            initiallyOpen={isInitiallyOpen(routine, index)}
+            key={routine.key}
             library={library}
             weightLabel={weightLabel}
-            workout={workout}
+            workout={routine}
           />
         ))}
         {unchanged.length ? (
@@ -588,9 +588,9 @@ const ProposalView = ({
   );
 };
 
-/** A removed Workout starts folded; every other one open. */
-const isOpenUnlessRemoved = (workout: ShownRoutine) =>
-  workout.mark !== "removed";
+/** A removed Routine starts folded; every other one open. */
+const isOpenUnlessRemoved = (routine: ShownRoutine) =>
+  routine.mark !== "removed";
 
 /**
  * A change to a Plan: what changes is marked against the Plan as the app
@@ -637,8 +637,8 @@ const ProposalBody = ({
   );
 };
 
-/** Only a new Plan's first Workout starts open. */
-const isFirst = (_workout: ShownRoutine, index: number) => index === 0;
+/** Only a new Plan's first Routine starts open. */
+const isFirst = (_routine: ShownRoutine, index: number) => index === 0;
 
 /**
  * A whole new Plan: nothing is marked, since all of it is new. Its weights

@@ -1383,7 +1383,7 @@ describe("a Plan Proposal under either set of names", () => {
     ).resolves.toBeTruthy();
   });
 
-  it.each(["waiting", "saved"] as const)(
+  it.each(Object.keys(STATES) as (keyof typeof STATES)[])(
     "draws a new Plan %s under the Routine names exactly as under the old ones",
     async (state) => {
       const routineNamed = await drawnIn({

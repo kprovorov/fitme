@@ -50,23 +50,23 @@ export type ProposalCall = Pick<
 
 const count = z.number().int().nonnegative().catch(0);
 
-/** A Routine count, `undefined` when the answer doesn't send it this way. */
-const routineCount = z.number().int().nonnegative().optional().catch(undefined);
+/** A count the answer may send under another name: `undefined` when it doesn't. */
+const countIfSent = z.number().int().nonnegative().optional().catch(undefined);
 
 const SavedSchema = z.object({
   changes: z
     .object({
       exercises_added: count,
       exercises_removed: count,
-      routines_added: routineCount,
-      routines_changed: routineCount,
-      routines_removed: routineCount,
+      routines_added: countIfSent,
+      routines_changed: countIfSent,
+      routines_removed: countIfSent,
       sets_added: count,
       sets_changed: count,
       sets_removed: count,
-      workouts_added: routineCount,
-      workouts_changed: routineCount,
-      workouts_removed: routineCount,
+      workouts_added: countIfSent,
+      workouts_changed: countIfSent,
+      workouts_removed: countIfSent,
     })
     .nullable()
     .catch(null),
