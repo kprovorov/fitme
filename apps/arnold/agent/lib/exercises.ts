@@ -42,17 +42,16 @@ export const libraryUnavailable = (done: string) => ({
 });
 
 /**
- * Checks Exercise slugs before a tool writes them, against the instance's
- * Library (ADR 0022; in process, outside any transaction): `null` when it
- * knows every one, an old slug in its `replaced_slugs` included (stored as
- * sent until the rewrite), else an `{ error }` for the model, so nothing gets
- * written. A uuid (an exercise id from an older Conversation) gets an error
- * that sends the model searching by name; a Library that can't load (its load
- * reported why) asks to retry.
+ * The Library's answer for slugs a tool is about to write: the Exercise's own
+ * slug for each one it knows (an old slug in its `replaced_slugs` answering
+ * its replacement's), in asked order, or an `{ error }` for the model, so
+ * nothing gets written. A uuid (an exercise id from an older Conversation)
+ * gets an error that sends the model searching by name; an unknown slug one
+ * naming it; a Library that can't load (its load reported why) asks to retry.
  */
-export const checkExerciseSlugs = async (
+const knownExerciseSlugs = async (
   slugs: readonly string[]
-): Promise<{ error: string } | null> => {
+): Promise<{ error: string } | { exerciseSlugs: string[] }> => {
   const uuids = slugs.filter((slug) => UUID.test(slug));
 
   if (uuids.length > 0) {
@@ -67,13 +66,49 @@ export const checkExerciseSlugs = async (
     return libraryUnavailable("nothing was saved");
   }
 
-  const { unknown } = answer.library.checkSlugs(slugs);
+  const { known, unknown } = answer.library.checkSlugs(slugs);
 
   return unknown.length > 0
     ? {
         error: `Unknown exercise_slug(s): ${unknown.join(", ")}. Use search_exercises to find a valid exercise_slug; nothing was saved.`,
       }
-    : null;
+    : { exerciseSlugs: known.map(({ exercise_slug }) => exercise_slug) };
+};
+
+/**
+ * Checks Exercise slugs before a tool writes them, against the instance's
+ * Library (ADR 0022; in process, outside any transaction): `null` when it
+ * knows every one, an old slug in its `replaced_slugs` included (stored as
+ * sent until the rewrite), else the `{ error }` of `knownExerciseSlugs`, so
+ * nothing gets written.
+ */
+export const checkExerciseSlugs = async (
+  slugs: readonly string[]
+): Promise<{ error: string } | null> => {
+  const answer = await knownExerciseSlugs(slugs);
+
+  return "error" in answer ? answer : null;
+};
+
+/**
+ * The slug an Exercise note's text is saved under (ADR 0022, as the Public
+ * API and MCP save it): the Exercise's own slug in the Library, so an old
+ * slug's note lands on the one its replacement holds and one Exercise never
+ * holds two notes. An unknown slug, a uuid or a Library that can't load is
+ * the `{ error }` of `knownExerciseSlugs`.
+ */
+export const noteExerciseSlug = async (
+  slug: string
+): Promise<{ error: string } | { exerciseSlug: string }> => {
+  const answer = await knownExerciseSlugs([slug]);
+
+  if ("error" in answer) {
+    return answer;
+  }
+
+  const [exerciseSlug = slug] = answer.exerciseSlugs;
+
+  return { exerciseSlug };
 };
 
 /** A Workout Exercise or Workout Session Exercise as the services return it. */
@@ -96,9 +131,9 @@ interface StoredExercise<Set> {
  * Exercise without a translation in it is named in English. The note
  * (`exercise_note`, apart from each set's own `note`) is the one saved under
  * the stored slug or under the slug of the Exercise replacing it, the later
- * changed of the two when both exist (Arnold saves under an old slug as sent,
- * the app under its replacement); by the stored slug alone when the Library
- * can't load.
+ * changed of the two when both exist (notes saved under an old slug before
+ * every writer saved under its replacement); by the stored slug alone when
+ * the Library can't load.
  */
 export const withExerciseDetails = async <Set>(
   groups: readonly (readonly StoredExercise<Set>[])[],
