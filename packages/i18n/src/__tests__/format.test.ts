@@ -71,6 +71,17 @@ describe("count formatting", () => {
       ],
     ],
     [
+      "routines",
+      [
+        "1 комплекс",
+        "2 комплекси",
+        "5 комплексів",
+        "11 комплексів",
+        "21 комплекс",
+        "22 комплекси",
+      ],
+    ],
+    [
       "workoutSessions",
       [
         "1 тренування",
@@ -118,6 +129,7 @@ describe("count formatting", () => {
     ["reps", "rep", "reps"],
     ["exercises", "exercise", "exercises"],
     ["workouts", "workout", "workouts"],
+    ["routines", "routine", "routines"],
     ["workoutSessions", "workout session", "workout sessions"],
     ["hours", "hour", "hours"],
     ["minutes", "minute", "minutes"],

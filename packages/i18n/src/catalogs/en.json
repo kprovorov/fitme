@@ -184,6 +184,10 @@
         "gone": "This Workout isn't available anymore.",
         "failed": "Couldn't load this Workout"
       },
+      "routine": {
+        "gone": "This Routine isn't available anymore.",
+        "failed": "Couldn't load this Routine"
+      },
       "workoutSession": {
         "gone": "This Workout Session isn't available anymore.",
         "failed": "Couldn't load this Workout Session",
@@ -229,10 +233,16 @@
         "setsRemoved_other": "{{count, number}} sets removed",
         "workoutsAdded_one": "{{count, number}} Workout added",
         "workoutsAdded_other": "{{count, number}} Workouts added",
+        "routinesAdded_one": "{{count, number}} Routine added",
+        "routinesAdded_other": "{{count, number}} Routines added",
         "workoutsChanged_one": "{{count, number}} Workout changed",
         "workoutsChanged_other": "{{count, number}} Workouts changed",
+        "routinesChanged_one": "{{count, number}} Routine changed",
+        "routinesChanged_other": "{{count, number}} Routines changed",
         "workoutsRemoved_one": "{{count, number}} Workout removed",
-        "workoutsRemoved_other": "{{count, number}} Workouts removed"
+        "workoutsRemoved_other": "{{count, number}} Workouts removed",
+        "routinesRemoved_one": "{{count, number}} Routine removed",
+        "routinesRemoved_other": "{{count, number}} Routines removed"
       },
       "savedNewPlan": "Saved and made active: {{changes}}.",
       "savedNewPlanCounts": {
@@ -241,11 +251,15 @@
         "sets_one": "{{count, number}} set",
         "sets_other": "{{count, number}} sets",
         "workouts_one": "{{count, number}} Workout",
-        "workouts_other": "{{count, number}} Workouts"
+        "workouts_other": "{{count, number}} Workouts",
+        "routines_one": "{{count, number}} Routine",
+        "routines_other": "{{count, number}} Routines"
       },
       "saving": "Saving…",
       "unchanged_one": "{{workouts}} is unchanged.",
       "unchanged_other": "{{workouts}} are unchanged.",
+      "unchangedRoutines_one": "{{routines}} is unchanged.",
+      "unchangedRoutines_other": "{{routines}} are unchanged.",
       "viewPlan": "View Plan",
       "withdrawn": "This proposal is no longer active."
     }
@@ -512,7 +526,9 @@
     "workoutSessions_one": "{{count, number}} workout session",
     "workoutSessions_other": "{{count, number}} workout sessions",
     "workouts_one": "{{count, number}} workout",
-    "workouts_other": "{{count, number}} workouts"
+    "workouts_other": "{{count, number}} workouts",
+    "routines_one": "{{count, number}} routine",
+    "routines_other": "{{count, number}} routines"
   },
   "deleteAccount": {
     "title": "Delete your account?",
@@ -695,6 +711,7 @@
     "managePlans": "Manage Plans",
     "createPlan": "Create Plan",
     "workouts": "Workouts",
+    "routines": "Routines",
     "planMenu": "Plan options",
     "logo": "Fitme",
     "card": {
@@ -894,6 +911,7 @@
     "question": "How should this plan be made?",
     "byHand": "Build it yourself",
     "byHandHint": "Pick your own workouts, exercises and sets.",
+    "byHandRoutinesHint": "Pick your own routines, exercises and sets.",
     "askArnold": "Ask Arnold",
     "askArnoldHint": "Fitme's AI builds a plan around your goals.",
     "pro": "Pro",
@@ -919,17 +937,26 @@
     "place": "Place",
     "unset": "Not set",
     "workouts": "Workouts",
+    "routines": "Routines",
     "workoutsHint": "In rotation order: the first one is up next.",
+    "routinesHint": "In rotation order: the first one is up next.",
     "noWorkouts": "A plan needs at least one workout.",
+    "noRoutines": "A plan needs at least one routine.",
     "workoutActions": "Actions for {{name}}",
+    "routineActions": "Actions for {{name}}",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
     "remove": "Remove {{name}}",
     "addWorkout": "Add Workout",
+    "addRoutine": "Add Routine",
     "newWorkoutName": "Workout {{letter}}",
+    "newRoutineName": "Routine {{letter}}",
     "openWorkout": "Edit {{name}}",
+    "openRoutine": "Edit {{name}}",
     "workoutNeedsExercise": "Needs at least one exercise",
+    "routineNeedsExercise": "Needs at least one exercise",
     "workoutNeedsFixing": "Check this workout's name and sets",
+    "routineNeedsFixing": "Check this routine's name and sets",
     "workout": {
       "title": "Edit Workout",
       "name": "Name",
@@ -946,6 +973,27 @@
       "removeSet": "Remove set {{order, number}}",
       "errors": {
         "nameRequired": "Enter a workout name",
+        "repsRange": "Reps must be a whole number from {{min, number(useGrouping: false)}} to {{max, number(useGrouping: false)}}",
+        "weightRange": "Weight must be a number from {{min, number(useGrouping: false)}} to {{max, number(useGrouping: false)}}",
+        "restRange": "Rest must be a whole number of seconds from {{min, number(useGrouping: false)}} to {{max, number(useGrouping: false)}}"
+      }
+    },
+    "routine": {
+      "title": "Edit Routine",
+      "name": "Name",
+      "namePlaceholder": "Routine name",
+      "exercises": "Exercises",
+      "exercisesHint": "In the order you do them.",
+      "noExercises": "Add an exercise to this routine.",
+      "addExercise": "Add Exercise",
+      "exerciseActions": "Actions for {{name}}",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "replace": "Replace {{name}}",
+      "remove": "Remove {{name}}",
+      "removeSet": "Remove set {{order, number}}",
+      "errors": {
+        "nameRequired": "Enter a routine name",
         "repsRange": "Reps must be a whole number from {{min, number(useGrouping: false)}} to {{max, number(useGrouping: false)}}",
         "weightRange": "Weight must be a number from {{min, number(useGrouping: false)}} to {{max, number(useGrouping: false)}}",
         "restRange": "Rest must be a whole number of seconds from {{min, number(useGrouping: false)}} to {{max, number(useGrouping: false)}}"
@@ -978,6 +1026,7 @@
   "planUpdate": {
     "title": "Update your plan?",
     "description": "Save today's changes to {{workout}} in {{plan}}.",
+    "routineDescription": "Save today's changes to {{routine}} in {{plan}}.",
     "failed": "Couldn't update your plan. Check your connection and try again.",
     "rateLimited": "Too many requests. Try again in {{seconds, number}} s.",
     "update": "Update plan",
@@ -993,6 +1042,20 @@
       "spokenLine": "{{change}}: {{sets}}",
       "spokenSet": "{{reps}} at {{weight}}"
     }
+  },
+  "plannedRoutine": {
+    "stats": {
+      "duration": "Duration",
+      "exercises": "Exercises",
+      "sets": "Sets"
+    },
+    "durationMinutes": "{{minutes, number}} min",
+    "noExercises": "This routine has no exercises yet.",
+    "gone": "This routine no longer exists",
+    "goBack": "Go Back",
+    "edit": "Edit Routine",
+    "loadError": "Couldn't load this routine. Check your connection and try again.",
+    "exerciseDetailsHint": "Opens the exercise's details"
   },
   "plannedWorkout": {
     "stats": {
@@ -1106,6 +1169,10 @@
       "title": "No Workouts Yet",
       "message": "Add workouts to this plan to start training."
     },
+    "noRoutines": {
+      "title": "No Routines Yet",
+      "message": "Add routines to this plan to start training."
+    },
     "delete": {
       "action": "Delete Plan",
       "title": "Delete Plan?",
@@ -1217,6 +1284,10 @@
     "loading": "Updating password",
     "changedMind": "Changed your mind?",
     "backToLogin": "Back to log in"
+  },
+  "routineCard": {
+    "toRoutine": "To Routine",
+    "openHint": "Opens the routine"
   },
   "sets": {
     "columns": {
@@ -1490,6 +1561,7 @@
     "records": "Records",
     "weeklyGoalReached": "Weekly Goal Reached",
     "next": "Next: {{workout}}",
+    "nextRoutine": "Next: {{routine}}",
     "mapLabel": "Muscle map. Trained in this workout: {{muscleGroups}}"
   }
 }

@@ -190,6 +190,10 @@
         "gone": "Це тренування більше недоступне.",
         "failed": "Не вдалося завантажити тренування"
       },
+      "routine": {
+        "gone": "Цей комплекс більше недоступний.",
+        "failed": "Не вдалося завантажити комплекс"
+      },
       "workoutSession": {
         "gone": "Це заняття більше недоступне.",
         "failed": "Не вдалося завантажити заняття",
@@ -247,14 +251,26 @@
         "workoutsAdded_few": "{{count, number}} тренування додано",
         "workoutsAdded_many": "{{count, number}} тренувань додано",
         "workoutsAdded_other": "{{count, number}} тренування додано",
+        "routinesAdded_one": "{{count, number}} комплекс додано",
+        "routinesAdded_few": "{{count, number}} комплекси додано",
+        "routinesAdded_many": "{{count, number}} комплексів додано",
+        "routinesAdded_other": "{{count, number}} комплексу додано",
         "workoutsChanged_one": "{{count, number}} тренування змінено",
         "workoutsChanged_few": "{{count, number}} тренування змінено",
         "workoutsChanged_many": "{{count, number}} тренувань змінено",
         "workoutsChanged_other": "{{count, number}} тренування змінено",
+        "routinesChanged_one": "{{count, number}} комплекс змінено",
+        "routinesChanged_few": "{{count, number}} комплекси змінено",
+        "routinesChanged_many": "{{count, number}} комплексів змінено",
+        "routinesChanged_other": "{{count, number}} комплексу змінено",
         "workoutsRemoved_one": "{{count, number}} тренування видалено",
         "workoutsRemoved_few": "{{count, number}} тренування видалено",
         "workoutsRemoved_many": "{{count, number}} тренувань видалено",
-        "workoutsRemoved_other": "{{count, number}} тренування видалено"
+        "workoutsRemoved_other": "{{count, number}} тренування видалено",
+        "routinesRemoved_one": "{{count, number}} комплекс видалено",
+        "routinesRemoved_few": "{{count, number}} комплекси видалено",
+        "routinesRemoved_many": "{{count, number}} комплексів видалено",
+        "routinesRemoved_other": "{{count, number}} комплексу видалено"
       },
       "savedNewPlan": "Збережено й активовано: {{changes}}.",
       "savedNewPlanCounts": {
@@ -269,13 +285,21 @@
         "workouts_one": "{{count, number}} тренування",
         "workouts_few": "{{count, number}} тренування",
         "workouts_many": "{{count, number}} тренувань",
-        "workouts_other": "{{count, number}} тренування"
+        "workouts_other": "{{count, number}} тренування",
+        "routines_one": "{{count, number}} комплекс",
+        "routines_few": "{{count, number}} комплекси",
+        "routines_many": "{{count, number}} комплексів",
+        "routines_other": "{{count, number}} комплексу"
       },
       "saving": "Збереження…",
       "unchanged_one": "{{workouts}} без змін.",
       "unchanged_few": "{{workouts}} без змін.",
       "unchanged_many": "{{workouts}} без змін.",
       "unchanged_other": "{{workouts}} без змін.",
+      "unchangedRoutines_one": "{{routines}} без змін.",
+      "unchangedRoutines_few": "{{routines}} без змін.",
+      "unchangedRoutines_many": "{{routines}} без змін.",
+      "unchangedRoutines_other": "{{routines}} без змін.",
       "viewPlan": "Переглянути план",
       "withdrawn": "Ця пропозиція більше не активна."
     }
@@ -562,7 +586,11 @@
     "workouts_one": "{{count, number}} тренування",
     "workouts_few": "{{count, number}} тренування",
     "workouts_many": "{{count, number}} тренувань",
-    "workouts_other": "{{count, number}} тренування"
+    "workouts_other": "{{count, number}} тренування",
+    "routines_one": "{{count, number}} комплекс",
+    "routines_few": "{{count, number}} комплекси",
+    "routines_many": "{{count, number}} комплексів",
+    "routines_other": "{{count, number}} комплексу"
   },
   "deleteAccount": {
     "title": "Видалити акаунт?",
@@ -759,6 +787,7 @@
     "managePlans": "Керувати планами",
     "createPlan": "Створити план",
     "workouts": "Тренування",
+    "routines": "Комплекси",
     "planMenu": "Параметри плану",
     "logo": "Fitme",
     "card": {
@@ -966,6 +995,7 @@
     "question": "Як створити цей план?",
     "byHand": "Створити самостійно",
     "byHandHint": "Оберіть свої тренування, вправи та підходи.",
+    "byHandRoutinesHint": "Оберіть свої комплекси, вправи та підходи.",
     "askArnold": "Запитати Arnold",
     "askArnoldHint": "ШІ Fitme складе план під ваші цілі.",
     "pro": "Pro",
@@ -991,17 +1021,26 @@
     "place": "Місце",
     "unset": "Не вказано",
     "workouts": "Тренування",
+    "routines": "Комплекси",
     "workoutsHint": "У порядку ротації: перше — наступне.",
+    "routinesHint": "У порядку ротації: перший — наступний.",
     "noWorkouts": "У плані має бути хоча б одне тренування.",
+    "noRoutines": "У плані має бути хоча б один комплекс.",
     "workoutActions": "Дії для «{{name}}»",
+    "routineActions": "Дії для «{{name}}»",
     "moveUp": "Перемістити «{{name}}» вище",
     "moveDown": "Перемістити «{{name}}» нижче",
     "remove": "Видалити «{{name}}»",
     "addWorkout": "Додати тренування",
+    "addRoutine": "Додати комплекс",
     "newWorkoutName": "Тренування {{letter}}",
+    "newRoutineName": "Комплекс {{letter}}",
     "openWorkout": "Редагувати «{{name}}»",
+    "openRoutine": "Редагувати «{{name}}»",
     "workoutNeedsExercise": "Потрібна хоча б одна вправа",
+    "routineNeedsExercise": "Потрібна хоча б одна вправа",
     "workoutNeedsFixing": "Перевірте назву та підходи цього тренування",
+    "routineNeedsFixing": "Перевірте назву та підходи цього комплексу",
     "workout": {
       "title": "Редагувати тренування",
       "name": "Назва",
@@ -1018,6 +1057,27 @@
       "removeSet": "Видалити підхід {{order, number}}",
       "errors": {
         "nameRequired": "Вкажіть назву тренування",
+        "repsRange": "Повторень має бути цілим числом від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}",
+        "weightRange": "Вага має бути числом від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}",
+        "restRange": "Відпочинок має бути цілим числом секунд від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}"
+      }
+    },
+    "routine": {
+      "title": "Редагувати комплекс",
+      "name": "Назва",
+      "namePlaceholder": "Назва комплексу",
+      "exercises": "Вправи",
+      "exercisesHint": "У порядку виконання.",
+      "noExercises": "Додайте вправу до цього комплексу.",
+      "addExercise": "Додати вправу",
+      "exerciseActions": "Дії для «{{name}}»",
+      "moveUp": "Перемістити «{{name}}» вище",
+      "moveDown": "Перемістити «{{name}}» нижче",
+      "replace": "Замінити «{{name}}»",
+      "remove": "Видалити «{{name}}»",
+      "removeSet": "Видалити підхід {{order, number}}",
+      "errors": {
+        "nameRequired": "Вкажіть назву комплексу",
         "repsRange": "Повторень має бути цілим числом від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}",
         "weightRange": "Вага має бути числом від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}",
         "restRange": "Відпочинок має бути цілим числом секунд від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}"
@@ -1050,6 +1110,7 @@
   "planUpdate": {
     "title": "Оновити план?",
     "description": "Зберегти сьогоднішні зміни в «{{workout}}» у плані «{{plan}}».",
+    "routineDescription": "Зберегти сьогоднішні зміни в «{{routine}}» у плані «{{plan}}».",
     "failed": "Не вдалося оновити план. Перевірте з’єднання і спробуйте ще раз.",
     "rateLimited": "Забагато запитів. Спробуйте ще раз через {{seconds, number}} с.",
     "update": "Оновити план",
@@ -1065,6 +1126,20 @@
       "spokenLine": "{{change}}: {{sets}}",
       "spokenSet": "{{reps}} по {{weight}}"
     }
+  },
+  "plannedRoutine": {
+    "stats": {
+      "duration": "Тривалість",
+      "exercises": "Вправи",
+      "sets": "Підходи"
+    },
+    "durationMinutes": "{{minutes, number}} хв",
+    "noExercises": "У цьому комплексі ще немає вправ.",
+    "gone": "Цього комплексу більше немає",
+    "goBack": "Назад",
+    "edit": "Редагувати комплекс",
+    "loadError": "Не вдалося завантажити комплекс. Перевірте з’єднання й спробуйте ще раз.",
+    "exerciseDetailsHint": "Відкриває опис вправи"
   },
   "plannedWorkout": {
     "stats": {
@@ -1186,6 +1261,10 @@
       "title": "Тренувань ще немає",
       "message": "Додайте тренування до цього плану, щоб почати тренуватися."
     },
+    "noRoutines": {
+      "title": "Комплексів ще немає",
+      "message": "Додайте комплекси до цього плану, щоб почати тренуватися."
+    },
     "delete": {
       "action": "Видалити план",
       "title": "Видалити план?",
@@ -1305,6 +1384,10 @@
     "loading": "Оновлюємо пароль",
     "changedMind": "Передумав?",
     "backToLogin": "Повернутися до входу"
+  },
+  "routineCard": {
+    "toRoutine": "Перейти до комплексу",
+    "openHint": "Відкриває комплекс"
   },
   "sets": {
     "columns": {
@@ -1600,6 +1683,7 @@
     "records": "Рекорди",
     "weeklyGoalReached": "Ціль на тиждень досягнуто",
     "next": "Далі: {{workout}}",
+    "nextRoutine": "Далі: {{routine}}",
     "mapLabel": "Карта м’язів. Треновано в цьому тренуванні: {{muscleGroups}}"
   }
 }

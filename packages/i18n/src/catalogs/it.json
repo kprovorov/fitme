@@ -187,6 +187,10 @@
         "gone": "Questo allenamento non è più disponibile.",
         "failed": "Impossibile caricare questo allenamento"
       },
+      "routine": {
+        "gone": "Questa scheda non è più disponibile.",
+        "failed": "Impossibile caricare questa scheda"
+      },
       "workoutSession": {
         "gone": "Questa sessione di allenamento non è più disponibile.",
         "failed": "Impossibile caricare questa sessione di allenamento",
@@ -238,12 +242,21 @@
         "workoutsAdded_one": "{{count, number}} allenamento aggiunto",
         "workoutsAdded_many": "{{count, number}} allenamenti aggiunti",
         "workoutsAdded_other": "{{count, number}} allenamenti aggiunti",
+        "routinesAdded_one": "{{count, number}} scheda aggiunta",
+        "routinesAdded_many": "{{count, number}} schede aggiunte",
+        "routinesAdded_other": "{{count, number}} schede aggiunte",
         "workoutsChanged_one": "{{count, number}} allenamento modificato",
         "workoutsChanged_many": "{{count, number}} allenamenti modificati",
         "workoutsChanged_other": "{{count, number}} allenamenti modificati",
+        "routinesChanged_one": "{{count, number}} scheda modificata",
+        "routinesChanged_many": "{{count, number}} schede modificate",
+        "routinesChanged_other": "{{count, number}} schede modificate",
         "workoutsRemoved_one": "{{count, number}} allenamento rimosso",
         "workoutsRemoved_many": "{{count, number}} allenamenti rimossi",
-        "workoutsRemoved_other": "{{count, number}} allenamenti rimossi"
+        "workoutsRemoved_other": "{{count, number}} allenamenti rimossi",
+        "routinesRemoved_one": "{{count, number}} scheda rimossa",
+        "routinesRemoved_many": "{{count, number}} schede rimosse",
+        "routinesRemoved_other": "{{count, number}} schede rimosse"
       },
       "savedNewPlan": "Salvato e attivato: {{changes}}.",
       "savedNewPlanCounts": {
@@ -255,12 +268,18 @@
         "sets_other": "{{count, number}} serie",
         "workouts_one": "{{count, number}} allenamento",
         "workouts_many": "{{count, number}} allenamenti",
-        "workouts_other": "{{count, number}} allenamenti"
+        "workouts_other": "{{count, number}} allenamenti",
+        "routines_one": "{{count, number}} scheda",
+        "routines_many": "{{count, number}} schede",
+        "routines_other": "{{count, number}} schede"
       },
       "saving": "Salvataggio…",
       "unchanged_one": "{{workouts}} resta invariato.",
       "unchanged_many": "{{workouts}} restano invariati.",
       "unchanged_other": "{{workouts}} restano invariati.",
+      "unchangedRoutines_one": "{{routines}} resta invariata.",
+      "unchangedRoutines_many": "{{routines}} restano invariate.",
+      "unchangedRoutines_other": "{{routines}} restano invariate.",
       "viewPlan": "Vedi piano",
       "withdrawn": "Questa proposta non è più attiva."
     }
@@ -537,7 +556,10 @@
     "workoutSessions_other": "{{count, number}} sessioni di allenamento",
     "workouts_one": "{{count, number}} allenamento",
     "workouts_many": "{{count, number}} allenamenti",
-    "workouts_other": "{{count, number}} allenamenti"
+    "workouts_other": "{{count, number}} allenamenti",
+    "routines_one": "{{count, number}} scheda",
+    "routines_many": "{{count, number}} schede",
+    "routines_other": "{{count, number}} schede"
   },
   "deleteAccount": {
     "title": "Eliminare il tuo account?",
@@ -727,6 +749,7 @@
     "managePlans": "Gestisci piani",
     "createPlan": "Crea piano",
     "workouts": "Allenamenti",
+    "routines": "Schede",
     "planMenu": "Opzioni del piano",
     "logo": "Fitme",
     "card": {
@@ -930,6 +953,7 @@
     "question": "Come vuoi creare questo piano?",
     "byHand": "Crealo tu",
     "byHandHint": "Scegli i tuoi allenamenti, esercizi e serie.",
+    "byHandRoutinesHint": "Scegli le tue schede, i tuoi esercizi e le tue serie.",
     "askArnold": "Chiedi ad Arnold",
     "askArnoldHint": "L'IA di Fitme crea un piano in base ai tuoi obiettivi.",
     "pro": "Pro",
@@ -955,17 +979,26 @@
     "place": "Luogo",
     "unset": "Non impostato",
     "workouts": "Allenamenti",
+    "routines": "Schede",
     "workoutsHint": "In ordine di rotazione: il primo è il prossimo.",
+    "routinesHint": "In ordine di rotazione: la prima è la prossima.",
     "noWorkouts": "Un piano deve contenere almeno un allenamento.",
+    "noRoutines": "Un piano deve contenere almeno una scheda.",
     "workoutActions": "Azioni per {{name}}",
+    "routineActions": "Azioni per {{name}}",
     "moveUp": "Sposta {{name}} in alto",
     "moveDown": "Sposta {{name}} in basso",
     "remove": "Rimuovi {{name}}",
     "addWorkout": "Aggiungi allenamento",
+    "addRoutine": "Aggiungi scheda",
     "newWorkoutName": "Allenamento {{letter}}",
+    "newRoutineName": "Scheda {{letter}}",
     "openWorkout": "Modifica {{name}}",
+    "openRoutine": "Modifica {{name}}",
     "workoutNeedsExercise": "Richiede almeno un esercizio",
+    "routineNeedsExercise": "Richiede almeno un esercizio",
     "workoutNeedsFixing": "Controlla il nome e le serie di questo allenamento",
+    "routineNeedsFixing": "Controlla il nome e le serie di questa scheda",
     "workout": {
       "title": "Modifica allenamento",
       "name": "Nome",
@@ -982,6 +1015,27 @@
       "removeSet": "Rimuovi serie {{order, number}}",
       "errors": {
         "nameRequired": "Inserisci un nome per l'allenamento",
+        "repsRange": "Le ripetizioni devono essere un numero intero da {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
+        "weightRange": "Il peso deve essere un numero da {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
+        "restRange": "Il recupero deve essere un numero intero di secondi da {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}"
+      }
+    },
+    "routine": {
+      "title": "Modifica scheda",
+      "name": "Nome",
+      "namePlaceholder": "Nome della scheda",
+      "exercises": "Esercizi",
+      "exercisesHint": "Nell'ordine in cui li esegui.",
+      "noExercises": "Aggiungi un esercizio a questa scheda.",
+      "addExercise": "Aggiungi esercizio",
+      "exerciseActions": "Azioni per {{name}}",
+      "moveUp": "Sposta {{name}} in alto",
+      "moveDown": "Sposta {{name}} in basso",
+      "replace": "Sostituisci {{name}}",
+      "remove": "Rimuovi {{name}}",
+      "removeSet": "Rimuovi serie {{order, number}}",
+      "errors": {
+        "nameRequired": "Inserisci un nome per la scheda",
         "repsRange": "Le ripetizioni devono essere un numero intero da {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
         "weightRange": "Il peso deve essere un numero da {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
         "restRange": "Il recupero deve essere un numero intero di secondi da {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}"
@@ -1014,6 +1068,7 @@
   "planUpdate": {
     "title": "Aggiornare il piano?",
     "description": "Salva le modifiche di oggi a {{workout}} nel piano {{plan}}.",
+    "routineDescription": "Salva le modifiche di oggi a {{routine}} nel piano {{plan}}.",
     "failed": "Impossibile aggiornare il piano. Controlla la connessione e riprova.",
     "rateLimited": "Troppe richieste. Riprova tra {{seconds, number}} s.",
     "update": "Aggiorna piano",
@@ -1029,6 +1084,20 @@
       "spokenLine": "{{change}}: {{sets}}",
       "spokenSet": "{{reps}} con {{weight}}"
     }
+  },
+  "plannedRoutine": {
+    "stats": {
+      "duration": "Durata",
+      "exercises": "Esercizi",
+      "sets": "Serie"
+    },
+    "durationMinutes": "{{minutes, number}} min",
+    "noExercises": "Questa scheda non contiene ancora esercizi.",
+    "gone": "Questa scheda non esiste più",
+    "goBack": "Indietro",
+    "edit": "Modifica scheda",
+    "loadError": "Impossibile caricare questa scheda. Controlla la connessione e riprova.",
+    "exerciseDetailsHint": "Apre i dettagli dell'esercizio"
   },
   "plannedWorkout": {
     "stats": {
@@ -1146,6 +1215,10 @@
       "title": "Ancora nessun allenamento",
       "message": "Aggiungi allenamenti a questo piano per iniziare ad allenarti."
     },
+    "noRoutines": {
+      "title": "Ancora nessuna scheda",
+      "message": "Aggiungi schede a questo piano per iniziare ad allenarti."
+    },
     "delete": {
       "action": "Elimina piano",
       "title": "Eliminare il piano?",
@@ -1261,6 +1334,10 @@
     "loading": "Aggiornamento della password",
     "changedMind": "Hai cambiato idea?",
     "backToLogin": "Torna all'accesso"
+  },
+  "routineCard": {
+    "toRoutine": "Vai alla scheda",
+    "openHint": "Apre la scheda"
   },
   "sets": {
     "columns": {
@@ -1545,6 +1622,7 @@
     "records": "Record",
     "weeklyGoalReached": "Obiettivo settimanale raggiunto",
     "next": "Prossimo: {{workout}}",
+    "nextRoutine": "Prossima: {{routine}}",
     "mapLabel": "Mappa muscolare. Allenati in questo allenamento: {{muscleGroups}}"
   }
 }
