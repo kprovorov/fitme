@@ -952,8 +952,6 @@
       "replace": "{{replaced}} 종목을 {{exercise}} 종목으로 교체",
       "add": "{{exercise}} 추가",
       "remove": "{{exercise}} 삭제",
-      "addSets_other": "{{exercise}} 종목에 {{count, number}}세트 추가",
-      "removeSets_other": "{{exercise}} 종목에서 {{count, number}}세트 삭제",
       "line": "{{change}} · {{sets}}",
       "spokenLine": "{{change}}: {{sets}}",
       "spokenSet": "{{weight}} 중량으로 {{reps}}"

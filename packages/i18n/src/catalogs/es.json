@@ -1024,12 +1024,6 @@
       "replace": "Sustituir {{replaced}} por {{exercise}}",
       "add": "Añadir {{exercise}}",
       "remove": "Quitar {{exercise}}",
-      "addSets_one": "Añadir {{count, number}} serie a {{exercise}}",
-      "addSets_other": "Añadir {{count, number}} series a {{exercise}}",
-      "addSets_many": "Añadir {{count, number}} series a {{exercise}}",
-      "removeSets_one": "Quitar {{count, number}} serie de {{exercise}}",
-      "removeSets_other": "Quitar {{count, number}} series de {{exercise}}",
-      "removeSets_many": "Quitar {{count, number}} series de {{exercise}}",
       "line": "{{change}} · {{sets}}",
       "spokenLine": "{{change}}: {{sets}}",
       "spokenSet": "{{reps}} con {{weight}}"

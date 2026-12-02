@@ -988,10 +988,6 @@
       "replace": "{{replaced}} vervangen door {{exercise}}",
       "add": "{{exercise}} toevoegen",
       "remove": "{{exercise}} verwijderen",
-      "addSets_one": "{{count, number}} set toevoegen aan {{exercise}}",
-      "addSets_other": "{{count, number}} sets toevoegen aan {{exercise}}",
-      "removeSets_one": "{{count, number}} set verwijderen uit {{exercise}}",
-      "removeSets_other": "{{count, number}} sets verwijderen uit {{exercise}}",
       "line": "{{change}} · {{sets}}",
       "spokenLine": "{{change}}: {{sets}}",
       "spokenSet": "{{reps}} met {{weight}}"

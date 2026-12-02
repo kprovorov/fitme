@@ -952,8 +952,6 @@
       "replace": "{{replaced}}を{{exercise}}に変更",
       "add": "{{exercise}}を追加",
       "remove": "{{exercise}}を削除",
-      "addSets_other": "{{exercise}}に{{count, number}}セット追加",
-      "removeSets_other": "{{exercise}}から{{count, number}}セット削除",
       "line": "{{change}} · {{sets}}",
       "spokenLine": "{{change}}：{{sets}}",
       "spokenSet": "{{weight}}で{{reps}}"
