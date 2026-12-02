@@ -6,7 +6,7 @@ const PLAN_OR_UPPER_DAY = /Upper Lower Builder|Upper Day/iu;
 const LOWER_DAY = /Lower Day|squat/iu;
 
 export default defineEval({
-  description: "Show my plan: reads the active Plan and names its Workouts.",
+  description: "Show my plan: reads the active Plan and names its Routines.",
   async test(t) {
     const session = await t.session({ stubs: readToolStubs });
     const turn = await session.send("What's my current workout plan?");

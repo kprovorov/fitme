@@ -8,7 +8,7 @@ import { withheldForCard } from "../lib/tool-offer";
 
 export const tool = defineTool({
   description:
-    "Remove a specific set from a workout exercise of the user's plan, never from the workout session they have open (remove_set_from_workout_session does that). Find set IDs via get_active_plan in the 'sets' array of each exercise. Ensure the exercise has at least one set remaining after removal.",
+    "Remove a specific set from an exercise of a routine in the user's plan, never from the workout session they have open (remove_set_from_workout_session does that). Find set IDs via get_active_plan in the 'sets' array of each exercise. Ensure the exercise has at least one set remaining after removal.",
   async execute({ set_id }, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 
@@ -23,9 +23,7 @@ export const tool = defineTool({
       : { error: "Set not found: it doesn't exist or was already removed" };
   },
   inputSchema: z.object({
-    set_id: z
-      .guid()
-      .describe("The ID of the workout_exercise_sets row to delete"),
+    set_id: z.guid().describe("The ID of the routine exercise's set to delete"),
   }),
 });
 

@@ -10,7 +10,7 @@ import { shownPlan } from "../lib/plans";
 
 export default defineTool({
   description:
-    "Get one of the user's workout plans by its ID (from get_plans) with all workouts and exercises, each exercise with the user's exercise note (exercise_note, null for none), and the plan's version marker (plan_version)",
+    "Get one of the user's plans by its ID (from get_plans) with all its routines (its training days, in rotation order) and their exercises and sets, each exercise with the user's exercise note (exercise_note, null for none), and the plan's version marker (plan_version)",
   async execute({ plan_id }, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 

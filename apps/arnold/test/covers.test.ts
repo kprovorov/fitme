@@ -1,7 +1,7 @@
 import type * as Observability from "@fitme/observability/node";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pickWorkoutCovers } from "../agent/lib/covers";
+import { pickRoutineCovers } from "../agent/lib/covers";
 import type * as LibraryModule from "../agent/lib/library";
 import type * as LibraryIndexModule from "../agent/lib/library-index";
 import { LIBRARY_OUTAGE, testLibrary } from "./library";
@@ -38,7 +38,7 @@ vi.mock<typeof LibraryIndexModule>(
   }
 );
 
-const workout = (...slugs: string[]) => ({
+const routine = (...slugs: string[]) => ({
   exercises: slugs.map((exercise_slug) => ({ exercise_slug })),
 });
 
@@ -47,7 +47,7 @@ const RETRY_ERROR = {
     "The exercise library is unavailable right now, so nothing was saved. Try again in a moment.",
 };
 
-describe(pickWorkoutCovers, () => {
+describe(pickRoutineCovers, () => {
   beforeEach(() => {
     observability.reportError.mockReset();
     observability.reportError.mockResolvedValue(undefined);
@@ -55,12 +55,12 @@ describe(pickWorkoutCovers, () => {
     testLibraryIndex.reset();
   });
 
-  it("picks each new Workout a Cover for its most-trained muscle group", async () => {
-    const answer = await pickWorkoutCovers({
-      workouts: [
-        workout("back-squat"),
-        workout("pull-up"),
-        workout("bench-press", "incline-dumbbell-press"),
+  it("picks each new Routine a Cover for its most-trained muscle group", async () => {
+    const answer = await pickRoutineCovers({
+      routines: [
+        routine("back-squat"),
+        routine("pull-up"),
+        routine("bench-press", "incline-dumbbell-press"),
       ],
     });
 
@@ -73,8 +73,8 @@ describe(pickWorkoutCovers, () => {
   });
 
   it("names an old slug's muscle groups through the Exercise replacing it", async () => {
-    const answer = await pickWorkoutCovers({
-      workouts: [workout("barbell-bench-press")],
+    const answer = await pickRoutineCovers({
+      routines: [routine("barbell-bench-press")],
     });
 
     expect(CHEST_COVERS).toContain(
@@ -83,8 +83,8 @@ describe(pickWorkoutCovers, () => {
   });
 
   it("keeps the Covers distinct while there are enough", async () => {
-    const answer = await pickWorkoutCovers({
-      workouts: [workout("bench-press"), workout("incline-dumbbell-press")],
+    const answer = await pickRoutineCovers({
+      routines: [routine("bench-press"), routine("incline-dumbbell-press")],
     });
 
     expect(new Set("covers" in answer ? answer.covers : [])).toStrictEqual(
@@ -92,31 +92,31 @@ describe(pickWorkoutCovers, () => {
     );
   });
 
-  it("counts the Covers the Plan's kept Workouts hold as used", async () => {
+  it("counts the Covers the Plan's kept Routines hold as used", async () => {
     await expect(
-      pickWorkoutCovers({
+      pickRoutineCovers({
         usedCoverIds: [CHEST_COVERS[0]],
-        workouts: [workout("bench-press")],
+        routines: [routine("bench-press")],
       })
     ).resolves.toStrictEqual({ covers: [CHEST_COVERS[1]] });
   });
 
   it("reuses the least-used Covers once every one is taken", async () => {
     await expect(
-      pickWorkoutCovers({
+      pickRoutineCovers({
         usedCoverIds: [
           ...testCovers.map((cover) => cover.id),
           CHEST_COVERS[0],
           LEGS_COVER,
           BACK_COVER,
         ],
-        workouts: [workout("back-squat")],
+        routines: [routine("back-squat")],
       })
     ).resolves.toStrictEqual({ covers: [CHEST_COVERS[1]] });
   });
 
   it("falls back to any Cover for a muscle group no Cover is tagged with", async () => {
-    const answer = await pickWorkoutCovers({ workouts: [workout("plank")] });
+    const answer = await pickRoutineCovers({ routines: [routine("plank")] });
 
     expect(testCovers.map((cover) => cover.id)).toContain(
       "covers" in answer ? answer.covers[0] : null
@@ -127,16 +127,16 @@ describe(pickWorkoutCovers, () => {
     testLibraryIndex.reset({ covers: [] });
 
     await expect(
-      pickWorkoutCovers({
-        workouts: [workout("bench-press"), workout("back-squat")],
+      pickRoutineCovers({
+        routines: [routine("bench-press"), routine("back-squat")],
       })
     ).resolves.toStrictEqual({ covers: [null, null] });
   });
 
-  it("asks nothing of either Library with no Workout to cover", async () => {
+  it("asks nothing of either Library with no Routine to cover", async () => {
     testLibraryIndex.reset({ loads: "fail" });
 
-    await expect(pickWorkoutCovers({ workouts: [] })).resolves.toStrictEqual({
+    await expect(pickRoutineCovers({ routines: [] })).resolves.toStrictEqual({
       covers: [],
     });
     expect(testLibraryIndex.loads()).toBe(0);
@@ -146,14 +146,14 @@ describe(pickWorkoutCovers, () => {
     testLibraryIndex.reset({ loads: "fail" });
 
     await expect(
-      pickWorkoutCovers({ workouts: [workout("bench-press")] })
+      pickRoutineCovers({ routines: [routine("bench-press")] })
     ).resolves.toStrictEqual(RETRY_ERROR);
     expect(observability.reportError).toHaveBeenCalledWith(INDEX_OUTAGE, {
       exercise_library: "index",
     });
 
     await expect(
-      pickWorkoutCovers({ workouts: [workout("bench-press")] })
+      pickRoutineCovers({ routines: [routine("bench-press")] })
     ).resolves.toStrictEqual(RETRY_ERROR);
     expect(testLibraryIndex.loads()).toBe(2);
   });
@@ -162,7 +162,7 @@ describe(pickWorkoutCovers, () => {
     testLibrary.reset({ loads: "fail" });
 
     await expect(
-      pickWorkoutCovers({ workouts: [workout("bench-press")] })
+      pickRoutineCovers({ routines: [routine("bench-press")] })
     ).resolves.toStrictEqual(RETRY_ERROR);
     expect(observability.reportError).toHaveBeenCalledWith(LIBRARY_OUTAGE, {
       exercise_library: "library",

@@ -15,6 +15,7 @@ import {
   newPlanChanges,
   PLAN_CHANGED,
   planProposalInputSchema,
+  savedCounts,
   shownChanges,
   toNewPlan,
   toPlanProposal,
@@ -23,7 +24,7 @@ import type { PlanProposalInput } from "../lib/plan-proposals";
 import { heldCallKey } from "../lib/request-key";
 import { offeredForCardPerModelCall } from "../lib/tool-offer";
 
-/** The picker of a save that adds no Workout, so has no Cover to pick. */
+/** The picker of a save that adds no Routine, so has no Cover to pick. */
 const NO_COVERS = { pick: (() => []) satisfies CoverPicker };
 
 /** What the model is told about a second proposal in one response. */
@@ -32,7 +33,7 @@ export const ONE_PROPOSAL_PER_STEP =
 
 /**
  * Creates the new Plan a proposal holds, as the owner, and makes it the
- * active Plan, each Workout with a Cover. The request key is the held call's
+ * active Plan, each Routine with a Cover. The request key is the held call's
  * own, so a re-run of this call answers the Plan its first run made.
  */
 const createProposedPlan = async (
@@ -128,7 +129,7 @@ export const createProposePlan = () => {
       },
     },
     description:
-      "Propose a change to one of the user's plans, or a whole new plan. The user sees it as a card and it's saved only when they accept it; nothing changes before that. For a change, read the plan first with get_plan or get_active_plan, pass its plan_id and plan_version, and send only what changes: each changed workout in full with every exercise and set it keeps (each row with the id it was read under, new rows without), the ids of workouts to remove, and the changed plan details. For a new plan, leave out plan_id and plan_version and send its details (name and frequency required) and every workout with its exercises and sets, no ids; it becomes the user's active plan. Every set has whole-number reps, a rest in seconds and a weight in the user's unit (0 for bodyweight); in a new plan, leave the weight null when the user has no history of the exercise, never invent one. Make at most one proposal per response. A refused proposal says what to fix.",
+      "Propose a change to one of the user's plans, or a whole new plan. The user sees it as a card and it's saved only when they accept it; nothing changes before that. A plan's routines (its training days) go under workouts, and the ids of routines to remove under removed_workout_ids. For a change, read the plan first with get_plan or get_active_plan, pass its plan_id and plan_version, and send only what changes: each changed routine in full with every exercise and set it keeps (each row with the id it was read under, new rows without), the ids of routines to remove, and the changed plan details. For a new plan, leave out plan_id and plan_version and send its details (name and frequency required) and every routine with its exercises and sets, no ids; it becomes the user's active plan. Every set has whole-number reps, a rest in seconds and a weight in the user's unit (0 for bodyweight); in a new plan, leave the weight null when the user has no history of the exercise, never invent one. Make at most one proposal per response. A refused proposal says what to fix.",
     async execute(input, ctx) {
       const userId = requireConversationOwner(ctx.session.auth);
       const planId = input.plan_id;
@@ -137,12 +138,12 @@ export const createProposePlan = () => {
         return await createProposedPlan(userId, input, ctx);
       }
 
-      const addsWorkouts = (input.workouts ?? []).some(
-        (workout) => workout.id === undefined
+      const addsRoutines = (input.workouts ?? []).some(
+        (routine) => routine.id === undefined
       );
 
-      // Only a new Workout needs a Cover, so only then the Library and index
-      const picker = addsWorkouts ? await loadCoverPicker() : NO_COVERS;
+      // Only a new Routine needs a Cover, so only then the Library and index
+      const picker = addsRoutines ? await loadCoverPicker() : NO_COVERS;
 
       // A tool error, never an `{ error }` result: the app draws the card's
       // outcome from the call
@@ -154,14 +155,14 @@ export const createProposePlan = () => {
         userId,
         async (tx) =>
           await savePlanProposal(tx, userId, planId, toPlanProposal(input), {
-            coverNewWorkouts: picker.pick,
+            coverNewRoutines: picker.pick,
           })
       );
 
       switch (saved.status) {
         case "saved": {
           return {
-            changes: shownChanges(saved.changes),
+            changes: shownChanges(savedCounts(saved.changes)),
             plan_id: saved.planId,
           };
         }
@@ -178,7 +179,7 @@ export const createProposePlan = () => {
 
         case "no_workouts": {
           throw new Error(
-            "Nothing was saved: the change would leave the plan without a workout."
+            "Nothing was saved: the change would leave the plan without a routine."
           );
         }
 

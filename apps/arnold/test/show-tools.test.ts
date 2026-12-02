@@ -2,7 +2,10 @@ import { arnoldCardIds } from "@fitme/core/arnold";
 import type * as Db from "@fitme/db";
 import type * as Observability from "@fitme/observability/node";
 import type * as PlanServices from "@fitme/services/plans";
-import type { PlanDetail, PlanSummary } from "@fitme/services/plans";
+import type {
+  PlanDetailWithRoutines,
+  PlanSummaryWithRoutines,
+} from "@fitme/services/plans";
 import type * as ProfileServices from "@fitme/services/profile";
 import type * as SessionServices from "@fitme/services/workout-sessions";
 import type { WorkoutSessionDetail } from "@fitme/services/workout-sessions";
@@ -12,6 +15,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LibraryModule from "../agent/lib/library";
 import { testLibrary } from "./library";
+import { planAnswer, sessionAnswer } from "./routine-names";
 import { contextFor, inputSchemaOf, userIdFields } from "./tool-context";
 
 type ReadTransaction = (transaction: typeof tx) => Promise<unknown>;
@@ -160,45 +164,47 @@ const showTools = [
   },
 ] as const;
 
+/** A Plan summary as the services answer it, its Routines under both names. */
 const planSummary = (
   id: string,
-  workoutIds: readonly string[]
-): PlanSummary => ({
-  created_at: null,
-  description: null,
-  experience_level: null,
-  frequency: 3,
-  goal: null,
-  id,
-  is_active: true,
-  name: "Push pull",
-  note: null,
-  place: null,
-  updated_at: null,
-  workout_duration: null,
-  workouts: workoutIds.map((workoutId, index) => ({
-    cover: null,
-    exercise_count: 2,
-    id: workoutId,
-    name: `Workout ${index + 1}`,
-    order: index + 1,
-  })),
+  routineIds: readonly string[]
+): PlanSummaryWithRoutines =>
+  planAnswer({
+    created_at: null,
+    description: null,
+    experience_level: null,
+    frequency: 3,
+    goal: null,
+    id,
+    is_active: true,
+    name: "Push pull",
+    note: null,
+    place: null,
+    updated_at: null,
+    workout_duration: null,
+    routines: routineIds.map((routineId, index) => ({
+      cover: null,
+      exercise_count: 2,
+      id: routineId,
+      name: `Routine ${index + 1}`,
+      order: index + 1,
+    })),
+  });
+
+const planDetail: PlanDetailWithRoutines = planAnswer({
+  ...planSummary(PLAN_ID, []),
+  routines: [],
 });
 
-const planDetail: PlanDetail = {
-  ...planSummary(PLAN_ID, []),
-  workouts: [],
-};
-
-const sessionDetail: WorkoutSessionDetail = {
+const sessionDetail: WorkoutSessionDetail = sessionAnswer({
   exercises: [],
   finished_at: "2026-11-20T10:00:00Z",
   id: SESSION_ID,
   plan: null,
   started_at: "2026-11-20T09:00:00Z",
-  status: "finished",
-  workout: null,
-};
+  routine: null,
+  status: "finished" as const,
+});
 
 const aliceProfile: ProfileServices.ProfileWithUnits = {
   age: 30,
@@ -396,7 +402,7 @@ describe.each([
     plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [WORKOUT_ID])]);
 
     await expect(run({ [idField]: MISSING_ID }, alice)).rejects.toThrow(
-      `No ${noun} ${MISSING_ID} in the user's plans`
+      `No routine ${MISSING_ID} in the user's plans`
     );
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
     expect(plans.listPlans).toHaveBeenCalledWith(tx, "user_alice");

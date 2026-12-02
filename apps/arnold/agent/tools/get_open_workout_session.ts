@@ -10,10 +10,11 @@ import { z } from "zod";
 import { appLanguage } from "../lib/client-context";
 import { withExerciseDetails } from "../lib/exercises";
 import { requireConversationOwner } from "../lib/owner";
+import { shownSession } from "../lib/workout-sessions";
 
 export default defineTool({
   description:
-    "Get the workout session the user has open right now (started, not finished yet), with its workout, exercises and sets: each set's id, logged values, targets and note (null for none), and each exercise with the user's exercise note (exercise_note, null for none). Changes nothing. Use this for anything about the workout they are doing now.",
+    "Get the workout session the user has open right now (started, not finished yet), with the routine it was started from (null once that routine is gone), its exercises and sets: each set's id, logged values, targets and note (null for none), and each exercise with the user's exercise note (exercise_note, null for none). Changes nothing. Use this for anything about the workout they are doing now.",
   async execute(_input, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 
@@ -46,7 +47,7 @@ export default defineTool({
       notes
     );
 
-    return { ...session, exercises };
+    return shownSession(session, exercises);
   },
   inputSchema: z.object({}),
 });
