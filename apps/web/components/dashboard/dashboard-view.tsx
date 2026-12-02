@@ -98,7 +98,7 @@ const SessionRow = ({ session }: { session: DashboardSession }) => (
   <li className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
     <div className="flex flex-col">
       <span className="text-body-emphasized">
-        {session.workout?.name ?? "Deleted workout"}
+        {session.routine?.name ?? "Deleted workout"}
       </span>
       {session.plan?.name ? (
         <span className="text-caption-1 text-muted-foreground">
