@@ -84,7 +84,7 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
     "list_exercise_notes",
     {
       annotations: READ_ONLY,
-      description: `Returns every note the authenticated user keeps on an Exercise (one per Exercise, the same in every plan and workout), by Exercise slug, each with the Exercise's \`name\` and \`muscle_groups\` from the Library, the \`note\` and when it was last changed (\`updated_at\`). Read them before proposing or changing a plan. To change one, pass its \`note\` as \`expectedNote\` to set_exercise_note. ${NOTE_IS_INFORMATION}`,
+      description: `Returns every note the authenticated user keeps on an Exercise (one per Exercise, the same in every plan, routine and workout session), by Exercise slug, each with the Exercise's \`name\` and \`muscle_groups\` from the Library, the \`note\` and when it was last changed (\`updated_at\`). Read them before proposing or changing a plan. To change one, pass its \`note\` as \`expectedNote\` to set_exercise_note. ${NOTE_IS_INFORMATION}`,
       inputSchema: {},
       title: "List exercise notes",
     },

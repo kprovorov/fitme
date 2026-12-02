@@ -12,6 +12,7 @@ import {
   exerciseNote,
   LIBRARY_OUTAGE,
   noted,
+  servicesSession,
   recordingReporter,
   SESSION_ID,
   SQUAT,
@@ -449,7 +450,7 @@ describe("get_exercise_history", () => {
       },
     ],
     started_at: "2026-10-01T10:00:00+00:00",
-    workout: { id: "workout", name: "Day A" },
+    routine: { id: "routine", name: "Day A" },
   };
 
   /** A pull-up session: logged reps, no weight, and no targets. */
@@ -473,7 +474,9 @@ describe("get_exercise_history", () => {
   it("returns the service's entries for the Exercise slug, with the total", async () => {
     const getExerciseHistory = vi
       .fn<UserServices["getExerciseHistory"]>()
-      .mockResolvedValue(noted({ entries: [entry], total: 1 }));
+      .mockResolvedValue(
+        noted({ entries: [servicesSession(entry)], total: 1 })
+      );
 
     const client = await connectWithServices({ getExerciseHistory });
 
@@ -500,7 +503,10 @@ describe("get_exercise_history", () => {
     const getExerciseHistory = vi
       .fn<UserServices["getExerciseHistory"]>()
       .mockResolvedValue(
-        noted({ entries: [bodyweightEntry, entry], total: 2 })
+        noted({
+          entries: [servicesSession(bodyweightEntry), servicesSession(entry)],
+          total: 2,
+        })
       );
 
     const client = await connectWithServices({ getExerciseHistory });
@@ -522,7 +528,7 @@ describe("get_exercise_history", () => {
     const getExerciseHistory = vi
       .fn<UserServices["getExerciseHistory"]>()
       .mockResolvedValue(
-        noted({ entries: [entry], total: 1 }, [
+        noted({ entries: [servicesSession(entry)], total: 1 }, [
           exerciseNote(SQUAT.slug, "Heels on plates"),
           exerciseNote(BENCH.slug, "Seat on hole 4"),
         ])
@@ -545,7 +551,7 @@ describe("get_exercise_history", () => {
       {
         getExerciseHistory: () =>
           Promise.resolve(
-            noted({ entries: [entry], total: 1 }, [
+            noted({ entries: [servicesSession(entry)], total: 1 }, [
               exerciseNote(BENCH.slug, "Seat on hole 4"),
             ])
           ),
@@ -571,7 +577,7 @@ describe("get_exercise_history", () => {
       {
         getExerciseHistory: () =>
           Promise.resolve(
-            noted({ entries: [entry], total: 1 }, [
+            noted({ entries: [servicesSession(entry)], total: 1 }, [
               exerciseNote(BENCH.slug, "Seat on hole 4"),
             ])
           ),

@@ -1,5 +1,5 @@
 import type { Cover } from "@fitme/library-sdk";
-import type { NewPlan } from "@fitme/services/plans";
+import type { NewPlanWithRoutines } from "@fitme/services/plans";
 import { describe, expect, it, vi } from "vitest";
 
 import type { UserServices } from "../services.js";
@@ -14,6 +14,7 @@ import {
   noted,
   PLAN_ID,
   recordingReporter,
+  servicesPlan,
   SQUAT,
   testIndex,
   testLibrary,
@@ -39,7 +40,7 @@ const metadata = {
   workout_duration: 60,
 };
 
-const workoutsInput = [
+const routinesInput = [
   {
     description: "Chest and legs",
     exercises: [
@@ -64,9 +65,9 @@ const workoutsInput = [
   },
 ];
 
-/** The Workouts as the tools pass them on: with no Covers, each `cover: null`. */
-const uncovered = <W extends object>(workouts: W[]) =>
-  workouts.map((workout) => ({ ...workout, cover: null }));
+/** The Routines as the tools pass them on: with no Covers, each `cover: null`. */
+const uncovered = <W extends object>(routines: W[]) =>
+  routines.map((routine) => ({ ...routine, cover: null }));
 
 const planSummary = {
   ...metadata,
@@ -74,7 +75,7 @@ const planSummary = {
   id: PLAN_ID,
   is_active: true,
   updated_at: "2026-10-02T10:00:00+00:00",
-  workouts: [
+  routines: [
     { cover: null, exercise_count: 2, id: "w1", name: "Day A", order: 1 },
     { cover: null, exercise_count: 0, id: "w2", name: "Day B", order: 2 },
   ],
@@ -88,10 +89,10 @@ const planSet = {
   weight_recommended: 60,
 };
 
-/** A Plan as the services return it: each Exercise by its slug only. */
-const servicePlanWith = (slug: string) => ({
+/** A Plan in full, each Exercise by its slug only. */
+const routinePlanWith = (slug: string) => ({
   ...planSummary,
-  workouts: [
+  routines: [
     {
       cover: null,
       description: "Chest",
@@ -121,7 +122,7 @@ const toolPlanWith = (exercise: {
   name: string;
 }) => ({
   ...planSummary,
-  workouts: [
+  routines: [
     {
       cover: null,
       description: "Chest",
@@ -140,6 +141,12 @@ const toolPlanWith = (exercise: {
     },
   ],
 });
+
+/**
+ * A Plan as the services answer it: its Routines under the old `workouts`,
+ * with their `routines` twin (ADR 0029).
+ */
+const servicePlanWith = (slug: string) => servicesPlan(routinePlanWith(slug));
 
 const servicePlan = servicePlanWith(BENCH.slug);
 
@@ -184,7 +191,7 @@ const indexWith = (covers: Cover[]) => testIndex({ covers });
 describe("list_plans", () => {
   it("returns the User's plans from the service", async () => {
     const client = await connectWithServices({
-      listPlans: () => Promise.resolve([planSummary]),
+      listPlans: () => Promise.resolve([servicesPlan(planSummary)]),
     });
 
     const result = await call(client, "list_plans");
@@ -207,7 +214,7 @@ describe("list_plans", () => {
     const unset = { ...planSummary, ...UNSET_DETAILS };
 
     const client = await connectWithServices({
-      listPlans: () => Promise.resolve([unset]),
+      listPlans: () => Promise.resolve([servicesPlan(unset)]),
     });
 
     const result = await call(client, "list_plans");
@@ -302,7 +309,11 @@ describe("get_plan", () => {
   it("passes a Plan's unset details through as null", async () => {
     const client = await connectWithServices({
       getPlan: () =>
-        Promise.resolve(noted({ ...servicePlan, ...UNSET_DETAILS })),
+        Promise.resolve(
+          noted(
+            servicesPlan({ ...routinePlanWith(BENCH.slug), ...UNSET_DETAILS })
+          )
+        ),
     });
 
     const result = await call(client, "get_plan", { planId: PLAN_ID });
@@ -353,7 +364,7 @@ describe("get_plan", () => {
     const result = await call(client, "get_plan", { planId: PLAN_ID });
 
     expect(result.json).toMatchObject({
-      workouts: [
+      routines: [
         {
           exercises: [
             {
@@ -428,7 +439,7 @@ describe("create_plan", () => {
     name: "Starter",
     place: "gym",
     workout_duration: 45,
-    workouts: workoutsInput,
+    routines: routinesInput,
   };
 
   it("creates the plan with exercise_slug through the service and returns it named", async () => {
@@ -444,7 +455,7 @@ describe("create_plan", () => {
     expect(result.json).toStrictEqual(toolPlan);
     expect(createPlan).toHaveBeenCalledWith({
       ...plan,
-      workouts: uncovered(workoutsInput),
+      routines: uncovered(routinesInput),
     });
   });
 
@@ -456,14 +467,14 @@ describe("create_plan", () => {
     );
 
     const client = await connectWithServices({ createPlan });
-    const [workout] = workoutsInput;
+    const [routine] = routinesInput;
 
     const result = await call(client, "create_plan", {
       ...plan,
-      workouts: [
+      routines: [
         {
-          ...workout,
-          exercises: workout.exercises.map((exercise) => ({
+          ...routine,
+          exercises: routine.exercises.map((exercise) => ({
             ...exercise,
             exercise_note: "Written by the client",
             note: "Also written by the client",
@@ -475,7 +486,7 @@ describe("create_plan", () => {
     expect(result.isError).toBeFalsy();
     expect(createPlan).toHaveBeenCalledWith({
       ...plan,
-      workouts: uncovered(workoutsInput),
+      routines: uncovered(routinesInput),
     });
     // the answer shows the note the User has, never the one sent
     expect(result.json).toStrictEqual(
@@ -495,17 +506,17 @@ describe("create_plan", () => {
 
     const { reportError, reported } = recordingReporter();
     const client = await connectWithServices({ createPlan }, reportError);
-    const [workout] = workoutsInput;
+    const [routine] = routinesInput;
 
     const result = await call(client, "create_plan", {
       ...plan,
-      workouts: [
+      routines: [
         {
-          ...workout,
+          ...routine,
           exercises: [
-            ...workout.exercises,
-            { ...workout.exercises[0], exercise_slug: "nope-press" },
-            { ...workout.exercises[0], exercise_slug: "nope-curl" },
+            ...routine.exercises,
+            { ...routine.exercises[0], exercise_slug: "nope-press" },
+            { ...routine.exercises[0], exercise_slug: "nope-curl" },
           ],
         },
       ],
@@ -531,22 +542,22 @@ describe("create_plan", () => {
       testIndex({ exercises: [] })
     );
 
-    const [workout] = workoutsInput;
+    const [routine] = routinesInput;
 
     const oldBench = {
-      ...workout.exercises[0],
+      ...routine.exercises[0],
       exercise_slug: "flat-bench-press",
     };
 
     const result = await call(client, "create_plan", {
       ...plan,
-      workouts: [{ ...workout, exercises: [oldBench] }],
+      routines: [{ ...routine, exercises: [oldBench] }],
     });
 
     expect(result.isError).toBeFalsy();
     expect(createPlan).toHaveBeenCalledWith({
       ...plan,
-      workouts: uncovered([{ ...workout, exercises: [oldBench] }]),
+      routines: uncovered([{ ...routine, exercises: [oldBench] }]),
     });
     expect(result.json).toStrictEqual(
       toolPlanWith({
@@ -574,7 +585,7 @@ describe("create_plan", () => {
     expect(result.isError).toBeFalsy();
     expect(createPlan).toHaveBeenCalledWith({
       ...plan,
-      workouts: uncovered(workoutsInput),
+      routines: uncovered(routinesInput),
     });
   });
 
@@ -627,13 +638,13 @@ describe("create_plan", () => {
     );
 
     const client = await connectWithServices({ createPlan });
-    const [workout] = workoutsInput;
+    const [routine] = routinesInput;
 
     const result = await call(client, "create_plan", {
       ...plan,
-      workouts: [
+      routines: [
         {
-          ...workout,
+          ...routine,
           exercises: [{ exercise_id: BENCH_ID, sets: [planSet] }],
         },
       ],
@@ -643,16 +654,40 @@ describe("create_plan", () => {
     expect(createPlan).not.toHaveBeenCalled();
   });
 
-  it("rejects a plan without workouts before calling the service", async () => {
+  it("rejects a plan without routines before calling the service", async () => {
     const createPlan = vi.fn<UserServices["createPlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
 
     const client = await connectWithServices({ createPlan });
 
-    const result = await call(client, "create_plan", { ...plan, workouts: [] });
+    const result = await call(client, "create_plan", { ...plan, routines: [] });
 
     expect(result.isError).toBeTruthy();
+    expect(createPlan).not.toHaveBeenCalled();
+  });
+
+  it("refuses the old `workouts` as invalid input, alone or beside `routines` (ADR 0029)", async () => {
+    const createPlan = vi.fn<UserServices["createPlan"]>(() =>
+      Promise.resolve(noted(servicePlan))
+    );
+
+    const client = await connectWithServices({ createPlan });
+    const { routines, ...metadataOnly } = plan;
+
+    const old = await call(client, "create_plan", {
+      ...metadataOnly,
+      workouts: routines,
+    });
+
+    const both = await call(client, "create_plan", {
+      ...plan,
+      workouts: routines,
+    });
+
+    expect(old.isError).toBeTruthy();
+    expect(both.isError).toBeTruthy();
+    expect(both.text).toContain("workouts");
     expect(createPlan).not.toHaveBeenCalled();
   });
 
@@ -711,7 +746,7 @@ describe("update_plan", () => {
     });
   });
 
-  it("shows the User's Exercise notes and stores none sent with the workouts", async () => {
+  it("shows the User's Exercise notes and stores none sent with the routines", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(
         noted(servicePlan, [exerciseNote(BENCH.slug, "Seat on hole 4")])
@@ -719,14 +754,14 @@ describe("update_plan", () => {
     );
 
     const client = await connectWithServices({ updatePlan });
-    const [workout] = workoutsInput;
+    const [routine] = routinesInput;
 
     const result = await call(client, "update_plan", {
       planId: PLAN_ID,
-      workouts: [
+      routines: [
         {
-          ...workout,
-          exercises: workout.exercises.map((exercise) => ({
+          ...routine,
+          exercises: routine.exercises.map((exercise) => ({
             ...exercise,
             exercise_note: "Written by the client",
           })),
@@ -735,7 +770,7 @@ describe("update_plan", () => {
     });
 
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      workouts: uncovered(workoutsInput),
+      routines: uncovered(routinesInput),
     });
     expect(result.json).toStrictEqual(
       toolPlanWith({
@@ -766,11 +801,11 @@ describe("update_plan", () => {
     expect(result.isError).toBeFalsy();
     expect(updatePlan).toHaveBeenCalled();
     expect(result.json).toMatchObject({
-      workouts: [{ exercises: [{ name: "Bench press" }] }],
+      routines: [{ exercises: [{ name: "Bench press" }] }],
     });
   });
 
-  it("passes the workouts that replace the plan's", async () => {
+  it("passes the routines that replace the plan's", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
@@ -780,18 +815,18 @@ describe("update_plan", () => {
     const result = await call(client, "update_plan", {
       frequency: 4,
       planId: PLAN_ID,
-      workouts: workoutsInput,
+      routines: routinesInput,
     });
 
     expect(result.isError).toBeFalsy();
     expect(result.json).toStrictEqual(toolPlan);
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
       frequency: 4,
-      workouts: uncovered(workoutsInput),
+      routines: uncovered(routinesInput),
     });
   });
 
-  it("fails replacing workouts when the Library can't load, reporting it and writing nothing", async () => {
+  it("fails replacing routines when the Library can't load, reporting it and writing nothing", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
@@ -806,7 +841,7 @@ describe("update_plan", () => {
 
     const result = await call(client, "update_plan", {
       planId: PLAN_ID,
-      workouts: workoutsInput,
+      routines: routinesInput,
     });
 
     expect(result.isError).toBeTruthy();
@@ -815,7 +850,7 @@ describe("update_plan", () => {
     expect(reported).toStrictEqual([LIBRARY_OUTAGE]);
   });
 
-  it("replaces workouts with an old slug the Library maps", async () => {
+  it("replaces routines with an old slug the Library maps", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
@@ -826,29 +861,29 @@ describe("update_plan", () => {
       testLibrary({ replacedSlugs: { "flat-bench-press": BENCH.slug } })
     );
 
-    const [workout] = workoutsInput;
+    const [routine] = routinesInput;
 
-    const workouts = [
+    const routines = [
       {
-        ...workout,
+        ...routine,
         exercises: [
-          { ...workout.exercises[0], exercise_slug: "flat-bench-press" },
+          { ...routine.exercises[0], exercise_slug: "flat-bench-press" },
         ],
       },
     ];
 
     const result = await call(client, "update_plan", {
       planId: PLAN_ID,
-      workouts,
+      routines,
     });
 
     expect(result.isError).toBeFalsy();
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      workouts: uncovered(workouts),
+      routines: uncovered(routines),
     });
   });
 
-  it("fails replacing workouts when the Library index can't load, writing nothing", async () => {
+  it("fails replacing routines when the Library index can't load, writing nothing", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
@@ -864,7 +899,7 @@ describe("update_plan", () => {
 
     const result = await call(client, "update_plan", {
       planId: PLAN_ID,
-      workouts: workoutsInput,
+      routines: routinesInput,
     });
 
     expect(result.isError).toBeTruthy();
@@ -903,13 +938,37 @@ describe("update_plan", () => {
 
     const result = await call(client, "update_plan", {
       planId: PLAN_ID,
-      workouts: workoutsInput,
+      routines: routinesInput,
     });
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toBe(
       `Unknown exercise_slug(s): ${SQUAT.slug}. Use list_exercises to look up valid Exercise slugs.`
     );
+    expect(updatePlan).not.toHaveBeenCalled();
+  });
+
+  it("refuses the old `workouts` as invalid input instead of stripping it (ADR 0029)", async () => {
+    const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
+      Promise.resolve(noted(servicePlan))
+    );
+
+    const client = await connectWithServices({ updatePlan });
+
+    const alone = await call(client, "update_plan", {
+      planId: PLAN_ID,
+      workouts: routinesInput,
+    });
+
+    const withMetadata = await call(client, "update_plan", {
+      name: "Renamed",
+      planId: PLAN_ID,
+      workouts: routinesInput,
+    });
+
+    expect(alone.isError).toBeTruthy();
+    expect(alone.text).toContain("workouts");
+    expect(withMetadata.isError).toBeTruthy();
     expect(updatePlan).not.toHaveBeenCalled();
   });
 
@@ -1009,7 +1068,7 @@ describe("delete_plan", () => {
 describe("activate_plan", () => {
   it("activates the plan and returns its summary", async () => {
     const activatePlan = vi.fn<UserServices["activatePlan"]>(() =>
-      Promise.resolve({ ...planSummary, is_active: true })
+      Promise.resolve(servicesPlan({ ...planSummary, is_active: true }))
     );
 
     const client = await connectWithServices({ activatePlan });
@@ -1059,43 +1118,43 @@ describe("activate_plan", () => {
   });
 });
 
-describe("workout covers", () => {
+describe("routine covers", () => {
   const COVER = "0b3c9a52-6e4f-4f1d-9a7e-2c8d5b1e7f40";
 
-  /** One Workout with a Cover, the other still without one. */
+  /** One Routine with a Cover, the other still without one. */
   const coveredSummary = {
     ...planSummary,
-    workouts: [
-      { ...planSummary.workouts[0], cover: COVER },
-      planSummary.workouts[1],
+    routines: [
+      { ...planSummary.routines[0], cover: COVER },
+      planSummary.routines[1],
     ],
   };
 
-  const coveredServicePlan = {
-    ...servicePlan,
-    workouts: [
-      { ...servicePlan.workouts[0], cover: COVER },
-      { ...servicePlan.workouts[0], cover: null, id: "w2", order: 2 },
+  const coveredServicePlan = servicesPlan({
+    ...routinePlanWith(BENCH.slug),
+    routines: [
+      { ...servicePlan.routines[0], cover: COVER },
+      { ...servicePlan.routines[0], cover: null, id: "w2", order: 2 },
     ],
-  };
+  });
 
   const coveredToolPlan = {
     ...toolPlan,
-    workouts: [
-      { ...toolPlan.workouts[0], cover: COVER },
-      { ...toolPlan.workouts[0], cover: null, id: "w2", order: 2 },
+    routines: [
+      { ...toolPlan.routines[0], cover: COVER },
+      { ...toolPlan.routines[0], cover: null, id: "w2", order: 2 },
     ],
   };
 
-  /** The Workouts as a client might send them, a cover on each. */
-  const workoutsWithCover = workoutsInput.map((workout) => ({
-    ...workout,
+  /** The Routines as a client might send them, a cover on each. */
+  const routinesWithCover = routinesInput.map((routine) => ({
+    ...routine,
     cover: COVER,
   }));
 
-  it("list_plans shows each Workout's cover, set or null", async () => {
+  it("list_plans shows each Routine's cover, set or null", async () => {
     const client = await connectWithServices({
-      listPlans: () => Promise.resolve([coveredSummary]),
+      listPlans: () => Promise.resolve([servicesPlan(coveredSummary)]),
     });
 
     const result = await call(client, "list_plans");
@@ -1103,7 +1162,7 @@ describe("workout covers", () => {
     expect(JSON.parse(result.text)).toStrictEqual([coveredSummary]);
   });
 
-  it("get_plan shows each Workout's cover, set or null", async () => {
+  it("get_plan shows each Routine's cover, set or null", async () => {
     const client = await connectWithServices({
       getPlan: () => Promise.resolve(noted(coveredServicePlan)),
     });
@@ -1113,7 +1172,7 @@ describe("workout covers", () => {
     expect(result.json).toStrictEqual(coveredToolPlan);
   });
 
-  it("create_plan shows each Workout's cover and never passes one on from the input", async () => {
+  it("create_plan shows each Routine's cover and never passes one on from the input", async () => {
     const createPlan = vi.fn<UserServices["createPlan"]>(() =>
       Promise.resolve(noted(coveredServicePlan))
     );
@@ -1122,18 +1181,18 @@ describe("workout covers", () => {
 
     const result = await call(client, "create_plan", {
       ...metadata,
-      workouts: workoutsWithCover,
+      routines: routinesWithCover,
     });
 
     expect(result.isError).toBeFalsy();
     expect(result.json).toStrictEqual(coveredToolPlan);
     expect(createPlan).toHaveBeenCalledWith({
       ...metadata,
-      workouts: uncovered(workoutsInput),
+      routines: uncovered(routinesInput),
     });
   });
 
-  it("update_plan shows each Workout's cover and never passes one on from the input", async () => {
+  it("update_plan shows each Routine's cover and never passes one on from the input", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(coveredServicePlan))
     );
@@ -1142,19 +1201,19 @@ describe("workout covers", () => {
 
     const result = await call(client, "update_plan", {
       planId: PLAN_ID,
-      workouts: workoutsWithCover,
+      routines: routinesWithCover,
     });
 
     expect(result.isError).toBeFalsy();
     expect(result.json).toStrictEqual(coveredToolPlan);
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      workouts: uncovered(workoutsInput),
+      routines: uncovered(routinesInput),
     });
   });
 
-  it("activate_plan shows each Workout's cover, set or null", async () => {
+  it("activate_plan shows each Routine's cover, set or null", async () => {
     const client = await connectWithServices({
-      activatePlan: () => Promise.resolve(coveredSummary),
+      activatePlan: () => Promise.resolve(servicesPlan(coveredSummary)),
     });
 
     const result = await call(client, "activate_plan", { planId: PLAN_ID });
@@ -1175,12 +1234,12 @@ describe("cover assignment", () => {
     "glutes",
   ]);
 
-  const [dayA] = workoutsInput;
+  const [dayA] = routinesInput;
   const [benchEntry, squatEntry] = dayA.exercises;
   const chestDay = { ...dayA, exercises: [benchEntry], name: "Chest day" };
   const legDay = { ...dayA, exercises: [squatEntry], name: "Leg day" };
 
-  it("create_plan gives each Workout a Cover of its most-trained muscle group", async () => {
+  it("create_plan gives each Routine a Cover of its most-trained muscle group", async () => {
     const createPlan = vi.fn<UserServices["createPlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
@@ -1194,13 +1253,13 @@ describe("cover assignment", () => {
 
     const result = await call(client, "create_plan", {
       ...metadata,
-      workouts: [chestDay, legDay],
+      routines: [chestDay, legDay],
     });
 
     expect(result.isError).toBeFalsy();
     expect(createPlan).toHaveBeenCalledWith({
       ...metadata,
-      workouts: [
+      routines: [
         { ...chestDay, cover: CHEST_A.id },
         { ...legDay, cover: LEGS.id },
       ],
@@ -1208,13 +1267,15 @@ describe("cover assignment", () => {
   });
 
   it("create_plan keeps the Covers distinct within the Plan", async () => {
-    const passed: NewPlan["workouts"][number]["cover"][] = [];
+    const passed: NewPlanWithRoutines["routines"][number]["cover"][] = [];
 
-    const createPlan = vi.fn<UserServices["createPlan"]>((plan: NewPlan) => {
-      passed.push(...plan.workouts.map((workout) => workout.cover));
+    const createPlan = vi.fn<UserServices["createPlan"]>(
+      (plan: NewPlanWithRoutines) => {
+        passed.push(...plan.routines.map((routine) => routine.cover));
 
-      return Promise.resolve(noted(servicePlan));
-    });
+        return Promise.resolve(noted(servicePlan));
+      }
+    );
 
     const client = await connectWithServices(
       { createPlan },
@@ -1225,7 +1286,7 @@ describe("cover assignment", () => {
 
     await call(client, "create_plan", {
       ...metadata,
-      workouts: [chestDay, chestDay],
+      routines: [chestDay, chestDay],
     });
 
     expect(
@@ -1233,7 +1294,7 @@ describe("cover assignment", () => {
     ).toStrictEqual([CHEST_A.id, CHEST_B.id].toSorted());
   });
 
-  it("update_plan with workouts gives each new Workout a Cover", async () => {
+  it("update_plan with routines gives each new Routine a Cover", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
@@ -1247,12 +1308,12 @@ describe("cover assignment", () => {
 
     const result = await call(client, "update_plan", {
       planId: PLAN_ID,
-      workouts: [legDay, chestDay],
+      routines: [legDay, chestDay],
     });
 
     expect(result.isError).toBeFalsy();
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      workouts: [
+      routines: [
         { ...legDay, cover: LEGS.id },
         { ...chestDay, cover: CHEST_A.id },
       ],
@@ -1303,16 +1364,16 @@ describe("cover assignment", () => {
 
     await call(client, "create_plan", {
       ...metadata,
-      workouts: [oldSquatDay],
+      routines: [oldSquatDay],
     });
 
     expect(createPlan).toHaveBeenCalledWith({
       ...metadata,
-      workouts: [{ ...oldSquatDay, cover: CHEST_A.id }],
+      routines: [{ ...oldSquatDay, cover: CHEST_A.id }],
     });
   });
 
-  it("an index without Covers gives every Workout no Cover", async () => {
+  it("an index without Covers gives every Routine no Cover", async () => {
     const createPlan = vi.fn<UserServices["createPlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
@@ -1326,12 +1387,12 @@ describe("cover assignment", () => {
 
     await call(client, "create_plan", {
       ...metadata,
-      workouts: [chestDay, legDay],
+      routines: [chestDay, legDay],
     });
 
     expect(createPlan).toHaveBeenCalledWith({
       ...metadata,
-      workouts: [
+      routines: [
         { ...chestDay, cover: null },
         { ...legDay, cover: null },
       ],

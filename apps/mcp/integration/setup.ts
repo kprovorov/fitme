@@ -48,8 +48,8 @@ const cover = (id: string, muscleGroups: Cover["muscle_groups"]): Cover => ({
 
 /**
  * The Covers the Library index has: one per most-trained muscle group of
- * planInput's Workouts (the squat's quadriceps, the deadlift's back), and
- * one neither trains, so each Workout's Cover is known in advance.
+ * planInput's Routines (the squat's quadriceps, the deadlift's back), and
+ * one neither trains, so each Routine's Cover is known in advance.
  */
 export const INTEGRATION_COVERS = {
   back: cover("1a6f0c2e-3b8d-4e51-9c47-0d2b6e8f1a01", ["back", "hamstrings"]),
@@ -169,7 +169,7 @@ export interface PlanSet {
   weight_recommended: number;
 }
 
-export interface PlanWorkout {
+export interface PlanRoutine {
   cover: string | null;
   exercises: {
     exercise_note: string | null;
@@ -191,14 +191,14 @@ export interface PlanDetail {
   is_active: boolean;
   name: string;
   note: string | null;
-  workouts: PlanWorkout[];
+  routines: PlanRoutine[];
 }
 
 export interface PlanSummary {
   id: string;
   is_active: boolean;
   name: string;
-  workouts: { exercise_count: number; id: string; name: string }[];
+  routines: { exercise_count: number; id: string; name: string }[];
 }
 
 export interface SessionSet {
@@ -224,7 +224,7 @@ export interface SessionDetail {
   id: string;
   plan: { id: string; name: string } | null;
   status: "finished" | "in_progress";
-  workout: { id: string; name: string } | null;
+  routine: { id: string; name: string } | null;
 }
 
 export interface SessionPage {
@@ -238,7 +238,7 @@ export interface SessionPage {
   total: number;
 }
 
-/** A two-workout plan: Day A (both exercises), Day B (the second one). */
+/** A two-routine plan: Day A (both exercises), Day B (the second one). */
 export const planInput = (
   [first, second]: readonly [ExerciseRow, ExerciseRow],
   name = "Integration plan"
@@ -251,7 +251,7 @@ export const planInput = (
   note: "Initial note",
   place: "gym",
   workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Day A focus",
       exercises: [

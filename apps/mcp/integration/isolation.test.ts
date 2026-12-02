@@ -64,7 +64,7 @@ describe("cross-user isolation against the local stack", () => {
     ({ session } = await callOk<{ session: SessionDetail }>(
       owner,
       "start_workout_session",
-      { workoutId: plan.workouts[0]?.id }
+      { routineId: plan.routines[0]?.id }
     ));
     await callOk(owner, "log_set", {
       repsCompleted: 5,
@@ -114,13 +114,13 @@ describe("cross-user isolation against the local stack", () => {
     });
     await callError(intruder, "update_plan", {
       planId: plan.id,
-      workouts: planInput(exercises).workouts,
+      routines: planInput(exercises).routines,
     });
     await callError(intruder, "activate_plan", { planId: plan.id });
     await callError(intruder, "delete_plan", { planId: plan.id });
     await expect(
       callError(intruder, "start_workout_session", {
-        workoutId: plan.workouts[1]?.id,
+        routineId: plan.routines[1]?.id,
       })
     ).resolves.toBeTypeOf("string");
   });
@@ -188,7 +188,7 @@ describe("cross-user isolation against the local stack", () => {
       planId: plan.id,
     });
 
-    expect(ownerPlan.workouts[0]?.exercises[0]).toMatchObject({
+    expect(ownerPlan.routines[0]?.exercises[0]).toMatchObject({
       exercise_note: OWNER_NOTE,
       exercise_slug: slug,
     });
@@ -240,7 +240,7 @@ describe("cross-user isolation against the local stack", () => {
   // The tools check ownership with a SELECT first, so also go straight to the
   // database as the intruder: the RLS write policies must refuse on their own.
   it("refuses the owner's ids in table writes", async () => {
-    const workoutId = plan.workouts[1]?.id ?? "";
+    const routineId = plan.routines[1]?.id ?? "";
 
     const updatedPlans = await asIntruder((tx) =>
       tx
@@ -280,7 +280,7 @@ describe("cross-user isolation against the local stack", () => {
 
     expect(deletedSessions).toStrictEqual([]);
 
-    // A session of the intruder's own that points at the owner's workout.
+    // A session of the intruder's own that points at the owner's routine.
     // 42501: rejected by the policy's WITH CHECK, not by anything else.
     await expect(
       asIntruder((tx) =>
@@ -288,7 +288,7 @@ describe("cross-user isolation against the local stack", () => {
           planId: plan.id,
           startedAt: new Date().toISOString(),
           userId: intruderUser.userId,
-          workoutId,
+          routineId,
         })
       )
     ).rejects.toMatchObject({ cause: { code: "42501" } });
@@ -329,9 +329,9 @@ describe("cross-user isolation against the local stack", () => {
       callOk(owner, "get_plan", { planId: plan.id })
     ).resolves.toStrictEqual({
       ...plan,
-      workouts: plan.workouts.map((workout) => ({
-        ...workout,
-        exercises: workout.exercises.map((exercise) => ({
+      routines: plan.routines.map((routine) => ({
+        ...routine,
+        exercises: routine.exercises.map((exercise) => ({
           ...exercise,
           exercise_note:
             exercise.exercise_slug === exercises[0].slug ? OWNER_NOTE : null,
@@ -346,7 +346,7 @@ describe("cross-user isolation against the local stack", () => {
     expect(current).toMatchObject({
       finished_at: null,
       status: "in_progress",
-      workout: { id: plan.workouts[0]?.id },
+      routine: { id: plan.routines[0]?.id },
     });
     expect(current.exercises[0]?.sets[0]).toMatchObject({
       note: OWNER_SET_NOTE,

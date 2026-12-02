@@ -24,10 +24,10 @@ import {
 } from "@fitme/services/plans";
 import type {
   DeletedPlan,
-  NewPlan,
+  NewPlanWithRoutines,
   PlanChanges,
-  PlanDetail,
-  PlanSummary,
+  PlanDetailWithRoutines,
+  PlanSummaryWithRoutines,
 } from "@fitme/services/plans";
 import { getProfile } from "@fitme/services/profile";
 import type { ProfileWithUnits } from "@fitme/services/profile";
@@ -71,8 +71,10 @@ export interface Noted<T> {
  * it comes from the verified Clerk token the services were built for.
  */
 export interface UserServices {
-  activatePlan: (planId: string) => Promise<PlanSummary | null>;
-  createPlan: (plan: NewPlan) => Promise<Noted<PlanDetail>>;
+  activatePlan: (planId: string) => Promise<PlanSummaryWithRoutines | null>;
+  createPlan: (
+    plan: NewPlanWithRoutines
+  ) => Promise<Noted<PlanDetailWithRoutines>>;
   deletePlan: (planId: string) => Promise<DeletedPlan | null>;
   deleteWorkoutSession: (sessionId: string) => Promise<boolean>;
   finishWorkoutSession: (
@@ -81,13 +83,13 @@ export interface UserServices {
   getExerciseHistory: (
     query: ExerciseHistoryQuery
   ) => Promise<Noted<ExerciseHistoryPage>>;
-  getPlan: (planId: string) => Promise<Noted<PlanDetail | null>>;
+  getPlan: (planId: string) => Promise<Noted<PlanDetailWithRoutines | null>>;
   getProfile: () => Promise<ProfileWithUnits | null>;
   getWorkoutSession: (
     sessionId: string
   ) => Promise<Noted<WorkoutSessionDetail | null>>;
   listExerciseNotes: () => Promise<ExerciseNote[]>;
-  listPlans: () => Promise<PlanSummary[]>;
+  listPlans: () => Promise<PlanSummaryWithRoutines[]>;
   listWorkoutSessions: (
     options: ListWorkoutSessionsOptions
   ) => Promise<WorkoutSessionPage>;
@@ -102,12 +104,12 @@ export interface UserServices {
     input: SetWorkoutSessionSetNoteInput
   ) => Promise<SetWorkoutSessionSetNoteResult>;
   startWorkoutSession: (
-    workoutId: string
+    routineId: string
   ) => Promise<Noted<StartWorkoutSessionResult>>;
   updatePlan: (
     planId: string,
     changes: PlanChanges
-  ) => Promise<Noted<PlanDetail | null>>;
+  ) => Promise<Noted<PlanDetailWithRoutines | null>>;
 }
 
 /**
@@ -208,14 +210,14 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       asUser(userId, (tx) => setExerciseNote(tx, userId, input)),
     setWorkoutSessionSetNote: (input) =>
       asUser(userId, (tx) => setWorkoutSessionSetNote(tx, userId, input)),
-    startWorkoutSession: (workoutId) =>
+    startWorkoutSession: (routineId) =>
       asUser(
         userId,
         async (tx) =>
           await noted(
             tx,
             userId,
-            await startWorkoutSession(tx, workoutId),
+            await startWorkoutSession(tx, routineId),
             started
           )
       ),

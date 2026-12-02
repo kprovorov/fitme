@@ -16,18 +16,26 @@ import {
   namedPlan,
   requireKnownSlugs,
   withCovers,
-  workoutSlugs,
+  routineSlugs,
 } from "./library.js";
 import * as planSchemas from "./plan-schemas.js";
-import { planNoteSchema, workoutsSchema } from "./plan-schemas.js";
+import { planNoteSchema, routinesSchema } from "./plan-schemas.js";
+import { routinesOnly } from "./routines.js";
 
 const planMetadata = planSchemas.planMetadataShape;
 
 const planIdSchema = z.guid().describe("Plan id (plans.id).");
 
-/** What a Workout's `cover` is, for every tool showing Workouts. */
+/** What a Routine's `cover` is, for every tool showing Routines. */
 const COVER_NOTE =
-  "Each workout's `cover` is the id of its Library Cover photo, or null while it has none; it's set by Fitme, never by tool input.";
+  "Each routine's `cover` is the id of its Library Cover photo, or null while it has none; it's set by Fitme, never by tool input.";
+
+/**
+ * A plan's training days are its `routines` (ADR 0029); a workout is what the
+ * user does, a workout session.
+ */
+const ROUTINE_NOTE =
+  "A plan's training days are its `routines`; a workout session is the training the user does from one.";
 
 const planNotFound = (planId: string) =>
   `Plan ${planId} not found (it may have been deleted or belong to another user).`;
@@ -37,20 +45,22 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     "list_plans",
     {
       annotations: READ_ONLY,
-      description: `Lists the authenticated user's training plans, newest first, with a summary of each plan's workouts (id, name, order, exercise count, cover). Workouts are in rotation order: the first one is up next. \`is_active\` marks the plan the app is following. Use get_plan for exercises and sets. ${COVER_NOTE}`,
+      description: `Lists the authenticated user's training plans, newest first, with a summary of each plan's routines (id, name, order, exercise count, cover). Routines are in rotation order: the first one is up next. \`is_active\` marks the plan the app is following. Use get_plan for exercises and sets. ${ROUTINE_NOTE} ${COVER_NOTE}`,
       inputSchema: {},
       title: "List plans",
     },
-    withServices(ctx, async (_args, services) =>
-      asJson(await services.listPlans())
-    )
+    withServices(ctx, async (_args, services) => {
+      const plans = await services.listPlans();
+
+      return asJson(plans.map(routinesOnly));
+    })
   );
 
   server.registerTool(
     "get_plan",
     {
       annotations: READ_ONLY,
-      description: `Returns one of the user's plans in full: workouts in rotation order (first = next up), each with its exercises (workout_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Workout ids are what start_workout_session needs. ${EXERCISE_NOTE_NOTE} ${COVER_NOTE} ${WEIGHT_UNIT_NOTE}`,
+      description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout_session needs. ${ROUTINE_NOTE} ${EXERCISE_NOTE_NOTE} ${COVER_NOTE} ${WEIGHT_UNIT_NOTE}`,
       inputSchema: { planId: planIdSchema },
       title: "Get plan",
     },
@@ -78,22 +88,23 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
         openWorldHint: false,
         readOnlyHint: false,
       },
-      description: `Creates a training plan for the user and makes it their ACTIVE plan (every other plan is deactivated). Look up Exercise slugs with list_exercises first; unknown slugs are rejected and nothing is saved. Order of workouts, exercises and sets comes from their array position. Use list_plan_options for valid goal / place / experience_level values. ${WEIGHT_UNIT_NOTE} Returns the created plan in full, as get_plan shows it.`,
-      inputSchema: {
+      description: `Creates a training plan for the user and makes it their ACTIVE plan (every other plan is deactivated). Look up Exercise slugs with list_exercises first; unknown slugs are rejected and nothing is saved. Order of routines, exercises and sets comes from their array position. Use list_plan_options for valid goal / place / experience_level values. ${WEIGHT_UNIT_NOTE} Returns the created plan in full, as get_plan shows it.`,
+      // strict: an old `workouts` is refused, never stripped (ADR 0029)
+      inputSchema: z.strictObject({
         ...planMetadata,
         note: planNoteSchema.optional(),
-        workouts: workoutsSchema,
-      },
+        routines: routinesSchema,
+      }),
       title: "Create plan",
     },
     withServices(ctx, async (plan, services) => {
-      const checked = await requireKnownSlugs(ctx, workoutSlugs(plan.workouts));
+      const checked = await requireKnownSlugs(ctx, routineSlugs(plan.routines));
 
-      const workouts = withCovers(plan.workouts, checked);
+      const routines = withCovers(plan.routines, checked);
 
       const { exerciseNotes, value } = await services.createPlan({
         ...plan,
-        workouts,
+        routines,
       });
 
       // Named after the transaction, like any read: never fails the write
@@ -110,8 +121,10 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
         openWorldHint: false,
         readOnlyHint: false,
       },
-      description: `Updates one of the user's plans. Pass only the fields to change. Without \`workouts\`, only the given metadata fields are updated and workout ids stay the same. With \`workouts\`, ALL existing workouts are deleted and recreated from the array (send the complete list, not a diff; unknown Exercise slugs are rejected and nothing is saved): workout / exercise / set ids change, and past workout sessions keep their logged sets but lose the link to their workout. Does not change which plan is active. ${WEIGHT_UNIT_NOTE} Returns the updated plan in full, as get_plan shows it.`,
-      inputSchema: {
+      description: `Updates one of the user's plans. Pass only the fields to change. Without \`routines\`, only the given metadata fields are updated and routine ids stay the same. With \`routines\`, ALL existing routines are deleted and recreated from the array (send the complete list, not a diff; unknown Exercise slugs are rejected and nothing is saved): routine / exercise / set ids change, and past workout sessions keep their logged sets but lose the link to their routine. Does not change which plan is active. ${WEIGHT_UNIT_NOTE} Returns the updated plan in full, as get_plan shows it.`,
+      // strict: an old `workouts` is refused, never stripped into an update
+      // that changes nothing (ADR 0029)
+      inputSchema: z.strictObject({
         description: planMetadata.description.optional(),
         experience_level: planMetadata.experience_level.optional(),
         frequency: planMetadata.frequency.optional(),
@@ -123,28 +136,28 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
           .describe("Free-form note; null clears it."),
         place: planMetadata.place.optional(),
         planId: planIdSchema,
+        routines: routinesSchema.optional(),
         workout_duration: planMetadata.workout_duration.optional(),
-        workouts: workoutsSchema.optional(),
-      },
+      }),
       title: "Update plan",
     },
-    withServices(ctx, async ({ planId, workouts, ...fields }, services) => {
+    withServices(ctx, async ({ planId, routines, ...fields }, services) => {
       const metadata = pickDefined(fields);
 
-      if (!workouts && Object.keys(metadata).length === 0) {
+      if (!routines && Object.keys(metadata).length === 0) {
         throw new ToolError(
-          "Nothing to update: pass at least one plan field or `workouts`."
+          "Nothing to update: pass at least one plan field or `routines`."
         );
       }
 
-      const checked = workouts
-        ? await requireKnownSlugs(ctx, workoutSlugs(workouts))
+      const checked = routines
+        ? await requireKnownSlugs(ctx, routineSlugs(routines))
         : undefined;
 
-      // without workouts, the Workouts and their Covers stay as they are
+      // without routines, the Routines and their Covers stay as they are
       const changes =
-        workouts && checked
-          ? { ...metadata, workouts: withCovers(workouts, checked) }
+        routines && checked
+          ? { ...metadata, routines: withCovers(routines, checked) }
           : metadata;
 
       const { exerciseNotes, value } = await services.updatePlan(
@@ -169,7 +182,7 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
         readOnlyHint: false,
       },
       description:
-        "Deletes one of the user's plans (soft delete, like the app: it disappears from list_plans/get_plan and is deactivated; logged workout history is kept). Deleting an already deleted plan is a no-op (`alreadyDeleted: true`).",
+        "Deletes one of the user's plans (soft delete, like the app: it disappears from list_plans/get_plan and is deactivated; logged workout sessions are kept). Deleting an already deleted plan is a no-op (`alreadyDeleted: true`).",
       inputSchema: { planId: planIdSchema },
       title: "Delete plan",
     },
@@ -197,9 +210,11 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
     withServices(ctx, async ({ planId }, services) =>
       asJson({
         activated: true,
-        plan: requireFound(
-          await services.activatePlan(planId),
-          planNotFound(planId)
+        plan: routinesOnly(
+          requireFound(
+            await services.activatePlan(planId),
+            planNotFound(planId)
+          )
         ),
       })
     )
