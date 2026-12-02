@@ -1,7 +1,4 @@
-import type {
-  PlanUpdate,
-  PlanUpdateOptions,
-} from "@fitme/services/plan-update";
+import type { PlanUpdate } from "@fitme/services/plan-update";
 import { describe, expect, it } from "vitest";
 
 import type { UserServices } from "../services.js";
@@ -27,11 +24,6 @@ const planUpdate: PlanUpdate = {
       sets: [{ reps: 12, weight: 15 }],
     },
     { exercise_slug: "dips", kind: "remove_exercise" },
-    {
-      exercise_slug: "barbell-back-squat",
-      kind: "add_sets",
-      sets: [{ reps: 5, weight: 100.5 }],
-    },
   ],
   plan: { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" },
   weight_unit: "lbs",
@@ -42,7 +34,7 @@ const planUpdate: PlanUpdate = {
   },
 };
 
-/** What the routes answer for `update` without any set removals. */
+/** What the routes answer for `update`: no set removals, ever. */
 const withoutRemovals = (update: PlanUpdate) => ({
   ...update,
   set_removals: [],
@@ -62,13 +54,16 @@ const send = (app: App, method: "GET" | "POST", path = PATH) =>
 
 type PlanUpdateMethod = "applyPlanUpdate" | "previewPlanUpdate";
 
-/** A facade whose `method` answers `result`; the other one fails the request. */
+/**
+ * A facade whose `method` answers `result`, recording every argument it's
+ * called with; the other one fails the request.
+ */
 const answering = (method: PlanUpdateMethod, result: PlanUpdate | null) => {
-  const calls: { options: PlanUpdateOptions; sessionId: string }[] = [];
+  const calls: unknown[][] = [];
 
   const faked: Partial<UserServices> = {
-    [method]: (sessionId: string, options: PlanUpdateOptions) => {
-      calls.push({ options, sessionId });
+    [method]: (...args: unknown[]) => {
+      calls.push(args);
 
       return Promise.resolve(result);
     },
@@ -93,9 +88,7 @@ describe.each([
       await expect(response.json()).resolves.toStrictEqual({
         data: withoutRemovals(planUpdate),
       });
-      expect(calls).toStrictEqual([
-        { options: { includeSetRemovals: false }, sessionId: SESSION_ID },
-      ]);
+      expect(calls).toStrictEqual([[SESSION_ID]]);
       expect(servicesFor).toStrictEqual(["user_alice"]);
     });
 
@@ -123,58 +116,25 @@ describe.each([
       });
     });
 
-    it("answers the set removals to a caller that opts in", async () => {
-      const set_removals = [
-        {
-          exercise_slug: "barbell-back-squat",
-          sets: [
-            { reps: 10, weight: 40.25 },
-            { reps: 8, weight: 0 },
-          ],
-        },
-        { exercise_slug: "dips", sets: [{ reps: 12, weight: 0 }] },
-      ];
+    it.each(["true", "false"])(
+      "accepts and ignores include_set_removals=%s",
+      async (value) => {
+        const { calls, services } = answering(service, planUpdate);
+        const { app } = testApp({ services });
 
-      const { calls, services } = answering(service, {
-        ...planUpdate,
-        set_removals,
-      });
+        const response = await send(
+          app,
+          method,
+          `${PATH}?include_set_removals=${value}`
+        );
 
-      const { app } = testApp({ services });
-
-      const response = await send(
-        app,
-        method,
-        `${PATH}?include_set_removals=true`
-      );
-
-      expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toStrictEqual({
-        data: { ...planUpdate, set_removals },
-      });
-      expect(calls).toStrictEqual([
-        { options: { includeSetRemovals: true }, sessionId: SESSION_ID },
-      ]);
-    });
-
-    it("doesn't opt in with include_set_removals=false", async () => {
-      const { calls, services } = answering(service, planUpdate);
-      const { app } = testApp({ services });
-
-      const response = await send(
-        app,
-        method,
-        `${PATH}?include_set_removals=false`
-      );
-
-      expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toStrictEqual({
-        data: withoutRemovals(planUpdate),
-      });
-      expect(calls).toStrictEqual([
-        { options: { includeSetRemovals: false }, sessionId: SESSION_ID },
-      ]);
-    });
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toStrictEqual({
+          data: withoutRemovals(planUpdate),
+        });
+        expect(calls).toStrictEqual([[SESSION_ID]]);
+      }
+    );
 
     it.each([
       "include_set_removals=",

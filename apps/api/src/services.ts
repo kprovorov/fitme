@@ -31,10 +31,7 @@ import {
   applyPlanUpdate,
   previewPlanUpdate,
 } from "@fitme/services/plan-update";
-import type {
-  PlanUpdate,
-  PlanUpdateOptions,
-} from "@fitme/services/plan-update";
+import type { PlanUpdate } from "@fitme/services/plan-update";
 import {
   activatePlan,
   createPlan,
@@ -182,14 +179,11 @@ export interface UserServices {
     input: AddSetToWorkoutSessionExerciseInput
   ) => Promise<Weighed<AddSetToWorkoutSessionExerciseResult>>;
   /**
-   * Applies the Plan Update of one of the User's Workout Sessions in one
-   * transaction and answers what it applied; once applied, no changes. `null`
-   * when the User has no such Workout Session.
+   * Applies the Plan Update of one of the User's Workout Sessions (its
+   * Exercise changes) in one transaction and answers what it applied; once
+   * applied, no changes. `null` when the User has no such Workout Session.
    */
-  applyPlanUpdate: (
-    sessionId: string,
-    options: PlanUpdateOptions
-  ) => Promise<PlanUpdate | null>;
+  applyPlanUpdate: (sessionId: string) => Promise<PlanUpdate | null>;
   /**
    * Creates a Plan with its Workouts, Exercises and sets in one transaction,
    * active unless `activate: false`; the Plan in full. Its Exercise slugs are
@@ -251,13 +245,11 @@ export interface UserServices {
   /** Logs one set of the User's open Workout Session, its weight in the User's unit. */
   logSet: (input: LogSetInput) => Promise<Weighed<LogSetResult>>;
   /**
-   * The Plan Update of one of the User's Workout Sessions, writing nothing;
-   * `null` when the User has no such Workout Session.
+   * The Plan Update of one of the User's Workout Sessions (its Exercise
+   * changes), writing nothing; `null` when the User has no such Workout
+   * Session.
    */
-  previewPlanUpdate: (
-    sessionId: string,
-    options: PlanUpdateOptions
-  ) => Promise<PlanUpdate | null>;
+  previewPlanUpdate: (sessionId: string) => Promise<PlanUpdate | null>;
   /**
    * Removes an Exercise, with its sets, from the User's open Workout Session,
    * leaving the others' `order`; a finished one is left as it was.
@@ -422,8 +414,8 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     addSetToWorkoutSessionExercise: (input) =>
       inUnits((tx) => addSetToWorkoutSessionExercise(tx, userId, input), write),
     // The service takes its own table locks and reads the unit itself.
-    applyPlanUpdate: (sessionId, options) =>
-      asUser(userId, (tx) => applyPlanUpdate(tx, userId, sessionId, options)),
+    applyPlanUpdate: (sessionId) =>
+      asUser(userId, (tx) => applyPlanUpdate(tx, userId, sessionId)),
     createPlan: (plan, options) =>
       inUnits((tx) => createPlan(tx, userId, plan, options), write),
     deletePlan: (planId) =>
@@ -460,8 +452,8 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     listWorkoutSessions: (options) =>
       inUnits((tx) => listWorkoutSessions(tx, options)),
     logSet: (input) => inUnits((tx) => logSet(tx, input), write),
-    previewPlanUpdate: (sessionId, options) =>
-      asUser(userId, (tx) => previewPlanUpdate(tx, userId, sessionId, options)),
+    previewPlanUpdate: (sessionId) =>
+      asUser(userId, (tx) => previewPlanUpdate(tx, userId, sessionId)),
     removeExerciseFromWorkoutSession: (sessionExerciseId) =>
       asUser(userId, async (tx) => {
         await write.before(tx);
