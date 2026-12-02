@@ -342,7 +342,7 @@ const NOTICES = [
   ["a return to the foreground", returnToForeground],
 ] as const;
 
-/** A third set on the Exercise, unplanned, so finishing has a Plan Update. */
+/** A third set on the Exercise, unplanned and unlogged. */
 const addUnplannedSet = () => {
   backend.sets.push({
     ...backend.sets[0],
@@ -352,6 +352,24 @@ const addUnplannedSet = () => {
     reps_completed: null,
     reps_recommended: null,
     weight_recommended: null,
+  });
+};
+
+/** An Exercise added to the session, logged, so finishing has a Plan Update. */
+const addLoggedExercise = () => {
+  backend.exercises.push({
+    exercise_slug: "lunge",
+    id: "s1-e2",
+    order: 2,
+    workout_session_id: "s1",
+  });
+  backend.sets.push({
+    ...backend.sets[0],
+    id: "s1-e2-s1",
+    order: 1,
+    reps_recommended: null,
+    weight_recommended: null,
+    workout_session_exercise_id: "s1-e2",
   });
 };
 
@@ -560,10 +578,9 @@ describe("an Exercise of an already finished Workout Session", () => {
 
 describe("the app's own Finish from the Exercise screen", () => {
   it("still asks Update your plan?, then shows the Summary", async () => {
-    addUnplannedSet();
+    addLoggedExercise();
     await open("/", WORKOUT, SESSION, EXERCISE);
     await logSet(2);
-    await logSet(3);
 
     const resumePreview = fakePublicApi.pause(PLAN_UPDATE);
     await fireEvent.press(
