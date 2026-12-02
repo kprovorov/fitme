@@ -18,6 +18,10 @@
       "ignoreDependencies": [
         // docs/agents/ui.md: the screenshot loop runs Playwright from the root.
         "playwright",
+        // scripts/mobile-types.test.mjs reads uniwind's generator by path in
+        // node_modules (apps/mobile's dependency), never imports it, and
+        // skips itself when uniwind isn't installed.
+        "uniwind",
       ],
     },
     "apps/api": {
