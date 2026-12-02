@@ -10,15 +10,16 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("with-check-lock.sh", import.meta.url));
 
-const hasFlock = (() => {
+/** @param {string} command A command that may not be installed. */
+const has = (command) => {
   try {
-    execFileSync("sh", ["-c", "command -v flock"], { stdio: "ignore" });
+    execFileSync("sh", ["-c", `command -v ${command}`], { stdio: "ignore" });
 
     return true;
   } catch {
     return false;
   }
-})();
+};
 
 /** @param {() => boolean} done @param {string} what */
 const waitFor = async (done, what, timeoutMs = 10_000) => {
@@ -103,7 +104,8 @@ const sandbox = (backend) => {
   return { dir, holding, lockDir, release, run, started };
 };
 
-const backends = ["link", ...(hasFlock ? ["flock"] : [])];
+// macOS has no flock(1), so CI on Linux is where the flock backend runs.
+const backends = ["flock", "perl"].filter(has);
 
 for (const backend of backends) {
   void describe(`with the ${backend} backend`, () => {
@@ -194,20 +196,27 @@ for (const backend of backends) {
       }
     });
 
-    void test("a terminated wrapper stops its command and frees the slot", async () => {
-      const { holding, run, started } = sandbox(backend);
-      const first = run(holding("a"));
+    for (const [signal, code] of /** @type {const} */ ([
+      ["SIGTERM", 143],
+      ["SIGINT", 130],
+      ["SIGHUP", 129],
+    ])) {
+      void test(`a wrapper sent ${signal} stops its command and frees the slot`, async () => {
+        const { holding, run, started } = sandbox(backend);
+        // Never released: only stopping the command lets the wrapper exit.
+        const first = run(holding("a"));
 
-      await waitFor(() => started("a"), "the first check to start");
-      first.child.kill("SIGTERM");
+        await waitFor(() => started("a"), "the first check to start");
+        first.child.kill(signal);
 
-      assert.equal(await first.exited, 143);
+        assert.equal(await first.exited, code);
 
-      const next = run(["true"]);
+        const next = run(["true"]);
 
-      assert.equal(await next.exited, 0);
-      assert.equal(next.stderr(), "");
-    });
+        assert.equal(await next.exited, 0);
+        assert.equal(next.stderr(), "");
+      });
+    }
 
     void test("a check run inside another runs at once", async () => {
       const { holding, release, run, started } = sandbox(backend);
@@ -229,7 +238,7 @@ for (const backend of backends) {
 }
 
 void test("runs without a lock when the slot directory can't be made", async () => {
-  const { dir, run } = sandbox("link");
+  const { dir, run } = sandbox(backends[0]);
   const blocker = path.join(dir, "not-a-dir");
 
   fs.writeFileSync(blocker, "");
@@ -243,7 +252,7 @@ void test("runs without a lock when the slot directory can't be made", async () 
 });
 
 void test("refuses a slot count that isn't a positive whole number", async () => {
-  const { run } = sandbox("link");
+  const { run } = sandbox(backends[0]);
   const result = run(["true"], { FITME_CHECK_SLOTS: "0" });
 
   assert.equal(await result.exited, 2);
@@ -251,7 +260,7 @@ void test("refuses a slot count that isn't a positive whole number", async () =>
 });
 
 void test("refuses to run without a command", async () => {
-  const { run } = sandbox("link");
+  const { run } = sandbox(backends[0]);
   const result = run([]);
 
   assert.equal(await result.exited, 2);

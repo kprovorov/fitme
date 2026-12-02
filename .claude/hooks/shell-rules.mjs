@@ -1655,7 +1655,7 @@ const pipelines = (commands) => {
   for (const command of commands) {
     current.push(command);
 
-    if (command.operator !== "|" && command.operator !== "|&") {
+    if (command.operator !== "|") {
       groups.push(current);
       current = [];
     }
@@ -1668,9 +1668,8 @@ const pipelines = (commands) => {
   return groups;
 };
 
-// Test runners: the turbo, jest and vitest runs whose output names the
-// failing files.
-const TEST_TOOLS = new Set(["jest", "turbo", "vitest"]);
+// Test runners: jest and vitest, and turbo running a test or typecheck task.
+const TEST_RUNNERS = new Set(["jest", "vitest"]);
 
 // Package managers running a tool (`pnpm exec vitest`, `npx jest`) or a
 // package script (`pnpm test`, `pnpm --filter @fitme/api test`).
@@ -1679,7 +1678,8 @@ const PACKAGE_MANAGERS = new Set(["bunx", "npm", "npx", "pnpm", "yarn"]);
 // A test or typecheck package script: `test`, `test:hooks`, `typecheck`.
 const TEST_SCRIPT = /^(?:test(?::\S*)?|typecheck)$/u;
 
-// Package manager options taking the next word as their value.
+// Package manager options taking the next word as their value, and yarn's
+// `workspace <name>`.
 const PACKAGE_MANAGER_VALUE_OPTIONS = new Set([
   "--dir",
   "--filter",
@@ -1687,6 +1687,7 @@ const PACKAGE_MANAGER_VALUE_OPTIONS = new Set([
   "--workspace",
   "-C",
   "-F",
+  "workspace",
 ]);
 
 // Package manager commands that only look a package up, never run it
@@ -1726,16 +1727,29 @@ const packageManagerOperands = (words) => {
   return operands;
 };
 
-/** @type {(word: string | undefined) => boolean} */
-const isTestRun = (word) =>
-  word !== undefined && (TEST_TOOLS.has(word) || TEST_SCRIPT.test(word));
+/** @type {(words: string[]) => boolean} */
+const namesTestTask = (words) => words.some((word) => TEST_SCRIPT.test(word));
 
-// A turbo, jest or vitest run, `node --test`, or a package manager running
-// one or a test or typecheck script: `pnpm --filter @fitme/mobile exec jest`,
-// `pnpm turbo run test`, `pnpm api test`, `pnpm test:hooks`.
+// `word` runs tests: a test runner, a test script, or turbo with a test task
+// among `words`.
+/** @type {(word: string | undefined, words: string[]) => boolean} */
+const isTestRun = (word, words) =>
+  word !== undefined &&
+  (TEST_RUNNERS.has(word) ||
+    TEST_SCRIPT.test(word) ||
+    (word === "turbo" && namesTestTask(words)));
+
+// A jest or vitest run, a turbo test or typecheck run, `node --test`, or a
+// package manager running one of them or a test or typecheck script:
+// `pnpm --filter @fitme/mobile exec jest`, `pnpm turbo run test`,
+// `pnpm api test`, `pnpm test:hooks`.
 /** @type {(command: Command) => boolean} */
 const runsTests = ({ name, words }) => {
-  if (TEST_TOOLS.has(name)) {
+  if (name === "turbo") {
+    return namesTestTask(words.slice(1));
+  }
+
+  if (TEST_RUNNERS.has(name)) {
     return true;
   }
 
@@ -1749,7 +1763,10 @@ const runsTests = ({ name, words }) => {
 
   const [first, second] = packageManagerOperands(words);
 
-  return isTestRun(first) || (!PACKAGE_LOOKUPS.has(first) && isTestRun(second));
+  return (
+    isTestRun(first, words) ||
+    (!PACKAGE_LOOKUPS.has(first) && isTestRun(second, words))
+  );
 };
 
 const TRUNCATORS = new Set(["head", "tail"]);
@@ -2116,7 +2133,7 @@ const CHECKS = [
   {
     breaks: truncatesTestOutput,
     reason:
-      "AGENTS.md Shell: never pipe test output into `tail` or `head`: the failing files' names scroll off, and the pipe hides the run's exit code. Write the whole output to a log in your scratchpad (`… > <scratchpad>/checks.log 2>&1`), then read the failures from it (`grep -nE 'FAIL|✖|error' <log>`, or `tail` the log itself), or `tee` it into the log first.",
+      "AGENTS.md Shell: never pipe test output into `tail` or `head`: the failing files' names scroll off, and the pipe hides the run's exit code. Write the whole output to a log in your scratchpad (`… > <scratchpad>/checks.log 2>&1`), then read the failures from it (`grep -nE 'FAIL|✖|error' <log>`, or `tail` the log itself).",
     rule: "test-output",
     scope: "pipeline",
   },

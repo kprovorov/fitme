@@ -14,17 +14,19 @@
 #                       ${XDG_RUNTIME_DIR:-/tmp}/fitme-check-locks-<uid>; never
 #                       $TMPDIR, which an agent session may set to its own
 #                       scratchpad, so no two sessions would see each other)
-# FITME_CHECK_LOCK_BACKEND  flock (Linux's flock(1), the default where it
-#                       exists) or link (a symlink naming the holder's PID, the
-#                       default on macOS, which has no flock)
+# FITME_CHECK_LOCK_BACKEND  what takes a slot's lock: flock (Linux's flock(1),
+#                       the default where it exists) or perl (the same flock(2)
+#                       lock through perl, the default on macOS, which has no
+#                       flock(1))
 #
-# While every slot is taken it says so on stderr and waits. A slot is freed
-# when the command exits, fails or is killed: flock's lock goes with the
-# wrapper's process, and a link whose PID no longer runs is reclaimed. The
-# command runs with the lock's file descriptor closed, so nothing it leaves
-# running (a turbo daemon) holds a slot. A check run from inside another (the
-# wrapper nested) runs at once. When the slot directory can't be made it warns
-# and runs the command without a lock. The exit code is the command's.
+# A slot is an flock(2) lock on slot-<n>.lock through the wrapper's fd 9. The
+# kernel drops it with the last process holding that open file, so a slot is
+# freed when the check exits, fails or is killed, SIGKILL included. While every
+# slot is taken it says so on stderr and waits. The command runs with fd 9
+# closed, so nothing it leaves running (a turbo daemon) keeps a slot. A check
+# run from inside another (the wrapper nested) runs at once. With neither
+# flock(1) nor perl, or no slot directory, it warns and runs the command
+# without a lock. The exit code is the command's.
 set -uo pipefail
 
 if [[ "${1:-}" == "--" ]]; then
@@ -54,12 +56,15 @@ backend="${FITME_CHECK_LOCK_BACKEND:-}"
 if [[ -z "$backend" ]]; then
   if command -v flock >/dev/null 2>&1; then
     backend="flock"
+  elif command -v perl >/dev/null 2>&1; then
+    backend="perl"
   else
-    backend="link"
+    echo "with-check-lock: neither flock nor perl is here; running without a lock" >&2
+    exec "$@"
   fi
 fi
-if [[ "$backend" != flock && "$backend" != link ]]; then
-  echo "with-check-lock: FITME_CHECK_LOCK_BACKEND must be flock or link, not '$backend'" >&2
+if [[ "$backend" != flock && "$backend" != perl ]]; then
+  echo "with-check-lock: FITME_CHECK_LOCK_BACKEND must be flock or perl, not '$backend'" >&2
   exit 2
 fi
 
@@ -68,98 +73,46 @@ if ! mkdir -p "$lock_dir" 2>/dev/null || [[ ! -w "$lock_dir" ]]; then
   exec "$@"
 fi
 
-held_slot=""
-
-# flock: the slot is fd 9's lock on slot-<n>.lock, which the kernel drops with
-# the last process holding fd 9 open, whatever ends it.
-try_flock_slot() {
-  exec 9>>"$lock_dir/slot-$1.lock" || return 1
-  if flock -n 9; then
-    return 0
-  fi
-  exec 9>&-
-  return 1
-}
-
-# link: the slot is the symlink slot-<n>.pid, whose target is the holder's
-# PID. Making a symlink is atomic and fails when one is there, so exactly one
-# wrapper makes it.
-holder_runs() {
-  ps -p "$1" >/dev/null 2>&1
-}
-
-try_link_slot() {
-  local link="$lock_dir/slot-$1.pid"
-  local holder
-
-  if ln -s "$$" "$link" 2>/dev/null; then
-    return 0
-  fi
-
-  holder="$(readlink "$link" 2>/dev/null)" || return 1
-  if [[ -n "$holder" ]] && ! holder_runs "$holder"; then
-    # A holder killed before it could free the slot. Read the link again just
-    # before removing it, so a slot another wrapper has just reclaimed stays.
-    if [[ "$(readlink "$link" 2>/dev/null)" == "$holder" ]]; then
-      rm -f "$link"
-    fi
-    ln -s "$$" "$link" 2>/dev/null && return 0
-  fi
-  return 1
-}
-
-try_slot() {
+# Locks fd 9 without waiting. perl's lock is on the open file it shares with
+# this shell, so it stays after perl exits, for as long as fd 9 is open here.
+lock_fd_9() {
   if [[ "$backend" == flock ]]; then
-    try_flock_slot "$1"
+    flock -n 9
   else
-    try_link_slot "$1"
+    perl -MFcntl=:flock -e \
+      'open(my $fd, ">>&=", 9) or exit 2; exit(flock($fd, LOCK_EX | LOCK_NB) ? 0 : 1)'
   fi
 }
 
 take_a_slot() {
   local slot=1
   while [[ "$slot" -le "$slots" ]]; do
-    if try_slot "$slot"; then
-      held_slot="$slot"
+    exec 9>>"$lock_dir/slot-$slot.lock" || return 1
+    if lock_fd_9; then
       return 0
     fi
+    exec 9>&-
     slot=$((slot + 1))
   done
   return 1
 }
 
-# shellcheck disable=SC2329 # run by the EXIT trap
-release() {
-  if [[ -z "$held_slot" ]]; then
-    return
-  fi
-  if [[ "$backend" == link ]]; then
-    local link="$lock_dir/slot-$held_slot.pid"
-    if [[ "$(readlink "$link" 2>/dev/null)" == "$$" ]]; then
-      rm -f "$link"
-    fi
-  else
-    exec 9>&-
-  fi
-  held_slot=""
-}
-
 child=""
 
+# Stops the check and frees the slot. TERM even for an INT: a background job
+# of a non-interactive shell ignores SIGINT.
 # shellcheck disable=SC2329 # run by the signal traps
 on_signal() {
   if [[ -n "$child" ]]; then
-    kill "-$1" "$child" 2>/dev/null
+    kill -TERM "$child" 2>/dev/null
     wait "$child" 2>/dev/null
   fi
-  release
-  exit "$2"
+  exit "$1"
 }
 
-trap release EXIT
-trap 'on_signal TERM 143' TERM
-trap 'on_signal INT 130' INT
-trap 'on_signal HUP 129' HUP
+trap 'on_signal 143' TERM
+trap 'on_signal 130' INT
+trap 'on_signal 129' HUP
 
 if ! take_a_slot; then
   echo "with-check-lock: all $slots check slots in $lock_dir are taken; waiting for the lock" >&2
