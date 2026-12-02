@@ -911,6 +911,8 @@ const WRAPPERS = new Map([
   ["nice", new Set(["-n", "--adjustment"])],
   ["nohup", new Set()],
   ["time", new Set()],
+  // scripts/with-check-lock.sh, run with a path (`commandName` drops it).
+  ["with-check-lock.sh", new Set()],
   [
     "sudo",
     new Set([
@@ -1666,6 +1668,127 @@ const pipelines = (commands) => {
   return groups;
 };
 
+// Test runners: jest and vitest, and turbo running a test or typecheck task.
+const TEST_RUNNERS = new Set(["jest", "vitest"]);
+
+// Package managers running a tool (`pnpm exec vitest`, `npx jest`) or a
+// package script (`pnpm test`, `pnpm --filter @fitme/api test`).
+const PACKAGE_MANAGERS = new Set(["bunx", "npm", "npx", "pnpm", "yarn"]);
+
+// A test or typecheck package script: `test`, `test:hooks`, `typecheck`.
+const TEST_SCRIPT = /^(?:test(?::\S*)?|typecheck)$/u;
+
+// Package manager options taking the next word as their value, and yarn's
+// `workspace <name>`.
+const PACKAGE_MANAGER_VALUE_OPTIONS = new Set([
+  "--dir",
+  "--filter",
+  "--prefix",
+  "--workspace",
+  "-C",
+  "-F",
+  "workspace",
+]);
+
+// Package manager commands that only look a package up, never run it
+// (`pnpm why vitest`): the word after them is a package name.
+const PACKAGE_LOOKUPS = new Set([
+  "add",
+  "i",
+  "info",
+  "install",
+  "list",
+  "ls",
+  "outdated",
+  "remove",
+  "rm",
+  "show",
+  "uninstall",
+  "update",
+  "upgrade",
+  "view",
+  "why",
+]);
+
+/** @type {(words: string[]) => string[]} */
+const packageManagerOperands = (words) => {
+  const operands = [];
+
+  for (let index = 1; index < words.length && operands.length < 2; index += 1) {
+    const word = words[index];
+
+    if (PACKAGE_MANAGER_VALUE_OPTIONS.has(word)) {
+      index += 1;
+    } else if (!word.startsWith("-")) {
+      operands.push(word);
+    }
+  }
+
+  return operands;
+};
+
+/** @type {(words: string[]) => boolean} */
+const namesTestTask = (words) => words.some((word) => TEST_SCRIPT.test(word));
+
+// `word` runs tests: a test runner, a test script, or turbo with a test task
+// among `words`.
+/** @type {(word: string | undefined, words: string[]) => boolean} */
+const isTestRun = (word, words) =>
+  word !== undefined &&
+  (TEST_RUNNERS.has(word) ||
+    TEST_SCRIPT.test(word) ||
+    (word === "turbo" && namesTestTask(words)));
+
+// A jest or vitest run, a turbo test or typecheck run, `node --test`, or a
+// package manager running one of them or a test or typecheck script:
+// `pnpm --filter @fitme/mobile exec jest`, `pnpm turbo run test`,
+// `pnpm api test`, `pnpm test:hooks`.
+/** @type {(command: Command) => boolean} */
+const runsTests = ({ name, words }) => {
+  if (name === "turbo") {
+    return namesTestTask(words.slice(1));
+  }
+
+  if (TEST_RUNNERS.has(name)) {
+    return true;
+  }
+
+  if (name === "node") {
+    return words.includes("--test");
+  }
+
+  if (!PACKAGE_MANAGERS.has(name)) {
+    return false;
+  }
+
+  const [first, second] = packageManagerOperands(words);
+
+  return (
+    isTestRun(first, words) ||
+    (!PACKAGE_LOOKUPS.has(first) && isTestRun(second, words))
+  );
+};
+
+const TRUNCATORS = new Set(["head", "tail"]);
+
+// A test run piped into `head` or `tail`, unless `tee` keeps the whole
+// output on the way.
+/** @type {(pipeline: Command[]) => boolean} */
+const truncatesTestOutput = (pipeline) =>
+  pipeline.some((command, index) => {
+    if (!runsTests(command)) {
+      return false;
+    }
+
+    const after = pipeline.slice(index + 1);
+    const truncator = after.findIndex(({ name }) => TRUNCATORS.has(name));
+
+    return (
+      truncator !== -1 &&
+      !after.slice(0, truncator).some(({ name }) => name === "tee")
+    );
+  });
+
 // git's options before its subcommand that take the next word as their value
 // (`git -C apps/mobile commit`), unless it's attached with `=`.
 const GIT_VALUE_OPTIONS = new Set([
@@ -2005,6 +2128,13 @@ const CHECKS = [
     reason:
       "AGENTS.md Shell: never print a `.env*` file's values (docs/agents/secrets.md, Handling values): list the names only (`cut -d= -f1 <file>`, or `sed -E 's/=.*/=…/' <file>`), or check one exists with `grep -q '^NAME=' <file>`. BSD sed (macOS) has no `\\|`: use `sed -E` with `|`.",
     rule: "env-file",
+    scope: "pipeline",
+  },
+  {
+    breaks: truncatesTestOutput,
+    reason:
+      "AGENTS.md Shell: never pipe test output into `tail` or `head`: the failing files' names scroll off, and the pipe hides the run's exit code. Write the whole output to a log in your scratchpad (`… > <scratchpad>/checks.log 2>&1`), then read the failures from it (`grep -nE 'FAIL|✖|error' <log>`, or `tail` the log itself).",
+    rule: "test-output",
     scope: "pipeline",
   },
   {
