@@ -67,6 +67,7 @@ vi.mock<typeof LibraryModule>(import("../agent/lib/library"), async () => {
 
 const showExercises = await import("../agent/tools/show_exercises");
 const showWorkout = await import("../agent/tools/show_workout");
+const showRoutine = await import("../agent/tools/show_routine");
 const showPlan = await import("../agent/tools/show_plan");
 const showWorkoutSession = await import("../agent/tools/show_workout_session");
 const showProfile = await import("../agent/tools/show_profile");
@@ -120,6 +121,7 @@ const offered = async (
 
 const PLAN_INPUT = { plan_id: PLAN_ID };
 const WORKOUT_INPUT = { workout_id: WORKOUT_ID };
+const ROUTINE_INPUT = { routine_id: WORKOUT_ID };
 const SESSION_INPUT = { workout_session_id: SESSION_ID };
 
 /** Each show tool, its card, and a call of it with a valid input. */
@@ -134,6 +136,11 @@ const showTools = [
     card: "workout",
     call: (ctx: ToolContext) => showWorkout.tool.execute(WORKOUT_INPUT, ctx),
     module: showWorkout,
+  },
+  {
+    card: "routine",
+    call: (ctx: ToolContext) => showRoutine.tool.execute(ROUTINE_INPUT, ctx),
+    module: showRoutine,
   },
   {
     card: "plan",
@@ -315,50 +322,91 @@ describe("show_exercises", () => {
   });
 });
 
-describe("show_workout", () => {
+describe("the Routine card and the Workout card", () => {
+  // The same card under its new and old name (ADR 0029): a build gets the
+  // tool for the name it announces, and nothing for the other
+  it("offers show_routine to a build announcing routine, and not show_workout", async () => {
+    await expect(offered(showRoutine.default, ["routine"])).resolves.toBe(
+      showRoutine.tool
+    );
+    await expect(offered(showWorkout.default, ["routine"])).resolves.toBeNull();
+  });
+
+  it("offers show_workout to a build announcing workout, and not show_routine", async () => {
+    await expect(offered(showWorkout.default, ["workout"])).resolves.toBe(
+      showWorkout.tool
+    );
+    await expect(offered(showRoutine.default, ["workout"])).resolves.toBeNull();
+  });
+
+  it.each([[["plan", "exercises"]], [[]], [undefined]])(
+    "offers neither to a build announcing neither (%j)",
+    async (cards) => {
+      await expect(offered(showRoutine.default, cards)).resolves.toBeNull();
+      await expect(offered(showWorkout.default, cards)).resolves.toBeNull();
+    }
+  );
+});
+
+// The Routine card's tool and the Workout card's answer alike, each under
+// its own id field
+describe.each([
+  {
+    idField: "routine_id",
+    noun: "routine",
+    parse: (input: unknown) => inputSchemaOf(showRoutine.tool).parse(input),
+    run: (input: unknown, ctx: ToolContext) =>
+      showRoutine.tool.execute(
+        inputSchemaOf(showRoutine.tool).parse(input),
+        ctx
+      ),
+  },
+  {
+    idField: "workout_id",
+    noun: "workout",
+    parse: (input: unknown) => inputSchemaOf(showWorkout.tool).parse(input),
+    run: (input: unknown, ctx: ToolContext) =>
+      showWorkout.tool.execute(
+        inputSchemaOf(showWorkout.tool).parse(input),
+        ctx
+      ),
+  },
+] as const)("show_$noun", ({ idField, noun, parse, run }) => {
   beforeEach(setUp);
 
-  const { tool } = showWorkout;
-
-  it("answers the Workout's id and its Plan's id, read as the session's User", async () => {
+  it(`answers the ${noun}'s id and its Plan's id, read as the session's User`, async () => {
     plans.listPlans.mockResolvedValue([
       planSummary("plan_other", [MISSING_ID.replace("1", "7")]),
       planSummary(PLAN_ID, [WORKOUT_ID]),
     ]);
 
-    const input = inputSchemaOf(tool).parse({
-      workout_id: WORKOUT_ID.toUpperCase(),
-    });
-
-    await expect(tool.execute(input, alice)).resolves.toStrictEqual({
+    await expect(
+      run({ [idField]: WORKOUT_ID.toUpperCase() }, alice)
+    ).resolves.toStrictEqual({
       plan_id: PLAN_ID,
-      workout_id: WORKOUT_ID,
+      [idField]: WORKOUT_ID,
     });
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
     expect(plans.listPlans).toHaveBeenCalledWith(tx, "user_alice");
   });
 
-  it("throws for a Workout that isn't in the User's Plans (missing, another User's, or of a deleted Plan)", async () => {
+  it(`throws for a ${noun} that isn't in the User's Plans (missing, another User's, or of a deleted Plan)`, async () => {
     // listPlans answers the User's live Plans only: a deleted Plan's
     // Workouts and another User's are never among them
     plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [WORKOUT_ID])]);
 
-    const input = inputSchemaOf(tool).parse({ workout_id: MISSING_ID });
-
-    await expect(tool.execute(input, alice)).rejects.toThrow(
-      `No workout ${MISSING_ID} in the user's plans`
+    await expect(run({ [idField]: MISSING_ID }, alice)).rejects.toThrow(
+      `No ${noun} ${MISSING_ID} in the user's plans`
     );
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
     expect(plans.listPlans).toHaveBeenCalledWith(tx, "user_alice");
   });
 
-  it("refuses a Workout of a deleted Plan", async () => {
+  it(`refuses a ${noun} of a deleted Plan`, async () => {
     // The Plan was deleted: listPlans no longer answers it
     plans.listPlans.mockResolvedValue([]);
 
-    const input = inputSchemaOf(tool).parse({ workout_id: WORKOUT_ID });
-
-    await expect(tool.execute(input, alice)).rejects.toThrow(
+    await expect(run({ [idField]: WORKOUT_ID }, alice)).rejects.toThrow(
       "its plan was deleted"
     );
   });
@@ -366,21 +414,16 @@ describe("show_workout", () => {
   it("acts as the session's User whatever its input says", async () => {
     plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [WORKOUT_ID])]);
 
-    const input = inputSchemaOf(tool).parse({
-      workout_id: WORKOUT_ID,
-      ...userIdFields,
-    });
+    const input = { [idField]: WORKOUT_ID, ...userIdFields };
 
-    await tool.execute(input, alice);
+    await run(input, alice);
 
-    expect(input).toStrictEqual({ workout_id: WORKOUT_ID });
+    expect(parse(input)).toStrictEqual({ [idField]: WORKOUT_ID });
     expect(JSON.stringify(db.asUser.mock.calls)).not.toContain("user_mallory");
   });
 
   it("takes only an id", () => {
-    expect(
-      inputSchemaOf(tool).safeParse({ workout_id: "Push day" }).success
-    ).toBeFalsy();
+    expect(() => parse({ [idField]: "Push day" })).toThrow(idField);
   });
 });
 

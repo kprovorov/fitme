@@ -543,15 +543,30 @@ export const setNoteStubs: readonly ToolStub[] = [
 
 /**
  * The client context of a build that can draw every reference and snapshot
- * card (ADR 0027), so Arnold is offered the eight show tools. Not
- * `plan_proposal`, so the Plan edits and the old plan card stay offered
- * (`proposalBuild` is the build with it). A session sent no `cards` is an
- * old build, which is offered none of them.
+ * card (ADR 0027), so Arnold is offered the eight show tools. It announces
+ * the Workout card under its old name, `workout`, as the installed builds
+ * do, never `routine` beside it (`routineBuild` is the build with the new
+ * name, ADR 0029). Not `plan_proposal`, so the Plan edits and the old plan
+ * card stay offered (`proposalBuild` is the build with it). A session sent
+ * no `cards` is an old build, which is offered none of them.
  */
 export const cardBuild = {
-  cards: arnoldCardIds.filter((card) => card !== "plan_proposal"),
+  cards: arnoldCardIds.filter(
+    (card) => card !== "plan_proposal" && card !== "routine"
+  ),
   language: "en",
   timeZone: "Europe/Kyiv",
+} as const;
+
+/**
+ * `cardBuild` announcing the Routine card (ADR 0029) in place of the Workout
+ * card, so Arnold is offered show_routine and not show_workout.
+ */
+export const routineBuild = {
+  ...cardBuild,
+  cards: arnoldCardIds.filter(
+    (card) => card !== "plan_proposal" && card !== "workout"
+  ),
 } as const;
 
 /** An old build's client context: no `cards`, so no show tool. */
@@ -619,8 +634,8 @@ export const lifetimeTotals = {
 };
 
 /**
- * Every read tool, the three reads behind the snapshot cards, and the eight
- * show tools, each show tool answering as the real one does (ids only, or
+ * Every read tool, the three reads behind the snapshot cards, and the show
+ * tools (the Workout card's under both its names), each show tool answering as the real one does (ids only, or
  * the read's numbers), so a card is recorded, not drawn. Only a session sent
  * `cardBuild` is offered the show tools.
  */
@@ -658,6 +673,11 @@ export const cardStubs: readonly ToolStub[] = [
     tool: "show_workout",
   },
   {
+    id: "show-routine",
+    outcome: { response: { plan_id: PLAN_ID, routine_id: UPPER_WORKOUT_ID } },
+    tool: "show_routine",
+  },
+  {
     id: "show-plan",
     outcome: { response: { plan_id: PLAN_ID } },
     tool: "show_plan",
@@ -689,7 +709,10 @@ export const cardStubs: readonly ToolStub[] = [
   },
 ];
 
-/** The eight show tools, for an old build's evals to check none was called. */
+/**
+ * Every show tool (the Workout card's under both its names), for an old
+ * build's evals to check none was called.
+ */
 export const showTools = arnoldCards.flatMap(({ id, tool }) =>
   id === "plan_proposal" ? [] : [tool]
 );
@@ -727,10 +750,11 @@ export const numbersFrom = (
 /**
  * The client context of a build that draws every card, the Plan Proposal
  * included (ADR 0027): Arnold is offered propose_plan, and neither the Plan
- * edits nor the old plan card.
+ * edits nor the old plan card. Like `cardBuild` it announces the Workout card
+ * as `workout`, not `routine`.
  */
 export const proposalBuild = {
-  cards: [...arnoldCardIds],
+  cards: arnoldCardIds.filter((card) => card !== "routine"),
   language: "en",
   timeZone: "Europe/Kyiv",
 } as const;
