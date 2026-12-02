@@ -356,6 +356,42 @@ describe("log_set", () => {
 });
 
 describe("remove_set_from_workout_session", () => {
+  const removeSetTool = async () => {
+    const client = await connectWithServices({});
+    const { tools } = await client.listTools();
+
+    return tools.find(({ name }) => name === "remove_set_from_workout_session");
+  };
+
+  it("says the Plan isn't changed and promises no later offer", async () => {
+    const tool = await removeSetTool();
+    const description = tool?.description ?? "";
+
+    expect(description).toContain("The plan isn't changed");
+    expect(description).not.toMatch(/offer/iu);
+  });
+
+  it("keeps the rest of its description and its annotations", async () => {
+    const tool = await removeSetTool();
+    const description = tool?.description ?? "";
+
+    expect(
+      [
+        "cannot be undone",
+        "a finished session can't be changed",
+        "unknown or already removed set is an error",
+        "keep their ids and their `order`",
+        "count sets by position",
+      ].filter((phrase) => !description.includes(phrase))
+    ).toStrictEqual([]);
+    expect(tool?.annotations).toStrictEqual({
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+      readOnlyHint: false,
+    });
+  });
+
   it("removes the set", async () => {
     const removeSetFromWorkoutSession = vi.fn<
       UserServices["removeSetFromWorkoutSession"]

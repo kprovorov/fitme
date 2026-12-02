@@ -210,7 +210,7 @@ const registerSessionWriteTools = (server: McpServer, ctx: ToolContext) => {
         readOnlyHint: false,
       },
       description:
-        "Permanently removes one set, logged or not, from an open (in-progress) workout session; a finished session can't be changed. This cannot be undone; removing an unknown or already removed set is an error. The plan isn't changed, but after the session is finished the app can offer to remove the set from the plan too. The other sets keep their ids and their `order`, so a removed set leaves a gap in `order`: count sets by position.",
+        "Permanently removes one set, logged or not, from an open (in-progress) workout session; a finished session can't be changed. This cannot be undone; removing an unknown or already removed set is an error. The plan isn't changed, now or after the session is finished. The other sets keep their ids and their `order`, so a removed set leaves a gap in `order`: count sets by position.",
       inputSchema: { setId: sessionSetIdSchema },
       title: "Remove set from workout session",
     },
