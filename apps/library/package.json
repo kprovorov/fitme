@@ -14,7 +14,7 @@
     "typecheck": "pnpm generate && tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/backend": "^3.29.0",
+    "@clerk/backend": "^3.34.0",
     "@fitme/core": "workspace:*",
     "@fitme/library-bundle": "workspace:*",
     "@fitme/observability": "workspace:*",
