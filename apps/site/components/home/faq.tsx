@@ -18,7 +18,7 @@ const questions: { answer: ReactNode; question: string }[] = [
   },
   {
     answer:
-      "Tell the planner your goal (lose weight, gain muscle or improve health), your experience, how long and how often you want to train, and add a note if there's anything else. Arnold turns that into a plan of workouts with exercises, sets and target weights, and you can ask it to change anything.",
+      "Tell the planner your goal (lose weight, gain muscle or improve health), your experience, how long and how often you want to train, and add a note if there's anything else. Arnold turns that into a plan of routines with exercises, sets and target weights, and you can ask it to change anything.",
     question: "How does Fitme build my plan?",
   },
   {

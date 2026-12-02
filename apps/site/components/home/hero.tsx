@@ -42,7 +42,7 @@ const Hero = () => (
           </div>
           <div className="relative w-full max-w-100">
             <PhoneShot
-              alt="Fitme home screen: the active Upper / Lower plan with the workout in progress and the next workouts"
+              alt="Fitme home screen: the active Upper / Lower plan with the workout in progress and the next routines"
               priority
               sizes="400px"
               src={homeShot}

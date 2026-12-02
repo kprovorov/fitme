@@ -35,7 +35,7 @@ const DownloadBanner = () => (
           </div>
           <div className="mt-12 hidden w-40 sm:block sm:w-52">
             <PhoneShot
-              alt="Plan detail: the four workouts of an Upper / Lower plan"
+              alt="Plan detail: the four routines of an Upper / Lower plan"
               sizes="208px"
               src={planShot}
             />
