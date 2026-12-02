@@ -52,8 +52,9 @@ jobs:
       - name: Node helpers (node:test)
         run: node --test scripts/*.test.mjs
 
-  # Not Node built-ins only: the tests run check-shell-command.mjs, which
-  # imports zod, so this job installs.
+  # No install on purpose: the hook runs in a fresh worktree before
+  # `pnpm install`, so it may import Node's own modules only, and its tests
+  # running here with no node_modules prove it (FIT-992).
   hooks:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -61,21 +62,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: package.json
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Shell-rule hook (node:test)
         timeout-minutes: 5
-        run: pnpm test:hooks
+        run: node --test .claude/hooks/shell-rules.test.mjs
 
   # The scripts run under the bash 3.2 macOS ships as /bin/bash, which rejects
   # some things bash 5 accepts (see AGENTS.md, Shell), so Linux can't check this.
