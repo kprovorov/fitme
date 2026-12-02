@@ -23,7 +23,7 @@ const plan = (fields: Partial<DashboardData["plans"][number]> = {}) => ({
   place: "gym",
   updated_at: "2026-10-21T09:00:00+00:00",
   workout_duration: 60,
-  workouts: [],
+  routines: [],
   ...fields,
 });
 
@@ -39,7 +39,7 @@ const session = (fields: Partial<DashboardData["sessions"][number]> = {}) => ({
   started_at: "2026-10-21T10:00:00+00:00",
   status: "finished" as const,
   volume: 4250,
-  workout: { id: "22222222-2222-4222-8222-222222222222", name: "Day A" },
+  routine: { id: "22222222-2222-4222-8222-222222222222", name: "Day A" },
   ...fields,
 });
 
@@ -229,6 +229,18 @@ describe("dashboard view", () => {
     expect(markup).toContain("Full body");
     expect(markup).toContain("Three full-body days");
     expect(markup).toContain("Day A");
+  });
+
+  it("names a Workout Session whose Routine is gone as deleted", async () => {
+    const result = await load(serving([], [session({ routine: null })]));
+
+    if (!result.ok) {
+      throw new Error("Expected the read to succeed");
+    }
+
+    const markup = renderToStaticMarkup(<DashboardView data={result.data} />);
+
+    expect(markup).toContain("Deleted workout");
   });
 
   // ADR 0017: a Plan built by hand leaves the four details unset.

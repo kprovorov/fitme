@@ -4,11 +4,24 @@ import type { components } from "@fitme/api-client";
 import { publicApi } from "~/lib/public-api";
 import type { PublicApiForOptions } from "~/lib/public-api";
 
-/** A Plan as `GET /v1/plans` lists it: its Workouts summarised. */
-export type DashboardPlan = components["schemas"]["PlanSummary"];
+/**
+ * A Plan as `GET /v1/plans` lists it: its Routines summarised under
+ * `routines`. The old `workouts`, the same list the API still answers until
+ * the contract of ADR 0029, is left out, so nothing here can read it.
+ */
+export type DashboardPlan = Omit<
+  components["schemas"]["PlanSummary"],
+  "workouts"
+>;
 
-/** A Workout Session as `GET /v1/workout-sessions` lists it. */
-export type DashboardSession = components["schemas"]["WorkoutSessionSummary"];
+/**
+ * A Workout Session as `GET /v1/workout-sessions` lists it, its Routine under
+ * `routine`. The old `workout` is left out, as the Plan's `workouts` is.
+ */
+export type DashboardSession = Omit<
+  components["schemas"]["WorkoutSessionSummary"],
+  "workout"
+>;
 
 /** How many of the User's latest Workout Sessions the dashboard lists. */
 const RECENT_SESSIONS_LIMIT = 10;
