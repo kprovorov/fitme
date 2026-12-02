@@ -76,9 +76,9 @@ export interface PlanUpdate {
   changes: PlanUpdateChange[];
   plan: NamedRef | null;
   /**
-   * The Routine it updates. Always answered, as a twin no spread or JSON sees (`routine-names.ts`); typed optional only so a
-   * caller's own fixtures keep compiling until it switches from `workout`
-   * (ADR 0029).
+   * The Routine it updates: a twin (`routine-names.ts`), typed optional only
+   * so a caller's own fixtures keep compiling until it switches from
+   * `workout` (ADR 0029).
    */
   routine?: PlanUpdateRoutine | null;
   weight_unit: ProfileUnits["weight"];

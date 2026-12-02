@@ -99,9 +99,9 @@ export interface WorkoutSessionDetail {
   id: string;
   plan: PlanRef | null;
   /**
-   * Its Routine, `null` once that Routine is gone. Always answered, as a twin no spread or JSON sees (`routine-names.ts`); typed
-   * optional only so a caller's own fixtures keep compiling until it switches
-   * from `workout` (ADR 0029).
+   * Its Routine, `null` once that Routine is gone: a twin
+   * (`routine-names.ts`), typed optional only so a caller's own fixtures keep
+   * compiling until it switches from `workout` (ADR 0029).
    */
   routine?: RoutineRef | null;
   started_at: string;
@@ -124,9 +124,9 @@ export interface WorkoutSessionSummary {
   personal_records: WorkoutSessionPersonalRecord[];
   plan: PlanRef | null;
   /**
-   * Its Routine, `null` once that Routine is gone. Always answered, as a twin no spread or JSON sees (`routine-names.ts`); typed
-   * optional only so a caller's own fixtures keep compiling until it switches
-   * from `workout` (ADR 0029).
+   * Its Routine, `null` once that Routine is gone: a twin
+   * (`routine-names.ts`), typed optional only so a caller's own fixtures keep
+   * compiling until it switches from `workout` (ADR 0029).
    */
   routine?: RoutineRef | null;
   set_count: number;
@@ -1330,9 +1330,9 @@ export type StartWorkoutSessionResult =
       sessionId: string;
       status: "session_in_progress";
       /**
-       * Its Routine's name; `null` when that Routine is gone. Always
-       * answered, as a twin no spread or JSON sees (`routine-names.ts`); typed optional only so a caller's own values keep compiling
-       * until it switches from `workoutName` (ADR 0029).
+       * Its Routine's name, `null` when that Routine is gone: a twin
+       * (`routine-names.ts`), typed optional only so a caller's own values
+       * keep compiling until it switches from `workoutName` (ADR 0029).
        */
       routineName?: string | null;
       /** Deprecated: the same as `routineName` (ADR 0029). */

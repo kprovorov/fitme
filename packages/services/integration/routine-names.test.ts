@@ -6,8 +6,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { getExerciseHistory } from "../src/exercises";
 import { planVersion, savePlanProposal } from "../src/plan-proposals";
 import type { PlanProposal } from "../src/plan-proposals";
-import { previewPlanUpdate } from "../src/plan-update";
+import { applyPlanUpdate, previewPlanUpdate } from "../src/plan-update";
 import {
+  activatePlan,
   createPlan,
   getActivePlan,
   getPlan,
@@ -30,6 +31,8 @@ import {
   listWorkoutSessions,
   logSet,
   startWorkoutSession,
+  withPersonalRecords,
+  withPreviousSets,
 } from "../src/workout-sessions";
 import { deleteTestUsers } from "./delete-test-users";
 
@@ -188,6 +191,31 @@ describe("Routine names (ADR 0029)", () => {
         ["Routine A", 1],
         ["Routine B", 1],
       ]);
+    });
+
+    it("answers an activated Plan's Routines under `routines` and `workouts`, the same list", async () => {
+      const owner = newUser("Activate");
+
+      const created = await asUser(
+        owner,
+        async (tx) =>
+          await createPlan(tx, owner, twoRoutines, { activate: false })
+      );
+
+      const activated = await asUser(
+        owner,
+        async (tx) => await activatePlan(tx, owner, created.id)
+      );
+
+      expect({
+        active: activated?.is_active,
+        names: activated?.routines?.map((r) => r.name),
+        sameList: activated?.routines === activated?.workouts,
+      }).toStrictEqual({
+        active: true,
+        names: ["Routine A", "Routine B"],
+        sameList: true,
+      });
     });
   });
 
@@ -456,6 +484,27 @@ describe("Routine names (ADR 0029)", () => {
         }),
       }));
 
+      const session = reads.session ?? started.session;
+
+      const wrapped = await asUser(owner, async (tx) => ({
+        applied: await applyPlanUpdate(tx, owner, started.session.id),
+        previous: await withPreviousSets(tx, owner, session),
+        records: await withPersonalRecords(tx, owner, session),
+      }));
+
+      expect({
+        applied: [wrapped.applied?.routine, wrapped.applied?.workout],
+        previous: wrapped.previous.routine,
+        records: wrapped.records.routine,
+      }).toStrictEqual({
+        applied: [
+          { ...expected, cover: keptCover },
+          { ...expected, cover: keptCover },
+        ],
+        previous: expected,
+        records: expected,
+      });
+
       const [entry] = reads.exerciseHistory.entries;
       const [summary] = reads.page.sessions;
 
@@ -474,6 +523,55 @@ describe("Routine names (ADR 0029)", () => {
         ],
         session: [expected, expected],
         summary: [expected, expected],
+      });
+    });
+
+    it("answers `routine` as `null` once the Routine is gone, like `workout`", async () => {
+      const owner = newUser("Gone");
+      const created = await create(owner);
+
+      const started = await asUser(
+        owner,
+        async (tx) =>
+          await startWorkoutSession(tx, routineNamed(created, "Routine B").id)
+      );
+
+      if (started.status !== "started") {
+        throw new Error(`Expected a start, got ${started.status}`);
+      }
+
+      const [firstSet] = started.session.exercises[0]?.sets ?? [];
+
+      await asUser(owner, async (tx) => {
+        await logSet(tx, {
+          repsCompleted: 5,
+          setId: firstSet?.id ?? "",
+          weightCompleted: 100,
+        });
+        await finishWorkoutSession(tx, started.session.id);
+        // Every Routine replaced, so the session's Routine is gone
+        await updatePlan(tx, owner, created.id, {
+          routines: [
+            {
+              description: "Pull",
+              exercises: [{ exercise_slug: rowSlug, sets: [set(10, 40)] }],
+              name: "Routine C",
+            },
+          ],
+        });
+      });
+
+      const reads = await asUser(owner, async (tx) => ({
+        planUpdate: await previewPlanUpdate(tx, owner, started.session.id),
+        session: await getWorkoutSession(tx, started.session.id),
+      }));
+
+      expect({
+        planUpdate: [reads.planUpdate?.routine, reads.planUpdate?.workout],
+        session: [reads.session?.routine, reads.session?.workout],
+      }).toStrictEqual({
+        planUpdate: [null, null],
+        session: [null, null],
       });
     });
 

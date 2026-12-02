@@ -18,7 +18,7 @@ import {
 import type { SQL } from "drizzle-orm";
 
 import { jsonTimestamp } from "./json-timestamp";
-import { withTwin } from "./routine-names";
+import { eitherName, withTwin } from "./routine-names";
 import { recordWeeklyGoal } from "./weekly-goals";
 
 /** A Plan's own columns, without its Routines. */
@@ -515,7 +515,10 @@ export interface NewPlan extends PlanMetadata {
   workouts: PlanRoutineInput[];
 }
 
-/** The Routines a write sends, under one name or the other, never both. */
+/**
+ * The Routines a write sends, under one name or the other: the types of the
+ * writes rule out both, and `sentRoutines` refuses them at runtime.
+ */
 interface RoutinesUnderEitherName<R> {
   routines?: R[] | undefined;
   workouts?: R[] | undefined;
@@ -523,28 +526,23 @@ interface RoutinesUnderEitherName<R> {
 
 /**
  * The Routines a write sent, whichever name it used (ADR 0029): `undefined`
- * for neither. Both is a caller's mistake the Public API refuses before it
- * gets here, so it throws rather than guess.
+ * for neither, and both throws (`eitherName`).
  */
-const sentRoutines = <R>({
-  routines,
-  workouts,
-}: RoutinesUnderEitherName<R>): R[] | undefined => {
-  if (routines !== undefined && workouts !== undefined) {
-    throw new Error(
-      "A Plan write takes its Routines under `routines` or `workouts`, not both"
-    );
-  }
-
-  return routines ?? workouts;
-};
+const sentRoutines = <R>({ routines, workouts }: RoutinesUnderEitherName<R>) =>
+  eitherName(
+    routines,
+    workouts,
+    "A Plan write takes its Routines under `routines` or `workouts`"
+  );
 
 /** The Routines a write must send, whichever name it used. */
 const requiredRoutines = <R>(plan: RoutinesUnderEitherName<R>): R[] => {
   const routines = sentRoutines(plan);
 
   if (routines === undefined) {
-    throw new Error("A Plan write sends its Routines under `routines`");
+    throw new Error(
+      "A Plan write sends its Routines under `routines` (or `workouts`)"
+    );
   }
 
   return routines;
@@ -1259,15 +1257,12 @@ const saveSets = async (
 const coverPickerOf = ({
   coverNewRoutines,
   coverNewWorkouts,
-}: SavePlanOptions): CoverNewRoutines | undefined => {
-  if (coverNewRoutines !== undefined && coverNewWorkouts !== undefined) {
-    throw new Error(
-      "A Plan save takes `coverNewRoutines` or `coverNewWorkouts`, not both"
-    );
-  }
-
-  return coverNewRoutines ?? coverNewWorkouts;
-};
+}: SavePlanOptions): CoverNewRoutines | undefined =>
+  eitherName(
+    coverNewRoutines,
+    coverNewWorkouts,
+    "A Plan save takes `coverNewRoutines` or `coverNewWorkouts`"
+  );
 
 /**
  * Saves a whole Plan of the User (ADR 0016): its details, then each Routine,

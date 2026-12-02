@@ -21,7 +21,7 @@ import type {
   SavedPlanWithRoutines,
   SavePlanOptions,
 } from "./plans";
-import { withTwin } from "./routine-names";
+import { eitherName, withTwins } from "./routine-names";
 
 /**
  * A Plan's version marker (ADR 0027): a short hash of the Plan in full, its
@@ -145,23 +145,14 @@ const answeredChanges = ({
   routinesRemoved,
   ...counts
 }: ProposalCounts): PlanProposalChanges =>
-  withTwin(
-    withTwin(
-      withTwin(
-        {
-          ...counts,
-          workoutsAdded: routinesAdded,
-          workoutsChanged: routinesChanged,
-          workoutsRemoved: routinesRemoved,
-        },
-        "routinesAdded",
-        routinesAdded
-      ),
-      "routinesChanged",
-      routinesChanged
-    ),
-    "routinesRemoved",
-    routinesRemoved
+  withTwins(
+    {
+      ...counts,
+      workoutsAdded: routinesAdded,
+      workoutsChanged: routinesChanged,
+      workoutsRemoved: routinesRemoved,
+    },
+    { routinesAdded, routinesChanged, routinesRemoved }
   );
 
 export type SavePlanProposalResult =
@@ -173,7 +164,11 @@ export type SavePlanProposalResult =
    * the one it was sent under, or is sent twice; nothing was written.
    */
   | { ids: string[]; status: "invalid_ids" }
-  /** It would leave the Plan with no Routine; nothing was written. */
+  /**
+   * It would leave the Plan with no Routine; nothing was written. The status
+   * keeps its old name, a value callers switch on, until the contract of ADR
+   * 0029.
+   */
   | { status: "no_workouts" }
   | { status: "not_found" };
 
@@ -520,22 +515,6 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
 };
 
 /**
- * A proposal's list under whichever of its two names it came (ADR 0029):
- * both at once is a caller's mistake, so it throws rather than guess.
- */
-const eitherName = <T>(
-  current: T[] | undefined,
-  old: T[] | undefined,
-  names: string
-): T[] => {
-  if (current !== undefined && old !== undefined) {
-    throw new Error(`A Plan Proposal takes ${names}, not both`);
-  }
-
-  return current ?? old ?? [];
-};
-
-/**
  * Saves a Plan Proposal that changes one of the User's Plans (ADR 0027), in
  * `tx` from `asUser`. It locks and reads the Plan as the whole-Plan save
  * does; when the Plan's marker isn't the one the proposal was made from, it
@@ -548,7 +527,9 @@ const eitherName = <T>(
  *
  * The changed Routines come under `routines` or `workouts`, the removed ones
  * under `removedRoutineIds` or `removedWorkoutIds` (ADR 0029); both names of
- * one list throws, before anything is locked.
+ * one list throws, before anything is locked. Both Cover pickers throws too,
+ * from `savePlan`, after the locks and the read but before anything is
+ * written.
  *
  * The answer counts what changed across the whole Plan: a new Routine's
  * Exercises and sets count as added, a removed one's as removed.
@@ -567,17 +548,19 @@ export const savePlanProposal = async (
   }: PlanProposal,
   options: SavePlanOptions = {}
 ): Promise<SavePlanProposalResult> => {
-  const sentRoutines = eitherName(
-    routines,
-    workouts,
-    "`routines` or `workouts`"
-  );
+  const sentRoutines =
+    eitherName(
+      routines,
+      workouts,
+      "A Plan Proposal takes `routines` or `workouts`"
+    ) ?? [];
 
-  const removedIds = eitherName(
-    removedRoutineIds,
-    removedWorkoutIds,
-    "`removedRoutineIds` or `removedWorkoutIds`"
-  );
+  const removedIds =
+    eitherName(
+      removedRoutineIds,
+      removedWorkoutIds,
+      "A Plan Proposal takes `removedRoutineIds` or `removedWorkoutIds`"
+    ) ?? [];
 
   if (!(await lockPlan(tx, userId, planId))) {
     return { status: "not_found" };

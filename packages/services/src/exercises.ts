@@ -30,9 +30,9 @@ export interface ExerciseHistoryEntry {
   finished_at: string | null;
   plan: { id: string; name: string | null } | null;
   /**
-   * The Routine its Workout Session was started from, `null` once it's gone.
-   * Always answered, as a twin no spread or JSON sees (`routine-names.ts`); typed optional only so a caller's own fixtures keep
-   * compiling until it switches from `workout` (ADR 0029).
+   * The Routine its Workout Session was started from, `null` once it's gone:
+   * a twin (`routine-names.ts`), typed optional only so a caller's own
+   * fixtures keep compiling until it switches from `workout` (ADR 0029).
    */
   routine?: { id: string; name: string } | null;
   session_exercise_id: string;
