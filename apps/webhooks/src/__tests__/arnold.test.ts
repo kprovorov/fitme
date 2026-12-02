@@ -118,7 +118,7 @@ const fakeFetch = (response: () => Response) => {
 describe("arnold session reset requests", () => {
   it("posts the reset route with the reset secret", async () => {
     const { fetch, requests } = fakeFetch(() =>
-      Response.json({ ok: true, previousSessionId: "wrun_a", status: "reset" })
+      Response.json({ ok: true, sessionId: "wrun_a" }, { status: 202 })
     );
 
     await arnoldSessionResetter({
@@ -135,20 +135,6 @@ describe("arnold session reset requests", () => {
     await expect(request?.json()).resolves.toStrictEqual({
       reason: "Account deleted",
     });
-  });
-
-  it("accepts a session that was already reset or has expired", async () => {
-    const { fetch } = fakeFetch(() =>
-      Response.json({ ok: true, status: "no_active_session" })
-    );
-
-    await expect(
-      arnoldSessionResetter({
-        arnoldUrl: `${ARNOLD_URL}/`,
-        fetch,
-        secret: SECRET,
-      })("wrun_a")
-    ).resolves.toBeUndefined();
   });
 
   it("accepts eve 1.0's ended session", async () => {
@@ -282,25 +268,21 @@ describe("arnold session reset requests", () => {
   });
 
   it.each([
-    ["without ok", { previousSessionId: "wrun_a", status: "reset" }],
-    [
-      "with ok: false",
-      { ok: false, previousSessionId: "wrun_a", status: "reset" },
-    ],
-    [
-      "naming another session",
-      { ok: true, previousSessionId: "wrun_b", status: "reset" },
-    ],
-    ["with an unknown status", { ok: true, status: "accepted" }],
-  ])("fails on a 200 reset answer %s", async (_case, body) => {
-    const { fetch } = fakeFetch(() => Response.json(body));
+    ["reset", { ok: true, previousSessionId: "wrun_a", status: "reset" }],
+    ["no active session", { ok: true, status: "no_active_session" }],
+    ["ok", { ok: true }],
+  ])(
+    "fails on a 200 answer (%s), which eve 1.x never gives",
+    async (_case, body) => {
+      const { fetch } = fakeFetch(() => Response.json(body));
 
-    await expect(
-      arnoldSessionResetter({ arnoldUrl: ARNOLD_URL, fetch, secret: SECRET })(
-        "wrun_a"
-      )
-    ).rejects.toThrow("reset failed");
-  });
+      await expect(
+        arnoldSessionResetter({ arnoldUrl: ARNOLD_URL, fetch, secret: SECRET })(
+          "wrun_a"
+        )
+      ).rejects.toThrow("reset failed");
+    }
+  );
 
   it("fails without ARNOLD_URL or ARNOLD_RESET_SECRET, before any request", async () => {
     const { fetch, requests } = fakeFetch(() => Response.json({}));
