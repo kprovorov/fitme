@@ -40,6 +40,8 @@ const isExerciseChange = (
  * The one place an answer becomes the Plan Update the app asks about: its
  * Exercise changes alone. An `add_sets` change or a `set_removals` entry (an
  * API rolled back) is dropped, so it's never shown and never asks on its own.
+ * Accepting an Exercise change on such an API would still save its added
+ * sets: the project accepts that as rare and harmless.
  */
 export const exerciseChangesOf = ({
   changes,
