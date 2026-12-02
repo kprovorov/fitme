@@ -10,14 +10,17 @@ import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  autofillSwitch,
   cloudBackendEnv,
   deleteUser,
   devClientUrl,
   findSimulator,
   freePort,
   isDevClient,
+  localBundleUrl,
   pickDevClientBuild,
   pickSimulatorType,
+  prewarmBundle,
   readState,
   seed,
   seedData,
@@ -783,6 +786,106 @@ void describe("the cloud loop", () => {
     assert.equal(tunnelOrigin({}), undefined);
   });
 
+  void test("asks Metro here for the tunnel's bundle, its query kept", () => {
+    assert.equal(
+      localBundleUrl(
+        {
+          launchAsset: {
+            url: "https://abc.on.expo.app/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.engine=hermes",
+          },
+        },
+        "4100"
+      ),
+      "http://127.0.0.1:4100/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.engine=hermes"
+    );
+    assert.equal(localBundleUrl({}, "4100"), undefined);
+    assert.equal(
+      localBundleUrl({ launchAsset: { url: "not a url" } }, "4100"),
+      undefined
+    );
+  });
+
+  void test("prewarms the bundle the manifest names, read to its end", async () => {
+    /** @type {{ url: string, headers: unknown }[]} */
+    const calls = [];
+
+    /** @type {(url: string, init?: RequestInit) => Promise<Response>} */
+    const fetchFn = async (url, init) => {
+      await Promise.resolve();
+      calls.push({ headers: init?.headers, url });
+
+      if (url === "http://127.0.0.1:4100/") {
+        return Response.json({
+          launchAsset: {
+            url: "https://abc.on.expo.app/entry.bundle?platform=ios",
+          },
+        });
+      }
+
+      return new Response("x".repeat(2048));
+    };
+
+    assert.equal(await prewarmBundle("4100", 1000, fetchFn), 2048);
+    assert.deepEqual(
+      calls.map(({ url }) => url),
+      [
+        "http://127.0.0.1:4100/",
+        "http://127.0.0.1:4100/entry.bundle?platform=ios",
+      ]
+    );
+    assert.deepEqual(calls[0]?.headers, {
+      accept: "application/expo+json",
+      "expo-platform": "ios",
+    });
+  });
+
+  void test("a bundle Metro can't build fails the prewarm", async () => {
+    /** @type {(url: string) => Promise<Response>} */
+    const failing = (url) =>
+      Promise.resolve(
+        url.endsWith("/")
+          ? Response.json({ launchAsset: { url: "https://a.on.expo.app/b" } })
+          : new Response("SyntaxError", { status: 500 })
+      );
+
+    /** @type {() => Promise<Response>} */
+    const noBundle = () => Promise.resolve(Response.json({}));
+
+    await assert.rejects(prewarmBundle("4100", 1000, failing), /500/u);
+    await assert.rejects(prewarmBundle("4100", 1000, noBundle), /no bundle/u);
+  });
+
+  void test("finds Settings' AutoFill switch while it's on", () => {
+    const row = {
+      checked: true,
+      identifier: "AutoFillToggle",
+      index: 5,
+      kind: "switch",
+      ref: "e6",
+    };
+
+    const toggle = {
+      checked: true,
+      index: 6,
+      kind: "switch",
+      parentIndex: 5,
+      ref: "e7",
+    };
+
+    const other = { index: 7, kind: "switch", parentIndex: 4, ref: "e8" };
+    const snapshot = (/** @type {unknown[]} */ nodes) => ({ data: { nodes } });
+
+    assert.equal(autofillSwitch(snapshot([row, other, toggle])), "@e7");
+    // No switch of its own: the row itself.
+    assert.equal(autofillSwitch(snapshot([row])), "@e6");
+    assert.equal(
+      autofillSwitch(snapshot([{ ...row, checked: false }, toggle])),
+      "off"
+    );
+    assert.equal(autofillSwitch(snapshot([other])), "absent");
+    assert.equal(autofillSwitch({}), "absent");
+  });
+
   void test("picks the newest live simulator dev client of the fingerprint", () => {
     const now = Date.parse("2026-11-30T00:00:00Z");
 
@@ -966,7 +1069,34 @@ void describe("sim-loop.sh dry run", () => {
       /eas_cli simulator:start --platform ios --type agent-device --build-id <build id> .*--open-url fitme:\/\/expo-development-client\/\?url=https%3A%2F%2F%3Ctunnel%3E\.on\.expo\.app .*--max-idle-time-minutes 30/u
     );
     assert.match(output, /with-dev-env\.sh Mcp -- node .*sim-loop\.mjs seed/u);
-    assert.match(output, /\$ad open com\.fitmeproject\.ios --foreground/u);
+
+    // The bundle is built here, and the User seeded, before the session
+    // (which bills, and opens the app once) starts; then the loop turns
+    // AutoFill off on the new simulator and signs the User in.
+    const order = [
+      /sim-loop\.mjs prewarm \d+ \d+/u,
+      /sim-loop\.mjs seed /u,
+      /eas_cli simulator:start /u,
+      /\+ ad open com\.apple\.Preferences --foreground --platform ios/u,
+      /\+ ad open com\.fitmeproject\.ios --foreground --platform ios/u,
+      /\+ ad press id="login-here-link"/u,
+      /\+ ad fill id="login-email-input" .*--platform ios/u,
+      /\+ ad fill id="login-password-input" --text-stdin --platform ios/u,
+      /\+ ad keyboard enter --platform ios/u,
+      /\+ ad wait id="home-screen" \d+ --platform ios/u,
+    ].map((step) => {
+      const at = output.search(step);
+      assert.notEqual(at, -1, `missing ${step}`);
+
+      return at;
+    });
+
+    assert.deepEqual(
+      order,
+      order.toSorted((a, b) => a - b)
+    );
+    // Taps by test id, never by text.
+    assert.doesNotMatch(output, /\+ ad press label="Log In"/u);
     assert.doesNotMatch(output, /xcrun|xcodebuild/u);
     assert.doesNotMatch(output, /PORT=3003|localhost:3003/u);
     assert.equal(
