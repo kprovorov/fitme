@@ -104,11 +104,7 @@ const setupFromEnv = (env: Record<string, string | undefined>) => {
     const sessionId = request.url.split("/").at(-2);
 
     return Promise.resolve(
-      Response.json({
-        ok: true,
-        previousSessionId: sessionId,
-        status: "reset",
-      })
+      Response.json({ ok: true, sessionId }, { status: 202 })
     );
   };
 

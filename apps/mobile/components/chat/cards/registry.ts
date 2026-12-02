@@ -9,11 +9,7 @@ import { WeeklyGoalCard } from "./weekly-goal-card";
 import { WorkoutCard } from "./workout-card";
 import { WorkoutSessionCard } from "./workout-session-card";
 
-export type {
-  ArnoldCardEntry,
-  ArnoldCardProps,
-  ArnoldCardRegistry,
-} from "./types";
+export type { ArnoldCardProps, ArnoldCardRegistry } from "./types";
 
 /**
  * The cards this build draws, by their show tool's name (`@fitme/core`'s

@@ -96,7 +96,3 @@ export const readExerciseHistory = async (
     weight_unit: units?.weight ?? "kg",
   };
 };
-
-export type ExerciseHistoryAnswer = Awaited<
-  ReturnType<typeof readExerciseHistory>
->;
