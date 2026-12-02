@@ -3,26 +3,57 @@ import { formatCount, formatNumber, spokenUnit, unitName } from "@fitme/i18n";
 import type { Translator } from "@fitme/i18n";
 
 /**
- * The Public API's Plan Update (`GET /v1/workout-sessions/{id}/plan-update`):
- * the Plan and Workout a finished Workout Session would update (null when
- * they're gone), its changes and the Plan sets the User removed (each in
- * Workout order, Exercises as slugs), and the unit of their weights.
+ * The Public API's Plan Update (`GET /v1/workout-sessions/{id}/plan-update`)
+ * as it answers it. Its contract still carries `add_sets` changes and
+ * `set_removals`, which it never answers: read it through `exerciseChangesOf`.
  */
-export type PlanUpdate = components["schemas"]["PlanUpdate"];
-
-export type PlanUpdateChange = components["schemas"]["PlanUpdateChange"];
-
-export type PlanUpdateChangeKind = PlanUpdateChange["kind"];
+export type PlanUpdateAnswer = components["schemas"]["PlanUpdate"];
 
 /**
- * The kinds of change a Plan Update offers: Exercises replaced, added or
- * removed. `add_sets` stays in the API's union but is never answered.
+ * One Exercise change: an Exercise replaced, added or removed. Sets added to
+ * or removed from an Exercise that stays are never part of a Plan Update.
  */
-export type ExerciseChangeKind = Exclude<PlanUpdateChangeKind, "add_sets">;
+export type PlanUpdateChange = Exclude<
+  components["schemas"]["PlanUpdateChange"],
+  { kind: "add_sets" }
+>;
 
-/** The Plan sets of one Exercise that would go, by their targets. */
-export type PlanUpdateSetRemoval =
-  components["schemas"]["PlanUpdateSetRemoval"];
+export type ExerciseChangeKind = PlanUpdateChange["kind"];
+
+/**
+ * The Plan Update the app asks about: the Plan and Workout a finished Workout
+ * Session would update (null when they're gone), its Exercise changes in
+ * Workout order (Exercises as slugs), and the unit of their weights.
+ */
+export interface PlanUpdate {
+  changes: PlanUpdateChange[];
+  plan: PlanUpdateAnswer["plan"];
+  weight_unit: PlanUpdateAnswer["weight_unit"];
+  workout: PlanUpdateAnswer["workout"];
+}
+
+const isExerciseChange = (
+  change: components["schemas"]["PlanUpdateChange"]
+): change is PlanUpdateChange => change.kind !== "add_sets";
+
+/**
+ * The one place an answer becomes the Plan Update the app asks about: its
+ * Exercise changes alone. An `add_sets` change or a `set_removals` entry (an
+ * API rolled back) is dropped, so it's never shown and never asks on its own.
+ * Accepting an Exercise change on such an API would still save its added
+ * sets: the project accepts that as rare and harmless.
+ */
+export const exerciseChangesOf = ({
+  changes,
+  plan,
+  weight_unit,
+  workout,
+}: PlanUpdateAnswer): PlanUpdate => ({
+  changes: changes.filter(isExerciseChange),
+  plan,
+  weight_unit,
+  workout,
+});
 
 type PlanUpdateSet = components["schemas"]["PlanUpdateSet"];
 
@@ -83,27 +114,17 @@ const spokenSets = (
     })
     .join(", ");
 
-/**
- * The Plan Update's set removals: none in an answer without the field, which
- * an API deployed before it (or rolled back) doesn't send.
- */
-export const setRemovalsOf = (
-  planUpdate: Pick<Partial<PlanUpdate>, "set_removals">
-): PlanUpdateSetRemoval[] => planUpdate.set_removals ?? [];
-
 /** Whether the Plan Update has something to ask the User about. */
 export const hasPlanUpdate = (planUpdate: PlanUpdate): boolean =>
-  planUpdate.changes.length > 0 || setRemovalsOf(planUpdate).length > 0;
+  planUpdate.changes.length > 0;
 
 /** Every Exercise slug the Plan Update names, for the Library. */
-export const planUpdateSlugs = (planUpdate: PlanUpdate): string[] => [
-  ...planUpdate.changes.flatMap((change) =>
+export const planUpdateSlugs = (planUpdate: PlanUpdate): string[] =>
+  planUpdate.changes.flatMap((change) =>
     change.kind === "replace_exercise"
       ? [change.replaced_exercise_slug, change.exercise_slug]
       : [change.exercise_slug]
-  ),
-  ...setRemovalsOf(planUpdate).map(({ exercise_slug }) => exercise_slug),
-];
+  );
 
 /** A line naming the sets after its title: "Add Cable Fly · 12×15 kg". */
 const lineWithSets = (
@@ -126,9 +147,9 @@ const lineWithSets = (
  * The sheet's line for one change, weights in `weightUnit` and each Exercise
  * by `nameOf` its slug, its text, numbers, units and counts from
  * `translator`'s catalog: "Replace Bench Press with Dumbbell Press · 8×30,
- * 6×30 kg", "Add Cable Fly · 12×15 kg", "Remove Dips", "Add 1 set to Squat ·
- * 5×100 kg" ("Додати 2 підходи до «Squat» · 5×62,5, 5×62,5 кг"), a
- * bodyweight set as its reps alone ("Add 2 sets to Dips · 10×20 kg, 10").
+ * 6×30 kg", "Add Cable Fly · 12×15 kg" ("Додати «Cable Fly» · 12×15 кг"),
+ * "Remove Dips", a bodyweight set as its reps alone ("Add Dips · 10×20 kg,
+ * 10").
  */
 export const formatPlanChange = (
   change: PlanUpdateChange,
@@ -159,14 +180,6 @@ export const formatPlanChange = (
       return { accessibilityLabel: text, text };
     }
 
-    case "add_sets": {
-      title = translator.t("planUpdate.changes.addSets", {
-        count: change.sets.length,
-        exercise,
-      });
-      break;
-    }
-
     default: {
       const unknown: never = change;
       throw new Error(`Unknown plan change ${JSON.stringify(unknown)}`);
@@ -176,31 +189,7 @@ export const formatPlanChange = (
   return lineWithSets(title, change.sets, weightUnit, translator);
 };
 
-/**
- * The sheet's line for one Exercise's set removal, naming the Plan sets that
- * go by their targets: "Remove 1 set from Squat · 10×40 kg".
- */
-export const formatSetRemoval = (
-  { exercise_slug, sets }: PlanUpdateSetRemoval,
-  weightUnit: WeightUnit,
-  nameOf: (slug: string) => string,
-  translator: Translator
-): PlanChangeLine =>
-  lineWithSets(
-    translator.t("planUpdate.changes.removeSets", {
-      count: sets.length,
-      exercise: nameOf(exercise_slug),
-    }),
-    sets,
-    weightUnit,
-    translator
-  );
-
-/**
- * How many Exercise changes of each kind, for analytics. Sets added to or
- * removed from an Exercise that stays are never counted: the Plan Update
- * doesn't offer them.
- */
+/** How many Exercise changes of each kind, for analytics. */
 export const countPlanChanges = (
   planUpdate: PlanUpdate
 ): Record<ExerciseChangeKind, number> => {
@@ -211,9 +200,7 @@ export const countPlanChanges = (
   };
 
   for (const { kind } of planUpdate.changes) {
-    if (kind !== "add_sets") {
-      counts[kind] += 1;
-    }
+    counts[kind] += 1;
   }
 
   return counts;

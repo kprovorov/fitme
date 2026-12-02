@@ -23,17 +23,14 @@ import { analytics } from "~/lib/analytics";
 import { useI18n } from "~/lib/i18n";
 import {
   formatPlanChange,
-  formatSetRemoval,
   planUpdateProperties,
   planUpdateSlugs,
-  setRemovalsOf,
 } from "~/lib/plan-changes";
 import type {
+  ExerciseChangeKind,
   PlanChangeLine,
   PlanUpdate,
   PlanUpdateChange,
-  PlanUpdateChangeKind,
-  PlanUpdateSetRemoval,
 } from "~/lib/plan-changes";
 
 /**
@@ -49,24 +46,18 @@ const PLAN_QUERY_KEYS = [["plans"], ["plan"]];
  */
 const MAX_HEIGHT_RATIO = 0.85;
 
-const CHANGE_SYMBOL: Record<PlanUpdateChangeKind | "remove_sets", SFSymbol> = {
+const CHANGE_SYMBOL: Record<ExerciseChangeKind, SFSymbol> = {
   add_exercise: "plus.circle",
-  add_sets: "plus.circle",
   remove_exercise: "minus.circle",
-  remove_sets: "minus.circle",
   replace_exercise: "arrow.left.arrow.right.circle",
 };
 
-// Neither list's entries have an API id; object identity distinguishes
-// identical ones.
-const changeKeys = new WeakMap<
-  PlanUpdateChange | PlanUpdateSetRemoval,
-  number
->();
+// Changes have no API id; object identity distinguishes identical ones.
+const changeKeys = new WeakMap<PlanUpdateChange, number>();
 
 let nextChangeKey = 0;
 
-const getChangeKey = (change: PlanUpdateChange | PlanUpdateSetRemoval) => {
+const getChangeKey = (change: PlanUpdateChange) => {
   const existing = changeKeys.get(change);
 
   if (existing !== undefined) {
@@ -80,7 +71,7 @@ const getChangeKey = (change: PlanUpdateChange | PlanUpdateSetRemoval) => {
   return key;
 };
 
-/** One thing the Plan Update would save, read as one by VoiceOver. */
+/** One Exercise change the Plan Update would save, read as one by VoiceOver. */
 const ChangeRow = ({
   line,
   symbol,
@@ -112,11 +103,10 @@ interface PlanUpdateSheetProps {
 
 /**
  * "Update your plan?": lists exactly what a finished Workout Session would
- * save to its Workout, one line per change, then one per Exercise whose Plan
- * sets would go (naming them by their targets), each Exercise by its Exercise
- * Library name (a slug the library can't resolve shows the slug's name) and
- * weights in the preview's `weight_unit`. The host applies the changes and
- * moves on. It can't be swiped away: the User picks
+ * save to its Workout, one line per Exercise replaced, added or removed, each
+ * Exercise by its Exercise Library name (a slug the library can't resolve
+ * shows the slug's name) and weights in the preview's `weight_unit`. The host
+ * applies the changes and moves on. It can't be swiped away: the User picks
  * Update plan or Keep plan as is.
  */
 export const PlanUpdateSheet = ({
@@ -188,18 +178,6 @@ export const PlanUpdateSheet = ({
                   i18n
                 )}
                 symbol={CHANGE_SYMBOL[change.kind]}
-              />
-            ))}
-            {setRemovalsOf(preview).map((removal) => (
-              <ChangeRow
-                key={getChangeKey(removal)}
-                line={formatSetRemoval(
-                  removal,
-                  preview.weight_unit,
-                  nameOf,
-                  i18n
-                )}
-                symbol={CHANGE_SYMBOL.remove_sets}
               />
             ))}
           </View>
