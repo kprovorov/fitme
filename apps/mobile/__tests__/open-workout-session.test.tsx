@@ -145,7 +145,7 @@ beforeEach(() => {
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 3, slug: "bench-press" }],
         id: "workout-push",

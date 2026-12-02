@@ -10,7 +10,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardDescription } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { H3 } from "~/components/ui/typography";
-import type { FullPlan, PlanWorkout } from "~/hooks/queries/plans";
+import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
 import type { OpenWorkoutSession } from "~/hooks/queries/workout-sessions";
 import {
   nextStepOf,
@@ -35,7 +35,7 @@ const StartAction = ({
   workout,
 }: {
   plan: FullPlan;
-  workout: PlanWorkout;
+  workout: PlanRoutine;
 }) => {
   const router = useRouter();
   const { t } = useTranslation();

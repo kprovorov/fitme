@@ -178,7 +178,7 @@ describe("WorkoutPlanCard", () => {
       id: "plan-old",
       is_active: true,
       name: "Old Plan",
-      workouts: [],
+      routines: [],
     });
     const client = await renderCard();
 
@@ -199,7 +199,7 @@ describe("WorkoutPlanCard", () => {
       name: "Strength Plan",
       place: "gym",
       workout_duration: 60,
-      workouts: [
+      routines: [
         {
           description: "",
           exercises: [
@@ -257,7 +257,7 @@ describe("WorkoutPlanCard", () => {
       is_active: true,
       name: "Strength Plan",
       weight_unit: "kg",
-      workouts: [{ exercises: [{ exercise_slug: "bench-press" }, {}] }],
+      routines: [{ exercises: [{ exercise_slug: "bench-press" }, {}] }],
     });
     expect(fakePublicApi.count("GET /v1/plans/{id}")).toBe(0);
   });
@@ -298,17 +298,18 @@ describe("WorkoutPlanCard", () => {
 
     const body = planRequests()[0]?.body as {
       frequency: number;
-      workout_duration: number;
-      workouts: {
+      routines: {
         exercises: { sets: unknown[] }[];
         name: string;
       }[];
+      workout_duration: number;
     };
 
     expect(body.frequency).toBe(7);
     expect(body.workout_duration).toBe(600);
-    expect(body.workouts.map(({ name }) => name)).toEqual(["Push"]);
-    const [bench, mystery] = body.workouts[0]?.exercises ?? [];
+    expect(body).not.toHaveProperty("workouts");
+    expect(body.routines.map(({ name }) => name)).toEqual(["Push"]);
+    const [bench, mystery] = body.routines[0]?.exercises ?? [];
     expect(bench?.sets).toHaveLength(20);
     expect(bench?.sets[0]).toEqual({
       reps_recommended: 1000,

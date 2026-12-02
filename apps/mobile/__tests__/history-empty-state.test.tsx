@@ -101,7 +101,7 @@ const PLAN: SeedPlan = {
   id: "plan-1",
   is_active: true,
   name: "Hypertrophy Builder",
-  workouts: [
+  routines: [
     {
       exercises: [
         { sets: 3, slug: "barbell-bench-press" },
@@ -192,7 +192,7 @@ describe("the empty History", () => {
   it("starts whichever Workout is next in the rotation, with its own Exercise count", async () => {
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: [...structuredClone(PLAN.workouts)].toReversed(),
+      routines: [...structuredClone(PLAN.routines)].toReversed(),
     });
     await mount();
 
@@ -232,7 +232,7 @@ describe("the empty History", () => {
     ["only inactive Plans", [{ ...structuredClone(PLAN), is_active: false }]],
     [
       "an active Plan with no Workout",
-      [{ ...structuredClone(PLAN), workouts: [] }],
+      [{ ...structuredClone(PLAN), routines: [] }],
     ],
   ])("offers Create a Plan with %s", async (_, plans: SeedPlan[]) => {
     for (const plan of plans) {

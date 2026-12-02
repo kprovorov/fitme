@@ -148,7 +148,7 @@ const seedStrength = (isActive: boolean) =>
     id: "plan-1",
     is_active: isActive,
     name: "Strength",
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 3, slug: "squat" }],
         id: "workout-legs",

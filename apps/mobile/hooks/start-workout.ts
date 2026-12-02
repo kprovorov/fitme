@@ -2,7 +2,7 @@ import { ApiError, rateLimitedFor } from "@fitme/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 
-import type { FullPlan, PlanWorkout } from "~/hooks/queries/plans";
+import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
 import {
   OPEN_WORKOUT_SESSION_QUERY_KEY,
   seedWorkoutSession,
@@ -35,14 +35,14 @@ export const openSessionPath = ({
     : (`/workout-sessions/${id}` as const);
 
 /**
- * The Plan's next Workout: the first of its rotation (finishing one moves it
+ * The Plan's Next Routine: the first of its rotation (finishing one moves it
  * to the end), if it has any.
  */
-export const nextWorkoutOf = <W extends { order: number }>(plan: {
-  workouts: W[];
-}): W | undefined =>
-  // A copy: plan.workouts is the query cache's array, never sorted in place.
-  plan.workouts.toSorted((a, b) => a.order - b.order)[0];
+export const nextRoutineOf = <R extends { order: number }>(plan: {
+  routines: R[];
+}): R | undefined =>
+  // A copy: plan.routines is the query cache's array, never sorted in place.
+  plan.routines.toSorted((a, b) => a.order - b.order)[0];
 
 /**
  * What a User with no finished Workout Session does next (History's empty
@@ -54,7 +54,7 @@ export const nextWorkoutOf = <W extends { order: number }>(plan: {
 export type NextStep =
   | { kind: "createPlan" }
   | { kind: "resume"; openSession: OpenWorkoutSession }
-  | { kind: "start"; plan: FullPlan; workout: PlanWorkout };
+  | { kind: "start"; plan: FullPlan; workout: PlanRoutine };
 
 /**
  * The next step, from the open Workout Session and the active Plan as their
@@ -68,7 +68,7 @@ export const nextStepOf = (
     return { kind: "resume", openSession };
   }
 
-  const workout = activePlan ? nextWorkoutOf(activePlan) : undefined;
+  const workout = activePlan ? nextRoutineOf(activePlan) : undefined;
 
   return activePlan && workout
     ? { kind: "start", plan: activePlan, workout }

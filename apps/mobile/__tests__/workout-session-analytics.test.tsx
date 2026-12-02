@@ -57,7 +57,7 @@ beforeEach(() => {
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [
+    routines: [
       { exercises: [], id: "workout-1", name: "Leg Day" },
       { exercises: [], id: "workout-2", name: "Push Day" },
     ],

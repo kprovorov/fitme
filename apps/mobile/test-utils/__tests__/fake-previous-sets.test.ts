@@ -219,7 +219,7 @@ describe("the fake's Previous sets", () => {
     backend.seedPlan({
       id: "plan-1",
       name: "Strength",
-      workouts: [
+      routines: [
         { exercises: [{ sets: 2, slug: "squat" }], id: "w1", name: "Legs" },
       ],
     });

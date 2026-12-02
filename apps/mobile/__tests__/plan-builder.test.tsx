@@ -482,7 +482,7 @@ describe("saving a Plan built by hand", () => {
     expect(created.place).toBeNull();
     expect(created.experience_level).toBeNull();
     expect(created.workout_duration).toBeNull();
-    expect(created.workouts.map((workout) => workout.name)).toEqual([
+    expect(created.routines.map((workout) => workout.name)).toEqual([
       "Workout A",
     ]);
 
@@ -731,7 +731,7 @@ describe("in Ukrainian", () => {
 
     const created = savedPlan();
     expect(created.name).toBe("Все тіло");
-    expect(created.workouts.map((workout) => workout.name)).toEqual([
+    expect(created.routines.map((workout) => workout.name)).toEqual([
       "Тренування A",
       "Тренування B",
     ]);

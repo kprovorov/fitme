@@ -5,7 +5,7 @@ import { View } from "react-native";
 
 import { LifetimeTotalsStats } from "~/components/profile/lifetime-totals-stats";
 import { Button } from "~/components/ui/button";
-import type { FullPlan, PlanWorkout } from "~/hooks/queries/plans";
+import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
 import { useActivePlanQuery } from "~/hooks/queries/plans";
 import {
   useLifetimeTotalsQuery,
@@ -24,7 +24,7 @@ const StartButton = ({
   workout,
 }: {
   plan: FullPlan;
-  workout: PlanWorkout;
+  workout: PlanRoutine;
 }) => {
   const router = useRouter();
   const { t } = useTranslation();

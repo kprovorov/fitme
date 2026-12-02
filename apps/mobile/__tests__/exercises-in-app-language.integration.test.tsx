@@ -233,7 +233,7 @@ describe("a Plan's Workout", () => {
     backend.seedPlan({
       id: "plan-1",
       name: "Strength",
-      workouts: [
+      routines: [
         {
           exercises: [
             { sets: 3, slug: "squat" },

@@ -64,7 +64,7 @@ const PLAN: SeedPlan = {
   id: "plan-1",
   is_active: true,
   name: "Hypertrophy Builder",
-  workouts: [
+  routines: [
     {
       exercises: [{ sets: 3, slug: "barbell-bench-press" }],
       id: "workout-1",

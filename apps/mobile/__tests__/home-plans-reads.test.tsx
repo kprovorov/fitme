@@ -96,7 +96,7 @@ const STRENGTH: SeedPlan = {
   id: "plan-1",
   is_active: true,
   name: "Strength",
-  workouts: [
+  routines: [
     {
       // Assigned by the backend (ADR 0014), never shown on the card.
       cover: "3f2b8a4e-6c1d-4e5f-9a7b-1c2d3e4f5a6b",

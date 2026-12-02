@@ -24,12 +24,12 @@ import {
   canAddDraftSet,
   moveDraftExercise,
   removeDraftExercise,
-  renameDraftWorkout,
+  renameDraftRoutine,
 } from "~/lib/plan-draft";
 import type {
   DraftChange,
   DraftExercise,
-  DraftWorkout,
+  DraftRoutine,
 } from "~/lib/plan-draft";
 
 import {
@@ -86,7 +86,7 @@ interface DraftExerciseCardProps {
   shown: ShownExercise;
   total: number;
   weightLabel: string;
-  workoutKey: string;
+  routineKey: string;
 }
 
 /**
@@ -102,7 +102,7 @@ const DraftExerciseCard = ({
   shown,
   total,
   weightLabel,
-  workoutKey,
+  routineKey,
 }: DraftExerciseCardProps) => {
   const { t } = useTranslation();
   const { name } = shown;
@@ -124,7 +124,7 @@ const DraftExerciseCard = ({
         label: t("planEditor.workout.moveUp", { name }),
         onPress: () =>
           onChange((draft) =>
-            moveDraftExercise(draft, workoutKey, exercise.key, -1)
+            moveDraftExercise(draft, routineKey, exercise.key, -1)
           ),
         systemImage: "arrow.up",
       });
@@ -135,7 +135,7 @@ const DraftExerciseCard = ({
         label: t("planEditor.workout.moveDown", { name }),
         onPress: () =>
           onChange((draft) =>
-            moveDraftExercise(draft, workoutKey, exercise.key, 1)
+            moveDraftExercise(draft, routineKey, exercise.key, 1)
           ),
         systemImage: "arrow.down",
       });
@@ -152,18 +152,18 @@ const DraftExerciseCard = ({
         label: t("planEditor.workout.remove", { name }),
         onPress: () =>
           onChange((draft) =>
-            removeDraftExercise(draft, workoutKey, exercise.key)
+            removeDraftExercise(draft, routineKey, exercise.key)
           ),
         systemImage: "trash",
       }
     );
 
     return actions;
-  }, [exercise.key, index, name, onChange, onReplace, t, total, workoutKey]);
+  }, [exercise.key, index, name, onChange, onReplace, t, total, routineKey]);
 
   const addSet = useCallback(
-    () => onChange((draft) => addDraftSet(draft, workoutKey, exercise.key)),
-    [exercise.key, onChange, workoutKey]
+    () => onChange((draft) => addDraftSet(draft, routineKey, exercise.key)),
+    [exercise.key, onChange, routineKey]
   );
 
   return (
@@ -190,7 +190,7 @@ const DraftExerciseCard = ({
             onChange={onChange}
             order={at + 1}
             set={set}
-            workoutKey={workoutKey}
+            routineKey={routineKey}
           />
         ))}
         <Separator />
@@ -217,7 +217,7 @@ interface RoutineEditorViewProps {
   onReplaceExercise: (exerciseKey: string) => void;
   /** The unit its sets' weights are in, from the Plan's own read. */
   weightUnit: FullPlan["weight_unit"];
-  workout: DraftWorkout;
+  workout: DraftRoutine;
 }
 
 /**
@@ -243,7 +243,7 @@ const RoutineEditorView = ({
 
   const setName = useCallback(
     (name: string) =>
-      onChange((draft) => renameDraftWorkout(draft, workout.key, name)),
+      onChange((draft) => renameDraftRoutine(draft, workout.key, name)),
     [onChange, workout.key]
   );
 
@@ -290,7 +290,7 @@ const RoutineEditorView = ({
               }
               total={workout.exercises.length}
               weightLabel={weightLabel}
-              workoutKey={workout.key}
+              routineKey={workout.key}
             />
           ))
         ) : (

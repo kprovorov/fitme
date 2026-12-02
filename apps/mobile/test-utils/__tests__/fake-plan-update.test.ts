@@ -51,7 +51,7 @@ const seed = async (fixture: Fixture) => {
     deleted_at: fixture.planDeleted === true ? "2026-10-01T00:00:00Z" : null,
     id: "plan-1",
     name: "PPL",
-    workouts: [
+    routines: [
       {
         exercises: fixture.planExercises.map(({ order, sets, slug }) => ({
           order,
@@ -104,7 +104,7 @@ const seed = async (fixture: Fixture) => {
   if (fixture.applied === true) {
     // Applied while the Workout Session had nothing to change
     const { exercises, sets } = backend;
-    const [workout] = backend.plans[0].workouts;
+    const [workout] = backend.plans[0].routines;
     const planned = workout.exercises;
     Object.assign(backend, { exercises: [], sets: [] });
     workout.exercises = [];
@@ -144,7 +144,7 @@ const planUpdate = async (
 const optIn = { include_set_removals: true };
 
 const plannedExercises = () =>
-  backend.nestedPlan(backend.plans[0]).workouts[0].exercises;
+  backend.nestedPlan(backend.plans[0]).routines[0].exercises;
 
 /** The seeded Workout's Exercises and sets. */
 const rowsOf = () =>

@@ -183,7 +183,7 @@ beforeEach(() => {
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [],
+    routines: [],
   });
 });
 
@@ -387,7 +387,7 @@ describe("the first tab's header and Plan menu", () => {
       id: "plan-1",
       is_active: false,
       name: "Strength",
-      workouts: [],
+      routines: [],
     });
     await mount(<HomeScreen />);
 

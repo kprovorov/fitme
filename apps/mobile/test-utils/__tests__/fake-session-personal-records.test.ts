@@ -140,7 +140,7 @@ describe("the fake's Personal records on a Workout Session in full", () => {
     backend.seedPlan({
       id: "plan-1",
       name: "Strength",
-      workouts: [
+      routines: [
         { exercises: [{ sets: 1, slug: "squat" }], id: "w1", name: "Legs" },
       ],
     });

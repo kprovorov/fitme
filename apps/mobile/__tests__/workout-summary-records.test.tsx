@@ -506,7 +506,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       backend.seedPlan({
         id: "plan-1",
         name: "Full body",
-        workouts: [
+        routines: [
           {
             exercises: [{ sets: 1, slug: "squat" }],
             id: "workout-1",

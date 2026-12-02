@@ -164,7 +164,7 @@ const seedActivePlan = (overrides: Partial<SeedPlan> = {}) => {
     name: "Hypertrophy Builder",
     place: "gym",
     workout_duration: 60,
-    workouts: [
+    routines: [
       workoutOf("workout-1", "Upper A", 8),
       workoutOf("workout-2", "Lower A", 5),
       workoutOf("workout-3", "Rest Day", 0),
@@ -283,7 +283,7 @@ describe("the Plan screen, in English", () => {
   it("lists the Workouts in rotation order, each with its count and chevron row", async () => {
     // Seeded out of order: the rotation is each Workout's `order`.
     seedActivePlan({
-      workouts: [
+      routines: [
         { ...workoutOf("workout-2", "Lower A", 5), order: 2 },
         { ...workoutOf("workout-3", "Rest Day", 0), order: 3 },
         { ...workoutOf("workout-1", "Upper A", 8), order: 1 },
@@ -448,7 +448,7 @@ describe("the Plan screen, in English", () => {
   });
 
   it("shows No Workouts Yet under the hero, with Add Workout opening the editor", async () => {
-    seedActivePlan({ workouts: [] });
+    seedActivePlan({ routines: [] });
     await mount();
 
     expect(screen.getByText("Hypertrophy Builder")).toBeTruthy();
@@ -511,7 +511,7 @@ describe("the Plan screen, in Ukrainian", () => {
   });
 
   it("shows each state in Ukrainian", async () => {
-    seedActivePlan({ workouts: [] });
+    seedActivePlan({ routines: [] });
     await mount();
 
     expect(screen.getByText("Тренувань ще немає")).toBeTruthy();
@@ -542,7 +542,7 @@ describe("the Plan screen, in Ukrainian", () => {
 
   it("counts each Workout's Exercises with the plural form it needs", async () => {
     seedActivePlan({
-      workouts: [
+      routines: [
         workoutOf("workout-1", "Ноги", 1),
         workoutOf("workout-2", "Груди", 3),
         workoutOf("workout-3", "Спина", 5),
@@ -687,7 +687,7 @@ const seedOtherPlan = (isActive = true) => {
     id: "plan-2",
     is_active: isActive,
     name: "Old Strength",
-    workouts: [workoutOf("workout-9", "Full Body", 3)],
+    routines: [workoutOf("workout-9", "Full Body", 3)],
   });
 };
 
@@ -726,7 +726,7 @@ describe.each(Object.keys(ACTION_TEXT) as ActionLanguage[])(
     });
 
     it("shows no Activate Plan on an inactive Plan with no Workouts", async () => {
-      seedActivePlan({ is_active: false, workouts: [] });
+      seedActivePlan({ is_active: false, routines: [] });
       await mount();
 
       expect(activateButton()).toBeNull();

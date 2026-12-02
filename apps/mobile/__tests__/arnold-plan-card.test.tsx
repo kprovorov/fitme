@@ -215,7 +215,7 @@ const plan = (overrides: Partial<SeedPlan> = {}): SeedPlan => ({
   id: PLAN_ID,
   is_active: true,
   name: "Push Pull",
-  workouts: [
+  routines: [
     {
       exercises: [{ sets: 3, slug: "barbell-bench-press" }],
       id: "workout-a",

@@ -2,7 +2,7 @@ import type { components } from "@fitme/api-client";
 import {
   experienceLevels,
   goals,
-  MAX_EXERCISES_PER_WORKOUT,
+  MAX_EXERCISES_PER_ROUTINE,
   MAX_FREQUENCY,
   MAX_PLAN_NAME_LENGTH,
   MAX_PLAN_TEXT_LENGTH,
@@ -12,13 +12,14 @@ import {
   MAX_WEIGHT,
   MAX_WEIGHT_DECIMALS,
   MAX_WORKOUT_DURATION_MINUTES,
-  MAX_WORKOUTS_PER_PLAN,
+  MAX_ROUTINES_PER_PLAN,
   MIN_FREQUENCY,
   places,
 } from "@fitme/core";
 import type { ExperienceLevel, Goal, Place } from "@fitme/core";
 
-import type { FullPlan, PlanWorkout } from "~/hooks/queries/plans";
+import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
+import type { NewPlan } from "~/lib/plan-card";
 
 /**
  * One planned set of the draft, with the id it was loaded under.
@@ -52,7 +53,7 @@ export interface DraftSet {
   weight: number | null;
 }
 
-/** One Exercise of a draft Workout, by its Exercise slug. */
+/** One Exercise of a draft Routine, by its Exercise slug. */
 export interface DraftExercise {
   exerciseSlug: string;
   id?: string;
@@ -64,15 +65,15 @@ export interface DraftExercise {
   sets: DraftSet[];
 }
 
-/** One Workout of the draft, in rotation order. */
-export interface DraftWorkout {
+/** One Routine of the draft, in rotation order. */
+export interface DraftRoutine {
   /** Never shown: the editor sends it back as it was loaded. */
   description: string;
   exercises: DraftExercise[];
   id?: string;
   /**
-   * Its identity in the draft: its React key, and the Workout editor's route
-   * param. The id it was loaded under, or a fresh one for a new Workout.
+   * Its identity in the draft: its React key, and the Routine editor's route
+   * param. The id it was loaded under, or a fresh one for a new Routine.
    */
   key: string;
   name: string;
@@ -109,7 +110,7 @@ export interface PlanDraft {
    */
   weightUnit: FullPlan["weight_unit"];
   workoutDuration: number | null;
-  workouts: DraftWorkout[];
+  routines: DraftRoutine[];
 }
 
 /** A change to the draft, as the editor's store takes it. */
@@ -131,8 +132,8 @@ export type SavableDraftExercise = Omit<DraftExercise, "sets"> & {
   sets: SavableDraftSet[];
 };
 
-/** A Workout with at least one savable Exercise, as the write requires. */
-export type SavableDraftWorkout = Omit<DraftWorkout, "exercises"> & {
+/** A Routine with at least one savable Exercise, as the write requires. */
+export type SavableDraftRoutine = Omit<DraftRoutine, "exercises"> & {
   exercises: SavableDraftExercise[];
 };
 
@@ -143,25 +144,30 @@ export type SavableDraftWorkout = Omit<DraftWorkout, "exercises"> & {
  * required: the four details stay nullable, since a Plan may leave each
  * unset (ADR 0017).
  */
-export type SavablePlanDraft = Omit<PlanDraft, "workouts"> & {
+export type SavablePlanDraft = Omit<PlanDraft, "routines"> & {
   frequency: number;
-  workouts: SavableDraftWorkout[];
+  routines: SavableDraftRoutine[];
 };
 
-/** `PUT /v1/plans/{id}`'s body: the whole Plan, each row with its id. */
-export type SavedPlanBody = components["schemas"]["SavedPlan"];
+/** A Routine of `SavedPlanBody`, with the id it was read under unless it's new. */
+type SavedRoutineBody = components["schemas"]["SavedPlanRoutine"];
 
 /**
- * A Routine of `SavedPlanBody`, which the app still sends under `workouts`,
- * its old name (ADR 0029); the API takes `routines` or `workouts`.
+ * `PUT /v1/plans/{id}`'s body: the whole Plan, each row with its id. Its
+ * Routines go under `routines`, never their old name `workouts`, which the
+ * API drops at the contract of ADR 0029.
  */
-type SavedWorkoutBody = NonNullable<SavedPlanBody["workouts"]>[number];
+export type SavedPlanBody = Omit<
+  components["schemas"]["SavedPlan"],
+  "routines" | "workouts"
+> & { routines: SavedRoutineBody[] };
 
 /**
  * `POST /v1/plans`'s body, bar `activate`: a Plan the builder is creating,
- * so no row carries an id yet.
+ * so no row carries an id yet. Its Routines go under `routines`, as the
+ * save's do.
  */
-export type NewPlanBody = Omit<components["schemas"]["NewPlan"], "activate">;
+export type NewPlanBody = NewPlan;
 
 /**
  * The `planId` the Plan editor is opened under while it is creating a Plan
@@ -226,9 +232,9 @@ const choice = <TChoice extends string>(
   value: string | null
 ): TChoice | null => choices.find((candidate) => candidate === value) ?? null;
 
-const draftWorkout = (workout: PlanWorkout): DraftWorkout => ({
-  description: workout.description,
-  exercises: workout.exercises.map((exercise) => ({
+const draftRoutine = (routine: PlanRoutine): DraftRoutine => ({
+  description: routine.description,
+  exercises: routine.exercises.map((exercise) => ({
     exerciseSlug: exercise.exercise_slug,
     id: exercise.id,
     key: exercise.id,
@@ -240,14 +246,14 @@ const draftWorkout = (workout: PlanWorkout): DraftWorkout => ({
       weight: set.weight_recommended,
     })),
   })),
-  id: workout.id,
-  key: workout.id,
-  name: workout.name,
+  id: routine.id,
+  key: routine.id,
+  name: routine.name,
 });
 
 /**
  * The draft an edit starts from: the Plan in full as it was read, with its
- * Workouts in rotation order (the API answers them in it). A detail the API
+ * Routines in rotation order (the API answers them in it). A detail the API
  * doesn't know (or hasn't got) is unset rather than guessed.
  */
 export const planDraftFrom = (plan: FullPlan): PlanDraft => ({
@@ -260,7 +266,7 @@ export const planDraftFrom = (plan: FullPlan): PlanDraft => ({
   place: choice(places, plan.place),
   weightUnit: plan.weight_unit,
   workoutDuration: plan.workout_duration,
-  workouts: plan.workouts.map(draftWorkout),
+  routines: plan.routines.map(draftRoutine),
 });
 
 /**
@@ -331,19 +337,19 @@ const isSavableExercise = (
   exercise.sets.length >= 1 && exercise.sets.every(isSavableSet);
 
 /**
- * Whether a Workout can be saved: a name, at least one Exercise, and every
+ * Whether a Routine can be saved: a name, at least one Exercise, and every
  * Exercise with savable sets. It's what the Plan editor's row says is wrong.
  */
-export const isSavableWorkout = (
-  workout: DraftWorkout
-): workout is SavableDraftWorkout =>
-  isSavableName(workout.name) &&
-  workout.exercises.length >= 1 &&
-  workout.exercises.every(isSavableExercise);
+export const isSavableRoutine = (
+  routine: DraftRoutine
+): routine is SavableDraftRoutine =>
+  isSavableName(routine.name) &&
+  routine.exercises.length >= 1 &&
+  routine.exercises.every(isSavableExercise);
 
 /**
  * Whether the draft can be saved: a name and a frequency within
- * `@fitme/core`'s bounds, at least one Workout, and every Workout savable (a
+ * `@fitme/core`'s bounds, at least one Routine, and every Routine savable (a
  * name, an Exercise, and every set's targets in bounds). The goal, place,
  * experience level and Workout duration are optional (ADR 0017): each may be
  * unset, and a duration that is set must be within its own bounds. It's what
@@ -357,8 +363,8 @@ export const isSavablePlanDraft = (
   isPlanNumberIn(draft.frequency, MIN_FREQUENCY, MAX_FREQUENCY) &&
   (draft.workoutDuration === null ||
     isPlanNumberIn(draft.workoutDuration, 1, MAX_WORKOUT_DURATION_MINUTES)) &&
-  draft.workouts.length >= 1 &&
-  draft.workouts.every(isSavableWorkout);
+  draft.routines.length >= 1 &&
+  draft.routines.every(isSavableRoutine);
 
 /** A text field the write leaves out when there's nothing in it. */
 const textOrNothing = (value: string) => {
@@ -406,7 +412,7 @@ const planDetails = (draft: SavablePlanDraft): PlanDetailsBody => {
 /**
  * The body `POST /v1/plans` takes for a Plan built by hand: no row has an id
  * yet, and only the details the User set go out, so the Plan stores the rest
- * unset (ADR 0017). The Plan's own description and every Workout's are
+ * unset (ADR 0017). The Plan's own description and every Routine's are
  * required by the create's schema, so an empty one goes out as `""`.
  */
 export const createPlanBody = (draft: SavablePlanDraft): NewPlanBody => ({
@@ -414,9 +420,9 @@ export const createPlanBody = (draft: SavablePlanDraft): NewPlanBody => ({
   description: draft.description.trim(),
   frequency: draft.frequency,
   name: draft.name.trim(),
-  workouts: draft.workouts.map((workout) => ({
-    description: workout.description,
-    exercises: workout.exercises.map((exercise) => ({
+  routines: draft.routines.map((routine) => ({
+    description: routine.description,
+    exercises: routine.exercises.map((exercise) => ({
       exercise_slug: exercise.exerciseSlug,
       sets: exercise.sets.map((set) => ({
         reps_recommended: set.reps,
@@ -424,7 +430,7 @@ export const createPlanBody = (draft: SavablePlanDraft): NewPlanBody => ({
         weight_recommended: set.weight,
       })),
     })),
-    name: workout.name.trim(),
+    name: routine.name.trim(),
   })),
 });
 
@@ -441,14 +447,14 @@ export const savePlanBody = (draft: SavablePlanDraft): SavedPlanBody => ({
   frequency: draft.frequency,
   name: draft.name.trim(),
   note: draft.note,
-  workouts: draft.workouts.map((workout) => {
-    const savedWorkout: SavedWorkoutBody = {
-      ...textOrNothing(workout.description),
-      exercises: workout.exercises.map((exercise) => {
-        const savedExercise: SavedWorkoutBody["exercises"][number] = {
+  routines: draft.routines.map((routine) => {
+    const savedRoutine: SavedRoutineBody = {
+      ...textOrNothing(routine.description),
+      exercises: routine.exercises.map((exercise) => {
+        const savedExercise: SavedRoutineBody["exercises"][number] = {
           exercise_slug: exercise.exerciseSlug,
           sets: exercise.sets.map((set) => {
-            const savedSet: SavedWorkoutBody["exercises"][number]["sets"][number] =
+            const savedSet: SavedRoutineBody["exercises"][number]["sets"][number] =
               {
                 reps_recommended: set.reps,
                 rest_recommended: set.rest,
@@ -469,20 +475,20 @@ export const savePlanBody = (draft: SavablePlanDraft): SavedPlanBody => ({
 
         return savedExercise;
       }),
-      name: workout.name.trim(),
+      name: routine.name.trim(),
     };
 
-    if (workout.id !== undefined) {
-      savedWorkout.id = workout.id;
+    if (routine.id !== undefined) {
+      savedRoutine.id = routine.id;
     }
 
-    return savedWorkout;
+    return savedRoutine;
   }),
 });
 
 /**
  * The id the save gave each row it created, by the key that row was sent
- * under. The answer carries the Plan exactly as the body sent it — Workouts
+ * under. The answer carries the Plan exactly as the body sent it — Routines
  * in rotation order, each one's Exercises and sets in theirs — so the two
  * are walked in lockstep; a list the answer doesn't match is left alone
  * rather than guessed at.
@@ -493,20 +499,20 @@ const savedIdsByKey = (
 ): Map<string, string> => {
   const ids = new Map<string, string>();
 
-  if (saved.workouts.length !== sent.workouts.length) {
+  if (saved.routines.length !== sent.routines.length) {
     return ids;
   }
 
-  for (const [at, workout] of sent.workouts.entries()) {
-    const savedWorkout = saved.workouts[at];
-    ids.set(workout.key, savedWorkout.id);
+  for (const [at, routine] of sent.routines.entries()) {
+    const savedRoutine = saved.routines[at];
+    ids.set(routine.key, savedRoutine.id);
 
-    if (savedWorkout.exercises.length !== workout.exercises.length) {
+    if (savedRoutine.exercises.length !== routine.exercises.length) {
       continue;
     }
 
-    for (const [index, exercise] of workout.exercises.entries()) {
-      const savedExercise = savedWorkout.exercises[index];
+    for (const [index, exercise] of routine.exercises.entries()) {
+      const savedExercise = savedRoutine.exercises[index];
       ids.set(exercise.key, savedExercise.id);
 
       if (savedExercise.sets.length !== exercise.sets.length) {
@@ -536,7 +542,7 @@ const withSavedId = <TRow extends { id?: string; key: string }>(
  * The draft with the ids the save gave the rows it created, so the next Save
  * updates those rows in place instead of sending them with no id again —
  * which the whole-Plan save reads as "deleted, and a new one added",
- * replacing a Workout's Cover and cutting its Workout Sessions loose.
+ * replacing a Routine's Cover and cutting its Workout Sessions loose.
  *
  * It matches by the draft's own `key`, not by position, so edits made while
  * the save was in flight (a reorder, a removal, another new row) keep what
@@ -556,9 +562,9 @@ export const adoptSavedIds = (
 
   return {
     ...draft,
-    workouts: draft.workouts.map((workout) => ({
-      ...withSavedId(workout, ids),
-      exercises: workout.exercises.map((exercise) => ({
+    routines: draft.routines.map((routine) => ({
+      ...withSavedId(routine, ids),
+      exercises: routine.exercises.map((exercise) => ({
         ...withSavedId(exercise, ids),
         sets: exercise.sets.map((set) => withSavedId(set, ids)),
       })),
@@ -566,49 +572,49 @@ export const adoptSavedIds = (
   };
 };
 
-/** The draft with the Workout at `index` moved by `by` (-1 up, 1 down). */
-export const moveDraftWorkout = (
+/** The draft with the Routine at `index` moved by `by` (-1 up, 1 down). */
+export const moveDraftRoutine = (
   draft: PlanDraft,
   index: number,
   by: -1 | 1
 ): PlanDraft => {
   const to = index + by;
 
-  if (to < 0 || to >= draft.workouts.length) {
+  if (to < 0 || to >= draft.routines.length) {
     return draft;
   }
 
-  const workouts = [...draft.workouts];
-  const [moved] = workouts.splice(index, 1);
-  workouts.splice(to, 0, moved);
+  const routines = [...draft.routines];
+  const [moved] = routines.splice(index, 1);
+  routines.splice(to, 0, moved);
 
-  return { ...draft, workouts };
+  return { ...draft, routines };
 };
 
-/** The draft without the Workout at `index`. */
-export const removeDraftWorkout = (
+/** The draft without the Routine at `index`. */
+export const removeDraftRoutine = (
   draft: PlanDraft,
   index: number
 ): PlanDraft => ({
   ...draft,
-  workouts: draft.workouts.filter((_workout, at) => at !== index),
+  routines: draft.routines.filter((_routine, at) => at !== index),
 });
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /**
- * What a Workout added now is called: the letter of its place in the
- * rotation (the fourth is "Workout D"), moved on to the next letter while a
- * Workout of the draft already goes by that name, so no two read the same.
+ * What a Routine added now is called: the letter of its place in the
+ * rotation (the fourth takes "D"), moved on to the next letter while a
+ * Routine of the draft already goes by that name, so no two read the same.
  * `nameFor` is the catalog's name for a letter, so this reads in the App
  * language.
  */
-export const nextWorkoutName = (
-  workouts: readonly DraftWorkout[],
+export const nextRoutineName = (
+  routines: readonly DraftRoutine[],
   nameFor: (letter: string) => string
 ): string => {
-  const taken = new Set(workouts.map((workout) => workout.name.trim()));
-  const from = workouts.length % LETTERS.length;
+  const taken = new Set(routines.map((routine) => routine.name.trim()));
+  const from = routines.length % LETTERS.length;
 
   const letters = Array.from(
     { length: LETTERS.length },
@@ -620,17 +626,17 @@ export const nextWorkoutName = (
   return nameFor(free ?? LETTERS[from]);
 };
 
-/** Whether another Workout fits the Plan (`@fitme/core`'s cap). */
-export const canAddDraftWorkout = (draft: PlanDraft) =>
-  draft.workouts.length < MAX_WORKOUTS_PER_PLAN;
+/** Whether another Routine fits the Plan (`@fitme/core`'s cap). */
+export const canAddDraftRoutine = (draft: PlanDraft) =>
+  draft.routines.length < MAX_ROUTINES_PER_PLAN;
 
 /**
- * The draft with a new, empty Workout named `name` at the end of the
+ * The draft with a new, empty Routine named `name` at the end of the
  * rotation, and its key, so the caller can open it. The Plan's cap is the
- * caller's to check (`canAddDraftWorkout` disables Add).
+ * caller's to check (`canAddDraftRoutine` disables Add).
  */
-export const addDraftWorkout = (draft: PlanDraft, name: string) => {
-  const workout: DraftWorkout = {
+export const addDraftRoutine = (draft: PlanDraft, name: string) => {
+  const routine: DraftRoutine = {
     description: "",
     exercises: [],
     key: newDraftKey(),
@@ -638,14 +644,14 @@ export const addDraftWorkout = (draft: PlanDraft, name: string) => {
   };
 
   return {
-    draft: { ...draft, workouts: [...draft.workouts, workout] },
-    key: workout.key,
+    draft: { ...draft, routines: [...draft.routines, routine] },
+    key: routine.key,
   };
 };
 
 /**
  * The draft a create starts from (the create sheet's name and frequency):
- * one empty Workout per weekly session, named by letter, and no detail set —
+ * one empty Routine per weekly session, named by letter, and no detail set —
  * the goal, place, experience level and Workout duration are the User's to
  * fill in or leave unset (ADR 0017). `weightUnit` is the User's own, so the
  * set rows label the targets they type.
@@ -659,7 +665,7 @@ export const newPlanDraft = ({
   /** `null` when the create sheet gave none, which Save then refuses. */
   frequency: number | null;
   name: string;
-  /** The catalog's name for a letter, so the Workouts read in the App language. */
+  /** The catalog's name for a letter, so the Routines read in the App language. */
   nameFor: (letter: string) => string;
   weightUnit: PlanDraft["weightUnit"];
 }): PlanDraft => {
@@ -673,69 +679,69 @@ export const newPlanDraft = ({
     place: null,
     weightUnit,
     workoutDuration: null,
-    workouts: [],
+    routines: [],
   };
 
   const count = isPlanNumberIn(frequency, 0, Number.MAX_SAFE_INTEGER)
-    ? Math.min(frequency, MAX_WORKOUTS_PER_PLAN)
+    ? Math.min(frequency, MAX_ROUTINES_PER_PLAN)
     : 0;
 
   for (let at = 0; at < count; at += 1) {
-    ({ draft } = addDraftWorkout(
+    ({ draft } = addDraftRoutine(
       draft,
-      nextWorkoutName(draft.workouts, nameFor)
+      nextRoutineName(draft.routines, nameFor)
     ));
   }
 
   return draft;
 };
 
-/** The Workout of the draft with that key, or `undefined` once it's gone. */
-export const draftWorkoutByKey = (
+/** The Routine of the draft with that key, or `undefined` once it's gone. */
+export const draftRoutineByKey = (
   draft: PlanDraft,
   key: string
-): DraftWorkout | undefined =>
-  draft.workouts.find((workout) => workout.key === key);
+): DraftRoutine | undefined =>
+  draft.routines.find((routine) => routine.key === key);
 
-/** The draft with `change` applied to the Workout with that key. */
-const changeWorkout = (
+/** The draft with `change` applied to the Routine with that key. */
+const changeRoutine = (
   draft: PlanDraft,
   key: string,
-  change: (workout: DraftWorkout) => DraftWorkout
+  change: (routine: DraftRoutine) => DraftRoutine
 ): PlanDraft => ({
   ...draft,
-  workouts: draft.workouts.map((workout) =>
-    workout.key === key ? change(workout) : workout
+  routines: draft.routines.map((routine) =>
+    routine.key === key ? change(routine) : routine
   ),
 });
 
-/** The draft with the Workout renamed. */
-export const renameDraftWorkout = (
+/** The draft with the Routine renamed. */
+export const renameDraftRoutine = (
   draft: PlanDraft,
   key: string,
   name: string
-): PlanDraft => changeWorkout(draft, key, (workout) => ({ ...workout, name }));
+): PlanDraft => changeRoutine(draft, key, (routine) => ({ ...routine, name }));
 
-/** Whether another Exercise fits the Workout (`@fitme/core`'s cap). */
-export const canAddDraftExercise = (workout: DraftWorkout) =>
-  workout.exercises.length < MAX_EXERCISES_PER_WORKOUT;
+/** Whether another Exercise fits the Routine (`@fitme/core`'s cap). */
+export const canAddDraftExercise = (routine: DraftRoutine) =>
+  routine.exercises.length < MAX_EXERCISES_PER_ROUTINE;
 
 const newSet = (): DraftSet => ({ ...NEW_SET, key: newDraftKey() });
 
 /**
- * The draft with the Exercise appended to the Workout, at
+ * The draft with the Exercise appended to the Routine, at
  * `NEW_EXERCISE_SET_COUNT` sets of 10 reps, no weight and 90 s rest, so only
  * what the User wants different is theirs to change.
  */
 export const addDraftExercise = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseSlug: string
 ): PlanDraft =>
-  changeWorkout(draft, workoutKey, (workout) => ({
-    ...workout,
+  changeRoutine(draft, routineKey, (routine) => ({
+    ...routine,
     exercises: [
-      ...workout.exercises,
+      ...routine.exercises,
       {
         exerciseSlug,
         key: newDraftKey(),
@@ -751,13 +757,13 @@ export const addDraftExercise = (
  */
 export const replaceDraftExercise = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseKey: string,
   exerciseSlug: string
 ): PlanDraft =>
-  changeWorkout(draft, workoutKey, (workout) => ({
-    ...workout,
-    exercises: workout.exercises.map((exercise) =>
+  changeRoutine(draft, routineKey, (routine) => ({
+    ...routine,
+    exercises: routine.exercises.map((exercise) =>
       exercise.key === exerciseKey ? { ...exercise, exerciseSlug } : exercise
     ),
   }));
@@ -765,12 +771,12 @@ export const replaceDraftExercise = (
 /** The draft without that Exercise, its sets with it. */
 export const removeDraftExercise = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseKey: string
 ): PlanDraft =>
-  changeWorkout(draft, workoutKey, (workout) => ({
-    ...workout,
-    exercises: workout.exercises.filter(
+  changeRoutine(draft, routineKey, (routine) => ({
+    ...routine,
+    exercises: routine.exercises.filter(
       (exercise) => exercise.key !== exerciseKey
     ),
   }));
@@ -778,26 +784,26 @@ export const removeDraftExercise = (
 /** The draft with that Exercise moved by `by` (-1 up, 1 down). */
 export const moveDraftExercise = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseKey: string,
   by: -1 | 1
 ): PlanDraft =>
-  changeWorkout(draft, workoutKey, (workout) => {
-    const index = workout.exercises.findIndex(
+  changeRoutine(draft, routineKey, (routine) => {
+    const index = routine.exercises.findIndex(
       (exercise) => exercise.key === exerciseKey
     );
 
     const to = index + by;
 
-    if (index === -1 || to < 0 || to >= workout.exercises.length) {
-      return workout;
+    if (index === -1 || to < 0 || to >= routine.exercises.length) {
+      return routine;
     }
 
-    const exercises = [...workout.exercises];
+    const exercises = [...routine.exercises];
     const [moved] = exercises.splice(index, 1);
     exercises.splice(to, 0, moved);
 
-    return { ...workout, exercises };
+    return { ...routine, exercises };
   });
 
 /** Whether another set fits the Exercise (`@fitme/core`'s cap). */
@@ -807,13 +813,13 @@ export const canAddDraftSet = (exercise: DraftExercise) =>
 /** The draft with `change` applied to that Exercise. */
 const changeExercise = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseKey: string,
   change: (exercise: DraftExercise) => DraftExercise
 ): PlanDraft =>
-  changeWorkout(draft, workoutKey, (workout) => ({
-    ...workout,
-    exercises: workout.exercises.map((exercise) =>
+  changeRoutine(draft, routineKey, (routine) => ({
+    ...routine,
+    exercises: routine.exercises.map((exercise) =>
       exercise.key === exerciseKey ? change(exercise) : exercise
     ),
   }));
@@ -824,10 +830,10 @@ const changeExercise = (
  */
 export const addDraftSet = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseKey: string
 ): PlanDraft =>
-  changeExercise(draft, workoutKey, exerciseKey, (exercise) => {
+  changeExercise(draft, routineKey, exerciseKey, (exercise) => {
     const previous = exercise.sets.at(-1);
 
     const added: DraftSet = previous
@@ -845,11 +851,11 @@ export const addDraftSet = (
 /** The draft without that set. */
 export const removeDraftSet = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseKey: string,
   setKey: string
 ): PlanDraft =>
-  changeExercise(draft, workoutKey, exerciseKey, (exercise) => ({
+  changeExercise(draft, routineKey, exerciseKey, (exercise) => ({
     ...exercise,
     sets: exercise.sets.filter((set) => set.key !== setKey),
   }));
@@ -857,13 +863,13 @@ export const removeDraftSet = (
 /** The draft with one of that set's targets changed. */
 export const updateDraftSet = (
   draft: PlanDraft,
-  workoutKey: string,
+  routineKey: string,
   exerciseKey: string,
   setKey: string,
   target: DraftSetTarget,
   value: number | null
 ): PlanDraft =>
-  changeExercise(draft, workoutKey, exerciseKey, (exercise) => ({
+  changeExercise(draft, routineKey, exerciseKey, (exercise) => ({
     ...exercise,
     sets: exercise.sets.map((set) =>
       set.key === setKey ? { ...set, [target]: value } : set

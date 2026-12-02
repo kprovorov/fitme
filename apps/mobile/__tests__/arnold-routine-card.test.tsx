@@ -233,7 +233,7 @@ const plan = (): SeedPlan => ({
   is_active: true,
   name: "Push Pull",
   workout_duration: 55,
-  workouts: [
+  routines: [
     {
       exercises: SLUGS.map((slug) => ({ sets: 3, slug })),
       id: UPPER_A,
@@ -576,14 +576,14 @@ describe.each([
       await screen.unmount();
 
       const [seeded] = backend.plans;
-      const [upperA] = seeded?.workouts ?? [];
+      const [upperA] = seeded?.routines ?? [];
 
       if (upperA) {
         upperA.name = "Upper A (heavy)";
       }
 
       if (seeded) {
-        seeded.workouts = seeded.workouts.filter(({ id }) => id !== UPPER_B);
+        seeded.routines = seeded.routines.filter(({ id }) => id !== UPPER_B);
       }
 
       await mount();

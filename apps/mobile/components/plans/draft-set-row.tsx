@@ -90,7 +90,7 @@ interface DraftSetRowProps {
   /** Its 1-based number, as the row shows it. */
   order: number;
   set: DraftSet;
-  workoutKey: string;
+  routineKey: string;
 }
 
 /**
@@ -110,7 +110,7 @@ const DraftSetRow = ({
   onChange,
   order,
   set,
-  workoutKey,
+  routineKey,
 }: DraftSetRowProps) => {
   const { t } = useTranslation();
   const i18n = useI18n();
@@ -128,7 +128,7 @@ const DraftSetRow = ({
       onChange((draft) =>
         updateDraftSet(
           draft,
-          workoutKey,
+          routineKey,
           exerciseKey,
           set.key,
           target,
@@ -136,15 +136,15 @@ const DraftSetRow = ({
         )
       );
     },
-    [exerciseKey, onChange, set.key, workoutKey]
+    [exerciseKey, onChange, set.key, routineKey]
   );
 
   const remove = useCallback(
     () =>
       onChange((draft) =>
-        removeDraftSet(draft, workoutKey, exerciseKey, set.key)
+        removeDraftSet(draft, routineKey, exerciseKey, set.key)
       ),
-    [exerciseKey, onChange, set.key, workoutKey]
+    [exerciseKey, onChange, set.key, routineKey]
   );
 
   /** What's wrong with that target, or `null` while the write can take it. */

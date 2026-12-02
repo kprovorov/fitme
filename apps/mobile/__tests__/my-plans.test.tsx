@@ -227,7 +227,7 @@ const seedHypertrophy = (overrides: { is_active?: boolean } = {}) =>
     name: "Hypertrophy Builder",
     place: "gym",
     workout_duration: 75,
-    workouts: [
+    routines: [
       { exercises: [], id: "w-upper-a", name: "Upper A" },
       { exercises: [], id: "w-lower-a", name: "Lower A" },
       { exercises: [], id: "w-upper-b", name: "Upper B" },
@@ -244,7 +244,7 @@ const seedOthers = () => {
     id: "plan-old",
     name: "Old Strength",
     place: "home",
-    workouts: [],
+    routines: [],
   });
   backend.seedPlan({
     description: "",
@@ -252,7 +252,7 @@ const seedOthers = () => {
     id: "plan-new",
     name: "New Split",
     place: null,
-    workouts: [],
+    routines: [],
   });
 };
 
@@ -372,13 +372,13 @@ describe.each(LANGUAGES)("My Plans (%s)", (language) => {
       deleted_at: "2026-10-20T09:00:00.000Z",
       id: "plan-deleted",
       name: "Deleted",
-      workouts: [],
+      routines: [],
     });
     backend.seedPlan({
       id: "plan-theirs",
       name: "Someone Else's",
       user_id: "user_other",
-      workouts: [],
+      routines: [],
     });
 
     await mount(language);
