@@ -542,8 +542,8 @@ ensure_cloud_session() {
   die "the cloud simulator session $id didn't boot in time"
 }
 
-# agent-device on the cloud simulator, through the session's daemon. Its
-# output goes to $cache/device.log; a dry run prints the command instead.
+# agent-device on the cloud simulator, through the session's daemon; a dry run
+# prints the command instead. ad_quiet sends its output to $cache/device.log.
 ad() {
   if [[ -n "$dry_run" ]]; then
     echo "+ ad $* --platform ios"
@@ -562,12 +562,15 @@ ad_quiet() {
 
 # Where Settings' AutoFill switch is: its ref while on, off, or absent.
 autofill_switch() {
+  local found
   [[ -n "$dry_run" ]] && {
     echo "@<switch>"
     return 0
   }
-  ad snapshot -i --json 2>>"$cache/device.log" |
-    node "$helper" autofill-switch 2>>"$cache/device.log" || echo absent
+  # A failed snapshot is no answer, whatever the helper made of it.
+  found="$(ad snapshot -i --json 2>>"$cache/device.log" |
+    node "$helper" autofill-switch 2>>"$cache/device.log")" || found=""
+  echo "${found:-absent}"
 }
 
 # A fresh cloud simulator has password AutoFill on, so iOS offers to save the
@@ -609,15 +612,18 @@ sign_in_cloud() {
   say "signing $email in on the cloud simulator, unless it already is (output in $cache/device.log)"
   ad_quiet open "$BUNDLE_ID" --foreground ||
     die "couldn't open the app on the cloud simulator: see $cache/device.log"
-  # Welcome once the bundle has loaded, or the Workout tab when still signed in.
-  ad_quiet wait 'id="login-here-link" || id="home-screen"' "$APP_LOAD_MS" ||
+  # Welcome once the bundle has loaded, the Workout tab when still signed in,
+  # or the login form a run that stopped part-way left on screen.
+  ad_quiet wait 'id="login-here-link" || id="home-screen" || id="login-email-input"' "$APP_LOAD_MS" ||
     die "the app didn't load its bundle from Metro: see $cache/metro.log and $cache/device.log"
   if [[ -z "$dry_run" ]] && ad_quiet is exists 'id="home-screen"'; then
     say "already signed in, on the Workout tab"
     return 0
   fi
-  ad_quiet press 'id="login-here-link"' --settle ||
-    die "couldn't open the login form: see $cache/device.log"
+  if [[ -n "$dry_run" ]] || ! ad_quiet is exists 'id="login-email-input"'; then
+    ad_quiet press 'id="login-here-link"' --settle ||
+      die "couldn't open the login form: see $cache/device.log"
+  fi
   ad_quiet fill 'id="login-email-input"' "$email" ||
     die "couldn't fill in the email: see $cache/device.log"
   if [[ -n "$dry_run" ]]; then
