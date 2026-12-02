@@ -18,6 +18,7 @@ export type CountKind =
   | "hours"
   | "minutes"
   | "reps"
+  | "routines"
   | "sets"
   | "workoutSessions"
   | "workouts";
