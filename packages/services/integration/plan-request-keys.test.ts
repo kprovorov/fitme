@@ -5,9 +5,9 @@ import {
   plans,
   weeklyGoalChanges,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
-  workouts,
+  routineExerciseSets,
+  routineExercises,
+  routines,
 } from "@fitme/db";
 import { asc, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -90,23 +90,23 @@ const goalLogOf = (userId: string) =>
 const rowsOf = (planIds: string[]) =>
   withService(async (tx) => ({
     sets: await tx
-      .select({ id: workoutExerciseSets.id })
-      .from(workoutExerciseSets)
+      .select({ id: routineExerciseSets.id })
+      .from(routineExerciseSets)
       .innerJoin(
-        workoutExercises,
-        eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
+        routineExercises,
+        eq(routineExercises.id, routineExerciseSets.routineExerciseId)
       )
-      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-      .where(inArray(workouts.planId, planIds)),
+      .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+      .where(inArray(routines.planId, planIds)),
     workoutExercises: await tx
-      .select({ id: workoutExercises.id })
-      .from(workoutExercises)
-      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-      .where(inArray(workouts.planId, planIds)),
+      .select({ id: routineExercises.id })
+      .from(routineExercises)
+      .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+      .where(inArray(routines.planId, planIds)),
     workouts: await tx
-      .select({ id: workouts.id })
-      .from(workouts)
-      .where(inArray(workouts.planId, planIds)),
+      .select({ id: routines.id })
+      .from(routines)
+      .where(inArray(routines.planId, planIds)),
   }));
 
 describe("createPlan with a request key", () => {

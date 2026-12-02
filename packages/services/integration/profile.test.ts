@@ -8,12 +8,12 @@ import {
   plans,
   profiles,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -85,21 +85,21 @@ const seedUser = async (
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "Pull", name: "A", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [workoutExercise] = await tx
-      .insert(workoutExercises)
-      .values({ exerciseSlug, order: 1, workoutId: workout.id })
-      .returning({ id: workoutExercises.id });
+      .insert(routineExercises)
+      .values({ exerciseSlug, order: 1, routineId: workout.id })
+      .returning({ id: routineExercises.id });
 
-    await tx.insert(workoutExerciseSets).values({
+    await tx.insert(routineExerciseSets).values({
       order: 1,
       repsRecommended: 5,
       restRecommended: 120,
       weightRecommended: "60",
-      workoutExerciseId: workoutExercise.id,
+      routineExerciseId: workoutExercise.id,
     });
 
     const sessions = await tx
@@ -168,14 +168,14 @@ const storedValues = async (userId: string) =>
       .where(eq(profiles.userId, userId));
 
     const planSets = await tx
-      .select({ weightRecommended: workoutExerciseSets.weightRecommended })
-      .from(workoutExerciseSets)
+      .select({ weightRecommended: routineExerciseSets.weightRecommended })
+      .from(routineExerciseSets)
       .innerJoin(
-        workoutExercises,
-        eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
+        routineExercises,
+        eq(routineExercises.id, routineExerciseSets.routineExerciseId)
       )
-      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-      .innerJoin(plans, eq(plans.id, workouts.planId))
+      .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+      .innerJoin(plans, eq(plans.id, routines.planId))
       .where(eq(plans.userId, userId));
 
     const sessionSets = await tx

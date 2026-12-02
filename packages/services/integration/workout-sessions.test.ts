@@ -4,12 +4,12 @@ import {
   asUser,
   plans,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -72,25 +72,25 @@ const seedOwner = async (): Promise<Seeded> =>
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [planExercise] = await tx
-      .insert(workoutExercises)
-      .values({ exerciseSlug: benchSlug, order: 1, workoutId: workout.id })
-      .returning({ id: workoutExercises.id });
+      .insert(routineExercises)
+      .values({ exerciseSlug: benchSlug, order: 1, routineId: workout.id })
+      .returning({ id: routineExercises.id });
 
     const [planSet] = await tx
-      .insert(workoutExerciseSets)
+      .insert(routineExerciseSets)
       .values({
         order: 1,
         repsRecommended: 8,
         restRecommended: 90,
         weightRecommended: "60",
-        workoutExerciseId: planExercise.id,
+        routineExerciseId: planExercise.id,
       })
-      .returning({ id: workoutExerciseSets.id });
+      .returning({ id: routineExerciseSets.id });
 
     const [finished, open] = await tx
       .insert(workoutSessions)

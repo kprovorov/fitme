@@ -4,12 +4,12 @@ import {
   asUser,
   plans,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -60,7 +60,7 @@ const seedPlan = async (
       .returning({ id: plans.id });
 
     const rows = await tx
-      .insert(workouts)
+      .insert(routines)
       .values(
         Object.entries(orders).map(([name, order]) => ({
           description: name,
@@ -69,7 +69,7 @@ const seedPlan = async (
           planId: plan.id,
         }))
       )
-      .returning({ id: workouts.id, name: workouts.name });
+      .returning({ id: routines.id, name: routines.name });
 
     const workoutIds = Object.fromEntries(
       rows.map((row) => [row.name, row.id])
@@ -86,34 +86,34 @@ const seedTemplate = async (workoutId: string) =>
     const pressSlug = `test-life-press-${runId}-${templates}`;
 
     const [squatEntry, pressEntry] = await tx
-      .insert(workoutExercises)
+      .insert(routineExercises)
       .values([
-        { exerciseSlug: squatSlug, order: 1, workoutId },
-        { exerciseSlug: pressSlug, order: 2, workoutId },
+        { exerciseSlug: squatSlug, order: 1, routineId: workoutId },
+        { exerciseSlug: pressSlug, order: 2, routineId: workoutId },
       ])
-      .returning({ id: workoutExercises.id });
+      .returning({ id: routineExercises.id });
 
-    await tx.insert(workoutExerciseSets).values([
+    await tx.insert(routineExerciseSets).values([
       {
         order: 1,
         repsRecommended: 5,
         restRecommended: 120,
         weightRecommended: "100",
-        workoutExerciseId: squatEntry.id,
+        routineExerciseId: squatEntry.id,
       },
       {
         order: 2,
         repsRecommended: 5,
         restRecommended: 120,
         weightRecommended: "100",
-        workoutExerciseId: squatEntry.id,
+        routineExerciseId: squatEntry.id,
       },
       {
         order: 1,
         repsRecommended: 8,
         restRecommended: 90,
         weightRecommended: "60",
-        workoutExerciseId: pressEntry.id,
+        routineExerciseId: pressEntry.id,
       },
     ]);
 
@@ -190,10 +190,10 @@ const finish = async (sessionId: string, userId = owner) =>
 const workoutOrders = async (planId: string) =>
   await withService(async (tx) => {
     const rows = await tx
-      .select({ name: workouts.name, order: workouts.order })
-      .from(workouts)
-      .where(eq(workouts.planId, planId))
-      .orderBy(asc(workouts.order));
+      .select({ name: routines.name, order: routines.order })
+      .from(routines)
+      .where(eq(routines.planId, planId))
+      .orderBy(asc(routines.order));
 
     return rows.map(({ name, order }) => [name, order]);
   });
@@ -628,9 +628,9 @@ describe("workout session lifecycle", () => {
           reordered = reordered.then(
             async () =>
               await tx
-                .update(workouts)
+                .update(routines)
                 .set({ order })
-                .where(eq(workouts.id, workoutIds[name]))
+                .where(eq(routines.id, workoutIds[name]))
           );
         }
 
@@ -659,7 +659,7 @@ describe("workout session lifecycle", () => {
       const sessionId = await seedOpenSession(planId, workoutIds.W1);
       // As update_plan does when it replaces the Workouts
       await withService((tx) =>
-        tx.delete(workouts).where(eq(workouts.id, workoutIds.W1))
+        tx.delete(routines).where(eq(routines.id, workoutIds.W1))
       );
 
       const result = await finish(sessionId);

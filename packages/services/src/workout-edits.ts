@@ -1,9 +1,9 @@
 import { MAX_SETS_PER_EXERCISE } from "@fitme/core/limits";
 import {
   plans,
-  workoutExerciseSets,
-  workoutExercises,
-  workouts,
+  routineExerciseSets,
+  routineExercises,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { and, asc, count, eq, inArray, max, sql } from "drizzle-orm";
@@ -50,7 +50,7 @@ export class TooManySetsError extends Error {
 /** ROW EXCLUSIVE on the tables an edit writes, in `deleteUserData`'s order. */
 const lockEditedTables = (tx: Transaction) =>
   tx.execute(sql`
-    lock table ${workouts}, ${workoutExercises}, ${workoutExerciseSets}
+    lock table ${routines}, ${routineExercises}, ${routineExerciseSets}
     in row exclusive mode
   `);
 
@@ -61,11 +61,11 @@ const lockWorkout = async (
   workoutId: string
 ) => {
   const [row] = await tx
-    .select({ id: workouts.id })
-    .from(workouts)
-    .innerJoin(plans, eq(plans.id, workouts.planId))
-    .where(and(eq(workouts.id, workoutId), eq(plans.userId, userId)))
-    .for("no key update", { of: workouts });
+    .select({ id: routines.id })
+    .from(routines)
+    .innerJoin(plans, eq(plans.id, routines.planId))
+    .where(and(eq(routines.id, workoutId), eq(plans.userId, userId)))
+    .for("no key update", { of: routines });
 
   return row?.id;
 };
@@ -80,14 +80,14 @@ const lockWorkoutByExercise = async (
   workoutExerciseId: string
 ) => {
   const [row] = await tx
-    .select({ id: workouts.id })
-    .from(workoutExercises)
-    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-    .innerJoin(plans, eq(plans.id, workouts.planId))
+    .select({ id: routines.id })
+    .from(routineExercises)
+    .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+    .innerJoin(plans, eq(plans.id, routines.planId))
     .where(
-      and(eq(workoutExercises.id, workoutExerciseId), eq(plans.userId, userId))
+      and(eq(routineExercises.id, workoutExerciseId), eq(plans.userId, userId))
     )
-    .for("no key update", { of: workouts });
+    .for("no key update", { of: routines });
 
   return row?.id;
 };
@@ -99,14 +99,14 @@ const lockWorkoutExercise = async (
   workoutExerciseId: string
 ) => {
   const [row] = await tx
-    .select({ id: workoutExercises.id })
-    .from(workoutExercises)
-    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-    .innerJoin(plans, eq(plans.id, workouts.planId))
+    .select({ id: routineExercises.id })
+    .from(routineExercises)
+    .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+    .innerJoin(plans, eq(plans.id, routines.planId))
     .where(
-      and(eq(workoutExercises.id, workoutExerciseId), eq(plans.userId, userId))
+      and(eq(routineExercises.id, workoutExerciseId), eq(plans.userId, userId))
     )
-    .for("no key update", { of: workoutExercises });
+    .for("no key update", { of: routineExercises });
 
   return row?.id;
 };
@@ -139,15 +139,15 @@ export const addSetToExercise = async (
   }
 
   const inExercise = eq(
-    workoutExerciseSets.workoutExerciseId,
+    routineExerciseSets.routineExerciseId,
     workoutExerciseId
   );
 
   if (requestKey !== undefined && requestKey !== "") {
     const [repeated] = await tx
-      .select({ id: workoutExerciseSets.id, order: workoutExerciseSets.order })
-      .from(workoutExerciseSets)
-      .where(and(inExercise, eq(workoutExerciseSets.requestKey, requestKey)));
+      .select({ id: routineExerciseSets.id, order: routineExerciseSets.order })
+      .from(routineExerciseSets)
+      .where(and(inExercise, eq(routineExerciseSets.requestKey, requestKey)));
 
     if (repeated !== undefined) {
       return repeated;
@@ -156,10 +156,10 @@ export const addSetToExercise = async (
 
   const [{ last, sets }] = await tx
     .select({
-      last: max(workoutExerciseSets.order),
-      sets: count(workoutExerciseSets.id),
+      last: max(routineExerciseSets.order),
+      sets: count(routineExerciseSets.id),
     })
-    .from(workoutExerciseSets)
+    .from(routineExerciseSets)
     .where(inExercise);
 
   if (sets >= MAX_SETS_PER_EXERCISE) {
@@ -167,18 +167,18 @@ export const addSetToExercise = async (
   }
 
   const [added] = await tx
-    .insert(workoutExerciseSets)
+    .insert(routineExerciseSets)
     .values({
       order: (last ?? 0) + 1,
       repsRecommended: set.reps_recommended,
       requestKey,
       restRecommended: set.rest_recommended,
+      routineExerciseId: workoutExerciseId,
       weightRecommended: String(set.weight_recommended),
-      workoutExerciseId,
     })
     .returning({
-      id: workoutExerciseSets.id,
-      order: workoutExerciseSets.order,
+      id: routineExerciseSets.id,
+      order: routineExerciseSets.order,
     });
 
   return added;
@@ -194,19 +194,19 @@ const insertSets = async (
     return;
   }
 
-  await tx.insert(workoutExerciseSets).values(
+  await tx.insert(routineExerciseSets).values(
     sets.map((set, index) => ({
       order: index + 1,
       repsRecommended: set.reps_recommended,
       restRecommended: set.rest_recommended,
+      routineExerciseId: workoutExerciseId,
       weightRecommended: String(set.weight_recommended),
-      workoutExerciseId,
     }))
   );
 };
 
 export interface AddedExercise {
-  /** The Workout Exercise (workout_exercises.id). */
+  /** The Workout Exercise (routine_exercises.id). */
   id: string;
   order: number;
   setsAdded: number;
@@ -240,24 +240,24 @@ export const addExerciseToWorkout = async (
     return null;
   }
 
-  const inWorkout = eq(workoutExercises.workoutId, workoutId);
+  const inWorkout = eq(routineExercises.routineId, workoutId);
 
   if (requestKey !== undefined && requestKey !== "") {
     const [repeated] = await tx
       .select({
-        id: workoutExercises.id,
-        order: workoutExercises.order,
-        setsAdded: count(workoutExerciseSets.id),
+        id: routineExercises.id,
+        order: routineExercises.order,
+        setsAdded: count(routineExerciseSets.id),
       })
-      .from(workoutExercises)
+      .from(routineExercises)
       .leftJoin(
-        workoutExerciseSets,
-        eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id)
+        routineExerciseSets,
+        eq(routineExerciseSets.routineExerciseId, routineExercises.id)
       )
-      .where(and(inWorkout, eq(workoutExercises.requestKey, requestKey)))
+      .where(and(inWorkout, eq(routineExercises.requestKey, requestKey)))
       // `order` too: over a view (the Routine rename's compatibility views,
       // ADR 0029) Postgres can't infer it from the id, which has no key there
-      .groupBy(workoutExercises.id, workoutExercises.order);
+      .groupBy(routineExercises.id, routineExercises.order);
 
     if (repeated !== undefined) {
       return repeated;
@@ -265,19 +265,19 @@ export const addExerciseToWorkout = async (
   }
 
   const [{ last }] = await tx
-    .select({ last: max(workoutExercises.order) })
-    .from(workoutExercises)
+    .select({ last: max(routineExercises.order) })
+    .from(routineExercises)
     .where(inWorkout);
 
   const [added] = await tx
-    .insert(workoutExercises)
+    .insert(routineExercises)
     .values({
       exerciseSlug,
       order: (last ?? 0) + 1,
       requestKey,
-      workoutId,
+      routineId: workoutId,
     })
-    .returning({ id: workoutExercises.id, order: workoutExercises.order });
+    .returning({ id: routineExercises.id, order: routineExercises.order });
 
   await insertSets(tx, added.id, sets);
 
@@ -290,7 +290,7 @@ export const addExerciseToWorkout = async (
  */
 const renumber = (
   tx: Transaction,
-  table: typeof workoutExercises | typeof workoutExerciseSets,
+  table: typeof routineExercises | typeof routineExerciseSets,
   parent: SQL
 ) =>
   tx.execute(sql`
@@ -322,9 +322,9 @@ export const removeExerciseFromWorkout = async (
 
   // Its sets go with it (ON DELETE CASCADE)
   const removed = await tx
-    .delete(workoutExercises)
-    .where(eq(workoutExercises.id, workoutExerciseId))
-    .returning({ id: workoutExercises.id });
+    .delete(routineExercises)
+    .where(eq(routineExercises.id, workoutExerciseId))
+    .returning({ id: routineExercises.id });
 
   if (removed.length === 0) {
     return false;
@@ -332,8 +332,8 @@ export const removeExerciseFromWorkout = async (
 
   await renumber(
     tx,
-    workoutExercises,
-    eq(workoutExercises.workoutId, workoutId)
+    routineExercises,
+    eq(routineExercises.routineId, workoutId)
   );
 
   return true;
@@ -350,9 +350,9 @@ const isAlreadyReplaced = async (
   sets: PlanSetInput[]
 ) => {
   const [current] = await tx
-    .select({ exerciseSlug: workoutExercises.exerciseSlug })
-    .from(workoutExercises)
-    .where(eq(workoutExercises.id, workoutExerciseId));
+    .select({ exerciseSlug: routineExercises.exerciseSlug })
+    .from(routineExercises)
+    .where(eq(routineExercises.id, workoutExerciseId));
 
   if (current?.exerciseSlug !== exerciseSlug) {
     return false;
@@ -370,14 +370,14 @@ const isAlreadyReplaced = async (
 
   const currentSets = await tx
     .select({
-      order: workoutExerciseSets.order,
-      repsRecommended: workoutExerciseSets.repsRecommended,
-      restRecommended: workoutExerciseSets.restRecommended,
-      weightRecommended: workoutExerciseSets.weightRecommended,
+      order: routineExerciseSets.order,
+      repsRecommended: routineExerciseSets.repsRecommended,
+      restRecommended: routineExerciseSets.restRecommended,
+      weightRecommended: routineExerciseSets.weightRecommended,
     })
-    .from(workoutExerciseSets)
-    .where(eq(workoutExerciseSets.workoutExerciseId, workoutExerciseId))
-    .orderBy(asc(workoutExerciseSets.order), asc(workoutExerciseSets.id));
+    .from(routineExerciseSets)
+    .where(eq(routineExerciseSets.routineExerciseId, workoutExerciseId))
+    .orderBy(asc(routineExerciseSets.order), asc(routineExerciseSets.id));
 
   return (
     currentSets.length === sets.length &&
@@ -424,15 +424,15 @@ export const replaceExerciseInWorkout = async (
   }
 
   await tx
-    .update(workoutExercises)
+    .update(routineExercises)
     .set({
       exerciseSlug: newExerciseSlug,
       updatedAt: sql`now()`,
     })
-    .where(eq(workoutExercises.id, workoutExerciseId));
+    .where(eq(routineExercises.id, workoutExerciseId));
   await tx
-    .delete(workoutExerciseSets)
-    .where(eq(workoutExerciseSets.workoutExerciseId, workoutExerciseId));
+    .delete(routineExerciseSets)
+    .where(eq(routineExerciseSets.routineExerciseId, workoutExerciseId));
   await insertSets(tx, workoutExerciseId, sets);
 
   return true;
@@ -448,16 +448,16 @@ const lockWorkoutExerciseBySet = async (
   setId: string
 ) => {
   const [row] = await tx
-    .select({ id: workoutExercises.id })
-    .from(workoutExerciseSets)
+    .select({ id: routineExercises.id })
+    .from(routineExerciseSets)
     .innerJoin(
-      workoutExercises,
-      eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
+      routineExercises,
+      eq(routineExercises.id, routineExerciseSets.routineExerciseId)
     )
-    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-    .innerJoin(plans, eq(plans.id, workouts.planId))
-    .where(and(eq(workoutExerciseSets.id, setId), eq(plans.userId, userId)))
-    .for("no key update", { of: workoutExercises });
+    .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+    .innerJoin(plans, eq(plans.id, routines.planId))
+    .where(and(eq(routineExerciseSets.id, setId), eq(plans.userId, userId)))
+    .for("no key update", { of: routineExercises });
 
   return row?.id;
 };
@@ -481,9 +481,9 @@ export const removeSetFromExercise = async (
   }
 
   const removed = await tx
-    .delete(workoutExerciseSets)
-    .where(eq(workoutExerciseSets.id, setId))
-    .returning({ id: workoutExerciseSets.id });
+    .delete(routineExerciseSets)
+    .where(eq(routineExerciseSets.id, setId))
+    .returning({ id: routineExerciseSets.id });
 
   if (removed.length === 0) {
     return false;
@@ -491,8 +491,8 @@ export const removeSetFromExercise = async (
 
   await renumber(
     tx,
-    workoutExerciseSets,
-    eq(workoutExerciseSets.workoutExerciseId, workoutExerciseId)
+    routineExerciseSets,
+    eq(routineExerciseSets.routineExerciseId, workoutExerciseId)
   );
 
   return true;
@@ -510,7 +510,7 @@ export const updateSetRecommendations = async (
   changes: Partial<PlanSetInput>
 ): Promise<PlanSet | null> => {
   const [updated] = await tx
-    .update(workoutExerciseSets)
+    .update(routineExerciseSets)
     .set({
       repsRecommended: changes.reps_recommended,
       restRecommended: changes.rest_recommended,
@@ -522,24 +522,24 @@ export const updateSetRecommendations = async (
     })
     .where(
       and(
-        eq(workoutExerciseSets.id, setId),
+        eq(routineExerciseSets.id, setId),
         inArray(
-          workoutExerciseSets.workoutExerciseId,
+          routineExerciseSets.routineExerciseId,
           tx
-            .select({ id: workoutExercises.id })
-            .from(workoutExercises)
-            .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-            .innerJoin(plans, eq(plans.id, workouts.planId))
+            .select({ id: routineExercises.id })
+            .from(routineExercises)
+            .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+            .innerJoin(plans, eq(plans.id, routines.planId))
             .where(eq(plans.userId, userId))
         )
       )
     )
     .returning({
-      id: workoutExerciseSets.id,
-      order: workoutExerciseSets.order,
-      repsRecommended: workoutExerciseSets.repsRecommended,
-      restRecommended: workoutExerciseSets.restRecommended,
-      weightRecommended: workoutExerciseSets.weightRecommended,
+      id: routineExerciseSets.id,
+      order: routineExerciseSets.order,
+      repsRecommended: routineExerciseSets.repsRecommended,
+      restRecommended: routineExerciseSets.restRecommended,
+      weightRecommended: routineExerciseSets.weightRecommended,
     });
 
   if (updated === undefined) {

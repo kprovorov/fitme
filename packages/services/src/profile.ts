@@ -5,12 +5,12 @@ import {
   personalRecords,
   plans,
   profiles,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
@@ -150,21 +150,21 @@ const convertStoredWeights = async (
   weightFactor: SQL
 ) => {
   await tx
-    .update(workoutExerciseSets)
+    .update(routineExerciseSets)
     .set({
       weightRecommended: converted(
-        workoutExerciseSets.weightRecommended,
+        routineExerciseSets.weightRecommended,
         weightFactor
       ),
     })
     .where(
       inArray(
-        workoutExerciseSets.workoutExerciseId,
+        routineExerciseSets.routineExerciseId,
         tx
-          .select({ id: workoutExercises.id })
-          .from(workoutExercises)
-          .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-          .innerJoin(plans, eq(plans.id, workouts.planId))
+          .select({ id: routineExercises.id })
+          .from(routineExercises)
+          .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+          .innerJoin(plans, eq(plans.id, routines.planId))
           .where(eq(plans.userId, userId))
       )
     );

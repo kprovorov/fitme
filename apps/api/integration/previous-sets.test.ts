@@ -4,12 +4,12 @@ import {
   plans,
   profiles,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
@@ -131,28 +131,28 @@ const seedPlan = async (
     .returning({ id: plans.id });
 
   const [workout] = await tx
-    .insert(workouts)
+    .insert(routines)
     .values({ description: "", name: `${name} day`, order: 1, planId: plan.id })
-    .returning({ id: workouts.id });
+    .returning({ id: routines.id });
 
   const workoutExerciseRows = await tx
-    .insert(workoutExercises)
+    .insert(routineExercises)
     .values(
       exerciseSlugs.map((exerciseSlug, index) => ({
         exerciseSlug,
         order: index + 1,
-        workoutId: workout.id,
+        routineId: workout.id,
       }))
     )
-    .returning({ id: workoutExercises.id });
+    .returning({ id: routineExercises.id });
 
-  await tx.insert(workoutExerciseSets).values(
+  await tx.insert(routineExerciseSets).values(
     workoutExerciseRows.map(({ id }) => ({
       order: 1,
       repsRecommended: 8,
       restRecommended: 90,
       weightRecommended: "40",
-      workoutExerciseId: id,
+      routineExerciseId: id,
     }))
   );
 

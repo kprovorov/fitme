@@ -6,9 +6,9 @@ import {
   asUser,
   plans,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
-  workouts,
+  routineExerciseSets,
+  routineExercises,
+  routines,
 } from "@fitme/db";
 import { inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -69,44 +69,44 @@ const seedPlan = async (userId: string) =>
       .returning({ id: plans.id });
 
     const [dayA] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "Push", name: "Day A", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [bench, squat] = await tx
-      .insert(workoutExercises)
+      .insert(routineExercises)
       .values([
-        { exerciseSlug: benchSlug, order: 1, workoutId: dayA.id },
-        { exerciseSlug: squatSlug, order: 2, workoutId: dayA.id },
+        { exerciseSlug: benchSlug, order: 1, routineId: dayA.id },
+        { exerciseSlug: squatSlug, order: 2, routineId: dayA.id },
       ])
-      .returning({ id: workoutExercises.id });
+      .returning({ id: routineExercises.id });
 
     const [benchSet1, benchSet2, squatSet] = await tx
-      .insert(workoutExerciseSets)
+      .insert(routineExerciseSets)
       .values([
         {
           order: 1,
           repsRecommended: 8,
           restRecommended: 90,
           weightRecommended: "60.00",
-          workoutExerciseId: bench.id,
+          routineExerciseId: bench.id,
         },
         {
           order: 2,
           repsRecommended: 6,
           restRecommended: 120,
           weightRecommended: "62.50",
-          workoutExerciseId: bench.id,
+          routineExerciseId: bench.id,
         },
         {
           order: 1,
           repsRecommended: 5,
           restRecommended: 180,
           weightRecommended: "100.00",
-          workoutExerciseId: squat.id,
+          routineExerciseId: squat.id,
         },
       ])
-      .returning({ id: workoutExerciseSets.id });
+      .returning({ id: routineExerciseSets.id });
 
     return {
       bench: bench.id,
@@ -465,10 +465,10 @@ describe("workout edits", () => {
 
       const orphanSets = await withService((tx) =>
         tx
-          .select({ id: workoutExerciseSets.id })
-          .from(workoutExerciseSets)
+          .select({ id: routineExerciseSets.id })
+          .from(routineExerciseSets)
           .where(
-            inArray(workoutExerciseSets.id, [plan.benchSet1, plan.benchSet2])
+            inArray(routineExerciseSets.id, [plan.benchSet1, plan.benchSet2])
           )
       );
 

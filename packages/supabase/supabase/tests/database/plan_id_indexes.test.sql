@@ -5,8 +5,8 @@ begin;
 
 select plan(2);
 
-select has_index('public', 'workouts', 'workouts_plan_id_idx', array['plan_id'],
-  'workouts is indexed by plan_id');
+select has_index('public', 'routines', 'routines_plan_id_idx', array['plan_id'],
+  'routines is indexed by plan_id');
 select has_index('public', 'workout_sessions', 'workout_sessions_plan_id_idx', array['plan_id'],
   'workout_sessions is indexed by plan_id');
 

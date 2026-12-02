@@ -5,12 +5,12 @@ import type { NoteRefusal } from "@fitme/core/notes";
 import {
   personalRecords,
   plans,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import {
@@ -175,8 +175,8 @@ const sessionColumns = {
   planId: plans.id,
   planName: plans.name,
   startedAt: timestampText(workoutSessions.startedAt),
-  workoutId: workouts.id,
-  workoutName: workouts.name,
+  workoutId: routines.id,
+  workoutName: routines.name,
 };
 
 const setColumns = {
@@ -300,7 +300,7 @@ export const listWorkoutSessions = async (
         ),
     })
     .from(workoutSessions)
-    .leftJoin(workouts, eq(workouts.id, workoutSessions.workoutId))
+    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
     .leftJoin(plans, eq(plans.id, workoutSessions.planId))
     .where(where)
     .orderBy(desc(workoutSessions.startedAt), asc(workoutSessions.id))
@@ -356,7 +356,7 @@ const findSessionDetails = async (
       setOrder: workoutSessionExerciseSets.order,
     })
     .from(workoutSessions)
-    .leftJoin(workouts, eq(workouts.id, workoutSessions.workoutId))
+    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
     .leftJoin(plans, eq(plans.id, workoutSessions.planId))
     .leftJoin(
       workoutSessionExercises,
@@ -1323,11 +1323,11 @@ const findOpenSession = async (tx: Transaction) => {
   const [open] = await tx
     .select({
       id: workoutSessions.id,
-      workoutId: workoutSessions.workoutId,
-      workoutName: workouts.name,
+      workoutId: workoutSessions.routineId,
+      workoutName: routines.name,
     })
     .from(workoutSessions)
-    .leftJoin(workouts, eq(workouts.id, workoutSessions.workoutId))
+    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
     .where(
       and(
         eq(workoutSessions.userId, sql`public.current_user_id()`),
@@ -1352,13 +1352,13 @@ const copyWorkoutTemplate = async (
 ) => {
   const templateExercises = await tx
     .select({
-      exerciseSlug: workoutExercises.exerciseSlug,
-      id: workoutExercises.id,
-      order: workoutExercises.order,
+      exerciseSlug: routineExercises.exerciseSlug,
+      id: routineExercises.id,
+      order: routineExercises.order,
     })
-    .from(workoutExercises)
-    .where(eq(workoutExercises.workoutId, workoutId))
-    .orderBy(asc(workoutExercises.order), asc(workoutExercises.id));
+    .from(routineExercises)
+    .where(eq(routineExercises.routineId, workoutId))
+    .orderBy(asc(routineExercises.order), asc(routineExercises.id));
 
   if (templateExercises.length === 0) {
     return;
@@ -1381,13 +1381,13 @@ const copyWorkoutTemplate = async (
   await tx.execute(sql`
     insert into ${workoutSessionExerciseSets}
       (workout_session_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
-    select copy.id, ${workoutExerciseSets.order}, ${workoutExerciseSets.repsRecommended}, ${workoutExerciseSets.weightRecommended}, ${workoutExerciseSets.restRecommended}
-    from ${workoutExerciseSets}
+    select copy.id, ${routineExerciseSets.order}, ${routineExerciseSets.repsRecommended}, ${routineExerciseSets.weightRecommended}, ${routineExerciseSets.restRecommended}
+    from ${routineExerciseSets}
     join unnest(
       ${uuidArray(copies.map(({ template }) => template.id))}::uuid[],
       ${uuidArray(copies.map(({ id }) => id))}::uuid[]
     ) as copy (template_id, id)
-      on copy.template_id = ${workoutExerciseSets.workoutExerciseId}
+      on copy.template_id = ${routineExerciseSets.routineExerciseId}
   `);
 };
 
@@ -1442,8 +1442,8 @@ const insertOrResume = async (
     .values({
       planId,
       startedAt: sql`now()`,
+      routineId: workoutId,
       userId: sql`public.current_user_id()`,
-      workoutId,
     })
     .onConflictDoNothing({
       target: workoutSessions.userId,
@@ -1481,10 +1481,10 @@ export const startWorkoutSession = async (
   workoutId: string
 ): Promise<StartWorkoutSessionResult> => {
   const [workout] = await tx
-    .select({ planId: workouts.planId })
-    .from(workouts)
-    .innerJoin(plans, eq(plans.id, workouts.planId))
-    .where(and(eq(workouts.id, workoutId), isNull(plans.deletedAt)));
+    .select({ planId: routines.planId })
+    .from(routines)
+    .innerJoin(plans, eq(plans.id, routines.planId))
+    .where(and(eq(routines.id, workoutId), isNull(plans.deletedAt)));
 
   if (workout === undefined) {
     return { status: "not_found" };
@@ -1513,10 +1513,10 @@ const rotateWorkout = async (
   workoutId: string
 ) => {
   const [workout] = await tx
-    .select({ planId: workouts.planId })
-    .from(workouts)
-    .innerJoin(plans, eq(plans.id, workouts.planId))
-    .where(and(eq(workouts.id, workoutId), eq(plans.userId, userId)));
+    .select({ planId: routines.planId })
+    .from(routines)
+    .innerJoin(plans, eq(plans.id, routines.planId))
+    .where(and(eq(routines.id, workoutId), eq(plans.userId, userId)));
 
   if (workout === undefined) {
     return false;
@@ -1525,21 +1525,21 @@ const rotateWorkout = async (
   // Lock the Plan's Workouts so concurrent finishes of the same Plan
   // renumber one after another
   await tx
-    .select({ id: workouts.id })
-    .from(workouts)
-    .where(eq(workouts.planId, workout.planId))
-    .orderBy(asc(workouts.id))
+    .select({ id: routines.id })
+    .from(routines)
+    .where(eq(routines.planId, workout.planId))
+    .orderBy(asc(routines.id))
     .for("update");
 
   await tx.execute(sql`
     with ranked as (
-      select ${workouts.id} as id, row_number() over (
-        order by (${workouts.id} = ${workoutId}), ${workouts.order}, ${workouts.createdAt}, ${workouts.id}
+      select ${routines.id} as id, row_number() over (
+        order by (${routines.id} = ${workoutId}), ${routines.order}, ${routines.createdAt}, ${routines.id}
       ) as new_order
-      from ${workouts}
-      where ${workouts.planId} = ${workout.planId}
+      from ${routines}
+      where ${routines.planId} = ${workout.planId}
     )
-    update ${workouts} w
+    update ${routines} w
     set "order" = ranked.new_order
     from ranked
     where w.id = ranked.id
@@ -1576,7 +1576,7 @@ const claimNow: ClaimSession = async (tx, userId, sessionId) => {
     .update(workoutSessions)
     .set({ finishedAt: sql`now()`, updatedAt: sql`now()` })
     .where(openSessionOf(userId, sessionId))
-    .returning({ workoutId: workoutSessions.workoutId });
+    .returning({ workoutId: workoutSessions.routineId });
 
   return claimed;
 };
@@ -1619,7 +1619,7 @@ const claimForgotten: ClaimSession = async (tx, userId, sessionId) => {
         sql`${lastLog} <= ${forgottenCutoff}`
       )
     )
-    .returning({ workoutId: workoutSessions.workoutId });
+    .returning({ workoutId: workoutSessions.routineId });
 
   return claimed;
 };

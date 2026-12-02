@@ -8,7 +8,7 @@ import {
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import {
   deleteTestUsers,
@@ -86,9 +86,9 @@ describe("a write racing an account deletion against the local stack", () => {
         .returning({ id: plans.id });
 
       const [workout] = await tx
-        .insert(workouts)
+        .insert(routines)
         .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
-        .returning({ id: workouts.id });
+        .returning({ id: routines.id });
 
       workoutId = workout.id;
 

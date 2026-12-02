@@ -2,8 +2,9 @@
  * Drops the views `drizzle-kit pull` writes into the schema (`pgView(…)`),
  * and `pgView` from its import. The only views in the database are the
  * compatibility views a rename puts beside a table for the length of its
- * transition (ADR 0029: `routines` over `workouts` and the like), and the
- * services query the tables, so the generated schema lists tables only.
+ * transition (ADR 0029: the old-name views, `workouts` over the `routines`
+ * table and the like), and the services query the tables, so the generated
+ * schema lists tables only.
  */
 
 const DECLARATION_START = /\n(?=export const )/u;

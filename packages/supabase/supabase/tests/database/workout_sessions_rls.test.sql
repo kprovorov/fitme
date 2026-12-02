@@ -14,7 +14,7 @@ insert into public.plans (id, user_id, goal, place, frequency, deleted_at) value
   ('a1000000-0000-0000-0000-000000000002', 'user_2RlsOther00000000000000', 'strength', 'gym', 3, null),
   ('a1000000-0000-0000-0000-000000000003', 'user_2RlsOwner00000000000000', 'strength', 'gym', 3, now());
 
-insert into public.workouts (id, plan_id, "order", name, description) values
+insert into public.routines (id, plan_id, "order", name, description) values
   ('b1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 1, 'Owner A', 'Legs'),
   ('b1000000-0000-0000-0000-000000000002', 'a1000000-0000-0000-0000-000000000002', 1, 'Other A', 'Legs'),
   ('b1000000-0000-0000-0000-000000000003', 'a1000000-0000-0000-0000-000000000003', 1, 'Deleted A', 'Legs');

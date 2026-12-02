@@ -7,7 +7,7 @@ import {
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -135,9 +135,9 @@ const seed = (): Promise<Seeded> =>
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const seedOwner = (startedAt: string, sets: SeedSet[], slug = pullUpSlug) =>
       seedSession(tx, {

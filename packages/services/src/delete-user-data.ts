@@ -7,12 +7,12 @@ import {
   profiles,
   retiredUserIdsInPrivate,
   weeklyGoalChanges,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
@@ -33,9 +33,9 @@ export const USER_DATA_TABLES = [
   profiles,
   plans,
   workoutSessions,
-  workouts,
-  workoutExercises,
-  workoutExerciseSets,
+  routines,
+  routineExercises,
+  routineExerciseSets,
   workoutSessionExercises,
   workoutSessionExerciseSets,
   personalRecords,

@@ -1,8 +1,8 @@
 import {
   plans,
-  workoutExerciseSets as workoutExerciseSetsTable,
-  workoutExercises as workoutExercisesTable,
-  workouts as workoutsTable,
+  routineExerciseSets as routineExerciseSetsTable,
+  routineExercises as routineExercisesTable,
+  routines as routinesTable,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import {
@@ -167,18 +167,18 @@ const findPlanSummaries = async (
         ? livePlanOf(userId, planId)
         : livePlansOf(userId),
     with: {
-      workouts: {
+      routines: {
         columns: { cover: true, id: true, name: true, order: true },
         orderBy: (workout, { asc }) => [asc(workout.order), asc(workout.id)],
-        with: { workoutExercises: { columns: { id: true } } },
+        with: { routineExercises: { columns: { id: true } } },
       },
     },
   });
 
-  return rows.map(({ workouts, ...plan }) => ({
+  return rows.map(({ routines, ...plan }) => ({
     ...toPlanRow(plan),
-    workouts: workouts.map(({ workoutExercises, ...workout }) => ({
-      exercise_count: workoutExercises.length,
+    workouts: routines.map(({ routineExercises, ...workout }) => ({
+      exercise_count: routineExercises.length,
       ...workout,
     })),
   }));
@@ -204,7 +204,7 @@ const findPlanDetail = async (
     ...planQuery,
     where,
     with: {
-      workouts: {
+      routines: {
         columns: {
           cover: true,
           description: true,
@@ -214,14 +214,14 @@ const findPlanDetail = async (
         },
         orderBy: (workout, { asc }) => [asc(workout.order), asc(workout.id)],
         with: {
-          workoutExercises: {
+          routineExercises: {
             columns: { exerciseSlug: true, id: true, order: true },
             orderBy: (exercise, { asc }) => [
               asc(exercise.order),
               asc(exercise.id),
             ],
             with: {
-              workoutExerciseSets: {
+              routineExerciseSets: {
                 columns: {
                   id: true,
                   order: true,
@@ -242,17 +242,17 @@ const findPlanDetail = async (
     return null;
   }
 
-  const { workouts, ...plan } = row;
+  const { routines, ...plan } = row;
 
   return {
     ...toPlanRow(plan),
-    workouts: workouts.map(({ workoutExercises, ...workout }) => ({
+    workouts: routines.map(({ routineExercises, ...workout }) => ({
       ...workout,
-      exercises: workoutExercises.map(
-        ({ exerciseSlug, workoutExerciseSets, ...workoutExercise }) => ({
+      exercises: routineExercises.map(
+        ({ exerciseSlug, routineExerciseSets, ...workoutExercise }) => ({
           exercise_slug: exerciseSlug,
           ...workoutExercise,
-          sets: workoutExerciseSets.map((set) => ({
+          sets: routineExerciseSets.map((set) => ({
             id: set.id,
             order: set.order,
             reps_recommended: set.repsRecommended,
@@ -510,7 +510,7 @@ const insertWorkouts = async (
   }
 
   const insertedWorkouts = await tx
-    .insert(workoutsTable)
+    .insert(routinesTable)
     .values(
       planWorkouts.map((workout, index) => ({
         cover: workout.cover ?? null,
@@ -520,7 +520,7 @@ const insertWorkouts = async (
         planId,
       }))
     )
-    .returning({ id: workoutsTable.id, order: workoutsTable.order });
+    .returning({ id: routinesTable.id, order: routinesTable.order });
 
   const workoutIds = new Map(
     insertedWorkouts.map((workout) => [workout.order, workout.id])
@@ -530,7 +530,7 @@ const insertWorkouts = async (
     workout.exercises.map((exercise, index) => ({
       exerciseSlug: exercise.exercise_slug,
       order: index + 1,
-      workoutId: insertedId(workoutIds, workoutIndex + 1),
+      routineId: insertedId(workoutIds, workoutIndex + 1),
     }))
   );
 
@@ -539,24 +539,24 @@ const insertWorkouts = async (
   }
 
   const insertedExercises = await tx
-    .insert(workoutExercisesTable)
+    .insert(routineExercisesTable)
     .values(exerciseRows)
     .returning({
-      id: workoutExercisesTable.id,
-      order: workoutExercisesTable.order,
-      workoutId: workoutExercisesTable.workoutId,
+      id: routineExercisesTable.id,
+      order: routineExercisesTable.order,
+      routineId: routineExercisesTable.routineId,
     });
 
   const exerciseIds = new Map(
     insertedExercises.map((exercise) => [
-      exerciseKey(exercise.workoutId, exercise.order),
+      exerciseKey(exercise.routineId, exercise.order),
       exercise.id,
     ])
   );
 
   const setRows = planWorkouts.flatMap((workout, workoutIndex) =>
     workout.exercises.flatMap((exercise, exerciseIndex) => {
-      const workoutExerciseId = insertedId(
+      const routineExerciseId = insertedId(
         exerciseIds,
         exerciseKey(insertedId(workoutIds, workoutIndex + 1), exerciseIndex + 1)
       );
@@ -565,14 +565,14 @@ const insertWorkouts = async (
         order: index + 1,
         repsRecommended: set.reps_recommended,
         restRecommended: set.rest_recommended,
+        routineExerciseId,
         weightRecommended: String(set.weight_recommended),
-        workoutExerciseId,
       }));
     })
   );
 
   if (setRows.length > 0) {
-    await tx.insert(workoutExerciseSetsTable).values(setRows);
+    await tx.insert(routineExerciseSetsTable).values(setRows);
   }
 };
 
@@ -714,7 +714,7 @@ export const updatePlan = async (
   }
 
   if (newWorkouts) {
-    await tx.delete(workoutsTable).where(eq(workoutsTable.planId, planId));
+    await tx.delete(routinesTable).where(eq(routinesTable.planId, planId));
     await insertWorkouts(tx, planId, newWorkouts);
   }
 
@@ -794,10 +794,10 @@ const lockPlanTree = async (
   planId: string
 ): Promise<PlanTree> => {
   const workoutRows = await tx
-    .select({ cover: workoutsTable.cover, id: workoutsTable.id })
-    .from(workoutsTable)
-    .where(eq(workoutsTable.planId, planId))
-    .orderBy(workoutsTable.id)
+    .select({ cover: routinesTable.cover, id: routinesTable.id })
+    .from(routinesTable)
+    .where(eq(routinesTable.planId, planId))
+    .orderBy(routinesTable.id)
     .for("no key update");
 
   const workoutIds = workoutRows.map((workout) => workout.id);
@@ -807,12 +807,12 @@ const lockPlanTree = async (
       ? []
       : await tx
           .select({
-            id: workoutExercisesTable.id,
-            workoutId: workoutExercisesTable.workoutId,
+            id: routineExercisesTable.id,
+            workoutId: routineExercisesTable.routineId,
           })
-          .from(workoutExercisesTable)
-          .where(inArray(workoutExercisesTable.workoutId, workoutIds))
-          .orderBy(workoutExercisesTable.id)
+          .from(routineExercisesTable)
+          .where(inArray(routineExercisesTable.routineId, workoutIds))
+          .orderBy(routineExercisesTable.id)
           .for("no key update");
 
   const exerciseIds = exerciseRows.map((exercise) => exercise.id);
@@ -822,12 +822,12 @@ const lockPlanTree = async (
       ? []
       : await tx
           .select({
-            id: workoutExerciseSetsTable.id,
-            workoutExerciseId: workoutExerciseSetsTable.workoutExerciseId,
+            id: routineExerciseSetsTable.id,
+            workoutExerciseId: routineExerciseSetsTable.routineExerciseId,
           })
-          .from(workoutExerciseSetsTable)
+          .from(routineExerciseSetsTable)
           .where(
-            inArray(workoutExerciseSetsTable.workoutExerciseId, exerciseIds)
+            inArray(routineExerciseSetsTable.routineExerciseId, exerciseIds)
           );
 
   return {
@@ -920,28 +920,28 @@ const deleteLeftOut = async (
   const savedExercises = savedWorkouts.flatMap((workout) => workout.exercises);
   const keptExerciseIds = keptIds(savedExercises);
   await tx
-    .delete(workoutsTable)
+    .delete(routinesTable)
     .where(
       and(
-        eq(workoutsTable.planId, planId),
-        notInArray(workoutsTable.id, keptWorkoutIds)
+        eq(routinesTable.planId, planId),
+        notInArray(routinesTable.id, keptWorkoutIds)
       )
     );
   await tx
-    .delete(workoutExercisesTable)
+    .delete(routineExercisesTable)
     .where(
       and(
-        inArray(workoutExercisesTable.workoutId, keptWorkoutIds),
-        notInArray(workoutExercisesTable.id, keptExerciseIds)
+        inArray(routineExercisesTable.routineId, keptWorkoutIds),
+        notInArray(routineExercisesTable.id, keptExerciseIds)
       )
     );
   await tx
-    .delete(workoutExerciseSetsTable)
+    .delete(routineExerciseSetsTable)
     .where(
       and(
-        inArray(workoutExerciseSetsTable.workoutExerciseId, keptExerciseIds),
+        inArray(routineExerciseSetsTable.routineExerciseId, keptExerciseIds),
         notInArray(
-          workoutExerciseSetsTable.id,
+          routineExerciseSetsTable.id,
           keptIds(savedExercises.flatMap((exercise) => exercise.sets))
         )
       )
@@ -972,11 +972,11 @@ const saveWorkouts = async (
 
   if (kept.length > 0) {
     await tx.execute(sql`
-      update ${workoutsTable} set
+      update ${routinesTable} set
         "order" = v.position, name = v.name, description = v.description,
         updated_at = now()
       from (values ${valuesList(kept)}) as v(id, position, name, description)
-      where ${workoutsTable.id} = v.id`);
+      where ${routinesTable.id} = v.id`);
   }
 
   const added = savedWorkouts.flatMap((workout, index) =>
@@ -997,9 +997,9 @@ const saveWorkouts = async (
     added.length === 0
       ? []
       : await tx
-          .insert(workoutsTable)
+          .insert(routinesTable)
           .values(added)
-          .returning({ id: workoutsTable.id, order: workoutsTable.order });
+          .returning({ id: routinesTable.id, order: routinesTable.order });
 
   const insertedIds = new Map(inserted.map((row) => [row.order, row.id]));
 
@@ -1036,29 +1036,29 @@ const saveExercises = async (
 
   if (kept.length > 0) {
     await tx.execute(sql`
-      update ${workoutExercisesTable} set
+      update ${routineExercisesTable} set
         "order" = v.position, exercise_slug = v.slug, updated_at = now()
       from (values ${valuesList(kept)}) as v(id, position, slug)
-      where ${workoutExercisesTable.id} = v.id`);
+      where ${routineExercisesTable.id} = v.id`);
   }
 
   const added = rows.flatMap(({ exercise, order, workoutId }) =>
     exercise.id === undefined
-      ? [{ exerciseSlug: exercise.exercise_slug, order, workoutId }]
+      ? [{ exerciseSlug: exercise.exercise_slug, order, routineId: workoutId }]
       : []
   );
 
   const inserted =
     added.length === 0
       ? []
-      : await tx.insert(workoutExercisesTable).values(added).returning({
-          id: workoutExercisesTable.id,
-          order: workoutExercisesTable.order,
-          workoutId: workoutExercisesTable.workoutId,
+      : await tx.insert(routineExercisesTable).values(added).returning({
+          id: routineExercisesTable.id,
+          order: routineExercisesTable.order,
+          routineId: routineExercisesTable.routineId,
         });
 
   const insertedIds = new Map(
-    inserted.map((row) => [exerciseKey(row.workoutId, row.order), row.id])
+    inserted.map((row) => [exerciseKey(row.routineId, row.order), row.id])
   );
 
   return rows.map(
@@ -1094,12 +1094,12 @@ const saveSets = async (
 
   if (kept.length > 0) {
     await tx.execute(sql`
-      update ${workoutExerciseSetsTable} set
+      update ${routineExerciseSetsTable} set
         "order" = v.position, reps_recommended = v.reps,
         rest_recommended = v.rest, weight_recommended = v.weight,
         updated_at = now()
       from (values ${valuesList(kept)}) as v(id, position, reps, rest, weight)
-      where ${workoutExerciseSetsTable.id} = v.id`);
+      where ${routineExerciseSetsTable.id} = v.id`);
   }
 
   const added = rows.flatMap(({ order, set, workoutExerciseId }) =>
@@ -1109,15 +1109,15 @@ const saveSets = async (
             order,
             repsRecommended: set.reps_recommended,
             restRecommended: set.rest_recommended,
+            routineExerciseId: workoutExerciseId,
             weightRecommended: String(set.weight_recommended),
-            workoutExerciseId,
           },
         ]
       : []
   );
 
   if (added.length > 0) {
-    await tx.insert(workoutExerciseSetsTable).values(added);
+    await tx.insert(routineExerciseSetsTable).values(added);
   }
 };
 
