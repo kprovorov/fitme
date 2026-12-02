@@ -196,7 +196,6 @@ overrides:
 patchedDependencies:
   drizzle-kit@0.31.11: c53836d924e3d72967cb50f751b70d39504ec9bf80803d8a4c044fc0794b3f6f
   eve@1.6.1: d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28
-  uniwind@1.12.2: cf0f78832f0189fc704f396a7b02670c4c3cf40da2214dcf88afcef16f582574
 
 importers:
 
@@ -844,8 +843,8 @@ importers:
         specifier: 4.3.3
         version: 4.3.3
       uniwind:
-        specifier: 1.12.2
-        version: 1.12.2(patch_hash=cf0f78832f0189fc704f396a7b02670c4c3cf40da2214dcf88afcef16f582574)(@expo/metro-config@58.0.24(expo@58.1.0)(supports-color@10.2.2)(typescript@6.0.3))(metro-cache@0.87.3(supports-color@10.2.2))(metro-transform-worker@0.87.3(supports-color@10.2.2))(metro@0.87.3(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(tailwindcss@4.3.3)
+        specifier: 1.14.0
+        version: 1.14.0(@expo/metro-config@58.0.24(expo@58.1.0)(supports-color@10.2.2)(typescript@6.0.3))(metro-cache@0.87.3(supports-color@10.2.2))(metro-transform-worker@0.87.3(supports-color@10.2.2))(metro@0.87.3(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(tailwindcss@4.3.3)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -11935,8 +11934,8 @@ packages:
   unist-util-visit@5.1.0:
     resolution: {integrity: sha512-m+vIdyeCOpdr/QeQCu2EzxX/ohgS8KbnPDgFni4dQsfSCtpz8UqDyY5GjRru8PDKuYn7Fq19j1CQ+nJSsGKOzg==}
 
-  uniwind@1.12.2:
-    resolution: {integrity: sha512-e8wVSLEtMaKcF8mR2n8/2VNqyOIJuBPyZPJ/BjB1wmwexMnKs3Onh3/fuaIroyVcUnwDnVJmwhzNP03ewyfCKQ==}
+  uniwind@1.14.0:
+    resolution: {integrity: sha512-/BPPRlsV3Nvs9rQs2WCdzU28xmL9fzjWN+M3zsYviLcNYAtB00GSx59sN2TlTonWSU8I+H3xf2txrIT4OaGxCA==}
     hasBin: true
     peerDependencies:
       '@expo/metro-config': '*'
@@ -23432,7 +23431,7 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.0.2
 
-  uniwind@1.12.2(patch_hash=cf0f78832f0189fc704f396a7b02670c4c3cf40da2214dcf88afcef16f582574)(@expo/metro-config@58.0.24(expo@58.1.0)(supports-color@10.2.2)(typescript@6.0.3))(metro-cache@0.87.3(supports-color@10.2.2))(metro-transform-worker@0.87.3(supports-color@10.2.2))(metro@0.87.3(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(tailwindcss@4.3.3):
+  uniwind@1.14.0(@expo/metro-config@58.0.24(expo@58.1.0)(supports-color@10.2.2)(typescript@6.0.3))(metro-cache@0.87.3(supports-color@10.2.2))(metro-transform-worker@0.87.3(supports-color@10.2.2))(metro@0.87.3(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(tailwindcss@4.3.3):
     dependencies:
       '@tailwindcss/node': 4.3.3
       '@tailwindcss/oxide': 4.3.3
