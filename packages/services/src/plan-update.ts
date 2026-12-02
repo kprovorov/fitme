@@ -63,20 +63,7 @@ export type PlanUpdateChange =
       sets: PlanUpdateSet[];
     }
   | { exercise_slug: string; kind: "add_exercise"; sets: PlanUpdateSet[] }
-  | { exercise_slug: string; kind: "remove_exercise" }
-  /** Never answered; kept for the Public API's types until they drop it. */
-  | { exercise_slug: string; kind: "add_sets"; sets: PlanUpdateSet[] };
-
-/** Never answered; kept for the Public API's types until they drop it. */
-export interface PlanUpdateSetRemoval {
-  exercise_slug: string;
-  sets: PlanUpdateSet[];
-}
-
-export interface PlanUpdateOptions {
-  /** Accepted and ignored: the Plan Update removes no set from the Plan. */
-  includeSetRemovals?: boolean;
-}
+  | { exercise_slug: string; kind: "remove_exercise" };
 
 /**
  * The Plan Update of a Workout Session, in both modes: the Plan and Workout
@@ -87,8 +74,6 @@ export interface PlanUpdateOptions {
 export interface PlanUpdate {
   changes: PlanUpdateChange[];
   plan: NamedRef | null;
-  /** Never set; kept for the Public API's types until they drop it. */
-  set_removals?: PlanUpdateSetRemoval[];
   weight_unit: ProfileUnits["weight"];
   workout: WorkoutRef | null;
 }
@@ -557,7 +542,7 @@ const planUpdate = async (
   tx: Transaction,
   userId: string,
   sessionId: string,
-  { apply }: PlanUpdateOptions & { apply: boolean }
+  apply: boolean
 ): Promise<PlanUpdate | null> => {
   await tx.execute(sql`
     lock table ${workoutSessions}, ${workouts}, ${workoutExercises},
@@ -692,9 +677,8 @@ const planUpdate = async (
 export const previewPlanUpdate = async (
   tx: Transaction,
   userId: string,
-  sessionId: string,
-  options: PlanUpdateOptions = {}
-) => await planUpdate(tx, userId, sessionId, { ...options, apply: false });
+  sessionId: string
+) => await planUpdate(tx, userId, sessionId, false);
 
 /**
  * Applies the Plan Update of one of the User's Workout Sessions and answers
@@ -704,6 +688,5 @@ export const previewPlanUpdate = async (
 export const applyPlanUpdate = async (
   tx: Transaction,
   userId: string,
-  sessionId: string,
-  options: PlanUpdateOptions = {}
-) => await planUpdate(tx, userId, sessionId, { ...options, apply: true });
+  sessionId: string
+) => await planUpdate(tx, userId, sessionId, true);

@@ -16,7 +16,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { applyPlanUpdate, previewPlanUpdate } from "../src/plan-update";
-import type { PlanUpdate, PlanUpdateOptions } from "../src/plan-update";
+import type { PlanUpdate } from "../src/plan-update";
 import { deleteTestUsers } from "./delete-test-users";
 
 /**
@@ -187,21 +187,11 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
     return { planId: plan.id, sessionId: session.id, workoutId: workout.id };
   });
 
-const viaService = async (
-  sessionId: string,
-  apply: boolean,
-  userId = owner,
-  options?: PlanUpdateOptions
-) =>
+const viaService = async (sessionId: string, apply: boolean, userId = owner) =>
   await asUser(
     userId,
     async (tx) =>
-      await (apply ? applyPlanUpdate : previewPlanUpdate)(
-        tx,
-        userId,
-        sessionId,
-        options
-      )
+      await (apply ? applyPlanUpdate : previewPlanUpdate)(tx, userId, sessionId)
   );
 
 /** A seeded Workout's Workout Exercise ids, by `order`. */
@@ -276,22 +266,18 @@ const rowsOf = async (seeded: Seeded) =>
  * answer, the rows before the first and the rows after each, and the
  * Workout Exercise ids before.
  */
-const run = async (fixture: Fixture, options?: PlanUpdateOptions) =>
-  await runSeeded(await seed(fixture), options, fixture.userId);
+const run = async (fixture: Fixture) =>
+  await runSeeded(await seed(fixture), fixture.userId);
 
 /** `run` over a Workout Session already seeded. */
-const runSeeded = async (
-  seeded: Seeded,
-  options?: PlanUpdateOptions,
-  userId?: string
-) => {
+const runSeeded = async (seeded: Seeded, userId?: string) => {
   const before = await rowsOf(seeded);
   const idsBefore = await exerciseIdsOf(seeded);
   const answers: PlanUpdate[] = [];
   const rows: Awaited<ReturnType<typeof rowsOf>>[] = [];
 
   await inSequence([false, true, false, true], async (apply) => {
-    const answer = await viaService(seeded.sessionId, apply, userId, options);
+    const answer = await viaService(seeded.sessionId, apply, userId);
 
     if (answer === null) {
       throw new Error("Expected a Plan Update for the seeded Workout Session");
@@ -882,58 +868,52 @@ describe("plan Update", () => {
     }
   );
 
-  it.each([
-    ["with", { includeSetRemovals: true }],
-    ["without", { includeSetRemovals: false }],
-  ] as const)(
-    "offers only Exercise changes next to set changes, %s the set-removal option",
-    async (_, options) => {
-      const seeded = await seed({
-        planExercises: [
-          { sets: squatSets, slug: "test-squat" },
-          { sets: [{ reps: 12, rest: 90, weight: 0 }], slug: "test-dips" },
-          { sets: squatSets, slug: "test-leg-press" },
-        ],
-        sessionExercises: [
-          // A set removed
-          { order: 1, sets: [copied(1), copied(3)], slug: "test-squat" },
-          // Two sets removed, one added
-          { order: 3, sets: [copied(3), added(4, 4)], slug: "test-leg-press" },
-          { order: 4, sets: [logged(12, 15)], slug: "test-cable-fly" },
-        ],
-      });
+  it("offers only Exercise changes next to set changes", async () => {
+    const seeded = await seed({
+      planExercises: [
+        { sets: squatSets, slug: "test-squat" },
+        { sets: [{ reps: 12, rest: 90, weight: 0 }], slug: "test-dips" },
+        { sets: squatSets, slug: "test-leg-press" },
+      ],
+      sessionExercises: [
+        // A set removed
+        { order: 1, sets: [copied(1), copied(3)], slug: "test-squat" },
+        // Two sets removed, one added
+        { order: 3, sets: [copied(3), added(4, 4)], slug: "test-leg-press" },
+        { order: 4, sets: [logged(12, 15)], slug: "test-cable-fly" },
+      ],
+    });
 
-      const setIdsBefore = await setIdsOf(seeded);
-      const { answers, rows } = await runSeeded(seeded, options);
+    const setIdsBefore = await setIdsOf(seeded);
+    const { answers, rows } = await runSeeded(seeded);
 
-      expect(answers[0].changes).toStrictEqual([
-        { exercise_slug: "test-dips", kind: "remove_exercise" },
-        {
-          exercise_slug: "test-cable-fly",
-          kind: "add_exercise",
-          sets: [{ reps: 12, weight: 15 }],
-        },
-      ]);
-      expect(answers.some((answer) => "set_removals" in answer)).toBeFalsy();
+    expect(answers[0].changes).toStrictEqual([
+      { exercise_slug: "test-dips", kind: "remove_exercise" },
+      {
+        exercise_slug: "test-cable-fly",
+        kind: "add_exercise",
+        sets: [{ reps: 12, weight: 15 }],
+      },
+    ]);
+    expect(answers.some((answer) => "set_removals" in answer)).toBeFalsy();
 
-      const squatRows = [
-        planSet(1, 10, 40, 60),
-        planSet(2, 8, 50.5, 90),
-        planSet(3, 6, 60, 120),
-      ];
+    const squatRows = [
+      planSet(1, 10, 40, 60),
+      planSet(2, 8, 50.5, 90),
+      planSet(3, 6, 60, 120),
+    ];
 
-      expect(rows[1].exercises).toStrictEqual([
-        { order: 1, sets: squatRows, slug: "test-squat" },
-        { order: 2, sets: squatRows, slug: "test-leg-press" },
-        { order: 3, sets: [planSet(1, 12, 15, 90)], slug: "test-cable-fly" },
-      ]);
-      const setIdsAfter = await setIdsOf(seeded);
-      expect([setIdsAfter.get(1), setIdsAfter.get(2)]).toStrictEqual([
-        setIdsBefore.get(1),
-        setIdsBefore.get(3),
-      ]);
-    }
-  );
+    expect(rows[1].exercises).toStrictEqual([
+      { order: 1, sets: squatRows, slug: "test-squat" },
+      { order: 2, sets: squatRows, slug: "test-leg-press" },
+      { order: 3, sets: [planSet(1, 12, 15, 90)], slug: "test-cable-fly" },
+    ]);
+    const setIdsAfter = await setIdsOf(seeded);
+    expect([setIdsAfter.get(1), setIdsAfter.get(2)]).toStrictEqual([
+      setIdsBefore.get(1),
+      setIdsBefore.get(3),
+    ]);
+  });
 
   it("offers and applies the removal of an Exercise whose every set was removed", async () => {
     const { answers, rows } = await run(squatSession({ sets: [] }));
@@ -957,19 +937,6 @@ describe("plan Update", () => {
       answers.map(() => [])
     );
     expect(rows[1].exercises).toStrictEqual(before.exercises);
-  });
-
-  it("answers no set removals with the option, for a Workout that's there or gone", async () => {
-    const options = { includeSetRemovals: true };
-    const there = await run(main, options);
-    const gone = await run({ ...main, workoutGone: true }, options);
-
-    expect(there.answers[0].changes).toStrictEqual(mainChanges);
-    expect(
-      [...there.answers, ...gone.answers].some(
-        (answer) => "set_removals" in answer
-      )
-    ).toBeFalsy();
   });
 
   it("answers kg for a User without a Profile", async () => {
