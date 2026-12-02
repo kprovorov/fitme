@@ -4,14 +4,20 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 
 import { requireConversationOwner } from "../lib/owner";
+import { listedPlan } from "../lib/plans";
 
 export default defineTool({
   description:
-    "List all workout plans for the user with their names, goals, and active status",
+    "List all the user's plans with their names, goals, active status and routines (each routine one of the plan's training days, in rotation order)",
   async execute(_input, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 
-    return await asUser(userId, async (tx) => await listPlans(tx, userId));
+    const plans = await asUser(
+      userId,
+      async (tx) => await listPlans(tx, userId)
+    );
+
+    return plans.map(listedPlan);
   },
   inputSchema: z.object({}),
 });

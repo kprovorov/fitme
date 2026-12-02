@@ -1,17 +1,18 @@
 import { createHash } from "node:crypto";
 
 import type {
-  WorkoutExerciseInput,
-  WorkoutExerciseSetInput,
+  RoutineExerciseInput,
+  RoutineExerciseSetInput,
 } from "@fitme/core";
 import type { ToolContext } from "eve/tools";
 
-type WorkoutEditInput =
-  | (WorkoutExerciseInput & { workout_id: string })
-  | (WorkoutExerciseSetInput & { workout_exercise_id: string });
+/** A Plan edit's input, its Routine ids under the edit tools' old names. */
+type RoutineEditInput =
+  | (RoutineExerciseInput & { workout_id: string })
+  | (RoutineExerciseSetInput & { workout_exercise_id: string });
 
 type RequestKeyPayload =
-  | [string, string, number, string, WorkoutEditInput]
+  | [string, string, number, string, RoutineEditInput]
   | [string, number];
 
 const sha256 = (value: RequestKeyPayload) =>
@@ -43,7 +44,7 @@ const attempts = new WeakMap<object, Map<string, string[]>>();
  */
 export const requestKey = (
   ctx: ToolContext,
-  input: WorkoutEditInput
+  input: RoutineEditInput
 ): string => {
   const call = sha256([
     ctx.session.id,

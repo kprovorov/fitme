@@ -12,7 +12,7 @@ import { reportingEditErrors, setSchema } from "../lib/workout-edits";
 
 export const tool = defineTool({
   description:
-    "Add an exercise to a specific workout in the user's plan. Use search_exercises first to find a valid exercise_slug. Provide initial sets with rep, weight, and rest recommendations.",
+    "Add an exercise to a specific routine (a training day) of the user's plan. Use search_exercises first to find a valid exercise_slug. Provide initial sets with rep, weight, and rest recommendations.",
   async execute(input, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
     const { exercise_slug, sets, workout_id } = input;
@@ -54,7 +54,9 @@ export const tool = defineTool({
       .describe("Initial sets configuration for this exercise"),
     workout_id: z
       .guid()
-      .describe("The ID of the workout to add the exercise to"),
+      .describe(
+        "The ID of the routine to add the exercise to, from get_active_plan"
+      ),
   }),
 });
 

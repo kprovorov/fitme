@@ -8,7 +8,7 @@ import { withheldForCard } from "../lib/tool-offer";
 
 export const tool = defineTool({
   description:
-    "Remove an exercise from a workout. Use get_active_plan to find the workout_exercise_id (the join-table ID found as 'id' on each exercise entry in the plan, not the exercise library ID). This also removes all associated sets.",
+    "Remove an exercise from a routine of the user's plan. Use get_active_plan to find the workout_exercise_id (the 'id' on each exercise of a routine in the plan, not the exercise_slug). This also removes all associated sets.",
   async execute({ workout_exercise_id }, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 
@@ -30,7 +30,7 @@ export const tool = defineTool({
     workout_exercise_id: z
       .guid()
       .describe(
-        "The ID of the workout_exercise row to remove (the 'id' field on each exercise entry from get_active_plan)"
+        "The ID of the routine's exercise to remove (the 'id' field on each exercise of a routine from get_active_plan)"
       ),
   }),
 });

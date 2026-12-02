@@ -17,8 +17,8 @@ export const LEG_PRESS = "leg-press";
 
 // uuids, as the show tools' inputs need
 export const PLAN_ID = "d0000000-0000-4000-8000-000000000041";
-const UPPER_WORKOUT_ID = "d0000000-0000-4000-8000-000000000042";
-const LOWER_WORKOUT_ID = "d0000000-0000-4000-8000-000000000043";
+const UPPER_ROUTINE_ID = "d0000000-0000-4000-8000-000000000042";
+const LOWER_ROUTINE_ID = "d0000000-0000-4000-8000-000000000043";
 
 /** The version marker the plan reads answer; the stale-save eval's next read moves it. */
 export const PLAN_VERSION = "v1";
@@ -51,8 +51,7 @@ export const activePlan = {
   note: null,
   place: "gym",
   updated_at: "2026-09-01T09:00:00+00:00",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Chest, back and arms",
       exercises: [
@@ -78,7 +77,7 @@ export const activePlan = {
           sets: [set("d0000000-0000-4000-8000-000000000063", 1, 10, 60)],
         },
       ],
-      id: UPPER_WORKOUT_ID,
+      id: UPPER_ROUTINE_ID,
       name: "Upper Day",
       order: 1,
     },
@@ -95,11 +94,12 @@ export const activePlan = {
           sets: [set("d0000000-0000-4000-8000-000000000064", 1, 5, 100)],
         },
       ],
-      id: LOWER_WORKOUT_ID,
+      id: LOWER_ROUTINE_ID,
       name: "Lower Day",
       order: 2,
     },
   ],
+  workout_duration: 60,
 };
 
 const loggedSet = (
@@ -141,7 +141,7 @@ export const workoutHistory = [
     plan: { id: activePlan.id, name: activePlan.name },
     started_at: "2026-10-11T10:00:00+00:00",
     status: "finished",
-    workout: { id: LOWER_WORKOUT_ID, name: "Lower Day" },
+    routine: { id: LOWER_ROUTINE_ID, name: "Lower Day" },
   },
   {
     exercises: [
@@ -163,7 +163,7 @@ export const workoutHistory = [
     plan: { id: activePlan.id, name: activePlan.name },
     started_at: "2026-10-09T18:00:00+00:00",
     status: "finished",
-    workout: { id: UPPER_WORKOUT_ID, name: "Upper Day" },
+    routine: { id: UPPER_ROUTINE_ID, name: "Upper Day" },
   },
 ];
 
@@ -205,7 +205,7 @@ export const openWorkoutSession = {
   plan: { id: activePlan.id, name: activePlan.name },
   started_at: "2026-10-14T18:00:00+00:00",
   status: "in_progress",
-  workout: { id: UPPER_WORKOUT_ID, name: "Upper Day" },
+  routine: { id: UPPER_ROUTINE_ID, name: "Upper Day" },
 };
 
 export const chestExercises = [
@@ -305,7 +305,7 @@ export const readToolStubs: readonly ToolStub[] = [
       response: [
         {
           ...activePlan,
-          workouts: activePlan.workouts.map(
+          routines: activePlan.routines.map(
             ({ exercises, id, name, order }) => ({
               exercise_count: exercises.length,
               id,
@@ -417,9 +417,9 @@ export const noteStubs = (notes: readonly ShownNote[]): readonly ToolStub[] => [
     outcome: {
       response: {
         ...activePlan,
-        workouts: activePlan.workouts.map((workout) => ({
-          ...workout,
-          exercises: withNotes(workout.exercises, notes),
+        routines: activePlan.routines.map((routine) => ({
+          ...routine,
+          exercises: withNotes(routine.exercises, notes),
         })),
       },
     },
@@ -669,12 +669,12 @@ export const cardStubs: readonly ToolStub[] = [
   },
   {
     id: "show-workout",
-    outcome: { response: { plan_id: PLAN_ID, workout_id: UPPER_WORKOUT_ID } },
+    outcome: { response: { plan_id: PLAN_ID, workout_id: UPPER_ROUTINE_ID } },
     tool: "show_workout",
   },
   {
     id: "show-routine",
-    outcome: { response: { plan_id: PLAN_ID, routine_id: UPPER_WORKOUT_ID } },
+    outcome: { response: { plan_id: PLAN_ID, routine_id: UPPER_ROUTINE_ID } },
     tool: "show_routine",
   },
   {

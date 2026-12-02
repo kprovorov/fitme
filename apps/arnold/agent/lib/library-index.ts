@@ -7,7 +7,7 @@ let index: LibraryIndex | undefined;
 
 /**
  * The instance's Library index (ADR 0018), read for Covers alone (ADR 0014):
- * a new Workout gets its Cover from the Legacy Library's Covers, as the
+ * a new Routine gets its Cover from the Legacy Library's Covers, as the
  * Public API and MCP give one. Slug checks, searches and names stay on the
  * new Library (`./library`). Production reads `library.json` from the private
  * Blob store over Vercel OIDC (`BLOB_STORE_ID`), anywhere else

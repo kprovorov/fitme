@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import type * as LibraryModule from "../agent/lib/library";
 import { LIBRARY_OUTAGE, testBundle, testLibrary } from "./library";
+import { planAnswer, sessionAnswer } from "./routine-names";
 import {
   contextFor,
   inputSchemaOf,
@@ -16,6 +17,9 @@ import {
   withClientContext,
 } from "./tool-context";
 import type { TestedTool } from "./tool-context";
+
+/** A Plan as the services answer it, from the test fixture. */
+type PlanAnswer = ReturnType<typeof planAnswer<typeof plan>>;
 
 type ReadTransaction = (transaction: typeof tx) => Promise<unknown>;
 
@@ -33,7 +37,7 @@ const notes = vi.hoisted(() => ({
 const plans = vi.hoisted(() => ({
   getActivePlan:
     vi.fn<
-      (transaction: typeof tx, userId: string) => Promise<typeof plan | null>
+      (transaction: typeof tx, userId: string) => Promise<PlanAnswer | null>
     >(),
   getPlan:
     vi.fn<
@@ -41,12 +45,10 @@ const plans = vi.hoisted(() => ({
         transaction: typeof tx,
         userId: string,
         planId: string
-      ) => Promise<typeof plan | null>
+      ) => Promise<PlanAnswer | null>
     >(),
   listPlans:
-    vi.fn<
-      (transaction: typeof tx, userId: string) => Promise<(typeof plan)[]>
-    >(),
+    vi.fn<(transaction: typeof tx, userId: string) => Promise<PlanAnswer[]>>(),
 }));
 
 const sessions = vi.hoisted(() => ({
@@ -62,7 +64,7 @@ const sessions = vi.hoisted(() => ({
       (
         transaction: typeof tx,
         options: { limit: number }
-      ) => Promise<typeof history>
+      ) => Promise<ReturnType<typeof sessionAnswer<(typeof history)[number]>>[]>
     >(),
   listWorkoutSessions:
     vi.fn<
@@ -157,7 +159,7 @@ const plan = {
   id: "plan_1",
   is_active: true,
   name: "Push pull",
-  workouts: [
+  routines: [
     {
       description: "Push",
       exercises: [
@@ -201,6 +203,7 @@ const history = [
       },
     ],
     id: "session_1",
+    routine: { id: "workout_1", name: "Push" },
     status: "finished",
   },
 ];
@@ -231,7 +234,7 @@ const openSets: SessionServices.WorkoutSessionSet[] = [
   },
 ];
 
-const openSession: SessionServices.WorkoutSessionDetail = {
+const openSession = {
   exercises: [
     {
       exercise_slug: "back-squat",
@@ -251,8 +254,8 @@ const openSession: SessionServices.WorkoutSessionDetail = {
   plan: { id: "plan_1", name: "Push pull" },
   started_at: "2026-10-14T18:00:00+00:00",
   status: "in_progress",
-  workout: { id: "workout_1", name: "Push" },
-};
+  routine: { id: "workout_1", name: "Push" },
+} satisfies Omit<SessionServices.WorkoutSessionDetail, "workout">;
 
 /** Every argument asUser and the services were called with. */
 const seenArguments = () =>
@@ -280,7 +283,7 @@ const shownExerciseSchema = foundExerciseSchema.extend({
 });
 
 const shownPlanSchema = z.object({
-  workouts: z.array(z.object({ exercises: z.array(shownExerciseSchema) })),
+  routines: z.array(z.object({ exercises: z.array(shownExerciseSchema) })),
 });
 
 const shownSessionSchema = z.object({
@@ -352,11 +355,11 @@ const resetReadTools = () => {
   testLibrary.reset();
   db.asUser.mockImplementation(async (_userId, fn) => await fn(tx));
   notes.listExerciseNotes.mockResolvedValue([]);
-  plans.getActivePlan.mockResolvedValue(plan);
-  plans.getPlan.mockResolvedValue(plan);
-  plans.listPlans.mockResolvedValue([plan]);
-  sessions.getWorkoutSession.mockResolvedValue(openSession);
-  sessions.listWorkoutHistory.mockResolvedValue(history);
+  plans.getActivePlan.mockResolvedValue(planAnswer(plan));
+  plans.getPlan.mockResolvedValue(planAnswer(plan));
+  plans.listPlans.mockResolvedValue([planAnswer(plan)]);
+  sessions.getWorkoutSession.mockResolvedValue(sessionAnswer(openSession));
+  sessions.listWorkoutHistory.mockResolvedValue(history.map(sessionAnswer));
   sessions.listWorkoutSessions.mockResolvedValue({
     sessions: [{ id: openSession.id }],
     total: 1,
@@ -382,9 +385,9 @@ describe("get_active_plan", () => {
     await expect(getActivePlan.execute({}, alice)).resolves.toStrictEqual({
       ...plan,
       plan_version: expect.any(String),
-      workouts: [
+      routines: [
         {
-          ...plan.workouts[0],
+          ...plan.routines[0],
           exercises: [
             {
               exercise_slug: "bench-press",
@@ -411,20 +414,22 @@ describe("get_active_plan", () => {
   });
 
   it("names an old slug as the Exercise replacing it, keeping the stored slug", async () => {
-    plans.getActivePlan.mockResolvedValue({
-      ...plan,
-      workouts: [
-        {
-          ...plan.workouts[0],
-          exercises: [planExercise("we_old", "barbell-bench-press")],
-        },
-      ],
-    });
+    plans.getActivePlan.mockResolvedValue(
+      planAnswer({
+        ...plan,
+        routines: [
+          {
+            ...plan.routines[0],
+            exercises: [planExercise("we_old", "barbell-bench-press")],
+          },
+        ],
+      })
+    );
 
     const answer = await getActivePlan.execute({}, alice);
 
     expect(answer).toMatchObject({
-      workouts: [
+      routines: [
         {
           exercises: [
             {
@@ -445,7 +450,7 @@ describe("get_active_plan", () => {
       await getActivePlan.execute({}, alice)
     );
 
-    expect(answer.workouts[0].exercises.map(({ name }) => name)).toStrictEqual([
+    expect(answer.routines[0].exercises.map(({ name }) => name)).toStrictEqual([
       "Bench press",
       "Jefferson curl",
     ]);
@@ -455,7 +460,7 @@ describe("get_active_plan", () => {
   });
 
   it("answers a Plan whose details are unset, passing each on as null", async () => {
-    plans.getActivePlan.mockResolvedValue(unsetDetailsPlan);
+    plans.getActivePlan.mockResolvedValue(planAnswer(unsetDetailsPlan));
 
     const answer = await getActivePlan.execute({}, alice);
 
@@ -466,7 +471,7 @@ describe("get_active_plan", () => {
       workout_duration: null,
     });
     // The Exercises are still named from the library.
-    expect(shownPlanSchema.parse(answer).workouts[0].exercises[0].name).toBe(
+    expect(shownPlanSchema.parse(answer).routines[0].exercises[0].name).toBe(
       "Bench Press"
     );
   });
@@ -481,7 +486,7 @@ describe("get_active_plan", () => {
       await getActivePlan.execute({}, alice)
     );
 
-    expect(shownNotes(answer.workouts[0].exercises)).toStrictEqual({
+    expect(shownNotes(answer.routines[0].exercises)).toStrictEqual({
       "bench-press": ARCH,
       "jefferson-curl": null,
     });
@@ -489,18 +494,20 @@ describe("get_active_plan", () => {
   });
 
   it("shows the note saved under the Exercise replacing an old slug, and one saved under the old slug itself", async () => {
-    plans.getActivePlan.mockResolvedValue({
-      ...plan,
-      workouts: [
-        {
-          ...plan.workouts[0],
-          exercises: [
-            planExercise("we_old", "barbell-bench-press"),
-            planExercise("we_retired", "jefferson-curl"),
-          ],
-        },
-      ],
-    });
+    plans.getActivePlan.mockResolvedValue(
+      planAnswer({
+        ...plan,
+        routines: [
+          {
+            ...plan.routines[0],
+            exercises: [
+              planExercise("we_old", "barbell-bench-press"),
+              planExercise("we_retired", "jefferson-curl"),
+            ],
+          },
+        ],
+      })
+    );
     notes.listExerciseNotes.mockResolvedValue([
       storedNote("bench-press", ARCH),
       storedNote("jefferson-curl", "Slow"),
@@ -510,22 +517,24 @@ describe("get_active_plan", () => {
       await getActivePlan.execute({}, alice)
     );
 
-    expect(shownNotes(answer.workouts[0].exercises)).toStrictEqual({
+    expect(shownNotes(answer.routines[0].exercises)).toStrictEqual({
       "barbell-bench-press": ARCH,
       "jefferson-curl": "Slow",
     });
   });
 
   it("shows the later changed note when both an old slug and its replacement have one", async () => {
-    plans.getActivePlan.mockResolvedValue({
-      ...plan,
-      workouts: [
-        {
-          ...plan.workouts[0],
-          exercises: [planExercise("we_old", "barbell-bench-press")],
-        },
-      ],
-    });
+    plans.getActivePlan.mockResolvedValue(
+      planAnswer({
+        ...plan,
+        routines: [
+          {
+            ...plan.routines[0],
+            exercises: [planExercise("we_old", "barbell-bench-press")],
+          },
+        ],
+      })
+    );
     notes.listExerciseNotes.mockResolvedValue([
       storedNote("barbell-bench-press", "Old cue", "2026-11-20T10:00:00+00:00"),
       storedNote("bench-press", ARCH, "2026-11-26T10:00:00+00:00"),
@@ -533,7 +542,7 @@ describe("get_active_plan", () => {
 
     const first = shownPlanSchema.parse(await getActivePlan.execute({}, alice));
 
-    expect(shownNotes(first.workouts[0].exercises)).toStrictEqual({
+    expect(shownNotes(first.routines[0].exercises)).toStrictEqual({
       "barbell-bench-press": ARCH,
     });
 
@@ -546,7 +555,7 @@ describe("get_active_plan", () => {
       await getActivePlan.execute({}, alice)
     );
 
-    expect(shownNotes(second.workouts[0].exercises)).toStrictEqual({
+    expect(shownNotes(second.routines[0].exercises)).toStrictEqual({
       "barbell-bench-press": "New cue",
     });
   });
@@ -581,7 +590,7 @@ describe("get_active_plan", () => {
       await getActivePlan.execute({}, alice)
     );
 
-    expect(shownNotes(answer.workouts[0].exercises)).toStrictEqual({
+    expect(shownNotes(answer.routines[0].exercises)).toStrictEqual({
       "bench-press": ARCH,
       "jefferson-curl": null,
     });
@@ -621,9 +630,9 @@ const markerOf = (answer: unknown) => markerSchema.parse(answer).plan_version;
 /** The test Plan with its first set's reps target changed. */
 const withChangedSet = (reps: number) => ({
   ...plan,
-  workouts: [
+  routines: [
     {
-      ...plan.workouts[0],
+      ...plan.routines[0],
       exercises: [
         {
           ...planExercise("we_bench", "bench-press"),
@@ -650,8 +659,8 @@ describe("the Plan version marker", () => {
   it("changes once the Plan does, from either tool", async () => {
     const before = markerOf(await getActivePlan.execute({}, alice));
 
-    plans.getActivePlan.mockResolvedValue(withChangedSet(12));
-    plans.getPlan.mockResolvedValue(withChangedSet(12));
+    plans.getActivePlan.mockResolvedValue(planAnswer(withChangedSet(12)));
+    plans.getPlan.mockResolvedValue(planAnswer(withChangedSet(12)));
 
     const active = markerOf(await getActivePlan.execute({}, alice));
     const byId = markerOf(await getPlan.execute({ plan_id: PLAN_ID }, alice));
@@ -706,7 +715,7 @@ describe("get_plan", () => {
     expect(answer).toStrictEqual(await getActivePlan.execute({}, alice));
     expect(answer).toMatchObject({
       id: "plan_1",
-      workouts: [
+      routines: [
         {
           exercises: [
             {
@@ -750,7 +759,7 @@ describe("get_plan", () => {
       )
     );
 
-    expect(answer.workouts[0].exercises[0].name).toBe("Жим лежачи");
+    expect(answer.routines[0].exercises[0].name).toBe("Жим лежачи");
   });
 
   it("sends the model to get_plans for a Plan it can't read: missing, deleted or another User's", async () => {
@@ -786,8 +795,17 @@ describe("get_plans", () => {
     expect(seenArguments()).not.toContain("user_mallory");
   });
 
+  it("lists each Plan's Routines as its routines, never under the old name", async () => {
+    const [listed] = z
+      .array(z.record(z.string(), z.unknown()))
+      .parse(await getPlans.execute({}, alice));
+
+    expect(listed).toHaveProperty("routines", plan.routines);
+    expect(listed).not.toHaveProperty("workouts");
+  });
+
   it("lists a Plan whose details are unset, passing each on as null", async () => {
-    plans.listPlans.mockResolvedValue([unsetDetailsPlan]);
+    plans.listPlans.mockResolvedValue([planAnswer(unsetDetailsPlan)]);
 
     await expect(getPlans.execute({}, alice)).resolves.toStrictEqual([
       unsetDetailsPlan,
@@ -837,14 +855,25 @@ describe("get_workouts_history", () => {
     expect(seenArguments()).not.toContain("user_mallory");
   });
 
+  it("names each session's Routine as its routine, never under the old name", async () => {
+    const [session] = z
+      .array(z.record(z.string(), z.unknown()))
+      .parse(await getWorkoutsHistory.execute({ limit: 10 }, alice));
+
+    expect(session).toMatchObject({
+      routine: { id: "workout_1", name: "Push" },
+    });
+    expect(session).not.toHaveProperty("workout");
+  });
+
   it("names an old slug as the Exercise replacing it", async () => {
     sessions.listWorkoutHistory.mockResolvedValue([
-      {
+      sessionAnswer({
         ...history[0],
         exercises: [
           { ...history[0].exercises[0], exercise_slug: "barbell-bench-press" },
         ],
-      },
+      }),
     ]);
 
     const [session] = shownHistorySchema.parse(
@@ -967,20 +996,32 @@ describe("get_open_workout_session", () => {
     expect(answer.exercises[0].name).toBe("Присідання зі штангою");
   });
 
-  it("answers a Workout Session whose Workout is gone", async () => {
-    sessions.getWorkoutSession.mockResolvedValue({
-      ...openSession,
-      plan: null,
-      workout: null,
-    });
+  it("names the Routine it was started from as its routine, never under the old name", async () => {
+    const answer = await getOpenWorkoutSession.execute({}, alice);
 
-    await expect(
-      getOpenWorkoutSession.execute({}, alice)
-    ).resolves.toMatchObject({
+    expect(answer).toMatchObject({
+      routine: { id: "workout_1", name: "Push" },
+    });
+    expect(answer).not.toHaveProperty("workout");
+  });
+
+  it("answers a Workout Session whose Routine is gone", async () => {
+    sessions.getWorkoutSession.mockResolvedValue(
+      sessionAnswer({
+        ...openSession,
+        plan: null,
+        routine: null,
+      })
+    );
+
+    const answer = await getOpenWorkoutSession.execute({}, alice);
+
+    expect(answer).toMatchObject({
       id: "session_open",
       plan: null,
-      workout: null,
+      routine: null,
     });
+    expect(answer).not.toHaveProperty("workout");
   });
 
   it("still answers, with slug-derived names, when the library can't load", async () => {
@@ -1036,11 +1077,13 @@ describe("get_open_workout_session", () => {
   });
 
   it("tells the model none is open when it is finished or discarded between the two reads", async () => {
-    sessions.getWorkoutSession.mockResolvedValue({
-      ...openSession,
-      finished_at: "2026-10-14T19:00:00+00:00",
-      status: "finished",
-    });
+    sessions.getWorkoutSession.mockResolvedValue(
+      sessionAnswer({
+        ...openSession,
+        finished_at: "2026-10-14T19:00:00+00:00",
+        status: "finished" as const,
+      })
+    );
 
     await expect(
       getOpenWorkoutSession.execute({}, alice)
@@ -1229,23 +1272,25 @@ describe("the App language", () => {
 
   /** The names `get_active_plan` gives the active Plan's Exercises. */
   const planNames = async (ctx: typeof alice) => {
-    plans.getActivePlan.mockResolvedValue({
-      ...plan,
-      workouts: [
-        {
-          ...plan.workouts[0],
-          exercises: [
-            planExercise("we_bench", "bench-press"),
-            planExercise("we_incline", "incline-dumbbell-press"),
-            planExercise("we_retired", "jefferson-curl"),
-          ],
-        },
-      ],
-    });
+    plans.getActivePlan.mockResolvedValue(
+      planAnswer({
+        ...plan,
+        routines: [
+          {
+            ...plan.routines[0],
+            exercises: [
+              planExercise("we_bench", "bench-press"),
+              planExercise("we_incline", "incline-dumbbell-press"),
+              planExercise("we_retired", "jefferson-curl"),
+            ],
+          },
+        ],
+      })
+    );
 
     const answer = shownPlanSchema.parse(await getActivePlan.execute({}, ctx));
 
-    return answer.workouts[0].exercises.map(({ name }) => name);
+    return answer.routines[0].exercises.map(({ name }) => name);
   };
 
   /** The names `search_exercises` answers for `query`. */
@@ -1298,7 +1343,7 @@ describe("the App language", () => {
 
   it("names the workout history's untranslated Exercises in English", async () => {
     sessions.listWorkoutHistory.mockResolvedValue([
-      {
+      sessionAnswer({
         ...history[0],
         exercises: [
           {
@@ -1306,7 +1351,7 @@ describe("the App language", () => {
             exercise_slug: "incline-dumbbell-press",
           },
         ],
-      },
+      }),
     ]);
 
     const [session] = shownHistorySchema.parse(

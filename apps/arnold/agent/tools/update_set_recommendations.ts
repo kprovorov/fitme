@@ -46,9 +46,7 @@ export const tool = defineTool({
       .max(MAX_REST_SECONDS)
       .optional()
       .describe("New recommended rest duration in seconds"),
-    set_id: z
-      .guid()
-      .describe("The ID of the workout_exercise_sets row to update"),
+    set_id: z.guid().describe("The ID of the routine exercise's set to update"),
     weight_recommended: z
       .number()
       .min(0)

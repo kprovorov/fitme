@@ -10,7 +10,7 @@ import { shownPlan } from "../lib/plans";
 
 export default defineTool({
   description:
-    "Get the user's currently active workout plan with all workouts and exercises, each exercise with the user's exercise note (exercise_note, null for none), and the plan's version marker (plan_version)",
+    "Get the user's currently active plan with all its routines (its training days, in rotation order) and their exercises and sets, each exercise with the user's exercise note (exercise_note, null for none), and the plan's version marker (plan_version)",
   async execute(_input, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 

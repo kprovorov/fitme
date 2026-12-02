@@ -11,7 +11,7 @@ import { reportingEditErrors } from "../lib/workout-edits";
 
 export const tool = defineTool({
   description:
-    "Add a new set to an existing workout exercise. The set is appended after all current sets. Find workout_exercise_id via get_active_plan.",
+    "Add a new set to an existing exercise of a routine in the user's plan. The set is appended after all current sets. Find workout_exercise_id via get_active_plan: the 'id' of the exercise in its routine.",
   async execute(input, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
     const { workout_exercise_id, ...set } = input;
@@ -53,7 +53,9 @@ export const tool = defineTool({
       .describe("Recommended weight for the new set in the user's unit system"),
     workout_exercise_id: z
       .guid()
-      .describe("The ID of the workout_exercise row to add a set to"),
+      .describe(
+        "The ID of the routine's exercise to add a set to (the 'id' field on each exercise of a routine from get_active_plan)"
+      ),
   }),
 });
 

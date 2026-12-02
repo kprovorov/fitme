@@ -13,7 +13,7 @@ import { offeredForCard } from "../lib/tool-offer";
  */
 export const tool = defineTool({
   description:
-    "Show the user one of their plans as a card in the chat, with whether it's active and its workouts, opening the plan on tap. Pass a plan id from get_plans or get_active_plan; the card shows the plan as it is now, so don't repeat its workouts in your answer.",
+    "Show the user one of their plans as a card in the chat, with whether it's active and its routines, opening the plan on tap. Pass a plan id from get_plans or get_active_plan; the card shows the plan as it is now, so don't repeat its routines in your answer.",
   async execute({ plan_id }, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 

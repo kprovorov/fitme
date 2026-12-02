@@ -1,12 +1,12 @@
 import {
-  MAX_EXERCISES_PER_WORKOUT,
+  MAX_EXERCISES_PER_ROUTINE,
   MAX_FREQUENCY,
   MAX_PLAN_NAME_LENGTH,
   MAX_PLAN_TEXT_LENGTH,
+  MAX_ROUTINES_PER_PLAN,
   MAX_SETS_PER_EXERCISE,
   MAX_WEIGHT_DECIMALS,
   MAX_WORKOUT_DURATION_MINUTES,
-  MAX_WORKOUTS_PER_PLAN,
   MIN_FREQUENCY,
 } from "@fitme/core/limits";
 import { experienceLevels, goals, places } from "@fitme/core/models";
@@ -17,11 +17,15 @@ import type {
   PlanProposalChanges,
 } from "@fitme/services/plan-proposals";
 import { getPlan } from "@fitme/services/plans";
-import type { NewPlan, PlanDetail } from "@fitme/services/plans";
+import type {
+  NewPlanWithRoutines,
+  PlanDetailWithRoutines,
+} from "@fitme/services/plans";
 import { z } from "zod";
 
 import { checkExerciseSlugs, exerciseSlugSchema } from "./exercises";
 import { getLibraryIndex } from "./library-index";
+import { routinesOf } from "./plans";
 import { setSchema } from "./workout-edits";
 
 const WEIGHT_SCALE = 10 ** MAX_WEIGHT_DECIMALS;
@@ -54,7 +58,7 @@ const proposedExerciseSchema = z.object({
   exercise_slug: exerciseSlugSchema.describe(
     "The exercise_slug as get_plan answered it, or one search_exercises returned for a new or replacing exercise"
   ),
-  id: rowId("workout exercise"),
+  id: rowId("exercise"),
   sets: z
     .array(proposedSetSchema)
     .min(1)
@@ -62,19 +66,19 @@ const proposedExerciseSchema = z.object({
     .describe("Every set of the exercise, in the order they are performed"),
 });
 
-const proposedWorkoutSchema = z.object({
+const proposedRoutineSchema = z.object({
   description: z
     .string()
     .max(MAX_PLAN_TEXT_LENGTH)
     .describe(
-      "The workout's description as read, or the new one; empty for none"
+      "The routine's description as read, or the new one; empty for none"
     ),
   exercises: z
     .array(proposedExerciseSchema)
     .min(1)
-    .max(MAX_EXERCISES_PER_WORKOUT)
-    .describe("Every exercise of the workout, in the order they are performed"),
-  id: rowId("workout"),
+    .max(MAX_EXERCISES_PER_ROUTINE)
+    .describe("Every exercise of the routine, in the order they are performed"),
+  id: rowId("routine"),
   name: z.string().trim().min(1).max(MAX_PLAN_NAME_LENGTH),
 });
 
@@ -114,7 +118,9 @@ const proposedDetailsSchema = z.object({
 
 /**
  * `propose_plan`'s input: what changes in one of the User's Plans, or, with
- * no `plan_id`, a whole new Plan.
+ * no `plan_id`, a whole new Plan. Its Routines keep their old field names,
+ * `workouts` and `removed_workout_ids`, until the contract of ADR 0029: the
+ * installed builds draw the Plan Proposal card from them.
  */
 export const planProposalInputSchema = z.object({
   details: proposedDetailsSchema
@@ -137,15 +143,15 @@ export const planProposalInputSchema = z.object({
     ),
   removed_workout_ids: z
     .array(z.guid())
-    .max(MAX_WORKOUTS_PER_PLAN)
+    .max(MAX_ROUTINES_PER_PLAN)
     .optional()
-    .describe("The ids of the workouts to remove from the plan"),
+    .describe("The ids of the routines to remove from the plan"),
   workouts: z
-    .array(proposedWorkoutSchema)
-    .max(MAX_WORKOUTS_PER_PLAN)
+    .array(proposedRoutineSchema)
+    .max(MAX_ROUTINES_PER_PLAN)
     .optional()
     .describe(
-      "For a change, each changed workout in full, with every exercise and set it keeps, and new workouts without an id; workouts left out stay as they are. For a new plan, every workout in rotation order, no ids"
+      "The plan's routines (its training days). For a change, each changed routine in full, with every exercise and set it keeps, and new routines without an id; routines left out stay as they are. For a new plan, every routine in rotation order, no ids"
     ),
 });
 
@@ -158,17 +164,17 @@ const noteOf = (note: string | null | undefined) => (note === "" ? null : note);
 export const isNewPlan = (input: PlanProposalInput): boolean =>
   input.plan_id === undefined;
 
-type ProposedWorkout = NonNullable<PlanProposalInput["workouts"]>[number];
+type ProposedRoutine = NonNullable<PlanProposalInput["workouts"]>[number];
 
 /**
- * The Workouts with every weight a number: a Plan set always has a weight
+ * The Routines with every weight a number: a Plan set always has a weight
  * target, and one left empty (no history to take it from) is saved as none,
  * 0, as the Plan builder saves a set with no weight.
  */
-const weighedWorkouts = (workouts: readonly ProposedWorkout[]) =>
-  workouts.map((workout) => ({
-    ...workout,
-    exercises: workout.exercises.map((exercise) => ({
+const weighedRoutines = (routines: readonly ProposedRoutine[]) =>
+  routines.map((routine) => ({
+    ...routine,
+    exercises: routine.exercises.map((exercise) => ({
       ...exercise,
       sets: exercise.sets.map((set) => ({
         ...set,
@@ -184,20 +190,20 @@ export const toPlanProposal = (input: PlanProposalInput): PlanProposal => ({
       ? undefined
       : { ...input.details, note: noteOf(input.details.note) },
   planVersion: input.plan_version ?? "",
-  removedWorkoutIds: input.removed_workout_ids,
-  workouts:
-    input.workouts === undefined ? undefined : weighedWorkouts(input.workouts),
+  removedRoutineIds: input.removed_workout_ids,
+  routines:
+    input.workouts === undefined ? undefined : weighedRoutines(input.workouts),
 });
 
 /**
- * A new Plan's input as `createPlan` takes it, each Workout with the Cover
+ * A new Plan's input as `createPlan` takes it, each Routine with the Cover
  * picked for it. Throws without a name or a frequency, which the check
  * refuses first.
  */
 export const toNewPlan = (
   input: PlanProposalInput,
   covers: readonly (string | null)[]
-): NewPlan => {
+): NewPlanWithRoutines => {
   const details = input.details ?? {};
   const { frequency, name } = details;
 
@@ -216,11 +222,10 @@ export const toNewPlan = (
     name,
     note: noteOf(details.note) ?? null,
     place: details.place ?? null,
-    workout_duration: details.workout_duration ?? null,
-    workouts: weighedWorkouts(input.workouts ?? []).map((workout, index) => ({
+    routines: weighedRoutines(input.workouts ?? []).map((routine, index) => ({
       cover: covers[index] ?? null,
-      description: workout.description,
-      exercises: workout.exercises.map((exercise) => ({
+      description: routine.description,
+      exercises: routine.exercises.map((exercise) => ({
         exercise_slug: exercise.exercise_slug,
         sets: exercise.sets.map((set) => ({
           reps_recommended: set.reps_recommended,
@@ -228,43 +233,95 @@ export const toNewPlan = (
           weight_recommended: set.weight_recommended,
         })),
       })),
-      name: workout.name,
+      name: routine.name,
     })),
+    workout_duration: details.workout_duration ?? null,
+  };
+};
+
+/** A saved proposal's counts, by the Routine names (ADR 0029). */
+export interface ProposalCounts {
+  exercisesAdded: number;
+  exercisesRemoved: number;
+  routinesAdded: number;
+  routinesChanged: number;
+  routinesRemoved: number;
+  setsAdded: number;
+  setsChanged: number;
+  setsRemoved: number;
+}
+
+/**
+ * The counts a saved proposal answered, read by their Routine names. The
+ * services always answer those beside the old `workouts*` ones, as twins no
+ * spread sees; they're typed optional only until their contract.
+ */
+export const savedCounts = ({
+  exercisesAdded,
+  exercisesRemoved,
+  routinesAdded,
+  routinesChanged,
+  routinesRemoved,
+  setsAdded,
+  setsChanged,
+  setsRemoved,
+}: PlanProposalChanges): ProposalCounts => {
+  if (
+    routinesAdded === undefined ||
+    routinesChanged === undefined ||
+    routinesRemoved === undefined
+  ) {
+    throw new Error(
+      "The services answered a saved proposal without its routine counts"
+    );
+  }
+
+  return {
+    exercisesAdded,
+    exercisesRemoved,
+    routinesAdded,
+    routinesChanged,
+    routinesRemoved,
+    setsAdded,
+    setsChanged,
+    setsRemoved,
   };
 };
 
 /** What a new Plan adds, counted as a change's counts are. */
-export const newPlanChanges = (
-  input: PlanProposalInput
-): PlanProposalChanges => {
-  const workouts = input.workouts ?? [];
-  const exercises = workouts.flatMap((workout) => workout.exercises);
+export const newPlanChanges = (input: PlanProposalInput): ProposalCounts => {
+  const routines = input.workouts ?? [];
+  const exercises = routines.flatMap((routine) => routine.exercises);
 
   return {
     exercisesAdded: exercises.length,
     exercisesRemoved: 0,
+    routinesAdded: routines.length,
+    routinesChanged: 0,
+    routinesRemoved: 0,
     setsAdded: exercises.reduce(
       (count, exercise) => count + exercise.sets.length,
       0
     ),
     setsChanged: 0,
     setsRemoved: 0,
-    workoutsAdded: workouts.length,
-    workoutsChanged: 0,
-    workoutsRemoved: 0,
   };
 };
 
-/** The save's counts, as the tool answers them. */
-export const shownChanges = (changes: PlanProposalChanges) => ({
-  exercises_added: changes.exercisesAdded,
-  exercises_removed: changes.exercisesRemoved,
-  sets_added: changes.setsAdded,
-  sets_changed: changes.setsChanged,
-  sets_removed: changes.setsRemoved,
-  workouts_added: changes.workoutsAdded,
-  workouts_changed: changes.workoutsChanged,
-  workouts_removed: changes.workoutsRemoved,
+/**
+ * The save's counts, as the tool answers them: the Routine counts under the
+ * old `workouts_*` names until the contract of ADR 0029, since the installed
+ * builds read them for the saved Plan Proposal's line.
+ */
+export const shownChanges = (counts: ProposalCounts) => ({
+  exercises_added: counts.exercisesAdded,
+  exercises_removed: counts.exercisesRemoved,
+  sets_added: counts.setsAdded,
+  sets_changed: counts.setsChanged,
+  sets_removed: counts.setsRemoved,
+  workouts_added: counts.routinesAdded,
+  workouts_changed: counts.routinesChanged,
+  workouts_removed: counts.routinesRemoved,
 });
 
 /** What the model is told when the Plan moved on since it was read. */
@@ -283,14 +340,18 @@ const lowercase = (id: string) => id.toLowerCase();
  * The ids the proposal sends that aren't this Plan's rows under the parent
  * they're sent under, or are sent more than once.
  */
-const foreignIds = (plan: PlanDetail, input: PlanProposalInput): string[] => {
-  const workoutIds = new Set(plan.workouts.map((workout) => workout.id));
+const foreignIds = (
+  plan: PlanDetailWithRoutines,
+  input: PlanProposalInput
+): string[] => {
+  const routines = routinesOf(plan);
+  const routineIds = new Set(routines.map((routine) => routine.id));
   const exerciseParent = new Map<string, string>();
   const setParent = new Map<string, string>();
 
-  for (const workout of plan.workouts) {
-    for (const exercise of workout.exercises) {
-      exerciseParent.set(exercise.id, workout.id);
+  for (const routine of routines) {
+    for (const exercise of routine.exercises) {
+      exerciseParent.set(exercise.id, routine.id);
 
       for (const set of exercise.sets) {
         setParent.set(set.id, exercise.id);
@@ -311,23 +372,23 @@ const foreignIds = (plan: PlanDetail, input: PlanProposalInput): string[] => {
     seen.add(key);
   };
 
-  for (const workout of input.workouts ?? []) {
-    const workoutId =
-      workout.id === undefined ? undefined : lowercase(workout.id);
+  for (const routine of input.workouts ?? []) {
+    const routineId =
+      routine.id === undefined ? undefined : lowercase(routine.id);
 
-    if (workout.id !== undefined && workoutId !== undefined) {
-      check(workout.id, workoutIds.has(workoutId));
+    if (routine.id !== undefined && routineId !== undefined) {
+      check(routine.id, routineIds.has(routineId));
     }
 
-    for (const exercise of workout.exercises) {
+    for (const exercise of routine.exercises) {
       const exerciseId =
         exercise.id === undefined ? undefined : lowercase(exercise.id);
 
       if (exercise.id !== undefined && exerciseId !== undefined) {
         check(
           exercise.id,
-          workoutId !== undefined &&
-            exerciseParent.get(exerciseId) === workoutId
+          routineId !== undefined &&
+            exerciseParent.get(exerciseId) === routineId
         );
       }
 
@@ -344,14 +405,14 @@ const foreignIds = (plan: PlanDetail, input: PlanProposalInput): string[] => {
   }
 
   for (const id of input.removed_workout_ids ?? []) {
-    check(id, workoutIds.has(lowercase(id)));
+    check(id, routineIds.has(lowercase(id)));
   }
 
   return [...foreign];
 };
 
 /** The Plan details as a proposal compares them, an unset one as `null`. */
-const readDetails = (plan: PlanDetail) => ({
+const readDetails = (plan: PlanDetailWithRoutines) => ({
   description: plan.description ?? "",
   experience_level: plan.experience_level ?? null,
   frequency: plan.frequency,
@@ -375,7 +436,7 @@ const DETAIL_KEYS = [
 
 /** Whether a detail the proposal sends differs from the Plan's. */
 const changesDetails = (
-  plan: PlanDetail,
+  plan: PlanDetailWithRoutines,
   details: NonNullable<PlanProposalInput["details"]>
 ): boolean => {
   const read = readDetails(plan);
@@ -388,7 +449,10 @@ const changesDetails = (
 };
 
 /** Whether saving the proposal would change anything in the Plan. */
-const changesPlan = (plan: PlanDetail, input: PlanProposalInput): boolean => {
+const changesPlan = (
+  plan: PlanDetailWithRoutines,
+  input: PlanProposalInput
+): boolean => {
   if (
     (input.removed_workout_ids ?? []).length > 0 ||
     changesDetails(plan, input.details ?? {})
@@ -396,17 +460,19 @@ const changesPlan = (plan: PlanDetail, input: PlanProposalInput): boolean => {
     return true;
   }
 
-  const read = new Map(plan.workouts.map((workout) => [workout.id, workout]));
+  const read = new Map(
+    routinesOf(plan).map((routine) => [routine.id, routine])
+  );
 
-  return (input.workouts ?? []).some((workout) => {
+  return (input.workouts ?? []).some((routine) => {
     const kept =
-      workout.id === undefined ? undefined : read.get(lowercase(workout.id));
+      routine.id === undefined ? undefined : read.get(lowercase(routine.id));
 
     if (kept === undefined) {
       return true;
     }
 
-    const shape = (w: {
+    const shape = (r: {
       description: string;
       exercises: readonly {
         exercise_slug: string;
@@ -421,9 +487,9 @@ const changesPlan = (plan: PlanDetail, input: PlanProposalInput): boolean => {
       name: string;
     }) =>
       JSON.stringify([
-        w.name,
-        w.description,
-        w.exercises.map((exercise) => [
+        r.name,
+        r.description,
+        r.exercises.map((exercise) => [
           exercise.id === undefined ? null : lowercase(exercise.id),
           exercise.exercise_slug,
           exercise.sets.map((set) => [
@@ -435,17 +501,17 @@ const changesPlan = (plan: PlanDetail, input: PlanProposalInput): boolean => {
         ]),
       ]);
 
-    return shape(kept) !== shape(workout);
+    return shape(kept) !== shape(routine);
   });
 };
 
 /**
  * The checks against the Plan as read: still the version Arnold read, every
  * row id its own under the parent it was sent under, at least one and at
- * most the bound of Workouts left, and something that changes.
+ * most the bound of Routines left, and something that changes.
  */
 const checkAgainstPlan = (
-  plan: PlanDetail,
+  plan: PlanDetailWithRoutines,
   input: PlanProposalInput
 ): string | null => {
   if (planVersion(plan) !== input.plan_version) {
@@ -455,28 +521,28 @@ const checkAgainstPlan = (
   const foreign = foreignIds(plan, input);
 
   if (foreign.length > 0) {
-    return `These ids aren't rows of this plan under the workout or exercise they were sent under, or are sent twice: ${foreign.join(", ")}. Keep each row under the id get_plan answered it with, leave the id out for a new row, and propose again.`;
+    return `These ids aren't rows of this plan under the routine or exercise they were sent under, or are sent twice: ${foreign.join(", ")}. Keep each row under the id get_plan answered it with, leave the id out for a new row, and propose again.`;
   }
 
-  const newWorkouts = (input.workouts ?? []).filter(
-    (workout) => workout.id === undefined
+  const newRoutines = (input.workouts ?? []).filter(
+    (routine) => routine.id === undefined
   ).length;
 
   const remaining =
-    plan.workouts.length -
+    routinesOf(plan).length -
     (input.removed_workout_ids ?? []).length +
-    newWorkouts;
+    newRoutines;
 
   if (remaining < 1) {
-    return "The proposal would leave the plan without a workout. Keep at least one, or propose a new plan instead.";
+    return "The proposal would leave the plan without a routine. Keep at least one, or propose a new plan instead.";
   }
 
-  if (remaining > MAX_WORKOUTS_PER_PLAN) {
-    return `The proposal would leave the plan with ${remaining} workouts; a plan has at most ${MAX_WORKOUTS_PER_PLAN}.`;
+  if (remaining > MAX_ROUTINES_PER_PLAN) {
+    return `The proposal would leave the plan with ${remaining} routines; a plan has at most ${MAX_ROUTINES_PER_PLAN}.`;
   }
 
   if (!changesPlan(plan, input)) {
-    return "The proposal changes nothing in the plan as it is: every workout and detail sent is what get_plan answered. Send only what changes.";
+    return "The proposal changes nothing in the plan as it is: every routine and detail sent is what get_plan answered. Send only what changes.";
   }
 
   return null;
@@ -487,15 +553,18 @@ const checkAgainstPlan = (
  * under the slug it was read with, so an untouched Exercise whose slug left
  * the Library never refuses a change to another.
  */
-const changedSlugs = (plan: PlanDetail, input: PlanProposalInput): string[] => {
+const changedSlugs = (
+  plan: PlanDetailWithRoutines,
+  input: PlanProposalInput
+): string[] => {
   const readSlugs = new Map(
-    plan.workouts.flatMap((workout) =>
-      workout.exercises.map((exercise) => [exercise.id, exercise.exercise_slug])
+    routinesOf(plan).flatMap((routine) =>
+      routine.exercises.map((exercise) => [exercise.id, exercise.exercise_slug])
     )
   );
 
-  return (input.workouts ?? []).flatMap((workout) =>
-    workout.exercises.flatMap((exercise) =>
+  return (input.workouts ?? []).flatMap((routine) =>
+    routine.exercises.flatMap((exercise) =>
       exercise.id !== undefined &&
       readSlugs.get(lowercase(exercise.id)) === exercise.exercise_slug
         ? []
@@ -509,9 +578,9 @@ const LIBRARY_INDEX_UNAVAILABLE =
 
 /** The ids a new Plan's rows carry, none of which a new row has. */
 const sentRowIds = (input: PlanProposalInput): string[] =>
-  (input.workouts ?? []).flatMap((workout) => [
-    ...(workout.id === undefined ? [] : [workout.id]),
-    ...workout.exercises.flatMap((exercise) => [
+  (input.workouts ?? []).flatMap((routine) => [
+    ...(routine.id === undefined ? [] : [routine.id]),
+    ...routine.exercises.flatMap((exercise) => [
       ...(exercise.id === undefined ? [] : [exercise.id]),
       ...exercise.sets.flatMap((set) => (set.id === undefined ? [] : [set.id])),
     ]),
@@ -519,10 +588,10 @@ const sentRowIds = (input: PlanProposalInput): string[] =>
 
 /**
  * Checks a proposal of a whole new Plan: no marker, removal or row id (there
- * is no Plan to have them), a name, a frequency and at least one Workout
- * (the schema already holds each Workout to an Exercise and each Exercise to
+ * is no Plan to have them), a name, a frequency and at least one Routine
+ * (the schema already holds each Routine to an Exercise and each Exercise to
  * a set), every slug against the new Library, and that the Library index can
- * load for the Workouts' Covers.
+ * load for the Routines' Covers.
  */
 const checkNewPlan = async (
   input: PlanProposalInput
@@ -537,7 +606,7 @@ const checkNewPlan = async (
   const ids = sentRowIds(input);
 
   if (ids.length > 0) {
-    return `A new plan's workouts, exercises and sets have no ids, but these were sent: ${ids.join(", ")}. Leave every id out, or pass the plan_id of the plan they belong to.`;
+    return `A new plan's routines, exercises and sets have no ids, but these were sent: ${ids.join(", ")}. Leave every id out, or pass the plan_id of the plan they belong to.`;
   }
 
   const missing = [
@@ -549,15 +618,15 @@ const checkNewPlan = async (
     return `A new plan needs ${missing.join(" and ")}. Add them and propose again.`;
   }
 
-  const workouts = input.workouts ?? [];
+  const routines = input.workouts ?? [];
 
-  if (workouts.length === 0) {
-    return "A new plan needs at least one workout, each with its exercises and sets. Add them and propose again.";
+  if (routines.length === 0) {
+    return "A new plan needs at least one routine, each with its exercises and sets. Add them and propose again.";
   }
 
   const unknown = await checkExerciseSlugs(
-    workouts.flatMap((workout) =>
-      workout.exercises.map((exercise) => exercise.exercise_slug)
+    routines.flatMap((routine) =>
+      routine.exercises.map((exercise) => exercise.exercise_slug)
     )
   );
 
@@ -572,8 +641,8 @@ const checkNewPlan = async (
 
 /** The set positions of a change whose weight was left empty. */
 const emptyWeights = (input: PlanProposalInput): string[] =>
-  (input.workouts ?? []).flatMap((workout, w) =>
-    workout.exercises.flatMap((exercise, e) =>
+  (input.workouts ?? []).flatMap((routine, w) =>
+    routine.exercises.flatMap((exercise, e) =>
       exercise.sets.flatMap((set, s) =>
         set.weight_recommended === null
           ? [`workouts.${w}.exercises.${e}.sets.${s}.weight_recommended`]
@@ -587,8 +656,8 @@ const emptyWeights = (input: PlanProposalInput): string[] =>
  * it (ADR 0027): its shape and every Plan bound, every Exercise slug against
  * the new Library, that the Plan is the User's and still the one Arnold read
  * (its version marker), every row id against the Plan under the parent it
- * was read under, the Workouts the Plan would be left with, that it changes
- * something, and that the Library index can load when it adds a Workout (for
+ * was read under, the Routines the Plan would be left with, that it changes
+ * something, and that the Library index can load when it adds a Routine (for
  * its Cover). Without a `plan_id` it's a new Plan, checked by
  * `checkNewPlan`. Answers `null` when it passes, else the reason for the
  * model, naming what to fix. Reads only; nothing is written.
@@ -624,7 +693,7 @@ export const checkPlanProposal = async (
     (input.removed_workout_ids ?? []).length === 0 &&
     Object.keys(input.details ?? {}).length === 0
   ) {
-    return "The proposal changes nothing: send the changed workouts, the workouts to remove or the changed plan details.";
+    return "The proposal changes nothing: send the changed routines, the routines to remove or the changed plan details.";
   }
 
   const planId = input.plan_id;
@@ -654,11 +723,11 @@ export const checkPlanProposal = async (
     }
   }
 
-  const newWorkouts = (input.workouts ?? []).filter(
-    (workout) => workout.id === undefined
+  const newRoutines = (input.workouts ?? []).filter(
+    (routine) => routine.id === undefined
   ).length;
 
-  if (newWorkouts > 0) {
+  if (newRoutines > 0) {
     const index = await getLibraryIndex().lookup([]);
 
     if (index.status === "unavailable") {

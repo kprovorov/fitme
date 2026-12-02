@@ -2,7 +2,7 @@ import type * as Db from "@fitme/db";
 import type * as Observability from "@fitme/observability/node";
 import type * as ProposalServices from "@fitme/services/plan-proposals";
 import type * as PlanServices from "@fitme/services/plans";
-import type { PlanDetail } from "@fitme/services/plans";
+import type { PlanDetail, PlanDetailWithRoutines } from "@fitme/services/plans";
 import type { ToolContext } from "eve/tools";
 import type { ApprovalContext, ApprovalStatus } from "eve/tools/approval";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,7 @@ import {
   LEGS_COVER,
   testLibraryIndex,
 } from "./library-index";
+import { changesAnswer, withRoutinesTwin } from "./routine-names";
 import {
   contextFor,
   inputSchemaOf,
@@ -300,7 +301,7 @@ const newPlan = (): PlanProposalInput => ({
 });
 
 /** The Plan `createPlan` answers, keyed by request key as the service is. */
-const createdPlans = new Map<string, PlanDetail>();
+const createdPlans = new Map<string, PlanDetailWithRoutines>();
 
 const alice = contextFor("user_alice");
 
@@ -364,16 +365,16 @@ const denialReason = (status: ApprovalStatus): string => {
 };
 
 const saved = {
-  changes: {
+  changes: changesAnswer({
     exercisesAdded: 0,
     exercisesRemoved: 0,
+    routinesAdded: 0,
+    routinesChanged: 1,
+    routinesRemoved: 0,
     setsAdded: 1,
     setsChanged: 2,
     setsRemoved: 0,
-    workoutsAdded: 0,
-    workoutsChanged: 1,
-    workoutsRemoved: 0,
-  },
+  }),
   planId: PLAN_ID,
   status: "saved" as const,
 };
@@ -383,7 +384,7 @@ describe("propose_plan", () => {
     db.asUser.mockReset();
     db.asUser.mockImplementation(async (_userId, fn) => await fn(tx));
     plans.getPlan.mockReset();
-    plans.getPlan.mockResolvedValue(plan);
+    plans.getPlan.mockResolvedValue(withRoutinesTwin(plan));
     createdPlans.clear();
     plans.createPlan.mockReset();
     plans.createPlan.mockImplementation(
@@ -395,13 +396,14 @@ describe("propose_plan", () => {
           return existing;
         }
 
-        const detail: PlanDetail = {
+        const detail = withRoutinesTwin({
           ...plan,
-          ...created,
+          frequency: created.frequency,
           id: createdPlans.size === 0 ? NEW_PLAN_ID : crypto.randomUUID(),
           is_active: options?.activate ?? true,
+          name: created.name,
           workouts: [],
-        };
+        });
 
         createdPlans.set(key, detail);
 
@@ -455,7 +457,7 @@ describe("propose_plan", () => {
       expect(proposals.savePlanProposal).not.toHaveBeenCalled();
     });
 
-    it("holds a proposal adding a Workout, a removal or a details change", async () => {
+    it("holds a proposal adding a Routine, a removal or a details change", async () => {
       await expect(check(newPull())).resolves.toBe("user-approval");
 
       await expect(
@@ -499,7 +501,7 @@ describe("propose_plan", () => {
         ],
       };
 
-      plans.getPlan.mockResolvedValue(stale);
+      plans.getPlan.mockResolvedValue(withRoutinesTwin(stale));
 
       const input = pushWith({
         extra: [
@@ -593,11 +595,10 @@ describe("propose_plan", () => {
       expect(proposals.savePlanProposal).not.toHaveBeenCalled();
     });
 
-    it("refuses a proposal that would leave too many Workouts or none", async () => {
-      plans.getPlan.mockResolvedValue({
-        ...plan,
-        workouts: [PUSH],
-      });
+    it("refuses a proposal that would leave too many Routines or none", async () => {
+      plans.getPlan.mockResolvedValue(
+        withRoutinesTwin({ ...plan, workouts: [PUSH] })
+      );
 
       const none = denialReason(
         await check({
@@ -607,14 +608,14 @@ describe("propose_plan", () => {
         })
       );
 
-      expect(none).toContain("without a workout");
+      expect(none).toContain("without a routine");
 
       const full = {
         ...plan,
         workouts: Array.from({ length: 14 }, () => LEGS),
       };
 
-      plans.getPlan.mockResolvedValue(full);
+      plans.getPlan.mockResolvedValue(withRoutinesTwin(full));
 
       const tooMany = denialReason(
         await check({ ...newPull(), plan_version: planVersion(full) })
@@ -833,7 +834,7 @@ describe("propose_plan", () => {
       expect(proposals.savePlanProposal).not.toHaveBeenCalled();
     });
 
-    it("refuses a new Workout with a retry reason when the index can't load", async () => {
+    it("refuses a new Routine with a retry reason when the index can't load", async () => {
       testLibraryIndex.reset({ loads: "fail" });
 
       expect(denialReason(await check(newPull()))).toContain(
@@ -928,14 +929,14 @@ describe("propose_plan", () => {
       ).toContain("details.frequency");
     });
 
-    it("refuses a new Plan with no Workout, or a Workout with no Exercise", async () => {
+    it("refuses a new Plan with no Routine, or a Routine with no Exercise", async () => {
       const input = newPlan();
 
       expect(denialReason(await check({ ...input, workouts: [] }))).toContain(
-        "at least one workout"
+        "at least one routine"
       );
       expect(denialReason(await check({ details: input.details }))).toContain(
-        "at least one workout"
+        "at least one routine"
       );
 
       const empty = denialReason(
@@ -1040,12 +1041,12 @@ describe("propose_plan", () => {
       expect(proposals.savePlanProposal).not.toHaveBeenCalled();
     });
 
-    it("saves a set with no weight as a set with no weight, and gives each Workout a Cover", async () => {
+    it("saves a set with no weight as a set with no weight, and gives each Routine a Cover", async () => {
       await freshTool().execute(newPlan(), alice);
 
       const created = plans.createPlan.mock.calls[0]?.[2];
 
-      expect(created?.workouts).toStrictEqual([
+      expect(created?.routines).toStrictEqual([
         {
           cover: expect.toBeOneOf([...CHEST_COVERS]),
           description: "",
@@ -1158,21 +1159,21 @@ describe("propose_plan", () => {
         {
           details: undefined,
           planVersion: VERSION,
-          removedWorkoutIds: undefined,
-          workouts: input.workouts,
+          removedRoutineIds: undefined,
+          routines: input.workouts,
         },
-        { coverNewWorkouts: expect.any(Function) }
+        { coverNewRoutines: expect.any(Function) }
       );
     });
 
-    it("gives new Workouts Covers, counting the kept ones' as used", async () => {
+    it("gives new Routines Covers, counting the kept ones' as used", async () => {
       await freshTool().execute(newPull(), alice);
 
       const pick =
-        proposals.savePlanProposal.mock.calls[0]?.[4]?.coverNewWorkouts;
+        proposals.savePlanProposal.mock.calls[0]?.[4]?.coverNewRoutines;
 
       if (pick === undefined) {
-        throw new Error("Expected the save to pick new Workouts' Covers");
+        throw new Error("Expected the save to pick new Routines' Covers");
       }
 
       const [cover] = pick(
@@ -1190,7 +1191,7 @@ describe("propose_plan", () => {
       expect(cover).toBe(CHEST_COVERS[1]);
     });
 
-    it("saves a change adding no Workout while the Library and index can't load", async () => {
+    it("saves a change adding no Routine while the Library and index can't load", async () => {
       testLibrary.reset({ loads: "fail" });
       testLibraryIndex.reset({ loads: "fail" });
 
@@ -1266,6 +1267,59 @@ describe("propose_plan", () => {
       });
 
       expect(parsed).toStrictEqual(heavierPush());
+    });
+  });
+
+  // The installed builds draw the Plan Proposal card from the call's input
+  // and its answer, so these names stay until the contract of ADR 0029.
+  describe("field names", () => {
+    it("takes its Routines under workouts and removed_workout_ids", () => {
+      const parsed = inputSchemaOf(freshTool()).parse({
+        ...newPull(),
+        removed_workout_ids: [LEGS_ID],
+      });
+
+      expect(Object.keys(parsed).toSorted()).toStrictEqual([
+        "plan_id",
+        "plan_version",
+        "removed_workout_ids",
+        "workouts",
+      ]);
+      expect(Object.keys(parsed.workouts?.[0] ?? {}).toSorted()).toStrictEqual([
+        "description",
+        "exercises",
+        "name",
+      ]);
+    });
+
+    it("doesn't take them under the Routine names", () => {
+      const { workouts, ...rest } = newPull();
+
+      const parsed = inputSchemaOf(freshTool()).parse({
+        ...rest,
+        removed_routine_ids: [LEGS_ID],
+        routines: workouts,
+      });
+
+      expect(parsed).toStrictEqual(rest);
+    });
+
+    it("answers the Routine counts under workouts_added, workouts_changed and workouts_removed", async () => {
+      const answer = await freshTool().execute(newPull(), alice);
+
+      expect(answer).toStrictEqual({
+        changes: {
+          exercises_added: 0,
+          exercises_removed: 0,
+          sets_added: 1,
+          sets_changed: 2,
+          sets_removed: 0,
+          workouts_added: 0,
+          workouts_changed: 1,
+          workouts_removed: 0,
+        },
+        plan_id: PLAN_ID,
+      });
     });
   });
 });
