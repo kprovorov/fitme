@@ -8,211 +8,35 @@ import {
   LATEST_PROTOCOL_VERSION,
   SUPPORTED_PROTOCOL_VERSIONS,
 } from "@modelcontextprotocol/sdk/types.js";
-import type {
-  CallToolRequest,
-  JSONRPCRequest,
-} from "@modelcontextprotocol/sdk/types.js";
-import { Hono } from "hono";
+import type { JSONRPCRequest } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
 
 import { createApp } from "../create-app.js";
 import type { ServicesFactory } from "../services.js";
 import { fakeServices, ignoreReports, recordingReporter } from "./harness.js";
+import {
+  CLERK_FRONTEND_API,
+  METADATA_URL,
+  callTool,
+  clerkToken,
+  initialize,
+  listTools,
+  readMessage,
+  readToolResult,
+  rejectToken,
+  requestMethod,
+  rpc,
+  signInAs,
+  stubAppEnv,
+  verifiedTokens,
+} from "./http-harness.js";
+import type { TestApp } from "./http-harness.js";
 
-const JSON_CONTENT_TYPE = /^application\/json/u;
 const PLAIN_TEXT = /^text\/plain/u;
 const FIXTURE_SLUG = /^example-/u;
 
 const LIBRARY_THUMBNAIL =
   /^https:\/\/project\.supabase\.co\/storage\/v1\/render\/image\/public\/library\//u;
-
-const CLERK_FRONTEND_API = "fitme-test.clerk.accounts.dev";
-const PUBLISHABLE_KEY = `pk_test_${btoa(`${CLERK_FRONTEND_API}$`)}`;
-const METADATA_URL = "http://localhost/.well-known/oauth-protected-resource";
-
-const CLERK_API_URL = "https://clerk.test";
-const acceptedTokens = new Map<string, string>();
-const verifiedTokens: string[] = [];
-const tokenRequest = z.object({ access_token: z.string() });
-const apiKeyRequest = z.object({ secret: z.literal("ak_test_key") });
-
-/** A faithful Clerk Backend API boundary; the real SDK still authenticates. */
-const clerkBackend = new Hono()
-  .post("/oauth_applications/access_tokens/verify", async (c) => {
-    const { access_token: token } = tokenRequest.parse(await c.req.json());
-    verifiedTokens.push(token);
-    const userId = acceptedTokens.get(token);
-
-    if (!userId) {
-      return c.json(
-        {
-          errors: [{ code: "resource_not_found", message: "Token not found" }],
-        },
-        404
-      );
-    }
-
-    return c.json({
-      client_id: "client_test",
-      created_at: 0,
-      expiration: null,
-      expired: false,
-      id: token,
-      object: "clerk_idp_oauth_access_token",
-      revocation_reason: null,
-      revoked: false,
-      scopes: ["openid", "profile", "email"],
-      subject: userId,
-      type: "oauth_token",
-      updated_at: 0,
-    });
-  })
-  .post("/api_keys/verify", async (c) => {
-    const { secret } = apiKeyRequest.parse(await c.req.json());
-    verifiedTokens.push(secret);
-
-    return c.json({
-      claims: null,
-      created_at: 0,
-      created_by: null,
-      description: null,
-      expiration: null,
-      expired: false,
-      id: "ak_test",
-      last_used_at: null,
-      name: "test",
-      object: "api_key",
-      revocation_reason: null,
-      revoked: false,
-      scopes: [],
-      subject: "user_alice",
-      type: "api_key",
-      updated_at: 0,
-    });
-  });
-
-const clerkFetch = (input: string | URL | Request, init?: RequestInit) => {
-  const request = new Request(input, init);
-
-  if (new URL(request.url).origin !== CLERK_API_URL) {
-    throw new Error(`Unexpected request to ${request.url}`);
-  }
-
-  return Promise.resolve(clerkBackend.request(request));
-};
-
-/** A bearer token that the fake Backend API can accept or reject. */
-const clerkToken = (userId: string) => `oat_${userId}`;
-
-const signInAs = (userId: string) => {
-  acceptedTokens.set(clerkToken(userId), userId);
-};
-
-const rejectToken = () => {
-  acceptedTokens.clear();
-};
-
-type TestApp = ReturnType<typeof createApp>;
-
-const rpc = (
-  app: TestApp,
-  body: Pick<JSONRPCRequest, "method" | "params">,
-  token?: string,
-  extraHeaders: Record<string, string> = {}
-): Promise<Response> => {
-  const headers = new Headers({
-    Accept: "application/json, text/event-stream",
-    "Content-Type": "application/json",
-  });
-
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  for (const [name, value] of Object.entries(extraHeaders)) {
-    headers.set(name, value);
-  }
-
-  return Promise.resolve(
-    app.request("/", {
-      body: JSON.stringify({ id: 1, jsonrpc: "2.0", ...body }),
-      headers,
-      method: "POST",
-    })
-  );
-};
-
-const initialize = (app: TestApp, token?: string) =>
-  rpc(
-    app,
-    {
-      method: "initialize",
-      params: {
-        capabilities: {},
-        clientInfo: { name: "test", version: "0.0.0" },
-        protocolVersion: "2025-06-18",
-      },
-    },
-    token
-  );
-
-const listTools = (app: TestApp, token?: string) =>
-  rpc(app, { method: "tools/list" }, token);
-
-/** A bodiless request to the MCP endpoint with some other method. */
-const requestMethod = (
-  app: TestApp,
-  method: string,
-  token?: string,
-  extraHeaders: Record<string, string> = {}
-): Promise<Response> => {
-  const headers = new Headers({
-    // The standalone SSE stream a GET would open.
-    Accept: "text/event-stream",
-  });
-
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  for (const [name, value] of Object.entries(extraHeaders)) {
-    headers.set(name, value);
-  }
-
-  return Promise.resolve(
-    app.request("/", {
-      headers,
-      method,
-    })
-  );
-};
-
-const callTool = (
-  app: TestApp,
-  name: string,
-  token?: string,
-  args: NonNullable<CallToolRequest["params"]["arguments"]> = {}
-) =>
-  rpc(app, { method: "tools/call", params: { arguments: args, name } }, token);
-
-/** The one JSON-RPC message a 200 JSON response carries. */
-const readMessage = async (response: Response) => {
-  expect(response.headers.get("Content-Type")).toMatch(JSON_CONTENT_TYPE);
-
-  return await response.json();
-};
-
-/** The tool result inside a 200 JSON response. */
-const readToolResult = async (response: Response) => {
-  const message = await readMessage(response);
-  const [content] = message.result.content;
-
-  return {
-    isError: message.result.isError === true,
-    text: String(content.text),
-  };
-};
 
 const profiles = new Map<string, "metric" | "us">([
   ["user_alice", "metric"],
@@ -329,19 +153,7 @@ const oversized = (version: string) =>
   });
 
 describe("mcp app", () => {
-  beforeEach(() => {
-    vi.stubEnv("CLERK_SECRET_KEY", "sk_test_secret");
-    vi.stubEnv("CLERK_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
-    vi.stubEnv(
-      "FITME_DATABASE_URL",
-      "postgresql://fitme.test:secret@127.0.0.1:1/postgres?application_name=mcp"
-    );
-    vi.stubEnv("MCP_PUBLIC_URL", "");
-    acceptedTokens.clear();
-    verifiedTokens.length = 0;
-    vi.stubEnv("CLERK_API_URL", CLERK_API_URL);
-    vi.stubGlobal("fetch", clerkFetch);
-  });
+  beforeEach(stubAppEnv);
 
   afterEach(() => {
     vi.unstubAllEnvs();

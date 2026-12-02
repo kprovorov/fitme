@@ -507,6 +507,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.1
         version: 1.32.1(supports-color@10.2.2)(zod@4.6.7)
+      '@posthog/mcp':
+        specifier: 1.10.0
+        version: 1.10.0(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(posthog-node@6.2.1(@opentelemetry/api@1.9.1))
       '@sentry/node':
         specifier: ^11.12.0
         version: 11.12.0(rollup@4.68.3)
@@ -525,6 +528,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      posthog-node:
+        specifier: ^6.2.1
+        version: 6.2.1(@opentelemetry/api@1.9.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -4438,11 +4444,30 @@ packages:
   '@posthog/core@1.69.2':
     resolution: {integrity: sha512-toMfPKklwLW+a4ZY3/EzM3GNMVXmk2ylGb8NPJXRH4igXMoI8wgNL2jqXOiglWAXqFBLZGYFN1oQx6LVmUTxTg==}
 
+  '@posthog/core@1.69.4':
+    resolution: {integrity: sha512-WxsB74lUt/JMK1fi6pPmVwvs/SWTI7jZiaMD0sc2f8b89okEiGgxQ1eVPGl4g7ntB0/UZc+XKnu7nIqCx/zraA==}
+
+  '@posthog/mcp@1.10.0':
+    resolution: {integrity: sha512-U5ZU+bP+geO7wLp2EdbQsLv5d6CasYQNbxTD940663GREU8rM8yCEQ15lLWOewYiTVdstc5esdEq/ivB+0ddww==}
+    engines: {node: ^20.20.0 || >=22.22.0}
+    peerDependencies:
+      '@modelcontextprotocol/sdk': '>=1.26.0'
+      '@modelcontextprotocol/server': '>=2.0.0'
+      posthog-node: ^5.0.0 || ^6.0.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
+      '@modelcontextprotocol/server':
+        optional: true
+
   '@posthog/types@1.425.1':
     resolution: {integrity: sha512-mh7jyQ5lN+XCeOnMdYkBEFtO/G0TxeLOKTWNH6E6OZjxS4nVM0Tb2xQt+FG5DCFM9qzL2HmuX6A793TwlJVDvw==}
 
   '@posthog/types@1.427.2':
     resolution: {integrity: sha512-86GJtdFt7zkk6tDpCFKfxyTtuXyLpiWPmTn5nlLDGlxGeky4s4l2fiWSRvYi6Lfn5MRrjiHE24RgKR4A75K+xA==}
+
+  '@posthog/types@1.428.0':
+    resolution: {integrity: sha512-L/sVni5NqCy1bgXvHPQo5bQiTRY5OHMxKU2m4dN8GyrjoHn1+c/zpQXauS7kBhVjVgr4F6kHfBTx3WKSnQnfrQ==}
 
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
@@ -10459,6 +10484,21 @@ packages:
       react:
         optional: true
 
+  posthog-node@6.2.1:
+    resolution: {integrity: sha512-0DjMZjO+yARJLjtCJHwVxxRBIH/v3DTU2ae98KfuJnsswZxsh2m5FNuBgrCnw/UiHHG5owSJMrkbBCw19s3zdw==}
+    engines: {node: ^20.20.0 || >=22.22.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.2.0
+      '@react-email/render': ^2.1.0
+      rxjs: ^7.0.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+      '@react-email/render':
+        optional: true
+      rxjs:
+        optional: true
+
   posthog-react-native@4.87.3:
     resolution: {integrity: sha512-QocxAr8wk4ez77kmT8CS24haqOjj1G01WXcsMXeJcigbn/XogMhai0TIOVKg/6DHyHOui0Upz0fMr+fdPBw4eQ==}
     hasBin: true
@@ -15149,9 +15189,22 @@ snapshots:
     dependencies:
       '@posthog/types': 1.427.2
 
+  '@posthog/core@1.69.4':
+    dependencies:
+      '@posthog/types': 1.428.0
+
+  '@posthog/mcp@1.10.0(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(posthog-node@6.2.1(@opentelemetry/api@1.9.1))':
+    dependencies:
+      '@posthog/core': 1.69.4
+      posthog-node: 6.2.1(@opentelemetry/api@1.9.1)
+    optionalDependencies:
+      '@modelcontextprotocol/sdk': 1.32.1(supports-color@10.2.2)(zod@4.6.7)
+
   '@posthog/types@1.425.1': {}
 
   '@posthog/types@1.427.2': {}
+
+  '@posthog/types@1.428.0': {}
 
   '@quansync/fs@1.1.0':
     dependencies:
@@ -21798,6 +21851,12 @@ snapshots:
       react: 19.3.0
     transitivePeerDependencies:
       - preact-render-to-string
+
+  posthog-node@6.2.1(@opentelemetry/api@1.9.1):
+    dependencies:
+      '@posthog/core': 1.69.4
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.1
 
   posthog-react-native@4.87.3(234940762e2e1aae1925eee54626481e):
     dependencies:

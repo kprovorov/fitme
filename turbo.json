@@ -29,6 +29,7 @@
         "MCP_PUBLIC_URL",
         "OPENAI_APPS_CHALLENGE",
         "POSTHOG_PERSONAL_API_KEY",
+        "POSTHOG_PROJECT_API_KEY",
         "POSTHOG_PROJECT_ID",
         "UPSTASH_*",
         // Nothing reads it: the Upstash integration sets it on `fitme-api`,
