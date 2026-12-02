@@ -2,7 +2,7 @@ import { arnoldCards } from "@fitme/core";
 import type { ArnoldCardId } from "@fitme/core";
 
 import { arnoldCardRegistry } from "./registry";
-import type { ArnoldCardEntry } from "./types";
+import type { ArnoldCardEntry, ArnoldCardRegistry } from "./types";
 
 /** The View holding a message's cards, below Arnold's bubble. */
 export const ARNOLD_CARDS = "arnold-cards";
@@ -23,11 +23,15 @@ export const announcedArnoldCardIds = (): ArnoldCardId[] => {
   return ids;
 };
 
-/** The registered card a tool draws, if it's a registered show tool. */
-export const arnoldCardFor = (
+const isRegisteredTool = (
   toolName: string
-): ArnoldCardEntry | undefined => {
-  const card = arnoldCards.find(({ tool }) => tool === toolName);
+): toolName is keyof ArnoldCardRegistry =>
+  Object.hasOwn(arnoldCardRegistry, toolName);
 
-  return card ? arnoldCardRegistry[card.tool] : undefined;
-};
+/**
+ * The registered card a tool draws, if the build registers it: looked up by
+ * the tool's name alone, so a saved-only card (`show_workout`) is drawn
+ * whether or not `@fitme/core`'s lists still name its tool.
+ */
+export const arnoldCardFor = (toolName: string): ArnoldCardEntry | undefined =>
+  isRegisteredTool(toolName) ? arnoldCardRegistry[toolName] : undefined;

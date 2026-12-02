@@ -42,6 +42,19 @@ export interface ArnoldCardEntry {
   drawnWhile?: "held" | "succeeded";
 }
 
+/**
+ * The tools whose card the build only draws for a result a saved
+ * Conversation already holds, never announcing it (ADR 0029): `show_workout`,
+ * the Routine card under its old name. Named here rather than read from
+ * `@fitme/core`'s lists, so the card stays drawn once those drop the tool.
+ */
+export type SavedOnlyCardTool = "show_workout";
+
+/**
+ * The cards this build draws, by their tool's name: the shared list's cards,
+ * and the saved-only ones, which are never announced.
+ */
 export type ArnoldCardRegistry = Partial<
   Record<ArnoldCard["tool"], ArnoldCardEntry>
->;
+> &
+  Partial<Record<SavedOnlyCardTool, ArnoldCardEntry & { announced: false }>>;

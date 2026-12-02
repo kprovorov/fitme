@@ -10,12 +10,12 @@ import {
   SkeletonBar,
 } from "~/components/chat/cards/card-shell";
 import type { ArnoldCardState } from "~/components/chat/cards/card-shell";
-import type { ArnoldCardProps } from "~/components/chat/cards/types";
 import {
-  WORKOUT_CARD,
-  WORKOUT_CARD_MORE,
-  shownWorkoutIds,
-} from "~/components/chat/cards/workout-card-result";
+  ROUTINE_CARD,
+  ROUTINE_CARD_MORE,
+  shownRoutineIds,
+} from "~/components/chat/cards/routine-card-result";
+import type { ArnoldCardProps } from "~/components/chat/cards/types";
 import ExerciseImage from "~/components/exercises/exercise-image";
 import { SymbolImage } from "~/components/symbol-image";
 import { Button } from "~/components/ui/button";
@@ -46,7 +46,7 @@ const SHOWN_THUMBNAILS = 4;
 /** The skeleton's thumbnails, one per slot. */
 const SKELETON_THUMBNAILS = ["a", "b", "c", "d"];
 
-/** One of the Workout's details: an SF Symbol and its text (Figma's Meta). */
+/** One of the Routine's details: an SF Symbol and its text (Figma's Meta). */
 const MetaItem = ({ icon, label }: { icon: SFSymbol; label: string }) => (
   <View className="flex-row items-center gap-1 py-0.5">
     <SymbolImage
@@ -59,47 +59,47 @@ const MetaItem = ({ icon, label }: { icon: SFSymbol; label: string }) => (
   </View>
 );
 
-interface WorkoutCardBodyProps {
+interface RoutineCardBodyProps {
   /** The Plan's Workout duration in minutes, `null` while it's unset. */
   durationMinutes: number | null;
   planId: string;
-  workout: PlanWorkout;
+  routine: PlanWorkout;
 }
 
 /**
- * The Workout as it is now (Figma's `Card / Workout`): its name with a
+ * The Routine as it is now (Figma's `Card / Workout`): its name with a
  * chevron, its Exercise count and planned duration, its first Exercises'
- * thumbnails (four, then "+N"), all one button opening its Workout screen,
+ * thumbnails (four, then "+N"), all one button opening its Routine screen,
  * then Start, Continue for its own open Workout Session, or the blocked Start
- * while another Workout's is open.
+ * while another Routine's is open.
  */
-const WorkoutCardBody = ({
+const RoutineCardBody = ({
   durationMinutes,
   planId,
-  workout,
-}: WorkoutCardBodyProps) => {
+  routine,
+}: RoutineCardBodyProps) => {
   const router = useRouter();
   const { t } = useTranslation();
   const i18n = useI18n();
 
   const openSession = (sessionId: string) => {
-    router.push(workoutSessionPath(planId, workout.id, sessionId));
+    router.push(workoutSessionPath(planId, routine.id, sessionId));
   };
 
   // Start stays pressable while the open Workout Session is unknown (a
   // failed read never blocks); the API's 409 then alerts "Finish or discard
   // <Workout> first", with a way into that session.
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
-    workout.id,
+    routine.id,
     openSession,
     { onContinueBlocking: (open) => router.push(openSessionPath(open)) }
   );
 
   const { isPending: isOpenSessionPending } = useOpenWorkoutSessionQuery();
 
-  const ownOpenSession = useOwnOpenWorkoutSession(workout.id);
+  const ownOpenSession = useOwnOpenWorkoutSession(routine.id);
 
-  const exercises = workout.exercises.toSorted((a, b) => a.order - b.order);
+  const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
   const thumbnails = exercises.slice(0, SHOWN_THUMBNAILS);
 
@@ -111,8 +111,8 @@ const WorkoutCardBody = ({
   const hiddenCount = exercises.length - thumbnails.length;
   const exerciseCount = formatCount(i18n, "exercises", exercises.length);
 
-  const openWorkout = () => {
-    router.push(`/plans/${planId}/routines/${workout.id}`);
+  const openRoutine = () => {
+    router.push(`/plans/${planId}/routines/${routine.id}`);
   };
 
   const actions = () => {
@@ -120,7 +120,7 @@ const WorkoutCardBody = ({
       return (
         <Button
           accessibilityLabel={t("home.card.continueNamed", {
-            name: workout.name,
+            name: routine.name,
           })}
           label={t("home.card.continue")}
           onPress={() => openSession(ownOpenSession.id)}
@@ -140,7 +140,7 @@ const WorkoutCardBody = ({
 
     return (
       <Button
-        accessibilityLabel={t("home.card.startNamed", { name: workout.name })}
+        accessibilityLabel={t("home.card.startNamed", { name: routine.name })}
         isLoading={isStarting || isOpenSessionPending}
         label={t("home.card.start")}
         onPress={startWorkout}
@@ -150,12 +150,12 @@ const WorkoutCardBody = ({
   };
 
   return (
-    <Card testID={WORKOUT_CARD}>
+    <Card testID={ROUTINE_CARD}>
       <View className="gap-sm">
         <Pressable
           accessibilityHint={t("workoutCard.openHint")}
           accessibilityLabel={[
-            workout.name,
+            routine.name,
             exerciseCount,
             ...(durationMinutes === null
               ? []
@@ -163,7 +163,7 @@ const WorkoutCardBody = ({
           ].join(", ")}
           accessibilityRole="button"
           className="gap-3 active:opacity-70"
-          onPress={openWorkout}
+          onPress={openRoutine}
         >
           <View className="gap-1">
             <View className="gap-xs flex-row items-center">
@@ -171,7 +171,7 @@ const WorkoutCardBody = ({
                 className="text-title-3-emphasized flex-1"
                 numberOfLines={1}
               >
-                {workout.name}
+                {routine.name}
               </Text>
               <SymbolImage
                 className="text-footnote-emphasized text-muted-foreground"
@@ -206,13 +206,13 @@ const WorkoutCardBody = ({
               {hiddenCount > 0 ? (
                 <ScopedVariables
                   variables={{
-                    "--workout-card-thumbnail-radius": THUMBNAIL_RADIUS,
-                    "--workout-card-thumbnail-size": THUMBNAIL_SIZE,
+                    "--routine-card-thumbnail-radius": THUMBNAIL_RADIUS,
+                    "--routine-card-thumbnail-size": THUMBNAIL_SIZE,
                   }}
                 >
                   <View
-                    className="bg-secondary size-(--workout-card-thumbnail-size) items-center justify-center rounded-(--workout-card-thumbnail-radius)"
-                    testID={WORKOUT_CARD_MORE}
+                    className="bg-secondary size-(--routine-card-thumbnail-size) items-center justify-center rounded-(--routine-card-thumbnail-radius)"
+                    testID={ROUTINE_CARD_MORE}
                   >
                     <Text className="text-mono-subhead text-muted-foreground">
                       {t("plans.more", { count: hiddenCount })}
@@ -230,7 +230,7 @@ const WorkoutCardBody = ({
 };
 
 /** The skeleton (Figma's `Card / Workout / loading`). */
-const WorkoutSkeleton = () => (
+const RoutineSkeleton = () => (
   <View className="gap-sm">
     <View className="gap-xs">
       <SkeletonBar className="h-4 w-3/5" />
@@ -246,15 +246,17 @@ const WorkoutSkeleton = () => (
 );
 
 /**
- * Arnold's Workout card (ADR 0027), drawn from a `show_workout` result: the
- * Workout as it is now, read through its Plan's query with the ids Arnold
- * answered, so a renamed one shows its new name and a removed one (or one
- * whose Plan is gone) says so. Tapping it opens the Workout screen, and
- * Start starts it through the app's shared start logic.
+ * Arnold's Routine card (ADR 0027, ADR 0029), drawn from a `show_routine`
+ * result, or from a `show_workout` one a Conversation saved before the app
+ * announced `routine`: the Routine as it is now, read through its Plan's
+ * query with the ids Arnold answered, so a renamed one shows its new name and
+ * a removed one (or one whose Plan is gone) says so. Tapping it opens the
+ * Routine screen, and Start starts it through the app's shared start logic.
+ * Its text still says Workout until the app's copy switches.
  */
-export const WorkoutCard = ({ result }: ArnoldCardProps) => {
+export const RoutineCard = ({ result }: ArnoldCardProps) => {
   const { t } = useTranslation();
-  const ids = shownWorkoutIds(result);
+  const ids = shownRoutineIds(result);
 
   const {
     data: plan,
@@ -270,7 +272,7 @@ export const WorkoutCard = ({ result }: ArnoldCardProps) => {
     return null;
   }
 
-  const workout = plan?.workouts.find(({ id }) => id === ids.workoutId);
+  const routine = plan?.workouts.find(({ id }) => id === ids.routineId);
 
   const state = ((): ArnoldCardState => {
     if (plan === undefined) {
@@ -286,7 +288,7 @@ export const WorkoutCard = ({ result }: ArnoldCardProps) => {
         : { status: "loading" };
     }
 
-    return workout ? { status: "shown" } : { status: "gone" };
+    return routine ? { status: "shown" } : { status: "gone" };
   })();
 
   return (
@@ -294,14 +296,14 @@ export const WorkoutCard = ({ result }: ArnoldCardProps) => {
       failedTitle={t("arnold.cards.workout.failed")}
       goneMessage={t("arnold.cards.workout.gone")}
       loadingLabel={t("plans.loadingPlan")}
-      skeleton={<WorkoutSkeleton />}
+      skeleton={<RoutineSkeleton />}
       state={state}
     >
-      {plan && workout ? (
-        <WorkoutCardBody
+      {plan && routine ? (
+        <RoutineCardBody
           durationMinutes={plan.workout_duration}
           planId={plan.id}
-          workout={workout}
+          routine={routine}
         />
       ) : null}
     </ArnoldCardShell>

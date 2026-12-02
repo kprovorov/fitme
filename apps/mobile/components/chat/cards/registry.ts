@@ -4,21 +4,21 @@ import { LifetimeTotalsCard } from "./lifetime-totals-card";
 import { PlanCard } from "./plan-card";
 import { PlanProposalCard } from "./plan-proposal-card";
 import { ProfileCard } from "./profile-card";
+import { RoutineCard } from "./routine-card";
 import type { ArnoldCardRegistry } from "./types";
 import { WeeklyGoalCard } from "./weekly-goal-card";
-import { WorkoutCard } from "./workout-card";
 import { WorkoutSessionCard } from "./workout-session-card";
 
 export type { ArnoldCardProps, ArnoldCardRegistry } from "./types";
 
 /**
- * The cards this build draws, by their show tool's name (`@fitme/core`'s
- * `arnoldCards`). Each card's ticket adds its one line here, in
- * `arnoldCards`' order.
+ * The cards this build draws, by their tool's name: the shared list's cards
+ * (`@fitme/core`'s `arnoldCards`), each card's ticket adding its one line
+ * here in that list's order, then the saved-only ones.
  */
 export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_exercises: { announced: true, Card: ExerciseCard },
-  show_workout: { announced: true, Card: WorkoutCard },
+  show_routine: { announced: true, Card: RoutineCard },
   show_plan: { announced: true, Card: PlanCard },
   show_workout_session: { announced: true, Card: WorkoutSessionCard },
   show_profile: { announced: true, Card: ProfileCard },
@@ -30,4 +30,7 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
     Card: PlanProposalCard,
     drawnWhile: "held",
   },
+  // The Routine card under its old name (ADR 0029): never announced, drawn
+  // for a result a Conversation saved before the app announced `routine`.
+  show_workout: { announced: false, Card: RoutineCard },
 };

@@ -223,15 +223,15 @@ const standInCard =
     <Text>{`${name} card: ${JSON.stringify({ input, result })}`}</Text>
   );
 
-const shownWorkout: FakeToolCall = {
-  input: { workout_id: "workout-1" },
-  name: "show_workout",
-  output: { plan_id: "plan-1", workout_id: "workout-1" },
+const shownRoutine: FakeToolCall = {
+  input: { routine_id: "routine-1" },
+  name: "show_routine",
+  output: { plan_id: "plan-1", routine_id: "routine-1" },
 };
 
-const WORKOUT_CARD = `Workout card: ${JSON.stringify({
-  input: shownWorkout.input,
-  result: { plan_id: "plan-1", workout_id: "workout-1" },
+const ROUTINE_CARD = `Routine card: ${JSON.stringify({
+  input: shownRoutine.input,
+  result: { plan_id: "plan-1", routine_id: "routine-1" },
 })}`;
 
 let queryClient: QueryClient;
@@ -263,7 +263,7 @@ beforeEach(() => {
   fileSystem.reset();
   resetStubRouter();
 
-  delete registry.show_workout;
+  delete registry.show_routine;
   delete registry.show_plan;
 
   fakeArnold.install();
@@ -271,7 +271,7 @@ beforeEach(() => {
 });
 
 const registerCards = () => {
-  registry.show_workout = { announced: true, Card: standInCard("Workout") };
+  registry.show_routine = { announced: true, Card: standInCard("Routine") };
   // Drawn, but never offered to Arnold.
   registry.show_plan = { announced: false, Card: standInCard("Plan") };
 };
@@ -295,7 +295,7 @@ describe("the client context", () => {
     await send("Hi");
 
     expect(fakeArnold.sent.at(-1)?.clientContext).toEqual({
-      cards: ["workout"],
+      cards: ["routine"],
       language: "en",
       timeZone: "UTC",
     });
@@ -306,15 +306,15 @@ describe("a card", () => {
   it("is drawn for a successful result, at full width outside Arnold's bubble", async () => {
     registerCards();
     await mount();
-    fakeArnold.callToolsNextTurn([shownWorkout]);
-    await send("Show my workout");
+    fakeArnold.callToolsNextTurn([shownRoutine]);
+    await send("Show my routine");
 
     const cards = screen.getByTestId(ARNOLD_CARDS);
 
-    expect(within(cards).getByText(WORKOUT_CARD)).toBeTruthy();
+    expect(within(cards).getByText(ROUTINE_CARD)).toBeTruthy();
 
     for (const bubble of screen.getAllByTestId(ARNOLD_BUBBLE)) {
-      expect(within(bubble).queryByText(WORKOUT_CARD)).toBeNull();
+      expect(within(bubble).queryByText(ROUTINE_CARD)).toBeNull();
     }
 
     expect(
@@ -349,9 +349,9 @@ describe("a card", () => {
   it.each<{ call: FakeToolCall; name: string }>([
     {
       call: {
-        error: "No such Workout",
-        input: { workout_id: "workout-1" },
-        name: "show_workout",
+        error: "No such Routine",
+        input: { routine_id: "routine-1" },
+        name: "show_routine",
       },
       name: "a failed call",
     },
