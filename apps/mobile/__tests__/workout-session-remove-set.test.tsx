@@ -167,7 +167,7 @@ const mountExercise = () => {
     exerciseId: "s1-e1",
     planId: "plan-1",
     sessionId: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);
@@ -558,7 +558,7 @@ describe("a set saved from the other screen", () => {
       exerciseId: "s1-e1",
       planId: "plan-1",
       sessionId: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     };
     await mount(
       <>
@@ -591,7 +591,7 @@ describe("a set saved from the other screen", () => {
       exerciseId: "s1-e1",
       planId: "plan-1",
       sessionId: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     };
     backend.sets = backend.sets.filter(({ id }) => id === "s1-e1-s1");
     await mount(

@@ -113,7 +113,7 @@ const mountExerciseScreen = () => {
     exerciseId: "now-e1",
     planId: "plan-1",
     sessionId: "now",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);

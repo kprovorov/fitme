@@ -108,7 +108,7 @@ const FINISH_FIRST = / first$/u;
 
 // A Workout Session screen of `workout-2`.
 const WORKOUT_2_SESSION_PATH =
-  /^\/plans\/plan-1\/workouts\/workout-2\/sessions\//u;
+  /^\/plans\/plan-1\/routines\/workout-2\/sessions\//u;
 
 // A planned set's row, as VoiceOver reads it.
 const SET_ROW = /^Set \d:/u;

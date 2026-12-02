@@ -40,7 +40,7 @@ interface MockHeaderOptions {
 const MockHeader = ({ options }: { options: MockHeaderOptions }) =>
   options.title ? <Text>{options.title}</Text> : null;
 
-const mockParams = { planId: "plan-bare", workoutId: "workout-bare" };
+const mockParams = { planId: "plan-bare", routineId: "workout-bare" };
 
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
@@ -146,7 +146,7 @@ beforeEach(() => {
     fakeExercise("bench-press", { name: "Bench Press" }),
   ]);
   mockParams.planId = "plan-bare";
-  mockParams.workoutId = "workout-bare";
+  mockParams.routineId = "workout-bare";
   // Every detail unset: the Plan a hand-built one will be (ADR 0017). It's
   // the active Plan, so it's the Workout tab's too.
   backend.seedPlan({
@@ -269,7 +269,7 @@ describe("a Plan with unset details on its own screens", () => {
 
   it("keeps the duration when the Plan has one", async () => {
     mockParams.planId = "plan-some";
-    mockParams.workoutId = "workout-some";
+    mockParams.routineId = "workout-some";
     await mount(<RoutineScreen />);
 
     expect(screen.getByText("Duration")).toBeTruthy();

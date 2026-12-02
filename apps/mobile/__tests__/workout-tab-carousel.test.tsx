@@ -88,7 +88,7 @@ const CARD_ID = /^workout-card-workout-/u;
 
 // A Workout Session screen of `workout-legs`.
 const LEGS_SESSION_PATH =
-  /^\/plans\/plan-1\/workouts\/workout-legs\/sessions\/.+/u;
+  /^\/plans\/plan-1\/routines\/workout-legs\/sessions\/.+/u;
 
 /** Eight Exercises the Library serves, for the "+N" slot. */
 const FULL_BODY_SLUGS = [

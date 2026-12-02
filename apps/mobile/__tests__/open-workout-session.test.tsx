@@ -39,7 +39,7 @@ jest.mock("react-native-purchases-ui", () => ({
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: unknown }) => children,
   Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({ planId: "plan-1", workoutId: "workout-push" }),
+  useLocalSearchParams: () => ({ planId: "plan-1", routineId: "workout-push" }),
   useNavigation: () => ({}),
   useRouter: () => ({
     back: jest.fn(),

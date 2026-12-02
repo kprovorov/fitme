@@ -629,7 +629,7 @@ const mountLegDay = async () => {
       },
     ],
   });
-  mockParams.current = { planId: "plan-1", workoutId: "workout-1" };
+  mockParams.current = { planId: "plan-1", routineId: "workout-1" };
   await mount(<RoutineScreen />);
 };
 
