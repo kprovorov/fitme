@@ -87,6 +87,8 @@ export const hookSession = (hook: HookDefinition, sessionId = "wrun_1") => {
       cancels += 1;
     },
     channel: { kind: "channel:eve", metadata: {} },
+    // eve 1.4's `ctx.end()`: no hook of Arnold's ends a session.
+    end: unavailableInTest,
     getSandbox: unavailableInTest,
     memo: unavailableInTest,
     now: AT,

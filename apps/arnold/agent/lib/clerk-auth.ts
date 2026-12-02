@@ -5,6 +5,7 @@ import { MissingEnvError } from "@fitme/observability/node";
 import {
   extractBearerToken,
   ForbiddenError,
+  HttpError,
   withAuthChallenges,
 } from "eve/channels/auth";
 import type { AuthFn } from "eve/channels/auth";
@@ -18,21 +19,14 @@ export type ClaimSession = (
 
 /**
  * Rejects a route with a 503 shaped like eve's auth failures (`no-store`,
- * `{ ok: false, code, error }`). `routeAuth` answers with the `response` of
- * anything thrown that carries one, like eve's own 401 and 403 errors (whose
- * types only take those two statuses).
+ * `{ ok: false, code, error }`). Since eve 1.5.0, `routeAuth` answers only an
+ * `HttpError`'s `response`: any other thrown error is a 500 (FIT-946).
  */
-class ProCheckUnavailableError extends Error {
-  override readonly name = "ProCheckUnavailableError";
-  readonly response = Response.json(
-    {
-      code: arnoldErrorCodes.proCheckUnavailable,
-      error: "Arnold can't check your subscription right now. Try again soon.",
-      ok: false,
-    },
-    { headers: { "cache-control": "no-store" }, status: 503 }
-  );
-}
+const proCheckUnavailable = (): HttpError =>
+  new HttpError(503, {
+    code: arnoldErrorCodes.proCheckUnavailable,
+    message: "Arnold can't check your subscription right now. Try again soon.",
+  });
 
 interface ClerkSessionOptions {
   /** Whether the User has Pro; throws when that can't be told. */
@@ -148,9 +142,7 @@ export const clerkSession = ({
             : new Error("Pro check unavailable", { cause: error });
 
         await report(failure, { path: new URL(request.url).pathname, userId });
-        throw new ProCheckUnavailableError("Pro check unavailable", {
-          cause: error,
-        });
+        throw proCheckUnavailable();
       }
 
       if (!isPro) {
