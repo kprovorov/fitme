@@ -26,6 +26,7 @@ import {
   simulatorUdids,
   testEmail,
   tunnelOrigin,
+  warmUp,
   writeState,
 } from "./sim-loop.mjs";
 
@@ -408,12 +409,15 @@ void describe("seedData", () => {
 /**
  * A fake Clerk Backend API and Public API behind one fetch.
  *
- * @param {{ existingUserId?: string }} [options] A User Clerk already has at the address.
+ * @param {{ existingUserId?: string, coldReads?: number }} [options] A User
+ *   Clerk already has at the address, and how many of the first Public API
+ *   reads time out (a cold database pooler).
  */
 const fakeFetch = (options = {}) => {
   /** @type {{ method: string, url: string, body: unknown, auth: string }[]} */
   const requests = [];
   const users = new Set(options.existingUserId ? [options.existingUserId] : []);
+  let coldReads = options.coldReads ?? 0;
 
   /** @type {(url: string, init?: RequestInit) => Promise<Response>} */
   const fetchFn = async (url, init = {}) => {
@@ -471,6 +475,16 @@ const fakeFetch = (options = {}) => {
     }
 
     // The Public API: the User has everything already.
+    if (url.startsWith("http://api/") && coldReads > 0) {
+      coldReads -= 1;
+
+      // What AbortSignal.timeout rejects with once the read takes too long.
+      throw new DOMException(
+        "The operation was aborted due to timeout",
+        "TimeoutError"
+      );
+    }
+
     if (url.endsWith("/v1/profile")) {
       return json(200, { data: {} });
     }
@@ -559,6 +573,27 @@ void describe("seed", () => {
     assert.equal(readState(stateFile).get("userId"), "user_old");
   });
 
+  void test("waits out a cold database pooler before seeding", async () => {
+    const stateFile = path.join(tempDir("fitme-seed-"), "state.json");
+    const { fetchFn, requests } = fakeFetch({ coldReads: 2 });
+
+    const result = await seed({
+      apiUrl: "http://api",
+      email: "e",
+      fetchFn,
+      secretKey: "sk_test_x",
+      stateFile,
+      warmUp: { wait: async () => {} },
+    });
+
+    assert.deepEqual(result.seeded, []);
+    // Two cold reads, the one that answered, then the seed's own.
+    assert.equal(
+      requests.filter((r) => r.url === "http://api/v1/profile").length,
+      4
+    );
+  });
+
   void test("deleteUser deletes it and forgets it", async () => {
     const stateFile = path.join(tempDir("fitme-seed-"), "state.json");
     const { fetchFn } = fakeFetch({ existingUserId: "user_old" });
@@ -573,6 +608,111 @@ void describe("seed", () => {
       await deleteUser({ fetchFn, secretKey: "sk_test_x", stateFile }),
       false
     );
+  });
+});
+
+/** A clock the warm-up's reads and pauses move forward. */
+const fakeClock = () => {
+  let time = 0;
+
+  return {
+    advance: (/** @type {number} */ ms) => {
+      time += ms;
+    },
+    now: () => time,
+    wait: async (/** @type {number} */ ms) => {
+      await Promise.resolve();
+      time += ms;
+    },
+  };
+};
+
+const timedOut = () =>
+  new DOMException("The operation was aborted due to timeout", "TimeoutError");
+
+void describe("warmUp", () => {
+  void test("gives a slow first read the whole budget", async () => {
+    const clock = fakeClock();
+    /** @type {number[]} */
+    const timeouts = [];
+
+    await warmUp(
+      async (timeoutMs) => {
+        await Promise.resolve();
+        timeouts.push(timeoutMs);
+        clock.advance(47_000);
+
+        return { data: { data: null }, status: 200 };
+      },
+      { budgetMs: 90_000, now: clock.now, wait: clock.wait }
+    );
+
+    assert.deepEqual(timeouts, [90_000]);
+  });
+
+  void test("tries a failed or failing read again with what's left", async () => {
+    const clock = fakeClock();
+    /** @type {number[]} */
+    const timeouts = [];
+    const answers = [new TypeError("fetch failed"), { data: "", status: 502 }];
+
+    await warmUp(
+      async (timeoutMs) => {
+        await Promise.resolve();
+        timeouts.push(timeoutMs);
+        clock.advance(30_000);
+        const answer = answers.shift();
+
+        if (answer instanceof Error) {
+          throw answer;
+        }
+
+        return answer ?? { data: {}, status: 200 };
+      },
+      { budgetMs: 90_000, now: clock.now, wait: clock.wait }
+    );
+
+    // 30 s each try, with a 1 s pause after each failure.
+    assert.deepEqual(timeouts, [90_000, 59_000, 28_000]);
+  });
+
+  void test("a stack that never answers fails clearly once the budget is spent", async () => {
+    const clock = fakeClock();
+    let reads = 0;
+
+    await assert.rejects(
+      warmUp(
+        async (timeoutMs) => {
+          await Promise.resolve();
+          reads += 1;
+          clock.advance(timeoutMs);
+          throw timedOut();
+        },
+        { budgetMs: 90_000, now: clock.now, wait: clock.wait }
+      ),
+      /didn't answer a signed-in read within 90 s \(last try: The operation was aborted due to timeout\)/u
+    );
+    assert.equal(reads, 1);
+    assert.equal(clock.now(), 90_000);
+  });
+
+  void test("a refused read stops at once", async () => {
+    const clock = fakeClock();
+    let reads = 0;
+
+    await assert.rejects(
+      warmUp(
+        async () => {
+          await Promise.resolve();
+          reads += 1;
+
+          return { data: { error: { code: "unauthorized" } }, status: 401 };
+        },
+        { budgetMs: 90_000, now: clock.now, wait: clock.wait }
+      ),
+      /GET \/v1\/profile answered 401/u
+    );
+    assert.equal(reads, 1);
   });
 });
 

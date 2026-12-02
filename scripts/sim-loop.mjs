@@ -49,6 +49,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const CLERK_API_URL = "https://api.clerk.com/v1";
 const HTTP_TIMEOUT_MS = 15_000;
+
+// A freshly started stack's Supavisor pooler takes 16–47 s to answer the first
+// signed-in read, so the seed waits for one first, as @fitme/db's
+// wait-for-pooler does for the integration suites.
+const WARM_UP_MS = 90_000;
+const WARM_UP_RETRY_MS = 1000;
+
 const STOP_GRACE_MS = 5000;
 const POLL_MS = 1000;
 const IPHONE_GENERATION = /^iPhone (?<generation>\d+)/u;
@@ -430,11 +437,16 @@ export const SEED_PROFILE = {
 /**
  * @param {Fetch} fetchFn The fetch to send it with.
  * @param {string} url The URL.
- * @param {{ method: string, token: string, body?: unknown }} request The request.
+ * @param {{ method: string, token: string, body?: unknown, timeoutMs?: number }} request
+ *   The request, and how long it may take (HTTP_TIMEOUT_MS by default).
  * @returns {Promise<{ status: number, data: unknown }>} The answer, its body
  *   parsed when it's JSON.
  */
-const sendJson = async (fetchFn, url, { method, token, body }) => {
+const sendJson = async (
+  fetchFn,
+  url,
+  { method, token, body, timeoutMs = HTTP_TIMEOUT_MS }
+) => {
   /** @type {Record<string, string>} */
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -442,7 +454,7 @@ const sendJson = async (fetchFn, url, { method, token, body }) => {
   const init = {
     headers,
     method,
-    signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   };
 
   if (body !== undefined) {
@@ -617,26 +629,129 @@ const apiClient = async (fetchFn, clerk, apiUrl, userId) => {
    * @param {string} method The HTTP method.
    * @param {string} route The `/v1` route.
    * @param {unknown} [body] The JSON body.
-   * @returns {Promise<unknown>} The body of a 2xx answer.
+   * @param {number} [timeoutMs] How long it may take.
+   * @returns {Promise<{ status: number, data: unknown }>} The answer.
    */
-  const call = async (method, route, body) => {
+  const send = async (method, route, body, timeoutMs) => {
     const url = `${apiUrl}${route}`;
-    let answer = await sendJson(fetchFn, url, { body, method, token });
+    const started = Date.now();
 
-    if (answer.status === 401) {
-      token = await mint();
-      answer = await sendJson(fetchFn, url, { body, method, token });
+    const answer = await sendJson(fetchFn, url, {
+      body,
+      method,
+      timeoutMs,
+      token,
+    });
+
+    if (answer.status !== 401) {
+      return answer;
     }
 
-    return okData(answer, `${method} ${route}`);
+    token = await mint();
+
+    // The retry gets only what's left of the try's time, so the warm-up's
+    // budget still bounds it.
+    const timeLeft =
+      timeoutMs === undefined
+        ? undefined
+        : Math.max(1, timeoutMs - (Date.now() - started));
+
+    return await sendJson(fetchFn, url, {
+      body,
+      method,
+      timeoutMs: timeLeft,
+      token,
+    });
   };
 
   return {
-    call,
+    /**
+     * @param {string} method The HTTP method.
+     * @param {string} route The `/v1` route.
+     * @param {unknown} [body] The JSON body.
+     * @returns {Promise<unknown>} The body of a 2xx answer.
+     */
+    call: async (method, route, body) =>
+      okData(await send(method, route, body), `${method} ${route}`),
     end: async () => {
       await clerk.request("POST", `/sessions/${sessionId}/revoke`, {});
     },
+    /**
+     * One signed-in read, for the warm-up.
+     *
+     * @param {number} timeoutMs How long it may take.
+     * @returns {Promise<{ status: number, data: unknown }>} The answer.
+     */
+    read: (timeoutMs) => send("GET", "/v1/profile", undefined, timeoutMs),
   };
+};
+
+/**
+ * @typedef {{ budgetMs?: number, now?: () => number, wait?: (ms: number) => Promise<unknown> }} WarmUpOptions
+ *   How long to wait in all, and the clock and pause (tests replace them).
+ */
+
+/**
+ * Waits for the Public API to answer a signed-in read, which on a freshly
+ * started stack takes as long as the database pooler needs to warm up. Each
+ * try may take whatever is left of the budget, so a slow first answer is
+ * waited for rather than cut off; a timeout, a network failure or a 5xx is
+ * tried again until the budget runs out. A 4xx other than a 429 stops at
+ * once: waiting won't fix the request.
+ *
+ * @param {(timeoutMs: number) => Promise<{ status: number, data: unknown }>} read
+ *   The signed-in read.
+ * @param {WarmUpOptions} [options] The budget, the clock and the pause.
+ * @returns {Promise<void>} Once it has answered 2xx.
+ */
+export const warmUp = async (read, options = {}) => {
+  const { budgetMs = WARM_UP_MS, now = Date.now, wait = sleep } = options;
+  const deadline = now() + budgetMs;
+
+  /**
+   * @param {string} lastFailure What the last try got, for the error.
+   * @returns {Promise<void>} Once it has answered 2xx.
+   */
+  const attempt = async (lastFailure) => {
+    const left = deadline - now();
+
+    if (left <= 0) {
+      throw new Error(
+        `the Public API didn't answer a signed-in read within ${Math.round(budgetMs / 1000)} s (last try: ${lastFailure}): is the database up? See the API's log, and \`pnpm db start\``
+      );
+    }
+
+    /** @type {{ status: number, data: unknown } | undefined} */
+    let answer;
+    /** @type {string} */
+    let failure;
+
+    try {
+      answer = await read(left);
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    }
+
+    if (answer !== undefined) {
+      if (answer.status >= 200 && answer.status < 300) {
+        return;
+      }
+
+      if (answer.status < 500 && answer.status !== 429) {
+        throw new Error(
+          `GET /v1/profile answered ${answer.status}: ${JSON.stringify(answer.data)}`
+        );
+      }
+
+      failure = `answered ${answer.status}`;
+    }
+
+    await wait(Math.min(WARM_UP_RETRY_MS, Math.max(0, deadline - now())));
+
+    await attempt(failure);
+  };
+
+  await attempt("none yet");
 };
 
 /**
@@ -741,8 +856,8 @@ export const seedData = async (call) => {
 };
 
 /**
- * @param {{ fetchFn: Fetch, secretKey: string | undefined, stateFile: string, apiUrl: string, email: string }} options
- *   Where to seed, as whom.
+ * @param {{ fetchFn: Fetch, secretKey: string | undefined, stateFile: string, apiUrl: string, email: string, warmUp?: WarmUpOptions }} options
+ *   Where to seed, as whom, and how long to wait for a cold stack.
  * @returns {Promise<{ createdUser: boolean, email: string, seeded: string[] }>}
  *   What it did.
  */
@@ -752,6 +867,7 @@ export const seed = async ({
   stateFile,
   apiUrl,
   email,
+  warmUp: warmUpOptions,
 }) => {
   const clerk = clerkClient(fetchFn, requireDevKey(secretKey));
   const user = await ensureUser(clerk, readState(stateFile), email);
@@ -764,6 +880,8 @@ export const seed = async ({
   const api = await apiClient(fetchFn, clerk, apiUrl, user.userId);
 
   try {
+    await warmUp(api.read, warmUpOptions);
+
     return {
       createdUser: user.created,
       email,
