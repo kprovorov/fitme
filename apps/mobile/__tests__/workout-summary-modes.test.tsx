@@ -298,13 +298,20 @@ describe("the celebration", () => {
   });
 
   it("opens once Update your plan? is answered", async () => {
-    // A set added to it: something to save to the Plan.
+    // An Exercise added to it: something to save to the Plan.
+    backend.exercises.push({
+      exercise_slug: "lunge",
+      id: "s1-e2",
+      order: 2,
+      workout_session_id: "s1",
+    });
     backend.sets.push({
       ...backend.sets[0],
-      id: "s1-e1-s3",
-      order: 3,
+      id: "s1-e2-s1",
+      order: 1,
       reps_recommended: null,
       weight_recommended: null,
+      workout_session_exercise_id: "s1-e2",
     });
     logEverySet();
     await open("/", WORKOUT, SESSION);

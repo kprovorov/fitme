@@ -2131,8 +2131,7 @@ type PlanUpdateChange =
       sets: PlanUpdateSet[];
     }
   | { exercise_slug: string; kind: "add_exercise"; sets: PlanUpdateSet[] }
-  | { exercise_slug: string; kind: "remove_exercise" }
-  | { exercise_slug: string; kind: "add_sets"; sets: PlanUpdateSet[] };
+  | { exercise_slug: string; kind: "remove_exercise" };
 
 /** A seeded Workout as `backend.nestedPlan` shows it: orders, ids and set targets. */
 type PlannedWorkout = ReturnType<typeof backend.nestedPlan>["workouts"][number];
@@ -2140,52 +2139,7 @@ type PlannedWorkout = ReturnType<typeof backend.nestedPlan>["workouts"][number];
 /** A change, with the index of the Workout Exercise it applies to. */
 type IndexedChange = PlanUpdateChange & { index: number };
 
-type PlannedSet = PlannedWorkout["exercises"][number]["sets"][number];
-
-/** The Plan sets of one Workout Exercise that go, with that Exercise's index. */
-interface IndexedSetRemoval {
-  exercise_slug: string;
-  index: number;
-  sets: PlannedSet[];
-}
-
 const hasRepeat = (orders: number[]) => new Set(orders).size !== orders.length;
-
-/** The same Exercise's sets on both sides, matched by `order` (ADR 0023). */
-const matchSets = (planned: PlannedSet[], played: SetRow[]) => {
-  const planOrders = new Set(planned.map(({ order }) => order));
-
-  const isAdded = (set: SetRow) =>
-    set.reps_recommended === null || !planOrders.has(set.order);
-
-  const keptOrders = new Set(
-    played.flatMap((set) => (isAdded(set) ? [] : [set.order]))
-  );
-
-  return {
-    added: played.filter(isAdded),
-    removed: planned.filter(({ order }) => !keptOrders.has(order)),
-  };
-};
-
-/**
- * The Plan sets an Exercise that's the same on both sides loses: the first
- * removed ones, less one for each added set. None for an emptied Exercise
- * (a `remove_exercise`), or with a repeated set `order` on either side.
- */
-const lostSets = (planned: PlannedSet[], played: SetRow[]) => {
-  if (
-    played.length === 0 ||
-    hasRepeat(planned.map(({ order }) => order)) ||
-    hasRepeat(played.map(({ order }) => order))
-  ) {
-    return [];
-  }
-
-  const { added, removed } = matchSets(planned, played);
-
-  return removed.slice(0, Math.max(removed.length - added.length, 0));
-};
 
 const logged = (sets: SetRow[]) =>
   sets.filter((set) => set.reps_completed !== null);
@@ -2198,7 +2152,7 @@ const toSet = (set: SetRow, rest: number): PlanUpdateSet => ({
 });
 
 /**
- * `previewPlanUpdate`'s changes and set removals
+ * `previewPlanUpdate`'s Exercise changes
  * (`packages/services/src/plan-update.ts`), matching the Workout Session's
  * Exercises to the Workout's by `order`, each with the Workout Exercise's
  * index it applies to; `null` when they can't be matched.
@@ -2235,7 +2189,7 @@ const planUpdateChanges = (session: SessionRow, workout: PlannedWorkout) => {
     ...new Set([...sessionExercises, ...planExercises].map((e) => e.order)),
   ].toSorted((a, b) => a - b);
 
-  const changes = orders.flatMap((order): IndexedChange[] => {
+  return orders.flatMap((order): IndexedChange[] => {
     const played = sessionExercises.find((e) => e.order === order);
     const planned = planExercises.find((e) => e.order === order);
     const index = planExercises.findIndex((e) => e.order === order);
@@ -2287,41 +2241,12 @@ const planUpdateChanges = (session: SessionRow, workout: PlannedWorkout) => {
       ];
     }
 
-    // Every set was removed
-    if (played.sets.length === 0 && planned.sets.length > 0) {
-      return [{ exercise_slug: planned.slug, index, kind: "remove_exercise" }];
-    }
-
-    const { added, removed } = matchSets(planned.sets, played.sets);
-
-    // The first added ones stand in for the removed ones
-    const sets = logged(added.slice(removed.length))
-      .slice(0, Math.max(MAX_SETS_PER_EXERCISE - planned.sets.length, 0))
-      .map((set) =>
-        toSet(set, planned.sets.at(-1)?.rest_recommended ?? DEFAULT_REST)
-      );
-
-    return sets.length > 0
-      ? [{ exercise_slug: played.slug, index, kind: "add_sets", sets }]
+    // The same Exercise: its sets are never offered, but one whose every set
+    // was removed goes as removed
+    return played.sets.length === 0 && planned.sets.length > 0
+      ? [{ exercise_slug: planned.slug, index, kind: "remove_exercise" }]
       : [];
   });
-
-  const setRemovals = planExercises.flatMap(
-    (planned, index): IndexedSetRemoval[] => {
-      const played = sessionExercises.find((e) => e.order === planned.order);
-
-      const sets =
-        played?.slug === planned.slug
-          ? lostSets(planned.sets, played.sets)
-          : [];
-
-      return sets.length > 0
-        ? [{ exercise_slug: planned.slug, index, sets }]
-        : [];
-    }
-  );
-
-  return { changes, setRemovals };
 };
 
 const planSet = ({ reps, rest, weight }: PlanUpdateSet): SeedPlanSet => ({
@@ -2333,15 +2258,14 @@ const planSet = ({ reps, rest, weight }: PlanUpdateSet): SeedPlanSet => ({
 
 /**
  * Writes the changes to the seeded Workout in the service's order:
- * replacements and added sets, then set removals and Exercise removals (the
- * rest renumbered, as an `order` is the position), then added Exercises
- * appended. A row that stays keeps its id.
+ * replacements, then Exercise removals (the rest renumbered, as an `order` is
+ * the position), then added Exercises appended. A row that stays keeps its
+ * id, and an Exercise that stays keeps its sets as they are.
  */
 const applyPlanUpdateChanges = (
   workout: SeedPlan["workouts"][number],
   planned: PlannedWorkout,
-  changes: IndexedChange[],
-  setRemovals: IndexedSetRemoval[]
+  changes: IndexedChange[]
 ) => {
   const exercises = planned.exercises.map((exercise) => ({
     id: exercise.id,
@@ -2355,24 +2279,7 @@ const applyPlanUpdateChanges = (
     if (change.kind === "replace_exercise" && exercise) {
       exercise.slug = change.exercise_slug;
       exercise.sets = change.sets.map(planSet);
-    } else if (change.kind === "add_sets" && exercise) {
-      const last = Math.max(0, ...exercise.sets.map((set) => set.order ?? 0));
-      exercise.sets.push(
-        ...change.sets.map((set, setIndex) => ({
-          ...planSet(set),
-          order: last + 1 + setIndex,
-        }))
-      );
     }
-  }
-
-  for (const removal of setRemovals) {
-    const exercise = exercises[removal.index];
-    const gone = new Set(removal.sets.map(({ id }) => id));
-
-    exercise.sets = exercise.sets
-      .filter(({ id }) => id === undefined || !gone.has(id))
-      .map((set, setIndex) => ({ ...set, order: setIndex + 1 }));
   }
 
   const removed = new Set(
@@ -2404,11 +2311,11 @@ const shownPlanUpdateSet = ({ reps, weight }: PlanUpdateSet) => ({
 });
 
 /**
- * `previewPlanUpdate` / `applyPlanUpdate`: the Workout Session's changes to
- * its Workout, and the Plan sets it removed with `include_set_removals=true`
- * (none while it's open, without a live Plan's Workout, or once applied),
- * applied to the seeded Plan with `apply`. An apply counts even with nothing
- * to write.
+ * `previewPlanUpdate` / `applyPlanUpdate`: the Workout Session's Exercise
+ * changes to its Workout (none while it's open, without a live Plan's
+ * Workout, or once applied), applied to the seeded Plan with `apply`. An
+ * apply counts even with nothing to write. `include_set_removals` is checked
+ * as the API checks it and ignored: `set_removals` is always empty.
  */
 const planUpdate =
   (apply: boolean) =>
@@ -2452,11 +2359,10 @@ const planUpdate =
         ? planUpdateChanges(session, planned)
         : null;
 
-    const changes = update?.changes ?? [];
-    const setRemovals = include === "true" ? (update?.setRemovals ?? []) : [];
+    const changes = update ?? [];
 
     if (apply && planned && update) {
-      applyPlanUpdateChanges(workout, planned, changes, setRemovals);
+      applyPlanUpdateChanges(workout, planned, changes);
       appliedPlanUpdates.add(session.id);
     }
 
@@ -2468,13 +2374,7 @@ const planUpdate =
             : change
         ),
         plan: { id: plan.id, name: plan.name },
-        set_removals: setRemovals.map(({ exercise_slug, sets }) => ({
-          exercise_slug,
-          sets: sets.map((set) => ({
-            reps: set.reps_recommended,
-            weight: set.weight_recommended,
-          })),
-        })),
+        set_removals: [],
         weight_unit: weightUnit(),
         workout: {
           cover: workout.cover ?? null,

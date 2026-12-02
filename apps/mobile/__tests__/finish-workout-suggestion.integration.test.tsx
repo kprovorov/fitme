@@ -1595,7 +1595,8 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   const APPLY_ERROR =
     "Couldn't update your plan. Check your connection and try again.";
 
-  const ADDED_SET_LINE = "Add 1 set to Squat · 5×100\u00A0kg";
+  /** What the sheet would say about the added Squat set, were it offered. */
+  const ADDED_SET_LINE = /Add 1 set to Squat/u;
   const ADDED_EXERCISE_LINE = "Add Walking Lunge · 12×20\u00A0kg";
   // Unknown to the Library: the slug's name.
   const UNRESOLVED_LINE = "Add Farmer carry · 1×40\u00A0kg";
@@ -1694,6 +1695,11 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   const legDay = () =>
     backend.plans[0]?.workouts.find(({ id }) => id === "w1")?.exercises;
 
+  /** Leg Day's Squat sets in the Plan, with their ids and targets. */
+  const squatPlanSets = () =>
+    backend.nestedPlan(backend.plans[0]).workouts.find(({ id }) => id === "w1")
+      ?.exercises[0]?.sets;
+
   const isSheetShown = () => screen.queryByText("Update your plan?") !== null;
 
   afterEach(async () => {
@@ -1720,7 +1726,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     ]);
   });
 
-  it("asks with every change, Exercises by their Library names, after the finish", async () => {
+  it("asks with the Exercise changes only, by their Library names, after the finish", async () => {
     await startApp();
 
     await finishFromSession();
@@ -1730,9 +1736,12 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       screen.getByText("Save today's changes to Leg Day in Strength.")
     ).toBeTruthy();
 
-    for (const line of [ADDED_SET_LINE, ADDED_EXERCISE_LINE, UNRESOLVED_LINE]) {
+    for (const line of [ADDED_EXERCISE_LINE, UNRESOLVED_LINE]) {
       expect(screen.getByText(line)).toBeTruthy();
     }
+
+    // The Squat's added set isn't offered next to them.
+    expect(screen.queryByText(ADDED_SET_LINE)).toBeNull();
 
     // Asked, not answered: still on the session under the sheet.
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
@@ -1743,7 +1752,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       name: "Plan Update Suggested",
       properties: {
         add_exercise: 2,
-        add_sets: 1,
+        add_sets: 0,
         remove_exercise: 0,
         remove_sets: 0,
         replace_exercise: 0,
@@ -1752,8 +1761,9 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     });
   });
 
-  it("asks to save a set added on the exercise screen, logged, after the finish", async () => {
+  it("goes straight to the Summary after a set added on the exercise screen, logged", async () => {
     await startApp({ changed: false });
+    const squatBefore = structuredClone(squatPlanSets());
     await act(() =>
       mockNavigator.push(
         `/plans/plan-1/workouts/w1/sessions/${SESSION}/exercises/played-squat`
@@ -1776,7 +1786,40 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
     await finishFromSession();
 
-    expect(screen.getByText(ADDED_SET_LINE)).toBeTruthy();
+    expect(fakePublicApi.count(PREVIEW)).toBe(1);
+    expect(isSheetShown()).toBe(false);
+    expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
+      "home",
+      "summary",
+    ]);
+    expect(sentAnalytics.events().map(({ name }) => name)).not.toContain(
+      "Plan Update Suggested"
+    );
+    expect(fakePublicApi.count(APPLY)).toBe(0);
+    expect(squatPlanSets()).toEqual(squatBefore);
+  });
+
+  it("goes straight to the Summary after an added set, in Ukrainian", async () => {
+    setDeviceLanguages(["uk-UA"]);
+    await startApp({ changed: false });
+    const squatBefore = structuredClone(squatPlanSets());
+    // A third Squat set, unplanned and logged
+    loggedSet("played-squat", 3, 5, 100, false);
+
+    await act(() =>
+      mockNavigator.push(`/plans/plan-1/workouts/w1/sessions/${SESSION}`)
+    );
+    await settle();
+    await fireEvent.press(
+      await focused().findByRole("button", { name: "Завершити" })
+    );
+    await settle();
+
+    expect(fakePublicApi.count(PREVIEW)).toBe(1);
+    expect(screen.queryByText("Оновити план?")).toBeNull();
+    expect(mockNavigator.routes.at(-1)?.name).toBe("summary");
+    expect(fakePublicApi.count(APPLY)).toBe(0);
+    expect(squatPlanSets()).toEqual(squatBefore);
   });
 
   it("shows the weights in the User's unit", async () => {
@@ -1785,29 +1828,24 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
     await finishFromSession();
 
-    expect(
-      screen.getByText("Add 1 set to Squat · 5×100\u00A0lbs")
-    ).toBeTruthy();
+    expect(screen.getByText("Add Walking Lunge · 12×20\u00A0lbs")).toBeTruthy();
   });
 
-  it("applies the changes and opens the Summary on Update plan", async () => {
+  it("applies the Exercise changes, leaving the Squat's Plan sets alone, and opens the Summary on Update plan", async () => {
     await startApp();
     await finishFromSession();
+    const squatBefore = structuredClone(squatPlanSets());
 
     await fireEvent.press(screen.getByRole("button", UPDATE));
     await settle();
 
     expect(fakePublicApi.count(APPLY)).toBe(1);
+    expect(squatPlanSets()).toEqual(squatBefore);
     expect(legDay()).toMatchObject([
       {
         sets: [
           { reps_recommended: 10, rest_recommended: 90, weight_recommended: 0 },
           { reps_recommended: 10, rest_recommended: 90, weight_recommended: 0 },
-          {
-            reps_recommended: 5,
-            rest_recommended: 90,
-            weight_recommended: 100,
-          },
         ],
         slug: "squat",
       },
@@ -1935,7 +1973,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       "lunge",
       "farmer-carry",
     ]);
-    expect(legDay()?.[0]?.sets).toHaveLength(3);
+    expect(legDay()?.[0]?.sets).toHaveLength(2);
     expect(mockNavigator.routes.at(-1)?.name).toBe("summary");
   });
 
@@ -1961,12 +1999,15 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   });
 
   describe("with a removed set", () => {
-    const REMOVED_SET_LINE = "Remove 1 set from Back Squat · 10×40\u00A0kg";
+    const LUNGE_LINE = "Add Walking Lunge · 12×20\u00A0kg";
 
-    const REMOVED_SET_SPOKEN =
-      "Remove 1 set from Back Squat: 10 reps at 40 kilograms";
+    /** What the sheet would say about the removed Squat set, were it offered. */
+    const REMOVED_SET_LINE = /Remove 1 set from Back Squat/u;
 
-    /** Leg Day's Squat with three planned sets, the second one removed. */
+    /**
+     * Leg Day's Squat with three planned sets, the second one removed, and,
+     * with `lunge`, a Walking Lunge added.
+     */
     const startWithRemovedSet = async ({ lunge = false } = {}) => {
       nextSet = 0;
       serveExercises([
@@ -2045,109 +2086,53 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       [12, 62.5],
     ];
 
-    const KEPT_TARGETS = [
-      [8, 60],
-      [12, 62.5],
-    ];
-
-    it("asks with the removal alone, naming the Plan set that goes by its targets", async () => {
+    it("goes straight to the Summary, the Plan's sets left alone", async () => {
       await startWithRemovedSet();
 
       await finishFromSession();
 
-      expect(screen.getByText(REMOVED_SET_LINE)).toBeTruthy();
-      expect(screen.getByLabelText(REMOVED_SET_SPOKEN)).toBeTruthy();
-      expect(sentAnalytics.events()).toContainEqual({
-        name: "Plan Update Suggested",
-        properties: {
-          add_exercise: 0,
-          add_sets: 0,
-          remove_exercise: 0,
-          remove_sets: 1,
-          replace_exercise: 0,
-          ...eventProperties,
+      expect(fakePublicApi.count(PREVIEW)).toBe(1);
+      expect(isSheetShown()).toBe(false);
+      expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
+        "home",
+        "summary",
+      ]);
+      // The finish itself, and no Plan Update event.
+      expect(sentAnalytics.events()).toEqual([
+        {
+          name: "Workout Completed",
+          properties: { plan_id: "plan-1", workout_id: "w1" },
         },
-      });
+      ]);
+      expect(squatTargets()).toEqual(ALL_TARGETS);
     });
 
-    it("lists the removal with the other changes", async () => {
+    it("asks with the added Exercise only, and leaves the Squat's Plan sets alone on Update plan", async () => {
       await startWithRemovedSet({ lunge: true });
 
       await finishFromSession();
 
-      expect(
-        screen.getByText("Add Walking Lunge · 12×20\u00A0kg")
-      ).toBeTruthy();
-      expect(screen.getByText(REMOVED_SET_LINE)).toBeTruthy();
-    });
-
-    it("names the set in the answer's unit", async () => {
-      backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
-      await startWithRemovedSet();
-
-      await finishFromSession();
-
-      expect(
-        screen.getByText("Remove 1 set from Back Squat · 10×40\u00A0lbs")
-      ).toBeTruthy();
-    });
-
-    it("removes the set from the Plan on Update plan", async () => {
-      await startWithRemovedSet();
-      await finishFromSession();
+      expect(screen.getByText(LUNGE_LINE)).toBeTruthy();
+      expect(screen.queryByText(REMOVED_SET_LINE)).toBeNull();
+      expect(sentAnalytics.events()).toContainEqual({
+        name: "Plan Update Suggested",
+        properties: {
+          add_exercise: 1,
+          add_sets: 0,
+          remove_exercise: 0,
+          remove_sets: 0,
+          replace_exercise: 0,
+          ...eventProperties,
+        },
+      });
 
       await fireEvent.press(screen.getByRole("button", UPDATE));
       await settle();
 
-      expect(squatTargets()).toEqual(KEPT_TARGETS);
+      expect(squatTargets()).toEqual(ALL_TARGETS);
+      expect(legDay()?.map(({ slug }) => slug)).toEqual(["squat", "lunge"]);
       expect(isSheetShown()).toBe(false);
       expect(mockNavigator.routes.at(-1)?.name).toBe("summary");
-    });
-
-    it("leaves the set in the Plan on Keep plan as is", async () => {
-      await startWithRemovedSet();
-      await finishFromSession();
-
-      await fireEvent.press(screen.getByRole("button", KEEP));
-      await settle();
-
-      expect(fakePublicApi.count(APPLY)).toBe(0);
-      expect(squatTargets()).toEqual(ALL_TARGETS);
-      expect(mockNavigator.routes.at(-1)?.name).toBe("summary");
-    });
-
-    it("keeps the set after a failed apply, and removes it on Retry", async () => {
-      await startWithRemovedSet();
-      await finishFromSession();
-
-      fakePublicApi.failNext(APPLY, { status: 500 });
-      await fireEvent.press(screen.getByRole("button", UPDATE));
-      await settle();
-
-      expect(screen.getByText(APPLY_ERROR)).toBeTruthy();
-      expect(screen.getByText(REMOVED_SET_LINE)).toBeTruthy();
-      expect(squatTargets()).toEqual(ALL_TARGETS);
-
-      await fireEvent.press(screen.getByRole("button", RETRY));
-      await settle();
-
-      expect(squatTargets()).toEqual(KEPT_TARGETS);
-      expect(mockNavigator.routes.at(-1)?.name).toBe("summary");
-    });
-
-    it("keeps the set and gives the wait when the apply is rate limited", async () => {
-      await startWithRemovedSet();
-      await finishFromSession();
-
-      fakePublicApi.failNext(APPLY, { retryAfterSeconds: 8, status: 429 });
-      await fireEvent.press(screen.getByRole("button", UPDATE));
-      await settle();
-
-      expect(
-        screen.getByText("Too many requests. Try again in 8 s.")
-      ).toBeTruthy();
-      expect(captureException).not.toHaveBeenCalled();
-      expect(squatTargets()).toEqual(ALL_TARGETS);
     });
 
     describe("in Ukrainian", () => {
@@ -2155,8 +2140,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
         setDeviceLanguages(["uk-UA"]);
       });
 
-      it("asks with the removal and removes the set", async () => {
-        await startWithRemovedSet();
+      const finishInUkrainian = async () => {
         await act(() =>
           mockNavigator.push(`/plans/plan-1/workouts/w1/sessions/${SESSION}`)
         );
@@ -2165,24 +2149,37 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
           await focused().findByRole("button", { name: "Завершити" })
         );
         await settle();
+      };
+
+      it("goes straight to the Summary", async () => {
+        await startWithRemovedSet();
+
+        await finishInUkrainian();
+
+        expect(screen.queryByText("Оновити план?")).toBeNull();
+        expect(mockNavigator.routes.at(-1)?.name).toBe("summary");
+        expect(squatTargets()).toEqual(ALL_TARGETS);
+      });
+
+      it("asks with the added Exercise only, and leaves the Squat's Plan sets alone", async () => {
+        await startWithRemovedSet({ lunge: true });
+
+        await finishInUkrainian();
 
         expect(
-          screen.getByText(
-            "Видалити 1 підхід із «Присідання зі штангою» · 10×40\u00A0кг"
-          )
+          screen.getByText("Додати «Випади» · 12×20\u00A0кг")
         ).toBeTruthy();
         expect(
-          screen.getByLabelText(
-            "Видалити 1 підхід із «Присідання зі штангою»: 10 повторень по 40 кілограмів"
-          )
-        ).toBeTruthy();
+          screen.queryByText(/Видалити 1 підхід із «Присідання зі штангою»/u)
+        ).toBeNull();
 
         await fireEvent.press(
           screen.getByRole("button", { name: "Оновити план" })
         );
         await settle();
 
-        expect(squatTargets()).toEqual(KEPT_TARGETS);
+        expect(squatTargets()).toEqual(ALL_TARGETS);
+        expect(legDay()?.map(({ slug }) => slug)).toEqual(["squat", "lunge"]);
       });
     });
   });
