@@ -68,6 +68,8 @@ readonly TUNNEL_START_SECONDS=90
 readonly BUNDLE_SECONDS=300
 # A warm bundle still crosses the tunnel on the app's first load.
 readonly APP_LOAD_MS=180000
+# A reused session's app is already loaded: anything else is relaunched.
+readonly REUSED_APP_MS=10000
 readonly SIGN_IN_MS=60000
 readonly SCHEME=fitme
 readonly EAS_PROFILE=development-simulator
@@ -76,6 +78,10 @@ readonly SESSION_START_POLLS=64
 readonly SESSION_POLL_SECONDS=15
 # A session nobody drives stops itself, so a forgotten one doesn't bill on.
 readonly SESSION_IDLE_MINUTES=30
+# The dev client opens straight on the app: no onboarding, menu or floating
+# button over it. Passed again whenever the loop relaunches it.
+DEV_MENU_ARGS=(-EXDevMenuIsOnboardingFinished 1 -EXDevMenuShowsAtLaunch 0
+  -EXDevMenuShowFloatingActionButton 0)
 mobile="$worktree/apps/mobile"
 
 say() { echo "sim-loop: $*"; }
@@ -485,7 +491,7 @@ stop_cloud_session() {
 # A live session opened on this Metro is reused; anything else is stopped and
 # a new one started, which installs the dev client and opens it on Metro.
 ensure_cloud_session() {
-  local id link attempt phase start_args
+  local id link attempt phase start_args arg
   id="$(get cloud_session_id)"
   if [[ -n "$id" && -z "$dry_run" ]]; then
     if [[ "$(get cloud_session_tunnel)" == "$metro_tunnel" &&
@@ -503,11 +509,11 @@ ensure_cloud_session() {
   [[ -n "$dry_run" ]] || printf '# managed by eas-cli\n' >"$mobile/.env.eas-simulator"
   # Metro first: the session opens the link once, while it starts.
   start_args=(simulator:start --platform ios --type agent-device
-    --build-id "$dev_build_id"
-    --launch-arg -EXDevMenuIsOnboardingFinished --launch-arg 1
-    --launch-arg -EXDevMenuShowsAtLaunch --launch-arg 0
-    --launch-arg -EXDevMenuShowFloatingActionButton --launch-arg 0
-    --open-url "$link"
+    --build-id "$dev_build_id")
+  for arg in "${DEV_MENU_ARGS[@]}"; do
+    start_args+=(--launch-arg "$arg")
+  done
+  start_args+=(--open-url "$link"
     --max-idle-time-minutes "$SESSION_IDLE_MINUTES"
     --name "sim-loop $name" --non-interactive)
   if [[ -n "$dry_run" ]]; then
@@ -605,7 +611,7 @@ disable_autofill() {
 # on a local one, which can't reach it. Taps by test id, never by text; the
 # password goes over stdin, never on a command line.
 sign_in_cloud() {
-  local email user_pw
+  local email user_pw landed first_wait arg relaunch
   email="$(get email)"
   user_pw="$(get password)"
   [[ -n "$dry_run" || -n "$email" ]] || die "no test User to sign in: see the seed step above"
@@ -613,9 +619,24 @@ sign_in_cloud() {
   ad_quiet open "$BUNDLE_ID" --foreground ||
     die "couldn't open the app on the cloud simulator: see $cache/device.log"
   # Welcome once the bundle has loaded, the Workout tab when still signed in,
-  # or the login form a run that stopped part-way left on screen.
-  ad_quiet wait 'id="login-here-link" || id="home-screen" || id="login-email-input"' "$APP_LOAD_MS" ||
-    die "the app didn't load its bundle from Metro: see $cache/metro.log and $cache/device.log"
+  # or the login form a run that stopped part-way left on screen. A reused
+  # session's app may be anywhere (History, a pushed screen): relaunched on
+  # this Metro, it opens on Welcome or the Workout tab.
+  landed='id="login-here-link" || id="home-screen" || id="login-email-input"'
+  first_wait="$APP_LOAD_MS"
+  [[ -n "$session_started" ]] || first_wait="$REUSED_APP_MS"
+  if ! ad_quiet wait "$landed" "$first_wait"; then
+    say "relaunching the app on this Metro"
+    relaunch=(open "$BUNDLE_ID" --relaunch
+      --launch-url "$(node "$helper" dev-client-url "$SCHEME" "$metro_tunnel")")
+    for arg in "${DEV_MENU_ARGS[@]}"; do
+      relaunch+=(--launch-args "$arg")
+    done
+    ad_quiet "${relaunch[@]}" ||
+      die "couldn't relaunch the app on the cloud simulator: see $cache/device.log"
+    ad_quiet wait "$landed" "$APP_LOAD_MS" ||
+      die "the app didn't load its bundle from Metro: see $cache/metro.log and $cache/device.log"
+  fi
   if [[ -z "$dry_run" ]] && ad_quiet is exists 'id="home-screen"'; then
     say "already signed in, on the Workout tab"
     return 0
