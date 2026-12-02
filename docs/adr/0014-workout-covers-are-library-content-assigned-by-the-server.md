@@ -5,6 +5,8 @@ date: 2026-10-30
 
 # Workout Covers are Library content, assigned by the server when a Workout is created
 
+A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+
 The Workout cards on the Workout tab show a photo behind their content, a Cover. The photos are bought stock (Unsplash+), whose licence forbids redistributing the files or keeping them in a shared asset library, and the monorepo is going public. So Covers are Library content: listed in `library.json` (an optional `covers` array in bundle version 1, each with a permanent uuid, its muscle groups and its image), kept in the private `fitme-exercises` repo, served by the Library API (`GET /covers`) from the media bucket. A Workout stores only the Cover's id (`workouts.cover`, nullable), never a URL, and the Public API and MCP show it as that id; the app resolves it through the Library API like an Exercise slug (ADR 0011). The server picks it when it creates Workouts (`POST /v1/plans`, `PUT /v1/plans/{id}/workouts`, MCP's `create_plan` / `update_plan` with `workouts`), from the Library lookup those writes already make (ADR 0010): one pure picker in `@fitme/core` takes the Covers tagged with the muscle group the Workout's Exercises train most, then the next group, then any, and keeps every Workout of a Plan on a different Cover while there are enough. The services store the id they're given and never choose it.
 
 ## Considered options

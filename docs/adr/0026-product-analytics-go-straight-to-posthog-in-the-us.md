@@ -5,6 +5,8 @@ date: 2026-11-26
 
 # Product analytics go straight to PostHog in the US, with the User's email and name
 
+Partly amended by ADR 0029: `workout_id` and `workout_count` become `routine_id` and `routine_count`, since a Plan's day is now a Routine. Every other event and property name stays frozen.
+
 The mobile app sent its analytics to Segment, which forwarded them to a Mixpanel project in the EU. Two vendors held the same events, nothing deleted a User's analytics when they deleted their account, and Fitme wants PostHog's other products later (session replay, feature flags, experiments), which only its own SDK offers. The app now sends product analytics straight to one PostHog project on US Cloud through PostHog's React Native SDK, and Segment and Mixpanel are retired. The person in PostHog is the User: its id is the User id, and it carries the User's email, name and measurement system.
 
 ## Considered options

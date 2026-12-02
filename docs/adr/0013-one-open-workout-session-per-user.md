@@ -5,6 +5,8 @@ date: 2026-10-29
 
 # One open Workout Session per User, enforced in Postgres
 
+A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+
 A User can open a Workout's screen and start any Workout of their Plan, not only the next one in the rotation. Before this, the only rule was one open Workout Session per Workout, so a User (or an MCP client next to the app) could leave several Workouts in progress at once, and Home shows just one of them. We made it one open Workout Session per User: a partial unique index on `workout_sessions (user_id) where finished_at is null` replaces the per-Workout one, and `startWorkoutSession` resumes the Workout's own open session or refuses with the one open on another Workout (the Public API answers 409 `session_in_progress`, MCP a tool error). The app blocks Start ahead of that, but only as a fast path.
 
 ## Considered options

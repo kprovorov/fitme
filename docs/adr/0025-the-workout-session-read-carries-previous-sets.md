@@ -5,6 +5,8 @@ date: 2026-11-26
 
 # The Workout Session read carries each Exercise's Previous sets
 
+A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+
 The set tables of an open or finished Workout Session show each set's Previous set (`GLOSSARY.md`): what the User did in that set the last time they logged the Exercise, in place of the Workout's target. A row without a Previous set shows its target instead, and the column's header reads `target` when no row has one.
 
 `GET /v1/workout-sessions/{id}` answers them itself: each Workout Session Exercise carries its Previous sets, worked out on the server against the Workout Sessions that started before the one asked for. They are in the read's own `weight_unit`, since a measurement system change converts both together. This is an additive `/v1` field. An older API that doesn't answer it leaves every row on its target.
