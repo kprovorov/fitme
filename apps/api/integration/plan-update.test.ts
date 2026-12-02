@@ -391,6 +391,40 @@ describe("the Plan Update", () => {
     }
   );
 
+  it("removes an Exercise whose every set the User removed, and no other Plan set", async () => {
+    const created = await send(owner, "POST", "/v1/plans", threeSetPlan);
+    const { data: plan } = await created.json();
+
+    const started = await send(owner, "POST", "/v1/workout-sessions", {
+      workout_id: plan.workouts[0].id,
+    });
+
+    const { data: session } = await started.json();
+    const [squat, deadlift] = session.exercises;
+
+    for (const set of [squat.sets[0], deadlift.sets[0]]) {
+      // oxlint-disable-next-line no-await-in-loop -- one edit at a time, as a User makes them
+      const removed = await request(
+        owner,
+        "DELETE",
+        `/v1/workout-session-sets/${set.id}`
+      );
+
+      expect(removed.status).toBe(204);
+    }
+
+    await finish(session.id);
+    const [planSquat] = await workoutOf(plan.id);
+
+    const applied = await request(owner, "POST", planUpdatePath(session.id));
+
+    expect(applied.body.data.changes).toStrictEqual([
+      { exercise_slug: "barbell-deadlift", kind: "remove_exercise" },
+    ]);
+    expect(applied.body.data.set_removals).toStrictEqual([]);
+    await expect(workoutOf(plan.id)).resolves.toStrictEqual([planSquat]);
+  });
+
   it("answers 404 for another User's Workout Session, writing nothing", async () => {
     const { planId, sessionId } = await sessionWithChanges();
     await finish(sessionId);

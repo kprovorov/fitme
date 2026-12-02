@@ -492,7 +492,7 @@ const PlanUpdateChange = z
       })
       .openapi({
         description:
-          "Never answered: the Plan Update saves no set added to an Exercise that stays. Kept in the union so `/v1` stays additive",
+          "Reserved, never answered: the Plan Update saves no set added to an Exercise that stays",
       }),
   ])
   .openapi("PlanUpdateChange", {
@@ -538,7 +538,7 @@ const PlanUpdate = z
     }),
     set_removals: z.array(PlanUpdateSetRemoval).openapi({
       description:
-        "Always empty: the Plan Update removes no set from an Exercise that stays. Kept so `/v1` stays additive",
+        "Always empty: the Plan Update removes no set from an Exercise that stays",
     }),
     weight_unit: WeightUnit,
     workout: z

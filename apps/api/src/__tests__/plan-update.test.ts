@@ -59,10 +59,10 @@ type PlanUpdateMethod = "applyPlanUpdate" | "previewPlanUpdate";
  * called with; the other one fails the request.
  */
 const answering = (method: PlanUpdateMethod, result: PlanUpdate | null) => {
-  const calls: unknown[][] = [];
+  const calls: Parameters<UserServices[PlanUpdateMethod]>[] = [];
 
   const faked: Partial<UserServices> = {
-    [method]: (...args: unknown[]) => {
+    [method]: (...args: Parameters<UserServices[PlanUpdateMethod]>) => {
       calls.push(args);
 
       return Promise.resolve(result);

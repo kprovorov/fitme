@@ -1752,7 +1752,7 @@
             "items": {
               "$ref": "#/components/schemas/PlanUpdateSetRemoval"
             },
-            "description": "Always empty: the Plan Update removes no set from an Exercise that stays. Kept so `/v1` stays additive"
+            "description": "Always empty: the Plan Update removes no set from an Exercise that stays"
           },
           "weight_unit": {
             "$ref": "#/components/schemas/WeightUnit"
@@ -1880,7 +1880,7 @@
               }
             },
             "required": ["exercise_slug", "kind", "sets"],
-            "description": "Never answered: the Plan Update saves no set added to an Exercise that stays. Kept in the union so `/v1` stays additive"
+            "description": "Reserved, never answered: the Plan Update saves no set added to an Exercise that stays"
           }
         ],
         "description": "One change to the Workout's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library"

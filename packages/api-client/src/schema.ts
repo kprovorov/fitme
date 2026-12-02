@@ -4025,7 +4025,7 @@ export interface components {
         id: string;
         name: string | null;
       } | null;
-      /** @description Always empty: the Plan Update removes no set from an Exercise that stays. Kept so `/v1` stays additive */
+      /** @description Always empty: the Plan Update removes no set from an Exercise that stays */
       set_removals: components["schemas"]["PlanUpdateSetRemoval"][];
       weight_unit: components["schemas"]["WeightUnit"];
       /** @description The Workout it updates, `null` when it's gone or its Plan deleted */
