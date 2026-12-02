@@ -16,6 +16,9 @@ import {
   initialize,
   listTools,
   readMessage,
+  readToolResult,
+  requestMethod,
+  rpc,
   signInAs,
   stubAppEnv,
 } from "./http-harness.js";
@@ -117,6 +120,44 @@ const logSet = (app: TestApp) => callTool(app, "log_set", TOKEN, LOG_SET_ARGS);
 
 const setNote = (app: TestApp) =>
   callTool(app, "set_exercise_note", TOKEN, NOTE_ARGS);
+
+/** The Third-party apps below, as they name themselves at initialize. */
+const CHATGPT = { name: "openai-mcp", version: "1.0.0" };
+const CLAUDE = { name: "Anthropic/ClaudeAI", version: "0.1.0" };
+
+const initializeAs = (app: TestApp, clientInfo: typeof CHATGPT) =>
+  rpc(
+    app,
+    {
+      method: "initialize",
+      params: {
+        capabilities: {},
+        clientInfo,
+        protocolVersion: "2025-06-18",
+      },
+    },
+    TOKEN
+  );
+
+/** `log_set` with these request headers and this `_meta`. */
+const logSetWith = (
+  app: TestApp,
+  headers: Record<string, string>,
+  meta: Record<string, string> = {}
+) =>
+  rpc(
+    app,
+    {
+      method: "tools/call",
+      params: {
+        arguments: LOG_SET_ARGS,
+        name: "log_set",
+        _meta: meta,
+      },
+    },
+    TOKEN,
+    headers
+  );
 
 /** Every request below answers JSON: its status and body, for comparing. */
 const answerOf = async (response: Response) => ({
@@ -233,12 +274,11 @@ describe("MCP usage analytics", () => {
     expect(reported).toStrictEqual([crash]);
   });
 
-  it("sends no event for initialize or tools/list", async () => {
+  it("sends no event for tools/list", async () => {
     const { app, client } = createAnalyticsApp();
 
-    await initialize(app, TOKEN);
     await listTools(app, TOKEN);
-    await client.flushed(2);
+    await client.flushed();
 
     expect(client.captured).toStrictEqual([]);
   });
@@ -273,6 +313,217 @@ describe("MCP usage analytics", () => {
         )
       ).toStrictEqual([]);
     }
+  });
+
+  describe("sessions", () => {
+    it("sends one initialize event as the verified User, with the Third-party app and the protocol version, and answers with a session header", async () => {
+      const { app, client } = createAnalyticsApp();
+
+      const response = await initializeAs(app, CHATGPT);
+      await client.flushed();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Mcp-Session-Id")).toStrictEqual(
+        expect.any(String)
+      );
+      expect(client.captured).toStrictEqual([
+        expect.objectContaining({
+          distinctId: "user_alice",
+          event: "$mcp_initialize",
+          properties: expect.objectContaining({
+            $mcp_client_name: "openai-mcp",
+            $mcp_client_version: "1.0.0",
+            $mcp_protocol_version: "2025-06-18",
+            $session_id: expect.any(String),
+          }),
+        }),
+      ]);
+    });
+
+    it("sends the initialize event with nothing off the list and no person property", async () => {
+      const { app, client } = createAnalyticsApp();
+
+      await initializeAs(app, CHATGPT);
+      await client.flushed();
+
+      const [event] = client.captured;
+      const names = Object.keys(event?.properties ?? {});
+
+      expect(event).not.toHaveProperty("groups");
+      expect(names).not.toContain("$set");
+      expect(names).not.toContain("$set_once");
+      expect(
+        names.filter(
+          (name) =>
+            !(
+              name.startsWith("$mcp_") ||
+              name.startsWith("$lib") ||
+              name === "$session_id" ||
+              name === "$geoip_disable"
+            )
+        )
+      ).toStrictEqual([]);
+    });
+
+    it("puts only a session id and the Third-party app in the token, nothing about the User", async () => {
+      const { app } = createAnalyticsApp();
+
+      const response = await initializeAs(app, CHATGPT);
+      const token = response.headers.get("Mcp-Session-Id") ?? "";
+
+      const payload: unknown = JSON.parse(
+        Buffer.from(token, "base64url").toString("utf-8")
+      );
+
+      // sid: the session id; cn, cv: the app's name and version; pv: the
+      // protocol version it negotiated
+      expect(payload).toStrictEqual({
+        cn: "openai-mcp",
+        cv: "1.0.0",
+        pv: "2025-06-18",
+        sid: expect.any(String),
+      });
+      expect(token).not.toContain("user_alice");
+      expect(JSON.stringify(payload)).not.toContain("user_alice");
+    });
+
+    it("gives a later tool call carrying the header the same session and the Third-party app's name and version", async () => {
+      const { app, client } = createAnalyticsApp();
+
+      const initialized = await initializeAs(app, CHATGPT);
+      const session = initialized.headers.get("Mcp-Session-Id") ?? "";
+      // A fresh server instance, as on another request
+      const called = await logSetWith(app, { "Mcp-Session-Id": session });
+      await client.flushed(2);
+
+      expect(called.status).toBe(200);
+
+      const [initializeEvent, toolCall] = client.captured;
+
+      expect(toolCall).toStrictEqual(
+        expect.objectContaining({
+          distinctId: "user_alice",
+          event: "$mcp_tool_call",
+          properties: expect.objectContaining({
+            $mcp_client_name: "openai-mcp",
+            $mcp_client_version: "1.0.0",
+            // The SDK names the replayed header "transport"
+            $mcp_session_source: "transport",
+            $session_id: initializeEvent?.properties?.$session_id,
+          }),
+        })
+      );
+    });
+
+    it("takes a tool call's session from the conversation id in _meta first, and says so", async () => {
+      const { app, client } = createAnalyticsApp();
+
+      const initialized = await initializeAs(app, CLAUDE);
+      const session = initialized.headers.get("Mcp-Session-Id") ?? "";
+
+      const conversation = (id: string) =>
+        logSetWith(
+          app,
+          { "Mcp-Session-Id": session, "User-Agent": "Claude-User" },
+          { "com.anthropic/session": id }
+        );
+
+      await conversation("conv-abc");
+      await conversation("conv-abc");
+      await conversation("conv-xyz");
+      await client.flushed(4);
+
+      const [initializeEvent, ...calls] = client.captured;
+      const sessions = calls.map(({ properties }) => properties?.$session_id);
+
+      expect(
+        calls.map(({ properties }) => properties?.$mcp_session_source)
+      ).toStrictEqual([
+        "client_metadata",
+        "client_metadata",
+        "client_metadata",
+      ]);
+      // One conversation is one session, another is another, and neither is
+      // the token's
+      expect({
+        fromToken: sessions.includes(initializeEvent?.properties?.$session_id),
+        otherConversation: sessions[2] === sessions[0],
+        sameConversation: sessions[0] === sessions[1],
+      }).toStrictEqual({
+        fromToken: false,
+        otherConversation: false,
+        sameConversation: true,
+      });
+      // The app is still named, from the token
+      expect(calls[0]?.properties).toMatchObject({
+        $mcp_client_name: "Anthropic/ClaudeAI",
+      });
+      // The conversation id itself never leaves the server
+      expect(JSON.stringify(client.captured)).not.toContain("conv-abc");
+    });
+
+    it.each([
+      ["no header", {}],
+      ["a header it never issued", { "Mcp-Session-Id": "not-a-fitme-token" }],
+      [
+        "a transport session id",
+        { "Mcp-Session-Id": "6f1c2a52-8f4e-4b6a-9d61-0c2b5f0e4a11" },
+      ],
+    ])(
+      "serves a tool call with %s and still sends its event",
+      async (_, headers: Record<string, string>) => {
+        const { app, client } = createAnalyticsApp();
+
+        const response = await logSetWith(app, headers);
+        await client.flushed();
+
+        expect(response.status).toBe(200);
+        await expect(readToolResult(response)).resolves.toMatchObject({
+          isError: false,
+        });
+        expect(client.captured).toStrictEqual([
+          expect.objectContaining({
+            distinctId: "user_alice",
+            event: "$mcp_tool_call",
+            properties: expect.objectContaining({
+              $session_id: expect.any(String),
+            }),
+          }),
+        ]);
+      }
+    );
+
+    it("answers initialize with no session header without analytics", async () => {
+      const { app } = createAnalyticsApp({ analytics: null });
+
+      const response = await initializeAs(app, CHATGPT);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Mcp-Session-Id")).toBeNull();
+    });
+
+    it.each(["GET", "DELETE"])(
+      "answers %s with 405 for a client holding a session id",
+      async (method) => {
+        const { app, client } = createAnalyticsApp();
+
+        const initialized = await initializeAs(app, CHATGPT);
+        const session = initialized.headers.get("Mcp-Session-Id") ?? "";
+
+        const response = await requestMethod(app, method, TOKEN, {
+          "Mcp-Session-Id": session,
+        });
+
+        await client.flushed();
+
+        expect(response.status).toBe(405);
+        expect(response.headers.get("Allow")).toBe("POST");
+        // The initialize event only
+        expect(client.captured.map(({ event }) => event)).toStrictEqual([
+          "$mcp_initialize",
+        ]);
+      }
+    );
   });
 
   it("sends the deployment's commit as the server build", async () => {
@@ -439,7 +690,6 @@ describe(toAllowedEvent, () => {
 
   it("drops an event that isn't listed whole", () => {
     expect(toAllowedEvent(event("$exception", {}))).toBeNull();
-    expect(toAllowedEvent(event("$mcp_initialize", {}))).toBeNull();
     expect(toAllowedEvent(event("$mcp_tools_list", {}))).toBeNull();
     expect(toAllowedEvent(event("$mcp_something_new", {}))).toBeNull();
   });

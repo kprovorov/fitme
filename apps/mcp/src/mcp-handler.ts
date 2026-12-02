@@ -50,13 +50,16 @@ const flushInBackground = (analytics: RequestAnalytics) => {
  * The MCP endpoint's handler: a fresh server and a fresh web-standard
  * Streamable HTTP transport per request, so concurrent requests share no state
  * and the process scales without sticky sessions. The transport is stateless
- * (no session id generator: no `Mcp-Session-Id` is sent or needed) and
+ * (no session id generator: it issues no session and needs none) and
  * answers in JSON (`enableJsonResponse`), so every answer is one JSON-RPC
  * message, or a 202 with no body for a POST carrying only notifications,
  * never an event stream. It passes no auth info: tools act as the verified
  * User through their `ToolContext`, built by `createServer`. Given
  * `instrumentServer`, each request's server is instrumented for usage
  * analytics, flushed once the answer is built; without it nothing changes.
+ * JSON answers are also what lets the analytics SDK put its session token in
+ * the `initialize` answer's `Mcp-Session-Id` header (`analytics.ts`): the
+ * transport writes the response headers after the handler has run.
  */
 export const mcpHandler =
   <E extends Env>(
