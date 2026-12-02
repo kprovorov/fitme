@@ -364,8 +364,8 @@ describe("the Plan Update", () => {
     await expect(workoutOf(planId)).resolves.toStrictEqual(updatedWorkout);
   });
 
-  it.each(["", "?include_set_removals=false"])(
-    "removes no Plan set without opting in (%s)",
+  it.each(["", "?include_set_removals=false", "?include_set_removals=true"])(
+    "removes no Plan set, whatever the caller asks (%s)",
     async (query) => {
       const { planId, sessionId } = await sessionWithRemovedSets();
       const [squat] = await workoutOf(planId);
@@ -377,7 +377,7 @@ describe("the Plan Update", () => {
       for (const { body, status } of [preview, applied]) {
         expect(status).toBe(200);
         expect(body.data.set_removals).toStrictEqual([]);
-        // An emptied Exercise's removal isn't behind the opt-in.
+        // An emptied Exercise still goes as removed.
         expect(body.data.changes).toStrictEqual([
           { exercise_slug: "barbell-deadlift", kind: "remove_exercise" },
         ]);
@@ -386,48 +386,6 @@ describe("the Plan Update", () => {
       await expect(workoutOf(planId)).resolves.toStrictEqual([squat]);
     }
   );
-
-  it("previews, then applies once, the set removals of a caller that opts in", async () => {
-    const { planId, sessionId } = await sessionWithRemovedSets();
-    const before = await workoutOf(planId);
-    const path = `${planUpdatePath(sessionId)}?include_set_removals=true`;
-
-    const preview = await request(owner, "GET", path);
-
-    expect(preview.status).toBe(200);
-    expect(preview.body.data).toMatchObject({
-      changes: [{ exercise_slug: "barbell-deadlift", kind: "remove_exercise" }],
-      set_removals: [
-        {
-          exercise_slug: "barbell-back-squat",
-          sets: [{ reps: 10, weight: 40.25 }],
-        },
-      ],
-    });
-    await expect(workoutOf(planId)).resolves.toStrictEqual(before);
-
-    await expect(request(owner, "POST", path)).resolves.toStrictEqual(preview);
-
-    const again = await request(owner, "POST", path);
-    expect({
-      changes: again.body.data.changes,
-      setRemovals: again.body.data.set_removals,
-      workout: await workoutOf(planId),
-    }).toStrictEqual({
-      changes: [],
-      setRemovals: [],
-      workout: [
-        {
-          exercise_slug: "barbell-back-squat",
-          order: 1,
-          sets: [
-            { reps: 8, rest: 120, weight: 100 },
-            { reps: 6, rest: 180, weight: 110 },
-          ],
-        },
-      ],
-    });
-  });
 
   it("answers 404 for another User's Workout Session, writing nothing", async () => {
     const { planId, sessionId } = await sessionWithChanges();
