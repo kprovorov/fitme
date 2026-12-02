@@ -501,10 +501,12 @@ const planUpdateSets = z
   .array(PlanUpdateSet)
   .openapi({ description: "In order" });
 
+// Its members keep their old wording: oasdiff matches inline `oneOf` members by
+// content, so rewording one reads as removing it and adding another.
 const PlanUpdateChange = z
   .discriminatedUnion("kind", [
     z.object({
-      exercise_slug: slugField("The Exercise the Routine gets in its place"),
+      exercise_slug: slugField("The Exercise the Workout gets in its place"),
       kind: z.literal("replace_exercise"),
       replaced_exercise_slug: slugField("The Exercise it replaces"),
       sets: planUpdateSets.openapi({
@@ -512,12 +514,12 @@ const PlanUpdateChange = z
       }),
     }),
     z.object({
-      exercise_slug: slugField("The Exercise appended to the Routine"),
+      exercise_slug: slugField("The Exercise appended to the Workout"),
       kind: z.literal("add_exercise"),
       sets: planUpdateSets,
     }),
     z.object({
-      exercise_slug: slugField("The Exercise removed from the Routine"),
+      exercise_slug: slugField("The Exercise removed from the Workout"),
       kind: z.literal("remove_exercise"),
     }),
     z

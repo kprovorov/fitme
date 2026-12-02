@@ -2011,7 +2011,7 @@
             "properties": {
               "exercise_slug": {
                 "type": "string",
-                "description": "The Exercise the Routine gets in its place",
+                "description": "The Exercise the Workout gets in its place",
                 "example": "barbell-bench-press"
               },
               "kind": {
@@ -2043,7 +2043,7 @@
             "properties": {
               "exercise_slug": {
                 "type": "string",
-                "description": "The Exercise appended to the Routine",
+                "description": "The Exercise appended to the Workout",
                 "example": "barbell-bench-press"
               },
               "kind": {
@@ -2065,7 +2065,7 @@
             "properties": {
               "exercise_slug": {
                 "type": "string",
-                "description": "The Exercise removed from the Routine",
+                "description": "The Exercise removed from the Workout",
                 "example": "barbell-bench-press"
               },
               "kind": {

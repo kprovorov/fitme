@@ -4153,7 +4153,7 @@ export interface components {
     PlanUpdateChange:
       | {
           /**
-           * @description The Exercise the Routine gets in its place
+           * @description The Exercise the Workout gets in its place
            * @example barbell-bench-press
            */
           exercise_slug: string;
@@ -4169,7 +4169,7 @@ export interface components {
         }
       | {
           /**
-           * @description The Exercise appended to the Routine
+           * @description The Exercise appended to the Workout
            * @example barbell-bench-press
            */
           exercise_slug: string;
@@ -4180,7 +4180,7 @@ export interface components {
         }
       | {
           /**
-           * @description The Exercise removed from the Routine
+           * @description The Exercise removed from the Workout
            * @example barbell-bench-press
            */
           exercise_slug: string;
