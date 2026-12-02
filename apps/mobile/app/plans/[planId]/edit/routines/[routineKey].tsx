@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-import WorkoutEditorView from "~/components/plans/workout-editor-view";
+import RoutineEditorView from "~/components/plans/routine-editor-view";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { updatePlanDraft, usePlanDraft } from "~/hooks/plan-draft";
@@ -12,7 +12,7 @@ import { draftWorkoutByKey } from "~/lib/plan-draft";
 import type { PlanDraft } from "~/lib/plan-draft";
 
 /**
- * The Workout editor, pushed over the Plan editor inside the same modal and
+ * The Routine editor, pushed over the Plan editor inside the same modal and
  * working on the same draft (`draft`, the opening's key, which the Plan
  * editor owns): the Workout's name, its Exercises and their sets. It has no
  * Save of its own — the Plan editor's one Save writes the whole draft.
@@ -20,15 +20,15 @@ import type { PlanDraft } from "~/lib/plan-draft";
  * Add and Replace open the builder's own Library picker, which writes the
  * picked Exercise's slug into the draft and comes back here.
  */
-const WorkoutEditorScreen = () => {
+const RoutineEditorScreen = () => {
   const {
     draft: draftKey,
     planId,
-    workoutKey,
+    routineKey,
   } = useLocalSearchParams<{
     draft: string;
     planId: string;
-    workoutKey: string;
+    routineKey: string;
   }>();
 
   const router = useRouter();
@@ -36,7 +36,7 @@ const WorkoutEditorScreen = () => {
 
   const entry = usePlanDraft(draftKey);
   const draft = entry?.draft;
-  const workout = draft ? draftWorkoutByKey(draft, workoutKey) : undefined;
+  const workout = draft ? draftWorkoutByKey(draft, routineKey) : undefined;
 
   const change = useCallback(
     (update: (current: PlanDraft) => PlanDraft) =>
@@ -47,11 +47,11 @@ const WorkoutEditorScreen = () => {
   const openPicker = useCallback(
     (replaceExerciseKey?: string) => {
       router.push({
-        params: { draft: draftKey, planId, replaceExerciseKey, workoutKey },
+        params: { draft: draftKey, planId, replaceExerciseKey, routineKey },
         pathname: "/plans/[planId]/edit/exercise-picker",
       });
     },
-    [draftKey, planId, router, workoutKey]
+    [draftKey, planId, router, routineKey]
   );
 
   const addExercise = useCallback(() => openPicker(), [openPicker]);
@@ -104,7 +104,7 @@ const WorkoutEditorScreen = () => {
         keyboardShouldPersistTaps="handled"
         testID="workout-editor"
       >
-        <WorkoutEditorView
+        <RoutineEditorView
           onAddExercise={addExercise}
           onChange={change}
           onReplaceExercise={openPicker}
@@ -116,4 +116,4 @@ const WorkoutEditorScreen = () => {
   );
 };
 
-export default WorkoutEditorScreen;
+export default RoutineEditorScreen;

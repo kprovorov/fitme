@@ -112,7 +112,7 @@ const WorkoutCardBody = ({
   const exerciseCount = formatCount(i18n, "exercises", exercises.length);
 
   const openWorkout = () => {
-    router.push(`/plans/${planId}/workouts/${workout.id}`);
+    router.push(`/plans/${planId}/routines/${workout.id}`);
   };
 
   const actions = () => {

@@ -118,9 +118,9 @@ const hasStaleUnits = ({
  * Its goal, place, experience level and Workout duration are optional
  * throughout, and each can be cleared back to unset (ADR 0017).
  *
- * Its Workouts open the Workout editor, pushed over it inside the same
- * modal and working on the same draft; given a `workoutId`, it opens that
- * Workout's editor at once ("Edit Workout" on the Workout screen).
+ * Its Workouts open the Routine editor, pushed over it inside the same
+ * modal and working on the same draft; given a `routineId`, it opens that
+ * Workout's editor at once ("Edit Workout" on the Routine screen).
  *
  * Save and Cancel are the native header's items; Save is disabled while the
  * draft can't be saved. Leaving with unsaved changes — Cancel or a swipe —
@@ -130,14 +130,14 @@ const hasStaleUnits = ({
  */
 // oxlint-disable-next-line react-doctor/no-giant-component -- This component owns the complete plan-draft save and cancellation lifecycle.
 const PlanEditorScreen = () => {
-  const { frequency, name, planId, workoutId } = useLocalSearchParams<{
+  const { frequency, name, planId, routineId } = useLocalSearchParams<{
     /** The create sheet's frequency, for a Plan being built. */
     frequency?: string;
     /** The create sheet's name, for a Plan being built. */
     name?: string;
     planId: string;
-    /** A Workout to open at once: "Edit Workout" on the Workout screen. */
-    workoutId?: string;
+    /** A Workout to open at once: "Edit Workout" on the Routine screen. */
+    routineId?: string;
   }>();
 
   const isCreating = planId === NEW_PLAN_ID;
@@ -204,10 +204,10 @@ const PlanEditorScreen = () => {
   );
 
   const openWorkout = useCallback(
-    (workoutKey: string) => {
+    (routineKey: string) => {
       router.push({
-        params: { draft: draftKey, planId, workoutKey },
-        pathname: "/plans/[planId]/edit/workouts/[workoutKey]",
+        params: { draft: draftKey, planId, routineKey },
+        pathname: "/plans/[planId]/edit/routines/[routineKey]",
       });
     },
     [draftKey, planId, router]
@@ -235,17 +235,17 @@ const PlanEditorScreen = () => {
   // still has it or not, so going back doesn't push it again.
   const openedWorkout = useRef<boolean>(false);
   useEffect(() => {
-    if (openedWorkout.current || !(entry && workoutId)) {
+    if (openedWorkout.current || !(entry && routineId)) {
       return;
     }
 
     openedWorkout.current = true;
-    const workout = entry.draft.workouts.find(({ id }) => id === workoutId);
+    const workout = entry.draft.workouts.find(({ id }) => id === routineId);
 
     if (workout) {
       openWorkout(workout.key);
     }
-  }, [entry, openWorkout, workoutId]);
+  }, [entry, openWorkout, routineId]);
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const { isPending: isSavingEdit, mutate: savePlan } = useSavePlanMutation();
@@ -384,7 +384,7 @@ const PlanEditorScreen = () => {
         onError: onSaveFailed,
         onSuccess: (saved) => {
           const current = getPlanDraft(draftKey)?.draft;
-          // Closing while the Workout editor or the picker sits over this
+          // Closing while the Routine editor or the picker sits over this
           // Screen would take the modal out from under the User, so the
           // editor stays open and they close it themselves.
           const movedOn = current && planDraftChanged(sent, current);

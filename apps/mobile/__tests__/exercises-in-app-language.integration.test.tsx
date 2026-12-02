@@ -25,7 +25,7 @@ import type { ReactNode } from "react";
 import LibraryScreen from "~/app/(tabs)/library/index";
 import ExerciseGuideScreen from "~/app/exercises/[exerciseSlug]/guide";
 import ExerciseScreen from "~/app/exercises/[exerciseSlug]/index";
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
 import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
 import { i18n, useAppLanguageSync } from "~/lib/i18n";
@@ -247,7 +247,7 @@ describe("a Plan's Workout", () => {
   });
 
   it("names its Exercises in Ukrainian, an untranslated one in English", async () => {
-    await renderScreen(WorkoutScreen, { planId: "plan-1", workoutId: "w1" });
+    await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
     await expect(screen.findByText("Присідання")).resolves.toBeTruthy();
     expect(screen.getByText("Lunge")).toBeTruthy();
@@ -255,7 +255,7 @@ describe("a Plan's Workout", () => {
   });
 
   it("renames them when the App language changes", async () => {
-    await renderScreen(WorkoutScreen, { planId: "plan-1", workoutId: "w1" });
+    await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
     await expect(screen.findByText("Присідання")).resolves.toBeTruthy();
 
     await switchDeviceTo("en-US");

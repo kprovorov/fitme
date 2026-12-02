@@ -205,7 +205,7 @@ describe("home in Ukrainian", () => {
 
     await fireEvent.press(legs);
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-of-s1"
+      "/plans/plan-1/routines/workout-of-s1"
     );
   });
 

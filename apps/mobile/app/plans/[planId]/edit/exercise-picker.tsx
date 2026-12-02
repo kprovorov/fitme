@@ -37,12 +37,12 @@ const PlanExercisePickerScreen = () => {
     draft: draftKey,
     muscleGroup,
     replaceExerciseKey,
-    workoutKey,
+    routineKey,
   } = useLocalSearchParams<{
     draft: string;
     muscleGroup?: string;
     replaceExerciseKey?: string;
-    workoutKey: string;
+    routineKey: string;
   }>();
 
   // Each opening starts over, and is forgotten once closed.
@@ -66,12 +66,12 @@ const PlanExercisePickerScreen = () => {
       left.current = true;
       updatePlanDraft(draftKey, (draft) =>
         replaceExerciseKey
-          ? replaceDraftExercise(draft, workoutKey, replaceExerciseKey, slug)
-          : addDraftExercise(draft, workoutKey, slug)
+          ? replaceDraftExercise(draft, routineKey, replaceExerciseKey, slug)
+          : addDraftExercise(draft, routineKey, slug)
       );
       router.back();
     },
-    [draftKey, replaceExerciseKey, router, workoutKey]
+    [draftKey, replaceExerciseKey, router, routineKey]
   );
 
   // The whole row picks the Exercise; VoiceOver names what tapping it does.

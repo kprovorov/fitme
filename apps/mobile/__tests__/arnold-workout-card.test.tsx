@@ -405,7 +405,7 @@ describe.each([
     await fireEvent.press(workoutButton(card));
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/workouts/${UPPER_A}`,
+      `/plans/${PLAN_ID}/routines/${UPPER_A}`,
     ]);
   });
 
@@ -424,7 +424,7 @@ describe.each([
 
     expect(started).toBeDefined();
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/workouts/${UPPER_A}/sessions/${started?.id}`,
+      `/plans/${PLAN_ID}/routines/${UPPER_A}/sessions/${started?.id}`,
     ]);
   });
 
@@ -440,7 +440,7 @@ describe.each([
     );
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/workouts/${UPPER_A}/sessions/s-a`,
+      `/plans/${PLAN_ID}/routines/${UPPER_A}/sessions/s-a`,
     ]);
   });
 
@@ -461,7 +461,7 @@ describe.each([
     );
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/workouts/${UPPER_B}/sessions/s-b`,
+      `/plans/${PLAN_ID}/routines/${UPPER_B}/sessions/s-b`,
     ]);
   });
 

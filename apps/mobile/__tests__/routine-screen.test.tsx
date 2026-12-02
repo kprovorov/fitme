@@ -1,5 +1,5 @@
 /**
- * The Workout screen on the mounted-screen seam: the real route, its Plan
+ * The Routine screen on the mounted-screen seam: the real route, its Plan
  * read (`GET /v1/plans/{id}`, the Workout picked from the answer) and the
  * planned Exercise cards, with the Public API client's `fetch` swapped for
  * the fake Public API and the Library for its fake (both from
@@ -10,7 +10,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
 
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import {
   OPEN_WORKOUT_SESSION_POLL_MS,
   OPEN_WORKOUT_SESSION_QUERY_KEY,
@@ -36,7 +36,7 @@ jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useLocalSearchParams: () => ({
     planId: "plan-1",
-    workoutId: mockWorkoutId.current,
+    routineId: mockWorkoutId.current,
   }),
   useRouter: () => ({
     back: mockBack,
@@ -98,7 +98,7 @@ const PLAN: SeedPlan = {
   ],
 };
 
-/** The Workout screen's read: the Plan in full, its Workout picked from it. */
+/** The Routine screen's read: the Plan in full, its Workout picked from it. */
 const GET_PLAN = "GET /v1/plans/{id}";
 
 const LOAD_ERROR = /^Couldn't load this workout/u;
@@ -119,7 +119,7 @@ const mount = async () => {
   queryClient = createTestQueryClient();
   await render(
     <QueryClientProvider client={queryClient}>
-      <WorkoutScreen />
+      <RoutineScreen />
     </QueryClientProvider>
   );
   await settle(queryClient);
@@ -134,7 +134,7 @@ beforeEach(() => {
   mockWorkoutId.current = "workout-1";
 });
 
-describe("the Workout screen", () => {
+describe("the Routine screen", () => {
   it("shows the Workout's name, planned stats and a planned card per Exercise, in order", async () => {
     await mount();
 
@@ -171,7 +171,7 @@ describe("the Workout screen", () => {
     queryClient = createTestQueryClient();
     await render(
       <QueryClientProvider client={queryClient}>
-        <WorkoutScreen />
+        <RoutineScreen />
       </QueryClientProvider>
     );
 
@@ -296,7 +296,7 @@ describe("starting a Workout from its screen", () => {
       expect(fakePublicApi.count(START)).toBe(1);
       // Replaced, not pushed: Back goes to Home or the Plan.
       expect(mockReplace).toHaveBeenCalledWith(
-        `/plans/plan-1/workouts/${workoutId}/sessions/${started?.id}`
+        `/plans/plan-1/routines/${workoutId}/sessions/${started?.id}`
       );
       expect(mockPush).not.toHaveBeenCalled();
       expect(Alert.alert).not.toHaveBeenCalled();
@@ -315,7 +315,7 @@ describe("starting a Workout from its screen", () => {
     expect(fakePublicApi.count(LIST, IN_PROGRESS)).toBeGreaterThan(reads);
   });
 
-  it("alerts on a failed Start and stays on the Workout screen", async () => {
+  it("alerts on a failed Start and stays on the Routine screen", async () => {
     fakePublicApi.failNext(START, "network");
     await mount();
 
@@ -362,7 +362,7 @@ describe("starting a Workout from its screen", () => {
     await settle(queryClient);
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-1/sessions/open-session"
+      "/plans/plan-1/routines/workout-1/sessions/open-session"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -372,7 +372,7 @@ describe("starting a Workout from its screen", () => {
     queryClient = createTestQueryClient();
     await render(
       <QueryClientProvider client={queryClient}>
-        <WorkoutScreen />
+        <RoutineScreen />
       </QueryClientProvider>
     );
     expect(screen.getByTestId("workout-loading")).toBeTruthy();
@@ -413,7 +413,7 @@ describe("starting while another Workout is in progress", () => {
     );
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-1/sessions/open-session"
+      "/plans/plan-1/routines/workout-1/sessions/open-session"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -604,7 +604,7 @@ describe("starting while another Workout is in progress", () => {
   });
 });
 
-describe("the open Workout Session's read on the Workout screen", () => {
+describe("the open Workout Session's read on the Routine screen", () => {
   it("shows Start loading until it has answered, never Start as if nothing were open", async () => {
     seedOpenSession("workout-1");
     mockWorkoutId.current = "workout-2";
@@ -612,7 +612,7 @@ describe("the open Workout Session's read on the Workout screen", () => {
     queryClient = createTestQueryClient();
     await render(
       <QueryClientProvider client={queryClient}>
-        <WorkoutScreen />
+        <RoutineScreen />
       </QueryClientProvider>
     );
     await until(() => screen.queryByText("Rest Day Mobility") !== null);

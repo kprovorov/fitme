@@ -345,7 +345,7 @@ describe.each([
       expect(started?.workout_id).toBe("workout-1");
       expect(fakePublicApi.count(START)).toBe(1);
       expect(mockPush).toHaveBeenCalledWith(
-        `/plans/plan-1/workouts/workout-1/sessions/${started?.id}`
+        `/plans/plan-1/routines/workout-1/sessions/${started?.id}`
       );
       expect(Alert.alert).not.toHaveBeenCalled();
     });
@@ -359,7 +359,7 @@ describe.each([
       await fireEvent.press(button(copy.resume));
 
       expect(mockPush).toHaveBeenCalledWith(
-        "/plans/plan-1/workouts/workout-1/sessions/open-session"
+        "/plans/plan-1/routines/workout-1/sessions/open-session"
       );
       expect(fakePublicApi.count(START)).toBe(0);
     });

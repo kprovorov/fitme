@@ -1,6 +1,6 @@
 /**
- * The Workout editor and the builder's Library picker, on the mounted-screen
- * seam: the real Plan editor, Workout editor, picker, Muscles sheet, draft,
+ * The Routine editor and the builder's Library picker, on the mounted-screen
+ * seam: the real Plan editor, Routine editor, picker, Muscles sheet, draft,
  * hooks and Public API client, with the client's `fetch` swapped for the fake
  * Public API (its Exercise routes serving the Library), so what the Plan
  * editor's one Save writes is read back off the fake's rows. Each pushed
@@ -28,8 +28,8 @@ import { Alert, Dimensions } from "react-native";
 import MusclesSheet from "~/app/muscles";
 import PlanExercisePickerScreen from "~/app/plans/[planId]/edit/exercise-picker";
 import PlanEditorScreen from "~/app/plans/[planId]/edit/index";
-import WorkoutEditorScreen from "~/app/plans/[planId]/edit/workouts/[workoutKey]";
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
+import RoutineEditorScreen from "~/app/plans/[planId]/edit/routines/[routineKey]";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import { EXERCISE_SEARCH_PAGE_SIZE } from "~/hooks/queries/library";
 import { NEW_EXERCISE_SET_COUNT } from "~/lib/plan-draft";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -124,7 +124,7 @@ const EDITOR_ROUTES = {
   "/muscles": MusclesSheet,
   "/plans/[planId]/edit": PlanEditorScreen,
   "/plans/[planId]/edit/exercise-picker": PlanExercisePickerScreen,
-  "/plans/[planId]/edit/workouts/[workoutKey]": WorkoutEditorScreen,
+  "/plans/[planId]/edit/routines/[routineKey]": RoutineEditorScreen,
 };
 
 const SAVE = "PUT /v1/plans/{id}" as const;
@@ -199,14 +199,14 @@ const openEditor = async (language = "en-US") => {
   await settle(client);
 };
 
-/** The Workout screen, with the Plan editor mounted once it pushes it. */
+/** The Routine screen, with the Plan editor mounted once it pushes it. */
 const openWorkoutScreen = async () => {
   client = createTestQueryClient();
-  mockParams.current = { planId: "plan-1", workoutId: "day-a" };
+  mockParams.current = { planId: "plan-1", routineId: "day-a" };
   await render(
     <QueryClientProvider client={client}>
       <InAppLanguage>
-        <WorkoutScreen />
+        <RoutineScreen />
         <PushedRoutes screens={EDITOR_ROUTES} />
       </InAppLanguage>
     </QueryClientProvider>
@@ -230,7 +230,7 @@ const openWorkout = async (name: string, label = "Edit") => {
   await press(`${label} ${name}`);
 };
 
-/** Leaves the Workout editor, as its native back button does. */
+/** Leaves the Routine editor, as its native back button does. */
 const goBack = async () => {
   await act(() => {
     stubRouter.back();
@@ -238,14 +238,14 @@ const goBack = async () => {
   await settle(client);
 };
 
-/** The Workout editor's subtree, the only place its fields are looked for. */
+/** The Routine editor's subtree, the only place its fields are looked for. */
 const editor = () => within(screen.getByTestId("workout-editor"));
 
 /** How many set tables head their weight column `kg` (hidden from VoiceOver). */
 const weightColumns = () =>
   editor().queryAllByText("kg", { includeHiddenElements: true }).length;
 
-/** One Exercise card of the Workout editor, by its 1-based place. */
+/** One Exercise card of the Routine editor, by its 1-based place. */
 const card = (index = 1) =>
   within(editor().getByTestId(`draft-exercise-${index}`));
 
@@ -279,7 +279,7 @@ const pick = async (label: string) => {
   await press(label);
 };
 
-/** Runs an action from an Exercise's menu in the Workout editor. */
+/** Runs an action from an Exercise's menu in the Routine editor. */
 const exerciseAction = async (exercise: string, action: string) => {
   await press(`Actions for ${exercise}`);
   await press(action);
@@ -319,7 +319,7 @@ describe("opening a Workout", () => {
     await openWorkout("Day A");
 
     expect(pushedRoutes().at(-1)?.pathname).toBe(
-      "/plans/[planId]/edit/workouts/[workoutKey]"
+      "/plans/[planId]/edit/routines/[routineKey]"
     );
     const workout = editor();
     expect(workout.getByTestId("workout-name").props.value).toBe("Day A");
@@ -385,7 +385,7 @@ describe("the Exercises of a Workout", () => {
     const workout = editor();
     expect(workout.getByText("Overhead press")).toBeTruthy();
     expect(pushedRoutes().at(-1)?.pathname).toBe(
-      "/plans/[planId]/edit/workouts/[workoutKey]"
+      "/plans/[planId]/edit/routines/[routineKey]"
     );
 
     await save();
@@ -755,7 +755,7 @@ describe("adding a Workout", () => {
   });
 });
 
-describe("edit Workout on the Workout screen", () => {
+describe("edit Workout on the Routine screen", () => {
   it("opens the Plan editor with that Workout's editor pushed", async () => {
     await openWorkoutScreen();
 
@@ -763,7 +763,7 @@ describe("edit Workout on the Workout screen", () => {
 
     expect(pushedRoutes().map((route) => route.pathname)).toEqual([
       "/plans/[planId]/edit",
-      "/plans/[planId]/edit/workouts/[workoutKey]",
+      "/plans/[planId]/edit/routines/[routineKey]",
     ]);
     expect(editor().getByTestId("workout-name").props.value).toBe("Day A");
   });
@@ -774,7 +774,7 @@ describe("a save that lands while a Screen sits over the editor", () => {
     await openEditor();
     await openWorkout("Day A");
     await type("workout-name", "Push");
-    // The Workout editor is on top when the answer arrives.
+    // The Routine editor is on top when the answer arrives.
     isEditorFocused.current = false;
 
     await save();
@@ -791,7 +791,7 @@ describe("saving twice with the editor still open", () => {
     await pressButton("Add Workout");
     await pressButton("Add Exercise");
     await pick("Add Overhead press");
-    // The Workout editor is on top when the first answer arrives.
+    // The Routine editor is on top when the first answer arrives.
     isEditorFocused.current = false;
 
     await save();

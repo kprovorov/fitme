@@ -120,7 +120,7 @@ describe("WorkoutSessionExerciseCard", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: BENCH_PRESS }));
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-1/sessions/session-1/exercises/wse-1"
+      "/plans/plan-1/routines/workout-1/sessions/session-1/exercises/wse-1"
     );
   });
 

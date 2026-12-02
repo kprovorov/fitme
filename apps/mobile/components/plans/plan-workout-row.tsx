@@ -67,7 +67,7 @@ const PlanWorkoutRow = ({
   const hiddenCount = exercises.length - thumbnails.length;
 
   const openWorkout = () => {
-    router.push(`/plans/${planId}/workouts/${workout.id}`);
+    router.push(`/plans/${planId}/routines/${workout.id}`);
   };
 
   return (
@@ -76,7 +76,7 @@ const PlanWorkoutRow = ({
       <View className="py-sm gap-3">
         {openSession ? (
           <OpenSessionBar
-            href={`/plans/${planId}/workouts/${workout.id}/sessions/${openSession.id}`}
+            href={`/plans/${planId}/routines/${workout.id}/sessions/${openSession.id}`}
             startedAt={openSession.started_at}
           />
         ) : null}

@@ -23,8 +23,8 @@ import type { Href } from "expo-router";
 import { useEffect } from "react";
 import { Alert, Text, View } from "react-native";
 
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
 import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
@@ -111,7 +111,7 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const WORKOUT = "/plans/plan-1/workouts/workout-1";
+const WORKOUT = "/plans/plan-1/routines/workout-1";
 const SESSION = `${WORKOUT}/sessions/s1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
 const HISTORY = "/history";
@@ -194,8 +194,8 @@ const open = async (path: string, ...pushed: Href[]) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "(tabs)/history/index": HistoryStub,
-      "plans/[planId]/workouts/[workoutId]/index": WorkoutScreen,
-      "plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/index": RoutineScreen,
+      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
         PlanWorkoutSessionRoute,
       "workout-sessions/[workoutSessionId]": WorkoutSessionRoute,
       "workout-sessions/[workoutSessionId]/summary":

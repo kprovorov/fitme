@@ -18,7 +18,7 @@ import type { RefreshControlProps } from "react-native";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import HistoryScreen from "~/app/(tabs)/history/index";
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import { OPEN_WORKOUT_SESSION_QUERY_KEY } from "~/hooks/queries/workout-sessions";
 import {
   backend,
@@ -118,7 +118,7 @@ const mountAll = async () => {
   await render(
     <QueryClientProvider client={queryClient}>
       <HomeScreen />
-      <WorkoutScreen />
+      <RoutineScreen />
       <HistoryScreen />
     </QueryClientProvider>
   );
@@ -280,7 +280,7 @@ describe("the Open Workout Session's failed reads", () => {
 
     // The API resumed Legs' open session instead of starting another.
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-legs/sessions/open-session"
+      "/plans/plan-1/routines/workout-legs/sessions/open-session"
     );
     expect(backend.sessions).toHaveLength(1);
   });

@@ -51,12 +51,12 @@ const WorkoutSessionExerciseScreen = () => {
 
   const {
     planId: _planId,
-    workoutId: _workoutId,
+    routineId: _routineId,
     sessionId,
     exerciseId,
   } = useLocalSearchParams<{
     planId: string;
-    workoutId: string;
+    routineId: string;
     sessionId: string;
     exerciseId: string;
   }>();

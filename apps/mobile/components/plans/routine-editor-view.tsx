@@ -211,7 +211,7 @@ const DraftExerciseCard = ({
   );
 };
 
-interface WorkoutEditorViewProps {
+interface RoutineEditorViewProps {
   onAddExercise: () => void;
   onChange: DraftChange;
   onReplaceExercise: (exerciseKey: string) => void;
@@ -221,18 +221,18 @@ interface WorkoutEditorViewProps {
 }
 
 /**
- * The Workout editor's form: the Workout's name, then its Exercises in the
+ * The Routine editor's form: the Workout's name, then its Exercises in the
  * order they're performed, each with its sets. Every change goes straight
  * into the draft (`onChange`), which the Plan editor's one Save sends; this
  * Screen has no Save of its own.
  */
-const WorkoutEditorView = ({
+const RoutineEditorView = ({
   onAddExercise,
   onChange,
   onReplaceExercise,
   weightUnit,
   workout,
-}: WorkoutEditorViewProps) => {
+}: RoutineEditorViewProps) => {
   const { t } = useTranslation();
   const i18n = useI18n();
   const weightLabel = unitName(i18n, weightUnit);
@@ -312,4 +312,4 @@ const WorkoutEditorView = ({
   );
 };
 
-export default WorkoutEditorView;
+export default RoutineEditorView;

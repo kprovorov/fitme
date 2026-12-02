@@ -28,8 +28,8 @@ import {
 import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
 import {
@@ -160,7 +160,7 @@ const BENCH_PRESS = /^Bench Press/u;
 
 const TROPHY = "symbol:trophy.fill";
 
-const SESSION_SCREEN = "/plans/plan-1/workouts/workout-1/sessions/s1";
+const SESSION_SCREEN = "/plans/plan-1/routines/workout-1/sessions/s1";
 
 // Each test mounts a whole screen and steps through many requests.
 jest.setTimeout(30_000);
@@ -464,7 +464,7 @@ describe("the Workout Summary", () => {
     await fireEvent.press(screen.getByLabelText("Squat, 1 set"));
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/plans/plan-1/workouts/workout-1/sessions/s1/exercises/s1-e2",
+      "/plans/plan-1/routines/workout-1/sessions/s1/exercises/s1-e2",
     ]);
   });
 
@@ -630,7 +630,7 @@ const mountLegDay = async () => {
     ],
   });
   mockParams.current = { planId: "plan-1", workoutId: "workout-1" };
-  await mount(<WorkoutScreen />);
+  await mount(<RoutineScreen />);
 };
 
 /** The mutation the test just started, kept past `queryClient.clear()`. */
@@ -664,7 +664,7 @@ describe("start and Finish", () => {
     await settle(queryClient);
     const [started] = backend.sessions;
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/plan-1/workouts/workout-1/sessions/${started?.id}`,
+      `/plans/plan-1/routines/workout-1/sessions/${started?.id}`,
     ]);
 
     // The pushed route's screen, in the same app.
@@ -738,7 +738,7 @@ describe("start and Finish", () => {
     expect(fakePublicApi.count(START)).toBe(1);
     expect(backend.sessions).toHaveLength(1);
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/plans/plan-1/workouts/workout-1/sessions/resumed",
+      "/plans/plan-1/routines/workout-1/sessions/resumed",
     ]);
 
     await render(
@@ -915,7 +915,7 @@ describe("a late Start or Finish answer", () => {
       expect(fakePublicApi.count(READ)).toBe(1);
       expect(shownSecondSet()).toBe(6);
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-        "/plans/plan-1/workouts/workout-1/sessions/resumed",
+        "/plans/plan-1/routines/workout-1/sessions/resumed",
       ]);
     });
 
@@ -945,7 +945,7 @@ describe("a late Start or Finish answer", () => {
         )?.isInvalidated
       ).toBe(true);
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-        "/plans/plan-1/workouts/workout-1/sessions/resumed",
+        "/plans/plan-1/routines/workout-1/sessions/resumed",
       ]);
       await render(
         <QueryClientProvider client={queryClient}>

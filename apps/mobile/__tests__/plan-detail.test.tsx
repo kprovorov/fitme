@@ -345,7 +345,7 @@ describe("the Plan screen, in English", () => {
 
     await fireEvent.press(row("Lower A, 5 exercises"));
 
-    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/workouts/workout-2");
+    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/workout-2");
   });
 
   it("keeps the open session's timer bar on its own Workout's row", async () => {
@@ -355,7 +355,7 @@ describe("the Plan screen, in English", () => {
 
     expect(
       screen.getByTestId(
-        "link:/plans/plan-1/workouts/workout-1/sessions/session-1"
+        "link:/plans/plan-1/routines/workout-1/sessions/session-1"
       )
     ).toBeTruthy();
     expect(screen.getAllByText("To Workout")).toHaveLength(1);
@@ -369,12 +369,12 @@ describe("the Plan screen, in English", () => {
     // The row itself still opens the Workout screen, and so does another
     // Workout's, which has no bar; neither offers Start or Finish.
     await fireEvent.press(row("Upper A, 8 exercises"));
-    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/workouts/workout-1");
+    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/workout-1");
     expect(
       rowArea("Lower A, 5 exercises").queryByText("To Workout")
     ).toBeNull();
     await fireEvent.press(row("Lower A, 5 exercises"));
-    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/workouts/workout-2");
+    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/workout-2");
     expect(screen.queryByText("Start")).toBeNull();
     expect(screen.queryByText("Finish")).toBeNull();
   });

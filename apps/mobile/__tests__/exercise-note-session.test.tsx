@@ -26,9 +26,9 @@ import { useEffect } from "react";
 import { Alert, Text } from "react-native";
 
 import ExerciseScreen from "~/app/exercises/[exerciseSlug]/index";
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
@@ -112,7 +112,7 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 const NOTES = "GET /v1/exercise-notes";
 const SAVE = "PUT /v1/exercise-notes/{slug}";
 
-const WORKOUT = "/plans/plan-1/workouts/workout-1";
+const WORKOUT = "/plans/plan-1/routines/workout-1";
 const SESSION = `${WORKOUT}/sessions/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
@@ -171,10 +171,10 @@ const open = async (...pushed: Href[]) => {
       _layout: Layout,
       "exercises/[exerciseSlug]/guide": GuideStub,
       "exercises/[exerciseSlug]/index": ExerciseScreen,
-      "plans/[planId]/workouts/[workoutId]/index": WorkoutScreen,
-      "plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index":
+      "plans/[planId]/routines/[routineId]/index": RoutineScreen,
+      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index":
         WorkoutSessionExerciseScreen,
-      "plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
         PlanWorkoutSessionRoute,
       "workout-sessions/[workoutSessionId]/summary":
         WorkoutSessionSummaryScreen,

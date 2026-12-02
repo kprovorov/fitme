@@ -14,7 +14,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
 import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
 import { storage } from "~/lib/mmkv";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
