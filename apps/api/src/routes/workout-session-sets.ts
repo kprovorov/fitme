@@ -52,7 +52,7 @@ const logSetRoute = createRoute({
 
 const removeSetRoute = createRoute({
   description:
-    "Removes a set, logged or not, from an open Workout Session. The remaining sets keep their `order`: the Plan Update reads the gap as a removal. An Exercise whose last set is removed stays, with no sets. Idempotent: an id the User has no Workout Session set with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change.",
+    "Removes a set, logged or not, from an open Workout Session. The remaining sets keep their `order`, and the Plan is untouched: the Plan Update never removes a set from an Exercise that stays. An Exercise whose last set is removed stays, with no sets. Idempotent: an id the User has no Workout Session set with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change.",
   method: "delete",
   middleware: [requires("write")] as const,
   path: "/{id}",

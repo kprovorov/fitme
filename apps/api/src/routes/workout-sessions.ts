@@ -482,17 +482,22 @@ const PlanUpdateChange = z
       exercise_slug: slugField("The Exercise removed from the Workout"),
       kind: z.literal("remove_exercise"),
     }),
-    z.object({
-      exercise_slug: slugField("The Exercise that gets more sets"),
-      kind: z.literal("add_sets"),
-      sets: planUpdateSets.openapi({
-        description: "The sets appended after its last one, in order",
+    z
+      .object({
+        exercise_slug: slugField("The Exercise that would get more sets"),
+        kind: z.literal("add_sets"),
+        sets: planUpdateSets.openapi({
+          description: "The sets that would be appended, in order",
+        }),
+      })
+      .openapi({
+        description:
+          "Reserved, never answered: the Plan Update saves no set added to an Exercise that stays",
       }),
-    }),
   ])
   .openapi("PlanUpdateChange", {
     description:
-      "One change to the Workout, by `kind`. Exercises are Exercise slugs only: their names come from the Library",
+      "One change to the Workout's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library",
   });
 
 const PlanUpdateRemovedSet = z
@@ -516,7 +521,7 @@ const PlanUpdateSetRemoval = z
   })
   .openapi("PlanUpdateSetRemoval", {
     description:
-      "The sets an Exercise of the Workout loses. The sets that stay keep their targets",
+      "The sets an Exercise of the Workout would lose. Never answered: `set_removals` is always empty",
   });
 
 const PlanUpdate = z
@@ -533,7 +538,7 @@ const PlanUpdate = z
     }),
     set_removals: z.array(PlanUpdateSetRemoval).openapi({
       description:
-        "The Plan sets the User removed, per Exercise in Workout order. Always empty without `include_set_removals=true`",
+        "Always empty: the Plan Update removes no set from an Exercise that stays",
     }),
     weight_unit: WeightUnit,
     workout: z
@@ -548,19 +553,25 @@ const PlanUpdate = z
 
 const PlanUpdateResponse = z.object({ data: PlanUpdate });
 
-/** Both Plan Update routes' query: a caller opts in to set removals (ADR 0023). */
+/**
+ * Both Plan Update routes' query: `include_set_removals`, validated and then
+ * ignored, since the Plan Update has no set removals any more.
+ */
 const PlanUpdateQuery = z.object({
   include_set_removals: z
     .stringbool({ case: "sensitive", falsy: ["false"], truthy: ["true"] })
     .default(false)
     .openapi({
       description:
-        "Opts in to set removals: only `true` has `set_removals` answered, and applied by an apply. Send it only if the User is shown what goes",
+        "Accepted and ignored: `true` and `false` answer the same, and `set_removals` is always empty. Anything else is 400 `invalid_request`",
       type: "boolean",
     }),
 });
 
-/** Both Plan Update routes' answer: the Plan Update, or 404 without the Workout Session. */
+/**
+ * Both Plan Update routes' answer: the Plan Update with no set removals, or
+ * 404 without the Workout Session.
+ */
 const planUpdateAnswer = (
   c: Context<ApiEnv>,
   planUpdate: PlanUpdateAnswer | null
@@ -568,7 +579,7 @@ const planUpdateAnswer = (
   planUpdate
     ? c.json(
         PlanUpdateResponse.parse({
-          data: { ...planUpdate, set_removals: planUpdate.set_removals ?? [] },
+          data: { ...planUpdate, set_removals: [] },
         }),
         200
       )
@@ -576,7 +587,7 @@ const planUpdateAnswer = (
 
 const previewPlanUpdateRoute = createRoute({
   description:
-    "The Plan Update of a finished Workout Session: the changes it made to its Workout (Exercises replaced, added or removed, sets added), which the User can save to the Plan. Writes nothing. A Workout Session without a Plan Update answers no changes and no set removals. The sets the User removed are answered in `set_removals` only with `include_set_removals=true`, and an apply needs it too to remove them from the Plan; `changes`, the removal of an Exercise left without sets included, don't depend on it.",
+    "The Plan Update of a finished Workout Session: the Exercise changes it made to its Workout (Exercises replaced, added or removed; an Exercise whose every set the User removed counts as removed), which the User can save to the Plan. Writes nothing. Sets added to or removed from an Exercise that stays are never part of it: `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. A Workout Session without a Plan Update answers no changes.",
   method: "get",
   middleware: [requires("read")] as const,
   path: "/{id}/plan-update",
@@ -597,7 +608,7 @@ const previewPlanUpdateRoute = createRoute({
 
 const applyPlanUpdateRoute = createRoute({
   description:
-    "Applies the Plan Update of a finished Workout Session to its Workout in one transaction (replacements and added sets, then set removals and Exercise removals, each renumbering the rest from 1, then added Exercises appended) and answers what it applied. The sets the User removed are removed from the Plan, and answered in `set_removals`, only with `include_set_removals=true`; `changes`, the removal of an Exercise left without sets included, don't depend on it. Once applied, with or without it, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.",
+    "Applies the Plan Update of a finished Workout Session to its Workout in one transaction (replacements, then Exercise removals renumbering the rest from 1, then added Exercises appended) and answers what it applied. Only Exercise changes are applied: no set is added to or removed from an Exercise that stays, `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. Once applied, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.",
   method: "post",
   middleware: [requires("write")] as const,
   path: "/{id}/plan-update",
@@ -703,17 +714,13 @@ export const workoutSessions = new OpenAPIHono<ApiEnv>({
   .openapi(previewPlanUpdateRoute, async (c) =>
     planUpdateAnswer(
       c,
-      await c.var.getServices().previewPlanUpdate(c.req.valid("param").id, {
-        includeSetRemovals: c.req.valid("query").include_set_removals,
-      })
+      await c.var.getServices().previewPlanUpdate(c.req.valid("param").id)
     )
   )
   .openapi(applyPlanUpdateRoute, async (c) =>
     planUpdateAnswer(
       c,
-      await c.var.getServices().applyPlanUpdate(c.req.valid("param").id, {
-        includeSetRemovals: c.req.valid("query").include_set_removals,
-      })
+      await c.var.getServices().applyPlanUpdate(c.req.valid("param").id)
     )
   )
   .openapi(addExerciseRoute, async (c) => {

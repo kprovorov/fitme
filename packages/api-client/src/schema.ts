@@ -2104,7 +2104,7 @@ export interface paths {
     post?: never;
     /**
      * Remove a set from a Workout Session
-     * @description Removes a set, logged or not, from an open Workout Session. The remaining sets keep their `order`: the Plan Update reads the gap as a removal. An Exercise whose last set is removed stays, with no sets. Idempotent: an id the User has no Workout Session set with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change.
+     * @description Removes a set, logged or not, from an open Workout Session. The remaining sets keep their `order`, and the Plan is untouched: the Plan Update never removes a set from an Exercise that stays. An Exercise whose last set is removed stays, with no sets. Idempotent: an id the User has no Workout Session set with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change.
      */
     delete: {
       parameters: {
@@ -2818,12 +2818,12 @@ export interface paths {
     };
     /**
      * Preview a Workout Session's Plan Update
-     * @description The Plan Update of a finished Workout Session: the changes it made to its Workout (Exercises replaced, added or removed, sets added), which the User can save to the Plan. Writes nothing. A Workout Session without a Plan Update answers no changes and no set removals. The sets the User removed are answered in `set_removals` only with `include_set_removals=true`, and an apply needs it too to remove them from the Plan; `changes`, the removal of an Exercise left without sets included, don't depend on it.
+     * @description The Plan Update of a finished Workout Session: the Exercise changes it made to its Workout (Exercises replaced, added or removed; an Exercise whose every set the User removed counts as removed), which the User can save to the Plan. Writes nothing. Sets added to or removed from an Exercise that stays are never part of it: `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. A Workout Session without a Plan Update answers no changes.
      */
     get: {
       parameters: {
         query?: {
-          /** @description Opts in to set removals: only `true` has `set_removals` answered, and applied by an apply. Send it only if the User is shown what goes */
+          /** @description Accepted and ignored: `true` and `false` answer the same, and `set_removals` is always empty. Anything else is 400 `invalid_request` */
           include_set_removals?: boolean;
         };
         header?: never;
@@ -2888,12 +2888,12 @@ export interface paths {
     put?: never;
     /**
      * Apply a Workout Session's Plan Update
-     * @description Applies the Plan Update of a finished Workout Session to its Workout in one transaction (replacements and added sets, then set removals and Exercise removals, each renumbering the rest from 1, then added Exercises appended) and answers what it applied. The sets the User removed are removed from the Plan, and answered in `set_removals`, only with `include_set_removals=true`; `changes`, the removal of an Exercise left without sets included, don't depend on it. Once applied, with or without it, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.
+     * @description Applies the Plan Update of a finished Workout Session to its Workout in one transaction (replacements, then Exercise removals renumbering the rest from 1, then added Exercises appended) and answers what it applied. Only Exercise changes are applied: no set is added to or removed from an Exercise that stays, `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. Once applied, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.
      */
     post: {
       parameters: {
         query?: {
-          /** @description Opts in to set removals: only `true` has `set_removals` answered, and applied by an apply. Send it only if the User is shown what goes */
+          /** @description Accepted and ignored: `true` and `false` answer the same, and `set_removals` is always empty. Anything else is 400 `invalid_request` */
           include_set_removals?: boolean;
         };
         header?: never;
@@ -4025,7 +4025,7 @@ export interface components {
         id: string;
         name: string | null;
       } | null;
-      /** @description The Plan sets the User removed, per Exercise in Workout order. Always empty without `include_set_removals=true` */
+      /** @description Always empty: the Plan Update removes no set from an Exercise that stays */
       set_removals: components["schemas"]["PlanUpdateSetRemoval"][];
       weight_unit: components["schemas"]["WeightUnit"];
       /** @description The Workout it updates, `null` when it's gone or its Plan deleted */
@@ -4043,7 +4043,7 @@ export interface components {
         name: string;
       } | null;
     };
-    /** @description One change to the Workout, by `kind`. Exercises are Exercise slugs only: their names come from the Library */
+    /** @description One change to the Workout's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library */
     PlanUpdateChange:
       | {
           /**
@@ -4083,13 +4083,13 @@ export interface components {
         }
       | {
           /**
-           * @description The Exercise that gets more sets
+           * @description The Exercise that would get more sets
            * @example barbell-bench-press
            */
           exercise_slug: string;
           /** @enum {string} */
           kind: "add_sets";
-          /** @description The sets appended after its last one, in order */
+          /** @description The sets that would be appended, in order */
           sets: components["schemas"]["PlanUpdateSet"][];
         };
     /** @description A set the Plan gets, its targets taken from what the User logged */
@@ -4102,7 +4102,7 @@ export interface components {
        */
       weight: number;
     };
-    /** @description The sets an Exercise of the Workout loses. The sets that stay keep their targets */
+    /** @description The sets an Exercise of the Workout would lose. Never answered: `set_removals` is always empty */
     PlanUpdateSetRemoval: {
       /**
        * @description The Exercise that loses sets

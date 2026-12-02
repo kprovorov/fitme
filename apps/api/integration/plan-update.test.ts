@@ -205,10 +205,11 @@ const threeSetPlan = {
 };
 
 /**
- * A finished Workout Session of `threeSetPlan`'s Workout, with the squat's
- * first set removed and the deadlift emptied through the API.
+ * A finished Workout Session of `threeSetPlan`'s Workout in which only sets
+ * changed, through the API: the squat's first set removed and a set added to
+ * the deadlift. Both Exercises stay.
  */
-const sessionWithRemovedSets = async () => {
+const sessionWithSetChangesOnly = async () => {
   const created = await send(owner, "POST", "/v1/plans", threeSetPlan);
   const { data: plan } = await created.json();
 
@@ -219,16 +220,22 @@ const sessionWithRemovedSets = async () => {
   const { data: session } = await started.json();
   const [squat, deadlift] = session.exercises;
 
-  for (const set of [squat.sets[0], deadlift.sets[0]]) {
-    // oxlint-disable-next-line no-await-in-loop -- one edit at a time, as a User makes them
-    const removed = await request(
-      owner,
-      "DELETE",
-      `/v1/workout-session-sets/${set.id}`
-    );
+  const removed = await request(
+    owner,
+    "DELETE",
+    `/v1/workout-session-sets/${squat.sets[0].id}`
+  );
 
-    expect(removed.status).toBe(204);
-  }
+  expect(removed.status).toBe(204);
+
+  const added = await send(
+    owner,
+    "POST",
+    `/v1/workout-session-exercises/${deadlift.id}/sets`,
+    { reps_completed: 5, weight_completed: 140 }
+  );
+
+  expect(added.status).toBe(201);
 
   await finish(session.id);
 
@@ -365,10 +372,10 @@ describe("the Plan Update", () => {
   });
 
   it.each(["", "?include_set_removals=false", "?include_set_removals=true"])(
-    "removes no Plan set, whatever the caller asks (%s)",
+    "has no changes and leaves the Plan alone when only sets changed (%s)",
     async (query) => {
-      const { planId, sessionId } = await sessionWithRemovedSets();
-      const [squat] = await workoutOf(planId);
+      const { planId, sessionId } = await sessionWithSetChangesOnly();
+      const before = await workoutOf(planId);
       const path = `${planUpdatePath(sessionId)}${query}`;
 
       const preview = await request(owner, "GET", path);
@@ -376,16 +383,47 @@ describe("the Plan Update", () => {
 
       for (const { body, status } of [preview, applied]) {
         expect(status).toBe(200);
+        expect(body.data.changes).toStrictEqual([]);
         expect(body.data.set_removals).toStrictEqual([]);
-        // An emptied Exercise still goes as removed.
-        expect(body.data.changes).toStrictEqual([
-          { exercise_slug: "barbell-deadlift", kind: "remove_exercise" },
-        ]);
       }
 
-      await expect(workoutOf(planId)).resolves.toStrictEqual([squat]);
+      await expect(workoutOf(planId)).resolves.toStrictEqual(before);
     }
   );
+
+  it("removes an Exercise whose every set the User removed, and no other Plan set", async () => {
+    const created = await send(owner, "POST", "/v1/plans", threeSetPlan);
+    const { data: plan } = await created.json();
+
+    const started = await send(owner, "POST", "/v1/workout-sessions", {
+      workout_id: plan.workouts[0].id,
+    });
+
+    const { data: session } = await started.json();
+    const [squat, deadlift] = session.exercises;
+
+    for (const set of [squat.sets[0], deadlift.sets[0]]) {
+      // oxlint-disable-next-line no-await-in-loop -- one edit at a time, as a User makes them
+      const removed = await request(
+        owner,
+        "DELETE",
+        `/v1/workout-session-sets/${set.id}`
+      );
+
+      expect(removed.status).toBe(204);
+    }
+
+    await finish(session.id);
+    const [planSquat] = await workoutOf(plan.id);
+
+    const applied = await request(owner, "POST", planUpdatePath(session.id));
+
+    expect(applied.body.data.changes).toStrictEqual([
+      { exercise_slug: "barbell-deadlift", kind: "remove_exercise" },
+    ]);
+    expect(applied.body.data.set_removals).toStrictEqual([]);
+    await expect(workoutOf(plan.id)).resolves.toStrictEqual([planSquat]);
+  });
 
   it("answers 404 for another User's Workout Session, writing nothing", async () => {
     const { planId, sessionId } = await sessionWithChanges();
