@@ -41,12 +41,12 @@ import type {
   NewPlanProposal,
   PlanProposalChange,
   ProposalMark,
-  ProposedWorkout,
+  ProposedRoutine,
   ShownDetail,
   ShownExercise,
   ShownProposal,
   ShownSet,
-  ShownWorkout,
+  ShownRoutine,
 } from "~/lib/plan-proposal";
 import {
   newestProposalCallId,
@@ -298,7 +298,7 @@ const ProposalWorkout = ({
   initiallyOpen: boolean;
   library: Record<string, LibraryExercise>;
   weightLabel: string;
-  workout: ShownWorkout;
+  workout: ShownRoutine;
 }) => {
   const i18n = useI18n();
   const [isOpen, setIsOpen] = useState(initiallyOpen);
@@ -498,9 +498,9 @@ const ProposalDetails = ({ details }: { details: readonly ShownDetail[] }) => {
   );
 };
 
-/** The Exercise slugs a proposal's Workouts name. */
-const proposedSlugs = (workouts: readonly ProposedWorkout[]) =>
-  workouts.flatMap(({ exercises }) =>
+/** The Exercise slugs a proposal's Routines name. */
+const proposedSlugs = (routines: readonly ProposedRoutine[]) =>
+  routines.flatMap(({ exercises }) =>
     exercises.map(({ exerciseSlug }) => exerciseSlug)
   );
 
@@ -520,7 +520,7 @@ const ProposalView = ({
   weightLabel,
 }: {
   footer: ReactNode;
-  isInitiallyOpen: (workout: ShownWorkout, index: number) => boolean;
+  isInitiallyOpen: (routine: ShownRoutine, index: number) => boolean;
   library: Record<string, LibraryExercise>;
   marksUnavailable: boolean;
   shown: ShownProposal;
@@ -528,7 +528,7 @@ const ProposalView = ({
 }) => {
   const { t } = useTranslation();
   const i18n = useI18n();
-  const unchanged = shown.unchangedWorkouts;
+  const unchanged = shown.unchangedRoutines;
 
   return (
     <Card testID={PLAN_PROPOSAL_CARD}>
@@ -557,18 +557,18 @@ const ProposalView = ({
             {t("arnold.proposal.marksUnavailable")}
           </Text>
         ) : null}
-        {shown.workouts.length &&
+        {shown.routines.length &&
         (shown.name || shown.details.length || marksUnavailable) ? (
           <Separator />
         ) : null}
-        {shown.workouts.map((workout, index) => (
+        {shown.routines.map((routine, index) => (
           <ProposalWorkout
             duration={shown.workoutDuration}
-            initiallyOpen={isInitiallyOpen(workout, index)}
-            key={workout.key}
+            initiallyOpen={isInitiallyOpen(routine, index)}
+            key={routine.key}
             library={library}
             weightLabel={weightLabel}
-            workout={workout}
+            workout={routine}
           />
         ))}
         {unchanged.length ? (
@@ -588,9 +588,9 @@ const ProposalView = ({
   );
 };
 
-/** A removed Workout starts folded; every other one open. */
-const isOpenUnlessRemoved = (workout: ShownWorkout) =>
-  workout.mark !== "removed";
+/** A removed Routine starts folded; every other one open. */
+const isOpenUnlessRemoved = (routine: ShownRoutine) =>
+  routine.mark !== "removed";
 
 /**
  * A change to a Plan: what changes is marked against the Plan as the app
@@ -617,7 +617,7 @@ const ProposalBody = ({
   );
 
   const library = useExercises([
-    ...proposedSlugs(proposal.workouts),
+    ...proposedSlugs(proposal.routines),
     ...planSlugs,
   ]);
 
@@ -637,8 +637,8 @@ const ProposalBody = ({
   );
 };
 
-/** Only a new Plan's first Workout starts open. */
-const isFirst = (_workout: ShownWorkout, index: number) => index === 0;
+/** Only a new Plan's first Routine starts open. */
+const isFirst = (_routine: ShownRoutine, index: number) => index === 0;
 
 /**
  * A whole new Plan: nothing is marked, since all of it is new. Its weights
@@ -654,7 +654,7 @@ const NewPlanBody = ({
 }) => {
   const i18n = useI18n();
   const { data: profile } = useProfileQuery();
-  const library = useExercises(proposedSlugs(proposal.workouts));
+  const library = useExercises(proposedSlugs(proposal.routines));
 
   // `null` is a User with no Profile, whose unit is metric, as Arnold's
   const weightLabel =
@@ -767,6 +767,22 @@ const ProposalAnswer = ({
   );
 };
 
+/**
+ * The catalog string each saved count is written with. The Routine counts
+ * keep the Workout wording until the app says Routine everywhere at once
+ * (ADR 0029).
+ */
+const SAVED_CHANGE_TEXT = {
+  exercisesAdded: "exercisesAdded",
+  exercisesRemoved: "exercisesRemoved",
+  routinesAdded: "workoutsAdded",
+  routinesChanged: "workoutsChanged",
+  routinesRemoved: "workoutsRemoved",
+  setsAdded: "setsAdded",
+  setsChanged: "setsChanged",
+  setsRemoved: "setsRemoved",
+} as const satisfies Record<keyof SavedProposalChanges, string>;
+
 /** "1 Workout changed, 1 Exercise removed, 2 sets updated", as Figma's. */
 const savedChangesText = (
   translator: Translator,
@@ -775,9 +791,12 @@ const savedChangesText = (
   SAVED_CHANGE_KEYS.flatMap((key) =>
     changes[key] > 0
       ? [
-          translator.t(`arnold.proposal.savedChanges.${key}`, {
-            count: changes[key],
-          }),
+          translator.t(
+            `arnold.proposal.savedChanges.${SAVED_CHANGE_TEXT[key]}`,
+            {
+              count: changes[key],
+            }
+          ),
         ]
       : []
   ).join(translator.t("arnold.proposal.listSeparator"));
@@ -785,11 +804,11 @@ const savedChangesText = (
 /** "3 Workouts, 17 Exercises": what a new Plan was saved with, as Figma's. */
 const savedNewPlanText = (
   translator: Translator,
-  { exercisesAdded, workoutsAdded }: SavedProposalChanges
+  { exercisesAdded, routinesAdded }: SavedProposalChanges
 ) =>
   [
     translator.t("arnold.proposal.savedNewPlanCounts.workouts", {
-      count: workoutsAdded,
+      count: routinesAdded,
     }),
     translator.t("arnold.proposal.savedNewPlanCounts.exercises", {
       count: exercisesAdded,

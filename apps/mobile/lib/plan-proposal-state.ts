@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import type { PlanProposalProperties } from "~/lib/analytics";
 import { parseNewPlanProposal, parsePlanProposal } from "~/lib/plan-proposal";
-import type { ProposedWorkout } from "~/lib/plan-proposal";
+import type { ProposedRoutine } from "~/lib/plan-proposal";
 
 /** The tool whose held call is a Plan Proposal (ADR 0027). */
 export const PROPOSE_PLAN_TOOL = "propose_plan";
@@ -15,12 +15,12 @@ export const PROPOSE_PLAN_TOOL = "propose_plan";
 export interface SavedProposalChanges {
   exercisesAdded: number;
   exercisesRemoved: number;
+  routinesAdded: number;
+  routinesChanged: number;
+  routinesRemoved: number;
   setsAdded: number;
   setsChanged: number;
   setsRemoved: number;
-  workoutsAdded: number;
-  workoutsChanged: number;
-  workoutsRemoved: number;
 }
 
 /** Why an accepted Plan Proposal wasn't saved. */
@@ -50,17 +50,23 @@ export type ProposalCall = Pick<
 
 const count = z.number().int().nonnegative().catch(0);
 
+/** A count the answer may send under another name: `undefined` when it doesn't. */
+const countIfSent = z.number().int().nonnegative().optional().catch(undefined);
+
 const SavedSchema = z.object({
   changes: z
     .object({
       exercises_added: count,
       exercises_removed: count,
+      routines_added: countIfSent,
+      routines_changed: countIfSent,
+      routines_removed: countIfSent,
       sets_added: count,
       sets_changed: count,
       sets_removed: count,
-      workouts_added: count,
-      workouts_changed: count,
-      workouts_removed: count,
+      workouts_added: countIfSent,
+      workouts_changed: countIfSent,
+      workouts_removed: countIfSent,
     })
     .nullable()
     .catch(null),
@@ -69,7 +75,9 @@ const SavedSchema = z.object({
 
 /**
  * The save's answer, `{ plan_id, changes }`; a field it can't read is left
- * out rather than failing the saved state.
+ * out rather than failing the saved state. Its Routine counts are read under
+ * either name (ADR 0029): `routines_*`, or the `workouts_*` Arnold answers
+ * until the contract and a saved Conversation can hold for good.
  */
 const savedOf = (result: unknown) => {
   const parsed = SavedSchema.safeParse(result);
@@ -84,12 +92,14 @@ const savedOf = (result: unknown) => {
     changes: changes && {
       exercisesAdded: changes.exercises_added,
       exercisesRemoved: changes.exercises_removed,
+      routinesAdded: changes.routines_added ?? changes.workouts_added ?? 0,
+      routinesChanged:
+        changes.routines_changed ?? changes.workouts_changed ?? 0,
+      routinesRemoved:
+        changes.routines_removed ?? changes.workouts_removed ?? 0,
       setsAdded: changes.sets_added,
       setsChanged: changes.sets_changed,
       setsRemoved: changes.sets_removed,
-      workoutsAdded: changes.workouts_added,
-      workoutsChanged: changes.workouts_changed,
-      workoutsRemoved: changes.workouts_removed,
     },
     planId,
   };
@@ -181,9 +191,10 @@ export const isProposalWaiting = (messages: readonly ThreadMessage[]) => {
 
 /**
  * What a Plan Proposal's events carry (ADR 0026, ADR 0027): whether it is a
- * new Plan or a change, and how many Workouts, Exercises and sets it sends
- * (for a change, the Workouts it changes or adds). Counts only, never a name,
- * a slug or a weight; `null` for an input the card can't draw either.
+ * new Plan or a change, and how many Routines, Exercises and sets it sends
+ * (for a change, the Routines it changes or adds), whichever names it sends
+ * them under. Counts only, never a name, a slug or a weight; `null` for an
+ * input the card can't draw either.
  */
 export const planProposalProperties = (
   input: unknown
@@ -191,14 +202,14 @@ export const planProposalProperties = (
   const change = parsePlanProposal(input);
   const newPlan = change === null ? parseNewPlanProposal(input) : null;
 
-  const workouts: ProposedWorkout[] | undefined =
-    change?.workouts ?? newPlan?.workouts;
+  const routines: ProposedRoutine[] | undefined =
+    change?.routines ?? newPlan?.routines;
 
-  if (workouts === undefined) {
+  if (routines === undefined) {
     return null;
   }
 
-  const exercises = workouts.flatMap((workout) => workout.exercises);
+  const exercises = routines.flatMap((routine) => routine.exercises);
 
   return {
     exercise_count: exercises.length,
@@ -207,7 +218,7 @@ export const planProposalProperties = (
       (total, exercise) => total + exercise.sets.length,
       0
     ),
-    workout_count: workouts.length,
+    workout_count: routines.length,
   };
 };
 
@@ -251,9 +262,9 @@ export const proposalsInConversation = (
 
 /** The order a saved proposal's counts are named in. */
 export const SAVED_CHANGE_KEYS = [
-  "workoutsAdded",
-  "workoutsChanged",
-  "workoutsRemoved",
+  "routinesAdded",
+  "routinesChanged",
+  "routinesRemoved",
   "exercisesAdded",
   "exercisesRemoved",
   "setsAdded",

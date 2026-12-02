@@ -96,6 +96,30 @@ const proposedSet = (id: string, reps: number, weight: number, rest = 90) => {
   return id ? { ...shown, id } : shown;
 };
 
+/**
+ * `input` with its Routines under the names Arnold sends after the contract
+ * (ADR 0029): `routines` and `removed_routine_ids` for `workouts` and
+ * `removed_workout_ids`.
+ */
+const underRoutineNames = <
+  T extends { removed_workout_ids?: string[]; workouts: unknown[] },
+>({
+  removed_workout_ids,
+  workouts,
+  ...rest
+}: T) => {
+  const renamed: Omit<T, "removed_workout_ids" | "workouts"> & {
+    removed_routine_ids?: string[];
+    routines: unknown[];
+  } = { ...rest, routines: workouts };
+
+  if (removed_workout_ids !== undefined) {
+    renamed.removed_routine_ids = removed_workout_ids;
+  }
+
+  return renamed;
+};
+
 const INPUT = {
   details: { frequency: 4, goal: null, name: "4-Day Strength" },
   plan_id: "plan-1",
@@ -132,8 +156,8 @@ describe("parsePlanProposal", () => {
   it("reads a change to a Plan", () => {
     expect(parsePlanProposal(INPUT)).toMatchObject({
       planId: "plan-1",
-      removedWorkoutIds: ["w-pull"],
-      workouts: [{ id: "w-lower" }, { name: "Arms" }],
+      removedRoutineIds: ["w-pull"],
+      routines: [{ id: "w-lower" }, { name: "Arms" }],
     });
   });
 
@@ -166,7 +190,7 @@ describe("parsePlanProposal", () => {
       ],
     });
 
-    expect(parsed?.workouts[0]?.exercises[0]?.sets[0]?.weight).toBe(0);
+    expect(parsed?.routines[0]?.exercises[0]?.sets[0]?.weight).toBe(0);
   });
 });
 
@@ -180,7 +204,7 @@ describe("comparePlanProposal", () => {
   const shown = comparePlanProposal(proposal, PLAN);
 
   it("marks each set of a changed Exercise against the Plan", () => {
-    const [lower] = shown.workouts;
+    const [lower] = shown.routines;
     const [squat, curl, lunge] = lower?.exercises ?? [];
 
     expect(lower).toMatchObject({ mark: "changed", name: "Lower A" });
@@ -219,7 +243,7 @@ describe("comparePlanProposal", () => {
       throw new Error("The fixture should parse");
     }
 
-    const [upper] = comparePlanProposal(replaced, PLAN).workouts;
+    const [upper] = comparePlanProposal(replaced, PLAN).routines;
 
     expect(
       upper?.exercises.map(({ exerciseSlug, mark }) => [exerciseSlug, mark])
@@ -227,7 +251,7 @@ describe("comparePlanProposal", () => {
   });
 
   it("keeps a removed Workout, marked, and appends an added one", () => {
-    expect(shown.workouts.map(({ mark, name }) => [name, mark])).toStrictEqual([
+    expect(shown.routines.map(({ mark, name }) => [name, mark])).toStrictEqual([
       ["Lower A", "changed"],
       ["Pull", "removed"],
       ["Arms", "added"],
@@ -235,7 +259,7 @@ describe("comparePlanProposal", () => {
   });
 
   it("names the Workouts the proposal leaves as they are", () => {
-    expect(shown.unchangedWorkouts).toStrictEqual(["Upper A"]);
+    expect(shown.unchangedRoutines).toStrictEqual(["Upper A"]);
   });
 
   it("counts a Workout sent as the Plan has it as unchanged", () => {
@@ -263,8 +287,8 @@ describe("comparePlanProposal", () => {
 
     const compared = comparePlanProposal(same, PLAN);
 
-    expect(compared.workouts).toStrictEqual([]);
-    expect(compared.unchangedWorkouts).toStrictEqual([
+    expect(compared.routines).toStrictEqual([]);
+    expect(compared.unchangedRoutines).toStrictEqual([
       "Lower A",
       "Upper A",
       "Pull",
@@ -294,7 +318,7 @@ describe("comparePlanProposal", () => {
       throw new Error("The fixture should parse");
     }
 
-    const [upper] = comparePlanProposal(rest, PLAN).workouts;
+    const [upper] = comparePlanProposal(rest, PLAN).routines;
 
     expect(upper?.exercises[0]?.sets[0]).toMatchObject({
       mark: "changed",
@@ -331,21 +355,21 @@ describe("comparePlanProposal", () => {
   it("marks nothing without the Plan, and names no removed or unchanged rows", () => {
     const unread = comparePlanProposal(proposal, null);
 
-    expect(unread.workouts.map(({ mark, name }) => [name, mark])).toStrictEqual(
+    expect(unread.routines.map(({ mark, name }) => [name, mark])).toStrictEqual(
       [
         ["Lower A", null],
         ["Arms", null],
       ]
     );
     expect(
-      unread.workouts.flatMap(({ exercises }) =>
+      unread.routines.flatMap(({ exercises }) =>
         exercises.flatMap(({ mark, sets }) => [
           mark,
           ...sets.map((s) => s.mark),
         ])
       )
     ).toStrictEqual(Array.from({ length: 8 }, () => null));
-    expect(unread.unchangedWorkouts).toStrictEqual([]);
+    expect(unread.unchangedRoutines).toStrictEqual([]);
     expect(unread.details).toStrictEqual([
       { detail: "frequency", mark: null, value: 4 },
     ]);
@@ -381,7 +405,7 @@ describe("comparePlanProposal", () => {
     );
 
     expect(
-      described.workouts.map(({ mark, name }) => [name, mark])
+      described.routines.map(({ mark, name }) => [name, mark])
     ).toStrictEqual([["Upper A", "changed"]]);
   });
 
@@ -446,7 +470,7 @@ describe("comparePlanProposal", () => {
       throw new Error("The fixture should parse");
     }
 
-    const [upper] = comparePlanProposal(parsed, plan).workouts;
+    const [upper] = comparePlanProposal(parsed, plan).routines;
 
     expect(upper?.mark).toBe("changed");
     // The removed Fly stays after the Exercise it followed in the Plan
@@ -515,7 +539,7 @@ describe("parseNewPlanProposal", () => {
   it("reads a whole new Plan", () => {
     expect(parseNewPlanProposal(NEW_PLAN)).toMatchObject({
       details: { frequency: 3, name: "3-Day Full Body" },
-      workouts: [{ name: "Full Body A" }, { name: "Full Body B" }],
+      routines: [{ name: "Full Body A" }, { name: "Full Body B" }],
     });
   });
 
@@ -553,13 +577,13 @@ describe("showNewPlanProposal", () => {
   });
 
   it("marks nothing, every Workout, Exercise and set being new", () => {
-    expect(shown.unchangedWorkouts).toEqual([]);
-    expect(shown.workouts.map(({ mark, name }) => [name, mark])).toEqual([
+    expect(shown.unchangedRoutines).toEqual([]);
+    expect(shown.routines.map(({ mark, name }) => [name, mark])).toEqual([
       ["Full Body A", null],
       ["Full Body B", null],
     ]);
 
-    const marks = shown.workouts.flatMap(({ exercises }) =>
+    const marks = shown.routines.flatMap(({ exercises }) =>
       exercises.flatMap((exercise) => [
         exercise.mark,
         ...exercise.sets.map(({ mark }) => mark),
@@ -571,7 +595,7 @@ describe("showNewPlanProposal", () => {
 
   it("keeps a set with no weight weightless", () => {
     expect(
-      shown.workouts[0]?.exercises[0]?.sets.map(({ weight }) => weight)
+      shown.routines[0]?.exercises[0]?.sets.map(({ weight }) => weight)
     ).toEqual([24, 0]);
   });
 
@@ -585,5 +609,90 @@ describe("showNewPlanProposal", () => {
       { detail: "frequency", mark: null, value: 3 },
     ]);
     expect(bare && showNewPlanProposal(bare).workoutDuration).toBeNull();
+  });
+});
+
+describe("a proposal under either set of names", () => {
+  it("reads a change under the Routine names as under the old ones", () => {
+    const routineNamed = parsePlanProposal(underRoutineNames(INPUT));
+
+    expect(routineNamed).not.toBeNull();
+    expect(routineNamed).toStrictEqual(parsePlanProposal(INPUT));
+  });
+
+  it("draws the same change, marked against the Plan, under either name", () => {
+    const oldNamed = parsePlanProposal(INPUT);
+    const routineNamed = parsePlanProposal(underRoutineNames(INPUT));
+
+    if (oldNamed === null || routineNamed === null) {
+      throw new Error("The fixtures should parse");
+    }
+
+    expect(comparePlanProposal(routineNamed, PLAN)).toStrictEqual(
+      comparePlanProposal(oldNamed, PLAN)
+    );
+    expect(comparePlanProposal(routineNamed, null)).toStrictEqual(
+      comparePlanProposal(oldNamed, null)
+    );
+  });
+
+  it("reads each field under its own name, whichever the other uses", () => {
+    expect(
+      parsePlanProposal({
+        ...INPUT,
+        removed_routine_ids: ["w-pull"],
+        removed_workout_ids: undefined,
+      })
+    ).toStrictEqual(parsePlanProposal(INPUT));
+  });
+
+  it("reads a change that sends only its details under neither name", () => {
+    expect(
+      parsePlanProposal({ details: { name: "Renamed" }, plan_id: "plan-1" })
+    ).toMatchObject({ removedRoutineIds: [], routines: [] });
+  });
+
+  it("draws nothing for a change sending a field under both names", () => {
+    const { routines } = underRoutineNames(INPUT);
+
+    expect(parsePlanProposal({ ...INPUT, routines })).toBeNull();
+    expect(
+      parsePlanProposal({ ...INPUT, removed_routine_ids: ["w-pull"] })
+    ).toBeNull();
+  });
+
+  it("draws nothing for a malformed change under the Routine names", () => {
+    expect(
+      parsePlanProposal({ ...underRoutineNames(INPUT), routines: "none" })
+    ).toBeNull();
+  });
+
+  it("reads a new Plan under the Routine names as under the old ones", () => {
+    const routineNamed = parseNewPlanProposal(underRoutineNames(NEW_PLAN));
+
+    expect(routineNamed).not.toBeNull();
+    expect(routineNamed).toStrictEqual(parseNewPlanProposal(NEW_PLAN));
+
+    if (routineNamed === null) {
+      throw new Error("The fixture should parse");
+    }
+
+    const oldNamed = parseNewPlanProposal(NEW_PLAN);
+
+    expect(oldNamed && showNewPlanProposal(oldNamed)).toStrictEqual(
+      showNewPlanProposal(routineNamed)
+    );
+  });
+
+  it("draws nothing for a new Plan with its Routines under neither name or both", () => {
+    const { workouts: _workouts, ...neither } = NEW_PLAN;
+
+    expect(parseNewPlanProposal(neither)).toBeNull();
+    expect(
+      parseNewPlanProposal({ ...NEW_PLAN, routines: NEW_PLAN.workouts })
+    ).toBeNull();
+    expect(
+      parseNewPlanProposal({ ...underRoutineNames(NEW_PLAN), routines: [] })
+    ).toBeNull();
   });
 });
