@@ -255,7 +255,9 @@ export const addExerciseToWorkout = async (
         eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id)
       )
       .where(and(inWorkout, eq(workoutExercises.requestKey, requestKey)))
-      .groupBy(workoutExercises.id);
+      // `order` too: over a view (the Routine rename's compatibility views,
+      // ADR 0029) Postgres can't infer it from the id, which has no key there
+      .groupBy(workoutExercises.id, workoutExercises.order);
 
     if (repeated !== undefined) {
       return repeated;
