@@ -18,9 +18,10 @@ import {
 import type { SQL } from "drizzle-orm";
 
 import { jsonTimestamp } from "./json-timestamp";
+import { withTwin } from "./routine-names";
 import { recordWeeklyGoal } from "./weekly-goals";
 
-/** A Plan's own columns, without its Workouts. */
+/** A Plan's own columns, without its Routines. */
 export interface PlanRow {
   created_at: string | null;
   description: string | null;
@@ -41,13 +42,13 @@ export interface PlanRow {
 }
 
 /**
- * A Workout's Cover: the id of a Library photo (ADR 0014), `null` until one is
- * assigned. Stored as given, never checked.
+ * A Routine's Cover: the id of a Library photo (ADR 0014), `null` until one
+ * is assigned. Stored as given, never checked.
  */
 type Cover = string | null;
 
-/** A Workout in a Plan summary: its Exercises are only counted. */
-export interface WorkoutSummary {
+/** A Routine in a Plan summary: its Exercises are only counted. */
+export interface RoutineSummary {
   cover: Cover;
   exercise_count: number;
   id: string;
@@ -55,9 +56,27 @@ export interface WorkoutSummary {
   order: number;
 }
 
-/** A Plan with its Workouts in rotation order (the first is up next). */
+/** Deprecated: the old name of `RoutineSummary` (ADR 0029). */
+export type WorkoutSummary = RoutineSummary;
+
+/**
+ * A Plan with its Routines in rotation order under `workouts`, their old name
+ * (ADR 0029); the services answer `PlanSummaryWithRoutines`, which adds them
+ * under `routines`.
+ */
 export interface PlanSummary extends PlanRow {
-  workouts: WorkoutSummary[];
+  workouts: RoutineSummary[];
+}
+
+/**
+ * A Plan with its Routines in rotation order (the first is up next), under
+ * `routines` and, until the contract of ADR 0029, under `workouts` too: the
+ * same list. The services always answer both, `routines` as a twin no spread
+ * or JSON sees (`routine-names.ts`); it's typed optional only so a caller's
+ * own `PlanSummary` values keep standing in for an answer until it switches.
+ */
+export interface PlanSummaryWithRoutines extends PlanSummary {
+  routines?: RoutineSummary[];
 }
 
 export interface PlanSet {
@@ -80,7 +99,7 @@ export interface PlanExercise {
   sets: PlanSet[];
 }
 
-export interface PlanWorkout {
+export interface PlanRoutine {
   cover: Cover;
   description: string;
   exercises: PlanExercise[];
@@ -89,9 +108,28 @@ export interface PlanWorkout {
   order: number;
 }
 
-/** A Plan in full: Workouts, their Exercises and sets, each in order. */
+/** Deprecated: the old name of `PlanRoutine` (ADR 0029). */
+export type PlanWorkout = PlanRoutine;
+
+/**
+ * A Plan in full with its Routines under `workouts`, their old name (ADR
+ * 0029); the services answer `PlanDetailWithRoutines`, which adds them under
+ * `routines`.
+ */
 export interface PlanDetail extends PlanRow {
-  workouts: PlanWorkout[];
+  workouts: PlanRoutine[];
+}
+
+/**
+ * A Plan in full: Routines, their Exercises and sets, each in order. The
+ * Routines are under `routines` and, until the contract of ADR 0029, under
+ * `workouts` too: the same list. The services always answer both, `routines`
+ * as a twin no spread or JSON sees (`routine-names.ts`); it's typed optional
+ * only so a caller's own `PlanDetail` values keep standing in for an answer
+ * until it switches.
+ */
+export interface PlanDetailWithRoutines extends PlanDetail {
+  routines?: PlanRoutine[];
 }
 
 /** The Plan columns of a relational query, timestamps in PostgREST's format. */
@@ -151,6 +189,13 @@ const livePlanOf = (userId: string, planId: string) =>
   and(livePlansOf(userId), eq(plans.id, planId));
 
 /**
+ * A Plan answering its Routines under both names until the contract of ADR
+ * 0029: `workouts` and its `routines` twin hold the same list.
+ */
+const withRoutines = <R>(plan: PlanRow, routines: R[]) =>
+  withTwin({ ...plan, workouts: routines }, "routines", routines);
+
+/**
  * Summaries of the User's live Plans (only `planId` when given), newest
  * first, in one statement.
  */
@@ -158,7 +203,7 @@ const findPlanSummaries = async (
   tx: Transaction,
   userId: string,
   planId?: string
-): Promise<PlanSummary[]> => {
+): Promise<PlanSummaryWithRoutines[]> => {
   const rows = await tx.query.plans.findMany({
     ...planQuery,
     orderBy: (plan, { asc, desc }) => [desc(plan.createdAt), asc(plan.id)],
@@ -169,37 +214,39 @@ const findPlanSummaries = async (
     with: {
       routines: {
         columns: { cover: true, id: true, name: true, order: true },
-        orderBy: (workout, { asc }) => [asc(workout.order), asc(workout.id)],
+        orderBy: (routine, { asc }) => [asc(routine.order), asc(routine.id)],
         with: { routineExercises: { columns: { id: true } } },
       },
     },
   });
 
-  return rows.map(({ routines, ...plan }) => ({
-    ...toPlanRow(plan),
-    workouts: routines.map(({ routineExercises, ...workout }) => ({
-      exercise_count: routineExercises.length,
-      ...workout,
-    })),
-  }));
+  return rows.map(({ routines, ...plan }) =>
+    withRoutines(
+      toPlanRow(plan),
+      routines.map(({ routineExercises, ...routine }) => ({
+        exercise_count: routineExercises.length,
+        ...routine,
+      }))
+    )
+  );
 };
 
 /**
  * The User's live (not soft-deleted) Plans, newest first, each with its
- * Workouts in rotation order and their Exercise counts. One statement, so one
+ * Routines in rotation order and their Exercise counts. One statement, so one
  * snapshot: a concurrent update never mixes old and new rows. Runs in `tx`
  * from `asUser`; RLS hides every other User's Plans as well.
  */
 export const listPlans = async (
   tx: Transaction,
   userId: string
-): Promise<PlanSummary[]> => await findPlanSummaries(tx, userId);
+): Promise<PlanSummaryWithRoutines[]> => await findPlanSummaries(tx, userId);
 
 /** The first Plan matching `where` in full, in one statement. */
 const findPlanDetail = async (
   tx: Transaction,
   where: SQL | undefined
-): Promise<PlanDetail | null> => {
+): Promise<PlanDetailWithRoutines | null> => {
   const row = await tx.query.plans.findFirst({
     ...planQuery,
     where,
@@ -212,7 +259,7 @@ const findPlanDetail = async (
           name: true,
           order: true,
         },
-        orderBy: (workout, { asc }) => [asc(workout.order), asc(workout.id)],
+        orderBy: (routine, { asc }) => [asc(routine.order), asc(routine.id)],
         with: {
           routineExercises: {
             columns: { exerciseSlug: true, id: true, order: true },
@@ -244,14 +291,14 @@ const findPlanDetail = async (
 
   const { routines, ...plan } = row;
 
-  return {
-    ...toPlanRow(plan),
-    workouts: routines.map(({ routineExercises, ...workout }) => ({
-      ...workout,
+  return withRoutines(
+    toPlanRow(plan),
+    routines.map(({ routineExercises, ...routine }) => ({
+      ...routine,
       exercises: routineExercises.map(
-        ({ exerciseSlug, routineExerciseSets, ...workoutExercise }) => ({
+        ({ exerciseSlug, routineExerciseSets, ...routineExercise }) => ({
           exercise_slug: exerciseSlug,
-          ...workoutExercise,
+          ...routineExercise,
           sets: routineExerciseSets.map((set) => ({
             id: set.id,
             order: set.order,
@@ -262,8 +309,8 @@ const findPlanDetail = async (
           })),
         })
       ),
-    })),
-  };
+    }))
+  );
 };
 
 /**
@@ -275,7 +322,7 @@ export const getPlan = async (
   tx: Transaction,
   userId: string,
   planId: string
-): Promise<PlanDetail | null> =>
+): Promise<PlanDetailWithRoutines | null> =>
   await findPlanDetail(tx, livePlanOf(userId, planId));
 
 /**
@@ -287,7 +334,7 @@ export const getPlan = async (
 export const getActivePlan = async (
   tx: Transaction,
   userId: string
-): Promise<PlanDetail | null> =>
+): Promise<PlanDetailWithRoutines | null> =>
   await findPlanDetail(tx, and(livePlansOf(userId), eq(plans.isActive, true)));
 
 export interface DeletedPlan {
@@ -356,7 +403,7 @@ export const activatePlan = async (
   tx: Transaction,
   userId: string,
   planId: string
-): Promise<PlanSummary | null> => {
+): Promise<PlanSummaryWithRoutines | null> => {
   // A no-op UPDATE, so the table lock is ROW EXCLUSIVE before any row is
   // locked; its subquery row-locks the Plans in id order, so two of these
   // never deadlock on each other.
@@ -417,9 +464,9 @@ export interface PlanExerciseInput {
   sets: PlanSetInput[];
 }
 
-export interface PlanWorkoutInput {
+export interface PlanRoutineInput {
   /**
-   * The Workout's Cover id, chosen by the caller (services never choose one);
+   * The Routine's Cover id, chosen by the caller (services never choose one);
    * none stores `null`.
    */
   cover?: string | null;
@@ -428,6 +475,9 @@ export interface PlanWorkoutInput {
   exercises: PlanExerciseInput[];
   name: string;
 }
+
+/** Deprecated: the old name of `PlanRoutineInput` (ADR 0029). */
+export type PlanWorkoutInput = PlanRoutineInput;
 
 /**
  * A Plan's own columns, as a Plan write takes them. Only the name and the
@@ -445,11 +495,60 @@ export interface PlanMetadata {
   workout_duration?: number | null;
 }
 
-/** A Plan to create; every `order` comes from the array positions (1-based). */
-export interface NewPlan extends PlanMetadata {
+/**
+ * A Plan to create, its Routines under `routines`; every `order` comes from
+ * the array positions (1-based).
+ */
+export interface NewPlanWithRoutines extends PlanMetadata {
   /** In rotation order. */
-  workouts: PlanWorkoutInput[];
+  routines: PlanRoutineInput[];
+  workouts?: never;
 }
+
+/**
+ * Deprecated: a Plan to create with its Routines under their old name,
+ * `workouts` (ADR 0029); `createPlan` takes either.
+ */
+export interface NewPlan extends PlanMetadata {
+  routines?: never;
+  /** In rotation order. */
+  workouts: PlanRoutineInput[];
+}
+
+/** The Routines a write sends, under one name or the other, never both. */
+interface RoutinesUnderEitherName<R> {
+  routines?: R[] | undefined;
+  workouts?: R[] | undefined;
+}
+
+/**
+ * The Routines a write sent, whichever name it used (ADR 0029): `undefined`
+ * for neither. Both is a caller's mistake the Public API refuses before it
+ * gets here, so it throws rather than guess.
+ */
+const sentRoutines = <R>({
+  routines,
+  workouts,
+}: RoutinesUnderEitherName<R>): R[] | undefined => {
+  if (routines !== undefined && workouts !== undefined) {
+    throw new Error(
+      "A Plan write takes its Routines under `routines` or `workouts`, not both"
+    );
+  }
+
+  return routines ?? workouts;
+};
+
+/** The Routines a write must send, whichever name it used. */
+const requiredRoutines = <R>(plan: RoutinesUnderEitherName<R>): R[] => {
+  const routines = sentRoutines(plan);
+
+  if (routines === undefined) {
+    throw new Error("A Plan write sends its Routines under `routines`");
+  }
+
+  return routines;
+};
 
 interface PlanMetadataColumns<M extends Partial<PlanMetadata>> {
   description: M["description"];
@@ -491,46 +590,46 @@ const insertedId = <K>(ids: Map<K, string>, key: K) => {
   return id;
 };
 
-/** Keys a Workout Exercise by its Workout and its position in it. */
-const exerciseKey = (workoutId: string, order: number) =>
-  `${workoutId}:${order}`;
+/** Keys a Routine Exercise by its Routine and its position in it. */
+const exerciseKey = (routineId: string, order: number) =>
+  `${routineId}:${order}`;
 
 /**
- * Inserts a Plan's Workouts, their Exercises and sets, each `order` from its
+ * Inserts a Plan's Routines, their Exercises and sets, each `order` from its
  * array position (1-based): one statement per table. Rows are matched to
  * their parents by `order`, never by the order RETURNING lists them in.
  */
-const insertWorkouts = async (
+const insertRoutines = async (
   tx: Transaction,
   planId: string,
-  planWorkouts: PlanWorkoutInput[]
+  planRoutines: PlanRoutineInput[]
 ) => {
-  if (planWorkouts.length === 0) {
+  if (planRoutines.length === 0) {
     return;
   }
 
-  const insertedWorkouts = await tx
+  const insertedRoutines = await tx
     .insert(routinesTable)
     .values(
-      planWorkouts.map((workout, index) => ({
-        cover: workout.cover ?? null,
-        description: workout.description,
-        name: workout.name,
+      planRoutines.map((routine, index) => ({
+        cover: routine.cover ?? null,
+        description: routine.description,
+        name: routine.name,
         order: index + 1,
         planId,
       }))
     )
     .returning({ id: routinesTable.id, order: routinesTable.order });
 
-  const workoutIds = new Map(
-    insertedWorkouts.map((workout) => [workout.order, workout.id])
+  const routineIds = new Map(
+    insertedRoutines.map((routine) => [routine.order, routine.id])
   );
 
-  const exerciseRows = planWorkouts.flatMap((workout, workoutIndex) =>
-    workout.exercises.map((exercise, index) => ({
+  const exerciseRows = planRoutines.flatMap((routine, routineIndex) =>
+    routine.exercises.map((exercise, index) => ({
       exerciseSlug: exercise.exercise_slug,
       order: index + 1,
-      routineId: insertedId(workoutIds, workoutIndex + 1),
+      routineId: insertedId(routineIds, routineIndex + 1),
     }))
   );
 
@@ -554,11 +653,11 @@ const insertWorkouts = async (
     ])
   );
 
-  const setRows = planWorkouts.flatMap((workout, workoutIndex) =>
-    workout.exercises.flatMap((exercise, exerciseIndex) => {
+  const setRows = planRoutines.flatMap((routine, routineIndex) =>
+    routine.exercises.flatMap((exercise, exerciseIndex) => {
       const routineExerciseId = insertedId(
         exerciseIds,
-        exerciseKey(insertedId(workoutIds, workoutIndex + 1), exerciseIndex + 1)
+        exerciseKey(insertedId(routineIds, routineIndex + 1), exerciseIndex + 1)
       );
 
       return exercise.sets.map((set, index) => ({
@@ -601,7 +700,7 @@ const repeatedPlan = async (
   tx: Transaction,
   userId: string,
   requestKey: string | undefined
-): Promise<PlanDetail> => {
+): Promise<PlanDetailWithRoutines> => {
   if (requestKey === undefined) {
     throw new Error("A Plan insert without a request key was skipped");
   }
@@ -622,9 +721,10 @@ const repeatedPlan = async (
 };
 
 /**
- * Creates a Plan for the User with its Workouts, Exercises and sets, in array
+ * Creates a Plan for the User with its Routines, Exercises and sets, in array
  * order, and by default makes it the User's active Plan. Returns the Plan in
- * full.
+ * full. The Routines come under `routines` or, by their old name, `workouts`
+ * (ADR 0029); both throws.
  * Runs in `tx` from `asUser`, so it commits fully or not at all; RLS and the
  * retired-id triggers refuse a `userId` other than the caller's own.
  * Exercise slugs aren't checked.
@@ -636,10 +736,11 @@ const repeatedPlan = async (
 export const createPlan = async (
   tx: Transaction,
   userId: string,
-  plan: NewPlan,
+  plan: NewPlan | NewPlanWithRoutines,
   { activate = true, requestKey }: CreatePlanOptions = {}
-): Promise<PlanDetail> => {
+): Promise<PlanDetailWithRoutines> => {
   const key = requestKey === "" ? undefined : requestKey;
+  const routines = requiredRoutines<PlanRoutineInput>(plan);
 
   const [created] = await tx
     .insert(plans)
@@ -654,7 +755,7 @@ export const createPlan = async (
     return await repeatedPlan(tx, userId, key);
   }
 
-  await insertWorkouts(tx, created.id, plan.workouts);
+  await insertRoutines(tx, created.id, routines);
 
   if (activate) {
     await activatePlan(tx, userId, created.id);
@@ -671,24 +772,28 @@ export const createPlan = async (
 
 /**
  * Changes to a Plan: only the metadata fields given (`note: null` clears the
- * note) and, with `workouts`, the complete new list of Workouts.
+ * note) and, with `routines` (or by their old name `workouts`, never both),
+ * the complete new list of Routines.
  */
 export interface PlanChanges extends Partial<PlanMetadata> {
-  /** Replaces every Workout, in rotation order. */
-  workouts?: PlanWorkoutInput[];
+  /** Replaces every Routine, in rotation order. */
+  routines?: PlanRoutineInput[];
+  /** Deprecated: `routines` under its old name (ADR 0029). */
+  workouts?: PlanRoutineInput[];
 }
 
 /**
  * Updates one of the User's live Plans and returns it in full, or `null`
  * without changing anything when the User has no such live Plan (missing,
  * soft-deleted or another User's). Only the given metadata fields change,
- * plus `updated_at`. Without `workouts` the Workouts and their ids stay; with
- * `workouts` every Workout is deleted and recreated from the list, in array
- * order (new ids; past Workout Sessions keep their logged sets but lose the
- * link to their Workout). Does not change which Plan is active.
+ * plus `updated_at`. Without `routines` (or `workouts`) the Routines and their
+ * ids stay; with them every Routine is deleted and recreated from the list, in
+ * array order (new ids; past Workout Sessions keep their logged sets but lose
+ * the link to their Routine). Both names at once throws, before anything is
+ * written. Does not change which Plan is active.
  * Runs in `tx` from `asUser`, so it commits fully or not at all.
  *
- * The Plan row is locked first, by its UPDATE, before any Workout, the order
+ * The Plan row is locked first, by its UPDATE, before any Routine, the order
  * `finishWorkoutSession` takes its locks in. Exercise slugs
  * aren't checked.
  */
@@ -696,8 +801,10 @@ export const updatePlan = async (
   tx: Transaction,
   userId: string,
   planId: string,
-  { workouts: newWorkouts, ...metadata }: PlanChanges
-): Promise<PlanDetail | null> => {
+  { routines, workouts, ...metadata }: PlanChanges
+): Promise<PlanDetailWithRoutines | null> => {
+  const newRoutines = sentRoutines({ routines, workouts });
+
   const [updated] = await tx
     .update(plans)
     .set({ ...metadataColumns(metadata), updatedAt: sql`now()` })
@@ -713,9 +820,9 @@ export const updatePlan = async (
     await recordWeeklyGoal(tx, userId);
   }
 
-  if (newWorkouts) {
+  if (newRoutines) {
     await tx.delete(routinesTable).where(eq(routinesTable.planId, planId));
-    await insertWorkouts(tx, planId, newWorkouts);
+    await insertRoutines(tx, planId, newRoutines);
   }
 
   return await getPlan(tx, userId, planId);
@@ -726,7 +833,7 @@ export interface SavedPlanSet extends PlanSetInput {
   id?: string;
 }
 
-/** A Workout Exercise as a whole-Plan save takes it: with its id when it's kept. */
+/** A Routine Exercise as a whole-Plan save takes it: with its id when it's kept. */
 export interface SavedPlanExercise {
   exercise_slug: string;
   id?: string;
@@ -734,8 +841,8 @@ export interface SavedPlanExercise {
   sets: SavedPlanSet[];
 }
 
-/** A Workout as a whole-Plan save takes it: with its id when it's kept. */
-export interface SavedPlanWorkout {
+/** A Routine as a whole-Plan save takes it: with its id when it's kept. */
+export interface SavedPlanRoutine {
   /** None clears it (stored as an empty description). */
   description?: string;
   /** In the order they are performed. */
@@ -744,32 +851,59 @@ export interface SavedPlanWorkout {
   name: string;
 }
 
+/** Deprecated: the old name of `SavedPlanRoutine` (ADR 0029). */
+export type SavedPlanWorkout = SavedPlanRoutine;
+
 /**
  * A whole Plan as the Plan builder saves it (ADR 0016): every detail (an
- * optional one left out is cleared) and every Workout, Workout Exercise and
+ * optional one left out is cleared) and every Routine, Routine Exercise and
  * set it keeps, each with the id it was read with, plus new ones without.
+ */
+export interface SavedPlanWithRoutines extends Omit<
+  PlanMetadata,
+  "description"
+> {
+  description?: string;
+  /** In rotation order. */
+  routines: SavedPlanRoutine[];
+  workouts?: never;
+}
+
+/**
+ * Deprecated: a whole Plan with its Routines under their old name, `workouts`
+ * (ADR 0029); `savePlan` takes either.
  */
 export interface SavedPlan extends Omit<PlanMetadata, "description"> {
   description?: string;
+  routines?: never;
   /** In rotation order. */
-  workouts: SavedPlanWorkout[];
+  workouts: SavedPlanRoutine[];
 }
+
+/**
+ * Picks the Covers of the Routines a save creates: given them, in the order
+ * they're sent, and the Cover ids the kept Routines hold (read in the save's
+ * own transaction), it answers one per new Routine, in that order.
+ */
+export type CoverNewRoutines = (
+  newRoutines: SavedPlanRoutine[],
+  usedCoverIds: string[]
+) => (string | null)[];
 
 export interface SavePlanOptions {
   /**
-   * Picks the Covers of the Workouts the save creates: given them, in the
-   * order they're sent, and the Cover ids the kept Workouts hold (read in the
-   * save's own transaction), it answers one per new Workout, in that order.
-   * Services never choose one (ADR 0014); without it the new Workouts get none.
+   * Picks the new Routines' Covers. Services never choose one (ADR 0014);
+   * without it the new Routines get none.
    */
-  coverNewWorkouts?: (
-    newWorkouts: SavedPlanWorkout[],
-    usedCoverIds: string[]
-  ) => (string | null)[];
+  coverNewRoutines?: CoverNewRoutines;
+  /**
+   * Deprecated: `coverNewRoutines` under its old name (ADR 0029); never both.
+   */
+  coverNewWorkouts?: CoverNewRoutines;
 }
 
 export type SavePlanResult =
-  | { plan: PlanDetail; status: "saved" }
+  | { plan: PlanDetailWithRoutines; status: "saved" }
   /**
    * An id that isn't one of this Plan's rows, sits under another parent than
    * the one it was sent under, or is sent twice; nothing was written.
@@ -779,13 +913,13 @@ export type SavePlanResult =
 
 /** The ids a Plan has, each with its parent's. */
 interface PlanTree {
-  exerciseWorkout: Map<string, string>;
+  exerciseRoutine: Map<string, string>;
+  routineCover: Map<string, string | null>;
   setExercise: Map<string, string>;
-  workoutCover: Map<string, string | null>;
 }
 
 /**
- * Row-locks the Plan's Workouts and Workout Exercises (`FOR NO KEY UPDATE`,
+ * Row-locks the Plan's Routines and Routine Exercises (`FOR NO KEY UPDATE`,
  * in that order, the order Arnold's edits lock them in) and reads every id of
  * the Plan with its parent's.
  */
@@ -793,25 +927,25 @@ const lockPlanTree = async (
   tx: Transaction,
   planId: string
 ): Promise<PlanTree> => {
-  const workoutRows = await tx
+  const routineRows = await tx
     .select({ cover: routinesTable.cover, id: routinesTable.id })
     .from(routinesTable)
     .where(eq(routinesTable.planId, planId))
     .orderBy(routinesTable.id)
     .for("no key update");
 
-  const workoutIds = workoutRows.map((workout) => workout.id);
+  const routineIds = routineRows.map((routine) => routine.id);
 
   const exerciseRows =
-    workoutIds.length === 0
+    routineIds.length === 0
       ? []
       : await tx
           .select({
             id: routineExercisesTable.id,
-            workoutId: routineExercisesTable.routineId,
+            routineId: routineExercisesTable.routineId,
           })
           .from(routineExercisesTable)
-          .where(inArray(routineExercisesTable.routineId, workoutIds))
+          .where(inArray(routineExercisesTable.routineId, routineIds))
           .orderBy(routineExercisesTable.id)
           .for("no key update");
 
@@ -823,7 +957,7 @@ const lockPlanTree = async (
       : await tx
           .select({
             id: routineExerciseSetsTable.id,
-            workoutExerciseId: routineExerciseSetsTable.routineExerciseId,
+            routineExerciseId: routineExerciseSetsTable.routineExerciseId,
           })
           .from(routineExerciseSetsTable)
           .where(
@@ -831,13 +965,13 @@ const lockPlanTree = async (
           );
 
   return {
-    exerciseWorkout: new Map(
-      exerciseRows.map((exercise) => [exercise.id, exercise.workoutId])
+    exerciseRoutine: new Map(
+      exerciseRows.map((exercise) => [exercise.id, exercise.routineId])
     ),
-    setExercise: new Map(setRows.map((set) => [set.id, set.workoutExerciseId])),
-    workoutCover: new Map(
-      workoutRows.map((workout) => [workout.id, workout.cover])
+    routineCover: new Map(
+      routineRows.map((routine) => [routine.id, routine.cover])
     ),
+    setExercise: new Map(setRows.map((set) => [set.id, set.routineExerciseId])),
   };
 };
 
@@ -846,7 +980,7 @@ const lockPlanTree = async (
  * another parent than the one it's sent under (a kept row is never moved, and
  * a new row's children are new too), or is sent more than once.
  */
-const invalidIds = (tree: PlanTree, workouts: SavedPlanWorkout[]) => {
+const invalidIds = (tree: PlanTree, routines: SavedPlanRoutine[]) => {
   const seen = new Set<string>();
   const invalid = new Set<string>();
 
@@ -859,17 +993,17 @@ const invalidIds = (tree: PlanTree, workouts: SavedPlanWorkout[]) => {
     seen.add(id);
   };
 
-  for (const workout of workouts) {
-    if (workout.id !== undefined) {
-      check(workout.id, tree.workoutCover.has(workout.id));
+  for (const routine of routines) {
+    if (routine.id !== undefined) {
+      check(routine.id, tree.routineCover.has(routine.id));
     }
 
-    for (const exercise of workout.exercises) {
+    for (const exercise of routine.exercises) {
       if (exercise.id !== undefined) {
         check(
           exercise.id,
-          workout.id !== undefined &&
-            tree.exerciseWorkout.get(exercise.id) === workout.id
+          routine.id !== undefined &&
+            tree.exerciseRoutine.get(exercise.id) === routine.id
         );
       }
 
@@ -892,11 +1026,11 @@ const invalidIds = (tree: PlanTree, workouts: SavedPlanWorkout[]) => {
 const lowercase = <T extends { id?: string }>(row: T): T =>
   row.id === undefined ? row : { ...row, id: row.id.toLowerCase() };
 
-/** The Workouts with every id as Postgres prints it. */
-const withLowercaseIds = (workouts: SavedPlanWorkout[]) =>
-  workouts.map((workout) => ({
-    ...lowercase(workout),
-    exercises: workout.exercises.map((exercise) => ({
+/** The Routines with every id as Postgres prints it. */
+const withLowercaseIds = (routines: SavedPlanRoutine[]) =>
+  routines.map((routine) => ({
+    ...lowercase(routine),
+    exercises: routine.exercises.map((exercise) => ({
       ...lowercase(exercise),
       sets: exercise.sets.map(lowercase),
     })),
@@ -908,30 +1042,30 @@ const keptIds = (rows: readonly { id?: string }[]) =>
 
 /**
  * Deletes the Plan's rows the save leaves out, parents first: a left-out
- * Workout takes its Workout Exercises and sets with it (a cascade), and its
+ * Routine takes its Routine Exercises and sets with it (a cascade), and its
  * Workout Sessions lose the link (`ON DELETE SET NULL`).
  */
 const deleteLeftOut = async (
   tx: Transaction,
   planId: string,
-  savedWorkouts: SavedPlanWorkout[]
+  savedRoutines: SavedPlanRoutine[]
 ) => {
-  const keptWorkoutIds = keptIds(savedWorkouts);
-  const savedExercises = savedWorkouts.flatMap((workout) => workout.exercises);
+  const keptRoutineIds = keptIds(savedRoutines);
+  const savedExercises = savedRoutines.flatMap((routine) => routine.exercises);
   const keptExerciseIds = keptIds(savedExercises);
   await tx
     .delete(routinesTable)
     .where(
       and(
         eq(routinesTable.planId, planId),
-        notInArray(routinesTable.id, keptWorkoutIds)
+        notInArray(routinesTable.id, keptRoutineIds)
       )
     );
   await tx
     .delete(routineExercisesTable)
     .where(
       and(
-        inArray(routineExercisesTable.routineId, keptWorkoutIds),
+        inArray(routineExercisesTable.routineId, keptRoutineIds),
         notInArray(routineExercisesTable.id, keptExerciseIds)
       )
     );
@@ -952,21 +1086,21 @@ const deleteLeftOut = async (
 const valuesList = (rows: SQL[]) => sql.join(rows, sql`, `);
 
 /**
- * Updates the kept Workouts in place (never their Cover) and inserts the new
- * ones with the Cover picked for each; answers every Workout's id, in the
+ * Updates the kept Routines in place (never their Cover) and inserts the new
+ * ones with the Cover picked for each; answers every Routine's id, in the
  * order sent.
  */
-const saveWorkouts = async (
+const saveRoutines = async (
   tx: Transaction,
   planId: string,
-  savedWorkouts: SavedPlanWorkout[],
-  newCovers: Map<SavedPlanWorkout, string | null>
+  savedRoutines: SavedPlanRoutine[],
+  newCovers: Map<SavedPlanRoutine, string | null>
 ): Promise<string[]> => {
-  const kept = savedWorkouts.flatMap((workout, index) =>
-    workout.id === undefined
+  const kept = savedRoutines.flatMap((routine, index) =>
+    routine.id === undefined
       ? []
       : [
-          sql`(${workout.id}::uuid, ${index + 1}::integer, ${workout.name}::text, ${workout.description ?? ""}::text)`,
+          sql`(${routine.id}::uuid, ${index + 1}::integer, ${routine.name}::text, ${routine.description ?? ""}::text)`,
         ]
   );
 
@@ -979,13 +1113,13 @@ const saveWorkouts = async (
       where ${routinesTable.id} = v.id`);
   }
 
-  const added = savedWorkouts.flatMap((workout, index) =>
-    workout.id === undefined
+  const added = savedRoutines.flatMap((routine, index) =>
+    routine.id === undefined
       ? [
           {
-            cover: newCovers.get(workout) ?? null,
-            description: workout.description ?? "",
-            name: workout.name,
+            cover: newCovers.get(routine) ?? null,
+            description: routine.description ?? "",
+            name: routine.name,
             order: index + 1,
             planId,
           },
@@ -1003,26 +1137,26 @@ const saveWorkouts = async (
 
   const insertedIds = new Map(inserted.map((row) => [row.order, row.id]));
 
-  return savedWorkouts.map(
-    (workout, index) => workout.id ?? insertedId(insertedIds, index + 1)
+  return savedRoutines.map(
+    (routine, index) => routine.id ?? insertedId(insertedIds, index + 1)
   );
 };
 
 /**
- * Updates the kept Workout Exercises in place and inserts the new ones under
- * their Workout (`workoutIds`, in the order sent); answers every Workout
- * Exercise's id, in the order of `savedWorkouts`' Exercises flattened.
+ * Updates the kept Routine Exercises in place and inserts the new ones under
+ * their Routine (`routineIds`, in the order sent); answers every Routine
+ * Exercise's id, in the order of `savedRoutines`' Exercises flattened.
  */
 const saveExercises = async (
   tx: Transaction,
-  savedWorkouts: SavedPlanWorkout[],
-  workoutIds: string[]
+  savedRoutines: SavedPlanRoutine[],
+  routineIds: string[]
 ): Promise<string[]> => {
-  const rows = savedWorkouts.flatMap((workout, workoutIndex) =>
-    workout.exercises.map((exercise, index) => ({
+  const rows = savedRoutines.flatMap((routine, routineIndex) =>
+    routine.exercises.map((exercise, index) => ({
       exercise,
       order: index + 1,
-      workoutId: workoutIds[workoutIndex],
+      routineId: routineIds[routineIndex],
     }))
   );
 
@@ -1042,9 +1176,9 @@ const saveExercises = async (
       where ${routineExercisesTable.id} = v.id`);
   }
 
-  const added = rows.flatMap(({ exercise, order, workoutId }) =>
+  const added = rows.flatMap(({ exercise, order, routineId }) =>
     exercise.id === undefined
-      ? [{ exerciseSlug: exercise.exercise_slug, order, routineId: workoutId }]
+      ? [{ exerciseSlug: exercise.exercise_slug, order, routineId }]
       : []
   );
 
@@ -1062,13 +1196,13 @@ const saveExercises = async (
   );
 
   return rows.map(
-    ({ exercise, order, workoutId }) =>
-      exercise.id ?? insertedId(insertedIds, exerciseKey(workoutId, order))
+    ({ exercise, order, routineId }) =>
+      exercise.id ?? insertedId(insertedIds, exerciseKey(routineId, order))
   );
 };
 
 /**
- * Updates the kept sets in place and inserts the new ones under their Workout
+ * Updates the kept sets in place and inserts the new ones under their Routine
  * Exercise (`exerciseIds`, in the order of `savedExercises`).
  */
 const saveSets = async (
@@ -1079,8 +1213,8 @@ const saveSets = async (
   const rows = savedExercises.flatMap((exercise, exerciseIndex) =>
     exercise.sets.map((set, index) => ({
       order: index + 1,
+      routineExerciseId: exerciseIds[exerciseIndex],
       set,
-      workoutExerciseId: exerciseIds[exerciseIndex],
     }))
   );
 
@@ -1102,14 +1236,14 @@ const saveSets = async (
       where ${routineExerciseSetsTable.id} = v.id`);
   }
 
-  const added = rows.flatMap(({ order, set, workoutExerciseId }) =>
+  const added = rows.flatMap(({ order, routineExerciseId, set }) =>
     set.id === undefined
       ? [
           {
             order,
             repsRecommended: set.reps_recommended,
             restRecommended: set.rest_recommended,
-            routineExerciseId: workoutExerciseId,
+            routineExerciseId,
             weightRecommended: String(set.weight_recommended),
           },
         ]
@@ -1121,22 +1255,40 @@ const saveSets = async (
   }
 };
 
+/** The Cover picker a save was given, under whichever name it used. */
+const coverPickerOf = ({
+  coverNewRoutines,
+  coverNewWorkouts,
+}: SavePlanOptions): CoverNewRoutines | undefined => {
+  if (coverNewRoutines !== undefined && coverNewWorkouts !== undefined) {
+    throw new Error(
+      "A Plan save takes `coverNewRoutines` or `coverNewWorkouts`, not both"
+    );
+  }
+
+  return coverNewRoutines ?? coverNewWorkouts;
+};
+
 /**
- * Saves a whole Plan of the User (ADR 0016): its details, then each Workout,
- * Workout Exercise and set in the order sent. A row sent with its id is
- * updated in place (a Workout keeps its Cover), one sent without is created
- * (a Workout with the Cover `coverNewWorkouts` picks), and a row of the Plan
+ * Saves a whole Plan of the User (ADR 0016): its details, then each Routine,
+ * Routine Exercise and set in the order sent. A row sent with its id is
+ * updated in place (a Routine keeps its Cover), one sent without is created
+ * (a Routine with the Cover `coverNewRoutines` picks), and a row of the Plan
  * the body leaves out is deleted, its Workout Sessions keeping their logged
- * sets but losing the link to a deleted Workout. Every `order` comes from the
+ * sets but losing the link to a deleted Routine. Every `order` comes from the
  * array positions (1-based). An optional detail left out is cleared. Doesn't
  * change which Plan is active, and records the Weekly goal (a change only when
  * the active Plan's frequency changed). Returns the Plan in full.
+ *
+ * The Routines come under `routines` or, by their old name, `workouts`, and
+ * the Cover picker as `coverNewRoutines` or `coverNewWorkouts` (ADR 0029);
+ * both names at once throws, before anything is read or written.
  *
  * `not_found` (missing, soft-deleted or another User's Plan) and
  * `invalid_ids` change nothing. Runs in `tx` from `asUser`, so it commits
  * fully or not at all; the last save wins, with no version check.
  *
- * The Plan row is locked first, then its Workouts, then its Workout
+ * The Plan row is locked first, then its Routines, then its Routine
  * Exercises: the order `updatePlan`, `finishWorkoutSession` and Arnold's edits
  * take theirs in. Exercise slugs aren't checked.
  */
@@ -1144,9 +1296,12 @@ export const savePlan = async (
   tx: Transaction,
   userId: string,
   planId: string,
-  { workouts: sentWorkouts, ...details }: SavedPlan,
-  { coverNewWorkouts }: SavePlanOptions = {}
+  plan: SavedPlan | SavedPlanWithRoutines,
+  options: SavePlanOptions = {}
 ): Promise<SavePlanResult> => {
+  const sentRoutineList = requiredRoutines<SavedPlanRoutine>(plan);
+  const coverNewRoutines = coverPickerOf(options);
+
   const [locked] = await tx
     .select({ id: plans.id })
     .from(plans)
@@ -1158,8 +1313,8 @@ export const savePlan = async (
   }
 
   const tree = await lockPlanTree(tx, planId);
-  const savedWorkouts = withLowercaseIds(sentWorkouts);
-  const invalid = invalidIds(tree, savedWorkouts);
+  const savedRoutines = withLowercaseIds(sentRoutineList);
+  const invalid = invalidIds(tree, savedRoutines);
 
   if (invalid.length > 0) {
     return { ids: invalid, status: "invalid_ids" };
@@ -1168,28 +1323,28 @@ export const savePlan = async (
   await tx
     .update(plans)
     .set({
-      ...metadataColumns(details),
+      ...metadataColumns(plan),
       // Left out clears them, rather than leaving them as they were
-      description: details.description ?? null,
-      experienceLevel: details.experience_level ?? null,
-      goal: details.goal ?? null,
-      note: details.note ?? null,
-      place: details.place ?? null,
+      description: plan.description ?? null,
+      experienceLevel: plan.experience_level ?? null,
+      goal: plan.goal ?? null,
+      note: plan.note ?? null,
+      place: plan.place ?? null,
       updatedAt: sql`now()`,
-      workoutDuration: details.workout_duration ?? null,
+      workoutDuration: plan.workout_duration ?? null,
     })
     .where(eq(plans.id, planId));
 
-  const keptWorkoutIds = keptIds(savedWorkouts);
-  await deleteLeftOut(tx, planId, savedWorkouts);
+  const keptRoutineIds = keptIds(savedRoutines);
+  await deleteLeftOut(tx, planId, savedRoutines);
 
-  const newWorkouts = savedWorkouts.filter((w) => w.id === undefined);
+  const newRoutines = savedRoutines.filter((r) => r.id === undefined);
 
   const covers =
-    coverNewWorkouts?.(
-      newWorkouts,
-      keptWorkoutIds.flatMap((id) => {
-        const cover = tree.workoutCover.get(id);
+    coverNewRoutines?.(
+      newRoutines,
+      keptRoutineIds.flatMap((id) => {
+        const cover = tree.routineCover.get(id);
 
         return cover !== undefined && cover !== null && cover !== ""
           ? [cover]
@@ -1197,26 +1352,26 @@ export const savePlan = async (
       })
     ) ?? [];
 
-  const workoutIds = await saveWorkouts(
+  const routineIds = await saveRoutines(
     tx,
     planId,
-    savedWorkouts,
-    new Map(newWorkouts.map((workout, i) => [workout, covers[i] ?? null]))
+    savedRoutines,
+    new Map(newRoutines.map((routine, i) => [routine, covers[i] ?? null]))
   );
 
-  const exerciseIds = await saveExercises(tx, savedWorkouts, workoutIds);
+  const exerciseIds = await saveExercises(tx, savedRoutines, routineIds);
   await saveSets(
     tx,
-    savedWorkouts.flatMap((workout) => workout.exercises),
+    savedRoutines.flatMap((routine) => routine.exercises),
     exerciseIds
   );
 
   await recordWeeklyGoal(tx, userId);
-  const plan = await getPlan(tx, userId, planId);
+  const saved = await getPlan(tx, userId, planId);
 
-  if (!plan) {
+  if (!saved) {
     throw new Error(`Plan ${planId} vanished while it was saved`);
   }
 
-  return { plan, status: "saved" };
+  return { plan: saved, status: "saved" };
 };

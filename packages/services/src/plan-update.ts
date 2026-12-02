@@ -13,14 +13,15 @@ import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 
 import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
+import { withTwin } from "./routine-names";
 
 /**
  * The Plan Update: the structural changes a finished Workout Session made to
- * its Workout, which the User can save to the Plan ("Update your plan?").
+ * its Routine, which the User can save to the Plan ("Update your plan?").
  * Preview and apply, run inside `asUser`.
  *
- * Workout Session Exercises are matched to Workout Exercises by `order`:
- * a slot with only a Workout Exercise was removed, one with only a Workout
+ * Workout Session Exercises are matched to Routine Exercises by `order`:
+ * a slot with only a Routine Exercise was removed, one with only a Workout
  * Session Exercise was added, and one whose slugs differ was replaced. Those
  * Exercise changes are the whole Plan Update: sets added to or removed from
  * an Exercise that stays are never offered or saved, and the one exception is
@@ -40,12 +41,12 @@ const DEFAULT_REST = 90;
 
 interface NamedRef {
   id: string;
-  /** A Plan's name may be null; a Workout's never is. */
+  /** A Plan's name may be null; a Routine's never is. */
   name: string | null;
 }
 
-/** The Workout a Plan Update changes, with its Cover id (ADR 0014). */
-interface WorkoutRef extends NamedRef {
+/** The Routine a Plan Update changes, with its Cover id (ADR 0014). */
+export interface PlanUpdateRoutine extends NamedRef {
   cover: string | null;
 }
 
@@ -66,16 +67,23 @@ export type PlanUpdateChange =
   | { exercise_slug: string; kind: "remove_exercise" };
 
 /**
- * The Plan Update of a Workout Session, in both modes: the Plan and Workout
- * it updates (`null` when the Workout is gone or its Plan soft-deleted), the
- * changes in Workout order (none for an open, unmatchable or already applied
+ * The Plan Update of a Workout Session, in both modes: the Plan and Routine
+ * it updates (`null` when the Routine is gone or its Plan soft-deleted), the
+ * changes in Routine order (none for an open, unmatchable or already applied
  * Workout Session), and the unit its weights are stored in.
  */
 export interface PlanUpdate {
   changes: PlanUpdateChange[];
   plan: NamedRef | null;
+  /**
+   * The Routine it updates. Always answered, as a twin no spread or JSON sees (`routine-names.ts`); typed optional only so a
+   * caller's own fixtures keep compiling until it switches from `workout`
+   * (ADR 0029).
+   */
+  routine?: PlanUpdateRoutine | null;
   weight_unit: ProfileUnits["weight"];
-  workout: WorkoutRef | null;
+  /** Deprecated: the same as `routine` (ADR 0029). */
+  workout: PlanUpdateRoutine | null;
 }
 
 /** A set with its rest, which the apply writes and the answer leaves out. */
@@ -90,13 +98,13 @@ type PlannedChange =
       kind: "replace_exercise";
       replacedExerciseSlug: string;
       sets: RestedSet[];
-      workoutExerciseId: string;
+      routineExerciseId: string;
     }
   | { exerciseSlug: string; kind: "add_exercise"; sets: RestedSet[] }
   | {
       exerciseSlug: string;
       kind: "remove_exercise";
-      workoutExerciseId: string;
+      routineExerciseId: string;
     };
 
 interface SessionSet {
@@ -138,7 +146,7 @@ const inSequence = async <T>(
 const isUnmatchable = async (
   tx: Transaction,
   sessionId: string,
-  workoutId: string
+  routineId: string
 ) => {
   const {
     rows: [result],
@@ -151,7 +159,7 @@ const isUnmatchable = async (
         having count(*) > 1
       ) or exists (
         select 1 from ${routineExercises}
-        where ${routineExercises.routineId} = ${workoutId}
+        where ${routineExercises.routineId} = ${routineId}
         group by ${routineExercises.order}
         having count(*) > 1
       ) or (
@@ -159,7 +167,7 @@ const isUnmatchable = async (
         where ${workoutSessionExercises.workoutSessionId} = ${sessionId}
       ) > ${MAX_EXERCISES} or (
         select count(*) from ${routineExercises}
-        where ${routineExercises.routineId} = ${workoutId}
+        where ${routineExercises.routineId} = ${routineId}
       ) > ${MAX_EXERCISES} or exists (
         select 1
         from ${workoutSessionExercises}
@@ -173,7 +181,7 @@ const isUnmatchable = async (
         from ${routineExercises}
         join ${routineExerciseSets}
           on ${routineExerciseSets.routineExerciseId} = ${routineExercises.id}
-        where ${routineExercises.routineId} = ${workoutId}
+        where ${routineExercises.routineId} = ${routineId}
         group by ${routineExercises.id}
         having count(*) > ${MAX_INPUT_SETS}
       )
@@ -187,7 +195,7 @@ const isUnmatchable = async (
 const loadSlots = async (
   tx: Transaction,
   sessionId: string,
-  workoutId: string
+  routineId: string
 ): Promise<Slot[]> => {
   // Orders are unique on each side here (isUnmatchable), so one per slot
   const slots = new Map<number, Slot>();
@@ -261,7 +269,7 @@ const loadSlots = async (
             routineExerciseSets,
             eq(routineExerciseSets.routineExerciseId, routineExercises.id)
           )
-          .where(eq(routineExercises.routineId, workoutId))
+          .where(eq(routineExercises.routineId, routineId))
           .orderBy(
             asc(routineExercises.order),
             asc(routineExercises.id),
@@ -351,7 +359,7 @@ const planChange = ({
     return {
       exerciseSlug: planExercise.slug,
       kind: "remove_exercise",
-      workoutExerciseId: planExercise.id,
+      routineExerciseId: planExercise.id,
     };
   }
 
@@ -380,7 +388,7 @@ const planChange = ({
         kind: "replace_exercise",
         replacedExerciseSlug: planExercise.slug,
         sets,
-        workoutExerciseId: planExercise.id,
+        routineExerciseId: planExercise.id,
       }
     );
   }
@@ -391,14 +399,14 @@ const planChange = ({
     ? {
         exerciseSlug: planExercise.slug,
         kind: "remove_exercise",
-        workoutExerciseId: planExercise.id,
+        routineExerciseId: planExercise.id,
       }
     : null;
 };
 
 const insertSets = (
   tx: Transaction,
-  workoutExerciseId: string,
+  routineExerciseId: string,
   firstOrder: number,
   sets: RestedSet[]
 ) =>
@@ -407,7 +415,7 @@ const insertSets = (
       order: firstOrder + index,
       repsRecommended: set.reps,
       restRecommended: set.rest,
-      routineExerciseId: workoutExerciseId,
+      routineExerciseId,
       weightRecommended: String(set.weight),
     }))
   );
@@ -415,12 +423,12 @@ const insertSets = (
 /**
  * Writes the changes in this order: replacements, then removals with the
  * remaining Exercises renumbered from 1, then added Exercises appended; then
- * stamps the Workout Session. A Workout Exercise that stays keeps its sets.
+ * stamps the Workout Session. A Routine Exercise that stays keeps its sets.
  */
 const applyChanges = async (
   tx: Transaction,
   sessionId: string,
-  workoutId: string,
+  routineId: string,
   changes: PlannedChange[]
 ) => {
   await inSequence(changes, async (change) => {
@@ -428,18 +436,18 @@ const applyChanges = async (
       await tx
         .update(routineExercises)
         .set({ exerciseSlug: change.exerciseSlug, updatedAt: sql`now()` })
-        .where(eq(routineExercises.id, change.workoutExerciseId));
+        .where(eq(routineExercises.id, change.routineExerciseId));
       await tx
         .delete(routineExerciseSets)
         .where(
-          eq(routineExerciseSets.routineExerciseId, change.workoutExerciseId)
+          eq(routineExerciseSets.routineExerciseId, change.routineExerciseId)
         );
-      await insertSets(tx, change.workoutExerciseId, 1, change.sets);
+      await insertSets(tx, change.routineExerciseId, 1, change.sets);
     }
   });
 
   const removed = changes.flatMap((change) =>
-    change.kind === "remove_exercise" ? [change.workoutExerciseId] : []
+    change.kind === "remove_exercise" ? [change.routineExerciseId] : []
   );
 
   if (removed.length > 0) {
@@ -456,7 +464,7 @@ const applyChanges = async (
           order by ${routineExercises.order}, ${routineExercises.createdAt}, ${routineExercises.id}
         ) as new_order
       from ${routineExercises}
-      where ${routineExercises.routineId} = ${workoutId}
+      where ${routineExercises.routineId} = ${routineId}
     )
     update ${routineExercises}
     set "order" = ranked.new_order
@@ -473,14 +481,14 @@ const applyChanges = async (
     const [last] = await tx
       .select({ order: max(routineExercises.order) })
       .from(routineExercises)
-      .where(eq(routineExercises.routineId, workoutId));
+      .where(eq(routineExercises.routineId, routineId));
 
     const [added] = await tx
       .insert(routineExercises)
       .values({
         exerciseSlug: change.exerciseSlug,
         order: (last?.order ?? 0) + 1,
-        routineId: workoutId,
+        routineId,
       })
       .returning({ id: routineExercises.id });
 
@@ -530,11 +538,11 @@ const toAnswer = (change: PlannedChange): PlanUpdateChange => {
  * The Plan Update of one of the User's Workout Sessions, applied in `tx` when
  * `apply` is set, or `null` when the User has no such Workout Session.
  *
- * Locks, in preview too: ROW EXCLUSIVE on `workout_sessions` and the Workout
+ * Locks, in preview too: ROW EXCLUSIVE on `workout_sessions` and the Routine
  * tables in `deleteUserData`'s order (so a call queues behind
  * an account deletion before it holds any row the deletion's cascade needs),
  * then the Profile row (`lockProfileUnits`, for the unit), the Plan row, the
- * Workout row, its Workout Exercise rows and the Workout Session row
+ * Routine row, its Routine Exercise rows and the Workout Session row
  * (`finishWorkoutSession`'s order). Two concurrent applies serialize on them,
  * and the second sees `plan_changes_applied_at` and answers no changes.
  */
@@ -557,16 +565,16 @@ const planUpdate = async (
     eq(workoutSessions.userId, userId)
   );
 
-  const [sessionWorkout] = await tx
-    .select({ workoutId: workoutSessions.routineId })
+  const [sessionRoutine] = await tx
+    .select({ routineId: workoutSessions.routineId })
     .from(workoutSessions)
     .where(ofUser);
 
-  if (sessionWorkout === undefined) {
+  if (sessionRoutine === undefined) {
     return null;
   }
 
-  let workout:
+  let routine:
     | {
         cover: string | null;
         id: string;
@@ -576,7 +584,7 @@ const planUpdate = async (
       }
     | undefined;
 
-  if (sessionWorkout.workoutId !== null && sessionWorkout.workoutId !== "") {
+  if (sessionRoutine.routineId !== null && sessionRoutine.routineId !== "") {
     await tx
       .select({ id: plans.id })
       .from(plans)
@@ -587,13 +595,13 @@ const planUpdate = async (
             tx
               .select({ planId: routines.planId })
               .from(routines)
-              .where(eq(routines.id, sessionWorkout.workoutId))
+              .where(eq(routines.id, sessionRoutine.routineId))
           ),
           eq(plans.userId, userId)
         )
       )
       .for("no key update");
-    [workout] = await tx
+    [routine] = await tx
       .select({
         cover: routines.cover,
         id: routines.id,
@@ -605,18 +613,18 @@ const planUpdate = async (
       .innerJoin(plans, eq(plans.id, routines.planId))
       .where(
         and(
-          eq(routines.id, sessionWorkout.workoutId),
+          eq(routines.id, sessionRoutine.routineId),
           eq(plans.userId, userId),
           isNull(plans.deletedAt)
         )
       )
       .for("no key update", { of: routines });
 
-    if (workout !== undefined) {
+    if (routine !== undefined) {
       await tx
         .select({ id: routineExercises.id })
         .from(routineExercises)
-        .where(eq(routineExercises.routineId, workout.id))
+        .where(eq(routineExercises.routineId, routine.id))
         .orderBy(asc(routineExercises.id))
         .for("no key update");
     }
@@ -626,7 +634,7 @@ const planUpdate = async (
     .select({
       appliedAt: workoutSessions.planChangesAppliedAt,
       finishedAt: workoutSessions.finishedAt,
-      workoutId: workoutSessions.routineId,
+      routineId: workoutSessions.routineId,
     })
     .from(workoutSessions)
     .where(ofUser)
@@ -636,15 +644,14 @@ const planUpdate = async (
     return null;
   }
 
-  // No Workout (deleted, or its Plan soft-deleted), or the Workout Session
+  // No Routine (deleted, or its Plan soft-deleted), or the Workout Session
   // moved off it while we waited for the lock
-  if (!workout || session.workoutId !== workout.id) {
-    return {
-      changes: [],
-      plan: null,
-      weight_unit: weightUnit,
-      workout: null,
-    };
+  if (!routine || session.routineId !== routine.id) {
+    return withTwin(
+      { changes: [], plan: null, weight_unit: weightUnit, workout: null },
+      "routine",
+      null
+    );
   }
 
   let changes: PlannedChange[] = [];
@@ -652,22 +659,28 @@ const planUpdate = async (
   if (
     session.finishedAt !== null &&
     session.appliedAt === null &&
-    !(await isUnmatchable(tx, sessionId, workout.id))
+    !(await isUnmatchable(tx, sessionId, routine.id))
   ) {
-    const slots = await loadSlots(tx, sessionId, workout.id);
+    const slots = await loadSlots(tx, sessionId, routine.id);
     changes = slots.flatMap((slot) => planChange(slot) ?? []);
 
     if (apply) {
-      await applyChanges(tx, sessionId, workout.id, changes);
+      await applyChanges(tx, sessionId, routine.id, changes);
     }
   }
 
-  return {
-    changes: changes.map(toAnswer),
-    plan: { id: workout.planId, name: workout.planName },
-    weight_unit: weightUnit,
-    workout: { cover: workout.cover, id: workout.id, name: workout.name },
-  };
+  const updated = { cover: routine.cover, id: routine.id, name: routine.name };
+
+  return withTwin(
+    {
+      changes: changes.map(toAnswer),
+      plan: { id: routine.planId, name: routine.planName },
+      weight_unit: weightUnit,
+      workout: updated,
+    },
+    "routine",
+    updated
+  );
 };
 
 /**

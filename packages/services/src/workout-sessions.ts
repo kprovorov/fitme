@@ -36,6 +36,7 @@ import {
 } from "./personal-records";
 import type { WorkoutSessionPersonalRecord } from "./personal-records";
 import { lockProfileUnits } from "./profile";
+import { keepRoutine, withTwin } from "./routine-names";
 import { recordWeeklyGoal } from "./weekly-goals";
 
 /**
@@ -54,7 +55,8 @@ export type WorkoutSessionStatus = "finished" | "in_progress";
 const statusOf = (finishedAt: string | null): WorkoutSessionStatus =>
   finishedAt !== null && finishedAt !== "" ? "finished" : "in_progress";
 
-interface NamedRef {
+/** The Routine a Workout Session was started from (ADR 0029). */
+export interface RoutineRef {
   id: string;
   name: string;
 }
@@ -96,9 +98,16 @@ export interface WorkoutSessionDetail {
   finished_at: string | null;
   id: string;
   plan: PlanRef | null;
+  /**
+   * Its Routine, `null` once that Routine is gone. Always answered, as a twin no spread or JSON sees (`routine-names.ts`); typed
+   * optional only so a caller's own fixtures keep compiling until it switches
+   * from `workout` (ADR 0029).
+   */
+  routine?: RoutineRef | null;
   started_at: string;
   status: WorkoutSessionStatus;
-  workout: NamedRef | null;
+  /** Deprecated: the same as `routine` (ADR 0029). */
+  workout: RoutineRef | null;
 }
 
 export interface WorkoutSessionSummary {
@@ -114,6 +123,12 @@ export interface WorkoutSessionSummary {
    */
   personal_records: WorkoutSessionPersonalRecord[];
   plan: PlanRef | null;
+  /**
+   * Its Routine, `null` once that Routine is gone. Always answered, as a twin no spread or JSON sees (`routine-names.ts`); typed
+   * optional only so a caller's own fixtures keep compiling until it switches
+   * from `workout` (ADR 0029).
+   */
+  routine?: RoutineRef | null;
   set_count: number;
   started_at: string;
   status: WorkoutSessionStatus;
@@ -128,7 +143,8 @@ export interface WorkoutSessionSummary {
    * weight adds nothing.
    */
   volume: number;
-  workout: NamedRef | null;
+  /** Deprecated: the same as `routine` (ADR 0029). */
+  workout: RoutineRef | null;
 }
 
 export interface TrainedExercise {
@@ -153,30 +169,36 @@ export interface WorkoutSessionPage {
 interface JoinedRefs {
   planId: string | null;
   planName: string | null;
-  workoutId: string | null;
-  workoutName: string | null;
+  routineId: string | null;
+  routineName: string | null;
 }
 
 /**
- * The left-joined Workout and Plan, or `null` where the join found none. A
- * Plan's name may be unset; a Workout's never is, so a null one means no match.
+ * The left-joined Routine and Plan, or `null` where the join found none. A
+ * Plan's name may be unset; a Routine's never is, so a null one means no
+ * match. The Routine goes under `workout`, its name until the contract of ADR
+ * 0029; `withRoutine` adds its `routine` twin.
  */
-const refsOf = ({ planId, planName, workoutId, workoutName }: JoinedRefs) => ({
+const refsOf = ({ planId, planName, routineId, routineName }: JoinedRefs) => ({
   plan: planId === null ? null : { id: planId, name: planName },
   workout:
-    workoutId === null || workoutName === null
+    routineId === null || routineName === null
       ? null
-      : { id: workoutId, name: workoutName },
+      : { id: routineId, name: routineName },
 });
+
+/** A Workout Session answer with the `routine` twin of its `workout`. */
+const withRoutine = <T extends { workout: RoutineRef | null }>(session: T) =>
+  withTwin(session, "routine", session.workout);
 
 const sessionColumns = {
   finishedAt: timestampText<string | null>(workoutSessions.finishedAt),
   id: workoutSessions.id,
   planId: plans.id,
   planName: plans.name,
+  routineId: routines.id,
+  routineName: routines.name,
   startedAt: timestampText(workoutSessions.startedAt),
-  workoutId: routines.id,
-  workoutName: routines.name,
 };
 
 const setColumns = {
@@ -263,7 +285,7 @@ const countSessions = async (tx: Transaction, where: SQL | undefined) => {
 };
 
 /**
- * The User's Workout Sessions, newest first, with their Workout and Plan and
+ * The User's Workout Sessions, newest first, with their Routine and Plan and
  * how many sets were logged, in `tx` (from `asUser`; RLS hides every other
  * User's). An offset past the end is an empty page.
  */
@@ -315,27 +337,29 @@ export const listWorkoutSessions = async (
     first === undefined ? await countSessions(tx, where) : first.total;
 
   return {
-    sessions: rows.map((row) => ({
-      completed_rep_count: row.completedRepCount,
-      exercise_count: row.exerciseCount,
-      finished_at: row.finishedAt,
-      id: row.id,
-      logged_set_count: row.loggedSetCount,
-      personal_records: row.personalRecords,
-      set_count: row.setCount,
-      started_at: row.startedAt,
-      status: statusOf(row.finishedAt),
-      trained_exercises: row.trainedExercises,
-      volume: row.volume,
-      ...refsOf(row),
-    })),
+    sessions: rows.map((row) =>
+      withRoutine({
+        completed_rep_count: row.completedRepCount,
+        exercise_count: row.exerciseCount,
+        finished_at: row.finishedAt,
+        id: row.id,
+        logged_set_count: row.loggedSetCount,
+        personal_records: row.personalRecords,
+        set_count: row.setCount,
+        started_at: row.startedAt,
+        status: statusOf(row.finishedAt),
+        trained_exercises: row.trainedExercises,
+        volume: row.volume,
+        ...refsOf(row),
+      })
+    ),
     total,
   };
 };
 
 /**
  * The Workout Sessions matching `where`, in `orderBy` order, each with its
- * Workout and Plan, and its exercises and their sets in order. One statement,
+ * Routine and Plan, and its exercises and their sets in order. One statement,
  * so a concurrent delete can't leave a half-read session (READ COMMITTED gives
  * each statement its own snapshot).
  */
@@ -386,14 +410,14 @@ const findSessionDetails = async (
     let session = sessions.get(row.id);
 
     if (!session) {
-      session = {
+      session = withRoutine({
         exercises: [],
         finished_at: row.finishedAt,
         id: row.id,
         started_at: row.startedAt,
         status: statusOf(row.finishedAt),
         ...refsOf(row),
-      };
+      });
       sessions.set(row.id, session);
     }
 
@@ -435,7 +459,7 @@ const findSessionDetails = async (
 };
 
 /**
- * One of the User's Workout Sessions with its Workout and Plan, and its
+ * One of the User's Workout Sessions with its Routine and Plan, and its
  * exercises and their sets in order, in `tx` (from `asUser`), or `null` when
  * there is none with that id the User can see.
  */
@@ -505,7 +529,7 @@ interface PreviousSetRow extends Record<string, unknown> {
  * Workout Session Exercise in it by `order`; its sets are numbered by
  * position, and only the ones with positive reps up to number
  * `MAX_PREVIOUS_SET_NUMBER` are answered. Plans and
- * Workouts don't matter, and the session itself never counts. One statement,
+ * Routines don't matter, and the session itself never counts. One statement,
  * so one snapshot; a slug with nothing earlier is absent, and a session the
  * User hasn't got answers an empty map. The earlier sessions are walked
  * newest first through `workout_sessions_user_id_started_at_idx`, stopping
@@ -611,13 +635,13 @@ export const withPreviousSets = async (
     session.exercises.map(({ exercise_slug }) => exercise_slug)
   );
 
-  return {
+  return keepRoutine(session, {
     ...session,
     exercises: session.exercises.map((exercise) => ({
       ...exercise,
       previous_sets: previous.get(exercise.exercise_slug) ?? [],
     })),
-  };
+  });
 };
 
 /** A Workout Session carrying the Personal records it earned. */
@@ -646,7 +670,7 @@ export const withPersonalRecords = async <
   session: T
 ): Promise<WithPersonalRecords<T>> => {
   if (session.status === "in_progress") {
-    return { ...session, personal_records: [] };
+    return keepRoutine(session, { ...session, personal_records: [] });
   }
 
   const rows = await tx
@@ -666,7 +690,7 @@ export const withPersonalRecords = async <
     )
     .orderBy(asc(personalRecords.exerciseSlug));
 
-  return {
+  return keepRoutine(session, {
     ...session,
     personal_records: rows.map((row) => ({
       exercise_slug: row.exerciseSlug,
@@ -674,7 +698,7 @@ export const withPersonalRecords = async <
       reps: row.reps,
       weight: Number(row.weight),
     })),
-  };
+  });
 };
 
 export interface WorkoutHistoryOptions {
@@ -1302,17 +1326,23 @@ export const deleteWorkoutSession = async (
 export type StartWorkoutSessionResult =
   | { resumed: boolean; session: WorkoutSessionDetail; status: "started" }
   | {
-      /** The User's open Workout Session, on another Workout. */
+      /** The User's open Workout Session, on another Routine. */
       sessionId: string;
       status: "session_in_progress";
-      /** Its Workout's name; `null` when that Workout is gone. */
+      /**
+       * Its Routine's name; `null` when that Routine is gone. Always
+       * answered, as a twin no spread or JSON sees (`routine-names.ts`); typed optional only so a caller's own values keep compiling
+       * until it switches from `workoutName` (ADR 0029).
+       */
+      routineName?: string | null;
+      /** Deprecated: the same as `routineName` (ADR 0029). */
       workoutName: string | null;
     }
   | { status: "not_found" };
 
 /**
  * A lost race for the User's one open session is retried this often: the
- * winner's session is resumed (same Workout) or refused (another Workout), or,
+ * winner's session is resumed (same Routine) or refused (another Routine), or,
  * if it was finished or deleted meanwhile, a fresh one is inserted. The start
  * can't loop until it wins, so after the last attempt it is `not_found`.
  */
@@ -1323,8 +1353,8 @@ const findOpenSession = async (tx: Transaction) => {
   const [open] = await tx
     .select({
       id: workoutSessions.id,
-      workoutId: workoutSessions.routineId,
-      workoutName: routines.name,
+      routineId: workoutSessions.routineId,
+      routineName: routines.name,
     })
     .from(workoutSessions)
     .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
@@ -1342,12 +1372,12 @@ const findOpenSession = async (tx: Transaction) => {
 const uuidArray = (ids: string[]) => `{${ids.join(",")}}`;
 
 /**
- * Copies the Workout's exercises (their Exercise slugs) and their sets into
+ * Copies the Routine's exercises (their Exercise slugs) and their sets into
  * the session.
  */
-const copyWorkoutTemplate = async (
+const copyRoutineTemplate = async (
   tx: Transaction,
-  workoutId: string,
+  routineId: string,
   sessionId: string
 ) => {
   const templateExercises = await tx
@@ -1357,7 +1387,7 @@ const copyWorkoutTemplate = async (
       order: routineExercises.order,
     })
     .from(routineExercises)
-    .where(eq(routineExercises.routineId, workoutId))
+    .where(eq(routineExercises.routineId, routineId))
     .orderBy(asc(routineExercises.order), asc(routineExercises.id));
 
   if (templateExercises.length === 0) {
@@ -1403,12 +1433,12 @@ const readWrittenSession = async (tx: Transaction, sessionId: string) => {
 };
 
 /**
- * Resumes the User's open session when it's the Workout's, refuses when it's
- * another Workout's, or inserts one and copies the Workout into it.
+ * Resumes the User's open session when it's the Routine's, refuses when it's
+ * another Routine's, or inserts one and copies the Routine into it.
  */
 const insertOrResume = async (
   tx: Transaction,
-  workoutId: string,
+  routineId: string,
   planId: string,
   attemptsLeft: number
 ): Promise<StartWorkoutSessionResult> => {
@@ -1418,12 +1448,16 @@ const insertOrResume = async (
 
   const open = await findOpenSession(tx);
 
-  if (open !== null && open.workoutId !== workoutId) {
-    return {
-      sessionId: open.id,
-      status: "session_in_progress",
-      workoutName: open.workoutName,
-    };
+  if (open !== null && open.routineId !== routineId) {
+    return withTwin(
+      {
+        sessionId: open.id,
+        status: "session_in_progress" as const,
+        workoutName: open.routineName,
+      },
+      "routineName",
+      open.routineName
+    );
   }
 
   if (open !== null) {
@@ -1434,7 +1468,7 @@ const insertOrResume = async (
     }
 
     // Deleted between the two reads (READ COMMITTED): start a fresh one
-    return await insertOrResume(tx, workoutId, planId, attemptsLeft - 1);
+    return await insertOrResume(tx, routineId, planId, attemptsLeft - 1);
   }
 
   const [created] = await tx
@@ -1442,7 +1476,7 @@ const insertOrResume = async (
     .values({
       planId,
       startedAt: sql`now()`,
-      routineId: workoutId,
+      routineId,
       userId: sql`public.current_user_id()`,
     })
     .onConflictDoNothing({
@@ -1454,10 +1488,10 @@ const insertOrResume = async (
   if (created === undefined) {
     // Lost a race with a concurrent start: the next attempt resumes or
     // refuses on its session (copied by that start, which has committed by now)
-    return await insertOrResume(tx, workoutId, planId, attemptsLeft - 1);
+    return await insertOrResume(tx, routineId, planId, attemptsLeft - 1);
   }
 
-  await copyWorkoutTemplate(tx, workoutId, created.id);
+  await copyRoutineTemplate(tx, routineId, created.id);
 
   return {
     resumed: false,
@@ -1467,30 +1501,30 @@ const insertOrResume = async (
 };
 
 /**
- * Starts a Workout Session from one of the User's Workouts, in `tx` (from
+ * Starts a Workout Session from one of the User's Routines, in `tx` (from
  * `asUser`), copying its exercises and sets, and returns it. A User has at
- * most one open Workout Session (ADR 0013): if it's this Workout's, that one
- * is returned (`resumed`) and nothing is copied; if it's another Workout's
- * (or one whose Workout is gone), the start is refused with nothing written
+ * most one open Workout Session (ADR 0013): if it's this Routine's, that one
+ * is returned (`resumed`) and nothing is copied; if it's another Routine's
+ * (or one whose Routine is gone), the start is refused with nothing written
  * (`session_in_progress`, naming it). The one-open-session-per-User index
- * makes concurrent starts agree on one session. A Workout the User can't see,
+ * makes concurrent starts agree on one session. A Routine the User can't see,
  * or of a soft-deleted Plan, is `not_found`.
  */
 export const startWorkoutSession = async (
   tx: Transaction,
-  workoutId: string
+  routineId: string
 ): Promise<StartWorkoutSessionResult> => {
-  const [workout] = await tx
+  const [routine] = await tx
     .select({ planId: routines.planId })
     .from(routines)
     .innerJoin(plans, eq(plans.id, routines.planId))
-    .where(and(eq(routines.id, workoutId), isNull(plans.deletedAt)));
+    .where(and(eq(routines.id, routineId), isNull(plans.deletedAt)));
 
-  if (workout === undefined) {
+  if (routine === undefined) {
     return { status: "not_found" };
   }
 
-  return await insertOrResume(tx, workoutId, workout.planId, START_ATTEMPTS);
+  return await insertOrResume(tx, routineId, routine.planId, START_ATTEMPTS);
 };
 
 export type FinishWorkoutSessionResult =
@@ -1503,41 +1537,41 @@ export type FinishWorkoutSessionResult =
   | { status: "not_found" };
 
 /**
- * Moves the User's finished Workout to the end of its Plan and renumbers the
- * Plan's Workouts from 1, keeping the others' relative order. False when the
- * Workout is gone.
+ * Moves the User's finished Routine to the end of its Plan and renumbers the
+ * Plan's Routines from 1, keeping the others' relative order. False when the
+ * Routine is gone.
  */
-const rotateWorkout = async (
+const rotateRoutine = async (
   tx: Transaction,
   userId: string,
-  workoutId: string
+  routineId: string
 ) => {
-  const [workout] = await tx
+  const [routine] = await tx
     .select({ planId: routines.planId })
     .from(routines)
     .innerJoin(plans, eq(plans.id, routines.planId))
-    .where(and(eq(routines.id, workoutId), eq(plans.userId, userId)));
+    .where(and(eq(routines.id, routineId), eq(plans.userId, userId)));
 
-  if (workout === undefined) {
+  if (routine === undefined) {
     return false;
   }
 
-  // Lock the Plan's Workouts so concurrent finishes of the same Plan
+  // Lock the Plan's Routines so concurrent finishes of the same Plan
   // renumber one after another
   await tx
     .select({ id: routines.id })
     .from(routines)
-    .where(eq(routines.planId, workout.planId))
+    .where(eq(routines.planId, routine.planId))
     .orderBy(asc(routines.id))
     .for("update");
 
   await tx.execute(sql`
     with ranked as (
       select ${routines.id} as id, row_number() over (
-        order by (${routines.id} = ${workoutId}), ${routines.order}, ${routines.createdAt}, ${routines.id}
+        order by (${routines.id} = ${routineId}), ${routines.order}, ${routines.createdAt}, ${routines.id}
       ) as new_order
       from ${routines}
-      where ${routines.planId} = ${workout.planId}
+      where ${routines.planId} = ${routine.planId}
     )
     update ${routines} w
     set "order" = ranked.new_order
@@ -1550,7 +1584,7 @@ const rotateWorkout = async (
 };
 
 interface ClaimedSession {
-  workoutId: string | null;
+  routineId: string | null;
 }
 
 /**
@@ -1576,7 +1610,7 @@ const claimNow: ClaimSession = async (tx, userId, sessionId) => {
     .update(workoutSessions)
     .set({ finishedAt: sql`now()`, updatedAt: sql`now()` })
     .where(openSessionOf(userId, sessionId))
-    .returning({ workoutId: workoutSessions.routineId });
+    .returning({ routineId: workoutSessions.routineId });
 
   return claimed;
 };
@@ -1619,7 +1653,7 @@ const claimForgotten: ClaimSession = async (tx, userId, sessionId) => {
         sql`${lastLog} <= ${forgottenCutoff}`
       )
     )
-    .returning({ workoutId: workoutSessions.routineId });
+    .returning({ routineId: workoutSessions.routineId });
 
   return claimed;
 };
@@ -1627,7 +1661,7 @@ const claimForgotten: ClaimSession = async (tx, userId, sessionId) => {
 /**
  * The one finish, in `tx`: takes its locks, claims the Workout Session through
  * `claim`, and, only if that claimed it, awards its Personal records, rotates
- * its Workout and records the Weekly goal. `null` when there is no such
+ * its Routine and records the Weekly goal. `null` when there is no such
  * Workout Session. Every write is scoped to the User id of the Workout
  * Session's own row, so it is safe without RLS too (`withService`).
  */
@@ -1643,7 +1677,7 @@ const finishSession = async (
   await tx.execute(sql`lock table ${workoutSessions} in row exclusive mode`);
 
   // Lock the Plan before the session, the order update_plan takes its locks
-  // in (Plan, then Workouts, then sessions via ON DELETE SET NULL), so a
+  // in (Plan, then Routines, then sessions via ON DELETE SET NULL), so a
   // finish racing a Plan edit waits instead of deadlocking
   const [owned] = await tx
     .select({ planId: workoutSessions.planId, userId: workoutSessions.userId })
@@ -1681,8 +1715,8 @@ const finishSession = async (
   await awardPersonalRecords(tx, userId, sessionId);
 
   const rotated =
-    claimed.workoutId !== null && claimed.workoutId !== ""
-      ? await rotateWorkout(tx, userId, claimed.workoutId)
+    claimed.routineId !== null && claimed.routineId !== ""
+      ? await rotateRoutine(tx, userId, claimed.routineId)
       : false;
 
   // Starts tracking the Weekly goal for a User whose Plan no service
@@ -1694,8 +1728,8 @@ const finishSession = async (
 
 /**
  * Finishes one of the User's Workout Sessions, in `tx` (from `asUser`), and
- * moves its Workout to the end of its Plan (`rotated`). A session
- * whose Workout was removed (e.g. `updatePlan` replaced the Workouts) is only
+ * moves its Routine to the end of its Plan (`rotated`). A session
+ * whose Routine was removed (e.g. `updatePlan` replaced the Routines) is only
  * finished. The finish that claims the session awards the Personal records
  * it earned (`awardPersonalRecords`), retained from then on. Finishing an
  * already finished session changes nothing (`alreadyFinished`); one the User
