@@ -43,7 +43,7 @@ const TermsOfServicePage = () => (
     </p>
     <p>
       Creating a plan makes it your active plan. Replacing a plan&apos;s
-      workouts recreates them, and deleting a workout session permanently
+      routines recreates them, and deleting a workout session permanently
       removes that session and its sets. Review the requested changes before
       authorizing them in ChatGPT.
     </p>

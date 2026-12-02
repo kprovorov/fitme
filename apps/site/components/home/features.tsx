@@ -92,9 +92,9 @@ interface Extra {
 const extras: Extra[] = [
   {
     description:
-      "Finish a workout and the next one in your plan moves up. Miss a day and nothing breaks.",
+      "Finish a workout and the next routine in your plan moves up. Miss a day and nothing breaks.",
     icon: IconRepeat,
-    title: "Workouts in rotation",
+    title: "Routines in rotation",
   },
   {
     description:

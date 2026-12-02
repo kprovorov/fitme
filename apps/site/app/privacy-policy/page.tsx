@@ -503,7 +503,7 @@ const PrivacyPolicyPage = () => (
       <li>Your measurement system (metric or imperial)</li>
       <li>
         Training events: what You did in the app, with the identifiers of Your
-        plans, workouts and workout sessions
+        plans, routines and workout sessions
       </li>
       <li>The screens You open</li>
       <li>When the app was installed, opened and closed</li>
