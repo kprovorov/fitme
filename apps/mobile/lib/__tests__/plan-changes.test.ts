@@ -356,7 +356,6 @@ describe("an answer without set_removals", () => {
     expect(setRemovalsOf(old)).toEqual([]);
     expect(hasPlanUpdate(old)).toBe(false);
     expect(planUpdateSlugs(old)).toEqual([]);
-    expect(countPlanChanges(old).remove_sets).toBe(0);
   });
 });
 
@@ -396,7 +395,7 @@ describe("planUpdateSlugs", () => {
 });
 
 describe("countPlanChanges", () => {
-  it("counts each kind, zero included", () => {
+  it("counts each Exercise change, zero included, and never sets added or removed", () => {
     expect(
       countPlanChanges(
         planUpdate({
@@ -414,9 +413,7 @@ describe("countPlanChanges", () => {
       )
     ).toEqual({
       add_exercise: 0,
-      add_sets: 1,
       remove_exercise: 2,
-      remove_sets: 1,
       replace_exercise: 0,
     });
   });

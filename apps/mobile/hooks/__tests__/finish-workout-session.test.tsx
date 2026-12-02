@@ -577,17 +577,15 @@ describe("useFinishWorkoutSession", () => {
       ).resolves.toBeTruthy();
     });
 
-    it("reports how many changes of each kind it suggested", async () => {
+    it("reports how many Exercise changes of each kind it suggested, and no set counts", async () => {
       await finishWithChanges();
 
       expect(sentAnalytics.events()).toContainEqual({
         name: "Plan Update Suggested",
         properties: {
           add_exercise: 1,
-          add_sets: 1,
           plan_id: "plan-1",
           remove_exercise: 1,
-          remove_sets: 0,
           replace_exercise: 1,
           workout_id: "workout-1",
           workout_session_id: "session-1",

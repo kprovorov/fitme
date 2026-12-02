@@ -85,7 +85,7 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Plan Saved | `plan_id`, `source` (`builder` or `arnold`) | `apps/mobile/hooks/queries/plans.ts` |
 | Plan Update Accepted | `plan_id`, `workout_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx` |
 | Plan Update Declined | `plan_id`, `workout_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx` |
-| Plan Update Suggested | `plan_id`, `workout_id`, `workout_session_id`, and a count per change kind: `replace_exercise`, `add_exercise`, `remove_exercise`, `add_sets`, `remove_sets` | `apps/mobile/hooks/finish-workout-session.ts` |
+| Plan Update Suggested | `plan_id`, `workout_id`, `workout_session_id`, and a count per change kind: `replace_exercise`, `add_exercise`, `remove_exercise` | `apps/mobile/hooks/finish-workout-session.ts` |
 | Profile Filled | `age`, `gender`, `weight_unit` (holds the measurement system) | `apps/mobile/app/onboarding/profile.tsx` |
 | Set Removed | `exercise_id`, `logged`, `session_id` | `apps/mobile/hooks/remove-workout-session-set.ts` |
 | Set Tracked | `exercise_id` | `apps/mobile/components/views/workout-session-exercise-set-row-view.tsx` |

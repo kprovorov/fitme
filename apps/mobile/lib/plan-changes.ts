@@ -14,6 +14,12 @@ export type PlanUpdateChange = components["schemas"]["PlanUpdateChange"];
 
 export type PlanUpdateChangeKind = PlanUpdateChange["kind"];
 
+/**
+ * The kinds of change a Plan Update offers: Exercises replaced, added or
+ * removed. `add_sets` stays in the API's union but is never answered.
+ */
+export type ExerciseChangeKind = Exclude<PlanUpdateChangeKind, "add_sets">;
+
 /** The Plan sets of one Exercise that would go, by their targets. */
 export type PlanUpdateSetRemoval =
   components["schemas"]["PlanUpdateSetRemoval"];
@@ -191,22 +197,23 @@ export const formatSetRemoval = (
   );
 
 /**
- * How many changes of each kind, and how many Exercises lose sets
- * (`remove_sets`, as `add_sets` counts those gaining some), for analytics.
+ * How many Exercise changes of each kind, for analytics. Sets added to or
+ * removed from an Exercise that stays are never counted: the Plan Update
+ * doesn't offer them.
  */
 export const countPlanChanges = (
   planUpdate: PlanUpdate
-): Record<PlanUpdateChangeKind | "remove_sets", number> => {
-  const counts = {
+): Record<ExerciseChangeKind, number> => {
+  const counts: Record<ExerciseChangeKind, number> = {
     add_exercise: 0,
-    add_sets: 0,
     remove_exercise: 0,
-    remove_sets: setRemovalsOf(planUpdate).length,
     replace_exercise: 0,
   };
 
-  for (const change of planUpdate.changes) {
-    counts[change.kind] += 1;
+  for (const { kind } of planUpdate.changes) {
+    if (kind !== "add_sets") {
+      counts[kind] += 1;
+    }
   }
 
   return counts;
