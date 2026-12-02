@@ -596,9 +596,87 @@ void describe("printing env file values", () => {
     "cat .envrc",
     "ls -la apps/api/.env",
     'echo "cat apps/api/.env"',
+    "cat apps/api/.env |& cut -d= -f1",
   ]) {
     void test(`allows ${JSON.stringify(command)}`, () => {
       assert.deepEqual(rulesBroken(command), []);
+    });
+  }
+});
+
+void describe("test output piped into tail or head", () => {
+  for (const command of [
+    "pnpm test | tail",
+    "pnpm test 2>&1 | tail -50",
+    "pnpm test |& tail -n 80",
+    "pnpm turbo run test typecheck --filter='...[origin/main]' 2>&1 | tail -40",
+    "turbo run test | head -100",
+    "pnpm --filter @fitme/mobile exec jest --runTestsByPath __tests__/x.test.tsx 2>&1 | tail -30",
+    "pnpm --filter @fitme/core exec vitest run src/x.test.ts | tail",
+    "pnpm --filter=@fitme/api test 2>&1 | tail",
+    "pnpm -C apps/api test | head",
+    "pnpm api test | tail",
+    "pnpm mcp test:integration 2>&1 | tail -20",
+    "pnpm test:hooks | tail -5",
+    "pnpm typecheck 2>&1 | head -40",
+    "pnpm run test | tail",
+    "npx vitest run | tail",
+    "npm test | tail",
+    "jest x.test.ts | tail",
+    "vitest run | head",
+    "node --test scripts/*.test.mjs | tail",
+    "pnpm test 2>&1 | grep -v PASS | tail -20",
+    "scripts/with-check-lock.sh pnpm turbo run test 2>&1 | tail -40",
+    "/abs/scripts/with-check-lock.sh -- pnpm test | tail",
+    "time pnpm test | tail",
+    "pnpm install && pnpm test | tail",
+    'echo "$(pnpm test | tail -1)"',
+  ]) {
+    void test(`refuses ${JSON.stringify(command)}`, () => {
+      assert.deepEqual(rulesBroken(command), ["test-output"]);
+    });
+  }
+
+  for (const command of [
+    "pnpm test > /tmp/checks.log 2>&1",
+    "pnpm test > /tmp/checks.log 2>&1; tail -50 /tmp/checks.log",
+    "tail -80 /tmp/checks.log",
+    "grep -nE 'FAIL|✖' /tmp/checks.log | head -40",
+    "cat /tmp/checks.log | tail",
+    "pnpm test 2>&1 | tee /tmp/checks.log | tail -40",
+    "pnpm test 2>&1 | grep -nE 'FAIL'",
+    "git log --oneline | head",
+    "pnpm why vitest | head",
+    "pnpm ls --depth 0 | head",
+    "pnpm add -D vitest | tail",
+    "npm view jest version | head",
+    "pnpm build 2>&1 | tail",
+    "node scripts/x.mjs | tail",
+    "pnpm --filter @fitme/api openapi | tail",
+    'echo "pnpm test | tail"',
+    "scripts/with-check-lock.sh pnpm test > /tmp/checks.log 2>&1",
+  ]) {
+    void test(`allows ${JSON.stringify(command)}`, () => {
+      assert.deepEqual(rulesBroken(command), []);
+    });
+  }
+
+  void test("tells the agent to keep the whole output in a log", () => {
+    const [violation] = findShellRuleViolations("pnpm test | tail");
+
+    assert.match(violation.reason, REASON);
+    assert.match(violation.reason, /scratchpad/u);
+  });
+});
+
+void describe("the check lock wrapper", () => {
+  for (const [command, rules] of [
+    ["scripts/with-check-lock.sh timeout 600 pnpm test", ["timeout"]],
+    ["scripts/with-check-lock.sh cat apps/api/.env", ["env-file"]],
+    ["scripts/with-check-lock.sh pnpm turbo run test", []],
+  ]) {
+    void test(`sees through it in ${JSON.stringify(command)}`, () => {
+      assert.deepEqual(rulesBroken(command), rules);
     });
   }
 });
