@@ -5,6 +5,8 @@ date: 2026-10-14
 
 # Business logic lives in `packages/services`, not Postgres RPCs
 
+A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+
 How clients reach `apps/api` (one Public API for every caller, every credential through Clerk) is ADR 0011. The Data API is now closed, so `apps/api` is the only door to User data: ADR 0019.
 
 Plan, workout-session, profile and account-deletion logic moves out of Postgres functions (`create_plan`, `update_plan`, `start_workout_session`, `finish_workout_session`, `activate_plan`, `convert_measurement_system`, `delete_user_data`, …) into TypeScript in `packages/services`. Those functions run inside a transaction from `asUser` or `withService` (ADR 0003). The mobile app, MCP, Arnold, webhooks and the future public API then share one implementation, and every client (mobile and web, reads included) eventually reaches data only through `apps/api`.

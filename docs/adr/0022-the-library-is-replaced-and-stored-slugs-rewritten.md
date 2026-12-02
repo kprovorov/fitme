@@ -5,6 +5,8 @@ date: 2026-11-18
 
 # A new Library, served by the Public API, replaces the old one, and stored Exercise slugs are rewritten
 
+A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+
 This partly supersedes ADR 0007 ("an Exercise is identified by its permanent Exercise slug … Exercises are never removed"), ADR 0008 (the Library API in `apps/library` serves the Library) and ADR 0018 ("the Library only grows, so a stale index can only be missing slugs"). Each still holds for the Legacy Library while it lives.
 
 The 77 Exercises of today's Library are replaced by the MoveKit pack: 588 Exercises with their videos and metadata. No old Exercise stays: each one maps to its closest MoveKit Exercise. The new Library keeps MoveKit's slugs, with obvious typos fixed once at import (`parralel-bar-dips` → `parallel-bar-dips`).

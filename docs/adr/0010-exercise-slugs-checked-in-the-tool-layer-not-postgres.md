@@ -5,6 +5,8 @@ date: 2026-10-22
 
 # Exercise slugs are checked in the Arnold and MCP tool layer, never in Postgres
 
+A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+
 With the `exercises` table gone (ADR 0007), Workouts and Workout Sessions store an `exercise_slug` with no foreign key, and Postgres has nothing to check it against: it can't call the Library API. Arnold and MCP tools check every Exercise slug they're about to write with one batch lookup on the Library API before opening the `asUser` transaction, and answer an unknown one as a tool error without writing anything. The same layer adds names and muscle groups to what they read. `@fitme/services` stays a transaction in, rows out: it never calls the Library API and writes whatever slug it's given. Mobile writes are not checked at all until they move onto `apps/api`; the app only writes slugs the Library API gave it, and renders a slug it can't resolve with a name derived from the slug.
 
 ## Considered options
