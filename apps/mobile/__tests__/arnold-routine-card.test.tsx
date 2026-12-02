@@ -1,10 +1,12 @@
 /**
- * Arnold's Workout card (ADR 0027, FIT-920): the real Arnold screen over the
- * fake Arnold, whose turn calls `show_workout`, and the fake Public API's Plans
- * and Workout Sessions. The card shows the Workout as it is now, read through
- * its Plan, in its four states; Start starts a Workout Session, Continue opens
- * its own, another Workout's open session blocks Start, and a tap opens the
- * Workout screen.
+ * Arnold's Routine card (ADR 0027, ADR 0029): the real Arnold screen over the
+ * fake Arnold, whose turn calls `show_routine` (or, in a Conversation saved
+ * before the app announced `routine`, `show_workout`), and the fake Public
+ * API's Plans and Workout Sessions. Every send announces `routine` and never
+ * `workout`. The card shows the Routine as it is now, read through its Plan,
+ * in its four states; Start starts a Workout Session, Continue opens its own,
+ * another Routine's open session blocks Start, and a tap opens the Routine
+ * screen. Its text still says Workout until the app's copy switches.
  */
 import {
   afterEach,
@@ -35,9 +37,9 @@ import {
 } from "~/components/chat/cards/card-shell";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
 import {
-  WORKOUT_CARD,
-  WORKOUT_CARD_MORE,
-} from "~/components/chat/cards/workout-card-result";
+  ROUTINE_CARD,
+  ROUTINE_CARD_MORE,
+} from "~/components/chat/cards/routine-card-result";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -146,7 +148,7 @@ jest.mock("~/components/ui/button", () =>
 );
 
 jest.mock("@clerk/expo", () => ({
-  useUser: () => ({ user: { id: "user_arnold_workout_card" } }),
+  useUser: () => ({ user: { id: "user_arnold_routine_card" } }),
 }));
 
 jest.mock("~/lib/clerk", () => ({
@@ -245,11 +247,31 @@ const plan = (): SeedPlan => ({
   ],
 });
 
+const showRoutine = (routineId = UPPER_A): FakeToolCall => ({
+  input: { routine_id: routineId },
+  name: "show_routine",
+  output: { plan_id: PLAN_ID, routine_id: routineId },
+});
+
+/** The same card under its old name, as an older Conversation holds it. */
 const showWorkout = (workoutId = UPPER_A): FakeToolCall => ({
   input: { workout_id: workoutId },
   name: "show_workout",
   output: { plan_id: PLAN_ID, workout_id: workoutId },
 });
+
+/** Every card this build announces, in `@fitme/core`'s `arnoldCards` order. */
+const ANNOUNCED_CARDS = [
+  "exercises",
+  "routine",
+  "plan",
+  "workout_session",
+  "profile",
+  "exercise_history",
+  "weekly_goal",
+  "lifetime_totals",
+  "plan_proposal",
+];
 
 /** Opens a Workout Session of `workoutId`, as the API would hold it. */
 const openSessionOf = (id: string, workoutId: string, workoutName: string) => {
@@ -330,7 +352,7 @@ describe.each([
     startWorkout: "Почати тренування",
     tryAgain: "Спробувати ще раз",
   },
-])("the Workout card in $name", (copy) => {
+])("the Routine card in $name", (copy) => {
   beforeEach(() => {
     setDeviceLanguages([copy.device]);
   });
@@ -358,60 +380,69 @@ describe.each([
     }
   };
 
-  /** The card's own button, opening the Workout screen. */
-  const workoutButton = (card: ReturnType<typeof screen.getByTestId>) => {
+  /** The card's own button, opening the Routine screen. */
+  const routineButton = (card: ReturnType<typeof screen.getByTestId>) => {
     const button = within(card)
       .getAllByRole("button")
       .find(({ props }) => props.accessibilityHint === copy.openHint);
 
     if (!button) {
-      throw new Error("The card has no button opening the Workout");
+      throw new Error("The card has no button opening the Routine");
     }
 
     return button;
   };
 
-  it("announces itself in every send", async () => {
+  it("is announced as routine, never workout, in every send", async () => {
     await mount();
-    await ask(showWorkout());
+    await ask(showRoutine());
+    await ask(showRoutine(UPPER_B));
 
-    expect(fakeArnold.sent.at(-1)?.clientContext).toMatchObject({
-      cards: expect.arrayContaining(["workout"]),
-    });
+    expect(fakeArnold.sent).toHaveLength(2);
+
+    for (const { clientContext } of fakeArnold.sent) {
+      expect(clientContext).toMatchObject({ cards: ANNOUNCED_CARDS });
+    }
   });
 
-  it("shows the Workout outside Arnold's bubble, opening its Workout screen", async () => {
-    await mount();
-    await ask(showWorkout());
+  it.each([
+    { call: showRoutine, tool: "show_routine" },
+    { call: showWorkout, tool: "show_workout" },
+  ])(
+    "shows the Routine of a $tool result outside Arnold's bubble, opening its Routine screen",
+    async ({ call }) => {
+      await mount();
+      await ask(call());
 
-    const card = within(screen.getByTestId(ARNOLD_CARDS)).getByTestId(
-      WORKOUT_CARD
-    );
+      const card = within(screen.getByTestId(ARNOLD_CARDS)).getByTestId(
+        ROUTINE_CARD
+      );
 
-    expect(within(card).getByText("Upper A")).toBeTruthy();
-    // Four thumbnails, then the other two as "+2".
-    expect(
-      within(within(card).getByTestId(WORKOUT_CARD_MORE)).getByText("+2")
-    ).toBeTruthy();
+      expect(within(card).getByText("Upper A")).toBeTruthy();
+      // Four thumbnails, then the other two as "+2".
+      expect(
+        within(within(card).getByTestId(ROUTINE_CARD_MORE)).getByText("+2")
+      ).toBeTruthy();
 
-    if (copy.label) {
-      expect(workoutButton(card).props.accessibilityLabel).toBe(copy.label);
+      if (copy.label) {
+        expect(routineButton(card).props.accessibilityLabel).toBe(copy.label);
+      }
+
+      for (const bubble of screen.getAllByTestId(ARNOLD_BUBBLE)) {
+        expect(within(bubble).queryByTestId(ROUTINE_CARD)).toBeNull();
+      }
+
+      await fireEvent.press(routineButton(card));
+
+      expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
+        `/plans/${PLAN_ID}/routines/${UPPER_A}`,
+      ]);
     }
-
-    for (const bubble of screen.getAllByTestId(ARNOLD_BUBBLE)) {
-      expect(within(bubble).queryByTestId(WORKOUT_CARD)).toBeNull();
-    }
-
-    await fireEvent.press(workoutButton(card));
-
-    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/routines/${UPPER_A}`,
-    ]);
-  });
+  );
 
   it("starts a Workout Session and opens it", async () => {
     await mount();
-    await ask(showWorkout());
+    await ask(showRoutine());
 
     await fireEvent.press(
       screen.getByRole("button", { name: copy.startUpperA })
@@ -431,7 +462,7 @@ describe.each([
   it("reads Continue for its own open Workout Session, which it opens", async () => {
     openSessionOf("s-a", UPPER_A, "Upper A");
     await mount();
-    await ask(showWorkout());
+    await ask(showRoutine());
 
     expect(screen.queryByRole("button", { name: copy.startUpperA })).toBeNull();
 
@@ -447,9 +478,9 @@ describe.each([
   it("blocks Start while another Workout's session is open, and can open that one", async () => {
     openSessionOf("s-b", UPPER_B, "Upper B");
     await mount();
-    await ask(showWorkout());
+    await ask(showRoutine());
 
-    const card = screen.getByTestId(WORKOUT_CARD);
+    const card = screen.getByTestId(ROUTINE_CARD);
 
     expect(
       within(card).getByRole("button", { name: copy.startWorkout })
@@ -468,7 +499,7 @@ describe.each([
   it("shows its skeleton while the Plan loads", async () => {
     const release = fakePublicApi.pause("GET /v1/plans/{id}");
     await mount();
-    await ask(showWorkout(), { settles: false });
+    await ask(showRoutine(), { settles: false });
 
     await waitFor(() => {
       expect(screen.getByTestId(ARNOLD_CARD_LOADING)).toBeTruthy();
@@ -483,23 +514,23 @@ describe.each([
     await settle(queryClient);
 
     expect(screen.queryByTestId(ARNOLD_CARD_LOADING)).toBeNull();
-    expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
+    expect(screen.getByTestId(ROUTINE_CARD)).toBeTruthy();
   });
 
   it("says a Workout its Plan no longer has is gone, with nothing to start", async () => {
     await mount();
-    await ask(showWorkout("workout-removed"));
+    await ask(showRoutine("workout-removed"));
 
     expect(screen.getByTestId(ARNOLD_CARD_GONE)).toBeTruthy();
     expect(screen.getByText(copy.gone)).toBeTruthy();
-    expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
+    expect(screen.queryByTestId(ROUTINE_CARD)).toBeNull();
   });
 
   it("says a Workout whose Plan was deleted is gone", async () => {
     backend.plans.length = 0;
     backend.seedPlan({ ...plan(), deleted_at: "2026-11-01T10:00:00.000Z" });
     await mount();
-    await ask(showWorkout());
+    await ask(showRoutine());
 
     expect(screen.getByText(copy.gone)).toBeTruthy();
   });
@@ -507,7 +538,7 @@ describe.each([
   it("fails with Try Again, which reads it again", async () => {
     fakePublicApi.failNext("GET /v1/plans/{id}", { status: 503 });
     await mount();
-    await ask(showWorkout());
+    await ask(showRoutine());
 
     const failed = screen.getByTestId(ARNOLD_CARD_FAILED);
 
@@ -517,13 +548,13 @@ describe.each([
     await settle(queryClient);
 
     expect(screen.queryByTestId(ARNOLD_CARD_FAILED)).toBeNull();
-    expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
+    expect(screen.getByTestId(ROUTINE_CARD)).toBeTruthy();
   });
 
   it("gives a 429's wait, holding Try Again back", async () => {
     fakePublicApi.failNext("GET /v1/plans/{id}", { status: 429 });
     await mount();
-    await ask(showWorkout());
+    await ask(showRoutine());
 
     const failed = screen.getByTestId(ARNOLD_CARD_FAILED);
 
@@ -533,29 +564,62 @@ describe.each([
     ).toBeDisabled();
   });
 
-  it("shows the Workout as it is now in a reopened Conversation, renamed or removed", async () => {
+  it.each([
+    { call: showRoutine, tool: "show_routine" },
+    { call: showWorkout, tool: "show_workout" },
+  ])(
+    "shows a $tool result's Routine as it is now in a reopened Conversation, renamed or removed",
+    async ({ call }) => {
+      await mount();
+      await ask(call());
+      await ask(call(UPPER_B));
+      await screen.unmount();
+
+      const [seeded] = backend.plans;
+      const [upperA] = seeded?.workouts ?? [];
+
+      if (upperA) {
+        upperA.name = "Upper A (heavy)";
+      }
+
+      if (seeded) {
+        seeded.workouts = seeded.workouts.filter(({ id }) => id !== UPPER_B);
+      }
+
+      await mount();
+
+      await waitFor(() => {
+        expect(screen.getByText("Upper A (heavy)")).toBeTruthy();
+      });
+      expect(screen.getAllByTestId(ROUTINE_CARD)).toHaveLength(1);
+      expect(screen.getByText(copy.gone)).toBeTruthy();
+    }
+  );
+
+  it("starts the Routine of a show_workout result a saved Conversation holds", async () => {
     await mount();
     await ask(showWorkout());
-    await ask(showWorkout(UPPER_B));
     await screen.unmount();
-
-    const [seeded] = backend.plans;
-    const [upperA] = seeded?.workouts ?? [];
-
-    if (upperA) {
-      upperA.name = "Upper A (heavy)";
-    }
-
-    if (seeded) {
-      seeded.workouts = seeded.workouts.filter(({ id }) => id !== UPPER_B);
-    }
 
     await mount();
 
     await waitFor(() => {
-      expect(screen.getByText("Upper A (heavy)")).toBeTruthy();
+      expect(screen.getByTestId(ROUTINE_CARD)).toBeTruthy();
     });
-    expect(screen.getAllByTestId(WORKOUT_CARD)).toHaveLength(1);
-    expect(screen.getByText(copy.gone)).toBeTruthy();
+    await settle(queryClient);
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: copy.startUpperA })
+    );
+    await settle(queryClient);
+
+    const started = backend.sessions.find(
+      ({ workout_id }) => workout_id === UPPER_A
+    );
+
+    expect(started).toBeDefined();
+    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
+      `/plans/${PLAN_ID}/routines/${UPPER_A}/sessions/${started?.id}`,
+    ]);
   });
 });
