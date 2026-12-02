@@ -91,7 +91,7 @@ const PlanScreen = () => {
 
   // Not on the active Plan, and not before the Plan has a Workout to train.
   const activatable =
-    plan && !plan.is_active && plan.workouts.length > 0 ? plan : null;
+    plan && !plan.is_active && plan.routines.length > 0 ? plan : null;
 
   const activatePlan = useCallback(() => {
     if (activatable) {

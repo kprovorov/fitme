@@ -245,7 +245,7 @@ const PLAN: SeedPlan = {
   id: PLAN_ID,
   is_active: true,
   name: "4-Day Strength",
-  workouts: [
+  routines: [
     {
       exercises: [
         { sets: [set(8, 80), set(8, 80), set(8, 80)], slug: "squat" },
@@ -296,7 +296,7 @@ const proposed = (
  */
 const proposal = (): FakeToolCall["input"] => {
   const plan = backend.nestedPlan(PLAN);
-  const [lower] = plan.workouts;
+  const [lower] = plan.routines;
   const [squat, curl] = lower?.exercises ?? [];
 
   if (!lower || !squat || !curl) {

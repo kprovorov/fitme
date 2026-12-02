@@ -134,7 +134,7 @@ const PLAN: SeedPlan = {
   id: "plan-1",
   is_active: true,
   name: "Full body",
-  workouts: [
+  routines: [
     {
       cover: "cover-1",
       exercises: [
@@ -286,7 +286,7 @@ const exerciseAction = async (exercise: string, action: string) => {
 };
 
 const savedPlan = () => backend.plans[0];
-const savedWorkout = (index: number) => savedPlan().workouts[index];
+const savedWorkout = (index: number) => savedPlan().routines[index];
 
 const savedExercises = (index: number) =>
   savedWorkout(index).exercises.map((exercise) => exercise.slug);
@@ -335,7 +335,7 @@ describe("opening a Workout", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: [
+      routines: [
         {
           exercises: [{ sets: 1, slug: "sled-push" }],
           id: "day-a",
@@ -465,7 +465,7 @@ describe("the Exercises of a Workout", () => {
 
 describe("the sets of an Exercise", () => {
   it("initializes weights by device region and preserves a partial decimal through a region change", async () => {
-    const sets = backend.plans[0]?.workouts[0]?.exercises[0]?.sets;
+    const sets = backend.plans[0]?.routines[0]?.exercises[0]?.sets;
 
     if (!Array.isArray(sets)) {
       throw new TypeError("Expected seeded planned sets");
@@ -597,7 +597,7 @@ describe("the sets of an Exercise", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: [
+      routines: [
         {
           exercises: [
             {
@@ -664,7 +664,7 @@ describe("the limits", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: [
+      routines: [
         {
           exercises: [{ sets: MAX_SETS_PER_EXERCISE, slug: "bench-press" }],
           id: "day-a",
@@ -682,7 +682,7 @@ describe("the limits", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: [
+      routines: [
         {
           exercises: Array.from({ length: MAX_EXERCISES_PER_WORKOUT }, () => ({
             sets: 1,
@@ -703,7 +703,7 @@ describe("the limits", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: seedWorkouts(MAX_WORKOUTS_PER_PLAN),
+      routines: seedWorkouts(MAX_WORKOUTS_PER_PLAN),
     });
     await openEditor();
 
@@ -723,7 +723,7 @@ describe("adding a Workout", () => {
     await pick("Add Overhead press");
     await save();
 
-    expect(savedPlan().workouts.map((workout) => workout.name)).toEqual([
+    expect(savedPlan().routines.map((workout) => workout.name)).toEqual([
       "Day A",
       "Day B",
       "Day C",
@@ -739,7 +739,7 @@ describe("adding a Workout", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: [
+      routines: [
         {
           exercises: [{ sets: 1, slug: "bench-press" }],
           id: "day-a",
@@ -811,7 +811,7 @@ describe("saving twice with the editor still open", () => {
     await save();
 
     expect(fakePublicApi.count(SAVE)).toBe(2);
-    expect(savedPlan().workouts).toHaveLength(4);
+    expect(savedPlan().routines).toHaveLength(4);
     expect(savedWorkout(3).id).toBe(added.id);
     expect(savedWorkout(3).cover).toBe(added.cover);
     expect(savedWorkout(3).exercises[0].id).toBe(added.exercises[0].id);
@@ -866,7 +866,7 @@ describe("a failed save", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      workouts: [
+      routines: [
         {
           exercises: [{ sets: 1, slug: "sled-push" }],
           id: "day-a",

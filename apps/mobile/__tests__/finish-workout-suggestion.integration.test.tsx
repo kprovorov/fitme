@@ -1275,7 +1275,7 @@ describe("starting a Workout from Home", () => {
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
         id: "w1",
@@ -1500,7 +1500,7 @@ describe("starting a Workout from Home", () => {
       "summary",
     ]);
     expect(started?.finished_at).not.toBeNull();
-    expect(backend.plans[0]?.workouts.map(({ id }) => id)).toEqual([
+    expect(backend.plans[0]?.routines.map(({ id }) => id)).toEqual([
       "w2",
       "w1",
     ]);
@@ -1570,7 +1570,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
         id: "w1",
@@ -1693,11 +1693,11 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   };
 
   const legDay = () =>
-    backend.plans[0]?.workouts.find(({ id }) => id === "w1")?.exercises;
+    backend.plans[0]?.routines.find(({ id }) => id === "w1")?.exercises;
 
   /** Leg Day's Squat sets in the Plan, with their ids and targets. */
   const squatPlanSets = () =>
-    backend.nestedPlan(backend.plans[0]).workouts.find(({ id }) => id === "w1")
+    backend.nestedPlan(backend.plans[0]).routines.find(({ id }) => id === "w1")
       ?.exercises[0]?.sets;
 
   const isSheetShown = () => screen.queryByText("Update your plan?") !== null;
@@ -2029,7 +2029,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
         id: "plan-1",
         is_active: true,
         name: "Strength",
-        workouts: [
+        routines: [
           {
             exercises: [
               {
@@ -2080,7 +2080,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     const squatTargets = () =>
       backend
         .nestedPlan(backend.plans[0])
-        .workouts[0].exercises[0].sets.map((set) => [
+        .routines[0].exercises[0].sets.map((set) => [
           set.reps_recommended,
           set.weight_recommended,
         ]);

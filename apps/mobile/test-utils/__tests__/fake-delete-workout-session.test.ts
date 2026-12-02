@@ -18,7 +18,7 @@ beforeEach(() => {
   backend.seedPlan({
     id: "plan-1",
     name: "Full body",
-    workouts: [
+    routines: [
       { exercises: [{ sets: 1, slug: "squat" }], id: "day-a", name: "Day A" },
       { exercises: [{ sets: 1, slug: "squat" }], id: "day-b", name: "Day B" },
     ],

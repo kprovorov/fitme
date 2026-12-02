@@ -9,7 +9,7 @@ import {
 } from "~/hooks/queries/plans";
 import type { FullPlan } from "~/hooks/queries/plans";
 import { useReadSinceFinish } from "~/hooks/read-since-finish";
-import { nextWorkoutOf } from "~/hooks/start-workout";
+import { nextRoutineOf } from "~/hooks/start-workout";
 
 export const SUMMARY_NEXT_WORKOUT = "summary-next-workout";
 
@@ -31,7 +31,7 @@ const SummaryNextWorkout = () => {
 
   const plan = useReadSinceFinish<FullPlan | null>(ACTIVE_PLAN_QUERY_KEY);
 
-  const workout = plan ? nextWorkoutOf(plan) : undefined;
+  const workout = plan ? nextRoutineOf(plan) : undefined;
 
   if (!workout) {
     return null;

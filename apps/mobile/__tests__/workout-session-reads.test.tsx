@@ -618,7 +618,7 @@ const mountLegDay = async () => {
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [
+    routines: [
       {
         exercises: [
           { sets: 2, slug: "squat" },
@@ -967,7 +967,7 @@ describe("a late Start or Finish answer", () => {
         id: "plan-1",
         is_active: true,
         name: "Strength",
-        workouts: [
+        routines: [
           {
             exercises: [{ sets: 1, slug: "bench-press" }],
             id: "workout-1",

@@ -24,7 +24,7 @@ export type PlanHero = Pick<
   | "is_active"
   | "name"
   | "place"
-> & { workouts: { id: string; name: string }[] };
+> & { routines: { id: string; name: string }[] };
 
 /**
  * How VoiceOver reads a Plan's hero card, as one sentence: its name, "Active
@@ -40,8 +40,8 @@ export const usePlanHeroLabel = (plan: PlanHero): string => {
     plan.is_active ? t("plans.activePlan") : "",
     plan.description?.trim() ?? "",
     ...meta.map((item) => item.label),
-    formatCount(i18n, "workouts", plan.workouts.length),
-    ...plan.workouts.map((workout) => workout.name),
+    formatCount(i18n, "workouts", plan.routines.length),
+    ...plan.routines.map((workout) => workout.name),
   ]
     .filter(Boolean)
     .join(", ");
@@ -60,7 +60,7 @@ export const PlanHeroCard = ({ plan }: { plan: PlanHero }) => {
   const meta = usePlanMetaItems(plan);
 
   const description = plan.description?.trim() ?? "";
-  const workoutCount = formatCount(i18n, "workouts", plan.workouts.length);
+  const workoutCount = formatCount(i18n, "workouts", plan.routines.length);
 
   return (
     <Card padding="none">
@@ -94,9 +94,9 @@ export const PlanHeroCard = ({ plan }: { plan: PlanHero }) => {
           <Text className="text-footnote text-muted-foreground">
             {workoutCount}
           </Text>
-          {plan.workouts.length > 0 ? (
+          {plan.routines.length > 0 ? (
             <View className="flex-row flex-wrap gap-2">
-              {plan.workouts.map((workout) => (
+              {plan.routines.map((workout) => (
                 <Badge
                   className="max-w-full"
                   key={workout.id}

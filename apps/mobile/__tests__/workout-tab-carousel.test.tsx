@@ -169,7 +169,7 @@ beforeEach(() => {
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [
+    routines: [
       {
         exercises: [
           { sets: 3, slug: "squat" },
@@ -250,7 +250,7 @@ describe("the Workout tab's carousel", () => {
       id: "plan-1",
       is_active: true,
       name: "Strength",
-      workouts: [
+      routines: [
         {
           exercises: FULL_BODY_SLUGS.slice(0, 6).map((slug) => ({
             sets: 2,
@@ -318,7 +318,7 @@ describe("the Workout tab's carousel", () => {
       is_active: true,
       name: "Strength",
       workout_duration: null,
-      workouts: [
+      routines: [
         {
           exercises: [{ sets: 3, slug: "squat" }],
           id: "workout-legs",
@@ -499,7 +499,7 @@ describe("the Workout tab's carousel", () => {
     backend.seedPlan({
       id: "plan-2",
       name: "Old",
-      workouts: [
+      routines: [
         {
           exercises: [{ sets: 3, slug: "squat" }],
           id: "workout-old",

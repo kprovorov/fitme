@@ -140,7 +140,7 @@ const seedActivePlan = () =>
     id: "plan-1",
     is_active: true,
     name: "Сила",
-    workouts: [
+    routines: [
       // `backend.seed({ id: "s1" })` opens a session of this Workout.
       { exercises: exercises("legs", 1), id: "workout-of-s1", name: "Ноги" },
       { exercises: exercises("push", 3), id: "workout-2", name: "Груди" },
@@ -229,7 +229,7 @@ describe("home in Ukrainian", () => {
       id: "plan-1",
       is_active: true,
       name: "Сила",
-      workouts: [
+      routines: [
         { exercises: exercises("full", 9), id: "workout-1", name: "Усе тіло" },
       ],
     });
@@ -287,7 +287,7 @@ describe("home in Ukrainian", () => {
       id: "plan-1",
       is_active: true,
       name: "Сила",
-      workouts: [],
+      routines: [],
     });
     await mount();
 
@@ -295,7 +295,7 @@ describe("home in Ukrainian", () => {
   });
 
   it("asks the User to activate or create a Plan when none is active", async () => {
-    backend.seedPlan({ id: "plan-1", name: "Сила", workouts: [] });
+    backend.seedPlan({ id: "plan-1", name: "Сила", routines: [] });
     await mount();
 
     expect(screen.getByText("Немає активного плану")).toBeTruthy();

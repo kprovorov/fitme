@@ -287,7 +287,7 @@ beforeEach(() => {
   backend.seedPlan({
     id: "plan-1",
     name: "Full body",
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
         id: "workout-1",
@@ -433,7 +433,7 @@ describe("a discard", () => {
     expect(backend.sets).toEqual([]);
     expect(pathname).toBe(WORKOUT);
     expect(alerts()).toEqual([]);
-    expect(backend.plans[0].workouts.map(({ id }) => id)).toEqual([
+    expect(backend.plans[0].routines.map(({ id }) => id)).toEqual([
       "workout-1",
       "workout-2",
     ]);

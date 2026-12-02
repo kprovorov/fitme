@@ -33,7 +33,7 @@ const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
             <PlanMenu />
           </View>
         </View>
-        {plan.workouts.length > 0 ? (
+        {plan.routines.length > 0 ? (
           <WorkoutCarousel plan={plan} />
         ) : (
           <H3 className="text-center">{t("home.allSet")}</H3>

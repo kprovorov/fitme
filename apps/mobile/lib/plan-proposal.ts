@@ -472,7 +472,7 @@ export const comparePlanProposal = (
   const routines: ShownRoutine[] = [];
   const unchangedRoutines: string[] = [];
 
-  for (const read of plan.workouts) {
+  for (const read of plan.routines) {
     const sent = proposal.routines.find(({ id }) => sameId(id, read.id));
 
     if (sent) {
@@ -512,7 +512,7 @@ export const comparePlanProposal = (
   }
 
   for (const [index, sent] of proposal.routines.entries()) {
-    if (!plan.workouts.some(({ id }) => sameId(sent.id, id))) {
+    if (!plan.routines.some(({ id }) => sameId(sent.id, id))) {
       routines.push({ ...unmarkedRoutine(sent, index), mark: "added" });
     }
   }

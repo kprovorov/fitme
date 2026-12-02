@@ -138,7 +138,7 @@ interface PlanDetailViewProps {
  */
 const PlanDetailView = ({ onAddWorkout, plan }: PlanDetailViewProps) => {
   const { t } = useTranslation();
-  const workouts = plan.workouts.toSorted((a, b) => a.order - b.order);
+  const workouts = plan.routines.toSorted((a, b) => a.order - b.order);
 
   return (
     <View className="gap-lg flex-1 pt-2" testID={PLAN_DETAIL}>

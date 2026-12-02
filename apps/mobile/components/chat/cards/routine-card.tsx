@@ -24,7 +24,7 @@ import { Text } from "~/components/ui/text";
 import { BlockedStart } from "~/components/workout-sessions/blocked-start";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
-import type { PlanWorkout } from "~/hooks/queries/plans";
+import type { PlanRoutine } from "~/hooks/queries/plans";
 import {
   useOpenWorkoutSessionQuery,
   useOwnOpenWorkoutSession,
@@ -63,7 +63,7 @@ interface RoutineCardBodyProps {
   /** The Plan's Workout duration in minutes, `null` while it's unset. */
   durationMinutes: number | null;
   planId: string;
-  routine: PlanWorkout;
+  routine: PlanRoutine;
 }
 
 /**
@@ -272,7 +272,7 @@ export const RoutineCard = ({ result }: ArnoldCardProps) => {
     return null;
   }
 
-  const routine = plan?.workouts.find(({ id }) => id === ids.routineId);
+  const routine = plan?.routines.find(({ id }) => id === ids.routineId);
 
   const state = ((): ArnoldCardState => {
     if (plan === undefined) {

@@ -30,14 +30,14 @@ import type { FullPlan } from "~/hooks/queries/plans";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
 import {
-  addDraftWorkout,
+  addDraftRoutine,
   adoptSavedIds,
-  canAddDraftWorkout,
+  canAddDraftRoutine,
   createPlanBody,
   isSavablePlanDraft,
   newPlanDraft,
   NEW_PLAN_ID,
-  nextWorkoutName,
+  nextRoutineName,
   planDraftChanged,
   planDraftFrom,
   planUnitsChanged,
@@ -216,13 +216,13 @@ const PlanEditorScreen = () => {
   const addWorkout = useCallback(() => {
     const current = getPlanDraft(draftKey)?.draft;
 
-    if (!(current && canAddDraftWorkout(current))) {
+    if (!(current && canAddDraftRoutine(current))) {
       return;
     }
 
-    const added = addDraftWorkout(
+    const added = addDraftRoutine(
       current,
-      nextWorkoutName(current.workouts, (letter) =>
+      nextRoutineName(current.routines, (letter) =>
         t("planEditor.newWorkoutName", { letter })
       )
     );
@@ -240,7 +240,7 @@ const PlanEditorScreen = () => {
     }
 
     openedWorkout.current = true;
-    const workout = entry.draft.workouts.find(({ id }) => id === routineId);
+    const workout = entry.draft.routines.find(({ id }) => id === routineId);
 
     if (workout) {
       openWorkout(workout.key);

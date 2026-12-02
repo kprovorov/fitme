@@ -612,7 +612,7 @@ const ProposalBody = ({
 
   const { data: profile } = useProfileQuery();
 
-  const planSlugs = (plan?.workouts ?? []).flatMap(({ exercises }) =>
+  const planSlugs = (plan?.routines ?? []).flatMap(({ exercises }) =>
     exercises.map(({ exercise_slug }) => exercise_slug)
   );
 

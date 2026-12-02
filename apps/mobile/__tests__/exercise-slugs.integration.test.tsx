@@ -225,7 +225,7 @@ describe("a Plan", () => {
     backend.seedPlan({
       id: "plan-1",
       name: "Strength",
-      workouts: [
+      routines: [
         {
           exercises: [
             { sets: 3, slug: "squat" },
@@ -363,7 +363,7 @@ describe("a slug the Library replaced", () => {
     backend.seedPlan({
       id: "plan-1",
       name: "Strength",
-      workouts: [
+      routines: [
         {
           exercises: [{ sets: 3, slug: OLD_SQUAT_SLUG }],
           id: "w1",

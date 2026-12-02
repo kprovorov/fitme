@@ -135,7 +135,7 @@ beforeEach(() => {
   backend.seedPlan({
     id: "plan-1",
     name: "Сила",
-    workouts: [
+    routines: [
       { exercises: exercises("legs", 1), id: "workout-1", name: "Ноги" },
       { exercises: exercises("push", 3), id: "workout-2", name: "Груди" },
       { exercises: exercises("pull", 5), id: "workout-3", name: "Спина" },
@@ -145,7 +145,7 @@ beforeEach(() => {
     id: "plan-2",
     is_active: true,
     name: "Гіпертрофія",
-    workouts: [],
+    routines: [],
   });
   setDeviceLanguages(["uk-UA"]);
 });
@@ -217,7 +217,7 @@ describe("a Plan's Routine screen in Ukrainian", () => {
       id: "plan-1",
       is_active: true,
       name: "Сила",
-      workouts: [{ exercises: [], id: "workout-1", name: "Ноги" }],
+      routines: [{ exercises: [], id: "workout-1", name: "Ноги" }],
     });
     await mount(<RoutineScreen />);
 

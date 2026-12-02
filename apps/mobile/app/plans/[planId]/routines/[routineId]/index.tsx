@@ -17,7 +17,7 @@ import { BlockedStart } from "~/components/workout-sessions/blocked-start";
 import { StatRow } from "~/components/workout-sessions/workout-session-stats";
 import { useExercises } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
-import type { FullPlan, PlanWorkout } from "~/hooks/queries/plans";
+import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
 import {
   useOpenWorkoutSessionQuery,
   useOwnOpenWorkoutSession,
@@ -150,7 +150,7 @@ const RoutineContent = ({
   workout,
 }: {
   plan: FullPlan;
-  workout: PlanWorkout;
+  workout: PlanRoutine;
 }) => {
   const { t } = useTranslation();
   const i18n = useI18n();
@@ -245,7 +245,7 @@ const RoutineScreen = () => {
   // `null` once the Workout is gone too: replaced by a Plan edit, so the
   // Plan no longer lists it.
   const workout = plan
-    ? (plan.workouts.find(({ id }) => id === routineId) ?? null)
+    ? (plan.routines.find(({ id }) => id === routineId) ?? null)
     : plan;
 
   // Read alongside the Workout, so Start shows blocked from the first frame.

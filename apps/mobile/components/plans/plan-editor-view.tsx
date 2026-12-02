@@ -32,14 +32,14 @@ import { VStack } from "~/components/ui/vstack";
 import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
 import {
-  canAddDraftWorkout,
-  isSavableWorkout,
-  moveDraftWorkout,
+  canAddDraftRoutine,
+  isSavableRoutine,
+  moveDraftRoutine,
   isPlanNumberIn,
-  removeDraftWorkout,
+  removeDraftRoutine,
   wholePlanNumber,
 } from "~/lib/plan-draft";
-import type { DraftChange, DraftWorkout, PlanDraft } from "~/lib/plan-draft";
+import type { DraftChange, DraftRoutine, PlanDraft } from "~/lib/plan-draft";
 
 interface PlanEditorViewProps {
   draft: PlanDraft;
@@ -47,7 +47,7 @@ interface PlanEditorViewProps {
   onAddWorkout: () => void;
   onChange: DraftChange;
   /** Opens that Workout's editor, pushed over this Screen. */
-  onOpenWorkout: (workoutKey: string) => void;
+  onOpenWorkout: (routineKey: string) => void;
   /** What a failed save said, shown above the form until the next try. */
   saveError?: string | null;
 }
@@ -146,9 +146,9 @@ const WorkoutRow = ({
 }: {
   index: number;
   onChange: DraftChange;
-  onOpen: (workoutKey: string) => void;
+  onOpen: (routineKey: string) => void;
   total: number;
-  workout: DraftWorkout;
+  workout: DraftRoutine;
 }) => {
   const { t } = useTranslation();
   const i18n = useI18n();
@@ -164,7 +164,7 @@ const WorkoutRow = ({
     if (index > 0) {
       actions.push({
         label: t("planEditor.moveUp", { name: workout.name }),
-        onPress: () => onChange((draft) => moveDraftWorkout(draft, index, -1)),
+        onPress: () => onChange((draft) => moveDraftRoutine(draft, index, -1)),
         systemImage: "arrow.up",
       });
     }
@@ -172,7 +172,7 @@ const WorkoutRow = ({
     if (index < total - 1) {
       actions.push({
         label: t("planEditor.moveDown", { name: workout.name }),
-        onPress: () => onChange((draft) => moveDraftWorkout(draft, index, 1)),
+        onPress: () => onChange((draft) => moveDraftRoutine(draft, index, 1)),
         systemImage: "arrow.down",
       });
     }
@@ -180,7 +180,7 @@ const WorkoutRow = ({
     actions.push({
       destructive: true,
       label: t("planEditor.remove", { name: workout.name }),
-      onPress: () => onChange((draft) => removeDraftWorkout(draft, index)),
+      onPress: () => onChange((draft) => removeDraftRoutine(draft, index)),
       systemImage: "trash",
     });
 
@@ -195,7 +195,7 @@ const WorkoutRow = ({
 
   if (workout.exercises.length === 0) {
     problem = t("planEditor.workoutNeedsExercise");
-  } else if (!isSavableWorkout(workout)) {
+  } else if (!isSavableRoutine(workout)) {
     problem = t("planEditor.workoutNeedsFixing");
   }
 
@@ -439,16 +439,16 @@ const PlanEditorView = ({
       <VStack className="items-stretch">
         <H4>{t("planEditor.workouts")}</H4>
         <Text variant="muted">{t("planEditor.workoutsHint")}</Text>
-        {draft.workouts.length > 0 ? (
+        {draft.routines.length > 0 ? (
           <MenuList>
-            {draft.workouts.map((workout, index) => (
+            {draft.routines.map((workout, index) => (
               <View key={workout.key}>
                 {index > 0 ? <Separator /> : null}
                 <WorkoutRow
                   index={index}
                   onChange={onChange}
                   onOpen={onOpenWorkout}
-                  total={draft.workouts.length}
+                  total={draft.routines.length}
                   workout={workout}
                 />
               </View>
@@ -459,7 +459,7 @@ const PlanEditorView = ({
         )}
         <Button
           className="self-start"
-          disabled={!canAddDraftWorkout(draft)}
+          disabled={!canAddDraftRoutine(draft)}
           fill={false}
           icon="plus"
           label={t("planEditor.addWorkout")}

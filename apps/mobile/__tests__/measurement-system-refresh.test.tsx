@@ -209,7 +209,7 @@ const PLAN: SeedPlan = {
   id: "plan-1",
   is_active: true,
   name: "Strength",
-  workouts: [
+  routines: [
     {
       exercises: [
         {

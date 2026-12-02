@@ -11,23 +11,30 @@ import { rememberWriteStarter, seedWriteAnswer } from "~/lib/write-answers";
 import type { WriteStarter } from "~/lib/write-answers";
 
 /**
- * A Plan as `GET /v1/plans` lists it: its Workouts summarised. Its goal,
+ * A Plan as `GET /v1/plans` lists it: its Routines summarised. Its goal,
  * place, experience level and workout duration are `null` when the Plan has
- * none (ADR 0017), and the app shows each only when it's set.
+ * none (ADR 0017), and the app shows each only when it's set. The app reads
+ * the Routines under `routines` only: the API's old name for them,
+ * `workouts`, is left out of the type, since the contract of ADR 0029 drops
+ * it.
  */
-export type PlanSummary = components["schemas"]["PlanSummary"];
+export type PlanSummary = Omit<
+  components["schemas"]["PlanSummary"],
+  "workouts"
+>;
 
 /**
- * A Plan in full, as `GET /v1/plans/{id}` answers it: its Workouts in
+ * A Plan in full, as `GET /v1/plans/{id}` answers it: its Routines in
  * rotation order, their Exercises and sets in order, and `weight_unit`. Its
- * four optional details are `null` when the Plan has none (ADR 0017).
+ * four optional details are `null` when the Plan has none (ADR 0017). Like
+ * `PlanSummary`, without the old `workouts`.
  */
-export type FullPlan = components["schemas"]["Plan"];
+export type FullPlan = Omit<components["schemas"]["Plan"], "workouts">;
 
-/** One Workout of a `FullPlan`, with its Exercises and sets. */
-export type PlanWorkout = components["schemas"]["PlanWorkout"];
+/** One Routine of a `FullPlan`, with its Exercises and sets. */
+export type PlanRoutine = components["schemas"]["PlanRoutine"];
 
-/** One Exercise of a `PlanWorkout`, by its Exercise slug, with its sets. */
+/** One Exercise of a `PlanRoutine`, by its Exercise slug, with its sets. */
 export type PlanExercise = components["schemas"]["PlanExercise"];
 
 /** One planned set of a `PlanExercise`: its targets and rest. */
@@ -37,7 +44,7 @@ export type PlanSet = components["schemas"]["PlanSet"];
 export const PLANS_QUERY_KEY = ["plans"];
 
 /**
- * The User's live Plans, newest first, each with its Workouts summarised,
+ * The User's live Plans, newest first, each with its Routines summarised,
  * through `GET /v1/plans` (not paged): the Plans list, and whether Home has
  * any Plan to show. Under
  * `PLANS_QUERY_KEY`, so every write invalidating the Plans reaches it.
@@ -63,7 +70,7 @@ export const ACTIVE_PLAN_QUERY_KEY = [...PLANS_QUERY_KEY, "active"];
 
 /**
  * The User's active Plan in full through `GET /v1/plans/active`, or `null`
- * without one: Home's Workout cards. Under `PLANS_QUERY_KEY`, so every write
+ * without one: Home's Routine cards. Under `PLANS_QUERY_KEY`, so every write
  * invalidating the Plans (activating, creating, deleting one, a finish, a
  * measurement system switch) reaches it. Rejects with an `ApiError`.
  */

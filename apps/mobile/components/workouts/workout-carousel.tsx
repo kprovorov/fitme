@@ -37,7 +37,7 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
 
   // The open Workout Session's Workout, if it's one of this Plan's.
   const openWorkoutId =
-    plan.workouts.find(({ id }) => id === openSession?.workout?.id)?.id ?? null;
+    plan.routines.find(({ id }) => id === openSession?.workout?.id)?.id ?? null;
 
   const [position, setPosition] = useState({ openWorkoutId, page: 0 });
 
@@ -47,9 +47,9 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
 
   const isOpen = (workoutId: string) => Number(workoutId === openWorkoutId);
 
-  // A copy: plan.workouts is the query cache's array, never sorted in place.
+  // A copy: plan.routines is the query cache's array, never sorted in place.
   // The rotation's first Workout is the Next one, after the open session's.
-  const workouts = plan.workouts.toSorted(
+  const workouts = plan.routines.toSorted(
     (a, b) => isOpen(b.id) - isOpen(a.id) || a.order - b.order
   );
 

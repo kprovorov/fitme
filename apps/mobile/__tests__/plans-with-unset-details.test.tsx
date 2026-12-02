@@ -157,7 +157,7 @@ beforeEach(() => {
     name: "Barebones",
     place: null,
     workout_duration: null,
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 3, slug: "squat" }],
         id: "workout-bare",
@@ -173,7 +173,7 @@ beforeEach(() => {
     name: "Half filled",
     place: null,
     workout_duration: 45,
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 3, slug: "bench-press" }],
         id: "workout-some",

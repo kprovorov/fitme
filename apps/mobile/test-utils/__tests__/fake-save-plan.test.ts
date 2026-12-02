@@ -3,7 +3,9 @@ import { ApiError } from "@fitme/api-client";
  * The fake Public API's Plan writes, through the real client, as the Plan
  * builder's saves will reach them: `PUT /v1/plans/{id}` with the services'
  * semantics (ADR 0016) over its in-memory rows, and `POST /v1/plans` taking
- * the four optional details (ADR 0017).
+ * the four optional details (ADR 0017). Both speak only the Routine name
+ * (ADR 0029): a Plan is answered with `routines` and no `workouts`, and a body
+ * sending `workouts` is refused, so a screen still on the old name fails.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
@@ -34,19 +36,19 @@ beforeEach(() => {
     id: "plan-1",
     is_active: true,
     name: "Full body",
-    workouts: [
+    routines: [
       {
         cover: COVER,
         exercises: [
           { sets: [set(60), set(65)], slug: "squat" },
           { sets: 1, slug: "bench-press" },
         ],
-        id: "workout-a",
+        id: "routine-a",
         name: "Day A",
       },
       {
         exercises: [{ sets: 1, slug: "squat" }],
-        id: "workout-b",
+        id: "routine-b",
         name: "Day B",
       },
     ],
@@ -63,16 +65,16 @@ describe("the fake's PUT /v1/plans/{id}", () => {
   it("keeps the rows sent with their ids, creates the rest, drops the ones left out, and answers the Plan in full", async () => {
     const { data: answer } = await save({
       ...details,
-      workouts: [
+      routines: [
         {
           exercises: [
             {
               exercise_slug: "squat",
-              id: "workout-a-e1",
-              sets: [{ ...set(70), id: "workout-a-e1-s2" }, set(75)],
+              id: "routine-a-e1",
+              sets: [{ ...set(70), id: "routine-a-e1-s2" }, set(75)],
             },
           ],
-          id: "workout-a",
+          id: "routine-a",
           name: "Legs",
         },
         {
@@ -94,17 +96,17 @@ describe("the fake's PUT /v1/plans/{id}", () => {
       id: "plan-1",
       is_active: true,
     });
-    const [legs, dayC] = data.workouts;
-    expect(legs).toMatchObject({ cover: COVER, id: "workout-a", name: "Legs" });
+    const [legs, dayC] = data.routines;
+    expect(legs).toMatchObject({ cover: COVER, id: "routine-a", name: "Legs" });
     expect(legs.exercises).toHaveLength(1);
     expect(
       legs.exercises[0].sets.map((s) => [s.id, s.weight_recommended])
     ).toEqual([
-      ["workout-a-e1-s2", 70],
+      ["routine-a-e1-s2", 70],
       [expect.any(String), 75],
     ]);
     expect(dayC).toMatchObject({ cover: null, name: "Day C", order: 2 });
-    expect(data.workouts.map((w) => w.id)).not.toContain("workout-b");
+    expect(data.routines.map((w) => w.id)).not.toContain("routine-b");
 
     const read = await publicApi().GET("/v1/plans/{id}", {
       params: { path: { id: "plan-1" } },
@@ -115,17 +117,17 @@ describe("the fake's PUT /v1/plans/{id}", () => {
   });
 
   it.each([
-    ["an id under another parent", "workout-b-e1"],
-    ["an id that isn't the Plan's", "workout-z-e1"],
+    ["an id under another parent", "routine-b-e1"],
+    ["an id that isn't the Plan's", "routine-z-e1"],
   ])("answers 400 invalid_request for %s, changing nothing", async (_, id) => {
     const before = backend.nestedPlan(backend.plans[0]);
 
     const failure = await save({
       ...details,
-      workouts: [
+      routines: [
         {
           exercises: [{ exercise_slug: "squat", id, sets: [set(60)] }],
-          id: "workout-a",
+          id: "routine-a",
           name: "Day A",
         },
       ],
@@ -143,12 +145,12 @@ describe("the fake's PUT /v1/plans/{id}", () => {
     const { data: answer } = await save({
       frequency: 4,
       name: "Only a name",
-      workouts: [
+      routines: [
         {
           exercises: [
-            { exercise_slug: "squat", id: "workout-a-e1", sets: [set(60)] },
+            { exercise_slug: "squat", id: "routine-a-e1", sets: [set(60)] },
           ],
-          id: "workout-a",
+          id: "routine-a",
           name: "Day A",
         },
       ],
@@ -174,7 +176,7 @@ describe("the fake's PUT /v1/plans/{id}", () => {
   it("answers 400 unknown_exercises and 404 not_found as the API does", async () => {
     const unknown = await save({
       ...details,
-      workouts: [
+      routines: [
         {
           exercises: [{ exercise_slug: "made-up", sets: [set(1)] }],
           name: "X",
@@ -185,7 +187,7 @@ describe("the fake's PUT /v1/plans/{id}", () => {
     const missing = await save(
       {
         ...details,
-        workouts: [
+        routines: [
           {
             exercises: [{ exercise_slug: "squat", sets: [set(1)] }],
             name: "X",
@@ -208,11 +210,11 @@ describe("the fake's POST /v1/plans", () => {
         description: "",
         frequency: 2,
         name: "Built by hand",
-        workouts: [
+        routines: [
           {
             description: "",
             exercises: [{ exercise_slug: "squat", sets: [set(60)] }],
-            name: "Workout A",
+            name: "Routine A",
           },
         ],
       } as never,
@@ -246,11 +248,11 @@ describe("the fake's POST /v1/plans", () => {
       body: {
         ...details,
         description: "",
-        workouts: [
+        routines: [
           {
             description: "",
             exercises: [{ exercise_slug: "squat", sets: [set(60)] }],
-            name: "Workout A",
+            name: "Routine A",
           },
         ],
       } as never,
@@ -263,4 +265,79 @@ describe("the fake's POST /v1/plans", () => {
       workout_duration: 45,
     });
   });
+});
+
+// ADR 0029: the app reads and sends `routines` only, so the fake answers no
+// `workouts` and refuses a body sending them, as the API will once the old
+// name is dropped.
+describe("the fake's Plans under the Routine name", () => {
+  it("answers every Plan read with routines and no workouts", async () => {
+    const list = await publicApi().GET("/v1/plans");
+    const active = await publicApi().GET("/v1/plans/active");
+
+    const plan = await publicApi().GET("/v1/plans/{id}", {
+      params: { path: { id: "plan-1" } },
+    });
+
+    for (const answered of [
+      list.data?.data[0],
+      active.data?.data,
+      plan.data?.data,
+    ]) {
+      expect(answered).toHaveProperty("routines");
+      expect(answered).not.toHaveProperty("workouts");
+    }
+
+    expect(list.data?.data[0].routines.map(({ id }) => id)).toEqual([
+      "routine-a",
+      "routine-b",
+    ]);
+  });
+
+  it.each([
+    [
+      "POST /v1/plans",
+      () =>
+        publicApi().POST("/v1/plans", {
+          body: {
+            description: "",
+            frequency: 2,
+            name: "Old name",
+            workouts: [
+              {
+                description: "",
+                exercises: [{ exercise_slug: "squat", sets: [set(60)] }],
+                name: "Day A",
+              },
+            ],
+          } as never,
+        }),
+    ],
+    [
+      "PUT /v1/plans/{id}",
+      () =>
+        save({
+          ...details,
+          workouts: [
+            {
+              exercises: [{ exercise_slug: "squat", sets: [set(60)] }],
+              name: "Day A",
+            },
+          ],
+        }),
+    ],
+  ])(
+    "refuses %s sent under workouts, writing nothing",
+    async (_route, send) => {
+      const before = backend.plans.map((plan) => backend.nestedPlan(plan));
+
+      const failure = await send().catch((error: unknown) => error);
+
+      expect((failure as ApiError).status).toBe(400);
+      expect((failure as ApiError).code).toBe("invalid_request");
+      expect(backend.plans.map((plan) => backend.nestedPlan(plan))).toEqual(
+        before
+      );
+    }
+  );
 });

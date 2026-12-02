@@ -30,7 +30,7 @@ const PLAN_READ = {
   updated_at: null,
   weight_unit: "kg",
   workout_duration: 60,
-  workouts: [
+  routines: [
     {
       cover: null,
       description: "",
@@ -83,10 +83,10 @@ const PLAN_READ = {
       order: 3,
     },
   ],
-} satisfies Omit<FullPlan, "routines">;
+} satisfies FullPlan;
 
-/** The Plan as the API reads it: its Routines under `routines` and `workouts` alike. */
-const PLAN: FullPlan = { ...PLAN_READ, routines: PLAN_READ.workouts };
+/** The Plan as the app reads it: its Routines under `routines`. */
+const PLAN: FullPlan = PLAN_READ;
 
 /** A proposed set; `id` empty for a new one, which goes without. */
 const proposedSet = (id: string, reps: number, weight: number, rest = 90) => {
@@ -415,7 +415,7 @@ describe("comparePlanProposal", () => {
   it("marks an Exercise whose sets only moved, and a Workout whose Exercises did", () => {
     const plan: FullPlan = {
       ...PLAN,
-      workouts: [
+      routines: [
         {
           cover: null,
           description: "",

@@ -16,83 +16,79 @@ import {
   createPlanBody,
   isSavablePlanDraft,
   wholePlanNumber,
-  moveDraftWorkout,
+  moveDraftRoutine,
   newPlanDraft,
   planDraftChanged,
   planDraftFrom,
-  removeDraftWorkout,
+  removeDraftRoutine,
   savePlanBody,
 } from "~/lib/plan-draft";
 
-/** A Plan as the API reads it: its Routines under `routines` and `workouts` alike. */
-const plan = (overrides: Partial<FullPlan> = {}): FullPlan => {
-  const read: Omit<FullPlan, "routines"> = {
-    created_at: "2026-10-01T09:00:00.000Z",
-    description: "Three full-body days",
-    experience_level: "intermediate",
-    frequency: 3,
-    goal: "strength-performance",
-    id: "plan-1",
-    is_active: true,
-    name: "Full body",
-    note: "Keep the bar close",
-    place: "gym",
-    updated_at: "2026-10-01T09:00:00.000Z",
-    weight_unit: "kg",
-    workout_duration: 60,
-    workouts: [
-      {
-        cover: "cover-1",
-        description: "Legs and pulls",
-        exercises: [
-          {
-            exercise_slug: "barbell-back-squat",
-            id: "we-1",
-            order: 1,
-            sets: [
-              {
-                id: "set-1",
-                order: 1,
-                reps_recommended: 8,
-                rest_recommended: 120,
-                weight_recommended: 80.5,
-              },
-            ],
-          },
-        ],
-        id: "workout-1",
-        name: "Day A",
-        order: 1,
-      },
-      {
-        cover: null,
-        description: "",
-        exercises: [
-          {
-            exercise_slug: "bench-press",
-            id: "we-2",
-            order: 1,
-            sets: [
-              {
-                id: "set-2",
-                order: 1,
-                reps_recommended: 10,
-                rest_recommended: 90,
-                weight_recommended: 0,
-              },
-            ],
-          },
-        ],
-        id: "workout-2",
-        name: "Day B",
-        order: 2,
-      },
-    ],
-    ...overrides,
-  };
-
-  return { ...read, routines: overrides.routines ?? read.workouts };
-};
+/** A Plan as the app reads it: its Routines under `routines`. */
+const plan = (overrides: Partial<FullPlan> = {}): FullPlan => ({
+  created_at: "2026-10-01T09:00:00.000Z",
+  description: "Three full-body days",
+  experience_level: "intermediate",
+  frequency: 3,
+  goal: "strength-performance",
+  id: "plan-1",
+  is_active: true,
+  name: "Full body",
+  note: "Keep the bar close",
+  place: "gym",
+  updated_at: "2026-10-01T09:00:00.000Z",
+  weight_unit: "kg",
+  workout_duration: 60,
+  routines: [
+    {
+      cover: "cover-1",
+      description: "Legs and pulls",
+      exercises: [
+        {
+          exercise_slug: "barbell-back-squat",
+          id: "we-1",
+          order: 1,
+          sets: [
+            {
+              id: "set-1",
+              order: 1,
+              reps_recommended: 8,
+              rest_recommended: 120,
+              weight_recommended: 80.5,
+            },
+          ],
+        },
+      ],
+      id: "workout-1",
+      name: "Day A",
+      order: 1,
+    },
+    {
+      cover: null,
+      description: "",
+      exercises: [
+        {
+          exercise_slug: "bench-press",
+          id: "we-2",
+          order: 1,
+          sets: [
+            {
+              id: "set-2",
+              order: 1,
+              reps_recommended: 10,
+              rest_recommended: 90,
+              weight_recommended: 0,
+            },
+          ],
+        },
+      ],
+      id: "workout-2",
+      name: "Day B",
+      order: 2,
+    },
+  ],
+  ...overrides,
+});
 
 describe("planDraftFrom", () => {
   it("loads the Plan's details, its note and its Workouts in rotation order", () => {
@@ -109,7 +105,7 @@ describe("planDraftFrom", () => {
       // kg target `lbs` after a switch made elsewhere.
       weightUnit: "kg",
       workoutDuration: 60,
-      workouts: [
+      routines: [
         expect.objectContaining({ id: "workout-1", name: "Day A" }),
         expect.objectContaining({ id: "workout-2", name: "Day B" }),
       ],
@@ -156,7 +152,7 @@ describe("savePlanBody", () => {
       note: "Keep the bar close",
       place: "gym",
       workout_duration: 60,
-      workouts: [
+      routines: [
         {
           description: "Legs and pulls",
           exercises: [
@@ -278,15 +274,15 @@ describe("isSavablePlanDraft", () => {
   });
 
   it("refuses a Plan with no Workout left", () => {
-    expect(isSavablePlanDraft({ ...draft(), workouts: [] })).toBe(false);
+    expect(isSavablePlanDraft({ ...draft(), routines: [] })).toBe(false);
   });
 
   it("refuses a Workout with no Exercise", () => {
-    const [first, second] = draft().workouts;
+    const [first, second] = draft().routines;
     expect(
       isSavablePlanDraft({
         ...draft(),
-        workouts: [{ ...first, exercises: [] }, second],
+        routines: [{ ...first, exercises: [] }, second],
       })
     ).toBe(false);
   });
@@ -337,16 +333,16 @@ describe("newPlanDraft", () => {
     expect(draft.name).toBe("Full body");
     expect(draft.frequency).toBe(3);
     expect(draft.weightUnit).toBe("lbs");
-    expect(draft.workouts.map((workout) => workout.name)).toEqual([
+    expect(draft.routines.map((workout) => workout.name)).toEqual([
       "Workout A",
       "Workout B",
       "Workout C",
     ]);
     expect(
-      draft.workouts.every((workout) => workout.exercises.length === 0)
+      draft.routines.every((workout) => workout.exercises.length === 0)
     ).toBe(true);
     // No row has an id yet, and no detail is set (ADR 0017).
-    expect(draft.workouts.every((workout) => workout.id === undefined)).toBe(
+    expect(draft.routines.every((workout) => workout.id === undefined)).toBe(
       true
     );
     expect(draft.goal).toBeNull();
@@ -383,7 +379,7 @@ describe("createPlanBody", () => {
 
     return {
       ...draft,
-      workouts: draft.workouts.map((workout) => ({
+      routines: draft.routines.map((workout) => ({
         ...workout,
         exercises: [
           {
@@ -409,7 +405,7 @@ describe("createPlanBody", () => {
       description: "",
       frequency: 1,
       name: "Full body",
-      workouts: [
+      routines: [
         {
           description: "",
           exercises: [
@@ -457,15 +453,15 @@ describe("createPlanBody", () => {
 describe("the Workout rows", () => {
   it("moves a Workout up and down, and leaves the ends alone", () => {
     const loaded = planDraftFrom(plan());
-    expect(moveDraftWorkout(loaded, 1, -1).workouts.map((w) => w.id)).toEqual([
+    expect(moveDraftRoutine(loaded, 1, -1).routines.map((w) => w.id)).toEqual([
       "workout-2",
       "workout-1",
     ]);
-    expect(moveDraftWorkout(loaded, 0, -1).workouts.map((w) => w.id)).toEqual([
+    expect(moveDraftRoutine(loaded, 0, -1).routines.map((w) => w.id)).toEqual([
       "workout-1",
       "workout-2",
     ]);
-    expect(moveDraftWorkout(loaded, 1, 1).workouts.map((w) => w.id)).toEqual([
+    expect(moveDraftRoutine(loaded, 1, 1).routines.map((w) => w.id)).toEqual([
       "workout-1",
       "workout-2",
     ]);
@@ -473,7 +469,7 @@ describe("the Workout rows", () => {
 
   it("removes a Workout", () => {
     const loaded = planDraftFrom(plan());
-    expect(removeDraftWorkout(loaded, 0).workouts.map((w) => w.id)).toEqual([
+    expect(removeDraftRoutine(loaded, 0).routines.map((w) => w.id)).toEqual([
       "workout-2",
     ]);
   });
@@ -494,8 +490,8 @@ describe("planDraftChanged", () => {
     expect(planDraftChanged(loaded, { ...loaded, goal: "fat-loss" })).toBe(
       true
     );
-    expect(planDraftChanged(loaded, removeDraftWorkout(loaded, 0))).toBe(true);
-    expect(planDraftChanged(loaded, moveDraftWorkout(loaded, 1, -1))).toBe(
+    expect(planDraftChanged(loaded, removeDraftRoutine(loaded, 0))).toBe(true);
+    expect(planDraftChanged(loaded, moveDraftRoutine(loaded, 1, -1))).toBe(
       true
     );
   });

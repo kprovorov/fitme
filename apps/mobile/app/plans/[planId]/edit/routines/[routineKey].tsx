@@ -8,7 +8,7 @@ import RoutineEditorView from "~/components/plans/routine-editor-view";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { updatePlanDraft, usePlanDraft } from "~/hooks/plan-draft";
-import { draftWorkoutByKey } from "~/lib/plan-draft";
+import { draftRoutineByKey } from "~/lib/plan-draft";
 import type { PlanDraft } from "~/lib/plan-draft";
 
 /**
@@ -36,7 +36,7 @@ const RoutineEditorScreen = () => {
 
   const entry = usePlanDraft(draftKey);
   const draft = entry?.draft;
-  const workout = draft ? draftWorkoutByKey(draft, routineKey) : undefined;
+  const workout = draft ? draftRoutineByKey(draft, routineKey) : undefined;
 
   const change = useCallback(
     (update: (current: PlanDraft) => PlanDraft) =>

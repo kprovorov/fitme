@@ -107,7 +107,7 @@ const PLAN: SeedPlan = {
   id: "plan-1",
   is_active: true,
   name: "Full body",
-  workouts: [
+  routines: [
     {
       cover: "cover-1",
       exercises: [{ sets: 3, slug: "barbell-back-squat" }],
@@ -200,12 +200,12 @@ const savedPlan = () => backend.plans[0];
 
 /** A saved Workout Exercise's set ids, which a save writes as rows. */
 const setIds = (workout: number, exercise: number) => {
-  const { sets } = savedPlan().workouts[workout].exercises[exercise];
+  const { sets } = savedPlan().routines[workout].exercises[exercise];
 
   return (typeof sets === "number" ? [] : sets).map((set) => set.id);
 };
 
-const workoutIds = () => savedPlan().workouts.map((workout) => workout.id);
+const workoutIds = () => savedPlan().routines.map((workout) => workout.id);
 
 const alerts = () =>
   jest.mocked(Alert.alert).mock.calls as [string, string, AlertButton[]?][];
@@ -308,14 +308,14 @@ describe("saving", () => {
     await save();
 
     expect(workoutIds()).toEqual(["workout-1", "workout-2", "workout-3"]);
-    expect(savedPlan().workouts[0].exercises[0].id).toBe("workout-1-e1");
+    expect(savedPlan().routines[0].exercises[0].id).toBe("workout-1-e1");
     expect(setIds(0, 0)).toEqual([
       "workout-1-e1-s1",
       "workout-1-e1-s2",
       "workout-1-e1-s3",
     ]);
     // Only a new Workout takes a Cover, so a kept one keeps its own.
-    expect(savedPlan().workouts[0].cover).toBe("cover-1");
+    expect(savedPlan().routines[0].cover).toBe("cover-1");
     expect(savedPlan().name).toBe("Full body");
   });
 
@@ -389,7 +389,7 @@ describe("saving", () => {
     await press("Move Day C up");
     await save();
 
-    expect(savedPlan().workouts.map((workout) => workout.name)).toEqual([
+    expect(savedPlan().routines.map((workout) => workout.name)).toEqual([
       "Day A",
       "Day C",
       "Day B",

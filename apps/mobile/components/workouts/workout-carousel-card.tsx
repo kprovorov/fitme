@@ -12,7 +12,7 @@ import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { BlockedStart } from "~/components/workout-sessions/blocked-start";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
-import type { PlanWorkout } from "~/hooks/queries/plans";
+import type { PlanRoutine } from "~/hooks/queries/plans";
 import {
   useOpenWorkoutSessionQuery,
   useOwnOpenWorkoutSession,
@@ -74,7 +74,7 @@ interface WorkoutCarouselCardProps {
   planId: string;
   /** The card's width, in points, which its thumbnails are sized for. */
   width: number;
-  workout: PlanWorkout;
+  workout: PlanRoutine;
 }
 
 /**

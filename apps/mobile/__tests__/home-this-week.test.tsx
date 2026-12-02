@@ -310,7 +310,7 @@ const seedActivePlan = () =>
     id: "plan-1",
     is_active: true,
     name: "Strength",
-    workouts: [
+    routines: [
       {
         exercises: [{ sets: 3, slug: "squat" }],
         id: "workout-1",
@@ -590,7 +590,7 @@ describe("This Week on the Workout tab", () => {
   });
 
   it("is hidden while no Plan is active", async () => {
-    backend.seedPlan({ id: "plan-2", name: "Old", workouts: [] });
+    backend.seedPlan({ id: "plan-2", name: "Old", routines: [] });
     goalOf(4);
     await mount();
 

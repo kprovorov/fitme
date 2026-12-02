@@ -48,7 +48,7 @@ import {
   MAX_BODY_HEIGHT,
   MAX_BODY_WEIGHT,
   MAX_EXERCISE_SLUG_LENGTH,
-  MAX_EXERCISES_PER_WORKOUT,
+  MAX_EXERCISES_PER_ROUTINE,
   MAX_FREQUENCY,
   MAX_NOTE_LENGTH,
   MAX_PLAN_NAME_LENGTH,
@@ -58,7 +58,7 @@ import {
   MAX_SETS_PER_EXERCISE,
   MAX_WEIGHT,
   MAX_WORKOUT_DURATION_MINUTES,
-  MAX_WORKOUTS_PER_PLAN,
+  MAX_ROUTINES_PER_PLAN,
   MIN_AGE,
   MIN_FREQUENCY,
   measurementSystems,
@@ -203,7 +203,7 @@ export interface SeedPlan {
   user_id?: string;
   /** Its Workout duration in minutes; 60 unless given, `null` for unset. */
   workout_duration?: number | null;
-  workouts: {
+  routines: {
     /** Its Library Cover's id; `null` (the default) without one. */
     cover?: string | null;
     /** A number of sets at 10 reps, 90 s rest and no weight, or each set. */
@@ -217,7 +217,7 @@ export interface SeedPlan {
     }[];
     id: string;
     name: string;
-    /** Its place in the rotation; its position in `workouts` (from 1) unless given. */
+    /** Its place in the rotation; its position in `routines` (from 1) unless given. */
     order?: number;
   }[];
 }
@@ -265,7 +265,7 @@ const nestedPlan = ({
   name,
   place = "gym",
   workout_duration = 60,
-  workouts,
+  routines,
 }: SeedPlan) => ({
   deleted_at,
   description:
@@ -280,11 +280,11 @@ const nestedPlan = ({
   name,
   place,
   workout_duration,
-  workouts: workouts.map((workout, workoutIndex) => ({
-    cover: workout.cover ?? null,
-    exercises: workout.exercises
+  routines: routines.map((routine, routineIndex) => ({
+    cover: routine.cover ?? null,
+    exercises: routine.exercises
       .map((exercise, exerciseIndex) => {
-        const exerciseId = exercise.id ?? `${workout.id}-e${exerciseIndex + 1}`;
+        const exerciseId = exercise.id ?? `${routine.id}-e${exerciseIndex + 1}`;
 
         return {
           exercise_slug: exercise.slug,
@@ -298,17 +298,17 @@ const nestedPlan = ({
               ...set,
               id:
                 set.id ??
-                `${workout.id}-e${exerciseIndex + 1}-s${setIndex + 1}`,
+                `${routine.id}-e${exerciseIndex + 1}-s${setIndex + 1}`,
               order: set.order ?? setIndex + 1,
             }))
             .toSorted((a, b) => a.order - b.order),
-          workout_id: workout.id,
+          routine_id: routine.id,
         };
       })
       .toSorted((a, b) => a.order - b.order),
-    id: workout.id,
-    name: workout.name,
-    order: workout.order ?? workoutIndex + 1,
+    id: routine.id,
+    name: routine.name,
+    order: routine.order ?? routineIndex + 1,
     plan_id: id,
   })),
 });
@@ -580,7 +580,7 @@ const profileBody = (profile: ProfileRow) => {
 /** Every Plan's own set targets: stored weights too. */
 const convertPlanSets = (factor: number) => {
   for (const plan of backend.plans) {
-    for (const workout of plan.workouts) {
+    for (const workout of plan.routines) {
       for (const exercise of workout.exercises) {
         if (!Array.isArray(exercise.sets)) {
           // The shorthand's sets have no weight to convert.
@@ -839,19 +839,19 @@ const isPlanExercise = (exercise: unknown): exercise is NewPlanExercise =>
   isList(exercise.sets, MAX_SETS_PER_EXERCISE) &&
   exercise.sets.every(isPlanSet);
 
-interface NewPlanWorkout {
+interface NewPlanRoutine {
   description: string;
   exercises: NewPlanExercise[];
   name: string;
 }
 
-const isPlanWorkout = (workout: unknown): workout is NewPlanWorkout =>
-  isObject(workout) &&
-  unknownFields(workout, ["description", "exercises", "name"]).length === 0 &&
-  isText(workout.description, MAX_PLAN_TEXT_LENGTH) &&
-  isText(workout.name, MAX_PLAN_NAME_LENGTH, 1) &&
-  isList(workout.exercises, MAX_EXERCISES_PER_WORKOUT) &&
-  workout.exercises.every(isPlanExercise);
+const isPlanRoutine = (routine: unknown): routine is NewPlanRoutine =>
+  isObject(routine) &&
+  unknownFields(routine, ["description", "exercises", "name"]).length === 0 &&
+  isText(routine.description, MAX_PLAN_TEXT_LENGTH) &&
+  isText(routine.name, MAX_PLAN_NAME_LENGTH, 1) &&
+  isList(routine.exercises, MAX_EXERCISES_PER_ROUTINE) &&
+  routine.exercises.every(isPlanExercise);
 
 const PLAN_FIELDS = [
   "activate",
@@ -863,7 +863,7 @@ const PLAN_FIELDS = [
   "note",
   "place",
   "workout_duration",
-  "workouts",
+  "routines",
 ] as const;
 
 /**
@@ -919,15 +919,15 @@ const isNewPlan = (
     description: string;
     frequency: number;
     name: string;
-    workouts: NewPlanWorkout[];
+    routines: NewPlanRoutine[];
   } =>
   isObject(body) &&
   unknownFields(body, PLAN_FIELDS).length === 0 &&
   (body.activate === undefined || typeof body.activate === "boolean") &&
   isText(body.description, MAX_PLAN_TEXT_LENGTH) &&
   hasPlanDetails(body) &&
-  isList(body.workouts, MAX_WORKOUTS_PER_PLAN) &&
-  body.workouts.every(isPlanWorkout);
+  isList(body.routines, MAX_ROUTINES_PER_PLAN) &&
+  body.routines.every(isPlanRoutine);
 
 /** An optional id, as `PUT /v1/plans/{id}`'s body sends a kept row's. */
 const isOptionalId = (id: unknown): id is string | undefined =>
@@ -946,7 +946,7 @@ interface SavedPlanExercise {
   sets: SavedPlanSet[];
 }
 
-interface SavedPlanWorkout {
+interface SavedPlanRoutine {
   description?: string;
   exercises: SavedPlanExercise[];
   id?: string;
@@ -966,16 +966,16 @@ const isSavedPlanExercise = (
     (set) => isObject(set) && isOptionalId(set.id) && isPlanSet(withoutId(set))
   );
 
-const isSavedPlanWorkout = (workout: unknown): workout is SavedPlanWorkout =>
-  isObject(workout) &&
-  isOptionalId(workout.id) &&
-  unknownFields(workout, ["description", "exercises", "id", "name"]).length ===
+const isSavedPlanRoutine = (routine: unknown): routine is SavedPlanRoutine =>
+  isObject(routine) &&
+  isOptionalId(routine.id) &&
+  unknownFields(routine, ["description", "exercises", "id", "name"]).length ===
     0 &&
-  (workout.description === undefined ||
-    isText(workout.description, MAX_PLAN_TEXT_LENGTH)) &&
-  isText(workout.name, MAX_PLAN_NAME_LENGTH, 1) &&
-  isList(workout.exercises, MAX_EXERCISES_PER_WORKOUT) &&
-  workout.exercises.every(isSavedPlanExercise);
+  (routine.description === undefined ||
+    isText(routine.description, MAX_PLAN_TEXT_LENGTH)) &&
+  isText(routine.name, MAX_PLAN_NAME_LENGTH, 1) &&
+  isList(routine.exercises, MAX_EXERCISES_PER_ROUTINE) &&
+  routine.exercises.every(isSavedPlanExercise);
 
 /**
  * `PUT /v1/plans/{id}`'s schema: `POST /v1/plans`' without `activate`, each
@@ -988,7 +988,7 @@ const isSavedPlan = (
     description?: string;
     frequency: number;
     name: string;
-    workouts: SavedPlanWorkout[];
+    routines: SavedPlanRoutine[];
   } =>
   isObject(body) &&
   unknownFields(body, PLAN_FIELDS).length === 0 &&
@@ -996,8 +996,8 @@ const isSavedPlan = (
   (body.description === undefined ||
     isText(body.description, MAX_PLAN_TEXT_LENGTH)) &&
   hasPlanDetails(body) &&
-  isList(body.workouts, MAX_WORKOUTS_PER_PLAN) &&
-  body.workouts.every(isSavedPlanWorkout);
+  isList(body.routines, MAX_ROUTINES_PER_PLAN) &&
+  body.routines.every(isSavedPlanRoutine);
 
 const PLAN_CREATED_AT = "2026-10-01T09:00:00.000Z";
 
@@ -1012,7 +1012,7 @@ const weightUnit = () =>
   unitsOf(backend.profile(FAKE_USER_ID)?.measurement_system ?? "metric").weight;
 
 /**
- * A Plan in full, as `GET /v1/plans/{id}` answers it: Workouts in rotation
+ * A Plan in full, as `GET /v1/plans/{id}` answers it: Routines in rotation
  * order, each with its Cover id, Exercises and sets in order, and the User's
  * `weight_unit` (weights as stored). A detail the seed left unset (ADR 0017)
  * is answered as `null`.
@@ -1020,7 +1020,7 @@ const weightUnit = () =>
 const planBody = (plan: SeedPlan) => {
   const {
     deleted_at: _deleted,
-    workouts,
+    routines,
     ...fields
   } = backend.nestedPlan(plan);
 
@@ -1030,25 +1030,25 @@ const planBody = (plan: SeedPlan) => {
     note: null,
     updated_at: PLAN_CREATED_AT,
     weight_unit: weightUnit(),
-    workouts: workouts
+    routines: routines
       .toSorted((a, b) => a.order - b.order)
-      .map(({ exercises, plan_id: _plan, ...workout }) => ({
-        ...workout,
+      .map(({ exercises, plan_id: _plan, ...routine }) => ({
+        ...routine,
         description: "",
         exercises: exercises.map(
-          ({ workout_id: _workout, ...exercise }) => exercise
+          ({ routine_id: _routine, ...exercise }) => exercise
         ),
       })),
   };
 };
 
-/** A Plan as `GET /v1/plans` lists it: its Workouts summarised, no unit. */
+/** A Plan as `GET /v1/plans` lists it: its Routines summarised, no unit. */
 const planSummaryBody = (plan: SeedPlan) => {
-  const { weight_unit: _unit, workouts, ...fields } = planBody(plan);
+  const { weight_unit: _unit, routines, ...fields } = planBody(plan);
 
   return {
     ...fields,
-    workouts: workouts.map(({ cover, exercises, id, name, order }) => ({
+    routines: routines.map(({ cover, exercises, id, name, order }) => ({
       cover,
       exercise_count: exercises.length,
       id,
@@ -1101,8 +1101,8 @@ const createPlan = (body: RequestBody): Response => {
     return error(400, "invalid_request", "Invalid plan");
   }
 
-  const slugs = body.workouts.flatMap((workout) =>
-    workout.exercises.map((exercise) => exercise.exercise_slug)
+  const slugs = body.routines.flatMap((routine) =>
+    routine.exercises.map((exercise) => exercise.exercise_slug)
   );
 
   let missing: string[];
@@ -1140,13 +1140,13 @@ const createPlan = (body: RequestBody): Response => {
     id: backend.id("plan"),
     is_active: activate,
     name: body.name,
-    workouts: body.workouts.map((workout) => ({
-      exercises: workout.exercises.map((exercise) => ({
+    routines: body.routines.map((routine) => ({
+      exercises: routine.exercises.map((exercise) => ({
         sets: exercise.sets,
         slug: exercise.exercise_slug,
       })),
-      id: backend.id("workout"),
-      name: workout.name,
+      id: backend.id("routine"),
+      name: routine.name,
     })),
   };
 
@@ -1160,14 +1160,14 @@ const createPlan = (body: RequestBody): Response => {
  * isn't the Plan's, sits under another parent than it's sent under, or is
  * sent twice.
  */
-const invalidPlanIds = (plan: SeedPlan, workouts: SavedPlanWorkout[]) => {
-  const tree = backend.nestedPlan(plan).workouts;
+const invalidPlanIds = (plan: SeedPlan, routines: SavedPlanRoutine[]) => {
+  const tree = backend.nestedPlan(plan).routines;
 
   const parentOf = new Map<string, string | null>([
-    ...tree.map((workout) => [workout.id, null] as const),
-    ...tree.flatMap((workout) =>
-      workout.exercises.flatMap((exercise) => [
-        [exercise.id, workout.id] as const,
+    ...tree.map((routine) => [routine.id, null] as const),
+    ...tree.flatMap((routine) =>
+      routine.exercises.flatMap((exercise) => [
+        [exercise.id, routine.id] as const,
         ...exercise.sets.map((set) => [set.id, exercise.id] as const),
       ])
     ),
@@ -1188,11 +1188,11 @@ const invalidPlanIds = (plan: SeedPlan, workouts: SavedPlanWorkout[]) => {
     seen.add(id);
   };
 
-  for (const workout of workouts) {
-    check(workout.id, null);
+  for (const routine of routines) {
+    check(routine.id, null);
 
-    for (const exercise of workout.exercises) {
-      check(exercise.id, workout.id);
+    for (const exercise of routine.exercises) {
+      check(exercise.id, routine.id);
 
       for (const set of exercise.sets) {
         check(set.id, exercise.id);
@@ -1206,8 +1206,8 @@ const invalidPlanIds = (plan: SeedPlan, workouts: SavedPlanWorkout[]) => {
 /**
  * Checks every slug against the served Exercises like `createPlan`, then saves
  * the whole Plan over its rows as the services do (ADR 0016): a row sent with
- * its id keeps it (a Workout its Cover), one sent without gets a new one, and
- * one left out is gone. New Workouts get no Cover, as the fake's creates
+ * its id keeps it (a Routine its Cover), one sent without gets a new one, and
+ * one left out is gone. New Routines get no Cover, as the fake's creates
  * don't; whether it's active doesn't change.
  */
 const savePlan = (body: RequestBody, planId: string): Response => {
@@ -1215,8 +1215,8 @@ const savePlan = (body: RequestBody, planId: string): Response => {
     return error(400, "invalid_request", "Invalid plan");
   }
 
-  const slugs = body.workouts.flatMap((workout) =>
-    workout.exercises.map((exercise) => exercise.exercise_slug)
+  const slugs = body.routines.flatMap((routine) =>
+    routine.exercises.map((exercise) => exercise.exercise_slug)
   );
 
   let missing: string[];
@@ -1245,7 +1245,7 @@ const savePlan = (body: RequestBody, planId: string): Response => {
     return notFound("Plan");
   }
 
-  const invalid = invalidPlanIds(plan, body.workouts);
+  const invalid = invalidPlanIds(plan, body.routines);
 
   if (invalid.length > 0) {
     return error(
@@ -1256,7 +1256,7 @@ const savePlan = (body: RequestBody, planId: string): Response => {
   }
 
   const covers = new Map(
-    plan.workouts.map((workout) => [workout.id, workout.cover ?? null])
+    plan.routines.map((routine) => [routine.id, routine.cover ?? null])
   );
 
   Object.assign(plan, {
@@ -1264,21 +1264,21 @@ const savePlan = (body: RequestBody, planId: string): Response => {
     description: body.description ?? null,
     frequency: body.frequency,
     name: body.name,
-    workouts: body.workouts.map((workout, index) => {
-      const workoutId = workout.id ?? backend.id("workout");
+    routines: body.routines.map((routine, index) => {
+      const routineId = routine.id ?? backend.id("routine");
 
       return {
-        cover: covers.get(workoutId) ?? null,
-        exercises: workout.exercises.map((exercise) => ({
-          id: exercise.id ?? backend.id("workout-exercise"),
+        cover: covers.get(routineId) ?? null,
+        exercises: routine.exercises.map((exercise) => ({
+          id: exercise.id ?? backend.id("routine-exercise"),
           sets: exercise.sets.map((set) => ({
             ...set,
-            id: set.id ?? backend.id("workout-exercise-set"),
+            id: set.id ?? backend.id("routine-exercise-set"),
           })),
           slug: exercise.exercise_slug,
         })),
-        id: workoutId,
-        name: workout.name,
+        id: routineId,
+        name: routine.name,
         order: index + 1,
       };
     }),
@@ -1639,7 +1639,7 @@ const getSession = (_body: RequestBody, sessionId: string): Response => {
 
 const findWorkout = (workoutId: string) => {
   for (const plan of backend.plans) {
-    const workout = plan.workouts.find(({ id }) => id === workoutId);
+    const workout = plan.routines.find(({ id }) => id === workoutId);
 
     if (workout) {
       return { plan, workout };
@@ -1703,7 +1703,7 @@ const startSession = (body: RequestBody): Response => {
 
   const planned = backend
     .nestedPlan(plan)
-    .workouts.find(({ id }) => id === workout.id);
+    .routines.find(({ id }) => id === workout.id);
 
   for (const exercise of planned?.exercises ?? []) {
     const exerciseId = backend.id("started-exercise");
@@ -1829,8 +1829,8 @@ const finishSession = (_body: RequestBody, sessionId: string): Response => {
 
   if (found) {
     const { plan, workout } = found;
-    plan.workouts = [
-      ...plan.workouts.filter((other) => other !== workout),
+    plan.routines = [
+      ...plan.routines.filter((other) => other !== workout),
       workout,
     ];
   }
@@ -2134,7 +2134,7 @@ type PlanUpdateChange =
   | { exercise_slug: string; kind: "remove_exercise" };
 
 /** A seeded Workout as `backend.nestedPlan` shows it: orders, ids and set targets. */
-type PlannedWorkout = ReturnType<typeof backend.nestedPlan>["workouts"][number];
+type PlannedWorkout = ReturnType<typeof backend.nestedPlan>["routines"][number];
 
 /** A change, with the index of the Workout Exercise it applies to. */
 type IndexedChange = PlanUpdateChange & { index: number };
@@ -2263,7 +2263,7 @@ const planSet = ({ reps, rest, weight }: PlanUpdateSet): SeedPlanSet => ({
  * id, and an Exercise that stays keeps its sets as they are.
  */
 const applyPlanUpdateChanges = (
-  workout: SeedPlan["workouts"][number],
+  workout: SeedPlan["routines"][number],
   planned: PlannedWorkout,
   changes: IndexedChange[]
 ) => {
@@ -2350,7 +2350,7 @@ const planUpdate =
 
     const planned = backend
       .nestedPlan(plan)
-      .workouts.find(({ id }) => id === workout.id);
+      .routines.find(({ id }) => id === workout.id);
 
     const update =
       planned &&

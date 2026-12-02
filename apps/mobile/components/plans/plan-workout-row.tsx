@@ -9,7 +9,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
-import type { PlanWorkout } from "~/hooks/queries/plans";
+import type { PlanRoutine } from "~/hooks/queries/plans";
 import { useOwnOpenWorkoutSession } from "~/hooks/queries/workout-sessions";
 import { useI18n } from "~/lib/i18n";
 
@@ -29,7 +29,7 @@ interface PlanWorkoutRowProps {
   planId: string;
   /** Whether a separator goes above it: every row but the first. */
   separated: boolean;
-  workout: PlanWorkout;
+  workout: PlanRoutine;
 }
 
 /**

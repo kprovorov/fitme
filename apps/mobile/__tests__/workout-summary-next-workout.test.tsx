@@ -28,7 +28,7 @@ import {
   ACTIVE_PLAN_QUERY_KEY,
   useActivePlanQuery,
 } from "~/hooks/queries/plans";
-import { nextWorkoutOf } from "~/hooks/start-workout";
+import { nextRoutineOf } from "~/hooks/start-workout";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -122,7 +122,7 @@ let pathname: string;
 /** The Workout tab, reading the active Plan as the real one does. */
 const HomeStub = () => {
   const { data } = useActivePlanQuery();
-  const next = data ? nextWorkoutOf(data) : undefined;
+  const next = data ? nextRoutineOf(data) : undefined;
 
   return <Text>{`Home next: ${next?.name ?? "none"}`}</Text>;
 };
@@ -198,12 +198,12 @@ const finishInApp = async () => {
 const row = () => screen.queryByTestId(SUMMARY_NEXT_WORKOUT);
 
 /** The Plan whose first Workout, `Day A`, is the one being finished. */
-const seedPlan = (workouts: SeedPlan["workouts"], isActive = true) =>
+const seedPlan = (routines: SeedPlan["routines"], isActive = true) =>
   backend.seedPlan({
     id: "plan-1",
     is_active: isActive,
     name: "Full body",
-    workouts,
+    routines,
   });
 
 const dayA = {

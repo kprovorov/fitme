@@ -1,6 +1,6 @@
 import type { components } from "@fitme/api-client";
 import {
-  MAX_EXERCISES_PER_WORKOUT,
+  MAX_EXERCISES_PER_ROUTINE,
   MAX_FREQUENCY,
   MAX_PLAN_NAME_LENGTH,
   MAX_PLAN_TEXT_LENGTH,
@@ -8,7 +8,7 @@ import {
   MAX_REST_SECONDS,
   MAX_SETS_PER_EXERCISE,
   MAX_WORKOUT_DURATION_MINUTES,
-  MAX_WORKOUTS_PER_PLAN,
+  MAX_ROUTINES_PER_PLAN,
   MIN_FREQUENCY,
 } from "@fitme/core";
 import type { ExperienceLevel, Goal } from "@fitme/core";
@@ -50,7 +50,14 @@ export interface WorkoutPlan {
   workouts: WorkoutDay[];
 }
 
-export type NewPlan = Omit<components["schemas"]["NewPlan"], "activate">;
+/**
+ * `POST /v1/plans`'s body, bar `activate`, with its Routines under
+ * `routines`, never their old name `workouts` (ADR 0029).
+ */
+export type NewPlan = Omit<
+  components["schemas"]["NewPlan"],
+  "activate" | "routines" | "workouts"
+> & { routines: components["schemas"]["NewPlanRoutine"][] };
 
 const GOALS: Record<WorkoutPlan["goal"], Goal> = {
   endurance: "general-health-fitness",
@@ -136,13 +143,13 @@ export const planCardBody = (plan: WorkoutPlan): NewPlan | null => {
     return null;
   }
 
-  const workouts = plan.workouts
+  const routines = plan.workouts
     .filter((workout) => workout.exercises.length > 0)
-    .slice(0, MAX_WORKOUTS_PER_PLAN)
+    .slice(0, MAX_ROUTINES_PER_PLAN)
     .map((workout, index) => ({
       description: "",
       exercises: workout.exercises
-        .slice(0, MAX_EXERCISES_PER_WORKOUT)
+        .slice(0, MAX_EXERCISES_PER_ROUTINE)
         .map((exercise) => {
           const set = {
             reps_recommended: repsOf(cardTextSchema.parse(exercise.reps)),
@@ -195,6 +202,6 @@ export const planCardBody = (plan: WorkoutPlan): NewPlan | null => {
       MAX_WORKOUT_DURATION_MINUTES,
       DEFAULT_WORKOUT_DURATION_MINUTES
     ),
-    workouts,
+    routines,
   };
 };
