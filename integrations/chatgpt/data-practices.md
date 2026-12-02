@@ -1,12 +1,57 @@
 # Data-practice evidence for the ChatGPT listing
 
-Inspected on 2026-10-13; the mobile analytics section was rewritten from the code on `main` on 2026-11-28 (FIT-880). This is an internal evidence note, not a published privacy policy or a declaration that production data processing has been fully audited. It proves code paths, not delivery: a call in the code shows what the app hands its analytics SDK, not what a vendor stored. It holds no real User data, tokens or secrets.
+Inspected on 2026-10-13; the mobile analytics section was rewritten from the code on `main` on 2026-11-28 (FIT-880), and the MCP connection's analytics on 2026-12-02 (FIT-986). This is an internal evidence note, not a published privacy policy or a declaration that production data processing has been fully audited. It proves code paths, not delivery: a call in the code shows what the app hands its analytics SDK, not what a vendor stored. It holds no real User data, tokens or secrets.
 
 ## MCP connection
 
-The MCP application has no analytics integration (PostHog, Segment or Mixpanel) in its source or dependencies. It does not run the mobile application's analytics wrapper. Requests authenticate through Clerk; user tools read and write the caller's Fitme data. Tool results are returned to the connected client, including ChatGPT. For example, `get_profile` returns age, gender, height, weight, measurement system, and units. Plan and session tools return the requested training records.
+Requests authenticate through Clerk; user tools read and write the caller's Fitme data. Tool results are returned to the connected client, including ChatGPT. For example, `get_profile` returns age, gender, height, weight, measurement system, and units. Plan and session tools return the requested training records.
 
-`apps/mcp/src/app.ts` enables Hono's default request logger. The installed Hono logger logs HTTP method, URL path **including any query string**, response status, and elapsed time. That normal access logger does not log request/response bodies or authorization headers. This does not establish what exceptions, dependencies, hosting infrastructure, platform integrations, or externally configured drains may log. There is no application-level log-retention setting in this source.
+### Usage analytics
+
+The MCP application sends usage analytics to PostHog through PostHog's MCP analytics SDK (`@posthog/mcp`, pinned to an exact version with `posthog-node` in `apps/mcp/package.json`; ADR 0028, `docs/adr/0028-mcp-usage-analytics-carry-no-tool-content.md`). It has no Segment or Mixpanel integration in its source or dependencies, and it does not run the mobile application's analytics wrapper. Everything below is in `apps/mcp/src/analytics.ts` unless a file is named.
+
+**What is sent.** Two events, and nothing else: `$mcp_tool_call`, one per tool call, and `$mcp_initialize`, one per `initialize` handshake. The allowlist that decides this is `toAllowedEvent` over `ALLOWED_EVENTS` and `ALLOWED_PROPERTIES`, passed to the SDK as `beforeSend`, so it runs on every event just before it is handed to the PostHog client. An event not on the list is dropped whole; a property not on the list is removed, whatever a later SDK release adds. The properties it keeps:
+
+| Property | What it holds |
+| --- | --- |
+| `$mcp_source` | the SDK's marker that the event is MCP analytics |
+| `$mcp_tool_name` | the tool's name |
+| `$mcp_input_keys` | the names of the arguments sent, never their values |
+| `$mcp_duration_ms` | how long the call took |
+| `$mcp_is_error`, `$mcp_error_type` | whether the call failed, and the error's type, never its message |
+| `$mcp_server_name`, `$mcp_server_version`, `$mcp_server_build` | the server's name and version, and the deployment's commit (`VERCEL_GIT_COMMIT_SHA`, when set) |
+| `$mcp_client_name`, `$mcp_client_version`, `$mcp_client_user_agent`, `$mcp_vendor_client` | the Third-party app's name and version as it reports them at `initialize`, its user agent, and the vendor client header |
+| `$mcp_protocol_version`, `$mcp_interface` | the negotiated MCP protocol version and the interface |
+| `$session_id`, `$mcp_session_source` | an id grouping the calls of one conversation, and where it came from |
+| `$lib`, `$lib_version`, `$geoip_disable` | what PostHog needs to accept the event: the library's identity, and the GeoIP-off marker |
+
+The session id comes first from the conversation id ChatGPT or Claude sends in a tool call's `_meta`, else from a token the SDK puts in the `Mcp-Session-Id` header of the `initialize` answer, which the client replays. That token holds a session id, the Third-party app's name and version and the protocol version, nothing about the User; it is unsigned, and the server stores nothing and checks no session (see the comment at the top of the file). The conversation id itself is not on the list, so it is never sent.
+
+**Who an event is about.** The distinct id is the User id of the request's verified Clerk token: `requireClerkUser` in `apps/mcp/src/auth.ts` sets it, and `apps/mcp/src/create-app.ts` hands `clerkUser.userId` to `analytics.instrument` for each request's server. The SDK's `identify` hook answers that id alone, so the server sets no person properties and no groups; `$set`, `$set_once` and groups are not on the allowlist either.
+
+**What is never sent, and the code that keeps it out.**
+
+- Argument values (`$mcp_parameters`), tool results (`$mcp_response`), error messages and the tool's description: not on `ALLOWED_PROPERTIES`, so removed from every event.
+- The agent's intent and its model: `context: false` and `captureModel: false`. With these off, the SDK adds no `context` or `llm_model` argument to any tool's schema, and neither property is on the allowlist.
+- Conversation ids: `enableConversationId: false`, so no conversation id argument is added and no block is appended to tool results.
+- Exceptions: `enableExceptionAutocapture: false`, and no exception event is on `ALLOWED_EVENTS`. Errors are reported to Sentry only (`reportError`).
+- Tool listings, missing-capability reports and feedback: `sendToolsListEvent: false`, `reportMissing: false` and `collectFeedback: false`, so no extra event is sent and no extra tool is added.
+
+Each of these options is set explicitly in `createAnalytics`, those off by default too, so a changed SDK default doesn't turn one on.
+
+**A Third-party app sees the same tools and results.** `apps/mcp/src/__tests__/analytics.test.ts` ("leaves the tool list and every tool result exactly as they are without analytics") sends the same `initialize`, `tools/list` and tool calls (a logged set, a Note, `ping`) to the app with analytics and without, and fails unless the answers are identical. The same file drives the real SDK between the app and a recording PostHog client (`apps/mcp/src/__tests__/recording-posthog.ts`): it checks that a Note's text and a weight appear nowhere in an event, that a failed call carries no error message, that no event carries a property off the list or a person property, that `tools/list` sends nothing, and that a PostHog client that throws or whose flush rejects never fails a tool call, and that the answer doesn't wait for the flush. `toAllowedEvent` is also tested on its own with made-up events and properties.
+
+**What turns sending on.** `analyticsFromEnv` builds a PostHog client only when `POSTHOG_PROJECT_API_KEY` is set; without it no server is instrumented and nothing is sent (tested: "builds no PostHog client and captures nothing without POSTHOG_PROJECT_API_KEY"). The client's host is fixed in code to PostHog's US ingestion host (`POSTHOG_HOST`). That the key is set only in the `fitme-mcp` Production environment, so that local runs, previews, tests and CI send nothing, is environment configuration, not something the code proves.
+
+**IP address and location.** Code: no property carrying the User's IP address or a location is on the allowlist, and `posthog-node` marks each event `$geoip_disable: true` by default (the app doesn't override it), asking PostHog not to derive a location. The events are sent from the server, so the address PostHog's ingestion sees on the request is the hosting platform's, not the User's device. PostHog project setting: that the project discards IPs before storage (see IP addresses under Mobile analytics) is a setting a person made in PostHog; nothing in the code proves it.
+
+**Deletion.** The events' distinct id is the User id, the same id the mobile app identifies with and the one the `user.deleted` webhook deletes by (`posthogPersonDeleter` in `apps/webhooks/src/posthog.ts`, see Deletion under Mobile analytics). They are on the User's person, so that deletion covers them, with the same caveats: PostHog deletes in the background and keeps backups for a period.
+
+**What the code doesn't prove.** That the key is set where described, what PostHog actually stored (which properties its ingestion added, whether it kept a location), whether the IP-discard and internal-users settings are on, and how long PostHog keeps the events. A failed send is logged (`console.warn`), never retried by the app and never reported to Sentry, so a dropped event leaves no trace in the code's own records.
+
+### Access logs
+
+`apps/mcp/src/create-app.ts` enables Hono's default request logger. The installed Hono logger logs HTTP method, URL path **including any query string**, response status, and elapsed time. That normal access logger does not log request/response bodies or authorization headers. This does not establish what exceptions, dependencies, hosting infrastructure, platform integrations, or externally configured drains may log. There is no application-level log-retention setting in this source.
 
 Live Vercel project inspection confirmed `fitme-mcp` serves `mcp.fitmeproject.com` in the `provorovdev` team. The project information returned by the connector did not expose log retention. The scoped log-drain list request returned HTTP 404; drain configuration is **unverified**, not known to be absent.
 
@@ -126,11 +171,11 @@ No mapping was saved and no test event was sent. Destination filters/functions, 
 
 ## Website and other services
 
-The marketing site sends to PostHog's US hosts through its `/ingest` rewrites (`apps/site/next.config.ts`, `apps/site/instrumentation-client.ts`, with PostHog's exception capture off); that its key is the mobile app's project is an environment value, not code. It also uses Vercel Analytics. Mobile authentication sync also identifies the user to Sentry (id only) and RevenueCat. These are distinct from direct MCP analytics. Their coverage belongs in the service-wide privacy review; do not describe the entire Fitme service as collecting only anonymous events.
+The marketing site sends to PostHog's US hosts through its `/ingest` rewrites (`apps/site/next.config.ts`, `apps/site/instrumentation-client.ts`, with PostHog's exception capture off); that its key is the mobile app's project is an environment value, not code. It also uses Vercel Analytics. Mobile authentication sync also identifies the user to Sentry (id only) and RevenueCat. None of these is the MCP application's usage analytics (MCP connection, above): they are sent by other parts of the service and cover more than the ChatGPT connection. Their coverage belongs in the service-wide privacy review; do not describe the entire Fitme service as collecting only anonymous events.
 
 ## Next verification
 
-1. Confirm in PostHog that the project discards client IPs, and check its retention and the internal-users filter. Do not substitute a vendor default for an observed project setting.
+1. Confirm in PostHog that the project discards client IPs, and check its retention and the internal-users filter. Once the MCP key is set, check the first `$mcp_tool_call` and `$mcp_initialize` events carry only the allowlisted properties and no IP address or location. Do not substitute a vendor default for an observed project setting.
 2. Until Segment and Mixpanel are erased: verify the retention/deletion configuration or applicable account terms for both, then confirm the erasure once it's done.
 3. Inspect Vercel retention and drain settings through the project dashboard or a working API. Check relevant hosting/auth/database service log practices.
 4. Use those results to update the service privacy page and ChatGPT-specific disclosure. Do not promise automatic analytics deletion beyond what the deletion section supports, a fixed retention duration, or absence of external logging without supporting evidence.
