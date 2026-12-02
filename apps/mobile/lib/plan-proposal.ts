@@ -38,7 +38,7 @@ export interface ShownExercise {
   sets: ShownSet[];
 }
 
-export interface ShownWorkout {
+export interface ShownRoutine {
   description: string;
   exercises: ShownExercise[];
   key: string;
@@ -60,11 +60,11 @@ export interface ShownProposal {
   /** The Plan's name after the change, `null` while it can't be known. */
   name: string | null;
   nameMark: ProposalMark;
-  /** The names of the Plan's Workouts the proposal leaves as they are. */
-  unchangedWorkouts: string[];
-  /** Each Workout's duration in minutes after the change, `null` unset. */
+  routines: ShownRoutine[];
+  /** The names of the Plan's Routines the proposal leaves as they are. */
+  unchangedRoutines: string[];
+  /** Each Routine's Workout duration in minutes, `null` unset. */
   workoutDuration: number | null;
-  workouts: ShownWorkout[];
 }
 
 const ProposedSetSchema = z
@@ -96,7 +96,7 @@ const ProposedExerciseSchema = z
     sets,
   }));
 
-const ProposedWorkoutSchema = z.object({
+const ProposedRoutineSchema = z.object({
   description: z.string().catch(""),
   exercises: z.array(ProposedExerciseSchema),
   id: z.string().min(1).optional(),
@@ -118,24 +118,51 @@ const ProposedDetailsSchema = z.object({
 });
 
 /**
+ * A proposal's Routines under either name (ADR 0029): `routines` and
+ * `removed_routine_ids`, or the old `workouts` and `removed_workout_ids`
+ * Arnold sends until the contract and a saved Conversation can hold for
+ * good. One name per field; both at once isn't a proposal Arnold makes.
+ */
+const RoutineNamesSchema = z.object({
+  removed_routine_ids: z.array(z.string()).optional(),
+  removed_workout_ids: z.array(z.string()).optional(),
+  routines: z.array(ProposedRoutineSchema).optional(),
+  workouts: z.array(ProposedRoutineSchema).optional(),
+});
+
+type RoutineNames = z.infer<typeof RoutineNamesSchema>;
+
+/** Whether no field is sent under both names. */
+const hasOneNameEach = ({
+  removed_routine_ids,
+  removed_workout_ids,
+  routines,
+  workouts,
+}: RoutineNames) =>
+  (routines === undefined || workouts === undefined) &&
+  (removed_routine_ids === undefined || removed_workout_ids === undefined);
+
+/**
  * A Plan Proposal that changes one of the User's Plans (ADR 0027), as Arnold
  * sends it to `propose_plan`: the Plan's id, only the Plan details that
- * change, each changed Workout in full (rows keep the ids they were read
- * under; a new row has none) and the Workouts to remove. Only the fields the
- * card draws are kept; a new Plan (no `plan_id`) isn't one.
+ * change, each changed Routine in full (rows keep the ids they were read
+ * under; a new row has none) and the Routines to remove, each under either
+ * name. Only the fields the card draws are kept; a new Plan (no `plan_id`)
+ * isn't one.
  */
 const PlanProposalChangeSchema = z
   .object({
+    ...RoutineNamesSchema.shape,
     details: ProposedDetailsSchema.default({}),
     plan_id: z.string().min(1),
-    removed_workout_ids: z.array(z.string()).default([]),
-    workouts: z.array(ProposedWorkoutSchema).default([]),
   })
-  .transform(({ details, plan_id, removed_workout_ids, workouts }) => ({
-    details,
-    planId: plan_id,
-    removedWorkoutIds: removed_workout_ids,
-    workouts,
+  .refine(hasOneNameEach)
+  .transform((input) => ({
+    details: input.details,
+    planId: input.plan_id,
+    removedRoutineIds:
+      input.removed_routine_ids ?? input.removed_workout_ids ?? [],
+    routines: input.routines ?? input.workouts ?? [],
   }));
 
 export type PlanProposalChange = z.infer<typeof PlanProposalChangeSchema>;
@@ -143,20 +170,25 @@ export type PlanProposalChange = z.infer<typeof PlanProposalChangeSchema>;
 /**
  * A Plan Proposal that is a whole new Plan (ADR 0027), as Arnold sends it to
  * `propose_plan`: no Plan id, its details (name and frequency required by
- * Arnold, the rest optional) and every Workout in rotation order. A set with
- * no weight (no history to take it from) has none.
+ * Arnold, the rest optional) and every Routine in rotation order, under
+ * either name. A set with no weight (no history to take it from) has none.
  */
 const NewPlanProposalSchema = z
   .object({
+    ...RoutineNamesSchema.shape,
     details: ProposedDetailsSchema.extend({ name: z.string().min(1) }),
     plan_id: z.undefined().optional(),
-    workouts: z.array(ProposedWorkoutSchema).min(1),
   })
-  .transform(({ details, workouts }) => ({ details, workouts }));
+  .refine(hasOneNameEach)
+  .transform((input) => ({
+    details: input.details,
+    routines: input.routines ?? input.workouts ?? [],
+  }))
+  .refine(({ routines }) => routines.length > 0);
 
 export type NewPlanProposal = z.infer<typeof NewPlanProposalSchema>;
 
-export type ProposedWorkout = z.infer<typeof ProposedWorkoutSchema>;
+export type ProposedRoutine = z.infer<typeof ProposedRoutineSchema>;
 
 export type ProposedExercise = z.infer<typeof ProposedExerciseSchema>;
 
@@ -166,7 +198,8 @@ export type ProposedDetails = z.infer<typeof ProposedDetailsSchema>;
 
 /**
  * A `propose_plan` call's input as a change to a Plan, or `null` for one the
- * card can't draw: a new Plan (no `plan_id`), or anything malformed.
+ * card can't draw: a new Plan (no `plan_id`), or anything malformed, a field
+ * sent under both its names included.
  */
 export const parsePlanProposal = (
   input: unknown
@@ -179,7 +212,7 @@ export const parsePlanProposal = (
 /**
  * A `propose_plan` call's input as a whole new Plan, or `null` for one that
  * isn't: a change (with a `plan_id`), or anything malformed, a new Plan
- * without a name or a Workout included (Arnold never holds one).
+ * without a name or a Routine included (Arnold never holds one).
  */
 export const parseNewPlanProposal = (
   input: unknown
@@ -343,15 +376,15 @@ const compareExercises = (
   return withRemoved(shown, planned, removed);
 };
 
-const unmarkedWorkout = (
-  workout: ProposedWorkout,
+const unmarkedRoutine = (
+  routine: ProposedRoutine,
   index: number
-): ShownWorkout => ({
-  description: workout.description,
-  exercises: compareExercises(workout.exercises, null),
-  key: workout.id ?? `new-${String(index)}`,
+): ShownRoutine => ({
+  description: routine.description,
+  exercises: compareExercises(routine.exercises, null),
+  key: routine.id ?? `new-${String(index)}`,
   mark: null,
-  name: workout.name,
+  name: routine.name,
 });
 
 const compareDetails = (
@@ -389,15 +422,15 @@ const compareDetails = (
 /**
  * The proposal as the card draws it, marked against `plan`, the Plan as the
  * app reads it now (`null` while it loads or can't be read: then nothing is
- * marked, and neither removed rows nor unchanged Workouts can be named).
+ * marked, and neither removed rows nor unchanged Routines can be named).
  *
  * Rows match by id, whatever its case; a row without one, or with one the
  * Plan doesn't have there, is added. A set differing in reps, weight (in
  * hundredths, as stored) or rest is changed; an Exercise with another slug,
  * its sets in another order or any marked set is changed, and so is a
- * Workout renamed, with another description, its Exercises in another order
+ * Routine renamed, with another description, its Exercises in another order
  * or any marked Exercise. A removed row is kept after the row it followed in
- * the Plan, marked removed. A Workout sent as the Plan has it counts as
+ * the Plan, marked removed. A Routine sent as the Plan has it counts as
  * unchanged.
  */
 export const comparePlanProposal = (
@@ -426,17 +459,17 @@ export const comparePlanProposal = (
       details,
       name: proposedName,
       nameMark: null,
-      unchangedWorkouts: [],
+      routines: proposal.routines.map(unmarkedRoutine),
+      unchangedRoutines: [],
       workoutDuration,
-      workouts: proposal.workouts.map(unmarkedWorkout),
     };
   }
 
-  const workouts: ShownWorkout[] = [];
-  const unchangedWorkouts: string[] = [];
+  const routines: ShownRoutine[] = [];
+  const unchangedRoutines: string[] = [];
 
   for (const read of plan.workouts) {
-    const sent = proposal.workouts.find(({ id }) => sameId(id, read.id));
+    const sent = proposal.routines.find(({ id }) => sameId(id, read.id));
 
     if (sent) {
       const exercises = compareExercises(sent.exercises, read.exercises);
@@ -448,9 +481,9 @@ export const comparePlanProposal = (
         exercises.every(({ mark }) => mark === null);
 
       if (isSame) {
-        unchangedWorkouts.push(read.name);
+        unchangedRoutines.push(read.name);
       } else {
-        workouts.push({
+        routines.push({
           description: sent.description,
           exercises,
           key: read.id,
@@ -458,8 +491,8 @@ export const comparePlanProposal = (
           name: sent.name,
         });
       }
-    } else if (proposal.removedWorkoutIds.some((id) => sameId(id, read.id))) {
-      workouts.push({
+    } else if (proposal.removedRoutineIds.some((id) => sameId(id, read.id))) {
+      routines.push({
         description: read.description,
         exercises: read.exercises.map((exercise) => ({
           ...removedExercise(exercise),
@@ -470,13 +503,13 @@ export const comparePlanProposal = (
         name: read.name,
       });
     } else {
-      unchangedWorkouts.push(read.name);
+      unchangedRoutines.push(read.name);
     }
   }
 
-  for (const [index, sent] of proposal.workouts.entries()) {
+  for (const [index, sent] of proposal.routines.entries()) {
     if (!plan.workouts.some(({ id }) => sameId(sent.id, id))) {
-      workouts.push({ ...unmarkedWorkout(sent, index), mark: "added" });
+      routines.push({ ...unmarkedRoutine(sent, index), mark: "added" });
     }
   }
 
@@ -487,22 +520,22 @@ export const comparePlanProposal = (
     name,
     nameMark:
       proposedName !== null && proposedName !== plan.name ? "changed" : null,
-    unchangedWorkouts,
+    routines,
+    unchangedRoutines,
     workoutDuration,
-    workouts,
   };
 };
 
 /**
  * A new Plan's proposal as the card draws it: nothing marked, since all of
  * it is new. Its details are the ones it sets (an unset or empty one is
- * never shown), but the Workout duration, which each Workout's head shows.
+ * never shown), but the Workout duration, which each Routine's head shows.
  */
 export const showNewPlanProposal = (
   proposal: NewPlanProposal
 ): ShownProposal => {
   const shown = comparePlanProposal(
-    { ...proposal, planId: "", removedWorkoutIds: [] },
+    { ...proposal, planId: "", removedRoutineIds: [] },
     null
   );
 

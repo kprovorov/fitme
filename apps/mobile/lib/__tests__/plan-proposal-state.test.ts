@@ -7,6 +7,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   isProposalWaiting,
   newestProposalCallId,
+  planProposalProperties,
   proposalStateOf,
 } from "~/lib/plan-proposal-state";
 
@@ -50,16 +51,47 @@ describe("proposalStateOf", () => {
       changes: {
         exercisesAdded: 1,
         exercisesRemoved: 0,
+        routinesAdded: 0,
+        routinesChanged: 1,
+        routinesRemoved: 0,
         setsAdded: 2,
         setsChanged: 0,
         setsRemoved: 0,
-        workoutsAdded: 0,
-        workoutsChanged: 1,
-        workoutsRemoved: 0,
       },
       kind: "saved",
       planId: "plan-1",
     });
+  });
+
+  it("counts the Routines under either set of count names", () => {
+    const savedWith = (routineCounts: Record<string, number>) =>
+      proposalStateOf({
+        approval: { ...APPROVAL, approved: true },
+        result: {
+          changes: {
+            exercises_added: 3,
+            exercises_removed: 0,
+            sets_added: 9,
+            sets_changed: 0,
+            sets_removed: 0,
+            ...routineCounts,
+          },
+          plan_id: "plan-1",
+        },
+      });
+
+    const routineNamed = savedWith({
+      routines_added: 1,
+      routines_changed: 2,
+      routines_removed: 3,
+    });
+
+    expect(routineNamed).toMatchObject({
+      changes: { routinesAdded: 1, routinesChanged: 2, routinesRemoved: 3 },
+    });
+    expect(routineNamed).toStrictEqual(
+      savedWith({ workouts_added: 1, workouts_changed: 2, workouts_removed: 3 })
+    );
   });
 
   it("is still saved when the answer can't be read", () => {
@@ -171,5 +203,62 @@ describe("the newest proposal", () => {
     ).toBe(false);
     expect(isProposalWaiting([])).toBe(false);
     expect(newestProposalCallId([])).toBeUndefined();
+  });
+});
+
+const routine = (name: string, setCounts: number[]) => ({
+  description: "",
+  exercises: setCounts.map((count, index) => ({
+    exercise_slug: `exercise-${String(index)}`,
+    sets: Array.from({ length: count }, () => ({
+      reps_recommended: 8,
+      rest_recommended: 90,
+      weight_recommended: 60,
+    })),
+  })),
+  name,
+});
+
+const ROUTINES = [routine("Lower A", [3, 2]), routine("Upper A", [4])];
+
+describe("planProposalProperties", () => {
+  it("counts a change's Routines, Exercises and sets under either name", () => {
+    const counts = {
+      exercise_count: 3,
+      kind: "change",
+      set_count: 9,
+      workout_count: 2,
+    };
+
+    expect(
+      planProposalProperties({ plan_id: "plan-1", workouts: ROUTINES })
+    ).toEqual(counts);
+    expect(
+      planProposalProperties({ plan_id: "plan-1", routines: ROUTINES })
+    ).toEqual(counts);
+  });
+
+  it("counts a new Plan the same under either name", () => {
+    const details = { frequency: 2, name: "Two Days" };
+
+    const counts = {
+      exercise_count: 3,
+      kind: "new_plan",
+      set_count: 9,
+      workout_count: 2,
+    };
+
+    expect(planProposalProperties({ details, workouts: ROUTINES })).toEqual(
+      counts
+    );
+    expect(planProposalProperties({ details, routines: ROUTINES })).toEqual(
+      counts
+    );
+  });
+
+  it("is null for a new Plan with its Routines under neither name", () => {
+    expect(
+      planProposalProperties({ details: { frequency: 2, name: "Two Days" } })
+    ).toBeNull();
   });
 });

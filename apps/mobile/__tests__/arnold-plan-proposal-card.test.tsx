@@ -1223,3 +1223,204 @@ describe.each([
     expectNoPlanWrite();
   });
 });
+
+/**
+ * `input` with its Routines under the names Arnold sends after the contract
+ * (ADR 0029): `routines` and `removed_routine_ids` for `workouts` and
+ * `removed_workout_ids`.
+ */
+const underRoutineNames = (input: FakeToolCall["input"]) => {
+  const { removed_workout_ids, workouts, ...rest } = input ?? {};
+  const renamed: FakeToolCall["input"] = { ...rest, routines: workouts };
+
+  if (removed_workout_ids !== undefined) {
+    renamed.removed_routine_ids = removed_workout_ids;
+  }
+
+  return renamed;
+};
+
+/** `saved` with its Routine counts as `routines_*` for `workouts_*`. */
+const countedAsRoutines = (saved: typeof SAVED) => {
+  const { workouts_added, workouts_changed, workouts_removed, ...counts } =
+    saved.changes;
+
+  return {
+    ...saved,
+    changes: {
+      ...counts,
+      routines_added: workouts_added,
+      routines_changed: workouts_changed,
+      routines_removed: workouts_removed,
+    },
+  };
+};
+
+type ProposalNames = "routine" | "workout";
+
+/** Where the test takes the proposal once it's drawn, and how. */
+const STATES = {
+  declined: { button: PLAN_PROPOSAL_DECLINE, shown: PLAN_PROPOSAL_ENDED },
+  notSaved: { button: PLAN_PROPOSAL_ACCEPT, shown: PLAN_PROPOSAL_NOT_SAVED },
+  saved: { button: PLAN_PROPOSAL_ACCEPT, shown: PLAN_PROPOSAL_SAVED },
+  saving: { button: PLAN_PROPOSAL_ACCEPT, shown: null },
+  waiting: { button: null, shown: PLAN_PROPOSAL_ACCEPT },
+  withdrawn: { button: null, shown: PLAN_PROPOSAL_ENDED },
+} as const;
+
+describe("a Plan Proposal under either set of names", () => {
+  beforeEach(() => {
+    setDeviceLanguages(["en-US"]);
+  });
+
+  /**
+   * The whole screen, as it serializes, once a proposal sent under `names`
+   * has reached `state`, in a Conversation of its own; the screen is
+   * unmounted after.
+   */
+  const drawnIn = async ({
+    input,
+    names,
+    saved,
+    state,
+  }: {
+    input: FakeToolCall["input"];
+    names: ProposalNames;
+    saved: typeof SAVED;
+    state: keyof typeof STATES;
+  }) => {
+    storage.clearAll();
+    fileSystem.reset();
+    await mount();
+
+    const base = {
+      input: names === "routine" ? underRoutineNames(input) : input,
+      name: "propose_plan",
+    };
+
+    const output = names === "routine" ? countedAsRoutines(saved) : saved;
+
+    fakeArnold.holdNextToolCallForApproval(
+      state === "notSaved"
+        ? { ...base, error: PLAN_CHANGED }
+        : { ...base, output }
+    );
+
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText("Message Arnold"), "Plan it");
+    await user.press(screen.getByLabelText("Send message"));
+    await screen.findByTestId(PLAN_PROPOSAL_ACCEPT);
+    await settle(queryClient);
+
+    const { button, shown } = STATES[state];
+    const release = state === "saving" ? fakeArnold.holdNextSend() : null;
+
+    if (state === "withdrawn") {
+      await user.type(
+        screen.getByPlaceholderText("Ask for changes…"),
+        "Make it 10 reps"
+      );
+      await user.press(screen.getByLabelText("Send message"));
+    }
+
+    if (button !== null) {
+      await user.press(screen.getByTestId(button));
+    }
+
+    if (release === null) {
+      await screen.findByTestId(shown ?? PLAN_PROPOSAL_CARD);
+      await settle(queryClient);
+    } else {
+      await screen.findByText("Saving…");
+    }
+
+    // As it serializes: its handlers are new closures each mount
+    const drawn = JSON.stringify(screen.toJSON());
+
+    release?.();
+    await settle(queryClient);
+    await screen.unmount();
+
+    return drawn;
+  };
+
+  it.each(Object.keys(STATES) as (keyof typeof STATES)[])(
+    "draws a change %s under the Routine names exactly as under the old ones",
+    async (state) => {
+      const routineNamed = await drawnIn({
+        input: proposal(),
+        names: "routine",
+        saved: SAVED,
+        state,
+      });
+
+      const oldNamed = await drawnIn({
+        input: proposal(),
+        names: "workout",
+        saved: SAVED,
+        state,
+      });
+
+      expect(routineNamed).toBe(oldNamed);
+    }
+  );
+
+  it("counts the saved Routines from either set of count names", async () => {
+    await drawnIn({
+      input: proposal(),
+      names: "routine",
+      saved: SAVED,
+      state: "saved",
+    });
+
+    // Drawn again on a fresh mount of the same Conversation
+    await mount();
+
+    await expect(
+      screen.findByText(
+        "Saved: 1 Workout added, 1 Workout changed, 1 Workout removed, 1 Exercise added, 1 set added, 1 set updated, 1 set removed."
+      )
+    ).resolves.toBeTruthy();
+  });
+
+  it.each(["waiting", "saved"] as const)(
+    "draws a new Plan %s under the Routine names exactly as under the old ones",
+    async (state) => {
+      const routineNamed = await drawnIn({
+        input: newPlanProposal(),
+        names: "routine",
+        saved: SAVED_NEW_PLAN,
+        state,
+      });
+
+      const oldNamed = await drawnIn({
+        input: newPlanProposal(),
+        names: "workout",
+        saved: SAVED_NEW_PLAN,
+        state,
+      });
+
+      expect(routineNamed).toBe(oldNamed);
+    }
+  );
+
+  it("draws nothing for a new Plan whose Routines go under neither name", async () => {
+    const { workouts: _workouts, ...neither } = newPlanProposal() ?? {};
+
+    await mount();
+    fakeArnold.holdNextToolCallForApproval({
+      input: neither,
+      name: "propose_plan",
+      output: SAVED_NEW_PLAN,
+    });
+
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText("Message Arnold"), "Plan it");
+    await user.press(screen.getByLabelText("Send message"));
+    // The held call has arrived: the composer asks for changes
+    await screen.findByPlaceholderText("Ask for changes…");
+    await settle(queryClient);
+
+    expect(screen.queryByTestId(PLAN_PROPOSAL_CARD)).toBeNull();
+  });
+});
