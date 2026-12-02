@@ -83,6 +83,8 @@ const sendMessage = async (message: MessageContent) => {
       stream: unexpectedOperation,
     }),
     describe: unexpectedOperation,
+    // eve 1.6's channel subscriptions: Arnold's channel offers none.
+    experimental: { subscriptions: { emit: unexpectedOperation } },
     from: unexpectedOperation,
     invokeTool: unexpectedOperation,
     listSkillFiles: unexpectedOperation,

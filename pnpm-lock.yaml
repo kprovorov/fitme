@@ -185,7 +185,7 @@ overrides:
 
 patchedDependencies:
   drizzle-kit@0.31.11: c53836d924e3d72967cb50f751b70d39504ec9bf80803d8a4c044fc0794b3f6f
-  eve@1.3.0: d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28
+  eve@1.6.1: d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28
   uniwind@1.12.2: cf0f78832f0189fc704f396a7b02670c4c3cf40da2214dcf88afcef16f582574
 
 importers:
@@ -344,8 +344,8 @@ importers:
         specifier: ^7.0.173
         version: 7.0.173(zod@4.6.7)
       eve:
-        specifier: 1.3.0
-        version: 1.3.0(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+        specifier: 1.6.1
+        version: 1.6.1(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       just-bash:
         specifier: ^3.6.0
         version: 3.6.0(supports-color@10.2.2)
@@ -562,7 +562,7 @@ importers:
     dependencies:
       '@assistant-ui/eve':
         specifier: 0.0.28
-        version: 0.0.28(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(ai@7.0.173(zod@4.6.7))(eve@1.3.0(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(react@19.3.0)
+        version: 0.0.28(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(ai@7.0.173(zod@4.6.7))(eve@1.6.1(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(react@19.3.0)
       '@assistant-ui/react-native':
         specifier: 0.1.48
         version: 0.1.48(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(ai@7.0.173(zod@4.6.7))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
@@ -666,8 +666,8 @@ importers:
         specifier: 4.4.0
         version: 4.4.0
       eve:
-        specifier: 1.3.0
-        version: 1.3.0(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+        specifier: 1.6.1
+        version: 1.6.1(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       expo:
         specifier: 58.1.0
         version: 58.1.0(35d961a8ab8f035bbcedb8d024286623)
@@ -7651,8 +7651,8 @@ packages:
     resolution: {integrity: sha512-aIL5Fx7mawVa300al2BnEE4iNvo1qETxLrPI/o05L7z6go7fCw1J6EQmbK4FmJ2AS7kgVF/KEZWufBfdClMcPg==}
     engines: {node: '>= 0.6'}
 
-  eve@1.3.0:
-    resolution: {integrity: sha512-cL1aaSwPLiUYPIp5ksivpd7GJpnl3H7xptT8/31utYC6HLWHJkf9gut++p46LaI2DhmVY1AdrrJ254BZGtlD6Q==}
+  eve@1.6.1:
+    resolution: {integrity: sha512-vKpAP7mvS9KgOPB5wBAD2qBHgPJCPaWjiGi5nrBBcXD7/cmO9C8VKd3Z8YYyUcxytAh8pcGRPWZbBt5t3vy3Zg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -12419,13 +12419,13 @@ snapshots:
       - ioredis
       - redis
 
-  '@assistant-ui/eve@0.0.28(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(ai@7.0.173(zod@4.6.7))(eve@1.3.0(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(react@19.3.0)':
+  '@assistant-ui/eve@0.0.28(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(ai@7.0.173(zod@4.6.7))(eve@1.6.1(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(react@19.3.0)':
     dependencies:
       '@assistant-ui/core': 0.3.38(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.0)(ai@7.0.173(zod@4.6.7))(react@19.3.0)
       '@assistant-ui/store': 0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.0))(@types/react@19.3.0)(react@19.3.0)
       '@assistant-ui/tap': 0.9.27(@types/react@19.3.0)(react@19.3.0)
       assistant-cloud: 0.2.13(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.0.173(zod@4.6.7))
-      eve: 1.3.0(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      eve: 1.6.1(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       react: 19.3.0
     optionalDependencies:
       '@types/react': 19.3.0
@@ -18315,7 +18315,7 @@ snapshots:
 
   etag@1.8.1: {}
 
-  eve@1.3.0(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
+  eve@1.6.1(patch_hash=d551e752b3a6b5c6ab788a4305884b77e4e2dfd24e73dd4b64f32227d4a69f28)(@opentelemetry/api@1.9.1)(ai@7.0.173(zod@4.6.7))(just-bash@3.6.0(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       ai: 7.0.173(zod@4.6.7)
       nitro: 3.0.261103-rc
