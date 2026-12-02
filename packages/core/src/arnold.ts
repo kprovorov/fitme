@@ -5,10 +5,13 @@ import type { AppLanguage, ArnoldModelId } from "./models";
  * one tool that draws it. A build sends the ids of the cards it can draw in
  * its client context (`cards`), and Arnold offers a card's tool only to a
  * build that lists it. Every card's tool is in `arnoldToolNames`.
+ * `routine` (ADR 0029) is the `workout` card under its new name: both stay
+ * until installed builds that announce `workout` are cut off.
  */
 export const arnoldCards = [
   { id: "exercises", tool: "show_exercises" },
   { id: "workout", tool: "show_workout" },
+  { id: "routine", tool: "show_routine" },
   { id: "plan", tool: "show_plan" },
   { id: "workout_session", tool: "show_workout_session" },
   { id: "profile", tool: "show_profile" },
@@ -55,6 +58,7 @@ export const arnoldToolNames = [
   "update_user_profile",
   "show_exercises",
   "show_workout",
+  "show_routine",
   "show_plan",
   "show_workout_session",
   "show_profile",

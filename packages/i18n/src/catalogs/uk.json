@@ -140,6 +140,7 @@
         "show_lifetime_totals": "Читаю вашу історію…",
         "show_plan": "Читаю ваш план…",
         "show_profile": "Читаю ваш профіль…",
+        "show_routine": "Читаю ваш комплекс…",
         "show_weekly_goal": "Читаю вашу історію…",
         "show_workout": "Читаю ваш план…",
         "show_workout_session": "Читаю вашу історію…",
@@ -1489,6 +1490,9 @@
     "history": "Історія",
     "arnold": "Arnold AI",
     "library": "Бібліотека"
+  },
+  "terms": {
+    "routine": "комплекс"
   },
   "unitNames": {
     "cm": "см",

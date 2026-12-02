@@ -14,10 +14,11 @@ import type {
 } from "../arnold";
 
 describe("Arnold's cards", () => {
-  it("lists the nine cards in order, each with its tool", () => {
+  it("lists the ten cards in order, each with its tool", () => {
     expect(arnoldCards).toStrictEqual([
       { id: "exercises", tool: "show_exercises" },
       { id: "workout", tool: "show_workout" },
+      { id: "routine", tool: "show_routine" },
       { id: "plan", tool: "show_plan" },
       { id: "workout_session", tool: "show_workout_session" },
       { id: "profile", tool: "show_profile" },
@@ -50,8 +51,8 @@ describe("Arnold's cards", () => {
 });
 
 describe("Arnold's tool names", () => {
-  it("lists every tool once: today's 20, the nine card tools and four reads", () => {
-    expect(arnoldToolNames).toHaveLength(33);
+  it("lists every tool once: today's 20, the ten card tools and four reads", () => {
+    expect(arnoldToolNames).toHaveLength(34);
     expect(new Set(arnoldToolNames).size).toBe(arnoldToolNames.length);
 
     for (const read of [
@@ -74,7 +75,9 @@ describe("Arnold's tool names", () => {
 describe("Arnold's client context", () => {
   it("types the names and the context's fields", () => {
     expectTypeOf<"plan">().toExtend<ArnoldCardId>();
+    expectTypeOf<"routine">().toExtend<ArnoldCardId>();
     expectTypeOf<"propose_plan">().toExtend<ArnoldToolName>();
+    expectTypeOf<"show_routine">().toExtend<ArnoldToolName>();
 
     // @ts-expect-error -- not a card id
     const card: ArnoldCardId = "plan_card";

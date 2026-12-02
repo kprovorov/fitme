@@ -137,6 +137,7 @@
         "show_lifetime_totals": "Lecture de ton historique…",
         "show_plan": "Lecture de ton plan…",
         "show_profile": "Lecture de ton profil…",
+        "show_routine": "Lecture de ta routine…",
         "show_weekly_goal": "Lecture de ton historique…",
         "show_workout": "Lecture de ton plan…",
         "show_workout_session": "Lecture de ton historique…",
@@ -1435,6 +1436,9 @@
     "history": "Historique",
     "arnold": "Arnold IA",
     "library": "Bibliothèque"
+  },
+  "terms": {
+    "routine": "routine"
   },
   "unitNames": {
     "cm": "cm",

@@ -131,6 +131,7 @@
         "show_lifetime_totals": "기록을 읽는 중…",
         "show_plan": "플랜을 읽는 중…",
         "show_profile": "프로필을 읽는 중…",
+        "show_routine": "루틴을 읽는 중…",
         "show_weekly_goal": "기록을 읽는 중…",
         "show_workout": "플랜을 읽는 중…",
         "show_workout_session": "기록을 읽는 중…",
@@ -1327,6 +1328,9 @@
     "history": "기록",
     "arnold": "Arnold AI",
     "library": "라이브러리"
+  },
+  "terms": {
+    "routine": "루틴"
   },
   "unitNames": {
     "cm": "cm",

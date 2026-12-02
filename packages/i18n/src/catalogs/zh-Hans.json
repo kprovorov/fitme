@@ -131,6 +131,7 @@
         "show_lifetime_totals": "正在读取你的记录…",
         "show_plan": "正在读取你的计划…",
         "show_profile": "正在读取你的资料…",
+        "show_routine": "正在读取你的训练模板…",
         "show_weekly_goal": "正在读取你的记录…",
         "show_workout": "正在读取你的计划…",
         "show_workout_session": "正在读取你的记录…",
@@ -1327,6 +1328,9 @@
     "history": "历史",
     "arnold": "Arnold AI",
     "library": "动作库"
+  },
+  "terms": {
+    "routine": "训练模板"
   },
   "unitNames": {
     "cm": "厘米",

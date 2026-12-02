@@ -137,6 +137,7 @@
         "show_lifetime_totals": "Llegint el teu historial…",
         "show_plan": "Llegint el teu pla…",
         "show_profile": "Llegint el teu perfil…",
+        "show_routine": "Llegint la teva rutina…",
         "show_weekly_goal": "Llegint el teu historial…",
         "show_workout": "Llegint el teu pla…",
         "show_workout_session": "Llegint el teu historial…",
@@ -1435,6 +1436,9 @@
     "history": "Historial",
     "arnold": "Arnold AI",
     "library": "Biblioteca"
+  },
+  "terms": {
+    "routine": "rutina"
   },
   "unitNames": {
     "cm": "cm",
