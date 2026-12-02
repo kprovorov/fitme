@@ -4,16 +4,34 @@ import type { BeforeSendFn, MCPAnalyticsOptions } from "@posthog/mcp";
 import { PostHog } from "posthog-node";
 
 /**
- * MCP usage analytics (ADR 0028): one `$mcp_tool_call` event per tool call,
- * through PostHog's MCP analytics SDK, carrying metadata only. ADR 0028 says
- * why every option below that touches content or the tool contract is off.
+ * MCP usage analytics (ADR 0028): one `$mcp_tool_call` event per tool call
+ * and one `$mcp_initialize` event per handshake, through PostHog's MCP
+ * analytics SDK, carrying metadata only. ADR 0028 says why every option below
+ * that touches content or the tool contract is off.
+ *
+ * At `initialize` the SDK also answers with an `Mcp-Session-Id` header: a
+ * token carrying a session id and the Third-party app's name and version
+ * (and the protocol version), nothing about the User. The server builds a
+ * fresh instance per request, so the one serving a later tool call never saw
+ * the handshake; the client replays the header, and the SDK reads the app and
+ * the session back from it. The server stores nothing and checks no session,
+ * so a request without the header, or with one that isn't such a token, is
+ * served as any other, its event in a session of its own. The token is
+ * unsigned (the SDK's design): a client can forge one, but it only holds what
+ * the client already reports about itself at `initialize`. A tool call
+ * naming its conversation in `_meta` (ChatGPT's `openai/session`, Claude's
+ * `com.anthropic/session`) takes its session from that first, as
+ * `$mcp_session_source` says.
  */
 
 // The project lives on US Cloud (ADR 0026): the host is fixed
 const POSTHOG_HOST = "https://us.i.posthog.com";
 
 /** The events that may leave the server. */
-const ALLOWED_EVENTS: ReadonlySet<string> = new Set(["$mcp_tool_call"]);
+const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
+  "$mcp_initialize",
+  "$mcp_tool_call",
+]);
 
 /**
  * The properties that may leave the server, as `@posthog/mcp` 1.10.0 names
@@ -116,8 +134,8 @@ export const createAnalytics = ({
     enableExceptionAutocapture: false,
     logger,
     reportMissing: false,
-    // The next ticket turns it on, with the session token
-    sendInitializeEvent: false,
+    // One event per handshake, for PostHog's users and sessions tiles
+    sendInitializeEvent: true,
     sendToolsListEvent: false,
   };
 
