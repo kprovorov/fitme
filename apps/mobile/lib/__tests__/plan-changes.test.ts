@@ -3,11 +3,10 @@ import { describe, expect, it } from "@jest/globals";
 
 import {
   countPlanChanges,
+  exerciseChangesOf,
   formatPlanChange,
-  formatSetRemoval,
   hasPlanUpdate,
   planUpdateSlugs,
-  setRemovalsOf,
 } from "../plan-changes";
 import type { PlanUpdate, PlanUpdateChange } from "../plan-changes";
 
@@ -24,16 +23,10 @@ const i18n = createI18n("en");
 const planUpdate = (parts: Partial<PlanUpdate>): PlanUpdate => ({
   changes: [],
   plan: null,
-  set_removals: [],
   weight_unit: "kg",
   workout: null,
   ...parts,
 });
-
-const REMOVAL = {
-  exercise_slug: "squat",
-  sets: [{ reps: 10, weight: 40 }],
-};
 
 describe("formatPlanChange", () => {
   it("lists a replacement's sets in kilograms, each Exercise by name", () => {
@@ -77,21 +70,6 @@ describe("formatPlanChange", () => {
     });
   });
 
-  it("counts added sets, singular and plural", () => {
-    const addSets = (count: number): PlanUpdateChange => ({
-      exercise_slug: "squat",
-      kind: "add_sets",
-      sets: Array.from({ length: count }, () => ({ reps: 5, weight: 100 })),
-    });
-
-    expect(formatPlanChange(addSets(1), "kg", nameOf, i18n).text).toBe(
-      "Add 1 set to Squat · 5×100\u00A0kg"
-    );
-    expect(formatPlanChange(addSets(2), "kg", nameOf, i18n).text).toBe(
-      "Add 2 sets to Squat · 5×100, 5×100\u00A0kg"
-    );
-  });
-
   it("names only the Exercise for a removal", () => {
     expect(
       formatPlanChange(
@@ -129,7 +107,7 @@ describe("formatPlanChange", () => {
       formatPlanChange(
         {
           exercise_slug: "squat",
-          kind: "add_sets",
+          kind: "add_exercise",
           sets: [
             { reps: 10, weight: 60 },
             { reps: 10, weight: 0 },
@@ -140,9 +118,8 @@ describe("formatPlanChange", () => {
         i18n
       )
     ).toEqual({
-      accessibilityLabel:
-        "Add 2 sets to Squat: 10 reps at 60 kilograms, 10 reps",
-      text: "Add 2 sets to Squat · 10×60\u00A0kg, 10",
+      accessibilityLabel: "Add Squat: 10 reps at 60 kilograms, 10 reps",
+      text: "Add Squat · 10×60\u00A0kg, 10",
     });
     expect(
       formatPlanChange(
@@ -230,7 +207,7 @@ describe("formatPlanChange in Ukrainian", () => {
       formatPlanChange(
         {
           exercise_slug: "squat",
-          kind: "add_sets",
+          kind: "add_exercise",
           sets: [
             { reps: 10, weight: 62.5 },
             { reps: 12, weight: 0 },
@@ -242,8 +219,8 @@ describe("formatPlanChange in Ukrainian", () => {
       )
     ).toEqual({
       accessibilityLabel:
-        "Додати 2 підходи до «Squat»: 10 повторень по 62,5 кілограма, 12 повторень",
-      text: "Додати 2 підходи до «Squat» · 10×62,5\u00A0кг, 12",
+        "Додати «Squat»: 10 повторень по 62,5 кілограма, 12 повторень",
+      text: "Додати «Squat» · 10×62,5\u00A0кг, 12",
     });
     expect(
       formatPlanChange(
@@ -261,108 +238,45 @@ describe("formatPlanChange in Ukrainian", () => {
       text: "Додати «Squat» · 1",
     });
   });
-
-  it.each([
-    [1, "Додати 1 підхід до «Squat»"],
-    [2, "Додати 2 підходи до «Squat»"],
-    [5, "Додати 5 підходів до «Squat»"],
-  ])("adds %i set(s) with Ukrainian's plural form", (count, change) => {
-    const line = formatPlanChange(
-      {
-        exercise_slug: "squat",
-        kind: "add_sets",
-        sets: Array.from({ length: count }, () => ({ reps: 5, weight: 62.5 })),
-      },
-      "kg",
-      nameOf,
-      uk
-    );
-
-    expect(line.text).toBe(
-      `${change} · ${Array.from({ length: count }, () => "5×62,5").join(", ")}\u00A0кг`
-    );
-    expect(line.accessibilityLabel).toBe(
-      `${change}: ${Array.from({ length: count }, () => "5 повторень по 62,5 кілограма").join(", ")}`
-    );
-  });
 });
 
-describe("formatSetRemoval", () => {
-  const uk = createI18n("uk");
-
-  const removal = (count: number) => ({
-    exercise_slug: "squat",
-    sets: Array.from({ length: count }, () => ({ reps: 10, weight: 42.5 })),
-  });
-
-  it.each([
-    [
-      1,
-      "Remove 1 set from Squat · 10×42.5\u00A0lbs",
-      "Remove 1 set from Squat: 10 reps at 42.5 pounds",
-    ],
-    [
-      2,
-      "Remove 2 sets from Squat · 10×42.5, 10×42.5\u00A0lbs",
-      "Remove 2 sets from Squat: 10 reps at 42.5 pounds, 10 reps at 42.5 pounds",
-    ],
-  ])(
-    "names the %i Plan set(s) that go, in the unit",
-    (count, text, accessibilityLabel) => {
-      expect(formatSetRemoval(removal(count), "lbs", nameOf, i18n)).toEqual({
-        accessibilityLabel,
-        text,
-      });
-    }
-  );
-
-  it("names a bodyweight Plan set by its reps alone", () => {
-    const bodyweight = {
+describe("exerciseChangesOf", () => {
+  it("keeps the Exercise changes in order and drops what isn't one", () => {
+    const remove: PlanUpdateChange = {
       exercise_slug: "squat",
-      sets: [{ reps: 10, weight: 0 }],
+      kind: "remove_exercise",
     };
 
-    expect(formatSetRemoval(bodyweight, "lbs", nameOf, i18n)).toEqual({
-      accessibilityLabel: "Remove 1 set from Squat: 10 reps",
-      text: "Remove 1 set from Squat · 10",
+    const add: PlanUpdateChange = {
+      exercise_slug: "bench-press",
+      kind: "add_exercise",
+      sets: [{ reps: 8, weight: 60 }],
+    };
+
+    expect(
+      exerciseChangesOf({
+        changes: [
+          remove,
+          { exercise_slug: "squat", kind: "add_sets", sets: [] },
+          add,
+        ],
+        plan: { id: "plan-1", name: "Strength" },
+        set_removals: [{ exercise_slug: "squat", sets: [] }],
+        weight_unit: "lbs",
+        workout: null,
+      })
+    ).toEqual({
+      changes: [remove, add],
+      plan: { id: "plan-1", name: "Strength" },
+      weight_unit: "lbs",
+      workout: null,
     });
-    expect(formatSetRemoval(bodyweight, "kg", nameOf, uk)).toEqual({
-      accessibilityLabel: "Видалити 1 підхід із «Squat»: 10 повторень",
-      text: "Видалити 1 підхід із «Squat» · 10",
-    });
-  });
-
-  it.each([
-    [1, "Видалити 1 підхід із «Squat»"],
-    [2, "Видалити 2 підходи із «Squat»"],
-    [5, "Видалити 5 підходів із «Squat»"],
-  ])("removes %i set(s) with Ukrainian's plural form", (count, change) => {
-    const line = formatSetRemoval(removal(count), "kg", nameOf, uk);
-
-    expect(line.text).toBe(
-      `${change} · ${Array.from({ length: count }, () => "10×42,5").join(", ")}\u00A0кг`
-    );
-    expect(line.accessibilityLabel).toBe(
-      `${change}: ${Array.from({ length: count }, () => "10 повторень по 42,5 кілограма").join(", ")}`
-    );
-  });
-});
-
-describe("an answer without set_removals", () => {
-  it("counts as none", () => {
-    const { set_removals: _omitted, ...answer } = planUpdate({});
-    const old = answer as PlanUpdate;
-
-    expect(setRemovalsOf(old)).toEqual([]);
-    expect(hasPlanUpdate(old)).toBe(false);
-    expect(planUpdateSlugs(old)).toEqual([]);
   });
 });
 
 describe("hasPlanUpdate", () => {
-  it("asks for changes or set removals, and for neither doesn't", () => {
+  it("asks for Exercise changes, and for none doesn't", () => {
     expect(hasPlanUpdate(planUpdate({}))).toBe(false);
-    expect(hasPlanUpdate(planUpdate({ set_removals: [REMOVAL] }))).toBe(true);
     expect(
       hasPlanUpdate(
         planUpdate({
@@ -374,7 +288,7 @@ describe("hasPlanUpdate", () => {
 });
 
 describe("planUpdateSlugs", () => {
-  it("lists every Exercise it names, a replacement's both and a set removal's", () => {
+  it("lists every Exercise it names, a replacement's both", () => {
     expect(
       planUpdateSlugs(
         planUpdate({
@@ -387,28 +301,21 @@ describe("planUpdateSlugs", () => {
             },
             { exercise_slug: "squat", kind: "remove_exercise" },
           ],
-          set_removals: [{ ...REMOVAL, exercise_slug: "lunge" }],
         })
       )
-    ).toEqual(["bench-press", "dumbbell-press", "squat", "lunge"]);
+    ).toEqual(["bench-press", "dumbbell-press", "squat"]);
   });
 });
 
 describe("countPlanChanges", () => {
-  it("counts each Exercise change, zero included, and never sets added or removed", () => {
+  it("counts each Exercise change, zero included", () => {
     expect(
       countPlanChanges(
         planUpdate({
           changes: [
             { exercise_slug: "bench-press", kind: "remove_exercise" },
             { exercise_slug: "squat", kind: "remove_exercise" },
-            {
-              exercise_slug: "squat",
-              kind: "add_sets",
-              sets: [{ reps: 5, weight: 100 }],
-            },
           ],
-          set_removals: [REMOVAL],
         })
       )
     ).toEqual({

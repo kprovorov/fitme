@@ -1838,6 +1838,13 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     await settle();
 
     expect(fakePublicApi.count(APPLY)).toBe(1);
+    // The app asks for Exercise changes alone: neither request opts in to
+    // set removals.
+    expect(
+      fakePublicApi.requests
+        .filter(({ route }) => route === PREVIEW || route === APPLY)
+        .map(({ query }) => query)
+    ).toEqual([{}, {}]);
     expect(squatPlanSets()).toEqual(squatBefore);
     expect(legDay()).toMatchObject([
       {

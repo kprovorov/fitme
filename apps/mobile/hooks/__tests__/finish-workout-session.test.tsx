@@ -184,6 +184,21 @@ const NO_CHANGES = {
   workout: null,
 };
 
+/**
+ * Sets added to an Exercise that stays, and Plan sets removed: never part of
+ * a Plan Update, as an API rolled back could still answer them.
+ */
+const ADD_SETS = {
+  exercise_slug: "squat",
+  kind: "add_sets",
+  sets: [{ reps: 5, weight: 100 }],
+};
+
+const SET_REMOVALS = [
+  { exercise_slug: "bench-press", sets: [{ reps: 10, weight: 40 }] },
+];
+
+/** Exercise changes, next to set changes the sheet never lists. */
 const CHANGES = {
   changes: [
     {
@@ -196,11 +211,7 @@ const CHANGES = {
         { reps: 6, weight: 30 },
       ],
     },
-    {
-      exercise_slug: "squat",
-      kind: "add_sets",
-      sets: [{ reps: 5, weight: 100 }],
-    },
+    ADD_SETS,
     { exercise_slug: "dips", kind: "remove_exercise" },
     {
       exercise_slug: "cable-fly",
@@ -212,6 +223,7 @@ const CHANGES = {
     },
   ],
   plan: { id: "plan-1", name: "PPL 4-week" },
+  set_removals: SET_REMOVALS,
   weight_unit: "kg",
   workout: { id: "workout-1", name: "Push Day" },
 };
@@ -229,7 +241,6 @@ const UPDATE = { name: "Update plan" } as const;
 const RETRY = { name: "Retry" } as const;
 const KEEP = { name: "Keep plan as is" } as const;
 
-// These answers have no `set_removals`, as an API without it answers: none.
 describe("useFinishWorkoutSession", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -530,7 +541,34 @@ describe("useFinishWorkoutSession", () => {
       ]);
     });
 
-    it("asks after the finish has committed, with one line per change, Exercises by their Library names", async () => {
+    it.each([
+      ["added sets", { changes: [ADD_SETS] }],
+      ["removed Plan sets", { set_removals: SET_REMOVALS }],
+      ["both", { changes: [ADD_SETS], set_removals: SET_REMOVALS }],
+    ])(
+      "goes straight to the summary when the answer holds only %s",
+      async (_label, answer) => {
+        mockFinishRpc.mockResolvedValue({});
+        mockPlanUpdate.mockResolvedValueOnce({
+          ...CHANGES,
+          changes: [],
+          set_removals: [],
+          ...answer,
+        });
+        const { result, settled } = await setup();
+
+        await act(() => result.current.session.finish());
+
+        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY));
+        await settled();
+        expect(screen.queryByText("Update your plan?")).toBeNull();
+        expect(sentAnalytics.events()).toEqual([
+          { name: "Workout Completed", properties: {} },
+        ]);
+      }
+    );
+
+    it("asks after the finish has committed, with one line per Exercise change, Exercises by their Library names", async () => {
       const { settled } = await finishWithChanges();
       await settled();
 
@@ -541,17 +579,24 @@ describe("useFinishWorkoutSession", () => {
         screen.getByText("Save today's changes to Push Day in PPL 4-week.")
       ).toBeTruthy();
       // The names resolve in one Library lookup.
-      await screen.findByText("Add 1 set to Back Squat · 5×100 kg");
+      await screen.findByText(
+        "Replace Bench Press with Dumbbell Press · 8×30, 8×30, 6×30 kg"
+      );
 
       for (const line of [
         "Replace Bench Press with Dumbbell Press · 8×30, 8×30, 6×30 kg",
-        "Add 1 set to Back Squat · 5×100 kg",
         // Unknown to the Library: the slug's name.
         "Remove Dips",
         "Add Cable Fly · 12×15, 12×17.5 kg",
       ]) {
         expect(screen.getByText(line)).toBeTruthy();
       }
+
+      // The sets added to the Squat and removed from the Bench Press aren't.
+      expect(screen.getByTestId("plan-update-changes").children).toHaveLength(
+        3
+      );
+      expect(screen.queryByText(/set to|sets? from/u)).toBeNull();
 
       expect(screen.getByRole("button", UPDATE)).toBeTruthy();
       expect(screen.getByRole("button", KEEP)).toBeTruthy();
@@ -573,7 +618,7 @@ describe("useFinishWorkoutSession", () => {
       await act(() => result.current.session.finish());
 
       await expect(
-        screen.findByText("Add 1 set to Back Squat · 5×100 lbs")
+        screen.findByText("Add Cable Fly · 12×15, 12×17.5 lbs")
       ).resolves.toBeTruthy();
     });
 
@@ -593,7 +638,7 @@ describe("useFinishWorkoutSession", () => {
       });
     });
 
-    it("labels the sheet, each line and both buttons for VoiceOver", async () => {
+    it("labels the sheet, each Exercise change and both buttons for VoiceOver", async () => {
       await finishWithChanges();
 
       expect(
@@ -604,12 +649,13 @@ describe("useFinishWorkoutSession", () => {
           "Replace Bench Press with Dumbbell Press: 8 reps at 30 kilograms, 8 reps at 30 kilograms, 6 reps at 30 kilograms"
         )
       ).resolves.toBeTruthy();
-      await expect(
-        screen.findByLabelText(
-          "Add 1 set to Back Squat: 5 reps at 100 kilograms"
+      expect(
+        screen.getByLabelText(
+          "Add Cable Fly: 12 reps at 15 kilograms, 12 reps at 17.5 kilograms"
         )
-      ).resolves.toBeTruthy();
+      ).toBeTruthy();
       expect(screen.getByLabelText("Remove Dips")).toBeTruthy();
+      expect(screen.queryByLabelText(/set to|sets? from/u)).toBeNull();
       expect(screen.getByTestId("plan-update-accept")).toHaveProp(
         "accessibilityHint",
         "Saves these changes to your plan, then shows the workout summary"
@@ -881,7 +927,7 @@ describe("useFinishWorkoutSession", () => {
         )
       ).toBeTruthy();
       await screen.findByText(
-        "Додати 1 підхід до «Присідання зі штангою» · 5×100 кг"
+        "Замінити «Жим лежачи» на «Жим гантелей» · 8×30, 8×30, 6×30 кг"
       );
 
       for (const line of [
@@ -894,9 +940,14 @@ describe("useFinishWorkoutSession", () => {
         expect(screen.getByText(line)).toBeTruthy();
       }
 
+      // The sets added to the Squat and removed from the Bench Press aren't.
+      expect(screen.getByTestId("plan-update-changes").children).toHaveLength(
+        3
+      );
+      expect(screen.queryByText(/підхід/u)).toBeNull();
       expect(
         screen.getByLabelText(
-          "Додати 1 підхід до «Присідання зі штангою»: 5 повторень по 100 кілограмів"
+          "Замінити «Жим лежачи» на «Жим гантелей»: 8 повторень по 30 кілограмів, 8 повторень по 30 кілограмів, 6 повторень по 30 кілограмів"
         )
       ).toBeTruthy();
       expect(screen.getByTestId("plan-update-accept")).toHaveProp(

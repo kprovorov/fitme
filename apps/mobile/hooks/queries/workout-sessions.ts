@@ -7,7 +7,7 @@ import type {
 } from "@tanstack/react-query";
 import { createMutation, createQuery } from "react-query-kit";
 
-import type { PlanUpdate } from "~/lib/plan-changes";
+import type { PlanUpdateAnswer } from "~/lib/plan-changes";
 import { publicApi } from "~/lib/public-api";
 import {
   isStillWriteStarter,
@@ -390,7 +390,9 @@ export const finishingFilters = (sessionId: string): MutationFilters =>
 export const discardingFilters = (sessionId: string): MutationFilters =>
   pendingFilters(DISCARD_WORKOUT_SESSION_MUTATION_KEY, sessionId);
 
-const planUpdateOf = (answer: { data: PlanUpdate } | undefined): PlanUpdate => {
+const planUpdateOf = (
+  answer: { data: PlanUpdateAnswer } | undefined
+): PlanUpdateAnswer => {
   if (!answer) {
     throw new ApiError("Public API answered without a Plan Update");
   }
@@ -399,23 +401,18 @@ const planUpdateOf = (answer: { data: PlanUpdate } | undefined): PlanUpdate => {
 };
 
 /**
- * Opts in to set removals, which "Update your plan?" names: on the preview, so
- * they're answered, and on the apply, so they're removed from the Plan.
- */
-const PLAN_UPDATE_QUERY = { include_set_removals: true };
-
-/**
  * The Plan Update of a finished Workout Session (`GET
- * /v1/workout-sessions/{id}/plan-update`): the changes it made to its
- * Workout and the Plan sets it removed, Exercises as slugs and weights in
- * `weight_unit`, without writing anything. Rejects with an `ApiError`.
+ * /v1/workout-sessions/{id}/plan-update`) as the API answers it: the
+ * Exercise changes it made to its Workout, Exercises as slugs and weights in
+ * `weight_unit`, without writing anything (`exerciseChangesOf` reads it).
+ * Rejects with an `ApiError`.
  */
 export const fetchPlanUpdate = async (
   sessionId: string
-): Promise<PlanUpdate> => {
+): Promise<PlanUpdateAnswer> => {
   const { data } = await publicApi().GET(
     "/v1/workout-sessions/{id}/plan-update",
-    { params: { path: { id: sessionId }, query: PLAN_UPDATE_QUERY } }
+    { params: { path: { id: sessionId } } }
   );
 
   return planUpdateOf(data);
@@ -432,13 +429,13 @@ export interface ApplyPlanUpdateVariables {
  * Rejects with an `ApiError`.
  */
 export const useApplyPlanUpdateMutation = createMutation<
-  PlanUpdate,
+  PlanUpdateAnswer,
   ApplyPlanUpdateVariables
 >({
   mutationFn: async ({ sessionId }: ApplyPlanUpdateVariables) => {
     const { data } = await publicApi().POST(
       "/v1/workout-sessions/{id}/plan-update",
-      { params: { path: { id: sessionId }, query: PLAN_UPDATE_QUERY } }
+      { params: { path: { id: sessionId } } }
     );
 
     return planUpdateOf(data);
