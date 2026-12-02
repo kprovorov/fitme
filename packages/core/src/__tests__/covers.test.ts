@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { pickCovers } from "../covers";
-import type { CoverOption, CoverWorkout } from "../covers";
+import type { CoverOption, CoverRoutine } from "../covers";
 import type { LegacyMuscleGroup } from "../models";
 
-/** A Workout whose Exercises train these muscle groups, in Exercise order. */
-const workout = (...exercises: LegacyMuscleGroup[][]): CoverWorkout => ({
+/** A Routine whose Exercises train these muscle groups, in Exercise order. */
+const routine = (...exercises: LegacyMuscleGroup[][]): CoverRoutine => ({
   exercises: exercises.map((muscleGroups) => ({ muscleGroups })),
 });
 
@@ -24,12 +24,12 @@ const first = () => 0;
 const last = () => 0.999999;
 
 describe("cover selection", () => {
-  it("answers none for every Workout when the Library has no Covers", () => {
+  it("answers none for every Routine when the Library has no Covers", () => {
     expect(
       pickCovers({
         covers: [],
         random: first,
-        workouts: [workout(["chest"]), workout()],
+        routines: [routine(["chest"]), routine()],
       })
     ).toStrictEqual([null, null]);
   });
@@ -37,7 +37,7 @@ describe("cover selection", () => {
   it("picks a Cover tagged with the muscle group most Exercises train", () => {
     const covers = [cover("chest-1", "chest"), cover("legs-1", "quadriceps")];
 
-    const legDay = workout(
+    const legDay = routine(
       ["chest"],
       ["quadriceps"],
       ["quadriceps", "chest"],
@@ -45,24 +45,24 @@ describe("cover selection", () => {
     );
 
     expect(
-      pickCovers({ covers, random: first, workouts: [legDay] })
+      pickCovers({ covers, random: first, routines: [legDay] })
     ).toStrictEqual(["legs-1"]);
   });
 
   it("counts a muscle group once per Exercise", () => {
     const covers = [cover("chest-1", "chest"), cover("back-1", "back")];
-    const day = workout(["chest", "chest"], ["back"], ["back"]);
+    const day = routine(["chest", "chest"], ["back"], ["back"]);
 
     expect(
-      pickCovers({ covers, random: first, workouts: [day] })
+      pickCovers({ covers, random: first, routines: [day] })
     ).toStrictEqual(["back-1"]);
   });
 
   it("breaks a tie for the muscle group met first", () => {
     const covers = [cover("back-1", "back"), cover("chest-1", "chest")];
-    const day = workout(["chest"], ["back"], ["back", "chest"]);
+    const day = routine(["chest"], ["back"], ["back", "chest"]);
 
-    expect(pickCovers({ covers, random: last, workouts: [day] })).toStrictEqual(
+    expect(pickCovers({ covers, random: last, routines: [day] })).toStrictEqual(
       ["chest-1"]
     );
   });
@@ -76,7 +76,7 @@ describe("cover selection", () => {
     ];
 
     const pick = (random: () => number) =>
-      pickCovers({ covers, random, workouts: [workout(["chest"])] });
+      pickCovers({ covers, random, routines: [routine(["chest"])] });
 
     expect(pick(first)).toStrictEqual(["chest-1"]);
     expect(pick(() => 0.5)).toStrictEqual(["chest-2"]);
@@ -85,45 +85,45 @@ describe("cover selection", () => {
 
   it("falls back to the next muscle group when no Cover suits the top one", () => {
     const covers = [cover("back-1", "back"), cover("calves-1", "calves")];
-    const day = workout(["glutes"], ["glutes"], ["calves"]);
+    const day = routine(["glutes"], ["glutes"], ["calves"]);
 
-    expect(pickCovers({ covers, random: last, workouts: [day] })).toStrictEqual(
+    expect(pickCovers({ covers, random: last, routines: [day] })).toStrictEqual(
       ["calves-1"]
     );
   });
 
-  it("falls back to any Cover when none suits the Workout's muscle groups", () => {
+  it("falls back to any Cover when none suits the Routine's muscle groups", () => {
     const covers = [cover("back-1", "back"), cover("chest-1", "chest")];
 
     const pick = (random: () => number) =>
-      pickCovers({ covers, random, workouts: [workout(["glutes"])] });
+      pickCovers({ covers, random, routines: [routine(["glutes"])] });
 
     expect(pick(first)).toStrictEqual(["back-1"]);
     expect(pick(last)).toStrictEqual(["chest-1"]);
   });
 
-  it("gives a Workout with no Exercises any Cover", () => {
+  it("gives a Routine with no Exercises any Cover", () => {
     const covers = [cover("back-1", "back"), cover("chest-1", "chest")];
 
     expect(
-      pickCovers({ covers, random: last, workouts: [workout()] })
+      pickCovers({ covers, random: last, routines: [routine()] })
     ).toStrictEqual(["chest-1"]);
   });
 
-  it("keeps the Workouts of one call on different Covers", () => {
+  it("keeps the Routines of one call on different Covers", () => {
     const covers = [
       cover("chest-1", "chest"),
       cover("chest-2", "chest"),
       cover("back-1", "back"),
     ];
 
-    const pushDay = workout(["chest"], ["chest"]);
+    const pushDay = routine(["chest"], ["chest"]);
 
     expect(
       pickCovers({
         covers,
         random: first,
-        workouts: [pushDay, pushDay, pushDay],
+        routines: [pushDay, pushDay, pushDay],
       })
     ).toStrictEqual(["chest-1", "chest-2", "back-1"]);
   });
@@ -131,7 +131,7 @@ describe("cover selection", () => {
   it("prefers a free Cover for the next muscle group over a used one for the top", () => {
     const covers = [cover("chest-1", "chest"), cover("triceps-1", "triceps")];
 
-    const pushDay = workout(
+    const pushDay = routine(
       ["chest"],
       ["chest", "triceps"],
       ["triceps"],
@@ -139,11 +139,11 @@ describe("cover selection", () => {
     );
 
     expect(
-      pickCovers({ covers, random: first, workouts: [pushDay, pushDay] })
+      pickCovers({ covers, random: first, routines: [pushDay, pushDay] })
     ).toStrictEqual(["chest-1", "triceps-1"]);
   });
 
-  it("avoids Covers the Plan's other Workouts already use", () => {
+  it("avoids Covers the Plan's other Routines already use", () => {
     const covers = [
       cover("chest-1", "chest"),
       cover("chest-2", "chest"),
@@ -155,7 +155,7 @@ describe("cover selection", () => {
         covers,
         random: first,
         usedCoverIds: ["chest-1", "chest-3"],
-        workouts: [workout(["chest"])],
+        routines: [routine(["chest"])],
       })
     ).toStrictEqual(["chest-2"]);
   });
@@ -172,7 +172,7 @@ describe("cover selection", () => {
         covers,
         random: first,
         usedCoverIds: ["chest-1", "chest-1", "chest-2", "back-1", "back-1"],
-        workouts: [workout(["chest"]), workout(["chest"]), workout(["back"])],
+        routines: [routine(["chest"]), routine(["chest"]), routine(["back"])],
       })
     ).toStrictEqual(["chest-2", "chest-1", "back-1"]);
   });
@@ -185,7 +185,7 @@ describe("cover selection", () => {
         covers,
         random: first,
         usedCoverIds: ["gone"],
-        workouts: [workout(["chest"]), workout(["chest"])],
+        routines: [routine(["chest"]), routine(["chest"])],
       })
     ).toStrictEqual(["chest-1", "chest-1"]);
   });
@@ -194,7 +194,7 @@ describe("cover selection", () => {
     const covers = [cover("chest-1", "chest"), cover("chest-2", "chest")];
 
     const pick = (random: () => number) =>
-      pickCovers({ covers, random, workouts: [workout(["chest"])] });
+      pickCovers({ covers, random, routines: [routine(["chest"])] });
 
     expect(pick(() => 1)).toStrictEqual(["chest-2"]);
     expect(pick(() => -1)).toStrictEqual(["chest-1"]);
@@ -209,7 +209,49 @@ describe("cover selection", () => {
     ];
 
     expect(
-      pickCovers({ covers, random: () => 0.6, workouts: [workout(["chest"])] })
+      pickCovers({ covers, random: () => 0.6, routines: [routine(["chest"])] })
     ).toStrictEqual(["chest-2"]);
+  });
+});
+
+describe("cover selection under the old input name", () => {
+  const covers = [
+    cover("chest-1", "chest"),
+    cover("chest-2", "chest"),
+    cover("back-1", "back"),
+    cover("legs-1", "quadriceps"),
+  ];
+
+  const plan = [
+    routine(["chest"], ["chest", "triceps"]),
+    routine(["back"], ["biceps"]),
+    routine(["quadriceps"], ["glutes"]),
+    routine(["chest"]),
+  ];
+
+  it("picks the same Covers for `workouts` as for `routines`", () => {
+    for (const random of [first, () => 0.5, last]) {
+      const usedCoverIds = ["chest-1"];
+
+      expect(
+        pickCovers({ covers, random, usedCoverIds, workouts: plan })
+      ).toStrictEqual(
+        pickCovers({ covers, random, routines: plan, usedCoverIds })
+      );
+    }
+  });
+
+  it("refuses both names at once", () => {
+    expect(() =>
+      // @ts-expect-error: the input takes one name or the other, never both
+      pickCovers({ covers, random: first, routines: plan, workouts: plan })
+    ).toThrow("pickCovers takes `routines` or `workouts`, not both");
+  });
+
+  it("refuses neither name", () => {
+    expect(() =>
+      // @ts-expect-error: the input needs one name or the other
+      pickCovers({ covers, random: first })
+    ).toThrow("pickCovers needs `routines` or `workouts`");
   });
 });

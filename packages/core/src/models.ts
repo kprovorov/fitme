@@ -288,10 +288,15 @@ export type Plan = Model & {
   /** `plans.note` is nullable: a Plan without a note carries `null`. */
   note: string | null;
   is_active: boolean;
-  workouts: Workout[];
+  /**
+   * Its Routines, in rotation order. Fields keep the stored data's names
+   * (`workouts`, `workout_id`) until the tables are renamed (ADR 0029).
+   */
+  workouts: Routine[];
 };
 
-export type Workout = Model & {
+/** One of a Plan's training days (ADR 0029), once called a Workout. */
+export type Routine = Model & {
   plan_id: string;
   plan: Plan;
   name: string;
@@ -299,25 +304,36 @@ export type Workout = Model & {
   order: number;
   /** Its Library Cover's id (ADR 0014), `null` until one is assigned. */
   cover: string | null;
-  exercises: WorkoutExercise[];
+  exercises: RoutineExercise[];
 };
 
-export type WorkoutExercise = Model & {
+/** An Exercise in a Routine, with its planned sets. */
+export type RoutineExercise = Model & {
   workout_id: string;
-  workout: Workout;
+  workout: Routine;
   /** The Exercise, by its Exercise slug: details come from the Library API. */
   exercise_slug: string;
   order: number;
-  sets: WorkoutExerciseSet[];
+  sets: RoutineExerciseSet[];
 };
 
-export type WorkoutExerciseSet = Model & {
+/** A planned set of a Routine Exercise. */
+export type RoutineExerciseSet = Model & {
   workout_exercise_id: string;
   order: number;
   reps_recommended: number;
   weight_recommended: number;
   rest_recommended: number;
 };
+
+/** Deprecated: the old name of `Routine` (ADR 0029), until every caller has moved. */
+export type Workout = Routine;
+
+/** Deprecated: the old name of `RoutineExercise` (ADR 0029), until every caller has moved. */
+export type WorkoutExercise = RoutineExercise;
+
+/** Deprecated: the old name of `RoutineExerciseSet` (ADR 0029), until every caller has moved. */
+export type WorkoutExerciseSet = RoutineExerciseSet;
 
 export type WorkoutSession = Model & {
   workout_id: string | null;
@@ -327,7 +343,8 @@ export type WorkoutSession = Model & {
   /** `null` while the Workout Session is open. */
   finished_at: string | null;
   exercises: WorkoutSessionExercise[];
-  workout: Workout | null;
+  /** The Routine it was started from, `null` once that is gone. */
+  workout: Routine | null;
 };
 
 export type WorkoutSessionExercise = Model & {
@@ -362,35 +379,50 @@ export interface PlanData {
   place?: Place | null;
   /** Minutes, optional (ADR 0017): left out or `null`, the Plan has none. */
   workout_duration?: number | null;
-  workouts: WorkoutData[];
+  workouts: RoutineData[];
 }
 
-export interface WorkoutData {
+export interface RoutineData {
   description: string;
-  exercises: WorkoutExerciseData[];
+  exercises: RoutineExerciseData[];
   name: string;
   order: number;
 }
 
-export interface WorkoutExerciseData {
+export interface RoutineExerciseData {
   exercise_slug: string;
   order: number;
-  sets: WorkoutExerciseSetData[];
+  sets: RoutineExerciseSetData[];
 }
 
-export interface WorkoutExerciseSetData {
+export interface RoutineExerciseSetData {
   order: number;
   reps_recommended: number;
   rest_recommended: number;
   weight_recommended: number;
 }
 
-export interface WorkoutExerciseInput {
+export interface RoutineExerciseInput {
   exercise_slug: string;
-  sets: WorkoutExerciseSetInput[];
+  sets: RoutineExerciseSetInput[];
 }
 
-export type WorkoutExerciseSetInput = Omit<WorkoutExerciseSetData, "order">;
+export type RoutineExerciseSetInput = Omit<RoutineExerciseSetData, "order">;
+
+/** Deprecated: the old name of `RoutineData` (ADR 0029), until every caller has moved. */
+export type WorkoutData = RoutineData;
+
+/** Deprecated: the old name of `RoutineExerciseData` (ADR 0029), until every caller has moved. */
+export type WorkoutExerciseData = RoutineExerciseData;
+
+/** Deprecated: the old name of `RoutineExerciseSetData` (ADR 0029), until every caller has moved. */
+export type WorkoutExerciseSetData = RoutineExerciseSetData;
+
+/** Deprecated: the old name of `RoutineExerciseInput` (ADR 0029), until every caller has moved. */
+export type WorkoutExerciseInput = RoutineExerciseInput;
+
+/** Deprecated: the old name of `RoutineExerciseSetInput` (ADR 0029), until every caller has moved. */
+export type WorkoutExerciseSetInput = RoutineExerciseSetInput;
 
 /**
  * Models Arnold can run on, by their Vercel AI Gateway id
