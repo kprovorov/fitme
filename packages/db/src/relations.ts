@@ -100,15 +100,21 @@ export const workoutSessionsRelations = relations(
       fields: [workoutSessions.planId],
       references: [plans.id],
     }),
-    workout: one(workouts, {
-      fields: [workoutSessions.workoutId],
-      references: [workouts.id],
-    }),
     workoutSessionExerciseProgressInPrivates: many(
       workoutSessionExerciseProgressInPrivate
     ),
     workoutSessionExercises: many(workoutSessionExercises),
     workoutSessionProgresses: many(workoutSessionProgress),
+    workout_routineId: one(workouts, {
+      fields: [workoutSessions.routineId],
+      references: [workouts.id],
+      relationName: "workoutSessions_routineId_workouts_id",
+    }),
+    workout_workoutId: one(workouts, {
+      fields: [workoutSessions.workoutId],
+      references: [workouts.id],
+      relationName: "workoutSessions_workoutId_workouts_id",
+    }),
   })
 );
 export const workoutsRelations = relations(workouts, ({ one, many }) => ({
@@ -117,5 +123,10 @@ export const workoutsRelations = relations(workouts, ({ one, many }) => ({
     references: [plans.id],
   }),
   workoutExercises: many(workoutExercises),
-  workoutSessions: many(workoutSessions),
+  workoutSessions_routineId: many(workoutSessions, {
+    relationName: "workoutSessions_routineId_workouts_id",
+  }),
+  workoutSessions_workoutId: many(workoutSessions, {
+    relationName: "workoutSessions_workoutId_workouts_id",
+  }),
 }));

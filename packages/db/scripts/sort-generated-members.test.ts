@@ -51,6 +51,41 @@ describe("drizzle member ordering", () => {
     expect(sorted).toContain('`\'{"z":1,"a":2}\'::jsonb`');
   });
 
+  it("sorts a table's foreign keys by name, which pull orders differently between databases", () => {
+    const local = `
+      const config = (table) => [
+        index("b_idx").using("btree", table.b),
+        foreignKey({ columns: [table.planId], foreignColumns: [plans.id], name: "s_plan_id_fkey" }).onDelete("set null"),
+        foreignKey({ columns: [table.workoutId], foreignColumns: [workouts.id], name: "s_workout_id_fkey" }).onDelete("set null"),
+        foreignKey({ columns: [table.routineId], foreignColumns: [workouts.id], name: "s_routine_id_fkey" }).onDelete("set null"),
+        pgPolicy("s_all", { as: "permissive" }),
+      ];
+    `;
+
+    const workoutKey = `foreignKey({ columns: [table.workoutId], foreignColumns: [workouts.id], name: "s_workout_id_fkey" }).onDelete("set null"),`;
+    const routineKey = `foreignKey({ columns: [table.routineId], foreignColumns: [workouts.id], name: "s_routine_id_fkey" }).onDelete("set null"),`;
+
+    const ci = local
+      .replace(workoutKey, "SWAP")
+      .replace(routineKey, workoutKey)
+      .replace("SWAP", routineKey);
+
+    expect(ci).not.toBe(local);
+
+    const sorted = sortGeneratedMembers(local);
+
+    expect(sortGeneratedMembers(ci)).toBe(sorted);
+    expect(sorted.indexOf("s_plan_id_fkey")).toBeLessThan(
+      sorted.indexOf("s_routine_id_fkey")
+    );
+    expect(sorted.indexOf("s_routine_id_fkey")).toBeLessThan(
+      sorted.indexOf("s_workout_id_fkey")
+    );
+    expect(sorted.indexOf("s_workout_id_fkey")).toBeLessThan(
+      sorted.indexOf('"s_all"')
+    );
+  });
+
   it("preserves the order of objects with spreads, methods or computed keys", () => {
     const source = `
       const spread = { z: 1, ...base, a: 2 };

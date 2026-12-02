@@ -2,11 +2,13 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { dropViews } from "./drop-views";
 import { sortGeneratedMembers } from "./sort-generated-members";
 
 /**
  * Regenerates src/schema.ts and src/relations.ts from the running local stack
- * with `drizzle-kit pull` (see drizzle.config.ts), then normalizes them so a
+ * with `drizzle-kit pull` (see drizzle.config.ts), drops the views from the
+ * schema (see drop-views.ts), then normalizes them so a
  * rerun against the same migrations is byte-identical: declarations sorted by
  * name, import/object members sorted (pull order varies between databases),
  * and Oxfmt formatting. The Database
@@ -65,7 +67,8 @@ try {
   pnpmExec("drizzle-kit", ["pull", "--config", "drizzle.config.ts"]);
 
   for (const file of GENERATED) {
-    const source = readFileSync(path.join(PULL_DIR, file), "utf-8");
+    const pulled = readFileSync(path.join(PULL_DIR, file), "utf-8");
+    const source = file === "schema.ts" ? dropViews(pulled) : pulled;
     writeFileSync(
       path.join("src", file),
       sortGeneratedMembers(`${normalize(source)}\n`)

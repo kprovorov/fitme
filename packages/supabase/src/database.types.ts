@@ -262,6 +262,13 @@ export type Database = {
             foreignKeyName: "workout_exercise_sets_workout_exercise_id_fkey";
             columns: ["workout_exercise_id"];
             isOneToOne: false;
+            referencedRelation: "routine_exercises";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workout_exercise_sets_workout_exercise_id_fkey";
+            columns: ["workout_exercise_id"];
+            isOneToOne: false;
             referencedRelation: "workout_exercises";
             referencedColumns: ["id"];
           },
@@ -297,6 +304,13 @@ export type Database = {
           workout_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "workout_exercises_workout_id_fkey";
+            columns: ["workout_id"];
+            isOneToOne: false;
+            referencedRelation: "routines";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "workout_exercises_workout_id_fkey";
             columns: ["workout_id"];
@@ -436,6 +450,7 @@ export type Database = {
           id: string;
           plan_changes_applied_at: string | null;
           plan_id: string | null;
+          routine_id: string | null;
           started_at: string;
           updated_at: string | null;
           user_id: string;
@@ -448,6 +463,7 @@ export type Database = {
           id?: string;
           plan_changes_applied_at?: string | null;
           plan_id?: string | null;
+          routine_id?: string | null;
           started_at: string;
           updated_at?: string | null;
           user_id: string;
@@ -459,6 +475,7 @@ export type Database = {
           id?: string;
           plan_changes_applied_at?: string | null;
           plan_id?: string | null;
+          routine_id?: string | null;
           started_at?: string;
           updated_at?: string | null;
           user_id?: string;
@@ -470,6 +487,27 @@ export type Database = {
             columns: ["plan_id"];
             isOneToOne: false;
             referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workout_sessions_routine_id_fkey";
+            columns: ["routine_id"];
+            isOneToOne: false;
+            referencedRelation: "routines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workout_sessions_routine_id_fkey";
+            columns: ["routine_id"];
+            isOneToOne: false;
+            referencedRelation: "workouts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workout_sessions_workout_id_fkey";
+            columns: ["workout_id"];
+            isOneToOne: false;
+            referencedRelation: "routines";
             referencedColumns: ["id"];
           },
           {
@@ -525,7 +563,146 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      routine_exercise_sets: {
+        Row: {
+          created_at: string | null;
+          id: string;
+          order: number;
+          reps_recommended: number;
+          request_key: string | null;
+          rest_recommended: number;
+          routine_exercise_id: string;
+          updated_at: string | null;
+          weight_recommended: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string | null;
+          id?: string | null;
+          order?: number | null;
+          reps_recommended?: number | null;
+          request_key?: string | null;
+          rest_recommended?: number | null;
+          routine_exercise_id?: string | null;
+          updated_at?: string | null;
+          weight_recommended?: number | null;
+        };
+        Update: {
+          created_at?: string | null;
+          id?: string | null;
+          order?: number | null;
+          reps_recommended?: number | null;
+          request_key?: string | null;
+          rest_recommended?: number | null;
+          routine_exercise_id?: string | null;
+          updated_at?: string | null;
+          weight_recommended?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workout_exercise_sets_workout_exercise_id_fkey";
+            columns: ["routine_exercise_id"];
+            isOneToOne: false;
+            referencedRelation: "routine_exercises";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workout_exercise_sets_workout_exercise_id_fkey";
+            columns: ["routine_exercise_id"];
+            isOneToOne: false;
+            referencedRelation: "workout_exercises";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      routine_exercises: {
+        Row: {
+          created_at: string | null;
+          exercise_slug: string;
+          id: string;
+          order: number;
+          request_key: string | null;
+          routine_id: string;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string | null;
+          exercise_slug?: string | null;
+          id?: string | null;
+          order?: number | null;
+          request_key?: string | null;
+          routine_id?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          created_at?: string | null;
+          exercise_slug?: string | null;
+          id?: string | null;
+          order?: number | null;
+          request_key?: string | null;
+          routine_id?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workout_exercises_workout_id_fkey";
+            columns: ["routine_id"];
+            isOneToOne: false;
+            referencedRelation: "routines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workout_exercises_workout_id_fkey";
+            columns: ["routine_id"];
+            isOneToOne: false;
+            referencedRelation: "workouts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      routines: {
+        Row: {
+          cover: string | null;
+          created_at: string | null;
+          description: string;
+          id: string;
+          name: string;
+          order: number;
+          plan_id: string;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cover?: string | null;
+          created_at?: string | null;
+          description?: string | null;
+          id?: string | null;
+          name?: string | null;
+          order?: number | null;
+          plan_id?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          cover?: string | null;
+          created_at?: string | null;
+          description?: string | null;
+          id?: string | null;
+          name?: string | null;
+          order?: number | null;
+          plan_id?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workouts_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       current_user_id: { Args: Record<PropertyKey, never>; Returns: string };

@@ -29,6 +29,9 @@ select is(
     'personal_records',
     'plans',
     'profiles',
+    'routine_exercise_sets',
+    'routine_exercises',
+    'routines',
     'weekly_goal_changes',
     'workout_exercise_sets',
     'workout_exercises',
@@ -65,7 +68,9 @@ select is_empty(
   'anon holds no grant on any table or view in public'
 );
 
--- Tables with narrower grants are checked separately below.
+-- Tables with narrower grants are checked separately below. The Routine
+-- views (20261202120000_routines_expand.sql, ADR 0029) carry their tables'
+-- grants, so they're checked here too.
 select is_empty(
   $$
     select c.relname, r.role, p.privilege
@@ -75,11 +80,11 @@ select is_empty(
       'select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger'
     ]) as p(privilege)
     where c.relnamespace = 'public'::regnamespace
-      and c.relkind in ('r', 'p')
+      and c.relkind in ('r', 'p', 'v')
       and c.relname not in ('arnold_sessions', 'exercise_notes', 'personal_record_initializations', 'personal_records', 'weekly_goal_changes', 'workout_session_progress')
       and not has_table_privilege(r.role, c.oid, p.privilege)
   $$,
-  'authenticated and service_role hold every privilege on the app tables'
+  'authenticated and service_role hold every privilege on the app tables and views'
 );
 
 -- arnold_sessions (20261014160000_coach_sessions.sql, renamed by

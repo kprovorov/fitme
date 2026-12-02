@@ -9,7 +9,70 @@ const isStaticProperty = (
   ts.isPropertyAssignment(property) &&
   (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name));
 
-/** Drizzle's import and object member order varies between local databases. */
+// The name of a `foreignKey({ …, name })…` entry in a table's config array,
+// or undefined for any other entry
+const foreignKeyName = (node: ts.Expression): string | undefined => {
+  let call: ts.Expression = node;
+
+  while (
+    ts.isCallExpression(call) &&
+    ts.isPropertyAccessExpression(call.expression)
+  ) {
+    call = call.expression.expression;
+  }
+
+  if (
+    !(ts.isCallExpression(call) && ts.isIdentifier(call.expression)) ||
+    call.expression.text !== "foreignKey"
+  ) {
+    return;
+  }
+
+  const [options] = call.arguments;
+
+  if (!(options && ts.isObjectLiteralExpression(options))) {
+    return;
+  }
+
+  for (const property of options.properties) {
+    if (
+      ts.isPropertyAssignment(property) &&
+      ts.isIdentifier(property.name) &&
+      property.name.text === "name" &&
+      ts.isStringLiteral(property.initializer)
+    ) {
+      return property.initializer.text;
+    }
+  }
+};
+
+// Pull lists a table's foreign keys in no fixed order (two to the same table
+// swap between databases), so they're sorted by name in the slots they hold.
+// Every other entry keeps its place.
+const sortForeignKeys = (elements: readonly ts.Expression[]) => {
+  const keys = elements.filter(
+    (element) => foreignKeyName(element) !== undefined
+  );
+
+  const sortedKeys = [...keys].sort((a, b) =>
+    byName(foreignKeyName(a) ?? "", foreignKeyName(b) ?? "")
+  );
+
+  let next = 0;
+
+  return elements.map((element) => {
+    if (foreignKeyName(element) === undefined) {
+      return element;
+    }
+
+    const key = sortedKeys[next];
+    next += 1;
+
+    return key ?? element;
+  });
+};
+
+/** Drizzle's import, object member and foreign key order varies between local databases. */
 export const sortGeneratedMembers = (source: string): string => {
   const file = ts.createSourceFile(
     "schema.ts",
@@ -29,6 +92,13 @@ export const sortGeneratedMembers = (source: string): string => {
             [...visited.elements].sort((a, b) =>
               byName(a.name.text, b.name.text)
             )
+          );
+        }
+
+        if (ts.isArrayLiteralExpression(visited)) {
+          return context.factory.updateArrayLiteralExpression(
+            visited,
+            sortForeignKeys(visited.elements)
           );
         }
 

@@ -5,7 +5,7 @@
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(9);
+select plan(10);
 
 select has_role('fitme', 'the fitme role exists');
 
@@ -73,6 +73,22 @@ select is_empty(
       and not c.relrowsecurity
   $$,
   'every table in public has RLS enabled'
+);
+
+-- A view runs as its owner unless it's security_invoker, which would read
+-- and write past its tables' RLS (the Routine views,
+-- 20261202120000_routines_expand.sql)
+select is_empty(
+  $$
+    select c.relname
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relkind = 'v'
+      and not exists (select from pg_options_to_table(c.reloptions) o
+        where o.option_name = 'security_invoker' and o.option_value in ('true', 'on', '1', 'yes'))
+  $$,
+  'every view in public is security_invoker, so its tables'' RLS applies'
 );
 
 select * from finish();

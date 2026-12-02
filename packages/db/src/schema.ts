@@ -563,6 +563,7 @@ export const workoutSessions = pgTable(
       withTimezone: true,
     }),
     planId: uuid("plan_id"),
+    routineId: uuid("routine_id"),
     startedAt: timestamp("started_at", {
       mode: "string",
       withTimezone: true,
@@ -582,14 +583,18 @@ export const workoutSessions = pgTable(
       "btree",
       table.planId.asc().nullsLast().op("uuid_ops")
     ),
+    index("workout_sessions_routine_id_idx").using(
+      "btree",
+      table.routineId.asc().nullsLast().op("uuid_ops")
+    ),
     index("workout_sessions_user_id_idx").using(
       "btree",
       table.userId.asc().nullsLast().op("text_ops")
     ),
     index("workout_sessions_user_id_started_at_idx").using(
       "btree",
-      table.userId.asc().nullsLast().op("uuid_ops"),
-      table.startedAt.asc().nullsLast().op("uuid_ops"),
+      table.userId.asc().nullsLast().op("text_ops"),
+      table.startedAt.asc().nullsLast().op("text_ops"),
       table.id.asc().nullsLast().op("text_ops")
     ),
     index("workout_sessions_workout_id_idx").using(
@@ -600,6 +605,11 @@ export const workoutSessions = pgTable(
       columns: [table.planId],
       foreignColumns: [plans.id],
       name: "workout_sessions_plan_id_fkey",
+    }).onDelete("set null"),
+    foreignKey({
+      columns: [table.routineId],
+      foreignColumns: [workouts.id],
+      name: "workout_sessions_routine_id_fkey",
     }).onDelete("set null"),
     foreignKey({
       columns: [table.workoutId],
