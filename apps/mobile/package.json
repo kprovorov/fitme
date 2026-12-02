@@ -19,7 +19,7 @@
   "dependencies": {
     "@assistant-ui/eve": "0.0.28",
     "@assistant-ui/react-native": "0.1.48",
-    "@clerk/expo": "4.16.1",
+    "@clerk/expo": "4.17.8",
     "@clerk/expo-google-signin": "1.1.0",
     "@expo-google-fonts/ibm-plex-mono": "0.4.1",
     "@expo-google-fonts/nunito-sans": "0.4.2",
@@ -108,7 +108,7 @@
     "sonner-native": "0.27.0",
     "tailwind-merge": "3.7.0",
     "tailwindcss": "4.3.3",
-    "uniwind": "1.12.2",
+    "uniwind": "1.14.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

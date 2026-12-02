@@ -12,7 +12,7 @@
       "maxDuration": 300
     }
   },
-  "ignoreCommand": "npx turbo-ignore@2.11.11 --fallback=HEAD^1",
+  "ignoreCommand": "npx turbo-ignore@2.11.13 --fallback=HEAD^1",
   "outputDirectory": "public",
   "regions": ["cle1"],
   "schedules": {

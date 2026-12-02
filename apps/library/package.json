@@ -14,14 +14,14 @@
     "typecheck": "pnpm generate && tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/backend": "^3.29.0",
+    "@clerk/backend": "^3.34.0",
     "@fitme/core": "workspace:*",
     "@fitme/library-bundle": "workspace:*",
     "@fitme/observability": "workspace:*",
     "@fitme/rate-limit": "workspace:*",
     "@hono/node-server": "^2.1.8",
     "@hono/zod-openapi": "^1.6.3",
-    "@sentry/node": "^11.12.0",
+    "@sentry/node": "^11.21.0",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.39.0",
     "@vercel/functions": "^3.10.1",
