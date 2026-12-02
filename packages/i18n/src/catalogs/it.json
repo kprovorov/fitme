@@ -137,6 +137,7 @@
         "show_lifetime_totals": "Leggo il tuo storico…",
         "show_plan": "Leggo il tuo piano…",
         "show_profile": "Leggo il tuo profilo…",
+        "show_routine": "Leggo la tua scheda…",
         "show_weekly_goal": "Leggo il tuo storico…",
         "show_workout": "Leggo il tuo piano…",
         "show_workout_session": "Leggo il tuo storico…",
@@ -1435,6 +1436,9 @@
     "history": "Cronologia",
     "arnold": "Arnold IA",
     "library": "Libreria"
+  },
+  "terms": {
+    "routine": "scheda"
   },
   "unitNames": {
     "cm": "cm",

@@ -140,6 +140,7 @@
         "show_lifetime_totals": "Czytam Twoją historię…",
         "show_plan": "Czytam Twój plan…",
         "show_profile": "Czytam Twój profil…",
+        "show_routine": "Czytam Twój zestaw…",
         "show_weekly_goal": "Czytam Twoją historię…",
         "show_workout": "Czytam Twój plan…",
         "show_workout_session": "Czytam Twoją historię…",
@@ -1489,6 +1490,9 @@
     "history": "Historia",
     "arnold": "Arnold AI",
     "library": "Biblioteka"
+  },
+  "terms": {
+    "routine": "zestaw"
   },
   "unitNames": {
     "cm": "cm",

@@ -134,6 +134,7 @@
         "show_lifetime_totals": "Reading your history…",
         "show_plan": "Reading your plan…",
         "show_profile": "Reading your profile…",
+        "show_routine": "Reading your routine…",
         "show_weekly_goal": "Reading your history…",
         "show_workout": "Reading your plan…",
         "show_workout_session": "Reading your history…",
@@ -1381,6 +1382,9 @@
     "history": "History",
     "arnold": "Arnold AI",
     "library": "Library"
+  },
+  "terms": {
+    "routine": "routine"
   },
   "unitNames": {
     "cm": "cm",

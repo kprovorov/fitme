@@ -134,6 +134,7 @@
         "show_lifetime_totals": "Je geschiedenis lezen…",
         "show_plan": "Je plan lezen…",
         "show_profile": "Je profiel lezen…",
+        "show_routine": "Je routine lezen…",
         "show_weekly_goal": "Je geschiedenis lezen…",
         "show_workout": "Je plan lezen…",
         "show_workout_session": "Je geschiedenis lezen…",
@@ -1381,6 +1382,9 @@
     "history": "Geschiedenis",
     "arnold": "Arnold AI",
     "library": "Bibliotheek"
+  },
+  "terms": {
+    "routine": "routine"
   },
   "unitNames": {
     "cm": "cm",
