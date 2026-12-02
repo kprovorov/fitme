@@ -1,4 +1,4 @@
-import type { PlanWorkoutInput } from "@fitme/services/plans";
+import type { PlanRoutineInput } from "@fitme/services/plans";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -25,7 +25,10 @@ const CHEST_COVER = "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
 const LEGACY_OR_INTERNAL_FIELD =
   /"(?<field>exercise_id|exercise|deleted_at|request_key|user_id)"/u;
 
-/** A valid body: two Workouts over the Exercises the test library knows. */
+/**
+ * A valid body: two Routines over the Exercises the test library knows. The
+ * route keeps `workouts` until the contract of ADR 0029 removes it.
+ */
 const body = () => ({
   workouts: [
     {
@@ -63,8 +66,8 @@ const body = () => ({
   ],
 });
 
-/** The Plan after the replacement, as the contract shows it, without its `weight_unit`. */
-const replaced = {
+/** The replaced Plan's own columns. */
+const replacedColumns = {
   created_at: "2026-10-20T09:00:00+00:00",
   description: "Three full-body days",
   experience_level: "intermediate",
@@ -77,49 +80,61 @@ const replaced = {
   place: "gym",
   updated_at: "2026-10-24T09:00:00+00:00",
   workout_duration: 60,
-  workouts: [
-    {
-      cover: null,
-      description: "Squats",
-      exercises: [
-        {
-          exercise_slug: "barbell-back-squat",
-          id: "c3f8e2d4-9a51-4b2c-9e3f-5d7a9c1e3f40",
-          order: 1,
-          sets: [
-            {
-              id: "d4a9f3e5-0b62-4c3d-8f4a-6e8b0d2f4a50",
-              order: 1,
-              reps_recommended: 8,
-              rest_recommended: 120,
-              weight_recommended: 80.5,
-            },
-          ],
-        },
-      ],
-      id: "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20",
-      name: "Day C",
-      order: 1,
-    },
-  ],
 };
 
-/** `replaced` as the services return it: with their internal fields. */
+/** The Plan's new Routines. */
+const replacedRoutines = [
+  {
+    cover: null,
+    description: "Squats",
+    exercises: [
+      {
+        exercise_slug: "barbell-back-squat",
+        id: "c3f8e2d4-9a51-4b2c-9e3f-5d7a9c1e3f40",
+        order: 1,
+        sets: [
+          {
+            id: "d4a9f3e5-0b62-4c3d-8f4a-6e8b0d2f4a50",
+            order: 1,
+            reps_recommended: 8,
+            rest_recommended: 120,
+            weight_recommended: 80.5,
+          },
+        ],
+      },
+    ],
+    id: "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20",
+    name: "Day C",
+    order: 1,
+  },
+];
+
+/**
+ * The Plan after the replacement, as the contract shows it, without its
+ * `weight_unit`: its Routines under both names.
+ */
+const replaced = {
+  ...replacedColumns,
+  routines: replacedRoutines,
+  workouts: replacedRoutines,
+};
+
+/** The replaced Plan as the facade answers it: `routines` alone, with internal fields. */
 const servicesReplaced = {
-  ...replaced,
+  ...replacedColumns,
   deleted_at: null,
-  user_id: "user_alice",
-  workouts: replaced.workouts.map((workout) => ({
-    ...workout,
-    exercises: workout.exercises.map((exercise) => ({
+  routines: replacedRoutines.map((routine) => ({
+    ...routine,
+    exercises: routine.exercises.map((exercise) => ({
       ...exercise,
       request_key: null,
     })),
   })),
+  user_id: "user_alice",
 };
 
 /**
- * Services whose `replaceWorkouts` records what it was asked and answers
+ * Services whose `replaceRoutines` records what it was asked and answers
  * `servicesReplaced`, or `null` (no such Plan for the User) with `found: false`.
  */
 const recordingServices = ({
@@ -129,11 +144,11 @@ const recordingServices = ({
   found?: boolean;
   weightUnit?: "kg" | "lbs";
 } = {}) => {
-  const calls: { planId: string; workouts: PlanWorkoutInput[] }[] = [];
+  const calls: { planId: string; routines: PlanRoutineInput[] }[] = [];
 
   const services = fakeServices({
-    replaceWorkouts: (id, workouts) => {
-      calls.push({ planId: id, workouts });
+    replaceRoutines: (id, routines) => {
+      calls.push({ planId: id, routines });
 
       return Promise.resolve(
         found ? { value: servicesReplaced, weightUnit } : null
@@ -159,7 +174,7 @@ const put = (
   });
 
 describe("pUT /v1/plans/{id}/workouts", () => {
-  it("replaces the Plan's Workouts with the sent ones, with no Covers from a Library without any, and answers the Plan in full with its weight unit", async () => {
+  it("replaces the Plan's Routines with the sent ones, with no Covers from a Library without any, and answers the Plan in full with its weight unit", async () => {
     const { calls, services } = recordingServices();
     const { app, reported, servicesFor } = testApp({ services });
 
@@ -169,12 +184,12 @@ describe("pUT /v1/plans/{id}/workouts", () => {
     await expect(response.json()).resolves.toStrictEqual({
       data: { ...replaced, weight_unit: "kg" },
     });
-    // The Library has no Covers, so no Workout gets one.
+    // The Library has no Covers, so no Routine gets one.
     expect(calls).toStrictEqual([
       {
         planId,
-        workouts: body().workouts.map((workout) => ({
-          ...workout,
+        routines: body().workouts.map((routine) => ({
+          ...routine,
           cover: null,
         })),
       },
@@ -199,7 +214,7 @@ describe("pUT /v1/plans/{id}/workouts", () => {
     const response = await put(app, JSON.stringify(body()));
 
     expect(response.status).toBe(200);
-    expect(calls[0].workouts.map((workout) => workout.cover)).toStrictEqual([
+    expect(calls[0].routines.map((routine) => routine.cover)).toStrictEqual([
       LEGS_COVER,
       HINGE_COVER,
     ]);
@@ -231,7 +246,7 @@ describe("pUT /v1/plans/{id}/workouts", () => {
   });
 
   it("answers 400 unknown_exercises naming each unknown slug once, writes nothing, unreported", async () => {
-    // replaceWorkouts isn't faked: calling it would fail the request with a 500
+    // replaceRoutines isn't faked: calling it would fail the request with a 500
     const { app, reported } = testApp({ services: fakeServices({}) });
     const payload = body();
     payload.workouts[0].exercises[0].exercise_slug = "made-up-press";
@@ -316,8 +331,8 @@ describe("pUT /v1/plans/{id}/workouts", () => {
     const response = await put(app, JSON.stringify(payload));
 
     expect(response.status).toBe(200);
-    expect(calls[0].workouts[1].exercises[0].exercise_slug).toBe("bench-press");
-    expect(calls[0].workouts.map((workout) => workout.cover)).toStrictEqual([
+    expect(calls[0].routines[1].exercises[0].exercise_slug).toBe("bench-press");
+    expect(calls[0].routines.map((routine) => routine.cover)).toStrictEqual([
       LEGS_COVER,
       CHEST_COVER,
     ]);
@@ -347,6 +362,8 @@ describe("pUT /v1/plans/{id}/workouts", () => {
     ["an empty body", {}],
     ["a bare list of Workouts", body().workouts],
     ["no Workouts", { workouts: [] }],
+    // The route keeps its old field and gets no `routines` twin (ADR 0029)
+    ["its Routines under `routines`", { routines: body().workouts }],
     [
       "a Workout without Exercises",
       invalid((payload) => {

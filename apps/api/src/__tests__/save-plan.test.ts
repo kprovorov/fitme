@@ -1,11 +1,8 @@
 import { memoryRateLimiter } from "@fitme/rate-limit";
-import type {
-  SavedPlan,
-  SavePlanOptions,
-  SavePlanResult,
-} from "@fitme/services/plans";
+import type { SavedPlanWithRoutines } from "@fitme/services/plans";
 import { describe, expect, it } from "vitest";
 
+import type { SavedPlanAnswer } from "../services.js";
 import {
   fakeServices,
   libraryCover,
@@ -32,7 +29,11 @@ const CHEST_COVER = "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
 const LEGACY_OR_INTERNAL_FIELD =
   /"(?<field>exercise_id|exercise|deleted_at|request_key|user_id)"/u;
 
-/** A valid body: a kept Workout (with a kept Exercise and set) and a new one. */
+/**
+ * A valid body: a kept Routine (with a kept Exercise and set) and a new one,
+ * under `workouts`, their old name (ADR 0029): the old-name cases the
+ * contract deletes.
+ */
 const body = () => ({
   experience_level: "intermediate",
   frequency: 3,
@@ -83,8 +84,15 @@ const body = () => ({
   ],
 });
 
-/** The saved Plan, as the contract shows it, without its `weight_unit`. */
-const saved = {
+/** The same body with its Routines under `routines`. */
+const routinesBody = () => {
+  const { workouts, ...rest } = body();
+
+  return { ...rest, routines: workouts };
+};
+
+/** The saved Plan's own columns. */
+const savedColumns = {
   created_at: "2026-10-20T09:00:00+00:00",
   description: null,
   experience_level: "intermediate",
@@ -97,71 +105,83 @@ const saved = {
   place: "gym",
   updated_at: "2026-10-24T09:00:00+00:00",
   workout_duration: 60,
-  workouts: [
-    {
-      cover: LEGS_COVER,
-      description: "",
-      exercises: [
-        {
-          exercise_slug: "barbell-back-squat",
-          id: KEPT_EXERCISE,
-          order: 1,
-          sets: [
-            {
-              id: KEPT_SET,
-              order: 1,
-              reps_recommended: 8,
-              rest_recommended: 120,
-              weight_recommended: 80.5,
-            },
-          ],
-        },
-      ],
-      id: KEPT_WORKOUT,
-      name: "Day A",
-      order: 1,
-    },
-  ],
 };
 
-/** `saved` as the services return it: with their internal fields. */
+/** The saved Plan's Routines. */
+const savedRoutines = [
+  {
+    cover: LEGS_COVER,
+    description: "",
+    exercises: [
+      {
+        exercise_slug: "barbell-back-squat",
+        id: KEPT_EXERCISE,
+        order: 1,
+        sets: [
+          {
+            id: KEPT_SET,
+            order: 1,
+            reps_recommended: 8,
+            rest_recommended: 120,
+            weight_recommended: 80.5,
+          },
+        ],
+      },
+    ],
+    id: KEPT_WORKOUT,
+    name: "Day A",
+    order: 1,
+  },
+];
+
+/**
+ * The saved Plan, as the contract shows it, without its `weight_unit`: its
+ * Routines under both names.
+ */
+const saved = {
+  ...savedColumns,
+  routines: savedRoutines,
+  workouts: savedRoutines,
+};
+
+/** The saved Plan as the facade answers it: `routines` alone, with internal fields. */
 const servicesSaved = {
-  ...saved,
+  ...savedColumns,
   deleted_at: null,
-  user_id: "user_alice",
-  workouts: saved.workouts.map((workout) => ({
-    ...workout,
-    exercises: workout.exercises.map((exercise) => ({
+  routines: savedRoutines.map((routine) => ({
+    ...routine,
+    exercises: routine.exercises.map((exercise) => ({
       ...exercise,
       request_key: null,
     })),
   })),
+  user_id: "user_alice",
 };
 
 /**
  * Services whose `savePlan` records what it was asked, the Covers its
- * `coverNewWorkouts` picks given `usedCoverIds`, and answers `result`.
+ * `coverNewRoutines` picks given `usedCoverIds`, and answers `result`.
  */
 const recordingServices = ({
   result = { plan: servicesSaved, status: "saved" },
   usedCoverIds = [],
   weightUnit = "kg",
 }: {
-  result?: SavePlanResult;
+  result?: SavedPlanAnswer;
   usedCoverIds?: string[];
   weightUnit?: "kg" | "lbs";
 } = {}) => {
   const calls: {
     covers: (string | null)[] | undefined;
-    plan: SavedPlan;
+    plan: SavedPlanWithRoutines;
     planId: string;
   }[] = [];
 
   const services = fakeServices({
-    savePlan: (id, plan, { coverNewWorkouts }: SavePlanOptions) => {
+    savePlan: (id, plan, { coverNewRoutines }) => {
       calls.push({
-        covers: coverNewWorkouts?.(
-          plan.workouts.filter((workout) => workout.id === undefined),
+        covers: coverNewRoutines(
+          plan.routines.filter((routine) => routine.id === undefined),
           usedCoverIds
         ),
         plan,
@@ -183,7 +203,9 @@ const invalid = (edit: (payload: ReturnType<typeof body>) => void) => {
   return payload;
 };
 
-type TestPlanPayload = Partial<ReturnType<typeof body>>;
+type TestPlanPayload = Partial<ReturnType<typeof body>> & {
+  routines?: ReturnType<typeof body>["workouts"];
+};
 
 const put = (
   app: ReturnType<typeof testApp>["app"],
@@ -210,12 +232,14 @@ describe("pUT /v1/plans/{id}", () => {
     await expect(response.json()).resolves.toStrictEqual({
       data: { ...saved, weight_unit: "kg" },
     });
-    expect(calls).toStrictEqual([{ covers: [null], plan: body(), planId }]);
+    expect(calls).toStrictEqual([
+      { covers: [null], plan: routinesBody(), planId },
+    ]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
     expect(reported).toStrictEqual([]);
   });
 
-  it("picks the new Workouts' Covers among the ones the kept Workouts don't hold", async () => {
+  it("picks the new Routines' Covers among the ones the kept Routines don't hold", async () => {
     const { calls, services } = recordingServices({
       usedCoverIds: [HINGE_COVER],
     });
@@ -231,7 +255,7 @@ describe("pUT /v1/plans/{id}", () => {
 
     const response = await put(app, body());
 
-    // Day B trains hamstrings, but a kept Workout holds the hinge Cover
+    // Day B trains hamstrings, but a kept Routine holds the hinge Cover
     expect(response.status).toBe(200);
     expect(calls[0].covers).toStrictEqual([LEGS_COVER]);
   });
@@ -340,7 +364,7 @@ describe("pUT /v1/plans/{id}", () => {
     expect(reported).toStrictEqual([exerciseLibrary.state.outage]);
   });
 
-  it("saves an old slug the new Library's map still resolves as sent, a new Workout's Cover picked from the replacement's muscle groups", async () => {
+  it("saves an old slug the new Library's map still resolves as sent, a new Routine's Cover picked from the replacement's muscle groups", async () => {
     const { calls, services } = recordingServices();
 
     const { app, reported } = testApp({
@@ -359,7 +383,7 @@ describe("pUT /v1/plans/{id}", () => {
     const response = await put(app, payload);
 
     expect(response.status).toBe(200);
-    expect(calls[0].plan.workouts[1].exercises[0].exercise_slug).toBe(
+    expect(calls[0].plan.routines[1].exercises[0].exercise_slug).toBe(
       "bench-press"
     );
     expect(calls[0].covers).toStrictEqual([CHEST_COVER]);
@@ -399,13 +423,13 @@ describe("pUT /v1/plans/{id}", () => {
       }),
     ],
     [
-      "no Workouts",
+      "no Routines",
       invalid((payload) => {
         payload.workouts = [];
       }),
     ],
     [
-      "a Workout without Exercises",
+      "a Routine without Exercises",
       invalid((payload) => {
         payload.workouts[1].exercises = [];
       }),
@@ -417,7 +441,7 @@ describe("pUT /v1/plans/{id}", () => {
       }),
     ],
     [
-      "an empty Workout name",
+      "an empty Routine name",
       invalid((payload) => {
         payload.workouts[0].name = " ";
       }),
@@ -447,7 +471,7 @@ describe("pUT /v1/plans/{id}", () => {
       }),
     ],
     [
-      "a Workout's cover (the server assigns it)",
+      "a Routine's cover (the server assigns it)",
       invalid((payload) => {
         Object.assign(payload.workouts[0], { cover: LEGS_COVER });
       }),
@@ -488,6 +512,97 @@ describe("pUT /v1/plans/{id}", () => {
     expect(responseBody.error.code).toBe("invalid_request");
     expect(reported).toStrictEqual([]);
   });
+
+  it("saves from a body under `routines` exactly what the same body under `workouts` saves", async () => {
+    const { calls, services } = recordingServices({
+      usedCoverIds: [HINGE_COVER],
+    });
+
+    const { app, reported } = testApp({
+      covers: [
+        libraryCover(HINGE_COVER, ["hamstrings"]),
+        libraryCover(LEGS_COVER, ["quadriceps"]),
+      ],
+      exercises,
+      services,
+    });
+
+    const underRoutines = await put(app, routinesBody());
+    const underWorkouts = await put(app, body());
+
+    const answer = await underRoutines.json();
+    expect({ answer, status: underRoutines.status }).toStrictEqual({
+      answer: { data: { ...saved, weight_unit: "kg" } },
+      status: 200,
+    });
+    await expect(underWorkouts.json()).resolves.toStrictEqual(answer);
+    expect(calls).toStrictEqual([
+      { covers: [LEGS_COVER], plan: routinesBody(), planId },
+      { covers: [LEGS_COVER], plan: routinesBody(), planId },
+    ]);
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("checks a body under `routines` as it checks one under `workouts`", async () => {
+    // savePlan isn't faked: calling it would fail the request with a 500
+    const { app, reported } = testApp({
+      exercises,
+      services: fakeServices({}),
+    });
+
+    const empty = await put(app, { ...routinesBody(), routines: [] });
+    const unknownSlug = routinesBody();
+    unknownSlug.routines[1].exercises[0].exercise_slug = "made-up-press";
+    const unknown = await put(app, unknownSlug);
+
+    expect(empty.status).toBe(400);
+    await expect(empty.json()).resolves.toMatchObject({
+      error: { code: "invalid_request" },
+    });
+    expect({
+      answer: await unknown.json(),
+      status: unknown.status,
+    }).toStrictEqual({
+      answer: {
+        error: {
+          code: "unknown_exercises",
+          message: "Unknown exercise_slug(s): made-up-press",
+        },
+      },
+      status: 400,
+    });
+    expect(reported).toStrictEqual([]);
+  });
+
+  it.each([
+    [
+      "both `routines` and `workouts`",
+      { ...body(), routines: body().workouts },
+      "routines: Send the Plan's Routines under `routines` or `workouts`, not both",
+    ],
+    [
+      "neither `routines` nor `workouts`",
+      (({ workouts: _workouts, ...rest }) => rest)(body()),
+      "routines: Send the Plan's Routines under `routines` (or `workouts`, their old name)",
+    ],
+  ] as const)(
+    "answers 400 invalid_request for a body with %s, writing nothing, unreported",
+    async (_case, payload, message) => {
+      // savePlan isn't faked: calling it would fail the request with a 500
+      const { app, reported } = testApp({
+        exercises,
+        services: fakeServices({}),
+      });
+
+      const response = await put(app, payload);
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({
+        error: { code: "invalid_request", message },
+      });
+      expect(reported).toStrictEqual([]);
+    }
+  );
 
   it("answers 415 for a body that isn't JSON, unreported", async () => {
     const { app, reported } = testApp({ services: fakeServices({}) });

@@ -117,20 +117,23 @@ const get = async (path: string, userId: string) => {
   return { body: await response.json(), status: response.status };
 };
 
-/** The Plan as the contract shows it: Exercises by slug only. */
-const expected = (plan: PlanDetail, weightUnit: "kg" | "lbs") => ({
-  ...plan,
-  weight_unit: weightUnit,
-  workouts: plan.workouts.map((workout) => ({
-    ...workout,
-    exercises: workout.exercises.map(({ exercise_slug, id, order, sets }) => ({
+/**
+ * The Plan as the contract shows it: Exercises by slug only, its Routines
+ * under `routines` and, by their old name, `workouts` (ADR 0029).
+ */
+const expected = (plan: PlanDetail, weightUnit: "kg" | "lbs") => {
+  const routines = plan.workouts.map((routine) => ({
+    ...routine,
+    exercises: routine.exercises.map(({ exercise_slug, id, order, sets }) => ({
       exercise_slug,
       id,
       order,
       sets,
     })),
-  })),
-});
+  }));
+
+  return { ...plan, routines, weight_unit: weightUnit, workouts: routines };
+};
 
 let older: PlanDetail;
 let active: PlanDetail;
@@ -184,7 +187,7 @@ describe("plans against the local stack", () => {
   });
 
   describe("gET /v1/plans against the local stack", () => {
-    it("lists the User's live Plans newest first with Workout summaries", async () => {
+    it("lists the User's live Plans newest first with Routine summaries, under both names", async () => {
       const { body, status } = await get("/v1/plans", metric);
 
       expect(status).toBe(200);
@@ -213,6 +216,7 @@ describe("plans against the local stack", () => {
           order: 2,
         },
       ]);
+      expect(body.data[0].routines).toStrictEqual(body.data[0].workouts);
     });
 
     it("answers an empty list for a User without Plans", async () => {

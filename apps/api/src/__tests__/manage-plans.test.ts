@@ -1,14 +1,14 @@
-import type { PlanChanges, PlanDetail } from "@fitme/services/plans";
+import type { PlanChanges } from "@fitme/services/plans";
 import { describe, expect, it } from "vitest";
 
-import type { UserServices } from "../services.js";
+import type { PlanInFull, UserServices } from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const planId = "6f0c1d7e-3b1a-4d7e-9a43-2f6b0c1e5a10";
-const workoutId = "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20";
+const routineId = "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20";
 
-/** A Plan in full as the contract shows it, without its `weight_unit`. */
-const detail: PlanDetail = {
+/** A Plan in full as the facade answers it: its Routines under `routines`. */
+const plan: PlanInFull = {
   created_at: "2026-10-20T09:00:00+00:00",
   description: "Three full-body days",
   experience_level: "intermediate",
@@ -19,9 +19,7 @@ const detail: PlanDetail = {
   name: "Full body",
   note: null,
   place: "gym",
-  updated_at: "2026-10-21T09:00:00+00:00",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       cover: null,
       description: "Legs and pulls",
@@ -41,23 +39,31 @@ const detail: PlanDetail = {
           ],
         },
       ],
-      id: workoutId,
+      id: routineId,
       name: "Day A",
       order: 1,
     },
   ],
+  updated_at: "2026-10-21T09:00:00+00:00",
+  workout_duration: 60,
 };
 
-/** `detail` as the services return it, with fields the contract never shows. */
+/**
+ * The Plan in full as the contract shows it, without its `weight_unit`: its
+ * Routines under both names.
+ */
+const detail = { ...plan, workouts: plan.routines };
+
+/** `plan` as the facade answers it, with fields the contract never shows. */
 const weighed = (
-  plan: Partial<PlanDetail> = {},
+  changes: Partial<PlanInFull> = {},
   weightUnit: "kg" | "lbs" = "kg"
 ) => ({
   value: {
-    ...detail,
+    ...plan,
     deleted_at: null,
     user_id: "user_alice",
-    ...plan,
+    ...changes,
   },
   weightUnit,
 });
@@ -148,6 +154,7 @@ describe("pATCH /v1/plans/{id}", () => {
   });
 
   it.each([
+    ["routines", { routines: [] }],
     ["workouts", { workouts: [] }],
     ["an unknown field", { name: "Renamed", owner: "user_bob" }],
     ["an empty body", {}],
@@ -169,13 +176,13 @@ describe("pATCH /v1/plans/{id}", () => {
     }
   );
 
-  it("names workouts in its 400", async () => {
-    const { response } = patch({}, { name: "Renamed", workouts: [] });
+  it.each(["routines", "workouts"])("names %s in its 400", async (field) => {
+    const { response } = patch({}, { name: "Renamed", [field]: [] });
 
     const answered = await response;
     const body = await answered.json();
 
-    expect(body.error.message).toContain("workouts");
+    expect(body.error.message).toContain(field);
   });
 
   it("answers 404 not_found, unreported, for a Plan the services don't find", async () => {

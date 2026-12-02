@@ -21,24 +21,32 @@ const planColumns = {
   workout_duration: 60,
 };
 
+/** A Plan summary's Routines, as the facade answers them under `routines`. */
+const summaryRoutines = [
+  {
+    cover: "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90",
+    exercise_count: 2,
+    id: "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20",
+    name: "Day B",
+    order: 1,
+  },
+  {
+    cover: null,
+    exercise_count: 1,
+    id: "b2e7d1c3-8f40-4a1b-8d2e-4c6f8b0d2e30",
+    name: "Day A",
+    order: 2,
+  },
+];
+
+/** A Plan summary as the facade answers it: its Routines under `routines`. */
+const listedPlan = { ...planColumns, routines: summaryRoutines };
+
+/** A Plan summary as the contract shows it: the same Routines under both names. */
 const summary = {
   ...planColumns,
-  workouts: [
-    {
-      cover: "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90",
-      exercise_count: 2,
-      id: "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20",
-      name: "Day B",
-      order: 1,
-    },
-    {
-      cover: null,
-      exercise_count: 1,
-      id: "b2e7d1c3-8f40-4a1b-8d2e-4c6f8b0d2e30",
-      name: "Day A",
-      order: 2,
-    },
-  ],
+  routines: summaryRoutines,
+  workouts: summaryRoutines,
 };
 
 describe("gET /v1/plans", () => {
@@ -48,12 +56,12 @@ describe("gET /v1/plans", () => {
       created_at: "2026-10-01T09:00:00+00:00",
       id: otherPlanId,
       is_active: false,
-      workouts: [],
     };
 
     const { app, servicesFor } = testApp({
       services: fakeServices({
-        listPlans: () => Promise.resolve([summary, older]),
+        listPlans: () =>
+          Promise.resolve([listedPlan, { ...older, routines: [] }]),
       }),
     });
 
@@ -63,7 +71,7 @@ describe("gET /v1/plans", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
-      data: [summary, older],
+      data: [summary, { ...older, routines: [], workouts: [] }],
     });
     expect(servicesFor).toStrictEqual(["user_alice"]);
   });
@@ -87,13 +95,13 @@ describe("gET /v1/plans", () => {
         listPlans: () =>
           Promise.resolve([
             {
-              ...summary,
+              ...listedPlan,
               deleted_at: null,
-              user_id: "user_alice",
-              workouts: summary.workouts.map((workout) => ({
-                ...workout,
+              routines: summaryRoutines.map((routine) => ({
+                ...routine,
                 plan_id: planId,
               })),
+              user_id: "user_alice",
             },
           ]),
       }),
@@ -115,56 +123,66 @@ describe("gET /v1/plans", () => {
   });
 });
 
-/** A Plan in full as the contract shows it, without its `weight_unit`. */
+/** A Plan's Routines in full. */
+const detailRoutines = [
+  {
+    cover: "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90",
+    description: "Legs and pulls",
+    exercises: [
+      {
+        exercise_slug: "barbell-back-squat",
+        id: "c3f8e2d4-9a51-4b2c-9e3f-5d7a9c1e3f40",
+        order: 1,
+        sets: [
+          {
+            id: "d4a9f3e5-0b62-4c3d-8f4a-6e8b0d2f4a50",
+            order: 1,
+            reps_recommended: 8,
+            rest_recommended: 120,
+            weight_recommended: 80.5,
+          },
+          {
+            id: "e5b0a4f6-1c73-4d4e-9a5b-7f9c1e3a5b60",
+            order: 2,
+            reps_recommended: 8,
+            rest_recommended: 120,
+            weight_recommended: 80.5,
+          },
+        ],
+      },
+    ],
+    id: "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20",
+    name: "Day B",
+    order: 1,
+  },
+];
+
+/**
+ * A Plan in full as the contract shows it, without its `weight_unit`: the
+ * same Routines under both names.
+ */
 const detail = {
   ...planColumns,
-  workouts: [
-    {
-      cover: "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90",
-      description: "Legs and pulls",
-      exercises: [
-        {
-          exercise_slug: "barbell-back-squat",
-          id: "c3f8e2d4-9a51-4b2c-9e3f-5d7a9c1e3f40",
-          order: 1,
-          sets: [
-            {
-              id: "d4a9f3e5-0b62-4c3d-8f4a-6e8b0d2f4a50",
-              order: 1,
-              reps_recommended: 8,
-              rest_recommended: 120,
-              weight_recommended: 80.5,
-            },
-            {
-              id: "e5b0a4f6-1c73-4d4e-9a5b-7f9c1e3a5b60",
-              order: 2,
-              reps_recommended: 8,
-              rest_recommended: 120,
-              weight_recommended: 80.5,
-            },
-          ],
-        },
-      ],
-      id: "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20",
-      name: "Day B",
-      order: 1,
-    },
-  ],
+  routines: detailRoutines,
+  workouts: detailRoutines,
 };
 
-/** `detail` as the services return it: with their internal fields. */
+/**
+ * The Plan in full as the facade answers it: its Routines under `routines`
+ * alone, with the services' internal fields.
+ */
 const servicesDetail = {
-  ...detail,
+  ...planColumns,
   deleted_at: null,
-  user_id: "user_alice",
-  workouts: detail.workouts.map((workout) => ({
-    ...workout,
-    exercises: workout.exercises.map((exercise) => ({
+  routines: detailRoutines.map((routine) => ({
+    ...routine,
+    exercises: routine.exercises.map((exercise) => ({
       ...exercise,
       request_key: "abc",
       sets: exercise.sets.map((set) => ({ ...set, request_key: null })),
     })),
   })),
+  user_id: "user_alice",
 };
 
 const weighed = (weightUnit: string) => ({
@@ -213,6 +231,9 @@ describe("gET /v1/plans/{id}", () => {
 
       const body = await response.json();
       expect(body.data.weight_unit).toBe(weightUnit);
+      expect(
+        body.data.routines[0].exercises[0].sets[0].weight_recommended
+      ).toBe(80.5);
       expect(
         body.data.workouts[0].exercises[0].sets[0].weight_recommended
       ).toBe(80.5);

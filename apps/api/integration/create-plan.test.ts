@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { asUser, plans, profiles, withService } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan } from "@fitme/services/plans";
-import type { CreatePlanOptions, NewPlan } from "@fitme/services/plans";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -64,7 +63,8 @@ const testUserId = (label: string) =>
 const creator = testUserId("creator");
 const keeper = testUserId("keeper");
 const refused = testUserId("refused");
-const users = [creator, keeper, refused];
+const routinesCreator = testUserId("routines");
+const users = [creator, keeper, refused, routinesCreator];
 
 const newPlan = (name: string) => ({
   description: `${name} description`,
@@ -126,9 +126,24 @@ const newPlan = (name: string) => ({
   ],
 });
 
-type CreatePlanPayload = NewPlan & CreatePlanOptions;
+/** `newPlan(name)` with its Routines under `routines`, their new name (ADR 0029). */
+const newPlanUnderRoutines = (name: string) => {
+  const { workouts, ...rest } = newPlan(name);
 
-const post = async (userId: string, payload: CreatePlanPayload) => {
+  return { ...rest, routines: workouts };
+};
+
+/** The fields of an answered Plan that differ between two creates of the same body. */
+interface AnsweredPlan {
+  created_at: string;
+  description: string;
+  id: string;
+  is_active: boolean;
+  name: string;
+  updated_at: string;
+}
+
+const post = async (userId: string, payload: unknown) => {
   const response = await app.request("/v1/plans", {
     body: JSON.stringify(payload),
     headers: { ...signedInAs(userId), "content-type": "application/json" },
@@ -280,6 +295,59 @@ describe("pOST /v1/plans against the local stack", () => {
     await expect(plansOf(refused)).resolves.toStrictEqual([]);
     expect(reported).toStrictEqual([]);
   });
+
+  it("creates from a body under `routines` the Plan a body under `workouts` creates, its Routines under both names", async () => {
+    const underRoutines = await post(
+      routinesCreator,
+      newPlanUnderRoutines("Routines")
+    );
+
+    const { data } = underRoutines.body;
+    const readBack = await get(`/v1/plans/${data.id}`, routinesCreator);
+    const underWorkouts = await post(routinesCreator, newPlan("Workouts"));
+
+    expect(underRoutines.status).toBe(201);
+    expect(data.routines).toStrictEqual(data.workouts);
+    expect(readBack).toStrictEqual({ body: underRoutines.body, status: 200 });
+
+    // The same Plan but for its ids, timestamps, name, description and activation
+    const shapeOf = ({
+      created_at: _created,
+      description: _description,
+      id: _id,
+      is_active: _active,
+      name: _name,
+      updated_at: _updated,
+      ...rest
+    }: AnsweredPlan) =>
+      JSON.parse(JSON.stringify(rest).replaceAll(/"id":"[^"]+"/gu, '"id":"…"'));
+
+    expect(shapeOf(data)).toStrictEqual(shapeOf(underWorkouts.body.data));
+  });
+
+  it.each([
+    [
+      "both `routines` and `workouts`",
+      { ...newPlan("Both"), routines: newPlan("Both").workouts },
+    ],
+    [
+      "neither `routines` nor `workouts`",
+      (({ workouts: _workouts, ...rest }) => rest)(newPlan("Neither")),
+    ],
+  ])(
+    "answers 400 invalid_request for a body with %s, writing nothing, unreported",
+    async (_case, payload) => {
+      const { body: answer, status } = await post(refused, payload);
+
+      expect(status).toBe(400);
+      expect(answer.error.code).toBe("invalid_request");
+      expect(answer.error.message).toContain(
+        "Send the Plan's Routines under `routines`"
+      );
+      await expect(plansOf(refused)).resolves.toStrictEqual([]);
+      expect(reported).toStrictEqual([]);
+    }
+  );
 
   it("answers a reported 503 library_unavailable during an outage, writing nothing", async () => {
     const outage = library.goCold();

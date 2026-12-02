@@ -152,6 +152,12 @@ export type SavablePlanDraft = Omit<PlanDraft, "workouts"> & {
 export type SavedPlanBody = components["schemas"]["SavedPlan"];
 
 /**
+ * A Routine of `SavedPlanBody`, which the app still sends under `workouts`,
+ * its old name (ADR 0029); the API takes `routines` or `workouts`.
+ */
+type SavedWorkoutBody = NonNullable<SavedPlanBody["workouts"]>[number];
+
+/**
  * `POST /v1/plans`'s body, bar `activate`: a Plan the builder is creating,
  * so no row carries an id yet.
  */
@@ -436,27 +442,26 @@ export const savePlanBody = (draft: SavablePlanDraft): SavedPlanBody => ({
   name: draft.name.trim(),
   note: draft.note,
   workouts: draft.workouts.map((workout) => {
-    const savedWorkout: SavedPlanBody["workouts"][number] = {
+    const savedWorkout: SavedWorkoutBody = {
       ...textOrNothing(workout.description),
       exercises: workout.exercises.map((exercise) => {
-        const savedExercise: SavedPlanBody["workouts"][number]["exercises"][number] =
-          {
-            exercise_slug: exercise.exerciseSlug,
-            sets: exercise.sets.map((set) => {
-              const savedSet: SavedPlanBody["workouts"][number]["exercises"][number]["sets"][number] =
-                {
-                  reps_recommended: set.reps,
-                  rest_recommended: set.rest,
-                  weight_recommended: set.weight,
-                };
+        const savedExercise: SavedWorkoutBody["exercises"][number] = {
+          exercise_slug: exercise.exerciseSlug,
+          sets: exercise.sets.map((set) => {
+            const savedSet: SavedWorkoutBody["exercises"][number]["sets"][number] =
+              {
+                reps_recommended: set.reps,
+                rest_recommended: set.rest,
+                weight_recommended: set.weight,
+              };
 
-              if (set.id !== undefined) {
-                savedSet.id = set.id;
-              }
+            if (set.id !== undefined) {
+              savedSet.id = set.id;
+            }
 
-              return savedSet;
-            }),
-          };
+            return savedSet;
+          }),
+        };
 
         if (exercise.id !== undefined) {
           savedExercise.id = exercise.id;

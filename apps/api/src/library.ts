@@ -70,22 +70,22 @@ export const checkExerciseSlugs = async ({
     : { exercises: known, status: "known" };
 };
 
-/** What a Plan write's Workouts need from the Library: their slugs checked, then a Cover each. */
+/** What a Plan write's Routines need from the Library: their slugs checked, then a Cover each. */
 export type CoveredCheck =
   | RefusedCheck
   | { covers: (string | null)[]; status: "known" };
 
-/** A Workout as a Plan write sends it, as far as its Cover goes. */
-interface WorkoutToCover {
+/** A Routine as a Plan write sends it, as far as its Cover goes. */
+interface RoutineToCover {
   exercises: readonly { exercise_slug: string }[];
 }
 
 /**
- * Picks a Cover for each of `workouts` (ADR 0014), in order, counting
- * `usedCoverIds` (the Covers the Plan's other Workouts hold) as used.
+ * Picks a Cover for each of `routines` (ADR 0014), in order, counting
+ * `usedCoverIds` (the Covers the Plan's other Routines hold) as used.
  */
 export type CoverPicker = (
-  workouts: readonly WorkoutToCover[],
+  routines: readonly RoutineToCover[],
   usedCoverIds: readonly string[]
 ) => (string | null)[];
 
@@ -95,7 +95,7 @@ export type CoverPickerCheck =
   | { pickCovers: CoverPicker; status: "known" };
 
 /**
- * Checks every slug a Plan write's Workouts carry against the new Library
+ * Checks every slug a Plan write's Routines carry against the new Library
  * (`checkExerciseSlugs`), then answers a picker over the Legacy Library
  * index's Covers (ADR 0014, ADR 0018) and the muscle groups the new Library
  * has for those slugs. `pickCovers` matches by muscle group id, so the ids
@@ -107,19 +107,19 @@ export const checkSlugsForCovers = async ({
   index,
   library,
   random,
-  workouts,
+  routines,
 }: {
   index: LibraryIndex;
   library: LibraryV2;
   random?: () => number;
-  workouts: readonly WorkoutToCover[];
+  routines: readonly RoutineToCover[];
 }): Promise<CoverPickerCheck> => {
   const check = await checkExerciseSlugs({
     library,
     slugs: [
       ...new Set(
-        workouts.flatMap((workout) =>
-          workout.exercises.map((exercise) => exercise.exercise_slug)
+        routines.flatMap((routine) =>
+          routine.exercises.map((exercise) => exercise.exercise_slug)
         )
       ),
     ],
@@ -136,7 +136,7 @@ export const checkSlugsForCovers = async ({
     return found;
   }
 
-  // Keyed by the slug as sent, which is what each Workout carries.
+  // Keyed by the slug as sent, which is what each Routine carries.
   const muscleGroups = new Map(
     check.exercises.map((exercise) => [
       exercise.requested_slug,
@@ -156,20 +156,20 @@ export const checkSlugsForCovers = async ({
       pickCovers({
         covers,
         random,
-        usedCoverIds,
-        workouts: toCover.map((workout) => ({
-          exercises: workout.exercises.map((exercise) => ({
+        routines: toCover.map((routine) => ({
+          exercises: routine.exercises.map((exercise) => ({
             muscleGroups: muscleGroups.get(exercise.exercise_slug) ?? [],
           })),
         })),
+        usedCoverIds,
       }),
     status: "known",
   };
 };
 
 /**
- * `checkSlugsForCovers`, then a Cover for each of a write's Workouts: no
- * Cover counts as used, since the write creates or replaces every Workout of
+ * `checkSlugsForCovers`, then a Cover for each of a write's Routines: no
+ * Cover counts as used, since the write creates or replaces every Routine of
  * its Plan.
  */
 export const checkSlugsAndPickCovers = async (
@@ -178,7 +178,7 @@ export const checkSlugsAndPickCovers = async (
   const check = await checkSlugsForCovers(options);
 
   return check.status === "known"
-    ? { covers: check.pickCovers(options.workouts, []), status: "known" }
+    ? { covers: check.pickCovers(options.routines, []), status: "known" }
     : check;
 };
 
