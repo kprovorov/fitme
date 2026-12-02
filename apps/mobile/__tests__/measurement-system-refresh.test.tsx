@@ -15,7 +15,7 @@ import { Alert, Pressable } from "react-native";
 
 import HistoryScreen from "~/app/(tabs)/history/index";
 import MeasurementSystemScreen from "~/app/measurement-system";
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import {
   backend,
   FAKE_USER_ID,
@@ -32,7 +32,7 @@ import { signInAs } from "~/test-utils/signed-in-user";
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
   Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({ planId: "plan-1", workoutId: "workout-1" }),
+  useLocalSearchParams: () => ({ planId: "plan-1", routineId: "workout-1" }),
   useRouter: () => ({
     back: jest.fn(),
     canGoBack: () => true,
@@ -268,7 +268,7 @@ const mount = async () => {
     <QueryClientProvider client={queryClient}>
       <MeasurementSystemScreen />
       <HistoryScreen />
-      <WorkoutScreen />
+      <RoutineScreen />
     </QueryClientProvider>
   );
   await settle(queryClient);

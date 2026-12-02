@@ -16,7 +16,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -113,7 +113,7 @@ const mountExerciseScreen = () => {
     exerciseId: "now-e1",
     planId: "plan-1",
     sessionId: "now",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);

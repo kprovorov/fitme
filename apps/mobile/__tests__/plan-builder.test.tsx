@@ -34,7 +34,7 @@ import type { ReactNode } from "react";
 import MusclesSheet from "~/app/muscles";
 import PlanExercisePickerScreen from "~/app/plans/[planId]/edit/exercise-picker";
 import PlanEditorScreen from "~/app/plans/[planId]/edit/index";
-import WorkoutEditorScreen from "~/app/plans/[planId]/edit/workouts/[workoutKey]";
+import RoutineEditorScreen from "~/app/plans/[planId]/edit/routines/[routineKey]";
 import PlanScreen from "~/app/plans/[planId]/index";
 import CreatePlanScreen from "~/app/plans/create";
 import { CREATE_PLAN_NAMING_STEP } from "~/lib/plan-draft";
@@ -191,7 +191,7 @@ const BUILDER_ROUTES = {
   "/muscles": MusclesSheet,
   "/plans/[planId]/edit": PlanEditorScreen,
   "/plans/[planId]/edit/exercise-picker": PlanExercisePickerScreen,
-  "/plans/[planId]/edit/workouts/[workoutKey]": WorkoutEditorScreen,
+  "/plans/[planId]/edit/routines/[routineKey]": RoutineEditorScreen,
 };
 
 let client: QueryClient;

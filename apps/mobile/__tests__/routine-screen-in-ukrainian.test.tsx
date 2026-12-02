@@ -1,5 +1,5 @@
 /**
- * A Plan's Workout screen on a Ukrainian device: the real screen under the
+ * A Plan's Routine screen on a Ukrainian device: the real screen under the
  * root layout's language sync, with the Public API client's `fetch` swapped
  * for the fake Public API (`test-utils/`). The header is rendered as its
  * title and plain buttons, the menus' items flattened. My Plans and the Plan
@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { Alert, Pressable, Text } from "react-native";
 import type { AlertButton } from "react-native";
 
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import {
   backend,
@@ -66,7 +66,7 @@ jest.mock("expo-router", () => ({
   },
   useLocalSearchParams: () => ({
     planId: mockPlanId.current,
-    workoutId: "workout-1",
+    routineId: "workout-1",
   }),
   useRouter: () => ({
     back: jest.fn(),
@@ -150,9 +150,9 @@ beforeEach(() => {
   setDeviceLanguages(["uk-UA"]);
 });
 
-describe("a Plan's Workout screen in Ukrainian", () => {
+describe("a Plan's Routine screen in Ukrainian", () => {
   it("shows its planned stats and Start", async () => {
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     expect(screen.getByText("Ноги")).toBeTruthy();
     expect(screen.getByText("Тривалість")).toBeTruthy();
@@ -173,7 +173,7 @@ describe("a Plan's Workout screen in Ukrainian", () => {
       workout_id: "workout-2",
       workoutName: "Груди",
     });
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     expect(
       screen.getByRole("button", { name: "Почати тренування" })
@@ -188,7 +188,7 @@ describe("a Plan's Workout screen in Ukrainian", () => {
 
   it("tells the User how long to wait when Start is rate limited", async () => {
     fakePublicApi.failNext(START, { retryAfterSeconds: 12, status: 429 });
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     await fireEvent.press(
       screen.getByRole("button", { name: "Почати тренування" })
@@ -204,7 +204,7 @@ describe("a Plan's Workout screen in Ukrainian", () => {
   it("says a Workout that's gone no longer exists", async () => {
     backend.reset();
     backend.seedProfile(FAKE_USER_ID);
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     expect(screen.getByText("Цього тренування більше немає")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Назад" })).toBeTruthy();
@@ -219,14 +219,14 @@ describe("a Plan's Workout screen in Ukrainian", () => {
       name: "Сила",
       workouts: [{ exercises: [], id: "workout-1", name: "Ноги" }],
     });
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     expect(screen.getByText("У цьому тренуванні ще немає вправ.")).toBeTruthy();
   });
 
   it("offers to try again when the Workout can't load", async () => {
     fakePublicApi.failNext("GET /v1/plans/{id}", "network");
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     expect(
       screen.getByText(

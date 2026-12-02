@@ -257,7 +257,7 @@ describe("the Workout tab's Plans", () => {
     );
 
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-legs"
+      "/plans/plan-1/routines/workout-legs"
     );
   });
 

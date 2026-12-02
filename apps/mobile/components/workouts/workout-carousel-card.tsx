@@ -130,7 +130,7 @@ const WorkoutCarouselCard = ({
   const size = thumbnailSize(width);
 
   const openWorkout = () => {
-    router.push(`/plans/${planId}/workouts/${workout.id}`);
+    router.push(`/plans/${planId}/routines/${workout.id}`);
   };
 
   const variant = isNext ? "default" : "secondary";

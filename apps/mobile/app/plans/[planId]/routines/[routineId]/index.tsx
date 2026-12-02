@@ -42,16 +42,16 @@ const BOTTOM_GAP = 16;
  * Workout Session has been read (`isOpenSessionKnown`), Start shows loading:
  * it never claims nothing is open before the read has said so.
  */
-const WorkoutAction = ({
+const RoutineAction = ({
   isOpenSessionKnown,
   onLayout,
   planId,
-  workoutId,
+  routineId,
 }: {
   isOpenSessionKnown: boolean;
   onLayout: (event: LayoutChangeEvent) => void;
   planId: string;
-  workoutId: string;
+  routineId: string;
 }) => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -59,17 +59,17 @@ const WorkoutAction = ({
 
   const openSession = useCallback(
     (sessionId: string) => {
-      router.replace(workoutSessionPath(planId, workoutId, sessionId));
+      router.replace(workoutSessionPath(planId, routineId, sessionId));
     },
-    [router, planId, workoutId]
+    [router, planId, routineId]
   );
 
   const { blockedBy, startWorkout, isStarting } = useStartWorkout(
-    workoutId,
+    routineId,
     openSession
   );
 
-  const ownOpenSession = useOwnOpenWorkoutSession(workoutId);
+  const ownOpenSession = useOwnOpenWorkoutSession(routineId);
 
   const continueWorkout = useCallback(() => {
     if (ownOpenSession) {
@@ -145,7 +145,7 @@ const WorkoutAction = ({
  * The Workout's name and planned stats, then a planned card per Exercise.
  * The planned Workout duration and the weights' unit are the Plan's.
  */
-const WorkoutContent = ({
+const RoutineContent = ({
   plan,
   workout,
 }: {
@@ -223,14 +223,14 @@ const WorkoutContent = ({
  * (`GET /v1/plans/{id}`, the route's `planId`) and picks the Workout out of
  * it: there is no per-Workout route.
  */
-const WorkoutScreen = () => {
+const RoutineScreen = () => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { t } = useTranslation();
 
-  const { planId, workoutId } = useLocalSearchParams<{
+  const { planId, routineId } = useLocalSearchParams<{
     planId: string;
-    workoutId: string;
+    routineId: string;
   }>();
 
   // `null` once the Plan is gone (deleted, missing or never the User's); a
@@ -245,7 +245,7 @@ const WorkoutScreen = () => {
   // `null` once the Workout is gone too: replaced by a Plan edit, so the
   // Plan no longer lists it.
   const workout = plan
-    ? (plan.workouts.find(({ id }) => id === workoutId) ?? null)
+    ? (plan.workouts.find(({ id }) => id === routineId) ?? null)
     : plan;
 
   // Read alongside the Workout, so Start shows blocked from the first frame.
@@ -283,10 +283,10 @@ const WorkoutScreen = () => {
   // The Plan editor, opened with this Workout's editor already pushed.
   const editWorkout = useCallback(() => {
     router.push({
-      params: { planId, workoutId },
+      params: { planId, routineId },
       pathname: "/plans/[planId]/edit",
     });
-  }, [planId, router, workoutId]);
+  }, [planId, router, routineId]);
 
   // The Workout the pinned action is for: none while it, or whether Start is
   // blocked, can't be shown.
@@ -294,7 +294,7 @@ const WorkoutScreen = () => {
 
   const renderContent = () => {
     if (plan && shownWorkout) {
-      return <WorkoutContent plan={plan} workout={shownWorkout} />;
+      return <RoutineContent plan={plan} workout={shownWorkout} />;
     }
 
     // Replaced by a Plan edit, or its Plan deleted.
@@ -379,15 +379,15 @@ const WorkoutScreen = () => {
         {renderContent()}
       </ScrollView>
       {shownWorkout ? (
-        <WorkoutAction
+        <RoutineAction
           isOpenSessionKnown={isOpenSessionKnown}
           onLayout={measureAction}
           planId={planId}
-          workoutId={shownWorkout.id}
+          routineId={shownWorkout.id}
         />
       ) : null}
     </>
   );
 };
 
-export default WorkoutScreen;
+export default RoutineScreen;

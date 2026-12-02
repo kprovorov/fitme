@@ -19,7 +19,7 @@ export const workoutSessionPath = (
   planId: string,
   workoutId: string,
   sessionId: string
-) => `/plans/${planId}/workouts/${workoutId}/sessions/${sessionId}` as const;
+) => `/plans/${planId}/routines/${workoutId}/sessions/${sessionId}` as const;
 
 /**
  * The screen of the User's open Workout Session: under its Workout, or on its

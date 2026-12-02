@@ -40,9 +40,9 @@ import {
   View,
 } from "react-native";
 
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanSessionScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
+import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import PlanSessionScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
 import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
 import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
 import HomeView from "~/components/views/home-view";
@@ -79,7 +79,7 @@ type RouteName =
   | "home"
   | "plan-session"
   | "summary"
-  | "workout";
+  | "routine";
 
 interface Route {
   key: string;
@@ -91,13 +91,13 @@ interface Route {
 const PATHS: [RouteName, RegExp][] = [
   [
     "exercise",
-    /^\/plans\/(?<planId>[^/]+)\/workouts\/(?<workoutId>[^/]+)\/sessions\/(?<sessionId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u,
+    /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/sessions\/(?<sessionId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u,
   ],
   [
     "plan-session",
-    /^\/plans\/(?<planId>[^/]+)\/workouts\/(?<workoutId>[^/]+)\/sessions\/(?<sessionId>[^/]+)$/u,
+    /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/sessions\/(?<sessionId>[^/]+)$/u,
   ],
-  ["workout", /^\/plans\/(?<planId>[^/]+)\/workouts\/(?<workoutId>[^/]+)$/u],
+  ["routine", /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)$/u],
   [
     "exercise-picker",
     /^\/workout-sessions\/(?<workoutSessionId>[^/]+)\/exercise-picker$/u,
@@ -405,7 +405,7 @@ const SCREENS: Record<RouteName, () => ReactNode> = {
   home: HomeScreen,
   "plan-session": PlanSessionScreen,
   summary: () => <View testID="summary-screen" />,
-  workout: WorkoutScreen,
+  routine: RoutineScreen,
 };
 
 function Navigator() {
@@ -467,7 +467,7 @@ const ENTRY_ROUTES: EntryRoute[] = [
   {
     name: "plan session route",
     sessionPath: (sessionId) =>
-      `/plans/plan-1/workouts/workout-of-${sessionId}/sessions/${sessionId}`,
+      `/plans/plan-1/routines/workout-of-${sessionId}/sessions/${sessionId}`,
     sessionRoute: "plan-session",
   },
   {
@@ -1321,7 +1321,7 @@ describe("starting a Workout from Home", () => {
     const [started] = sessionsOf("w1");
     expect(mockNavigator.routes.at(-1)).toMatchObject({
       name: "plan-session",
-      params: { sessionId: started?.id, workoutId: "w1" },
+      params: { sessionId: started?.id, routineId: "w1" },
     });
     await expect(focused().findByText("Squat")).resolves.toBeTruthy();
   });
@@ -1385,7 +1385,7 @@ describe("starting a Workout from Home", () => {
 
     expect(mockNavigator.routes.at(-1)).toMatchObject({
       name: "plan-session",
-      params: { sessionId: "open-2", workoutId: "w2" },
+      params: { sessionId: "open-2", routineId: "w2" },
     });
   });
 
@@ -1416,7 +1416,7 @@ describe("starting a Workout from Home", () => {
       })
     );
     await settle();
-    expect(mockNavigator.routes.at(-1)?.name).toBe("workout");
+    expect(mockNavigator.routes.at(-1)?.name).toBe("routine");
     expect(isStartBlocked()).toBe(true);
 
     // Continue Push Day replaces the Workout screen with its session.
@@ -1461,7 +1461,7 @@ describe("starting a Workout from Home", () => {
     expect(sessionsOf("w1")).toHaveLength(1);
     expect(mockNavigator.routes.at(-1)).toMatchObject({
       name: "plan-session",
-      params: { workoutId: "w1" },
+      params: { routineId: "w1" },
     });
   });
 
@@ -1683,7 +1683,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   /** Opens the Workout Session over Home (the tab has no Finish) and finishes it. */
   const finishFromSession = async () => {
     await act(() =>
-      mockNavigator.push(`/plans/plan-1/workouts/w1/sessions/${SESSION}`)
+      mockNavigator.push(`/plans/plan-1/routines/w1/sessions/${SESSION}`)
     );
     await settle();
     await fireEvent.press(
@@ -1764,7 +1764,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     const squatBefore = structuredClone(squatPlanSets());
     await act(() =>
       mockNavigator.push(
-        `/plans/plan-1/workouts/w1/sessions/${SESSION}/exercises/played-squat`
+        `/plans/plan-1/routines/w1/sessions/${SESSION}/exercises/played-squat`
       )
     );
     await settle();
@@ -1805,7 +1805,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     loggedSet("played-squat", 3, 5, 100, false);
 
     await act(() =>
-      mockNavigator.push(`/plans/plan-1/workouts/w1/sessions/${SESSION}`)
+      mockNavigator.push(`/plans/plan-1/routines/w1/sessions/${SESSION}`)
     );
     await settle();
     await fireEvent.press(
@@ -2145,7 +2145,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
       const finishInUkrainian = async () => {
         await act(() =>
-          mockNavigator.push(`/plans/plan-1/workouts/w1/sessions/${SESSION}`)
+          mockNavigator.push(`/plans/plan-1/routines/w1/sessions/${SESSION}`)
         );
         await settle();
         await fireEvent.press(

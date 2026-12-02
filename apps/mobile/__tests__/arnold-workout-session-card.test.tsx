@@ -401,7 +401,7 @@ describe.each([
     await fireEvent.press(card);
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/plan-1/workouts/workout-of-${SESSION_ID}/sessions/${SESSION_ID}`,
+      `/plans/plan-1/routines/workout-of-${SESSION_ID}/sessions/${SESSION_ID}`,
     ]);
   });
 

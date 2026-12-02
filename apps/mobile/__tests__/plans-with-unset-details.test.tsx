@@ -23,7 +23,7 @@ import { Text } from "react-native";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import PlanScreen from "~/app/plans/[planId]/index";
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import PlansScreen from "~/app/plans/index";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -40,7 +40,7 @@ interface MockHeaderOptions {
 const MockHeader = ({ options }: { options: MockHeaderOptions }) =>
   options.title ? <Text>{options.title}</Text> : null;
 
-const mockParams = { planId: "plan-bare", workoutId: "workout-bare" };
+const mockParams = { planId: "plan-bare", routineId: "workout-bare" };
 
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
@@ -146,7 +146,7 @@ beforeEach(() => {
     fakeExercise("bench-press", { name: "Bench Press" }),
   ]);
   mockParams.planId = "plan-bare";
-  mockParams.workoutId = "workout-bare";
+  mockParams.routineId = "workout-bare";
   // Every detail unset: the Plan a hand-built one will be (ADR 0017). It's
   // the active Plan, so it's the Workout tab's too.
   backend.seedPlan({
@@ -258,7 +258,7 @@ describe("a Plan with unset details on its own screens", () => {
   });
 
   it("drops the duration from its Workout screen's stats", async () => {
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     expect(screen.getByText("Day one")).toBeTruthy();
     expect(screen.getByText("Exercises")).toBeTruthy();
@@ -269,8 +269,8 @@ describe("a Plan with unset details on its own screens", () => {
 
   it("keeps the duration when the Plan has one", async () => {
     mockParams.planId = "plan-some";
-    mockParams.workoutId = "workout-some";
-    await mount(<WorkoutScreen />);
+    mockParams.routineId = "workout-some";
+    await mount(<RoutineScreen />);
 
     expect(screen.getByText("Duration")).toBeTruthy();
     expect(screen.getByText("45 min")).toBeTruthy();
@@ -339,7 +339,7 @@ describe("a Plan with unset details in Ukrainian", () => {
   });
 
   it("drops the duration from the Workout screen's stats", async () => {
-    await mount(<WorkoutScreen />);
+    await mount(<RoutineScreen />);
 
     expect(screen.getByText("Вправи")).toBeTruthy();
     expect(screen.queryByText("Тривалість")).toBeNull();

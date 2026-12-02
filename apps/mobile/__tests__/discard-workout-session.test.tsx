@@ -15,9 +15,9 @@ import type { Href } from "expo-router";
 import { useEffect } from "react";
 import { Alert, Text } from "react-native";
 
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
 import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
 import { useAddedSets } from "~/hooks/added-sets";
 import {
@@ -101,7 +101,7 @@ const START = "POST /v1/workout-sessions";
 const LIST = "GET /v1/workout-sessions";
 const IN_PROGRESS = { status: "in_progress" };
 
-const WORKOUT = "/plans/plan-1/workouts/workout-1";
+const WORKOUT = "/plans/plan-1/routines/workout-1";
 const SESSION = `${WORKOUT}/sessions/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
@@ -183,10 +183,10 @@ const open = async (path: string, ...pushed: Href[]) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "exercises/[exerciseSlug]/guide": GuideStub,
-      "plans/[planId]/workouts/[workoutId]/index": WorkoutScreen,
-      "plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index":
+      "plans/[planId]/routines/[routineId]/index": RoutineScreen,
+      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index":
         WorkoutSessionExerciseScreen,
-      "plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
         PlanWorkoutSessionRoute,
       "workout-sessions/[workoutSessionId]": WorkoutSessionRoute,
       "workout-sessions/[workoutSessionId]/summary": SummaryStub,

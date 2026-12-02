@@ -58,7 +58,7 @@ const WorkoutSessionExerciseCard = ({
 
   const handlePress = () => {
     router.push(
-      `/plans/${planId}/workouts/${workoutId}/sessions/${sessionId}/exercises/${workoutSessionExercise.id}`
+      `/plans/${planId}/routines/${workoutId}/sessions/${sessionId}/exercises/${workoutSessionExercise.id}`
     );
   };
 

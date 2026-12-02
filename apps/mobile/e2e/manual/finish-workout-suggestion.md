@@ -2,7 +2,7 @@
 
 After the last untracked set of an active workout session is saved, the app suggests finishing the workout. This happens at most once per session, and on both workout session routes:
 
-- **Plan route**: `/plans/:planId/workouts/:workoutId/sessions/:sessionId`, opened from a workout card (Home or plan screen).
+- **Plan route**: `/plans/:planId/routines/:routineId/sessions/:sessionId`, opened from a workout card (Home or plan screen).
 - **Session route**: `/workout-sessions/:workoutSessionId`, opened from a link, e.g. `xcrun simctl openurl booted fitme://workout-sessions/<session id>`.
 
 On both routes, sets are tracked on the exercise screen (`.../sessions/:sessionId/exercises/:exerciseId`), which is usually where the suggestion appears. If the user goes back before the save lands, it appears on the route's own session screen instead.

@@ -17,8 +17,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import PlanScreen from "~/app/plans/[planId]/index";
-import WorkoutScreen from "~/app/plans/[planId]/workouts/[workoutId]/index";
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/workouts/[workoutId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
+import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
 import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
 import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
 import SummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
@@ -248,11 +248,11 @@ describe("a Plan", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Leg Day, 2 exercises" })
     );
-    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/workouts/w1");
+    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/w1");
   });
 
   it("names a Workout's Exercises from the library and links only the ones it knows", async () => {
-    await renderScreen(WorkoutScreen, { planId: "plan-1", workoutId: "w1" });
+    await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
     await fireEvent.press(await screen.findByRole("button", { name: SQUAT }));
     expect(mockPush).toHaveBeenCalledWith("/exercises/squat");
@@ -280,7 +280,7 @@ describe("a Workout Session", () => {
       exerciseId: "s1-e2",
       planId: "plan-1",
       sessionId: "s1",
-      workoutId: "workout-of-s1",
+      routineId: "workout-of-s1",
     });
 
     await expect(screen.findByText("12")).resolves.toBeTruthy();
@@ -293,7 +293,7 @@ describe("a Workout Session", () => {
       exerciseId: "s1-e1",
       planId: "plan-1",
       sessionId: "s1",
-      workoutId: "workout-of-s1",
+      routineId: "workout-of-s1",
     });
 
     await expect(
@@ -380,7 +380,7 @@ describe("a slug the Library replaced", () => {
 
   it("shows a Workout's Exercise as the one replacing it, and opens that one", async () => {
     seedOldSlugPlan();
-    await renderScreen(WorkoutScreen, { planId: "plan-1", workoutId: "w1" });
+    await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
     await fireEvent.press(await screen.findByRole("button", { name: SQUAT }));
 
@@ -406,7 +406,7 @@ describe("a slug the Library replaced", () => {
 
     it("shows a Workout's Exercise as the one replacing it, and opens that one", async () => {
       seedOldSlugPlan();
-      await renderScreen(WorkoutScreen, { planId: "plan-1", workoutId: "w1" });
+      await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
       await fireEvent.press(
         await screen.findByRole("button", { name: UK_SQUAT })

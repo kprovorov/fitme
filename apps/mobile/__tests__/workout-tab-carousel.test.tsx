@@ -88,7 +88,7 @@ const CARD_ID = /^workout-card-workout-/u;
 
 // A Workout Session screen of `workout-legs`.
 const LEGS_SESSION_PATH =
-  /^\/plans\/plan-1\/workouts\/workout-legs\/sessions\/.+/u;
+  /^\/plans\/plan-1\/routines\/workout-legs\/sessions\/.+/u;
 
 /** Eight Exercises the Library serves, for the "+N" slot. */
 const FULL_BODY_SLUGS = [
@@ -340,7 +340,7 @@ describe("the Workout tab's carousel", () => {
     await fireEvent.press(cardButtonOf("workout-pull"));
 
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-pull"
+      "/plans/plan-1/routines/workout-pull"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -412,7 +412,7 @@ describe("the Workout tab's carousel", () => {
 
     expect(within(cardOf("workout-legs")).getByText("Continue")).toBeTruthy();
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-legs/sessions/s1"
+      "/plans/plan-1/routines/workout-legs/sessions/s1"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -449,7 +449,7 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
     await pressAlertButton("Continue Legs");
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/workouts/workout-legs/sessions/s1"
+      "/plans/plan-1/routines/workout-legs/sessions/s1"
     );
   });
 
