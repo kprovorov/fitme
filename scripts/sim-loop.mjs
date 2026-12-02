@@ -29,6 +29,11 @@
 //                                    runs cmd with Metro's backend proxy and
 //                                    the app's backend URLs set for a tunnel
 //   tunnel-url <metro port> [secs]   Metro's https tunnel origin, once it's up
+//   prewarm <metro port> [secs]      has Metro build the iOS bundle here, so the
+//                                    tunnel serves a warm one; its size
+//   autofill-switch                  stdin agent-device `snapshot -i --json` of
+//                                    Settings' AutoFill page: the switch's ref
+//                                    while AutoFill is on, else off or absent
 //   dev-client-build <fingerprint>   stdin `eas build:list --json`: "<id> <url>"
 //                                    of the newest simulator dev client for it
 //   dev-client-url <scheme> <tunnel> the dev client's link that opens Metro
@@ -1013,6 +1018,111 @@ export const tunnelOrigin = (manifest) => {
 };
 
 /**
+ * The bundle the dev client will ask the tunnel for, asked of Metro on this
+ * machine instead: the manifest's launch asset with only its origin swapped,
+ * its path and query (the transform options a warm cache is keyed by) kept.
+ *
+ * @param {unknown} manifest Metro's manifest for iOS.
+ * @param {string} metroPort Metro's port on this machine.
+ * @returns {string | undefined} The URL, when the manifest names a bundle.
+ */
+export const localBundleUrl = (manifest, metroPort) => {
+  const url = URL.parse(text(field(field(manifest, "launchAsset"), "url")));
+
+  if (!url) {
+    return;
+  }
+
+  return `http://127.0.0.1:${metroPort}${url.pathname}${url.search}`;
+};
+
+/**
+ * Metro's manifest for iOS, as the dev client asks for it.
+ *
+ * @param {string} metroPort Metro's port on this machine.
+ * @param {Fetch} [fetchFn] The fetch to use.
+ * @returns {Promise<unknown>} The parsed manifest.
+ */
+const fetchManifest = async (metroPort, fetchFn = fetch) => {
+  const response = await fetchFn(`http://127.0.0.1:${metroPort}/`, {
+    headers: {
+      accept: "application/expo+json",
+      "expo-platform": "ios",
+    },
+    signal: AbortSignal.timeout(5000),
+  });
+
+  return await response.json();
+};
+
+/**
+ * Has Metro build the iOS bundle on this machine, so the dev client's first
+ * load through the tunnel gets a warm one: a cold build takes longer than the
+ * tunnel waits.
+ *
+ * @param {string} metroPort Metro's port on this machine.
+ * @param {number} timeoutMs How long the build may take.
+ * @param {Fetch} [fetchFn] The fetch to use.
+ * @returns {Promise<number>} The bundle's size in bytes.
+ */
+export const prewarmBundle = async (metroPort, timeoutMs, fetchFn = fetch) => {
+  const url = localBundleUrl(
+    await fetchManifest(metroPort, fetchFn),
+    metroPort
+  );
+
+  if (!url) {
+    throw new Error("Metro's manifest names no bundle");
+  }
+
+  const bundle = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
+  // Read to the end: Metro builds while it streams.
+  const body = await bundle.arrayBuffer();
+
+  if (!bundle.ok) {
+    throw new Error(`Metro answered ${bundle.status} for the bundle`);
+  }
+
+  return body.byteLength;
+};
+
+/** Settings' AutoFill Passwords and Passkeys row (General → AutoFill & Passwords). */
+const AUTOFILL_ROW = "AutoFillToggle";
+
+/**
+ * What to press to turn password AutoFill off, from an agent-device
+ * `snapshot -i --json` of Settings' AutoFill & Passwords page. The row carries
+ * the identifier, but a press on it lands on its middle, which flips nothing:
+ * the switch is the row's child.
+ *
+ * @param {unknown} snapshot The snapshot.
+ * @returns {"absent" | "off" | `@${string}`} The switch's ref while AutoFill
+ *   is on, `off` once it's off, `absent` when the page isn't on screen.
+ */
+export const autofillSwitch = (snapshot) => {
+  const nodes = list(field(field(snapshot, "data"), "nodes"));
+  const row = nodes.find((node) => field(node, "identifier") === AUTOFILL_ROW);
+
+  if (!row) {
+    return "absent";
+  }
+
+  if (field(row, "checked") !== true) {
+    return "off";
+  }
+
+  const toggle = nodes.find(
+    (node) =>
+      field(node, "parentIndex") === field(row, "index") &&
+      field(node, "kind") === "switch"
+  );
+
+  const ref = text(field(toggle ?? row, "ref"));
+
+  return ref === "" ? "absent" : `@${ref}`;
+};
+
+/**
  * The newest finished simulator dev client build EAS has for this native
  * fingerprint, still downloadable.
  *
@@ -1121,6 +1231,11 @@ const parsePairs = (pairs) =>
 /** @type {Record<string, (args: string[]) => Promise<number> | number>} */
 const COMMANDS = {
   alive: ([pid]) => (isAlive(Number(pid)) ? 0 : 1),
+  "autofill-switch": () => {
+    console.log(autofillSwitch(stdinJson()));
+
+    return 0;
+  },
   "dev-client-build": ([fingerprint = ""]) => {
     const build = pickDevClientBuild(stdinJson(), fingerprint, Date.now());
 
@@ -1163,6 +1278,17 @@ const COMMANDS = {
   "is-dev-client": ([app = ""]) => (app !== "" && isDevClient(app) ? 0 : 1),
   "session-phase": () => {
     console.log(simulatorSessionPhase(stdinJson()));
+
+    return 0;
+  },
+  prewarm: async ([metroPort = "", seconds = "300"]) => {
+    if (metroPort === "") {
+      throw new Error("usage: prewarm <metro port> [seconds]");
+    }
+
+    const bytes = await prewarmBundle(metroPort, Number(seconds) * 1000);
+
+    console.log(`${Math.round(bytes / 1024)} KiB`);
 
     return 0;
   },
@@ -1255,16 +1381,7 @@ const COMMANDS = {
     for (;;) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- polled until the tunnel is up.
-        const response = await fetch(`http://127.0.0.1:${metroPort}/`, {
-          headers: {
-            accept: "application/expo+json",
-            "expo-platform": "ios",
-          },
-          signal: AbortSignal.timeout(5000),
-        });
-
-        // oxlint-disable-next-line no-await-in-loop -- polled until the tunnel is up.
-        const origin = tunnelOrigin(await response.json());
+        const origin = tunnelOrigin(await fetchManifest(metroPort));
 
         if (origin) {
           console.log(origin);

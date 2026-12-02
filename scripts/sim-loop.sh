@@ -3,16 +3,18 @@
 # Metro running on their own ports, its own simulator booted with a dev client
 # installed, and a +clerk_test User with a Profile, a Plan and a finished
 # Workout Session", then prints the agent-device steps that open the app and
-# sign in. Those stay with the T3 device tools (docs/agents/ui.md): a script
-# never launches the app or taps it.
+# sign in. On a local simulator those stay with the T3 device tools
+# (docs/agents/ui.md): the script never launches the app or taps it there. On
+# a cloud one (--cloud, below) it opens the app and signs in itself.
 #
 # Usage:
 #   scripts/sim-loop.sh [up] [--rebuild]   bring it up (reusing what's running)
 #   scripts/sim-loop.sh up --cloud [--build]
 #                                          the same on an EAS cloud simulator
-#                                          (no Mac needed); --build starts an EAS
+#                                          (no Mac needed), signed in on the
+#                                          Workout tab; --build starts an EAS
 #                                          dev client build when none matches
-#   scripts/sim-loop.sh status             what's up, and the sign-in steps
+#   scripts/sim-loop.sh status             what's up, and how to sign in
 #   scripts/sim-loop.sh down [--delete]    stop the API and Metro and shut the
 #                                          simulator down (or stop the cloud
 #                                          session); --delete also deletes the
@@ -34,6 +36,12 @@
 # project's native fingerprint; with none, --build starts one (~20 min, and it
 # counts towards the EAS build quota the releases use too). The session bills
 # until `down` stops it, or until it has been idle for 30 minutes.
+# The T3 device tools can't reach a cloud simulator, so there the loop drives
+# it itself, through agent-device on the session: Metro builds the bundle on
+# this machine before the session opens the app (a cold build through the
+# tunnel times out), a new session gets password AutoFill turned off in
+# Settings (no Save Password sheet), and the test User is signed in, landing on
+# the Workout tab.
 #
 # FITME_SIM_LOOP_DRY_RUN=1 prints every command that would start, build,
 # install, boot or call out instead of running it (scripts/sim-loop.test.mjs).
@@ -56,6 +64,11 @@ readonly BUILT_APP="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/FitmeProj
 readonly API_START_SECONDS=90
 readonly METRO_START_SECONDS=120
 readonly TUNNEL_START_SECONDS=90
+# A cold iOS bundle takes a minute or two to build.
+readonly BUNDLE_SECONDS=300
+# A warm bundle still crosses the tunnel on the app's first load.
+readonly APP_LOAD_MS=180000
+readonly SIGN_IN_MS=60000
 readonly SCHEME=fitme
 readonly EAS_PROFILE=development-simulator
 # A cloud session boots in about 90 s to 15 min.
@@ -97,7 +110,7 @@ simctl_json() {
 }
 
 usage() {
-  sed -n '9,19p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '10,21p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 # Starts a long-running command in its own process group (so `down` stops its
@@ -405,6 +418,20 @@ ensure_cloud_metro() {
   die "Metro didn't come up behind the tunnel: see $cache/metro.log"
 }
 
+# Has Metro build the iOS bundle here first: a cold build through the tunnel
+# takes longer than the dev client waits, and its first load times out.
+prewarm_bundle() {
+  local size
+  say "building the iOS bundle on this machine, so the tunnel serves a warm one"
+  if [[ -n "$dry_run" ]]; then
+    run node "$helper" prewarm "$metro_port" "$BUNDLE_SECONDS"
+    return 0
+  fi
+  size="$(node "$helper" prewarm "$metro_port" "$BUNDLE_SECONDS" 2>>"$cache/metro.log")" ||
+    die "Metro couldn't build the iOS bundle: see $cache/metro.log"
+  say "bundle ready ($size)"
+}
+
 # The newest EAS simulator dev client build matching the project's native
 # fingerprint, as "<id> <artifact url>"; with none, --build starts one.
 ensure_cloud_dev_client() {
@@ -471,6 +498,8 @@ ensure_cloud_session() {
   fi
   link="$(node "$helper" dev-client-url "$SCHEME" "$metro_tunnel")"
   say "starting a cloud simulator session (bills until \`scripts/sim-loop.sh down\`)"
+  # A fresh simulator: its settings are iOS's defaults.
+  session_started=1
   [[ -n "$dry_run" ]] || printf '# managed by eas-cli\n' >"$mobile/.env.eas-simulator"
   # Metro first: the session opens the link once, while it starts.
   start_args=(simulator:start --platform ios --type agent-device
@@ -511,6 +540,111 @@ ensure_cloud_session() {
   done
   stop_cloud_session
   die "the cloud simulator session $id didn't boot in time"
+}
+
+# agent-device on the cloud simulator, through the session's daemon. Its
+# output goes to $cache/device.log; a dry run prints the command instead.
+ad() {
+  if [[ -n "$dry_run" ]]; then
+    echo "+ ad $* --platform ios"
+    return 0
+  fi
+  eas_cli simulator:exec npx --yes agent-device@latest "$@" --platform ios
+}
+
+ad_quiet() {
+  [[ -n "$dry_run" ]] && {
+    ad "$@"
+    return 0
+  }
+  ad "$@" >>"$cache/device.log" 2>&1
+}
+
+# Where Settings' AutoFill switch is: its ref while on, off, or absent.
+autofill_switch() {
+  [[ -n "$dry_run" ]] && {
+    echo "@<switch>"
+    return 0
+  }
+  ad snapshot -i --json 2>>"$cache/device.log" |
+    node "$helper" autofill-switch 2>>"$cache/device.log" || echo absent
+}
+
+# A fresh cloud simulator has password AutoFill on, so iOS offers to save the
+# password over the app after every sign-in. Turned off in Settings (General →
+# AutoFill & Passwords). Best effort: the sign-in dismisses the sheet anyway.
+disable_autofill() {
+  local target
+  say "turning off password AutoFill on the cloud simulator"
+  ad_quiet open com.apple.Preferences --foreground ||
+    {
+      say "couldn't open Settings (see $cache/device.log): leaving AutoFill on"
+      return 0
+    }
+  target="$(autofill_switch)"
+  if [[ "$target" == absent ]]; then
+    ad_quiet press 'role=cell label="General"' --settle || true
+    ad_quiet press 'role=cell label="AutoFill & Passwords"' --settle || true
+    target="$(autofill_switch)"
+  fi
+  case "$target" in
+    off) say "AutoFill already off" ;;
+    @*)
+      ad_quiet press "$target" --settle || true
+      [[ -n "$dry_run" || "$(autofill_switch)" == off ]] ||
+        say "AutoFill didn't turn off (see $cache/device.log): the sign-in dismisses Save Password instead"
+      ;;
+    *) say "no AutoFill switch in Settings (see $cache/device.log): leaving it on" ;;
+  esac
+}
+
+# Signs the test User in on the cloud simulator, as the T3 device tools would
+# on a local one, which can't reach it. Taps by test id, never by text; the
+# password goes over stdin, never on a command line.
+sign_in_cloud() {
+  local email user_pw
+  email="$(get email)"
+  user_pw="$(get password)"
+  [[ -n "$dry_run" || -n "$email" ]] || die "no test User to sign in: see the seed step above"
+  say "signing $email in on the cloud simulator, unless it already is (output in $cache/device.log)"
+  ad_quiet open "$BUNDLE_ID" --foreground ||
+    die "couldn't open the app on the cloud simulator: see $cache/device.log"
+  # Welcome once the bundle has loaded, or the Workout tab when still signed in.
+  ad_quiet wait 'id="login-here-link" || id="home-screen"' "$APP_LOAD_MS" ||
+    die "the app didn't load its bundle from Metro: see $cache/metro.log and $cache/device.log"
+  if [[ -z "$dry_run" ]] && ad_quiet is exists 'id="home-screen"'; then
+    say "already signed in, on the Workout tab"
+    return 0
+  fi
+  ad_quiet press 'id="login-here-link"' --settle ||
+    die "couldn't open the login form: see $cache/device.log"
+  ad_quiet fill 'id="login-email-input"' "$email" ||
+    die "couldn't fill in the email: see $cache/device.log"
+  if [[ -n "$dry_run" ]]; then
+    ad fill 'id="login-password-input"' --text-stdin
+  else
+    printf '%s' "$user_pw" | ad fill 'id="login-password-input"' --text-stdin >>"$cache/device.log" 2>&1 ||
+      die "couldn't fill in the password: see $cache/device.log"
+  fi
+  # Return submits the form: a press on Log In while the keyboard is up lands
+  # below the button's face and does nothing.
+  ad_quiet keyboard enter || die "couldn't submit the login form: see $cache/device.log"
+  ad_quiet wait 'id="home-screen" || id="verify-code-input" || label="Not Now"' "$SIGN_IN_MS" ||
+    die "the sign-in didn't finish: see $cache/device.log and $cache/api.log"
+  # A sign-in from a new device may ask for an emailed code (Clerk's Device
+  # Trust); test mode takes 424242 for a +clerk_test address, and its 6th digit
+  # submits it.
+  if [[ -z "$dry_run" ]] && ad_quiet is exists 'id="verify-code-input"'; then
+    ad_quiet fill 'id="verify-code-input"' 424242 ||
+      die "couldn't enter the emailed code: see $cache/device.log"
+  fi
+  # iOS's Save Password sheet, should AutoFill still be on.
+  if [[ -n "$dry_run" ]] || ad_quiet wait 'role=button label="Not Now"' 5000; then
+    ad_quiet press 'role=button label="Not Now"' || true
+  fi
+  ad_quiet wait 'id="home-screen"' "$SIGN_IN_MS" ||
+    die "signed in, but the Workout tab didn't show: see $cache/device.log"
+  say "signed in, on the Workout tab"
 }
 
 # --- Test User and data --------------------------------------------------------------
@@ -574,17 +708,13 @@ Metro            :$metro behind $tunnel   log: $cache/metro.log
 Backends         the app reaches them at $tunnel/__backend/<api|arnold|library>
 Test User        ${email:-none yet}
 
-The app is already open on this Metro, on Welcome. Drive it from $mobile
-with agent-device through the session (\$ad below is
-\`npx --yes eas-cli@latest simulator:exec npx agent-device@latest\`, each
-command with --platform ios):
-  \$ad open $BUNDLE_ID --foreground      attach (the first load bundles for ~1 min)
-  \$ad press 'label="Log in"'
-  \$ad snapshot -i                       the Email and Password field refs
-  \$ad fill <email ref> $email
-  \$ad fill 'label="Password"' $user_pw
-  \$ad press 'label="Log In"'
-  \$ad press 'role=button label="Not Now"'   iOS's Save Password sheet
+\`up --cloud\` leaves the app open on this Metro with the test User signed in,
+on the Workout tab (password $user_pw, should you sign in again).
+Drive it from $mobile with agent-device through the session (\$ad below
+is \`npx --yes eas-cli@latest simulator:exec npx --yes agent-device@latest\`,
+each command with --platform ios):
+  \$ad snapshot -i                       what's on screen, with refs
+  \$ad press 'id="<testID>"'             tap by test id (or a ref)
   \$ad screenshot /tmp/shot.png
 To watch it, \`simulator:get --json\` has a webPreviewUrl.
 
@@ -602,9 +732,13 @@ up_cloud() {
   ensure_database
   ensure_api
   ensure_cloud_metro
+  prewarm_bundle
+  # Before the session, which bills from its start.
+  seed
   ensure_cloud_dev_client
   ensure_cloud_session
-  seed
+  [[ -z "$session_started" ]] || disable_autofill
+  sign_in_cloud
   report_cloud
 }
 
@@ -663,6 +797,7 @@ build=""
 dev_build_id=""
 metro_tunnel=""
 cloud_session_id=""
+session_started=""
 api_port=""
 metro_port=""
 sim_udid=""
