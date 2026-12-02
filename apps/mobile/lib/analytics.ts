@@ -25,7 +25,7 @@ import {
 } from "~/lib/analytics-decision";
 import { IS_E2E } from "~/lib/constants";
 import { storage } from "~/lib/mmkv";
-import type { PlanUpdateChangeKind } from "~/lib/plan-changes";
+import type { ExerciseChangeKind } from "~/lib/plan-changes";
 
 /** The Plan Update a finished Workout Session offered (`planUpdateProperties`). */
 interface PlanUpdateProperties {
@@ -34,8 +34,11 @@ interface PlanUpdateProperties {
   workout_session_id: string;
 }
 
-/** How many changes of each kind it offered (`countPlanChanges`). */
-type PlanChangeCounts = Record<PlanUpdateChangeKind | "remove_sets", number>;
+/**
+ * How many Exercise changes of each kind it offered (`countPlanChanges`):
+ * never a count of sets added or removed, which it doesn't offer.
+ */
+type PlanChangeCounts = Record<ExerciseChangeKind, number>;
 
 /**
  * The Plan and Workout a Workout Session was started from, each left out once

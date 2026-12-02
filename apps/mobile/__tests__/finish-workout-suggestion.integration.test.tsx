@@ -1752,9 +1752,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       name: "Plan Update Suggested",
       properties: {
         add_exercise: 2,
-        add_sets: 0,
         remove_exercise: 0,
-        remove_sets: 0,
         replace_exercise: 0,
         ...eventProperties,
       },
@@ -2118,9 +2116,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
         name: "Plan Update Suggested",
         properties: {
           add_exercise: 1,
-          add_sets: 0,
           remove_exercise: 0,
-          remove_sets: 0,
           replace_exercise: 0,
           ...eventProperties,
         },

@@ -76,7 +76,7 @@ Repo facts are cited as `path:line`. External claims link to the primary source 
 | `Exercise Replaced` | `exercise_slug`, `session_id` | `apps/mobile/app/workout-sessions/[workoutSessionId]/exercise-picker.tsx:158-161` | yes |
 | `Exercise Deleted` | `exercise_id`, `session_id` | `apps/mobile/components/views/workout-session-view.tsx:90-93` | yes |
 | `Workout Discarded` | `logged_set_count`, `source` (`finish_alert` / `menu`) | `apps/mobile/hooks/discard-workout-session.ts:126-129` | yes |
-| `Plan Update Suggested` | `add_exercise`, `add_sets`, `remove_exercise`, `remove_sets`, `replace_exercise` (counts), `plan_id`, `workout_id`, `workout_session_id` | `apps/mobile/hooks/finish-workout-session.ts:292-295`, built by `apps/mobile/lib/plan-changes.ts:175-201` | **no** |
+| `Plan Update Suggested` | `add_exercise`, `remove_exercise`, `replace_exercise` (counts), `plan_id`, `workout_id`, `workout_session_id` (`add_sets` and `remove_sets` dropped on 2026-12-02: the Plan Update offers Exercise changes only; older builds still send both, as 0) | `apps/mobile/hooks/finish-workout-session.ts:300-303`, built by `apps/mobile/lib/plan-changes.ts:199-220` | **no** |
 | `Plan Update Accepted` | `plan_id`, `workout_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx:300-303` | **no** |
 | `Plan Update Declined` | `plan_id`, `workout_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx:316-319` | **no** |
 | `Arnold Attachment Sent` | `count` | `apps/mobile/app/(tabs)/arnold/index.tsx:443-445` | **no** |

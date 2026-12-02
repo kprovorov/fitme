@@ -149,6 +149,27 @@ describe("analytics", () => {
         set_count: 9,
         workout_count: 1,
       });
+
+      const planUpdate = {
+        add_exercise: 1,
+        plan_id: "plan-1",
+        remove_exercise: 0,
+        replace_exercise: 0,
+        workout_id: "workout-1",
+        workout_session_id: "session-1",
+      };
+
+      void analytics.send("Plan Update Suggested", planUpdate);
+      void analytics.send("Plan Update Suggested", {
+        ...planUpdate,
+        // @ts-expect-error: the Plan Update offers no sets added to an Exercise
+        add_sets: 0,
+      });
+      void analytics.send("Plan Update Suggested", {
+        ...planUpdate,
+        // @ts-expect-error: the Plan Update offers no sets removed from an Exercise
+        remove_sets: 0,
+      });
       // @ts-expect-error: not one of the Plan Proposal's events
       void analytics.send("Plan Proposal Saved", {
         exercise_count: 3,
