@@ -261,6 +261,7 @@ describe("exerciseChangesOf", () => {
           add,
         ],
         plan: { id: "plan-1", name: "Strength" },
+        routine: null,
         set_removals: [{ exercise_slug: "squat", sets: [] }],
         weight_unit: "lbs",
         workout: null,

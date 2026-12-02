@@ -126,6 +126,7 @@ const session = (
     id,
     personal_records: [],
     plan: null,
+    routine: null,
     started_at: start.toISOString(),
     status: "finished",
     weight_unit: "kg",

@@ -104,7 +104,7 @@ const twoDayPlan = (name: string) => ({
 
 type SessionFlowBody =
   | ReturnType<typeof twoDayPlan>
-  | { workout_id: string }
+  | { routine_id?: string; workout_id?: string }
   | { reps_completed: number; weight_completed: number };
 
 const request = async (
@@ -232,26 +232,74 @@ describe("a Workout Session through the Public API against the local stack", () 
         },
       ],
       status: "in_progress",
+      routine: { id: ownerRun.workoutIds[0], name: "Day A" },
       weight_unit: "lbs",
       workout: { id: ownerRun.workoutIds[0], name: "Day A" },
     });
   });
 
-  it("refuses another Workout with 409 session_in_progress naming the open one, writing nothing", async () => {
-    const before = await request(owner, "GET", "/v1/workout-sessions");
+  it("resumes it under `routine_id` exactly as under `workout_id`", async () => {
+    const first = await request(
+      owner,
+      "GET",
+      `/v1/workout-sessions/${ownerRun.sessionId}`
+    );
 
-    const refused = await request(owner, "POST", "/v1/workout-sessions", {
-      workout_id: ownerRun.workoutIds[1],
+    const resumed = await request(owner, "POST", "/v1/workout-sessions", {
+      routine_id: ownerRun.workoutIds[0],
     });
 
-    expect(refused.status).toBe(409);
-    expect(refused.body.error.code).toBe("session_in_progress");
-    expect(refused.body.error.message).toContain('"Day A"');
-    await expect(
-      request(owner, "GET", "/v1/workout-sessions")
-    ).resolves.toStrictEqual(before);
-    expect(reported).toStrictEqual([]);
+    expect(resumed.status).toBe(200);
+    expect(resumed.body).toStrictEqual(first.body);
   });
+
+  it.each([
+    [
+      "both names",
+      (routineId: string) => ({ routine_id: routineId, workout_id: routineId }),
+    ],
+    ["neither name", () => ({})],
+  ])(
+    "refuses a start under %s with 400 invalid_request, writing nothing",
+    async (_, bodyFor) => {
+      const before = await request(owner, "GET", "/v1/workout-sessions");
+
+      const refused = await request(
+        owner,
+        "POST",
+        "/v1/workout-sessions",
+        // The other Routine: a start would refuse it with 409, not 400.
+        bodyFor(ownerRun.workoutIds[1])
+      );
+
+      expect(refused.status).toBe(400);
+      expect(refused.body.error.code).toBe("invalid_request");
+      await expect(
+        request(owner, "GET", "/v1/workout-sessions")
+      ).resolves.toStrictEqual(before);
+      expect(reported).toStrictEqual([]);
+    }
+  );
+
+  // The `workout_id` case goes with the contract of ADR 0029.
+  it.each(["routine_id", "workout_id"])(
+    "refuses another Routine under %s with 409 session_in_progress naming the open one, writing nothing",
+    async (name) => {
+      const before = await request(owner, "GET", "/v1/workout-sessions");
+
+      const refused = await request(owner, "POST", "/v1/workout-sessions", {
+        [name]: ownerRun.workoutIds[1],
+      });
+
+      expect(refused.status).toBe(409);
+      expect(refused.body.error.code).toBe("session_in_progress");
+      expect(refused.body.error.message).toContain('"Day A"');
+      await expect(
+        request(owner, "GET", "/v1/workout-sessions")
+      ).resolves.toStrictEqual(before);
+      expect(reported).toStrictEqual([]);
+    }
+  );
 
   it("logs sets in the User's unit", async () => {
     const logged = await request(
@@ -435,13 +483,18 @@ describe("a Workout Session through the Public API against the local stack", () 
     });
   });
 
-  it("starts another Workout with 201 once the open one is finished", async () => {
+  // Every other start in this suite goes under `workout_id`.
+  it("starts another Routine under `routine_id` with 201 once the open one is finished", async () => {
     const started = await request(owner, "POST", "/v1/workout-sessions", {
-      workout_id: ownerRun.workoutIds[1],
+      routine_id: ownerRun.workoutIds[1],
     });
 
     expect(started.status).toBe(201);
-    expect(started.body.data.workout).toMatchObject({ name: "Day B" });
+    expect(started.body.data.routine).toStrictEqual({
+      id: ownerRun.workoutIds[1],
+      name: "Day B",
+    });
+    expect(started.body.data.workout).toStrictEqual(started.body.data.routine);
     const path = `/v1/workout-sessions/${started.body.data.id}`;
     const deleted = await request(owner, "DELETE", path);
     expect(deleted.status).toBe(204);
@@ -458,13 +511,16 @@ describe("a Workout Session through the Public API against the local stack", () 
     expect(missing.status).toBe(404);
   });
 
-  it("answers 404 for a Workout nobody has", async () => {
-    const started = await request(owner, "POST", "/v1/workout-sessions", {
-      workout_id: "00000000-0000-4000-8000-000000000000",
-    });
+  it.each(["routine_id", "workout_id"])(
+    "answers 404 under %s for a Routine nobody has",
+    async (name) => {
+      const started = await request(owner, "POST", "/v1/workout-sessions", {
+        [name]: "00000000-0000-4000-8000-000000000000",
+      });
 
-    expect(started.status).toBe(404);
-  });
+      expect(started.status).toBe(404);
+    }
+  );
 
   it("answers 404 for a Workout of a deleted Plan", async () => {
     await withService((tx) =>

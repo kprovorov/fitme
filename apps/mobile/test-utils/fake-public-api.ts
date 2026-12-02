@@ -714,7 +714,17 @@ const profileChangesSchema = z.strictObject({
   weight: z.number().optional(),
 });
 
-const startSessionSchema = z.strictObject({ workout_id: z.string() });
+// The Routine as `routine_id` or, by its old name, `workout_id`: exactly one.
+const startSessionSchema = z
+  .strictObject({
+    routine_id: z.string().optional(),
+    workout_id: z.string().optional(),
+  })
+  .refine(
+    (body) =>
+      (body.routine_id === undefined) !== (body.workout_id === undefined)
+  );
+
 const sessionExerciseSchema = z.strictObject({ exercise_slug: z.string() });
 
 const completedSetSchema = z.strictObject({
@@ -1422,6 +1432,11 @@ const sessionPersonalRecords = (session: SessionRow) =>
 const sessionBody = (session: SessionRow) => {
   const plan = backend.plans.find(({ id }) => id === session.plan_id);
 
+  // Under `routine` and its old name `workout`, as the API answers it.
+  const routine = session.workout_id
+    ? { id: session.workout_id, name: session.workoutName }
+    : null;
+
   return {
     exercises: backend.exercises
       .filter((exercise) => exercise.workout_session_id === session.id)
@@ -1442,15 +1457,14 @@ const sessionBody = (session: SessionRow) => {
     plan: session.plan_id
       ? { id: session.plan_id, name: plan?.name ?? null }
       : null,
+    routine,
     started_at: session.started_at,
     status:
       session.finished_at === null
         ? ("in_progress" as const)
         : ("finished" as const),
     weight_unit: weightUnit(),
-    workout: session.workout_id
-      ? { id: session.workout_id, name: session.workoutName }
-      : null,
+    workout: routine,
   };
 };
 
@@ -1659,15 +1673,19 @@ const startSession = (body: RequestBody): Response => {
   const parsed = startSessionSchema.safeParse(body);
 
   if (!parsed.success) {
-    return error(400, "invalid_request", "workout_id: Required");
+    return error(
+      400,
+      "invalid_request",
+      "routine_id: Send the Routine as `routine_id` or `workout_id`, one of the two"
+    );
   }
 
-  const { workout_id: workoutId } = parsed.data;
+  const workoutId = parsed.data.routine_id ?? parsed.data.workout_id ?? "";
 
   const found = findWorkout(workoutId);
 
   if (!found) {
-    return notFound("Workout");
+    return notFound("Routine");
   }
 
   const open = backend.sessions.find((other) => other.finished_at === null);
@@ -1683,7 +1701,7 @@ const startSession = (body: RequestBody): Response => {
       409,
       "session_in_progress",
       openWorkout
-        ? `Workout "${openWorkout.workout.name}" is in progress (Workout Session ${open.id}); finish it before starting another`
+        ? `Routine "${openWorkout.workout.name}" is in progress (Workout Session ${open.id}); finish it before starting another`
         : `Workout Session ${open.id} is in progress; finish it before starting another`
     );
   }
@@ -2339,6 +2357,7 @@ const planUpdate =
         data: {
           changes: [],
           plan: null,
+          routine: null,
           set_removals: [],
           weight_unit: weightUnit(),
           workout: null,
@@ -2347,6 +2366,13 @@ const planUpdate =
     }
 
     const { plan, workout } = found;
+
+    // Under `routine` and its old name `workout`, as the API answers it.
+    const routine = {
+      cover: workout.cover ?? null,
+      id: workout.id,
+      name: workout.name,
+    };
 
     const planned = backend
       .nestedPlan(plan)
@@ -2374,13 +2400,10 @@ const planUpdate =
             : change
         ),
         plan: { id: plan.id, name: plan.name },
+        routine,
         set_removals: [],
         weight_unit: weightUnit(),
-        workout: {
-          cover: workout.cover ?? null,
-          id: workout.id,
-          name: workout.name,
-        },
+        workout: routine,
       },
     });
   };

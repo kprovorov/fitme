@@ -1,4 +1,3 @@
-import type { PlanUpdate as PlanUpdateAnswer } from "@fitme/services/plan-update";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 
@@ -21,6 +20,7 @@ import {
   WorkoutSessionExercise,
   WorkoutSessionExerciseResponse,
 } from "../schemas.js";
+import type { PlanUpdateAnswer } from "../services.js";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -29,7 +29,26 @@ const Status = z.enum(["in_progress", "finished"]).openapi({
   description: "`finished` once `finished_at` is set",
 });
 
-// The Workout and Plan references are inline rather than named components:
+/**
+ * What `workout` says wherever it still sits beside `routine`: the same
+ * Routine under its old name, until the contract of ADR 0029 removes it.
+ */
+const OLD_ROUTINE =
+  "The same as `routine`, under its old name: read `routine` instead";
+
+/** The Routine a Workout Session was started from, as it names it. */
+const sessionRoutine = z.object({ id: Id, name: z.string() });
+
+/**
+ * An answer naming a Workout Session's Routine, with it under `workout` too,
+ * its old name, until the contract of ADR 0029 removes it.
+ */
+const withOldRoutine = <T extends { routine: unknown }>(answer: T) => ({
+  ...answer,
+  workout: answer.routine,
+});
+
+// The Routine and Plan references are inline rather than named components:
 // OpenAPI 3.0 can only mark an inline schema nullable.
 const sessionFields = {
   finished_at: timestamp("When it was finished").nullable(),
@@ -44,18 +63,13 @@ const sessionFields = {
       description:
         "The Plan it was started from (shown even once that Plan is deleted), `null` without one",
     }),
+  routine: sessionRoutine.nullable().openapi({
+    description:
+      "The Routine it was started from, `null` once that Routine is gone (deleted from its Plan, or its Plan's Routines replaced)",
+  }),
   started_at: timestamp("When it was started"),
   status: Status,
-  workout: z
-    .object({
-      id: Id,
-      name: z.string(),
-    })
-    .nullable()
-    .openapi({
-      description:
-        "The Workout it was started from, `null` once that Workout is gone (its Plan's Workouts replaced)",
-    }),
+  workout: sessionRoutine.nullable().openapi({ description: OLD_ROUTINE }),
 };
 
 const PersonalRecord = z
@@ -249,25 +263,47 @@ const addExerciseRoute = createRoute({
   summary: "Add an Exercise to a Workout Session",
 });
 
+/**
+ * A start names its Routine as `routine_id` or, by its old name,
+ * `workout_id` (ADR 0029): exactly one of the two.
+ */
+const StartWorkoutSessionBody = z
+  .strictObject({
+    routine_id: Id.optional().openapi({
+      description:
+        "The Routine to start, from a Plan of the User. A body sends this or `workout_id`, never both",
+    }),
+    workout_id: Id.optional().openapi({
+      description:
+        "`routine_id` under its old name: send `routine_id` instead. A body sends one of the two, never both",
+    }),
+  })
+  .refine(
+    (body) => body.routine_id === undefined || body.workout_id === undefined,
+    {
+      message: "Send the Routine as `routine_id` or `workout_id`, not both",
+      path: ["routine_id"],
+    }
+  )
+  .refine(
+    (body) => body.routine_id !== undefined || body.workout_id !== undefined,
+    {
+      message:
+        "Send the Routine to start as `routine_id` (or `workout_id`, its old name)",
+      path: ["routine_id"],
+    }
+  )
+  .openapi("StartWorkoutSession");
+
 const startWorkoutSessionRoute = createRoute({
   description:
-    "Starts a Workout Session for one of the User's Workouts, copying its Exercises and sets in order. A User has at most one open Workout Session: when this Workout's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Workout's is open (or one whose Workout is gone), the start is refused with 409 `session_in_progress`, the message naming that Workout, and nothing is written. Finish it first.",
+    "Starts a Workout Session for one of the User's Routines, copying its Exercises and sets in order. The Routine goes as `routine_id`, or as `workout_id`, its old name: one of the two, never both. A User has at most one open Workout Session: when this Routine's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Routine's is open (or one whose Routine is gone), the start is refused with 409 `session_in_progress`, the message naming that Routine, and nothing is written. Finish it first.",
   method: "post",
   middleware: [requires("write")] as const,
   path: "/",
   request: {
     body: {
-      content: {
-        "application/json": {
-          schema: z
-            .strictObject({
-              workout_id: Id.openapi({
-                description: "The Workout to start, from a Plan of the User",
-              }),
-            })
-            .openapi("StartWorkoutSession"),
-        },
-      },
+      content: { "application/json": { schema: StartWorkoutSessionBody } },
       required: true,
     },
   },
@@ -275,19 +311,21 @@ const startWorkoutSessionRoute = createRoute({
     200: {
       content: { "application/json": { schema: WorkoutSessionResponse } },
       description:
-        "Resumed: the Workout Session already open for this Workout, in full",
+        "Resumed: the Workout Session already open for this Routine, in full",
     },
     201: {
       content: { "application/json": { schema: WorkoutSessionResponse } },
       description: "Started: the new Workout Session, in full",
     },
-    400: invalidRequestResponse,
+    400: errorResponse(
+      "`invalid_request`: the body isn't valid (the Routine sent as both `routine_id` and `workout_id`, or as neither, among them); nothing was written"
+    ),
     401: unauthorizedResponse,
     404: errorResponse(
-      "`not_found`: the User has no such Workout, or its Plan is deleted"
+      "`not_found`: the User has no such Routine, or its Plan is deleted"
     ),
     409: errorResponse(
-      "`session_in_progress`: another Workout's Workout Session is open, named in the message; nothing was written"
+      "`session_in_progress`: another Routine's Workout Session is open, named in the message; nothing was written"
     ),
     415: errorResponse("The body isn't `application/json`"),
     429: rateLimitedResponse,
@@ -298,7 +336,7 @@ const startWorkoutSessionRoute = createRoute({
 
 const finishWorkoutSessionRoute = createRoute({
   description:
-    "Finishes the Workout Session and moves its Workout to the end of its Plan's rotation (unless that Workout is gone). Finishing an already finished Workout Session changes nothing and answers `already_finished: true`, so a retried finish is harmless.",
+    "Finishes the Workout Session and moves its Routine to the end of its Plan's rotation (unless that Routine is gone). Finishing an already finished Workout Session changes nothing and answers `already_finished: true`, so a retried finish is harmless.",
   method: "post",
   middleware: [requires("write")] as const,
   path: "/{id}/finish",
@@ -463,6 +501,8 @@ const planUpdateSets = z
   .array(PlanUpdateSet)
   .openapi({ description: "In order" });
 
+// Its members keep their old wording: oasdiff matches inline `oneOf` members by
+// content, so rewording one reads as removing it and adding another.
 const PlanUpdateChange = z
   .discriminatedUnion("kind", [
     z.object({
@@ -497,7 +537,7 @@ const PlanUpdateChange = z
   ])
   .openapi("PlanUpdateChange", {
     description:
-      "One change to the Workout's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library",
+      "One change to the Routine's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library",
   });
 
 const PlanUpdateRemovedSet = z
@@ -521,33 +561,38 @@ const PlanUpdateSetRemoval = z
   })
   .openapi("PlanUpdateSetRemoval", {
     description:
-      "The sets an Exercise of the Workout would lose. Never answered: `set_removals` is always empty",
+      "The sets an Exercise of the Routine would lose. Never answered: `set_removals` is always empty",
   });
+
+/** The Routine a Plan Update changes, with its Cover. */
+const planUpdateRoutine = z.object({
+  cover: RoutineCover,
+  id: Id,
+  name: z.string(),
+});
 
 const PlanUpdate = z
   .object({
     changes: z.array(PlanUpdateChange).openapi({
       description:
-        "In Workout order. None for a Workout Session still open, without a Workout, of a deleted Plan, whose Exercises can't be matched (a repeated `order`, over 50 Exercises or 100 sets of one), or whose Plan Update is already applied",
+        "In Routine order. None for a Workout Session still open, without a Routine, of a deleted Plan, whose Exercises can't be matched (a repeated `order`, over 50 Exercises or 100 sets of one), or whose Plan Update is already applied",
     }),
     // Inline rather than named components: OpenAPI 3.0 can only mark an
     // inline schema nullable.
     plan: z.object({ id: Id, name: z.string().nullable() }).nullable().openapi({
       description:
-        "The Plan it updates, `null` when the Workout is gone or its Plan deleted",
+        "The Plan it updates, `null` when the Routine is gone or its Plan deleted",
+    }),
+    routine: planUpdateRoutine.nullable().openapi({
+      description:
+        "The Routine it updates, `null` when it's gone or its Plan deleted",
     }),
     set_removals: z.array(PlanUpdateSetRemoval).openapi({
       description:
         "Always empty: the Plan Update removes no set from an Exercise that stays",
     }),
     weight_unit: WeightUnit,
-    workout: z
-      .object({ cover: RoutineCover, id: Id, name: z.string() })
-      .nullable()
-      .openapi({
-        description:
-          "The Workout it updates, `null` when it's gone or its Plan deleted",
-      }),
+    workout: planUpdateRoutine.nullable().openapi({ description: OLD_ROUTINE }),
   })
   .openapi("PlanUpdate");
 
@@ -569,8 +614,8 @@ const PlanUpdateQuery = z.object({
 });
 
 /**
- * Both Plan Update routes' answer: the Plan Update with no set removals, or
- * 404 without the Workout Session.
+ * Both Plan Update routes' answer: the Plan Update with no set removals, its
+ * Routine under both names, or 404 without the Workout Session.
  */
 const planUpdateAnswer = (
   c: Context<ApiEnv>,
@@ -579,7 +624,7 @@ const planUpdateAnswer = (
   planUpdate
     ? c.json(
         PlanUpdateResponse.parse({
-          data: { ...planUpdate, set_removals: [] },
+          data: { ...withOldRoutine(planUpdate), set_removals: [] },
         }),
         200
       )
@@ -654,36 +699,44 @@ export const workoutSessions = new OpenAPIHono<ApiEnv>({
 
     return c.json(
       WorkoutSessionResponse.parse({
-        data: { ...value, weight_unit: weightUnit },
+        data: { ...withOldRoutine(value), weight_unit: weightUnit },
       }),
       200
     );
   })
   .openapi(startWorkoutSessionRoute, async (c) => {
-    const { workout_id } = c.req.valid("json");
+    const { routine_id: routineId, workout_id: workoutId } =
+      c.req.valid("json");
+
+    // The schema lets exactly one of the two through.
+    const sent = routineId ?? workoutId;
+
+    if (sent === undefined) {
+      throw new Error("A start's schema let it through without its Routine");
+    }
 
     const { value, weightUnit } = await c.var
       .getServices()
-      .startWorkoutSession(workout_id);
+      .startWorkoutSession(sent);
 
     if (value.status === "not_found") {
       return c.json(
-        { error: { code: "not_found", message: "Workout not found" } },
+        { error: { code: "not_found", message: "Routine not found" } },
         404
       );
     }
 
     if (value.status === "session_in_progress") {
       const message =
-        value.workoutName === null
+        value.routineName === null
           ? `Workout Session ${value.sessionId} is in progress; finish it before starting another`
-          : `Workout "${value.workoutName}" is in progress (Workout Session ${value.sessionId}); finish it before starting another`;
+          : `Routine "${value.routineName}" is in progress (Workout Session ${value.sessionId}); finish it before starting another`;
 
       return c.json({ error: { code: "session_in_progress", message } }, 409);
     }
 
     const body = WorkoutSessionResponse.parse({
-      data: { ...value.session, weight_unit: weightUnit },
+      data: { ...withOldRoutine(value.session), weight_unit: weightUnit },
     });
 
     if (value.resumed) {
@@ -706,7 +759,7 @@ export const workoutSessions = new OpenAPIHono<ApiEnv>({
     return c.json(
       FinishedWorkoutSessionResponse.parse({
         already_finished: value.alreadyFinished,
-        data: { ...value.session, weight_unit: weightUnit },
+        data: { ...withOldRoutine(value.session), weight_unit: weightUnit },
       }),
       200
     );
@@ -779,7 +832,7 @@ export const workoutSessions = new OpenAPIHono<ApiEnv>({
     // Parsed through the contract, so fields beyond it never go out.
     return c.json(
       WorkoutSessionPage.parse({
-        data: sessions,
+        data: sessions.map((session) => withOldRoutine(session)),
         hasMore: options.offset + sessions.length < total,
         total,
         weight_unit: weightUnit,

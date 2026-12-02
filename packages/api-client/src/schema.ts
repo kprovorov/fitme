@@ -2627,7 +2627,7 @@ export interface paths {
     put?: never;
     /**
      * Start or resume a Workout Session
-     * @description Starts a Workout Session for one of the User's Workouts, copying its Exercises and sets in order. A User has at most one open Workout Session: when this Workout's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Workout's is open (or one whose Workout is gone), the start is refused with 409 `session_in_progress`, the message naming that Workout, and nothing is written. Finish it first.
+     * @description Starts a Workout Session for one of the User's Routines, copying its Exercises and sets in order. The Routine goes as `routine_id`, or as `workout_id`, its old name: one of the two, never both. A User has at most one open Workout Session: when this Routine's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Routine's is open (or one whose Routine is gone), the start is refused with 409 `session_in_progress`, the message naming that Routine, and nothing is written. Finish it first.
      */
     post: {
       parameters: {
@@ -2642,7 +2642,7 @@ export interface paths {
         };
       };
       responses: {
-        /** @description Resumed: the Workout Session already open for this Workout, in full */
+        /** @description Resumed: the Workout Session already open for this Routine, in full */
         200: {
           headers: {
             [name: string]: unknown;
@@ -2664,7 +2664,7 @@ export interface paths {
             };
           };
         };
-        /** @description `invalid_request`: the input fails its schema */
+        /** @description `invalid_request`: the body isn't valid (the Routine sent as both `routine_id` and `workout_id`, or as neither, among them); nothing was written */
         400: {
           headers: {
             [name: string]: unknown;
@@ -2682,7 +2682,7 @@ export interface paths {
             "application/json": components["schemas"]["Error"];
           };
         };
-        /** @description `not_found`: the User has no such Workout, or its Plan is deleted */
+        /** @description `not_found`: the User has no such Routine, or its Plan is deleted */
         404: {
           headers: {
             [name: string]: unknown;
@@ -2691,7 +2691,7 @@ export interface paths {
             "application/json": components["schemas"]["Error"];
           };
         };
-        /** @description `session_in_progress`: another Workout's Workout Session is open, named in the message; nothing was written */
+        /** @description `session_in_progress`: another Routine's Workout Session is open, named in the message; nothing was written */
         409: {
           headers: {
             [name: string]: unknown;
@@ -2739,7 +2739,7 @@ export interface paths {
     put?: never;
     /**
      * Finish a Workout Session
-     * @description Finishes the Workout Session and moves its Workout to the end of its Plan's rotation (unless that Workout is gone). Finishing an already finished Workout Session changes nothing and answers `already_finished: true`, so a retried finish is harmless.
+     * @description Finishes the Workout Session and moves its Routine to the end of its Plan's rotation (unless that Routine is gone). Finishing an already finished Workout Session changes nothing and answers `already_finished: true`, so a retried finish is harmless.
      */
     post: {
       parameters: {
@@ -4000,6 +4000,15 @@ export interface components {
         id: string;
         name: string | null;
       } | null;
+      /** @description The Routine it was started from, `null` once that Routine is gone (deleted from its Plan, or its Plan's Routines replaced) */
+      routine: {
+        /**
+         * Format: uuid
+         * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+         */
+        id: string;
+        name: string;
+      } | null;
       /**
        * Format: date-time
        * @description When it was started (ISO 8601)
@@ -4011,7 +4020,7 @@ export interface components {
        * @enum {string}
        */
       status: "in_progress" | "finished";
-      /** @description The Workout it was started from, `null` once that Workout is gone (its Plan's Workouts replaced) */
+      /** @description The same as `routine`, under its old name: read `routine` instead */
       workout: {
         /**
          * Format: uuid
@@ -4085,15 +4094,21 @@ export interface components {
     StartWorkoutSession: {
       /**
        * Format: uuid
-       * @description The Workout to start, from a Plan of the User
+       * @description The Routine to start, from a Plan of the User. A body sends this or `workout_id`, never both
        * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
        */
-      workout_id: string;
+      routine_id?: string;
+      /**
+       * Format: uuid
+       * @description `routine_id` under its old name: send `routine_id` instead. A body sends one of the two, never both
+       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+       */
+      workout_id?: string;
     };
     PlanUpdate: {
-      /** @description In Workout order. None for a Workout Session still open, without a Workout, of a deleted Plan, whose Exercises can't be matched (a repeated `order`, over 50 Exercises or 100 sets of one), or whose Plan Update is already applied */
+      /** @description In Routine order. None for a Workout Session still open, without a Routine, of a deleted Plan, whose Exercises can't be matched (a repeated `order`, over 50 Exercises or 100 sets of one), or whose Plan Update is already applied */
       changes: components["schemas"]["PlanUpdateChange"][];
-      /** @description The Plan it updates, `null` when the Workout is gone or its Plan deleted */
+      /** @description The Plan it updates, `null` when the Routine is gone or its Plan deleted */
       plan: {
         /**
          * Format: uuid
@@ -4102,10 +4117,24 @@ export interface components {
         id: string;
         name: string | null;
       } | null;
+      /** @description The Routine it updates, `null` when it's gone or its Plan deleted */
+      routine: {
+        /**
+         * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
+         * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
+         */
+        cover: string | null;
+        /**
+         * Format: uuid
+         * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+         */
+        id: string;
+        name: string;
+      } | null;
       /** @description Always empty: the Plan Update removes no set from an Exercise that stays */
       set_removals: components["schemas"]["PlanUpdateSetRemoval"][];
       weight_unit: components["schemas"]["WeightUnit"];
-      /** @description The Workout it updates, `null` when it's gone or its Plan deleted */
+      /** @description The same as `routine`, under its old name: read `routine` instead */
       workout: {
         /**
          * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
@@ -4120,7 +4149,7 @@ export interface components {
         name: string;
       } | null;
     };
-    /** @description One change to the Workout's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library */
+    /** @description One change to the Routine's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library */
     PlanUpdateChange:
       | {
           /**
@@ -4179,7 +4208,7 @@ export interface components {
        */
       weight: number;
     };
-    /** @description The sets an Exercise of the Workout would lose. Never answered: `set_removals` is always empty */
+    /** @description The sets an Exercise of the Routine would lose. Never answered: `set_removals` is always empty */
     PlanUpdateSetRemoval: {
       /**
        * @description The Exercise that loses sets
@@ -4236,6 +4265,15 @@ export interface components {
         id: string;
         name: string | null;
       } | null;
+      /** @description The Routine it was started from, `null` once that Routine is gone (deleted from its Plan, or its Plan's Routines replaced) */
+      routine: {
+        /**
+         * Format: uuid
+         * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+         */
+        id: string;
+        name: string;
+      } | null;
       /**
        * Format: date-time
        * @description When it was started (ISO 8601)
@@ -4247,7 +4285,7 @@ export interface components {
        * @enum {string}
        */
       status: "in_progress" | "finished";
-      /** @description The Workout it was started from, `null` once that Workout is gone (its Plan's Workouts replaced) */
+      /** @description The same as `routine`, under its old name: read `routine` instead */
       workout: {
         /**
          * Format: uuid

@@ -305,6 +305,7 @@ describe("the Plan Update", () => {
         data: {
           changes: [],
           plan: { id: planId, name: "Plan Update" },
+          routine: { cover: null, id: workoutId, name: "Day A" },
           set_removals: [],
           weight_unit: "kg",
           workout: { cover: null, id: workoutId, name: "Day A" },
@@ -325,6 +326,7 @@ describe("the Plan Update", () => {
         data: {
           changes: expectedChanges,
           plan: { id: planId, name: "Plan Update" },
+          routine: { cover: null, id: workoutId, name: "Day A" },
           set_removals: [],
           weight_unit: "kg",
           workout: { cover: null, id: workoutId, name: "Day A" },
@@ -452,7 +454,7 @@ describe("the Plan Update", () => {
     expect(own.body.data.changes).toStrictEqual(expectedChanges);
   });
 
-  it("has no Workout once its Plan is deleted", async () => {
+  it("has no Routine once its Plan is deleted", async () => {
     const { planId, sessionId } = await sessionWithChanges();
     await finish(sessionId);
     await request(owner, "DELETE", `/v1/plans/${planId}`);
@@ -462,6 +464,7 @@ describe("the Plan Update", () => {
     expect(applied.body.data).toStrictEqual({
       changes: [],
       plan: null,
+      routine: null,
       set_removals: [],
       weight_unit: "kg",
       workout: null,

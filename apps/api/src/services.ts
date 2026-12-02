@@ -102,7 +102,7 @@ import type {
   StartWorkoutSessionResult,
   WorkoutSessionDetail,
   WithPersonalRecords,
-  WorkoutSessionPage,
+  WorkoutSessionSummary,
   WorkoutSessionWithPreviousSets,
 } from "@fitme/services/workout-sessions";
 import { sql } from "drizzle-orm";
@@ -180,17 +180,70 @@ const underRoutines = <R, P extends { routines?: R[]; workouts: R[] }>(
 };
 
 /**
+ * An answer naming a Workout Session's Routine (a Workout Session, its
+ * summary, a Plan Update) as the facade answers it: its Routine under
+ * `routine` alone (ADR 0029). The services also answer it under `workout`,
+ * its old name; the routes put that back where the contract still has it.
+ */
+export type UnderRoutine<T extends { workout: unknown }> = Omit<
+  T,
+  "routine" | "workout"
+> & { routine: T["workout"] };
+
+/**
+ * An answer of the services naming a Workout Session's Routine, under
+ * `routine` alone: read by name, since the services put `routine` beside
+ * `workout` as a twin no spread keeps (ADR 0029).
+ */
+const underRoutine = <R, T extends { routine?: R; workout: R }>(
+  answer: T
+): Omit<T, "routine" | "workout"> & { routine: R } => {
+  const { routine: answered, workout: _workout, ...rest } = answer;
+
+  if (answered === undefined) {
+    throw new Error("The services answered without its `routine`");
+  }
+
+  return { ...rest, routine: answered };
+};
+
+/**
  * A Workout Session in full as the Public API answers it: each Exercise with
  * its Previous sets (ADR 0025), and the Personal records it earned (ADR 0015),
- * both worked out in the same transaction as the session.
+ * both worked out in the same transaction as the session; its Routine under
+ * `routine` alone.
  */
-export type WorkoutSessionInFull =
-  WithPersonalRecords<WorkoutSessionWithPreviousSets>;
+export type WorkoutSessionInFull = UnderRoutine<
+  WithPersonalRecords<WorkoutSessionWithPreviousSets>
+>;
 
 /** A start or finish result whose Workout Session is in full. */
 export type WithSessionInFull<R> = R extends { session: WorkoutSessionDetail }
   ? Omit<R, "session"> & { session: WorkoutSessionInFull }
   : R;
+
+/**
+ * What starting a Workout Session answers: the session in full, or, refused
+ * while another Routine's is open, that Routine's name under `routineName`
+ * alone (`null` once it's gone).
+ */
+export type StartWorkoutSessionAnswer =
+  | WithSessionInFull<Extract<StartWorkoutSessionResult, { status: "started" }>>
+  | {
+      routineName: string | null;
+      sessionId: string;
+      status: "session_in_progress";
+    }
+  | { status: "not_found" };
+
+/** A page of Workout Session summaries, each with its Routine under `routine`. */
+export interface ListedWorkoutSessions {
+  sessions: UnderRoutine<WorkoutSessionSummary>[];
+  total: number;
+}
+
+/** A Plan Update, its Routine under `routine` alone. */
+export type PlanUpdateAnswer = UnderRoutine<PlanUpdate>;
 
 /**
  * The services a verified User's requests call, each bound to that User and
@@ -225,7 +278,7 @@ export interface UserServices {
    * Exercise changes) in one transaction and answers what it applied; once
    * applied, no changes. `null` when the User has no such Workout Session.
    */
-  applyPlanUpdate: (sessionId: string) => Promise<PlanUpdate | null>;
+  applyPlanUpdate: (sessionId: string) => Promise<PlanUpdateAnswer | null>;
   /**
    * Creates a Plan with its Routines, Exercises and sets in one transaction,
    * active unless `activate: false`; the Plan in full. Its Exercise slugs are
@@ -243,7 +296,7 @@ export interface UserServices {
   /** Deletes one of the User's Workout Sessions; false when none matched. */
   deleteWorkoutSession: (sessionId: string) => Promise<boolean>;
   /**
-   * Finishes one of the User's Workout Sessions and moves its Workout to the
+   * Finishes one of the User's Workout Sessions and moves its Routine to the
    * end of the Plan's rotation; a repeat changes nothing (`alreadyFinished`).
    * The session comes back in full, with the Personal records the finish
    * awarded (a repeat's are the first finish's).
@@ -283,7 +336,7 @@ export interface UserServices {
   /** A page of the User's Workout Sessions, their volumes in the User's unit. */
   listWorkoutSessions: (
     options: ListWorkoutSessionsOptions
-  ) => Promise<Weighed<WorkoutSessionPage>>;
+  ) => Promise<Weighed<ListedWorkoutSessions>>;
   /** Logs one set of the User's open Workout Session, its weight in the User's unit. */
   logSet: (input: LogSetInput) => Promise<Weighed<LogSetResult>>;
   /**
@@ -291,7 +344,7 @@ export interface UserServices {
    * changes), writing nothing; `null` when the User has no such Workout
    * Session.
    */
-  previewPlanUpdate: (sessionId: string) => Promise<PlanUpdate | null>;
+  previewPlanUpdate: (sessionId: string) => Promise<PlanUpdateAnswer | null>;
   /**
    * Removes an Exercise, with its sets, from the User's open Workout Session,
    * leaving the others' `order`; a finished one is left as it was.
@@ -361,12 +414,12 @@ export interface UserServices {
     setId: string;
   }) => Promise<Weighed<SetWorkoutSessionSetNoteResult>>;
   /**
-   * Starts a Workout Session for one of the User's Workouts (of a live Plan),
+   * Starts a Workout Session for one of the User's Routines (of a live Plan),
    * or resumes the one already open for it (`resumed`).
    */
   startWorkoutSession: (
-    workoutId: string
-  ) => Promise<Weighed<WithSessionInFull<StartWorkoutSessionResult>>>;
+    routineId: string
+  ) => Promise<Weighed<StartWorkoutSessionAnswer>>;
   /**
    * Changes only the given metadata fields of a live Plan of the User; its
    * Routines and their ids stay. The Plan in full, or `null` with nothing
@@ -424,10 +477,12 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     tx: Transaction,
     session: WorkoutSessionDetail
   ): Promise<WorkoutSessionInFull> =>
-    await withPersonalRecords(
-      tx,
-      userId,
-      await withPreviousSets(tx, userId, session)
+    underRoutine(
+      await withPersonalRecords(
+        tx,
+        userId,
+        await withPreviousSets(tx, userId, session)
+      )
     );
 
   /** `read` (or a write, with `write`) in its units, or `null` when it finds nothing. */
@@ -466,8 +521,13 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     addSetToWorkoutSessionExercise: (input) =>
       inUnits((tx) => addSetToWorkoutSessionExercise(tx, userId, input), write),
     // The service takes its own table locks and reads the unit itself.
-    applyPlanUpdate: (sessionId) =>
-      asUser(userId, (tx) => applyPlanUpdate(tx, userId, sessionId)),
+    applyPlanUpdate: async (sessionId) => {
+      const applied = await asUser(userId, (tx) =>
+        applyPlanUpdate(tx, userId, sessionId)
+      );
+
+      return applied && underRoutine(applied);
+    },
     createPlan: async (plan, options) => {
       const { value, weightUnit } = await inUnits(
         (tx) => createPlan(tx, userId, plan, options),
@@ -511,11 +571,28 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
 
       return found.map((plan) => underRoutines(plan));
     },
-    listWorkoutSessions: (options) =>
-      inUnits((tx) => listWorkoutSessions(tx, options)),
+    listWorkoutSessions: async (options) => {
+      const { value, weightUnit } = await inUnits((tx) =>
+        listWorkoutSessions(tx, options)
+      );
+
+      return {
+        value: {
+          sessions: value.sessions.map((session) => underRoutine(session)),
+          total: value.total,
+        },
+        weightUnit,
+      };
+    },
     logSet: (input) => inUnits((tx) => logSet(tx, input), write),
-    previewPlanUpdate: (sessionId) =>
-      asUser(userId, (tx) => previewPlanUpdate(tx, userId, sessionId)),
+    // The service takes its own table locks and reads the unit itself.
+    previewPlanUpdate: async (sessionId) => {
+      const previewed = await asUser(userId, (tx) =>
+        previewPlanUpdate(tx, userId, sessionId)
+      );
+
+      return previewed && underRoutine(previewed);
+    },
     removeExerciseFromWorkoutSession: (sessionExerciseId) =>
       asUser(userId, async (tx) => {
         await write.before(tx);
@@ -568,13 +645,32 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     // service's own session table locks are then already held.
     setWorkoutSessionSetNote: (input) =>
       inUnits((tx) => setWorkoutSessionSetNote(tx, userId, input), write),
-    startWorkoutSession: (workoutId) =>
-      inUnits(async (tx) => {
-        const result = await startWorkoutSession(tx, workoutId);
+    startWorkoutSession: (routineId) =>
+      inUnits(async (tx): Promise<StartWorkoutSessionAnswer> => {
+        const result = await startWorkoutSession(tx, routineId);
 
-        return result.status === "started"
-          ? { ...result, session: await inFull(tx, result.session) }
-          : result;
+        if (result.status === "started") {
+          return { ...result, session: await inFull(tx, result.session) };
+        }
+
+        if (result.status === "session_in_progress") {
+          // Read by name: a twin no spread keeps (ADR 0029).
+          const { routineName } = result;
+
+          if (routineName === undefined) {
+            throw new Error(
+              "The services refused a start without its `routineName`"
+            );
+          }
+
+          return {
+            routineName,
+            sessionId: result.sessionId,
+            status: result.status,
+          };
+        }
+
+        return result;
       }, write),
     // Metadata only: never `routines`, so Routine ids stay.
     updatePlan: (planId, changes) =>
