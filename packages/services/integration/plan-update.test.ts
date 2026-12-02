@@ -276,20 +276,22 @@ const rowsOf = async (seeded: Seeded) =>
  * answer, the rows before the first and the rows after each, and the
  * Workout Exercise ids before.
  */
-const run = async (fixture: Fixture, options?: PlanUpdateOptions) => {
-  const seeded = await seed(fixture);
+const run = async (fixture: Fixture, options?: PlanUpdateOptions) =>
+  await runSeeded(await seed(fixture), options, fixture.userId);
+
+/** `run` over a Workout Session already seeded. */
+const runSeeded = async (
+  seeded: Seeded,
+  options?: PlanUpdateOptions,
+  userId?: string
+) => {
   const before = await rowsOf(seeded);
   const idsBefore = await exerciseIdsOf(seeded);
   const answers: PlanUpdate[] = [];
   const rows: Awaited<ReturnType<typeof rowsOf>>[] = [];
 
   await inSequence([false, true, false, true], async (apply) => {
-    const answer = await viaService(
-      seeded.sessionId,
-      apply,
-      fixture.userId,
-      options
-    );
+    const answer = await viaService(seeded.sessionId, apply, userId, options);
 
     if (answer === null) {
       throw new Error("Expected a Plan Update for the seeded Workout Session");
@@ -354,7 +356,7 @@ const main: Fixture = {
       slug: "test-dumbbell-press",
     },
     // Slot 2: copied sets logged off target and unlogged, 3 added (one
-    // logged without a weight, one unlogged)
+    // logged without a weight, one unlogged), never offered
     {
       order: 2,
       sets: [
@@ -366,7 +368,7 @@ const main: Fixture = {
       ],
       slug: "test-squat",
     },
-    // Slot 3 (Dips) removed; slot 4 with an added set
+    // Slot 3 (Dips) removed; slot 4 with an added set, never offered
     {
       order: 4,
       sets: [{ recommended: 10, reps: 10, weight: 40 }, logged(10, 45)],
@@ -395,20 +397,7 @@ const mainChanges: PlanUpdate["changes"] = [
       { reps: 6, weight: 32.5 },
     ],
   },
-  {
-    exercise_slug: "test-squat",
-    kind: "add_sets",
-    sets: [
-      { reps: 5, weight: 100 },
-      { reps: 3, weight: 0 },
-    ],
-  },
   { exercise_slug: "test-dips", kind: "remove_exercise" },
-  {
-    exercise_slug: "test-bench-press",
-    kind: "add_sets",
-    sets: [{ reps: 10, weight: 45 }],
-  },
   {
     exercise_slug: "test-cable-fly",
     kind: "add_exercise",
@@ -419,7 +408,7 @@ const mainChanges: PlanUpdate["changes"] = [
   },
 ];
 
-/** `main`'s Workout once applied. */
+/** `main`'s Workout once applied: the Squat and the Bench Press keep their sets. */
 const mainAppliedRows = {
   applied: true,
   exercises: [
@@ -435,17 +424,12 @@ const mainAppliedRows = {
     },
     {
       order: 2,
-      sets: [
-        planSet(1, 5, 100, 180),
-        planSet(2, 5, 100, 200),
-        planSet(3, 5, 100, 200),
-        planSet(4, 3, 0, 200),
-      ],
+      sets: [planSet(1, 5, 100, 180), planSet(2, 5, 100, 200)],
       slug: "test-squat",
     },
     {
       order: 3,
-      sets: [planSet(1, 10, 40, 60), planSet(2, 10, 45, 60)],
+      sets: [planSet(1, 10, 40, 60)],
       slug: "test-bench-press",
     },
     {
@@ -478,166 +462,92 @@ const added = (order: number, reps: number): SessionSet => ({
   weight: 70,
 });
 
-const allSquatRows = [
-  planSet(1, 10, 40, 60),
-  planSet(2, 8, 50.5, 90),
-  planSet(3, 6, 60, 120),
-];
-
-const addSets = (...reps: number[]): PlanUpdate["changes"] => [
-  {
-    exercise_slug: "test-squat",
-    kind: "add_sets",
-    sets: reps.map((count) => ({ reps: count, weight: 70 })),
-  },
-];
-
 interface SetCase {
-  changes?: PlanUpdate["changes"];
   name: string;
-  /** The Squat's sets once applied with the option. */
-  planAfter?: ReturnType<typeof planSet>[];
   planSets?: PlanSet[];
-  removed?: { reps: number; weight: number }[];
   sets: SessionSet[];
-  slug?: string;
 }
 
 const squatSession = ({
   planSets = squatSets,
   sets,
-  slug = "test-squat",
-}: Pick<SetCase, "planSets" | "sets" | "slug">): Fixture => ({
+}: Pick<SetCase, "planSets" | "sets">): Fixture => ({
   planExercises: [{ sets: planSets, slug: "test-squat" }],
-  sessionExercises: [{ sets, slug }],
+  sessionExercises: [{ sets, slug: "test-squat" }],
 });
 
-const removalsOf = ({ removed }: SetCase): PlanUpdate["set_removals"] =>
-  removed ? [{ exercise_slug: "test-squat", sets: removed }] : [];
-
 const twenty = times(20, () => ({ reps: 5, rest: 180, weight: 100 }));
-const nineteen = twenty.slice(1);
 
+/** Set changes on an Exercise that stays, none of which is offered. */
 const setCases: SetCase[] = [
+  { name: "the first set removed", sets: [copied(2), copied(3)] },
+  { name: "a middle set removed", sets: [copied(1), copied(3)] },
+  { name: "the last set removed", sets: [copied(1), copied(2)] },
+  { name: "two sets removed", sets: [copied(2)] },
   {
-    name: "the first set",
-    planAfter: [planSet(1, 8, 50.5, 90), planSet(2, 6, 60, 120)],
-    removed: [{ reps: 10, weight: 40 }],
-    sets: [copied(2), copied(3)],
-  },
-  {
-    name: "a middle set",
-    planAfter: [planSet(1, 10, 40, 60), planSet(2, 6, 60, 120)],
-    removed: [{ reps: 8, weight: 50.5 }],
-    sets: [copied(1), copied(3)],
-  },
-  {
-    name: "the last set",
-    planAfter: [planSet(1, 10, 40, 60), planSet(2, 8, 50.5, 90)],
-    removed: [{ reps: 6, weight: 60 }],
-    sets: [copied(1), copied(2)],
-  },
-  {
-    name: "none for a skipped, unlogged set",
-    planAfter: allSquatRows,
+    name: "a set skipped, unlogged",
     sets: [{ order: 1, recommended: 5 }, copied(2), copied(3)],
   },
   {
-    name: "none when one is removed and one added",
-    planAfter: allSquatRows,
-    sets: [copied(2), copied(3), added(4, 4)],
+    name: "a set added",
+    sets: [copied(1), copied(2), copied(3), added(4, 4)],
   },
   {
-    name: "none when the last is removed and one added in its order",
-    planAfter: allSquatRows,
-    sets: [copied(1), copied(2), added(3, 4)],
+    name: "two sets added",
+    sets: [copied(1), copied(2), copied(3), added(4, 4), added(5, 3)],
   },
   {
-    name: "the first removed ones when more are removed than added",
-    planAfter: [planSet(1, 8, 50.5, 90), planSet(2, 6, 60, 120)],
-    removed: [{ reps: 10, weight: 40 }],
-    sets: [copied(2), added(4, 4)],
+    name: "an added set never logged",
+    sets: [copied(1), copied(2), copied(3), { order: 4 }],
   },
   {
-    changes: addSets(3),
-    name: "the last added one when more are added than removed",
-    planAfter: [...allSquatRows, planSet(4, 3, 70, 120)],
+    name: "one set removed and two added",
     sets: [copied(2), copied(3), added(4, 4), added(5, 3)],
   },
   {
-    changes: [{ exercise_slug: "test-squat", kind: "remove_exercise" }],
-    name: "the Exercise when every set is gone",
-    sets: [],
-  },
-  {
-    name: "none for an Exercise replaced and emptied",
-    planAfter: allSquatRows,
-    sets: [],
-    slug: "test-leg-press",
+    name: "two sets removed and one added",
+    sets: [copied(3), added(4, 4)],
   },
   {
     name: "a set removed after replacing and switching back",
-    planAfter: [planSet(1, 8, 50.5, 90), planSet(2, 6, 60, 120)],
-    removed: [{ reps: 10, weight: 40 }],
     sets: [copied(2, 0), copied(3, 0)],
   },
   {
-    name: "none when one is removed and one added after switching back",
-    planAfter: allSquatRows,
-    sets: [copied(1, 0), copied(3, 0), copied(4, 0)],
+    name: "a set added after replacing and switching back",
+    sets: [copied(1, 0), copied(2, 0), copied(3, 0), copied(4, 0)],
   },
   {
-    name: "none with a repeated set order in the Plan",
-    planAfter: [
-      planSet(1, 10, 40, 60),
-      planSet(1, 10, 40, 60),
-      planSet(3, 6, 60, 120),
-    ],
-    planSets: [squatSets[0], { ...squatSets[0], order: 1 }, squatSets[2]],
+    name: "a repeated set order in the Workout Session",
     sets: [copied(1), copied(1)],
   },
   {
-    name: "none with a repeated set order in the Workout Session",
-    planAfter: allSquatRows,
-    sets: [copied(1), copied(1)],
-  },
-  {
-    changes: addSets(4, 4),
-    name: "none, and the added sets, with a repeated order among the added",
-    planAfter: [
-      ...allSquatRows,
-      planSet(4, 4, 70, 120),
-      planSet(5, 4, 70, 120),
-    ],
-    sets: [copied(1), copied(2), copied(3), added(4, 4), added(4, 4)],
-  },
-  {
-    name: "an added, never logged set still counts as added",
-    planAfter: allSquatRows,
-    sets: [copied(1), copied(2), { order: 4 }],
-  },
-  {
-    changes: addSets(4),
-    name: "the 20 set cap, after the removed ones are evened out",
-    planAfter: [
-      ...nineteen.map((_, i) => planSet(i + 1, 5, 100, 180)),
-      planSet(20, 4, 70, 180),
-    ],
-    planSets: nineteen,
-    sets: [
-      ...times(18, (n) => copied(n + 1)),
-      added(20, 6),
-      added(21, 4),
-      added(22, 3),
-    ],
-  },
-  {
-    name: "none past the 20 set cap",
-    planAfter: twenty.map((_, i) => planSet(i + 1, 5, 100, 180)),
+    name: "a set added past the 20 set cap",
     planSets: twenty,
     sets: [...times(20, (n) => copied(n)), added(21, 4)],
   },
 ];
+
+/** Every set id of a seeded Workout, by Workout Exercise `order`. */
+const setIdsOf = async (seeded: Seeded) =>
+  await withService(async (tx) => {
+    const rows = await tx
+      .select({ id: workoutExerciseSets.id, order: workoutExercises.order })
+      .from(workoutExerciseSets)
+      .innerJoin(
+        workoutExercises,
+        eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
+      )
+      .where(eq(workoutExercises.workoutId, seeded.workoutId))
+      .orderBy(asc(workoutExercises.order), asc(workoutExerciseSets.order));
+
+    const ids = new Map<number, string[]>();
+
+    for (const { id, order } of rows) {
+      ids.set(order, [...(ids.get(order) ?? []), id]);
+    }
+
+    return ids;
+  });
 
 describe("plan Update", () => {
   beforeAll(async () => {
@@ -657,8 +567,10 @@ describe("plan Update", () => {
     await deleteTestUsers([owner, unprofiled, intruder]);
   });
 
-  it("offers and applies every change kind", async () => {
-    const { answers, before, idsBefore, rows, seeded } = await run(main);
+  it("offers and applies every Exercise change, and no set change next to them", async () => {
+    const seeded = await seed(main);
+    const setIdsBefore = await setIdsOf(seeded);
+    const { answers, before, idsBefore, rows } = await runSeeded(seeded);
     const [preview, applied, after, again] = answers;
     expect(preview).toStrictEqual({
       changes: mainChanges,
@@ -674,9 +586,17 @@ describe("plan Update", () => {
     ]);
 
     expect(applied).toStrictEqual(preview);
-    // The replacement keeps its Workout Exercise row
     const idsAfter = await exerciseIdsOf(seeded);
-    expect(idsAfter.get(1)).toBe(idsBefore.get(1));
+    const setIdsAfter = await setIdsOf(seeded);
+    expect({
+      // The Squat (2) and the Bench Press (4, now 3) keep their sets' rows
+      keptSets: [setIdsAfter.get(2), setIdsAfter.get(3)],
+      // The replacement keeps its Workout Exercise row
+      replaced: idsAfter.get(1),
+    }).toStrictEqual({
+      keptSets: [setIdsBefore.get(2), setIdsBefore.get(4)],
+      replaced: idsBefore.get(1),
+    });
 
     expect([after, again]).toStrictEqual([
       { ...preview, changes: [] },
@@ -722,16 +642,13 @@ describe("plan Update", () => {
         sets: "sets" in change ? change.sets.length : 0,
       }))
     ).toStrictEqual([
-      { kind: "add_sets", sets: 1 },
       { kind: "replace_exercise", sets: 20 },
       { kind: "add_exercise", sets: 20 },
     ]);
-    expect(answers[0].changes[0]).toMatchObject({
-      sets: [{ reps: 5, weight: 100 }],
-    });
+    // The Squat's 3 added sets aren't offered
     expect(
       rows[1].exercises.map((exercise) => exercise.sets.length)
-    ).toStrictEqual([20, 20, 20]);
+    ).toStrictEqual([19, 20, 20]);
   });
 
   it("offers a replacement for the last Exercise deleted and another added", async () => {
@@ -799,8 +716,8 @@ describe("plan Update", () => {
     );
   });
 
-  it("offers the sets added after switching back to the original Exercise", async () => {
-    const { answers, rows } = await run({
+  it("offers nothing for an Exercise replaced and switched back, sets added or not", async () => {
+    const { answers, before, rows } = await run({
       planExercises: [
         { sets: [{ reps: 5, rest: 180, weight: 100 }], slug: "test-squat" },
       ],
@@ -816,20 +733,12 @@ describe("plan Update", () => {
       ],
     });
 
-    expect(answers[0].changes).toStrictEqual([
-      {
-        exercise_slug: "test-squat",
-        kind: "add_sets",
-        sets: [{ reps: 4, weight: 100 }],
-      },
-    ]);
-    expect(rows[1].exercises).toStrictEqual([
-      {
-        order: 1,
-        sets: [planSet(1, 5, 100, 180), planSet(2, 4, 100, 180)],
-        slug: "test-squat",
-      },
-    ]);
+    expect(answers.map((answer) => answer.changes)).toStrictEqual(
+      answers.map(() => [])
+    );
+    expect(rows.map((after) => after.exercises)).toStrictEqual(
+      rows.map(() => before.exercises)
+    );
   });
 
   it.each([
@@ -956,114 +865,111 @@ describe("plan Update", () => {
     expect(rows[1].exercises).toHaveLength(50);
   });
 
-  it.each(setCases)("set removals: $name", async (setCase) => {
-    const { answers, before, rows } = await run(squatSession(setCase), {
-      includeSetRemovals: true,
-    });
+  it.each(setCases)(
+    "offers and applies nothing for set changes alone: $name",
+    async (setCase) => {
+      const seeded = await seed(squatSession(setCase));
+      const setIdsBefore = await setIdsOf(seeded);
+      const { answers, before, rows } = await runSeeded(seeded);
 
-    const [preview, ...others] = answers;
-    expect(preview).toMatchObject({
-      changes: setCase.changes ?? [],
-      set_removals: removalsOf(setCase),
-    });
+      expect(answers.map((answer) => answer.changes)).toStrictEqual(
+        answers.map(() => [])
+      );
+      expect(rows.map((after) => after.exercises)).toStrictEqual(
+        rows.map(() => before.exercises)
+      );
+      await expect(setIdsOf(seeded)).resolves.toStrictEqual(setIdsBefore);
+    }
+  );
 
-    const nothing = { ...preview, changes: [], set_removals: [] };
-    expect(others).toStrictEqual([preview, nothing, nothing]);
-
-    const after = {
-      applied: true,
-      exercises: setCase.planAfter
-        ? [{ order: 1, sets: setCase.planAfter, slug: "test-squat" }]
-        : [],
-    };
-
-    expect(rows).toStrictEqual([before, after, after, after]);
-  });
-
-  it.each(setCases)("without the option: $name", async (setCase) => {
-    const { answers, before, rows } = await run(squatSession(setCase));
-
-    expect(answers[0].changes).toStrictEqual(setCase.changes ?? []);
-    expect(answers.some((answer) => "set_removals" in answer)).toBeFalsy();
-    expect(rows[1].exercises.map(({ sets }) => sets)).toStrictEqual(
-      setCase.removed
-        ? before.exercises.map(({ sets }) => sets)
-        : [setCase.planAfter].flatMap((sets) => (sets ? [sets] : []))
-    );
-  });
-
-  it("removes sets from several Exercises, in Workout order, keeping their rests and the other changes", async () => {
-    const { answers, rows } = await run(
-      {
+  it.each([
+    ["with", { includeSetRemovals: true }],
+    ["without", { includeSetRemovals: false }],
+  ] as const)(
+    "offers only Exercise changes next to set changes, %s the set-removal option",
+    async (_, options) => {
+      const seeded = await seed({
         planExercises: [
           { sets: squatSets, slug: "test-squat" },
           { sets: [{ reps: 12, rest: 90, weight: 0 }], slug: "test-dips" },
           { sets: squatSets, slug: "test-leg-press" },
         ],
         sessionExercises: [
+          // A set removed
           { order: 1, sets: [copied(1), copied(3)], slug: "test-squat" },
-          { order: 3, sets: [copied(3)], slug: "test-leg-press" },
+          // Two sets removed, one added
+          { order: 3, sets: [copied(3), added(4, 4)], slug: "test-leg-press" },
           { order: 4, sets: [logged(12, 15)], slug: "test-cable-fly" },
         ],
-      },
-      { includeSetRemovals: true }
-    );
+      });
 
-    expect(answers[0].changes.map(({ kind }) => kind)).toStrictEqual([
-      "remove_exercise",
-      "add_exercise",
+      const setIdsBefore = await setIdsOf(seeded);
+      const { answers, rows } = await runSeeded(seeded, options);
+
+      expect(answers[0].changes).toStrictEqual([
+        { exercise_slug: "test-dips", kind: "remove_exercise" },
+        {
+          exercise_slug: "test-cable-fly",
+          kind: "add_exercise",
+          sets: [{ reps: 12, weight: 15 }],
+        },
+      ]);
+      expect(answers.some((answer) => "set_removals" in answer)).toBeFalsy();
+
+      const squatRows = [
+        planSet(1, 10, 40, 60),
+        planSet(2, 8, 50.5, 90),
+        planSet(3, 6, 60, 120),
+      ];
+
+      expect(rows[1].exercises).toStrictEqual([
+        { order: 1, sets: squatRows, slug: "test-squat" },
+        { order: 2, sets: squatRows, slug: "test-leg-press" },
+        { order: 3, sets: [planSet(1, 12, 15, 90)], slug: "test-cable-fly" },
+      ]);
+      const setIdsAfter = await setIdsOf(seeded);
+      expect([setIdsAfter.get(1), setIdsAfter.get(2)]).toStrictEqual([
+        setIdsBefore.get(1),
+        setIdsBefore.get(3),
+      ]);
+    }
+  );
+
+  it("offers and applies the removal of an Exercise whose every set was removed", async () => {
+    const { answers, rows } = await run(squatSession({ sets: [] }));
+
+    expect(answers.map((answer) => answer.changes)).toStrictEqual([
+      [{ exercise_slug: "test-squat", kind: "remove_exercise" }],
+      [{ exercise_slug: "test-squat", kind: "remove_exercise" }],
+      [],
+      [],
     ]);
-    expect(answers[0].set_removals).toStrictEqual([
-      { exercise_slug: "test-squat", sets: [{ reps: 8, weight: 50.5 }] },
-      {
-        exercise_slug: "test-leg-press",
-        sets: [
-          { reps: 10, weight: 40 },
-          { reps: 8, weight: 50.5 },
-        ],
-      },
-    ]);
-    expect(rows[1].exercises).toStrictEqual([
-      {
-        order: 1,
-        sets: [planSet(1, 10, 40, 60), planSet(2, 6, 60, 120)],
-        slug: "test-squat",
-      },
-      { order: 2, sets: [planSet(1, 6, 60, 120)], slug: "test-leg-press" },
-      { order: 3, sets: [planSet(1, 12, 15, 90)], slug: "test-cable-fly" },
-    ]);
+    expect(rows[1]).toStrictEqual({ applied: true, exercises: [] });
   });
 
-  it("answers no set removals, with the option, for a Workout that's gone", async () => {
-    const { answers } = await run(
-      { ...main, workoutGone: true },
-      { includeSetRemovals: true }
-    );
+  it("offers nothing for an Exercise replaced and emptied", async () => {
+    const { answers, before, rows } = await run({
+      planExercises: [{ sets: squatSets, slug: "test-squat" }],
+      sessionExercises: [{ sets: [], slug: "test-leg-press" }],
+    });
 
-    expect(answers.map((answer) => answer.set_removals)).toStrictEqual(
+    expect(answers.map((answer) => answer.changes)).toStrictEqual(
       answers.map(() => [])
     );
+    expect(rows[1].exercises).toStrictEqual(before.exercises);
   });
 
-  it("removes sets once when two applies run at once", async () => {
-    const copy = await seed(squatSession({ sets: [copied(2), copied(3)] }));
+  it("answers no set removals with the option, for a Workout that's there or gone", async () => {
     const options = { includeSetRemovals: true };
+    const there = await run(main, options);
+    const gone = await run({ ...main, workoutGone: true }, options);
 
-    const answers = await Promise.all([
-      viaService(copy.sessionId, true, owner, options),
-      viaService(copy.sessionId, true, owner, options),
-    ]);
-
-    const counts = answers.map((answer) => answer?.set_removals?.length);
-    expect(counts.toSorted((a, b) => (a ?? 0) - (b ?? 0))).toStrictEqual([
-      0, 1,
-    ]);
-
-    const { exercises } = await rowsOf(copy);
-    expect(exercises[0].sets).toStrictEqual([
-      planSet(1, 8, 50.5, 90),
-      planSet(2, 6, 60, 120),
-    ]);
+    expect(there.answers[0].changes).toStrictEqual(mainChanges);
+    expect(
+      [...there.answers, ...gone.answers].some(
+        (answer) => "set_removals" in answer
+      )
+    ).toBeFalsy();
   });
 
   it("answers kg for a User without a Profile", async () => {
@@ -1106,7 +1012,7 @@ describe("plan Update", () => {
 
     const changeCounts = answers.map((answer) => answer?.changes.length);
     expect(changeCounts.toSorted((a, b) => (a ?? 0) - (b ?? 0))).toStrictEqual([
-      0, 5,
+      0, 3,
     ]);
     await expect(rowsOf(copy)).resolves.toStrictEqual(await rowsOf(expected));
   });

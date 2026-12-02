@@ -523,7 +523,7 @@ describe("notes on logged sets", () => {
       );
       await setNote(userId, { note: "Plan set note", setId: planSet.id });
 
-      // A set added during the session: the Plan Update copies it into the Plan.
+      // A set added during the session, which the replacement takes along.
       const added = await asUser(
         userId,
         async (tx) =>
@@ -561,15 +561,6 @@ describe("notes on logged sets", () => {
       );
       const afterReplace = await noteOf(planSet.id);
 
-      await asUser(
-        userId,
-        async (tx) =>
-          await replaceExerciseInWorkoutSession(tx, userId, {
-            exerciseSlug: slugOf("bench"),
-            sessionExerciseId: exercise.id,
-          })
-      );
-
       await expect(
         asUser(userId, async (tx) => await finishWorkoutSession(tx, sessionId))
       ).resolves.toMatchObject({ status: "finished" });
@@ -580,9 +571,10 @@ describe("notes on logged sets", () => {
         async (tx) => await applyPlanUpdate(tx, userId, sessionId)
       );
 
-      expect(applied?.changes).toContainEqual(
-        expect.objectContaining({ kind: "add_sets" })
-      );
+      // The replacement copies the session's sets into the Plan, never a note
+      expect(applied?.changes).toStrictEqual([
+        expect.objectContaining({ kind: "replace_exercise" }),
+      ]);
       expect({
         afterApply: await noteOf(planSet.id),
         afterEdit,

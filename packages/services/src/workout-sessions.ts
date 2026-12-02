@@ -1097,9 +1097,10 @@ export type ReplaceExerciseInWorkoutSessionResult =
  * Replaces the Exercise of one of the User's open Workout Session's Workout
  * Session Exercises, in `tx` (from `asUser`): the row keeps its id, its
  * `order` and its sets with their logged values, and every set's targets
- * (`reps_recommended`, `weight_recommended`) become 0, as the app did. 0, not
- * `null`: the Plan Update reads a set without `reps_recommended` as one added
- * during the Workout Session. A finished Workout Session is left as it was
+ * (`reps_recommended`, `weight_recommended`) become 0, as the app did, never
+ * `null`, which a set added during the Workout Session has. The Plan Update
+ * reads none of them: a replaced Exercise takes its targets from the logged
+ * sets. A finished Workout Session is left as it was
  * (`session_finished`); an Exercise the User can't see is `not_found`.
  */
 export const replaceExerciseInWorkoutSession = async (
@@ -1231,9 +1232,10 @@ export type RemoveSetFromWorkoutSessionResult =
 
 /**
  * Deletes one set, planned, logged or added, from the User's open Workout
- * Session, in `tx` (from `asUser`). The remaining sets keep their `order`, so
- * the gap records which set was removed (ADR 0023), and an Exercise whose last
- * set goes stays with none. A finished Workout Session is left as it was
+ * Session, in `tx` (from `asUser`). The remaining sets keep their `order`
+ * (ADR 0023: the app numbers them by position), and an Exercise whose last
+ * set goes stays with none, which the Plan Update offers as removing it. A
+ * finished Workout Session is left as it was
  * (`session_finished`); a set the User can't see, or already removed, is
  * `not_found`.
  */

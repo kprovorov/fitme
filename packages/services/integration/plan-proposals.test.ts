@@ -10,6 +10,7 @@ import { applyPlanUpdate } from "../src/plan-update";
 import { createPlan, getPlan, savePlan } from "../src/plans";
 import type { NewPlan, PlanDetail, SavedPlanWorkout } from "../src/plans";
 import {
+  addExerciseToWorkoutSession,
   addSetToWorkoutSessionExercise,
   finishWorkoutSession,
   startWorkoutSession,
@@ -138,8 +139,16 @@ const sent = (plan: PlanDetail, name: string): SavedPlanWorkout => {
 
 const workoutId = (plan: PlanDetail, name: string) => sent(plan, name).id ?? "";
 
-/** Starts and finishes a Workout Session of `workout`, logging one set. */
-const train = async (userId: string, workout: string) =>
+/**
+ * Starts the Workout, logs one more set of its first Exercise (or of
+ * `addedExercise`, added to the Workout Session, which gives it a Plan
+ * Update) and finishes it.
+ */
+const train = async (
+  userId: string,
+  workout: string,
+  { addedExercise }: { addedExercise?: string } = {}
+) =>
   await asUser(userId, async (tx) => {
     const started = await startWorkoutSession(tx, workout);
 
@@ -147,10 +156,24 @@ const train = async (userId: string, workout: string) =>
       throw new Error(`Couldn't start: ${started.status}`);
     }
 
-    const [first] = started.session.exercises;
+    let sessionExerciseId = started.session.exercises[0].id;
+
+    if (addedExercise !== undefined) {
+      const added = await addExerciseToWorkoutSession(tx, userId, {
+        exerciseSlug: addedExercise,
+        sessionId: started.session.id,
+      });
+
+      if (added.status !== "added") {
+        throw new Error(`Couldn't add: ${added.status}`);
+      }
+
+      sessionExerciseId = added.exercise.id;
+    }
+
     await addSetToWorkoutSessionExercise(tx, userId, {
       repsCompleted: 12,
-      sessionExerciseId: first.id,
+      sessionExerciseId,
       weightCompleted: 70,
     });
 
@@ -416,7 +439,11 @@ describe("Plan Proposal save", () => {
   it("is refused after an applied Plan Update", async () => {
     const owner = newUser("PlanUpdate");
     const created = await seed(owner);
-    const sessionId = await train(owner, workoutId(created, "Push"));
+
+    const sessionId = await train(owner, workoutId(created, "Push"), {
+      addedExercise: "test-cable-fly",
+    });
+
     const read1 = await read(owner, created.id);
 
     await asUser(owner, async (tx) => {
