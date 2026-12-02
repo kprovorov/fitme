@@ -12,13 +12,21 @@ export const MAX_REST_SECONDS = 3600;
 
 /**
  * Bounds on a Plan write, as the Public API enforces them (the same values as MCP's plan schemas):
- * a Plan's and a Workout's name and text lengths, list sizes, Workouts a week
- * and minutes per Workout.
+ * a Plan's and a Routine's name and text lengths, list sizes, Workouts a week
+ * and minutes per Workout (the Workout duration is about the session, so it
+ * keeps its name, ADR 0029).
  */
 export const MAX_PLAN_NAME_LENGTH = 200;
 export const MAX_PLAN_TEXT_LENGTH = 2000;
-export const MAX_WORKOUTS_PER_PLAN = 14;
-export const MAX_EXERCISES_PER_WORKOUT = 30;
+export const MAX_ROUTINES_PER_PLAN = 14;
+export const MAX_EXERCISES_PER_ROUTINE = 30;
+
+/** Deprecated: the old name of `MAX_ROUTINES_PER_PLAN` (ADR 0029), until every caller has moved. */
+export const MAX_WORKOUTS_PER_PLAN = MAX_ROUTINES_PER_PLAN;
+
+/** Deprecated: the old name of `MAX_EXERCISES_PER_ROUTINE` (ADR 0029), until every caller has moved. */
+export const MAX_EXERCISES_PER_WORKOUT = MAX_EXERCISES_PER_ROUTINE;
+
 export const MAX_SETS_PER_EXERCISE = 20;
 export const MIN_FREQUENCY = 1;
 export const MAX_FREQUENCY = 7;
