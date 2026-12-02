@@ -952,8 +952,6 @@
       "replace": "将{{replaced}}替换为{{exercise}}",
       "add": "添加{{exercise}}",
       "remove": "移除{{exercise}}",
-      "addSets_other": "为{{exercise}}添加{{count, number}}组",
-      "removeSets_other": "从{{exercise}}移除{{count, number}}组",
       "line": "{{change}} · {{sets}}",
       "spokenLine": "{{change}}：{{sets}}",
       "spokenSet": "{{weight}}，{{reps}}"

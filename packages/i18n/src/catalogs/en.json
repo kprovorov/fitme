@@ -988,10 +988,6 @@
       "replace": "Replace {{replaced}} with {{exercise}}",
       "add": "Add {{exercise}}",
       "remove": "Remove {{exercise}}",
-      "addSets_one": "Add {{count, number}} set to {{exercise}}",
-      "addSets_other": "Add {{count, number}} sets to {{exercise}}",
-      "removeSets_one": "Remove {{count, number}} set from {{exercise}}",
-      "removeSets_other": "Remove {{count, number}} sets from {{exercise}}",
       "line": "{{change}} · {{sets}}",
       "spokenLine": "{{change}}: {{sets}}",
       "spokenSet": "{{reps}} at {{weight}}"
