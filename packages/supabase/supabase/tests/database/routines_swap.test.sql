@@ -1,39 +1,121 @@
--- Routines, the expand step (20261202120000_routines_expand.sql, ADR 0029):
--- the views routines, routine_exercises and routine_exercise_sets over the
--- Plan tables, and workout_sessions.routine_id kept equal to workout_id.
+-- Routines, the swap step (20261202150000_routines_swap.sql, ADR 0029): the
+-- Plan tables under their Routine names (routines, routine_exercises with
+-- routine_id, routine_exercise_sets with routine_exercise_id), with their
+-- indexes, constraints and policies renamed; the views under the old names
+-- (workouts, workout_exercises, workout_exercise_sets) over them, for code
+-- deployed before the swap; and workout_sessions.routine_id kept equal to
+-- workout_id, from the expand step (20261202120000_routines_expand.sql).
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(54);
+select plan(64);
 
 -- ------------------------------------------------------------
--- The views' shape
+-- The tables under their new names
 -- ------------------------------------------------------------
-select has_view('public', 'routines', 'routines is a view');
-select has_view('public', 'routine_exercises', 'routine_exercises is a view');
-select has_view('public', 'routine_exercise_sets', 'routine_exercise_sets is a view');
+select has_table('public', 'routines', 'routines is a table');
+select has_table('public', 'routine_exercises', 'routine_exercises is a table');
+select has_table('public', 'routine_exercise_sets', 'routine_exercise_sets is a table');
 
 select columns_are('public', 'routines',
   array['id', 'plan_id', 'name', 'description', 'order', 'cover', 'created_at', 'updated_at'],
-  'routines has every column of workouts');
+  'routines keeps every column of workouts');
 select columns_are('public', 'routine_exercises',
   array['id', 'routine_id', 'exercise_slug', 'order', 'request_key', 'created_at', 'updated_at'],
-  'routine_exercises has every column of workout_exercises, workout_id as routine_id');
+  'routine_exercises keeps every column of workout_exercises, workout_id renamed routine_id');
 select columns_are('public', 'routine_exercise_sets',
   array['id', 'routine_exercise_id', 'order', 'reps_recommended', 'weight_recommended',
     'rest_recommended', 'request_key', 'created_at', 'updated_at'],
-  'routine_exercise_sets has every column of workout_exercise_sets, workout_exercise_id as routine_exercise_id');
+  'routine_exercise_sets keeps every column of workout_exercise_sets, workout_exercise_id renamed routine_exercise_id');
 
--- security_invoker, so the caller's grants and the tables' RLS apply
+select is(
+  (select array_agg(format('%s %s', conrelid::regclass, conname) order by conrelid::regclass::text, conname)
+   from pg_constraint
+   where conrelid in ('public.routines'::regclass, 'public.routine_exercises'::regclass,
+       'public.routine_exercise_sets'::regclass)),
+  array[
+    'routine_exercise_sets routine_exercise_sets_order_positive',
+    'routine_exercise_sets routine_exercise_sets_pkey',
+    'routine_exercise_sets routine_exercise_sets_routine_exercise_id_fkey',
+    'routine_exercises routine_exercises_order_positive',
+    'routine_exercises routine_exercises_pkey',
+    'routine_exercises routine_exercises_routine_id_fkey',
+    'routines routines_order_positive',
+    'routines routines_pkey',
+    'routines routines_plan_id_fkey'
+  ],
+  'every constraint takes its table''s new name'
+);
+
+select is(
+  (select array_agg(format('%s %s', tablename, indexname) order by tablename, indexname)
+   from pg_indexes
+   where schemaname = 'public'
+     and tablename in ('routines', 'routine_exercises', 'routine_exercise_sets')),
+  array[
+    'routine_exercise_sets routine_exercise_sets_pkey',
+    'routine_exercise_sets routine_exercise_sets_request_key_key',
+    'routine_exercise_sets routine_exercise_sets_routine_exercise_id_idx',
+    'routine_exercises routine_exercises_pkey',
+    'routine_exercises routine_exercises_request_key_key',
+    'routine_exercises routine_exercises_routine_id_idx',
+    'routines routines_pkey',
+    'routines routines_plan_id_idx'
+  ],
+  'every index takes its table''s new name'
+);
+
+select is(
+  (select array_agg(format('%s %s', tablename, policyname) order by tablename, policyname)
+   from pg_policies
+   where schemaname = 'public'
+     and tablename in ('routines', 'routine_exercises', 'routine_exercise_sets')),
+  array[
+    'routine_exercise_sets routine_exercise_sets_all',
+    'routine_exercises routine_exercises_all',
+    'routines routines_all'
+  ],
+  'every policy takes its table''s new name'
+);
+
 select is(
   (select array_agg(c.relname::text order by c.relname)
    from pg_class c
    where c.oid in ('public.routines'::regclass, 'public.routine_exercises'::regclass,
        'public.routine_exercise_sets'::regclass)
+     and c.relrowsecurity),
+  array['routine_exercise_sets', 'routine_exercises', 'routines'],
+  'RLS stays enabled on every Routine table'
+);
+
+-- ------------------------------------------------------------
+-- The old-name views' shape
+-- ------------------------------------------------------------
+select has_view('public', 'workouts', 'workouts is a view');
+select has_view('public', 'workout_exercises', 'workout_exercises is a view');
+select has_view('public', 'workout_exercise_sets', 'workout_exercise_sets is a view');
+
+select columns_are('public', 'workouts',
+  array['id', 'plan_id', 'name', 'description', 'order', 'cover', 'created_at', 'updated_at'],
+  'workouts has every column of routines');
+select columns_are('public', 'workout_exercises',
+  array['id', 'workout_id', 'exercise_slug', 'order', 'request_key', 'created_at', 'updated_at'],
+  'workout_exercises has every column of routine_exercises, routine_id as workout_id');
+select columns_are('public', 'workout_exercise_sets',
+  array['id', 'workout_exercise_id', 'order', 'reps_recommended', 'weight_recommended',
+    'rest_recommended', 'request_key', 'created_at', 'updated_at'],
+  'workout_exercise_sets has every column of routine_exercise_sets, routine_exercise_id as workout_exercise_id');
+
+-- security_invoker, so the caller's grants and the tables' RLS apply
+select is(
+  (select array_agg(c.relname::text order by c.relname)
+   from pg_class c
+   where c.oid in ('public.workouts'::regclass, 'public.workout_exercises'::regclass,
+       'public.workout_exercise_sets'::regclass)
      and exists (select from pg_options_to_table(c.reloptions) o
          where o.option_name = 'security_invoker' and o.option_value in ('true', 'on', '1', 'yes'))),
-  array['routine_exercise_sets', 'routine_exercises', 'routines'],
-  'every Routine view is security_invoker'
+  array['workout_exercise_sets', 'workout_exercises', 'workouts'],
+  'every old-name view is security_invoker'
 );
 
 -- Postgres updates a plain one-table view through to its table
@@ -41,10 +123,10 @@ select is(
   (select array_agg(table_name::text order by table_name)
    from information_schema.views
    where table_schema = 'public'
-     and table_name in ('routines', 'routine_exercises', 'routine_exercise_sets')
+     and table_name in ('workouts', 'workout_exercises', 'workout_exercise_sets')
      and is_insertable_into = 'YES' and is_updatable = 'YES'),
-  array['routine_exercise_sets', 'routine_exercises', 'routines'],
-  'every Routine view takes inserts, updates and deletes'
+  array['workout_exercise_sets', 'workout_exercises', 'workouts'],
+  'every old-name view takes inserts, updates and deletes'
 );
 
 -- The same grants as each view's table for authenticated and service_role,
@@ -53,9 +135,9 @@ select is_empty(
   $$
     select v.view, r.role
     from (values
-      ('public.routines'::regclass, 'public.workouts'::regclass),
-      ('public.routine_exercises'::regclass, 'public.workout_exercises'::regclass),
-      ('public.routine_exercise_sets'::regclass, 'public.workout_exercise_sets'::regclass)
+      ('public.workouts'::regclass, 'public.routines'::regclass),
+      ('public.workout_exercises'::regclass, 'public.routine_exercises'::regclass),
+      ('public.workout_exercise_sets'::regclass, 'public.routine_exercise_sets'::regclass)
     ) as v(view, tbl)
     cross join unnest(array['authenticated', 'service_role']) as r(role)
     where array(
@@ -65,18 +147,18 @@ select is_empty(
         select acl.privilege_type from pg_class c cross join lateral aclexplode(c.relacl) acl
         where c.oid = v.tbl and acl.grantee = r.role::regrole order by 1)
   $$,
-  'each Routine view grants authenticated and service_role what its table does'
+  'each old-name view grants authenticated and service_role what its table does'
 );
 
 select is_empty(
   $$
     select c.relname
     from pg_class c cross join lateral aclexplode(c.relacl) acl
-    where c.oid in ('public.routines'::regclass, 'public.routine_exercises'::regclass,
-        'public.routine_exercise_sets'::regclass)
+    where c.oid in ('public.workouts'::regclass, 'public.workout_exercises'::regclass,
+        'public.workout_exercise_sets'::regclass)
       and acl.grantee in (0, 'anon'::regrole)
   $$,
-  'anon and PUBLIC hold nothing on the Routine views'
+  'anon and PUBLIC hold nothing on the old-name views'
 );
 
 -- ------------------------------------------------------------
@@ -94,8 +176,8 @@ select is(
    where conrelid = 'public.workout_sessions'::regclass
      and contype = 'f'
      and conname in ('workout_sessions_routine_id_fkey', 'workout_sessions_workout_id_fkey')),
-  array['workouts n a', 'workouts n a'],
-  'routine_id references workouts with the same rule as workout_id: ON DELETE SET NULL'
+  array['routines n a', 'routines n a'],
+  'routine_id and workout_id reference routines with the same rule: ON DELETE SET NULL'
 );
 
 -- ------------------------------------------------------------
@@ -105,7 +187,7 @@ insert into public.plans (id, user_id, goal, place, frequency) values
   ('82900000-0000-4000-8000-000000000001', 'user_routineOwner', 'strength', 'gym', 3),
   ('82900000-0000-4000-8000-000000000002', 'user_routineOther', 'strength', 'gym', 3);
 
-insert into public.workouts (id, plan_id, "order", name, description) values
+insert into public.routines (id, plan_id, "order", name, description) values
   ('82900000-0000-4000-8000-000000000011', '82900000-0000-4000-8000-000000000001', 1, 'Day A', 'Legs'),
   ('82900000-0000-4000-8000-000000000012', '82900000-0000-4000-8000-000000000001', 2, 'Day B', 'Push'),
   ('82900000-0000-4000-8000-000000000013', '82900000-0000-4000-8000-000000000002', 1, 'Their day', 'Pull');
@@ -188,7 +270,7 @@ select is(
   'an update of another column leaves both as they were'
 );
 
-delete from public.workouts where id = '82900000-0000-4000-8000-000000000012';
+delete from public.routines where id = '82900000-0000-4000-8000-000000000012';
 select results_eq(
   $$select workout_id, routine_id from public.workout_sessions
     where id = '82900000-0000-4000-8000-000000000032'$$,
@@ -197,70 +279,70 @@ select results_eq(
 );
 
 -- ------------------------------------------------------------
--- Through the views, as the owner
+-- Through the old-name views, as the owner
 -- ------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"user_routineOwner","role":"authenticated"}', true);
 set local role authenticated;
 
 select lives_ok(
-  $$insert into public.routines (id, plan_id, "order", name, description) values
+  $$insert into public.workouts (id, plan_id, "order", name, description) values
     ('82900000-0000-4000-8000-000000000014', '82900000-0000-4000-8000-000000000001', 2, 'Day B', 'Push')$$,
-  'a User inserts a Routine into their own Plan through routines'
+  'a User inserts a Routine into their own Plan through workouts'
 );
 select isnt(
-  (select created_at from public.workouts where id = '82900000-0000-4000-8000-000000000014'),
+  (select created_at from public.routines where id = '82900000-0000-4000-8000-000000000014'),
   null::timestamptz,
   'a column the insert leaves out takes the table''s default'
 );
 select lives_ok(
-  $$insert into public.routine_exercises (id, routine_id, exercise_slug, "order") values
+  $$insert into public.workout_exercises (id, workout_id, exercise_slug, "order") values
     ('82900000-0000-4000-8000-000000000021', '82900000-0000-4000-8000-000000000014', 'bench-press', 1)$$,
-  'a User inserts a Routine Exercise through routine_exercises'
+  'a User inserts a Routine Exercise through workout_exercises'
 );
 select is(
-  (select workout_id from public.workout_exercises where id = '82900000-0000-4000-8000-000000000021'),
+  (select routine_id from public.routine_exercises where id = '82900000-0000-4000-8000-000000000021'),
   '82900000-0000-4000-8000-000000000014'::uuid,
-  'routine_id is written to workout_id'
+  'workout_id is written to routine_id'
 );
 select lives_ok(
-  $$insert into public.routine_exercise_sets
-      (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
+  $$insert into public.workout_exercise_sets
+      (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
     values ('82900000-0000-4000-8000-000000000021', 1, 8, 60, 90)$$,
-  'a User inserts a set through routine_exercise_sets'
+  'a User inserts a set through workout_exercise_sets'
 );
 select is(
-  (select count(*)::int from public.workout_exercise_sets
-   where workout_exercise_id = '82900000-0000-4000-8000-000000000021'),
+  (select count(*)::int from public.routine_exercise_sets
+   where routine_exercise_id = '82900000-0000-4000-8000-000000000021'),
   1,
-  'routine_exercise_id is written to workout_exercise_id'
+  'workout_exercise_id is written to routine_exercise_id'
 );
 
 select results_eq(
-  $$select id from public.routines order by "order", id$$,
+  $$select id from public.workouts order by "order", id$$,
   $$values ('82900000-0000-4000-8000-000000000011'::uuid), ('82900000-0000-4000-8000-000000000014'::uuid)$$,
-  'routines shows the owner their own Routines only'
+  'workouts shows the owner their own Routines only'
 );
 select results_eq(
-  $$select routine_id, exercise_slug from public.routine_exercises$$,
+  $$select workout_id, exercise_slug from public.workout_exercises$$,
   $$values ('82900000-0000-4000-8000-000000000014'::uuid, 'bench-press')$$,
-  'routine_exercises shows the owner their own Routine Exercises'
+  'workout_exercises shows the owner their own Routine Exercises'
 );
 select results_eq(
-  $$select routine_exercise_id, reps_recommended from public.routine_exercise_sets$$,
+  $$select workout_exercise_id, reps_recommended from public.workout_exercise_sets$$,
   $$values ('82900000-0000-4000-8000-000000000021'::uuid, 8)$$,
-  'routine_exercise_sets shows the owner their own sets'
+  'workout_exercise_sets shows the owner their own sets'
 );
 
-update public.routines set name = 'Push day' where id = '82900000-0000-4000-8000-000000000014';
-update public.routine_exercises set exercise_slug = 'incline-bench-press'
+update public.workouts set name = 'Push day' where id = '82900000-0000-4000-8000-000000000014';
+update public.workout_exercises set exercise_slug = 'incline-bench-press'
   where id = '82900000-0000-4000-8000-000000000021';
-update public.routine_exercise_sets set reps_recommended = 10
-  where routine_exercise_id = '82900000-0000-4000-8000-000000000021';
+update public.workout_exercise_sets set reps_recommended = 10
+  where workout_exercise_id = '82900000-0000-4000-8000-000000000021';
 select results_eq(
   $$select w.name, we.exercise_slug, ws.reps_recommended
-    from public.workouts w
-    join public.workout_exercises we on we.workout_id = w.id
-    join public.workout_exercise_sets ws on ws.workout_exercise_id = we.id
+    from public.routines w
+    join public.routine_exercises we on we.routine_id = w.id
+    join public.routine_exercise_sets ws on ws.routine_exercise_id = we.id
     where w.id = '82900000-0000-4000-8000-000000000014'$$,
   $$values ('Push day', 'incline-bench-press', 10)$$,
   'updates through the views reach the tables'
@@ -277,91 +359,91 @@ select throws_ok(
 );
 
 -- ------------------------------------------------------------
--- Through the views, as the other User
+-- Through the old-name views, as the other User
 -- ------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"user_routineOther","role":"authenticated"}', true);
 
 select results_eq(
-  $$select id from public.routines$$,
+  $$select id from public.workouts$$,
   $$values ('82900000-0000-4000-8000-000000000013'::uuid)$$,
-  'routines shows another User their own Routines only'
+  'workouts shows another User their own Routines only'
 );
-select is_empty($$select id from public.routine_exercises$$,
+select is_empty($$select id from public.workout_exercises$$,
   'another User sees none of the owner''s Routine Exercises');
-select is_empty($$select id from public.routine_exercise_sets$$,
+select is_empty($$select id from public.workout_exercise_sets$$,
   'another User sees none of the owner''s sets');
 
 select throws_ok(
-  $$insert into public.routines (plan_id, "order", name, description) values
+  $$insert into public.workouts (plan_id, "order", name, description) values
     ('82900000-0000-4000-8000-000000000001', 3, 'Sneaky', '')$$,
   '42501', null,
   'another User can''t insert a Routine into the owner''s Plan'
 );
 select throws_ok(
-  $$insert into public.routine_exercises (routine_id, exercise_slug, "order") values
+  $$insert into public.workout_exercises (workout_id, exercise_slug, "order") values
     ('82900000-0000-4000-8000-000000000014', 'squat', 2)$$,
   '42501', null,
   'another User can''t insert a Routine Exercise into the owner''s Routine'
 );
 select throws_ok(
-  $$insert into public.routine_exercise_sets
-      (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
+  $$insert into public.workout_exercise_sets
+      (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
     values ('82900000-0000-4000-8000-000000000021', 2, 8, 60, 90)$$,
   '42501', null,
   'another User can''t insert a set into the owner''s Routine Exercise'
 );
 select is_empty(
-  $$update public.routines set name = 'Mine now'
+  $$update public.workouts set name = 'Mine now'
     where id = '82900000-0000-4000-8000-000000000014' returning id$$,
   'another User updates none of the owner''s Routines'
 );
 select is_empty(
-  $$delete from public.routine_exercise_sets
-    where routine_exercise_id = '82900000-0000-4000-8000-000000000021' returning id$$,
+  $$delete from public.workout_exercise_sets
+    where workout_exercise_id = '82900000-0000-4000-8000-000000000021' returning id$$,
   'another User deletes none of the owner''s sets'
 );
 select is_empty(
-  $$delete from public.routine_exercises
+  $$delete from public.workout_exercises
     where id = '82900000-0000-4000-8000-000000000021' returning id$$,
   'another User deletes none of the owner''s Routine Exercises'
 );
 select is_empty(
-  $$delete from public.routines
+  $$delete from public.workouts
     where id = '82900000-0000-4000-8000-000000000014' returning id$$,
   'another User deletes none of the owner''s Routines'
 );
 
 -- ------------------------------------------------------------
--- Deleting through the views, as the owner
+-- Deleting through the old-name views, as the owner
 -- ------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"user_routineOwner","role":"authenticated"}', true);
 
 with deleted as (
-  delete from public.routine_exercise_sets
-  where routine_exercise_id = '82900000-0000-4000-8000-000000000021' returning reps_recommended
+  delete from public.workout_exercise_sets
+  where workout_exercise_id = '82900000-0000-4000-8000-000000000021' returning reps_recommended
 )
 select is((select array_agg(reps_recommended) from deleted), array[10],
-  'the owner deletes their set through routine_exercise_sets');
+  'the owner deletes their set through workout_exercise_sets');
 with deleted as (
-  delete from public.routine_exercises
+  delete from public.workout_exercises
   where id = '82900000-0000-4000-8000-000000000021' returning exercise_slug
 )
 select is((select array_agg(exercise_slug) from deleted), array['incline-bench-press'],
-  'the owner deletes their Routine Exercise through routine_exercises');
+  'the owner deletes their Routine Exercise through workout_exercises');
 with deleted as (
-  delete from public.routines
+  delete from public.workouts
   where id = '82900000-0000-4000-8000-000000000014' returning name
 )
 select is((select array_agg(name) from deleted), array['Push day'],
-  'the owner deletes their Routine through routines');
+  'the owner deletes their Routine through workouts');
 
 reset role;
 select is_empty(
-  $$select id from public.workouts where id = '82900000-0000-4000-8000-000000000014'$$,
-  'the delete reached workouts'
+  $$select id from public.routines where id = '82900000-0000-4000-8000-000000000014'$$,
+  'the delete reached routines'
 );
 select is(
-  (select name from public.workouts where id = '82900000-0000-4000-8000-000000000013'),
+  (select name from public.routines where id = '82900000-0000-4000-8000-000000000013'),
   'Their day',
   'the other User''s Routine is untouched'
 );

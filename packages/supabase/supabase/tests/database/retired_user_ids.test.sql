@@ -26,17 +26,17 @@ select user_id, 'female', 25, 60, 165 from test_users;
 insert into public.plans (id, user_id, goal, place, frequency)
 select ('f3a00000-0000-0000-0000-00000000000' || n)::uuid, user_id, 'strength', 'gym', 3 from test_users;
 
-insert into public.workouts (id, plan_id, "order", name, description)
+insert into public.routines (id, plan_id, "order", name, description)
 select ('f3b00000-0000-0000-0000-00000000000' || n)::uuid, ('f3a00000-0000-0000-0000-00000000000' || n)::uuid, 1, 'Day', 'Legs'
 from test_users;
 
-insert into public.workout_exercises (id, workout_id, exercise_slug, "order")
+insert into public.routine_exercises (id, routine_id, exercise_slug, "order")
 select ('f3c00000-0000-0000-0000-00000000000' || n)::uuid, ('f3b00000-0000-0000-0000-00000000000' || n)::uuid,
   'test-lunge-user-data-functions', 1
 from test_users;
 
-insert into public.workout_exercise_sets
-  (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
+insert into public.routine_exercise_sets
+  (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
 select ('f3c00000-0000-0000-0000-00000000000' || n)::uuid, 1, 8, 40, 90 from test_users;
 
 insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at)
@@ -60,14 +60,14 @@ as $$
   select (
     (select count(*) from public.profiles where user_id = p_user_id)
     + (select count(*) from public.plans where user_id = p_user_id)
-    + (select count(*) from public.workouts w
+    + (select count(*) from public.routines w
        join public.plans p on p.id = w.plan_id where p.user_id = p_user_id)
-    + (select count(*) from public.workout_exercises we
-       join public.workouts w on w.id = we.workout_id
+    + (select count(*) from public.routine_exercises we
+       join public.routines w on w.id = we.routine_id
        join public.plans p on p.id = w.plan_id where p.user_id = p_user_id)
-    + (select count(*) from public.workout_exercise_sets wes
-       join public.workout_exercises we on we.id = wes.workout_exercise_id
-       join public.workouts w on w.id = we.workout_id
+    + (select count(*) from public.routine_exercise_sets wes
+       join public.routine_exercises we on we.id = wes.routine_exercise_id
+       join public.routines w on w.id = we.routine_id
        join public.plans p on p.id = w.plan_id where p.user_id = p_user_id)
     + (select count(*) from public.workout_sessions where user_id = p_user_id)
     + (select count(*) from public.workout_session_exercises wse

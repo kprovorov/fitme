@@ -6,7 +6,7 @@ import {
   profiles,
   withService,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ import { deleteTestUsers } from "./delete-test-users";
  */
 const user = `user_apiCleanup${randomBytes(16).toString("hex")}`;
 
-/** Long enough for a cleanup waiting on `workouts` to have queued there. */
+/** Long enough for a cleanup waiting on `routines` to have queued there. */
 const CLEANUP_HEAD_START_MS = 200;
 
 describe("deleteTestUsers against the local stack", () => {
@@ -49,10 +49,10 @@ describe("deleteTestUsers against the local stack", () => {
     try {
       await withService(async (tx) => {
         // A later table of deleteUserData's list first...
-        await tx.execute(sql`lock table ${workouts} in row exclusive mode`);
+        await tx.execute(sql`lock table ${routines} in row exclusive mode`);
         cleanup = deleteTestUsers([user]);
         await setTimeout(CLEANUP_HEAD_START_MS);
-        // ...then an earlier one, which a cleanup waiting on workouts would
+        // ...then an earlier one, which a cleanup waiting on routines would
         // already hold.
         await tx.execute(
           sql`lock table ${workoutSessions} in row exclusive mode`

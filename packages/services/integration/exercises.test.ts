@@ -9,7 +9,7 @@ import {
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -63,14 +63,14 @@ const seedSession = async (
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({
         description: "Day A",
         name: "Day A",
         order: 1,
         planId: plan.id,
       })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [session] = await tx
       .insert(workoutSessions)

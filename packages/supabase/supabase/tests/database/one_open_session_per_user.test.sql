@@ -18,7 +18,7 @@ insert into public.plans (id, user_id, goal, place, frequency) values
   ('a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', 'strength', 'gym', 3),
   ('a8000000-0000-0000-0000-000000000002', 'user_2OneOpenOther0000000000', 'strength', 'gym', 3);
 
-insert into public.workouts (id, plan_id, "order", name, description) values
+insert into public.routines (id, plan_id, "order", name, description) values
   ('b8000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000001', 1, 'Day A', 'Legs'),
   ('b8000000-0000-0000-0000-000000000002', 'a8000000-0000-0000-0000-000000000001', 2, 'Day B', 'Push'),
   ('b8000000-0000-0000-0000-000000000003', 'a8000000-0000-0000-0000-000000000001', 3, 'Day C', 'Pull'),
@@ -138,7 +138,7 @@ select is(
 );
 
 select results_eq(
-  $$select id from public.workouts
+  $$select id from public.routines
     where plan_id = 'a8000000-0000-0000-0000-000000000001' order by "order"$$,
   $$values
     ('b8000000-0000-0000-0000-000000000001'::uuid),

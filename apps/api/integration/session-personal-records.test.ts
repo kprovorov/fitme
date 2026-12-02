@@ -6,9 +6,9 @@ import {
   withService,
   workoutSessionExerciseSets,
   workoutSessionExercises,
-  workoutExercises,
+  routineExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
@@ -170,13 +170,13 @@ const seed = (): Promise<Seeded> =>
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "", name: "Push", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     await tx
-      .insert(workoutExercises)
-      .values({ exerciseSlug: bench, order: 1, workoutId: workout.id });
+      .insert(routineExercises)
+      .values({ exerciseSlug: bench, order: 1, routineId: workout.id });
 
     return {
       intruderOpenId,

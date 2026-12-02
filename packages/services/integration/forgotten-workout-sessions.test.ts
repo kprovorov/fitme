@@ -12,7 +12,7 @@ import {
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { asc, eq, inArray, sql } from "drizzle-orm";
@@ -94,7 +94,7 @@ const seedPlan = async (userId = owner) =>
       .returning({ id: plans.id });
 
     const [first] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values(
         ["W1", "W2"].map((name, index) => ({
           description: name,
@@ -103,7 +103,7 @@ const seedPlan = async (userId = owner) =>
           planId: plan.id,
         }))
       )
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     return { planId: plan.id, workoutId: first.id };
   });
@@ -222,10 +222,10 @@ const finishedAtOf = async (sessionId: string) =>
 const workoutOrders = async (planId: string) =>
   await withService(async (tx) => {
     const rows = await tx
-      .select({ name: workouts.name })
-      .from(workouts)
-      .where(eq(workouts.planId, planId))
-      .orderBy(asc(workouts.order));
+      .select({ name: routines.name })
+      .from(routines)
+      .where(eq(routines.planId, planId))
+      .orderBy(asc(routines.order));
 
     return rows.map(({ name }) => name);
   });
@@ -525,7 +525,7 @@ describe("Forgotten Workout Sessions", () => {
       const noWorkout = await seedPlan();
       const first = await seedSession(noWorkout);
       await withService((tx) =>
-        tx.delete(workouts).where(eq(workouts.id, noWorkout.workoutId))
+        tx.delete(routines).where(eq(routines.id, noWorkout.workoutId))
       );
       const other = newUser();
       const noPlan = await seedPlan(other);
@@ -920,10 +920,10 @@ describe("Forgotten Workout Sessions", () => {
 
       const [, second] = await withService((tx) =>
         tx
-          .select({ id: workouts.id })
-          .from(workouts)
-          .where(eq(workouts.planId, planId))
-          .orderBy(asc(workouts.order))
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.planId, planId))
+          .orderBy(asc(routines.order))
       );
 
       const { sessionId } = await seedSession({ planId, sets, workoutId });

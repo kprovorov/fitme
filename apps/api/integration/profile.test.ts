@@ -4,9 +4,9 @@ import {
   plans,
   profiles,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
-  workouts,
+  routineExerciseSets,
+  routineExercises,
+  routines,
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import type { ProfileChanges, WholeProfile } from "@fitme/services/profile";
@@ -155,29 +155,29 @@ const seedMetricUser = (userId: string) =>
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "Push", name: "A", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [workoutExercise] = await tx
-      .insert(workoutExercises)
+      .insert(routineExercises)
       .values({
         exerciseSlug: "barbell-back-squat",
         order: 1,
-        workoutId: workout.id,
+        routineId: workout.id,
       })
-      .returning({ id: workoutExercises.id });
+      .returning({ id: routineExercises.id });
 
     const [set] = await tx
-      .insert(workoutExerciseSets)
+      .insert(routineExerciseSets)
       .values({
         order: 1,
         repsRecommended: 5,
         restRecommended: 120,
         weightRecommended: "60",
-        workoutExerciseId: workoutExercise.id,
+        routineExerciseId: workoutExercise.id,
       })
-      .returning({ id: workoutExerciseSets.id });
+      .returning({ id: routineExerciseSets.id });
 
     return set.id;
   });
@@ -186,9 +186,9 @@ const seedMetricUser = (userId: string) =>
 const storedSetWeight = (setId: string) =>
   withService(async (tx) => {
     const [set] = await tx
-      .select({ weight: workoutExerciseSets.weightRecommended })
-      .from(workoutExerciseSets)
-      .where(eq(workoutExerciseSets.id, setId));
+      .select({ weight: routineExerciseSets.weightRecommended })
+      .from(routineExerciseSets)
+      .where(eq(routineExerciseSets.id, setId));
 
     return set?.weight;
   });

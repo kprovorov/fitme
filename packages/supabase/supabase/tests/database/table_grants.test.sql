@@ -68,9 +68,9 @@ select is_empty(
   'anon holds no grant on any table or view in public'
 );
 
--- Tables with narrower grants are checked separately below. The Routine
--- views (20261202120000_routines_expand.sql, ADR 0029) carry their tables'
--- grants, so they're checked here too.
+-- Tables with narrower grants are checked separately below. The old-name
+-- views over the Routine tables (20261202150000_routines_swap.sql, ADR 0029)
+-- carry their tables' grants, so they're checked here too.
 select is_empty(
   $$
     select c.relname, r.role, p.privilege

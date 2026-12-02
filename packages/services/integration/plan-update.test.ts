@@ -5,12 +5,12 @@ import {
   plans,
   profiles,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -114,30 +114,30 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "", name: "Push Day", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     await inSequence(
       fixture.planExercises.entries(),
       async ([index, exercise]) => {
         const [row] = await tx
-          .insert(workoutExercises)
+          .insert(routineExercises)
           .values({
             exerciseSlug: exercise.slug,
             order: exercise.order ?? index + 1,
-            workoutId: workout.id,
+            routineId: workout.id,
           })
-          .returning({ id: workoutExercises.id });
+          .returning({ id: routineExercises.id });
 
         if (exercise.sets.length > 0) {
-          await tx.insert(workoutExerciseSets).values(
+          await tx.insert(routineExerciseSets).values(
             exercise.sets.map((set, setIndex) => ({
               order: set.order ?? setIndex + 1,
               repsRecommended: set.reps,
               restRecommended: set.rest,
               weightRecommended: String(set.weight),
-              workoutExerciseId: row.id,
+              routineExerciseId: row.id,
             }))
           );
         }
@@ -198,9 +198,9 @@ const viaService = async (sessionId: string, apply: boolean, userId = owner) =>
 const exerciseIdsOf = async (seeded: Seeded) =>
   await withService(async (tx) => {
     const rows = await tx
-      .select({ id: workoutExercises.id, order: workoutExercises.order })
-      .from(workoutExercises)
-      .where(eq(workoutExercises.workoutId, seeded.workoutId));
+      .select({ id: routineExercises.id, order: routineExercises.order })
+      .from(routineExercises)
+      .where(eq(routineExercises.routineId, seeded.workoutId));
 
     return new Map(rows.map(({ id, order }) => [order, id]));
   });
@@ -210,34 +210,34 @@ const rowsOf = async (seeded: Seeded) =>
   await withService(async (tx) => {
     const exercises = await tx
       .select({
-        id: workoutExercises.id,
-        order: workoutExercises.order,
-        slug: workoutExercises.exerciseSlug,
+        id: routineExercises.id,
+        order: routineExercises.order,
+        slug: routineExercises.exerciseSlug,
       })
-      .from(workoutExercises)
-      .where(eq(workoutExercises.workoutId, seeded.workoutId))
+      .from(routineExercises)
+      .where(eq(routineExercises.routineId, seeded.workoutId))
       // A repeated order sorts by slug
-      .orderBy(asc(workoutExercises.order), asc(workoutExercises.exerciseSlug));
+      .orderBy(asc(routineExercises.order), asc(routineExercises.exerciseSlug));
 
     const sets =
       exercises.length === 0
         ? []
         : await tx
             .select({
-              exerciseId: workoutExerciseSets.workoutExerciseId,
-              order: workoutExerciseSets.order,
-              reps: workoutExerciseSets.repsRecommended,
-              rest: workoutExerciseSets.restRecommended,
-              weight: workoutExerciseSets.weightRecommended,
+              exerciseId: routineExerciseSets.routineExerciseId,
+              order: routineExerciseSets.order,
+              reps: routineExerciseSets.repsRecommended,
+              rest: routineExerciseSets.restRecommended,
+              weight: routineExerciseSets.weightRecommended,
             })
-            .from(workoutExerciseSets)
+            .from(routineExerciseSets)
             .where(
               inArray(
-                workoutExerciseSets.workoutExerciseId,
+                routineExerciseSets.routineExerciseId,
                 exercises.map((exercise) => exercise.id)
               )
             )
-            .orderBy(asc(workoutExerciseSets.order));
+            .orderBy(asc(routineExerciseSets.order));
 
     const [session] = await tx
       .select({ appliedAt: workoutSessions.planChangesAppliedAt })
@@ -517,14 +517,14 @@ const setCases: SetCase[] = [
 const setIdsOf = async (seeded: Seeded) =>
   await withService(async (tx) => {
     const rows = await tx
-      .select({ id: workoutExerciseSets.id, order: workoutExercises.order })
-      .from(workoutExerciseSets)
+      .select({ id: routineExerciseSets.id, order: routineExercises.order })
+      .from(routineExerciseSets)
       .innerJoin(
-        workoutExercises,
-        eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
+        routineExercises,
+        eq(routineExercises.id, routineExerciseSets.routineExerciseId)
       )
-      .where(eq(workoutExercises.workoutId, seeded.workoutId))
-      .orderBy(asc(workoutExercises.order), asc(workoutExerciseSets.order));
+      .where(eq(routineExercises.routineId, seeded.workoutId))
+      .orderBy(asc(routineExercises.order), asc(routineExerciseSets.order));
 
     const ids = new Map<number, string[]>();
 

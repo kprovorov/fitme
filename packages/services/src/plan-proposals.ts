@@ -3,10 +3,10 @@ import { createHash } from "node:crypto";
 import {
   plans,
   weeklyGoalChanges,
-  workoutExerciseSets as workoutExerciseSetsTable,
-  workoutExercises as workoutExercisesTable,
+  routineExerciseSets as routineExerciseSetsTable,
+  routineExercises as routineExercisesTable,
   workoutSessions,
-  workouts as workoutsTable,
+  routines as routinesTable,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -395,8 +395,8 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
   // account deletion holding them would wait on that row while the save's
   // writes wait on the deletion
   await tx.execute(sql`
-    lock table ${plans}, ${workoutSessions}, ${workoutsTable},
-      ${workoutExercisesTable}, ${workoutExerciseSetsTable}, ${weeklyGoalChanges}
+    lock table ${plans}, ${workoutSessions}, ${routinesTable},
+      ${routineExercisesTable}, ${routineExerciseSetsTable}, ${weeklyGoalChanges}
     in row exclusive mode
   `);
 
@@ -417,10 +417,10 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
   }
 
   const workoutRows = await tx
-    .select({ id: workoutsTable.id })
-    .from(workoutsTable)
-    .where(eq(workoutsTable.planId, planId))
-    .orderBy(workoutsTable.id)
+    .select({ id: routinesTable.id })
+    .from(routinesTable)
+    .where(eq(routinesTable.planId, planId))
+    .orderBy(routinesTable.id)
     .for("no key update");
 
   if (workoutRows.length === 0) {
@@ -428,29 +428,29 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
   }
 
   const exerciseRows = await tx
-    .select({ id: workoutExercisesTable.id })
-    .from(workoutExercisesTable)
+    .select({ id: routineExercisesTable.id })
+    .from(routineExercisesTable)
     .where(
       inArray(
-        workoutExercisesTable.workoutId,
+        routineExercisesTable.routineId,
         workoutRows.map((workout) => workout.id)
       )
     )
-    .orderBy(workoutExercisesTable.id)
+    .orderBy(routineExercisesTable.id)
     .for("no key update");
 
   // Arnold's set target edit locks only the set itself
   if (exerciseRows.length > 0) {
     await tx
-      .select({ id: workoutExerciseSetsTable.id })
-      .from(workoutExerciseSetsTable)
+      .select({ id: routineExerciseSetsTable.id })
+      .from(routineExerciseSetsTable)
       .where(
         inArray(
-          workoutExerciseSetsTable.workoutExerciseId,
+          routineExerciseSetsTable.routineExerciseId,
           exerciseRows.map((exercise) => exercise.id)
         )
       )
-      .orderBy(workoutExerciseSetsTable.id)
+      .orderBy(routineExerciseSetsTable.id)
       .for("no key update");
   }
 

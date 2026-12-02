@@ -8,12 +8,12 @@ import {
   profiles,
   retiredUserIdsInPrivate,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { eq, inArray } from "drizzle-orm";
@@ -68,30 +68,30 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({
         description: "Day 1",
         name: "Day 1",
         order: 1,
         planId: plan.id,
       })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [workoutExercise] = await tx
-      .insert(workoutExercises)
-      .values({ exerciseSlug, order: 1, workoutId: workout.id })
-      .returning({ id: workoutExercises.id });
+      .insert(routineExercises)
+      .values({ exerciseSlug, order: 1, routineId: workout.id })
+      .returning({ id: routineExercises.id });
 
     const [workoutSet] = await tx
-      .insert(workoutExerciseSets)
+      .insert(routineExerciseSets)
       .values({
         order: 1,
         repsRecommended: 10,
         restRecommended: 60,
         weightRecommended: "20",
-        workoutExerciseId: workoutExercise.id,
+        routineExerciseId: workoutExercise.id,
       })
-      .returning({ id: workoutExerciseSets.id });
+      .returning({ id: routineExerciseSets.id });
 
     const [session] = await tx
       .insert(workoutSessions)
@@ -144,12 +144,12 @@ const count = async (
     | typeof personalRecords
     | typeof plans
     | typeof profiles
-    | typeof workoutExerciseSets
-    | typeof workoutExercises
+    | typeof routineExerciseSets
+    | typeof routineExercises
     | typeof workoutSessionExerciseSets
     | typeof workoutSessionExercises
     | typeof workoutSessions
-    | typeof workouts,
+    | typeof routines,
   id: string
 ) => await tx.$count(table, eq(table.id, id));
 
@@ -166,9 +166,9 @@ const remaining = async (rows: OwnedRows) =>
       rows.sessionExercise
     ),
     sessionSet: await count(tx, workoutSessionExerciseSets, rows.sessionSet),
-    workout: await count(tx, workouts, rows.workout),
-    workoutExercise: await count(tx, workoutExercises, rows.workoutExercise),
-    workoutSet: await count(tx, workoutExerciseSets, rows.workoutSet),
+    workout: await count(tx, routines, rows.workout),
+    workoutExercise: await count(tx, routineExercises, rows.workoutExercise),
+    workoutSet: await count(tx, routineExerciseSets, rows.workoutSet),
   }));
 
 const allRows = (present: 0 | 1) => ({

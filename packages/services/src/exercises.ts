@@ -3,7 +3,7 @@ import {
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { and, asc, count, desc, eq, exists, isNotNull, sql } from "drizzle-orm";
@@ -153,7 +153,7 @@ export const getExerciseHistory = async (
         weight_recommended: workoutSessionExerciseSets.weightRecommended,
       },
       total: page.total,
-      workout: { id: workouts.id, name: workouts.name },
+      workout: { id: routines.id, name: routines.name },
     })
     .from(workoutSessionExercises)
     .innerJoin(page, eq(page.id, workoutSessionExercises.id))
@@ -171,7 +171,7 @@ export const getExerciseHistory = async (
         isLogged
       )
     )
-    .leftJoin(workouts, eq(workouts.id, workoutSessions.workoutId))
+    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
     .leftJoin(plans, eq(plans.id, workoutSessions.planId))
     .orderBy(
       ...newest,

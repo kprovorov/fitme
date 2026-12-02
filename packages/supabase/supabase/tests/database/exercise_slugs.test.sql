@@ -10,19 +10,19 @@ select plan(10);
 -- What the contract step dropped
 -- ------------------------------------------------------------
 select hasnt_table('public', 'exercises', 'the exercises table is gone');
-select hasnt_column('public', 'workout_exercises', 'exercise_id',
-  'workout_exercises.exercise_id is gone');
+select hasnt_column('public', 'routine_exercises', 'exercise_id',
+  'routine_exercises.exercise_id is gone');
 select hasnt_column('public', 'workout_session_exercises', 'exercise_id',
   'workout_session_exercises.exercise_id is gone');
 select hasnt_function('public', 'sync_exercise_slug',
   'the sync trigger''s function is gone');
 
-select col_not_null('public', 'workout_exercises', 'exercise_slug',
-  'workout_exercises.exercise_slug is NOT NULL');
+select col_not_null('public', 'routine_exercises', 'exercise_slug',
+  'routine_exercises.exercise_slug is NOT NULL');
 select col_not_null('public', 'workout_session_exercises', 'exercise_slug',
   'workout_session_exercises.exercise_slug is NOT NULL');
-select col_hasnt_default('public', 'workout_exercises', 'exercise_slug',
-  'workout_exercises.exercise_slug has no default');
+select col_hasnt_default('public', 'routine_exercises', 'exercise_slug',
+  'routine_exercises.exercise_slug has no default');
 select col_hasnt_default('public', 'workout_session_exercises', 'exercise_slug',
   'workout_session_exercises.exercise_slug has no default');
 
@@ -32,11 +32,11 @@ select col_hasnt_default('public', 'workout_session_exercises', 'exercise_slug',
 insert into public.plans (id, user_id, goal, place, frequency) values
   ('a5000000-0000-0000-0000-000000000001', 'user_2SlugsOwner000000000000', 'strength', 'gym', 3);
 
-insert into public.workouts (id, plan_id, "order", name, description) values
+insert into public.routines (id, plan_id, "order", name, description) values
   ('b5000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 1, 'Day A', 'Legs');
 
 select throws_ok(
-  $$insert into public.workout_exercises (workout_id, "order")
+  $$insert into public.routine_exercises (routine_id, "order")
     values ('b5000000-0000-0000-0000-000000000001', 1)$$,
   '23502',
   null,

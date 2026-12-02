@@ -4,12 +4,12 @@ import {
   plans,
   profiles,
   weeklyGoalChanges,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import {
@@ -116,9 +116,9 @@ const USER_TABLES = sql.join(
     profiles,
     plans,
     workoutSessions,
-    workouts,
-    workoutExercises,
-    workoutExerciseSets,
+    routines,
+    routineExercises,
+    routineExerciseSets,
     workoutSessionExercises,
     workoutSessionExerciseSets,
     personalRecords,

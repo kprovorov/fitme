@@ -1,12 +1,12 @@
 import { MAX_SETS_PER_EXERCISE } from "@fitme/core/limits";
 import {
   plans,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
@@ -150,16 +150,16 @@ const isUnmatchable = async (
         group by ${workoutSessionExercises.order}
         having count(*) > 1
       ) or exists (
-        select 1 from ${workoutExercises}
-        where ${workoutExercises.workoutId} = ${workoutId}
-        group by ${workoutExercises.order}
+        select 1 from ${routineExercises}
+        where ${routineExercises.routineId} = ${workoutId}
+        group by ${routineExercises.order}
         having count(*) > 1
       ) or (
         select count(*) from ${workoutSessionExercises}
         where ${workoutSessionExercises.workoutSessionId} = ${sessionId}
       ) > ${MAX_EXERCISES} or (
-        select count(*) from ${workoutExercises}
-        where ${workoutExercises.workoutId} = ${workoutId}
+        select count(*) from ${routineExercises}
+        where ${routineExercises.routineId} = ${workoutId}
       ) > ${MAX_EXERCISES} or exists (
         select 1
         from ${workoutSessionExercises}
@@ -170,11 +170,11 @@ const isUnmatchable = async (
         having count(*) > ${MAX_INPUT_SETS}
       ) or exists (
         select 1
-        from ${workoutExercises}
-        join ${workoutExerciseSets}
-          on ${workoutExerciseSets.workoutExerciseId} = ${workoutExercises.id}
-        where ${workoutExercises.workoutId} = ${workoutId}
-        group by ${workoutExercises.id}
+        from ${routineExercises}
+        join ${routineExerciseSets}
+          on ${routineExerciseSets.routineExerciseId} = ${routineExercises.id}
+        where ${routineExercises.routineId} = ${workoutId}
+        group by ${routineExercises.id}
         having count(*) > ${MAX_INPUT_SETS}
       )
     ) as unmatchable
@@ -246,27 +246,27 @@ const loadSlots = async (
       async () => {
         const planRows = await tx
           .select({
-            id: workoutExercises.id,
-            order: workoutExercises.order,
+            id: routineExercises.id,
+            order: routineExercises.order,
             set: {
-              id: workoutExerciseSets.id,
-              reps: workoutExerciseSets.repsRecommended,
-              rest: workoutExerciseSets.restRecommended,
-              weight: workoutExerciseSets.weightRecommended,
+              id: routineExerciseSets.id,
+              reps: routineExerciseSets.repsRecommended,
+              rest: routineExerciseSets.restRecommended,
+              weight: routineExerciseSets.weightRecommended,
             },
-            slug: workoutExercises.exerciseSlug,
+            slug: routineExercises.exerciseSlug,
           })
-          .from(workoutExercises)
+          .from(routineExercises)
           .leftJoin(
-            workoutExerciseSets,
-            eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id)
+            routineExerciseSets,
+            eq(routineExerciseSets.routineExerciseId, routineExercises.id)
           )
-          .where(eq(workoutExercises.workoutId, workoutId))
+          .where(eq(routineExercises.routineId, workoutId))
           .orderBy(
-            asc(workoutExercises.order),
-            asc(workoutExercises.id),
-            asc(workoutExerciseSets.order),
-            asc(workoutExerciseSets.id)
+            asc(routineExercises.order),
+            asc(routineExercises.id),
+            asc(routineExerciseSets.order),
+            asc(routineExerciseSets.id)
           );
 
         for (const row of planRows) {
@@ -402,13 +402,13 @@ const insertSets = (
   firstOrder: number,
   sets: RestedSet[]
 ) =>
-  tx.insert(workoutExerciseSets).values(
+  tx.insert(routineExerciseSets).values(
     sets.map((set, index) => ({
       order: firstOrder + index,
       repsRecommended: set.reps,
       restRecommended: set.rest,
+      routineExerciseId: workoutExerciseId,
       weightRecommended: String(set.weight),
-      workoutExerciseId,
     }))
   );
 
@@ -426,13 +426,13 @@ const applyChanges = async (
   await inSequence(changes, async (change) => {
     if (change.kind === "replace_exercise") {
       await tx
-        .update(workoutExercises)
+        .update(routineExercises)
         .set({ exerciseSlug: change.exerciseSlug, updatedAt: sql`now()` })
-        .where(eq(workoutExercises.id, change.workoutExerciseId));
+        .where(eq(routineExercises.id, change.workoutExerciseId));
       await tx
-        .delete(workoutExerciseSets)
+        .delete(routineExerciseSets)
         .where(
-          eq(workoutExerciseSets.workoutExerciseId, change.workoutExerciseId)
+          eq(routineExerciseSets.routineExerciseId, change.workoutExerciseId)
         );
       await insertSets(tx, change.workoutExerciseId, 1, change.sets);
     }
@@ -444,25 +444,25 @@ const applyChanges = async (
 
   if (removed.length > 0) {
     await tx
-      .delete(workoutExercises)
-      .where(inArray(workoutExercises.id, removed));
+      .delete(routineExercises)
+      .where(inArray(routineExercises.id, removed));
   }
 
   await tx.execute(sql`
     with ranked as (
       select
-        ${workoutExercises.id} as id,
+        ${routineExercises.id} as id,
         row_number() over (
-          order by ${workoutExercises.order}, ${workoutExercises.createdAt}, ${workoutExercises.id}
+          order by ${routineExercises.order}, ${routineExercises.createdAt}, ${routineExercises.id}
         ) as new_order
-      from ${workoutExercises}
-      where ${workoutExercises.workoutId} = ${workoutId}
+      from ${routineExercises}
+      where ${routineExercises.routineId} = ${workoutId}
     )
-    update ${workoutExercises}
+    update ${routineExercises}
     set "order" = ranked.new_order
     from ranked
-    where ${workoutExercises.id} = ranked.id
-      and ${workoutExercises.order} <> ranked.new_order
+    where ${routineExercises.id} = ranked.id
+      and ${routineExercises.order} <> ranked.new_order
   `);
 
   await inSequence(changes, async (change) => {
@@ -471,18 +471,18 @@ const applyChanges = async (
     }
 
     const [last] = await tx
-      .select({ order: max(workoutExercises.order) })
-      .from(workoutExercises)
-      .where(eq(workoutExercises.workoutId, workoutId));
+      .select({ order: max(routineExercises.order) })
+      .from(routineExercises)
+      .where(eq(routineExercises.routineId, workoutId));
 
     const [added] = await tx
-      .insert(workoutExercises)
+      .insert(routineExercises)
       .values({
         exerciseSlug: change.exerciseSlug,
         order: (last?.order ?? 0) + 1,
-        workoutId,
+        routineId: workoutId,
       })
-      .returning({ id: workoutExercises.id });
+      .returning({ id: routineExercises.id });
 
     await insertSets(tx, added.id, 1, change.sets);
   });
@@ -545,8 +545,8 @@ const planUpdate = async (
   apply: boolean
 ): Promise<PlanUpdate | null> => {
   await tx.execute(sql`
-    lock table ${workoutSessions}, ${workouts}, ${workoutExercises},
-      ${workoutExerciseSets}
+    lock table ${workoutSessions}, ${routines}, ${routineExercises},
+      ${routineExerciseSets}
     in row exclusive mode
   `);
   const units = await lockProfileUnits(tx, userId);
@@ -558,7 +558,7 @@ const planUpdate = async (
   );
 
   const [sessionWorkout] = await tx
-    .select({ workoutId: workoutSessions.workoutId })
+    .select({ workoutId: workoutSessions.routineId })
     .from(workoutSessions)
     .where(ofUser);
 
@@ -585,9 +585,9 @@ const planUpdate = async (
           inArray(
             plans.id,
             tx
-              .select({ planId: workouts.planId })
-              .from(workouts)
-              .where(eq(workouts.id, sessionWorkout.workoutId))
+              .select({ planId: routines.planId })
+              .from(routines)
+              .where(eq(routines.id, sessionWorkout.workoutId))
           ),
           eq(plans.userId, userId)
         )
@@ -595,29 +595,29 @@ const planUpdate = async (
       .for("no key update");
     [workout] = await tx
       .select({
-        cover: workouts.cover,
-        id: workouts.id,
-        name: workouts.name,
+        cover: routines.cover,
+        id: routines.id,
+        name: routines.name,
         planId: plans.id,
         planName: plans.name,
       })
-      .from(workouts)
-      .innerJoin(plans, eq(plans.id, workouts.planId))
+      .from(routines)
+      .innerJoin(plans, eq(plans.id, routines.planId))
       .where(
         and(
-          eq(workouts.id, sessionWorkout.workoutId),
+          eq(routines.id, sessionWorkout.workoutId),
           eq(plans.userId, userId),
           isNull(plans.deletedAt)
         )
       )
-      .for("no key update", { of: workouts });
+      .for("no key update", { of: routines });
 
     if (workout !== undefined) {
       await tx
-        .select({ id: workoutExercises.id })
-        .from(workoutExercises)
-        .where(eq(workoutExercises.workoutId, workout.id))
-        .orderBy(asc(workoutExercises.id))
+        .select({ id: routineExercises.id })
+        .from(routineExercises)
+        .where(eq(routineExercises.routineId, workout.id))
+        .orderBy(asc(routineExercises.id))
         .for("no key update");
     }
   }
@@ -626,7 +626,7 @@ const planUpdate = async (
     .select({
       appliedAt: workoutSessions.planChangesAppliedAt,
       finishedAt: workoutSessions.finishedAt,
-      workoutId: workoutSessions.workoutId,
+      workoutId: workoutSessions.routineId,
     })
     .from(workoutSessions)
     .where(ofUser)

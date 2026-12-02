@@ -5,9 +5,9 @@ import {
   plans,
   retiredUserIdsInPrivate,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
-  workouts,
+  routineExerciseSets,
+  routineExercises,
+  routines,
 } from "@fitme/db";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -87,7 +87,7 @@ const seedPlan = async (
       .returning({ id: plans.id });
 
     const [dayB, dayA] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values([
         { description: "Rest-ish", name: "Day B", order: 2, planId: plan.id },
         {
@@ -98,42 +98,42 @@ const seedPlan = async (
           planId: plan.id,
         },
       ])
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [squat, bench] = await tx
-      .insert(workoutExercises)
+      .insert(routineExercises)
       .values([
-        { exerciseSlug: squatSlug, order: 2, workoutId: dayA.id },
-        { exerciseSlug: benchSlug, order: 1, workoutId: dayA.id },
+        { exerciseSlug: squatSlug, order: 2, routineId: dayA.id },
+        { exerciseSlug: benchSlug, order: 1, routineId: dayA.id },
       ])
-      .returning({ id: workoutExercises.id });
+      .returning({ id: routineExercises.id });
 
     const [benchSet2, benchSet1, squatSet] = await tx
-      .insert(workoutExerciseSets)
+      .insert(routineExerciseSets)
       .values([
         {
           order: 2,
           repsRecommended: 6,
           restRecommended: 120,
           weightRecommended: "62.50",
-          workoutExerciseId: bench.id,
+          routineExerciseId: bench.id,
         },
         {
           order: 1,
           repsRecommended: 8,
           restRecommended: 90,
           weightRecommended: "60.00",
-          workoutExerciseId: bench.id,
+          routineExerciseId: bench.id,
         },
         {
           order: 1,
           repsRecommended: 5,
           restRecommended: 180,
           weightRecommended: "100.00",
-          workoutExerciseId: squat.id,
+          routineExerciseId: squat.id,
         },
       ])
-      .returning({ id: workoutExerciseSets.id });
+      .returning({ id: routineExerciseSets.id });
 
     return {
       bench: bench.id,
@@ -487,9 +487,9 @@ describe("plan services", () => {
       // its Workouts stay, for the Workout Sessions linked to them
       const remaining = await withService((tx) =>
         tx
-          .select({ id: workouts.id })
-          .from(workouts)
-          .where(eq(workouts.planId, newer.id))
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.planId, newer.id))
       );
 
       expect(remaining).toHaveLength(2);
@@ -847,9 +847,9 @@ describe("plan services", () => {
 
       const orphans = await withService((tx) =>
         tx
-          .select({ id: workouts.id })
-          .from(workouts)
-          .innerJoin(plans, eq(plans.id, workouts.planId))
+          .select({ id: routines.id })
+          .from(routines)
+          .innerJoin(plans, eq(plans.id, routines.planId))
           .where(and(eq(plans.userId, creator), eq(plans.name, "Half written")))
       );
 
@@ -985,9 +985,9 @@ describe("plan services", () => {
 
       const leftovers = await withService((tx) =>
         tx
-          .select({ id: workouts.id })
-          .from(workouts)
-          .where(inArray(workouts.id, [...oldIds]))
+          .select({ id: routines.id })
+          .from(routines)
+          .where(inArray(routines.id, [...oldIds]))
       );
 
       expect(leftovers).toStrictEqual([]);
@@ -1098,10 +1098,10 @@ describe("plan services", () => {
 
       const workoutIds = await withService((tx) =>
         tx
-          .select({ id: workouts.id })
-          .from(workouts)
-          .where(eq(workouts.planId, plan.id))
-          .orderBy(workouts.order)
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.planId, plan.id))
+          .orderBy(routines.order)
       );
 
       expect(workoutIds.map((workout) => workout.id)).toStrictEqual(

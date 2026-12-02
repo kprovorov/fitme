@@ -6,13 +6,13 @@ import {
   asUser,
   plans,
   withService,
-  workoutExerciseSets,
-  workoutExercises,
+  routineExerciseSets,
+  routineExercises,
   workoutSessionExerciseSets,
   workoutSessionExercises,
   workoutSessionProgress,
   workoutSessions,
-  workouts,
+  routines,
 } from "@fitme/db";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -188,25 +188,25 @@ const seedPlan = async () => {
       .returning({ id: plans.id });
 
     const [workout] = await tx
-      .insert(workouts)
+      .insert(routines)
       .values({ description: "", name: "Day A", order: 1, planId: plan.id })
-      .returning({ id: workouts.id });
+      .returning({ id: routines.id });
 
     const [exercise] = await tx
-      .insert(workoutExercises)
+      .insert(routineExercises)
       .values({
         exerciseSlug: slugOf("bench"),
         order: 1,
-        workoutId: workout.id,
+        routineId: workout.id,
       })
-      .returning({ id: workoutExercises.id });
+      .returning({ id: routineExercises.id });
 
-    await tx.insert(workoutExerciseSets).values({
+    await tx.insert(routineExerciseSets).values({
       order: 1,
       repsRecommended: 8,
       restRecommended: 90,
       weightRecommended: "60",
-      workoutExerciseId: exercise.id,
+      routineExerciseId: exercise.id,
     });
 
     return workout.id;
