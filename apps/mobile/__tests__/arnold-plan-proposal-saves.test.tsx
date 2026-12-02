@@ -427,7 +427,7 @@ describe("a Plan Proposal arriving", () => {
     expect(named("Plan Proposal Suggested")).toHaveLength(1);
   });
 
-  it("announces every card, the Plan Proposal included", async () => {
+  it("announces the Plan Proposal", async () => {
     await mount();
     await propose(change());
 

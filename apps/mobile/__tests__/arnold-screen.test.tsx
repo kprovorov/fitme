@@ -9,7 +9,6 @@
  * menu's stand-in, with the camera, the camera permission, the photo picker
  * and the re-encoder behind it stood in at their module.
  */
-import { arnoldCardIds } from "@fitme/core";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { captureException } from "@sentry/react-native";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -34,6 +33,7 @@ import {
 } from "@/components/chat";
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import PhotoViewerScreen from "~/app/(tabs)/arnold/photo-viewer";
+import { announcedArnoldCardIds } from "~/components/chat/cards/lookup";
 import {
   arnoldAttachmentsOwner,
   clearArnoldAttachments,
@@ -480,9 +480,9 @@ describe("arnold screen", () => {
         { text: "How heavy should I squat?", type: "text" },
       ]);
       // No model list on the device, so Arnold picks its own default model,
-      // and every card the build draws, in the device's time zone.
+      // and the cards the build announces, in the device's time zone.
       expect(sent?.clientContext).toEqual({
-        cards: [...arnoldCardIds],
+        cards: announcedArnoldCardIds(),
         language: "en",
         timeZone: "UTC",
       });

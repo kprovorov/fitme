@@ -1,4 +1,3 @@
-import { arnoldCardIds } from "@fitme/core";
 /**
  * Arnold's Lifetime totals card (ADR 0027, FIT-929): the real Arnold screen
  * over the fake Arnold, whose turn calls `show_lifetime_totals`. The card draws
@@ -29,7 +28,10 @@ import type { ReactNode } from "react";
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import { ARNOLD_BUBBLE } from "~/components/chat";
 import { LIFETIME_TOTALS_CARD } from "~/components/chat/cards/lifetime-totals-card-result";
-import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
+import {
+  ARNOLD_CARDS,
+  announcedArnoldCardIds,
+} from "~/components/chat/cards/lookup";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -355,13 +357,14 @@ describe.each([
     expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(0);
   };
 
-  it("announces every card, the Plan Proposal included, in every send", async () => {
+  it("sends the cards the build announces, the Lifetime totals among them", async () => {
     await mount();
     await ask(totals(128, 96 * HOUR, 412_800, "kg"));
 
     expect(fakeArnold.sent.at(-1)?.clientContext).toMatchObject({
-      cards: [...arnoldCardIds],
+      cards: announcedArnoldCardIds(),
     });
+    expect(announcedArnoldCardIds()).toContain("lifetime_totals");
   });
 
   it("draws totals in kilograms outside Arnold's bubble, opening Profile", async () => {
