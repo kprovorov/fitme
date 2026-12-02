@@ -101,7 +101,7 @@ child=""
 
 # Stops the check and frees the slot. TERM even for an INT: a background job
 # of a non-interactive shell ignores SIGINT.
-# shellcheck disable=SC2329 # run by the signal traps
+# shellcheck disable=SC2317,SC2329 # run by the signal traps
 on_signal() {
   if [[ -n "$child" ]]; then
     kill -TERM "$child" 2>/dev/null
