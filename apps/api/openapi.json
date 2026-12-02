@@ -1736,6 +1736,22 @@
             "required": ["id", "name"],
             "description": "The Plan it was started from (shown even once that Plan is deleted), `null` without one"
           },
+          "routine": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "example": "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "description": "The Routine it was started from, `null` once that Routine is gone (deleted from its Plan, or its Plan's Routines replaced)"
+          },
           "started_at": {
             "type": "string",
             "format": "date-time",
@@ -1761,7 +1777,7 @@
               }
             },
             "required": ["id", "name"],
-            "description": "The Workout it was started from, `null` once that Workout is gone (its Plan's Workouts replaced)"
+            "description": "The same as `routine`, under its old name: read `routine` instead"
           },
           "exercises": {
             "type": "array",
@@ -1785,6 +1801,7 @@
           "finished_at",
           "id",
           "plan",
+          "routine",
           "started_at",
           "status",
           "workout",
@@ -1881,14 +1898,19 @@
       "StartWorkoutSession": {
         "type": "object",
         "properties": {
+          "routine_id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11",
+            "description": "The Routine to start, from a Plan of the User. A body sends this or `workout_id`, never both"
+          },
           "workout_id": {
             "type": "string",
             "format": "uuid",
             "example": "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11",
-            "description": "The Workout to start, from a Plan of the User"
+            "description": "`routine_id` under its old name: send `routine_id` instead. A body sends one of the two, never both"
           }
         },
-        "required": ["workout_id"],
         "additionalProperties": false
       },
       "PlanUpdate": {
@@ -1899,7 +1921,7 @@
             "items": {
               "$ref": "#/components/schemas/PlanUpdateChange"
             },
-            "description": "In Workout order. None for a Workout Session still open, without a Workout, of a deleted Plan, whose Exercises can't be matched (a repeated `order`, over 50 Exercises or 100 sets of one), or whose Plan Update is already applied"
+            "description": "In Routine order. None for a Workout Session still open, without a Routine, of a deleted Plan, whose Exercises can't be matched (a repeated `order`, over 50 Exercises or 100 sets of one), or whose Plan Update is already applied"
           },
           "plan": {
             "type": "object",
@@ -1916,7 +1938,29 @@
               }
             },
             "required": ["id", "name"],
-            "description": "The Plan it updates, `null` when the Workout is gone or its Plan deleted"
+            "description": "The Plan it updates, `null` when the Routine is gone or its Plan deleted"
+          },
+          "routine": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "cover": {
+                "type": "string",
+                "nullable": true,
+                "description": "The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned",
+                "example": "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "example": "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["cover", "id", "name"],
+            "description": "The Routine it updates, `null` when it's gone or its Plan deleted"
           },
           "set_removals": {
             "type": "array",
@@ -1948,12 +1992,13 @@
               }
             },
             "required": ["cover", "id", "name"],
-            "description": "The Workout it updates, `null` when it's gone or its Plan deleted"
+            "description": "The same as `routine`, under its old name: read `routine` instead"
           }
         },
         "required": [
           "changes",
           "plan",
+          "routine",
           "set_removals",
           "weight_unit",
           "workout"
@@ -1966,7 +2011,7 @@
             "properties": {
               "exercise_slug": {
                 "type": "string",
-                "description": "The Exercise the Workout gets in its place",
+                "description": "The Exercise the Routine gets in its place",
                 "example": "barbell-bench-press"
               },
               "kind": {
@@ -1998,7 +2043,7 @@
             "properties": {
               "exercise_slug": {
                 "type": "string",
-                "description": "The Exercise appended to the Workout",
+                "description": "The Exercise appended to the Routine",
                 "example": "barbell-bench-press"
               },
               "kind": {
@@ -2020,7 +2065,7 @@
             "properties": {
               "exercise_slug": {
                 "type": "string",
-                "description": "The Exercise removed from the Workout",
+                "description": "The Exercise removed from the Routine",
                 "example": "barbell-bench-press"
               },
               "kind": {
@@ -2054,7 +2099,7 @@
             "description": "Reserved, never answered: the Plan Update saves no set added to an Exercise that stays"
           }
         ],
-        "description": "One change to the Workout's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library"
+        "description": "One change to the Routine's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library"
       },
       "PlanUpdateSet": {
         "type": "object",
@@ -2089,7 +2134,7 @@
           }
         },
         "required": ["exercise_slug", "sets"],
-        "description": "The sets an Exercise of the Workout would lose. Never answered: `set_removals` is always empty"
+        "description": "The sets an Exercise of the Routine would lose. Never answered: `set_removals` is always empty"
       },
       "PlanUpdateRemovedSet": {
         "type": "object",
@@ -2177,6 +2222,22 @@
             "required": ["id", "name"],
             "description": "The Plan it was started from (shown even once that Plan is deleted), `null` without one"
           },
+          "routine": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "example": "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "description": "The Routine it was started from, `null` once that Routine is gone (deleted from its Plan, or its Plan's Routines replaced)"
+          },
           "started_at": {
             "type": "string",
             "format": "date-time",
@@ -2202,7 +2263,7 @@
               }
             },
             "required": ["id", "name"],
-            "description": "The Workout it was started from, `null` once that Workout is gone (its Plan's Workouts replaced)"
+            "description": "The same as `routine`, under its old name: read `routine` instead"
           },
           "completed_rep_count": {
             "type": "integer",
@@ -2246,6 +2307,7 @@
           "finished_at",
           "id",
           "plan",
+          "routine",
           "started_at",
           "status",
           "workout",
@@ -5483,7 +5545,7 @@
     },
     "/v1/workout-sessions": {
       "post": {
-        "description": "Starts a Workout Session for one of the User's Workouts, copying its Exercises and sets in order. A User has at most one open Workout Session: when this Workout's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Workout's is open (or one whose Workout is gone), the start is refused with 409 `session_in_progress`, the message naming that Workout, and nothing is written. Finish it first.",
+        "description": "Starts a Workout Session for one of the User's Routines, copying its Exercises and sets in order. The Routine goes as `routine_id`, or as `workout_id`, its old name: one of the two, never both. A User has at most one open Workout Session: when this Routine's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Routine's is open (or one whose Routine is gone), the start is refused with 409 `session_in_progress`, the message naming that Routine, and nothing is written. Finish it first.",
         "security": [
           {
             "bearerAuth": []
@@ -5502,7 +5564,7 @@
         },
         "responses": {
           "200": {
-            "description": "Resumed: the Workout Session already open for this Workout, in full",
+            "description": "Resumed: the Workout Session already open for this Routine, in full",
             "content": {
               "application/json": {
                 "schema": {
@@ -5534,7 +5596,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`: the input fails its schema",
+            "description": "`invalid_request`: the body isn't valid (the Routine sent as both `routine_id` and `workout_id`, or as neither, among them); nothing was written",
             "content": {
               "application/json": {
                 "schema": {
@@ -5554,7 +5616,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: the User has no such Workout, or its Plan is deleted",
+            "description": "`not_found`: the User has no such Routine, or its Plan is deleted",
             "content": {
               "application/json": {
                 "schema": {
@@ -5564,7 +5626,7 @@
             }
           },
           "409": {
-            "description": "`session_in_progress`: another Workout's Workout Session is open, named in the message; nothing was written",
+            "description": "`session_in_progress`: another Routine's Workout Session is open, named in the message; nothing was written",
             "content": {
               "application/json": {
                 "schema": {
@@ -5710,7 +5772,7 @@
     },
     "/v1/workout-sessions/{id}/finish": {
       "post": {
-        "description": "Finishes the Workout Session and moves its Workout to the end of its Plan's rotation (unless that Workout is gone). Finishing an already finished Workout Session changes nothing and answers `already_finished: true`, so a retried finish is harmless.",
+        "description": "Finishes the Workout Session and moves its Routine to the end of its Plan's rotation (unless that Routine is gone). Finishing an already finished Workout Session changes nothing and answers `already_finished: true`, so a retried finish is harmless.",
         "security": [
           {
             "bearerAuth": []

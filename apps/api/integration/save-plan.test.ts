@@ -393,6 +393,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect(readA.body.data).toMatchObject({
       id: sessionA,
       plan: { id: plan.id },
+      routine: null,
       status: "finished",
       workout: null,
     });
@@ -402,6 +403,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     });
     expect(readB.body.data).toMatchObject({
       id: sessionB,
+      routine: { id: dayB.id, name: "Day B" },
       workout: { id: dayB.id, name: "Day B" },
     });
   });
@@ -421,6 +423,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
     const open = await request(`/v1/workout-sessions/${sessionId}`, owner);
     expect(open.body.data).toMatchObject({
+      routine: null,
       status: "in_progress",
       workout: null,
     });

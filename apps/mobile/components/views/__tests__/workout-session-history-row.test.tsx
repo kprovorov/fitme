@@ -37,6 +37,7 @@ const entry: WorkoutSessionHistoryEntry = {
   logged_set_count: 1,
   personal_records: [],
   plan: null,
+  routine: { id: "workout-1", name: "Lower A" },
   set_count: 1,
   started_at: startedAt.toISOString(),
   status: "finished",

@@ -1,7 +1,7 @@
-import type { WorkoutSessionSummary } from "@fitme/services/workout-sessions";
 import { describe, expect, it } from "vitest";
 
 import type {
+  ListedWorkoutSessions,
   UserServices,
   Weighed,
   WorkoutSessionInFull,
@@ -13,7 +13,10 @@ const WORKOUT_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 
 const PLAN = { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" };
 
-const summary: WorkoutSessionSummary = {
+/** A Workout Session summary as the facade answers it, its Routine under `routine`. */
+type Summary = ListedWorkoutSessions["sessions"][number];
+
+const summary: Summary = {
   completed_rep_count: 8,
   exercise_count: 2,
   finished_at: null,
@@ -25,11 +28,11 @@ const summary: WorkoutSessionSummary = {
   started_at: "2026-10-01T10:00:00.123456+00:00",
   status: "in_progress",
   trained_exercises: [],
+  routine: { id: WORKOUT_ID, name: "Push" },
   volume: 644,
-  workout: { id: WORKOUT_ID, name: "Push" },
 };
 
-const finishedSummary: WorkoutSessionSummary = {
+const finishedSummary: Summary = {
   ...summary,
   finished_at: "2026-09-30T11:00:00+00:00",
   id: "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
@@ -43,14 +46,23 @@ const finishedSummary: WorkoutSessionSummary = {
     { exercise_slug: "pull-up", kind: "reps", reps: 12, weight: 0 },
   ],
   plan: null,
+  routine: null,
   started_at: "2026-09-30T10:00:00+00:00",
   status: "finished",
   trained_exercises: [
     { exercise_slug: "barbell-bench-press", set_count: 4 },
     { exercise_slug: "Legacy_Squat", set_count: 2 },
   ],
-  workout: null,
 };
+
+/**
+ * A summary as the API answers it: its Routine under `routine` and, until the
+ * contract of ADR 0029, under `workout` too.
+ */
+const shownSummary = (listed: Summary) => ({
+  ...listed,
+  workout: listed.routine,
+});
 
 type ListOptions = Parameters<UserServices["listWorkoutSessions"]>[0];
 
@@ -95,13 +107,46 @@ describe("gET /v1/workout-sessions", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
-      data: [summary, finishedSummary],
+      data: [shownSummary(summary), shownSummary(finishedSummary)],
       hasMore: false,
       total: 2,
       weight_unit: "kg",
     });
     expect(calls).toStrictEqual([{ limit: 20, offset: 0, status: "all" }]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
+  });
+
+  it("answers each Workout Session's Routine under `routine` and `workout` alike, `null` in both once it's gone", async () => {
+    const { services } = listing({
+      sessions: [summary, finishedSummary],
+      total: 2,
+    });
+
+    const { app } = testApp({ services });
+
+    const response = await get(app, "/v1/workout-sessions");
+
+    const body = await response.json();
+    expect(
+      body.data.map(
+        ({
+          routine,
+          workout,
+        }: {
+          routine: Summary["routine"];
+          workout: Summary["routine"];
+        }) => ({
+          routine,
+          workout,
+        })
+      )
+    ).toStrictEqual([
+      {
+        routine: { id: WORKOUT_ID, name: "Push" },
+        workout: { id: WORKOUT_ID, name: "Push" },
+      },
+      { routine: null, workout: null },
+    ]);
   });
 
   it("passes status, limit and offset through, and says when more follow", async () => {
@@ -114,7 +159,7 @@ describe("gET /v1/workout-sessions", () => {
     );
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: [summary],
+      data: [shownSummary(summary)],
       hasMore: true,
       total: 3,
       weight_unit: "kg",
@@ -157,9 +202,7 @@ describe("gET /v1/workout-sessions", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(
-      body.data.map(
-        (session: WorkoutSessionSummary) => session.trained_exercises
-      )
+      body.data.map((session: Summary) => session.trained_exercises)
     ).toStrictEqual([
       [],
       [
@@ -211,8 +254,8 @@ describe("gET /v1/workout-sessions", () => {
       ...summary,
       plan: { ...PLAN, deleted_at: null },
       trained_exercises: [{ ...PULL_UP, muscle_groups: ["lats"] }],
+      routine: { id: WORKOUT_ID, name: "Push", order: 1 },
       user_id: "user_alice",
-      workout: { id: WORKOUT_ID, name: "Push", order: 1 },
     };
 
     // A summary with fields beyond the contract, as a service might add them.
@@ -225,7 +268,7 @@ describe("gET /v1/workout-sessions", () => {
     await expect(response.json()).resolves.toStrictEqual({
       data: [
         {
-          ...summary,
+          ...shownSummary(summary),
           trained_exercises: [PULL_UP],
         },
       ],
@@ -329,9 +372,9 @@ const sessionFields = {
   finished_at: null,
   id: SESSION_ID,
   plan: summary.plan,
+  routine: summary.routine,
   started_at: summary.started_at,
   status: "in_progress",
-  workout: summary.workout,
 } as const;
 
 /** The Workout Session as the facade answers it. */
@@ -346,6 +389,7 @@ const shown = {
   exercises: [exercise],
   personal_records: [],
   weight_unit: "lbs",
+  workout: sessionFields.routine,
 };
 
 describe("gET /v1/workout-sessions/:id", () => {
@@ -401,6 +445,24 @@ describe("gET /v1/workout-sessions/:id", () => {
 
     await expect(response.json()).resolves.toStrictEqual({
       data: { ...shown, ...finished },
+    });
+  });
+
+  it("answers `null` under `routine` and `workout` once its Routine is gone", async () => {
+    const { app } = testApp({
+      services: fakeServices({
+        getWorkoutSession: () =>
+          Promise.resolve({
+            ...fromServices,
+            value: { ...fromServices.value, routine: null },
+          }),
+      }),
+    });
+
+    const response = await get(app, `/v1/workout-sessions/${SESSION_ID}`);
+
+    await expect(response.json()).resolves.toStrictEqual({
+      data: { ...shown, routine: null, workout: null },
     });
   });
 

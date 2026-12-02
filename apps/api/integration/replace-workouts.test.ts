@@ -266,6 +266,7 @@ describe("pUT /v1/plans/{id}/workouts against the local stack", () => {
       id: sessionId,
       plan: { id: plan.id, name: "With history" },
       status: "finished",
+      routine: null,
       workout: null,
     });
     expect(

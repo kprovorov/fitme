@@ -180,6 +180,7 @@ const openSummary = () => ({
   status: "in_progress",
   // The squat's only set isn't logged, so only the bench press was trained.
   trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
+  routine: { id: seeded.workoutId, name: "Day A" },
   volume: 1084,
   workout: { id: seeded.workoutId, name: "Day A" },
 });
@@ -196,6 +197,7 @@ const finishedSummary = () => ({
   started_at: "2026-10-01T10:00:00+00:00",
   status: "finished",
   trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
+  routine: { id: seeded.workoutId, name: "Day A" },
   volume: 1040,
   workout: { id: seeded.workoutId, name: "Day A" },
 });
@@ -349,6 +351,7 @@ describe("workout Session reads against the local stack", () => {
           // open: none yet
           personal_records: [],
           plan: { id: seeded.planId, name: "Sessions plan" },
+          routine: { id: seeded.workoutId, name: "Day A" },
           started_at: "2026-10-02T10:00:00.123456+00:00",
           status: "in_progress",
           weight_unit: "lbs",
