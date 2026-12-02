@@ -38,6 +38,24 @@ overrides:
   # advisories. Drop the line once a release of guarded-fetch pins a fixed
   # undici (>= 7.30.1) and Arnold is on it.
   "guarded-fetch>undici": 7.30.1
+  # Fixed releases for the 2026-12-02 audit (FIT-989), each only lifting the
+  # vulnerable versions, so a parent's later release moves past it on its own.
+  # Every one but viem's ws is inside its parents' range, but
+  # `pnpm update --depth Infinity` only moved eslint's cross-spawn. Drop each
+  # line once `pnpm audit` stays clean without it.
+  # cross-spawn's command injection when spawning batch files on Windows
+  # (GHSA-ghv9-86vm-4v8m): among others MCP's @modelcontextprotocol/sdk,
+  # @vercel/oidc's execa, Expo's @expo/spawn-async and eslint.
+  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
+  # ws (GHSA-37g9-w4hg-h9qr): viem under Clerk's Expo SDK pins 8.21.0 exactly,
+  # so this line stays until viem moves; among others jsdom (vitest),
+  # @vercel/functions and Expo's CLI and tunnels take any 8.x.
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
+  # terser (GHSA-6jpm-p5cq-9q44): vite's optional minifier (build and tests)
+  # and metro-minify-terser, which minifies mobile's release bundle.
+  "terser@>=5.0.0 <5.51.3": ^5.51.3
+  # fast-xml-parser (GHSA-7cfw-w2rf-f3jc): eve's just-bash, in Arnold.
+  "fast-xml-parser@>=5.0.0 <5.12.1": ^5.12.1
 
 # Every dependency with a build script, each one a decision: `true` runs it,
 # `false` skips it. pnpm 11+ fails the install on a build script missing here.
@@ -118,3 +136,21 @@ auditConfig:
     # loads drizzle.config.ts for schema:generate against the local stack.
     # Drop once drizzle-kit drops @esbuild-kit.
     - GHSA-67mh-4wv8-2f99
+    # The next two have the same tooling parents as the FIT-471 entry above:
+    # recheck all three together.
+    # glob 13.0.6, ignore patterns without the brace expansion limit (FIT-989):
+    # only mobile's tooling asks for it: Jest 30 (jest-config, jest-runtime,
+    # @jest/reporters, all ^13.0.6) and @sentry/react-native 8.28's
+    # @sentry/bundler-plugins 10 (source map upload at build time), each over
+    # the repo's own file patterns, never the app binary. The fix is glob
+    # 14.0.6, a major neither takes. Drop once both move to glob >= 14.0.6
+    # (@sentry/react-native 8.37 does, FIT-993).
+    - GHSA-qxr8-q827-836c
+    # minimatch 9 / 10, escape() output that isn't literal (FIT-989): the fix
+    # is 11.0.8, with no fixed 9.x or 10.x. Only tooling asks for them: the
+    # root's typescript-eslint (eslint-plugin-github, @shadcn/lint), and
+    # mobile's Jest (its glob and test-exclude), @expo/fingerprint and
+    # expo-mcp's glob 11, which match the repo's own files at build, test or
+    # dev time. None of them calls escape() but glob itself, on its own
+    # working directory. Drop once those move to minimatch >= 11.0.8.
+    - GHSA-c859-jr93-m5j4
