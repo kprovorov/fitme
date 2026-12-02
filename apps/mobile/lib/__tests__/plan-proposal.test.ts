@@ -16,7 +16,7 @@ const set = (id: string, reps: number, weight: number, rest = 90) => ({
   weight_recommended: weight,
 });
 
-const PLAN: FullPlan = {
+const PLAN_READ = {
   created_at: null,
   description: "Old description",
   experience_level: "intermediate",
@@ -83,7 +83,10 @@ const PLAN: FullPlan = {
       order: 3,
     },
   ],
-};
+} satisfies Omit<FullPlan, "routines">;
+
+/** The Plan as the API reads it: its Routines under `routines` and `workouts` alike. */
+const PLAN: FullPlan = { ...PLAN_READ, routines: PLAN_READ.workouts };
 
 /** A proposed set; `id` empty for a new one, which goes without. */
 const proposedSet = (id: string, reps: number, weight: number, rest = 90) => {

@@ -43,16 +43,17 @@ import {
   updatePlan,
 } from "@fitme/services/plans";
 import type {
+  CoverNewRoutines,
   CreatePlanOptions,
   DeletedPlan,
-  NewPlan,
-  PlanDetail,
+  NewPlanWithRoutines,
+  PlanDetailWithRoutines,
   PlanMetadata,
-  PlanSummary,
-  PlanWorkoutInput,
-  SavedPlan,
-  SavePlanOptions,
-  SavePlanResult,
+  PlanRoutine,
+  PlanRoutineInput,
+  PlanSummaryWithRoutines,
+  RoutineSummary,
+  SavedPlanWithRoutines,
 } from "@fitme/services/plans";
 import {
   getProfile,
@@ -138,6 +139,47 @@ export interface Weighed<T> {
 }
 
 /**
+ * A Plan in full as the facade answers it: its Routines under `routines`
+ * alone (ADR 0029). The services also answer them under `workouts`, their old
+ * name; the routes put that back where the contract still has it.
+ */
+export type PlanInFull = Omit<
+  PlanDetailWithRoutines,
+  "routines" | "workouts"
+> & {
+  routines: PlanRoutine[];
+};
+
+/** A Plan summary as the facade answers it: its Routines under `routines` alone. */
+export type ListedPlan = Omit<
+  PlanSummaryWithRoutines,
+  "routines" | "workouts"
+> & { routines: RoutineSummary[] };
+
+/** What saving a whole Plan answers, the saved Plan in full as `PlanInFull`. */
+export type SavedPlanAnswer =
+  | { plan: PlanInFull; status: "saved" }
+  | { ids: string[]; status: "invalid_ids" }
+  | { status: "not_found" };
+
+/**
+ * A Plan the services answered, its Routines under `routines` alone: read by
+ * name, since the services put `routines` beside `workouts` as a twin no
+ * spread keeps (ADR 0029).
+ */
+const underRoutines = <R, P extends { routines?: R[]; workouts: R[] }>(
+  plan: P
+): Omit<P, "routines" | "workouts"> & { routines: R[] } => {
+  const { routines: answered, workouts: _workouts, ...rest } = plan;
+
+  if (answered === undefined) {
+    throw new Error("The services answered a Plan without its `routines`");
+  }
+
+  return { ...rest, routines: answered };
+};
+
+/**
  * A Workout Session in full as the Public API answers it: each Exercise with
  * its Previous sets (ADR 0025), and the Personal records it earned (ADR 0015),
  * both worked out in the same transaction as the session.
@@ -161,7 +203,7 @@ export interface UserServices {
    * inactive; the Plan in full, or `null` with nothing changed (missing,
    * deleted, foreign).
    */
-  activatePlan: (planId: string) => Promise<Weighed<PlanDetail> | null>;
+  activatePlan: (planId: string) => Promise<Weighed<PlanInFull> | null>;
   /**
    * Appends an Exercise, with no sets, after the last one of the User's open
    * Workout Session; a finished one is left as it was. Its Exercise slug is
@@ -185,14 +227,14 @@ export interface UserServices {
    */
   applyPlanUpdate: (sessionId: string) => Promise<PlanUpdate | null>;
   /**
-   * Creates a Plan with its Workouts, Exercises and sets in one transaction,
+   * Creates a Plan with its Routines, Exercises and sets in one transaction,
    * active unless `activate: false`; the Plan in full. Its Exercise slugs are
    * checked before, not here (ADR 0010).
    */
   createPlan: (
-    plan: NewPlan,
+    plan: NewPlanWithRoutines,
     options: CreatePlanOptions
-  ) => Promise<Weighed<PlanDetail>>;
+  ) => Promise<Weighed<PlanInFull>>;
   /**
    * Soft-deletes a Plan of the User (its Workout Sessions stay); one already
    * deleted answers `alreadyDeleted`, and `null` means the User never had it.
@@ -210,7 +252,7 @@ export interface UserServices {
     sessionId: string
   ) => Promise<Weighed<WithSessionInFull<FinishWorkoutSessionResult>>>;
   /** The active Plan in full, or `null` with none. */
-  getActivePlan: () => Promise<Weighed<PlanDetail> | null>;
+  getActivePlan: () => Promise<Weighed<PlanInFull> | null>;
   /**
    * A page of the User's logged sets for one Exercise, newest Workout Session
    * first, their weights in the User's unit; an unknown slug is an empty page.
@@ -224,7 +266,7 @@ export interface UserServices {
    */
   getLifetimeTotals: () => Promise<LifetimeTotals>;
   /** A live Plan of the User in full, or `null` (missing, deleted, foreign). */
-  getPlan: (planId: string) => Promise<Weighed<PlanDetail> | null>;
+  getPlan: (planId: string) => Promise<Weighed<PlanInFull> | null>;
   getProfile: () => Promise<ProfileWithUnits | null>;
   /** Retained Weekly goals, oldest first, and the lifetime streak in the device timezone. */
   getWeeklyGoals: (timeZone: string) => Promise<WeeklyGoals>;
@@ -237,7 +279,7 @@ export interface UserServices {
   ) => Promise<Weighed<WorkoutSessionInFull> | null>;
   /** Every Exercise note of the User, by Exercise slug. */
   listExerciseNotes: () => Promise<ExerciseNote[]>;
-  listPlans: () => Promise<PlanSummary[]>;
+  listPlans: () => Promise<ListedPlan[]>;
   /** A page of the User's Workout Sessions, their volumes in the User's unit. */
   listWorkoutSessions: (
     options: ListWorkoutSessionsOptions
@@ -280,27 +322,27 @@ export interface UserServices {
     profile: WholeProfile
   ) => Promise<{ created: boolean; profile: ProfileWithUnits }>;
   /**
-   * Replaces every Workout of a live Plan of the User, in rotation order (new
+   * Replaces every Routine of a live Plan of the User, in rotation order (new
    * ids; metadata and active state stay); the Plan in full, or `null` with
    * nothing changed (missing, deleted, foreign). Its Exercise slugs are
    * checked before, not here (ADR 0010).
    */
-  replaceWorkouts: (
+  replaceRoutines: (
     planId: string,
-    workouts: PlanWorkoutInput[]
-  ) => Promise<Weighed<PlanDetail> | null>;
+    routines: PlanRoutineInput[]
+  ) => Promise<Weighed<PlanInFull> | null>;
   /**
    * Saves a whole live Plan of the User, keeping the ids it's sent with
    * (ADR 0016): kept rows are updated in place, new ones created, left-out
    * ones deleted; the Plan in full, or `not_found` / `invalid_ids` with
    * nothing changed. Its Exercise slugs are checked before, not here
-   * (ADR 0010); `coverNewWorkouts` picks the new Workouts' Covers.
+   * (ADR 0010); `coverNewRoutines` picks the new Routines' Covers.
    */
   savePlan: (
     planId: string,
-    plan: SavedPlan,
-    options: SavePlanOptions
-  ) => Promise<Weighed<SavePlanResult>>;
+    plan: SavedPlanWithRoutines,
+    options: { coverNewRoutines: CoverNewRoutines }
+  ) => Promise<Weighed<SavedPlanAnswer>>;
   /**
    * Sets the User's note on one Exercise, cleaned (blank clears it); the last
    * save wins. Its Exercise slug is checked before, not here (ADR 0010).
@@ -327,13 +369,13 @@ export interface UserServices {
   ) => Promise<Weighed<WithSessionInFull<StartWorkoutSessionResult>>>;
   /**
    * Changes only the given metadata fields of a live Plan of the User; its
-   * Workouts and their ids stay. The Plan in full, or `null` with nothing
+   * Routines and their ids stay. The Plan in full, or `null` with nothing
    * changed (missing, deleted, foreign).
    */
   updatePlan: (
     planId: string,
     changes: Partial<PlanMetadata>
-  ) => Promise<Weighed<PlanDetail> | null>;
+  ) => Promise<Weighed<PlanInFull> | null>;
   /** The updated Profile, or `null` with nothing changed without one. */
   updateProfile: (changes: ProfileChanges) => Promise<ProfileWithUnits | null>;
 }
@@ -398,11 +440,21 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     return value === null ? null : { value, weightUnit };
   };
 
+  /** A weighed Plan read (or write), its Routines under `routines` alone. */
+  const weighedPlan = async (
+    read: (tx: Transaction) => Promise<PlanDetailWithRoutines | null>,
+    options?: typeof write
+  ): Promise<Weighed<PlanInFull> | null> => {
+    const found = await weighed(read, options);
+
+    return found && { ...found, value: underRoutines(found.value) };
+  };
+
   return {
     // Activated and read back in one transaction, so the answer is the Plan
     // this request activated.
     activatePlan: (planId) =>
-      weighed(
+      weighedPlan(
         async (tx) =>
           (await activatePlan(tx, userId, planId))
             ? await getPlan(tx, userId, planId)
@@ -416,8 +468,14 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     // The service takes its own table locks and reads the unit itself.
     applyPlanUpdate: (sessionId) =>
       asUser(userId, (tx) => applyPlanUpdate(tx, userId, sessionId)),
-    createPlan: (plan, options) =>
-      inUnits((tx) => createPlan(tx, userId, plan, options), write),
+    createPlan: async (plan, options) => {
+      const { value, weightUnit } = await inUnits(
+        (tx) => createPlan(tx, userId, plan, options),
+        write
+      );
+
+      return { value: underRoutines(value), weightUnit };
+    },
     deletePlan: (planId) =>
       asUser(userId, (tx) => deletePlan(tx, userId, planId)),
     deleteWorkoutSession: (sessionId) =>
@@ -430,13 +488,13 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
           ? { ...result, session: await inFull(tx, result.session) }
           : result;
       }, write),
-    getActivePlan: () => weighed((tx) => getActivePlan(tx, userId)),
+    getActivePlan: () => weighedPlan((tx) => getActivePlan(tx, userId)),
     getExerciseHistory: (query) =>
       inUnits((tx) => getExerciseHistory(tx, userId, query)),
     // The service locks the Profile units first and answers the unit itself.
     getLifetimeTotals: () =>
       asUser(userId, (tx) => getLifetimeTotals(tx, userId)),
-    getPlan: (planId) => weighed((tx) => getPlan(tx, userId, planId)),
+    getPlan: (planId) => weighedPlan((tx) => getPlan(tx, userId, planId)),
     getProfile: () => asUser(userId, (tx) => getProfile(tx, userId)),
     getWeeklyGoals: (timeZone) =>
       asUser(userId, (tx) => getWeeklyGoals(tx, userId, timeZone)),
@@ -448,7 +506,11 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       }),
     listExerciseNotes: () =>
       asUser(userId, (tx) => listExerciseNotes(tx, userId)),
-    listPlans: () => asUser(userId, (tx) => listPlans(tx, userId)),
+    listPlans: async () => {
+      const found = await asUser(userId, (tx) => listPlans(tx, userId));
+
+      return found.map((plan) => underRoutines(plan));
+    },
     listWorkoutSessions: (options) =>
       inUnits((tx) => listWorkoutSessions(tx, options)),
     logSet: (input) => inUnits((tx) => logSet(tx, input), write),
@@ -477,13 +539,25 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       ),
     replaceProfile: (profile) =>
       asUser(userId, (tx) => replaceProfile(tx, userId, profile)),
-    replaceWorkouts: (planId, replacement) =>
-      weighed(
-        (tx) => updatePlan(tx, userId, planId, { workouts: replacement }),
+    replaceRoutines: (planId, replacement) =>
+      weighedPlan(
+        (tx) => updatePlan(tx, userId, planId, { routines: replacement }),
         write
       ),
-    savePlan: (planId, plan, options) =>
-      inUnits((tx) => savePlan(tx, userId, planId, plan, options), write),
+    savePlan: async (planId, plan, options) => {
+      const { value, weightUnit } = await inUnits(
+        (tx) => savePlan(tx, userId, planId, plan, options),
+        write
+      );
+
+      return {
+        value:
+          value.status === "saved"
+            ? { plan: underRoutines(value.plan), status: "saved" }
+            : value,
+        weightUnit,
+      };
+    },
     // The service takes its own lock: exercise_notes, the last table of
     // deleteUserData's order and the only one it touches, so it never waits
     // on a table an account deletion took after it.
@@ -502,9 +576,9 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
           ? { ...result, session: await inFull(tx, result.session) }
           : result;
       }, write),
-    // Metadata only: never `workouts`, so Workout ids stay.
+    // Metadata only: never `routines`, so Routine ids stay.
     updatePlan: (planId, changes) =>
-      weighed((tx) => updatePlan(tx, userId, planId, changes), write),
+      weighedPlan((tx) => updatePlan(tx, userId, planId, changes), write),
     updateProfile: (changes) =>
       asUser(userId, (tx) => updateProfile(tx, userId, changes)),
   };

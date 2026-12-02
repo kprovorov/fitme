@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { asUser } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan, getPlan } from "@fitme/services/plans";
-import type { PlanDetail, SavedPlan } from "@fitme/services/plans";
+import type { PlanDetail } from "@fitme/services/plans";
 import {
   finishWorkoutSession,
   logSet,
@@ -138,7 +138,14 @@ const unchanged = (plan: PlanDetail) => ({
   })),
 });
 
-const put = async (userId: string, planId: string, payload: SavedPlan) => {
+/** `unchanged(plan)` with its Routines under `routines`, their new name (ADR 0029). */
+const unchangedUnderRoutines = (plan: PlanDetail) => {
+  const { workouts, ...rest } = unchanged(plan);
+
+  return { ...rest, routines: workouts };
+};
+
+const put = async (userId: string, planId: string, payload: unknown) => {
   const response = await app.request(`/v1/plans/${planId}`, {
     body: JSON.stringify(payload),
     headers: { ...signedInAs(userId), "content-type": "application/json" },
@@ -356,8 +363,10 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     const { body, status } = await put(owner, plan.id, unchanged(plan));
 
     expect(status).toBe(200);
+    // The services' plan spreads without its `routines` twin; the answer has both
     expect({ ...body.data, updated_at: plan.updated_at }).toStrictEqual({
       ...plan,
+      routines: plan.workouts,
       weight_unit: "kg",
     });
   });
@@ -547,6 +556,62 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     await expect(planOf(owner, other.id)).resolves.toStrictEqual(other);
     expect(reported).toStrictEqual([]);
   });
+
+  it("saves a body under `routines` as it saves one under `workouts`, answering the Routines under both names", async () => {
+    const plan = await created(owner, "Under routines");
+    const [dayA] = plan.workouts;
+    const body = unchangedUnderRoutines(plan);
+    // Day B left out, so it's deleted; Day A kept by its id
+    body.routines = [body.routines[0]];
+
+    const { body: answer, status } = await put(owner, plan.id, body);
+
+    expect(status).toBe(200);
+    expect(answer.data.routines).toStrictEqual(answer.data.workouts);
+    expect(
+      answer.data.routines.map((routine: { id: string }) => routine.id)
+    ).toStrictEqual([dayA.id]);
+    await expect(planOf(owner, plan.id)).resolves.toMatchObject({
+      workouts: [{ id: dayA.id, name: "Day A" }],
+    });
+    expect(reported).toStrictEqual([]);
+  });
+
+  it.each([
+    [
+      "both `routines` and `workouts`",
+      (plan: PlanDetail) => ({
+        ...unchanged(plan),
+        routines: unchanged(plan).workouts,
+      }),
+    ],
+    [
+      "neither `routines` nor `workouts`",
+      (plan: PlanDetail) => {
+        const { workouts: _workouts, ...rest } = unchanged(plan);
+
+        return rest;
+      },
+    ],
+  ])(
+    "answers 400 invalid_request for a body with %s, changing nothing, unreported",
+    async (_case, bodyOf) => {
+      const plan = await created(owner, "Refused names");
+
+      const { body: answer, status } = await put(owner, plan.id, {
+        ...bodyOf(plan),
+        name: "Renamed",
+      });
+
+      expect(status).toBe(400);
+      expect(answer.error.code).toBe("invalid_request");
+      expect(answer.error.message).toContain(
+        "Send the Plan's Routines under `routines`"
+      );
+      await expect(planOf(owner, plan.id)).resolves.toStrictEqual(plan);
+      expect(reported).toStrictEqual([]);
+    }
+  );
 
   it("answers 404 not_found for another User's Plan and changes nothing of theirs", async () => {
     const plan = await created(owner, "Not yours");

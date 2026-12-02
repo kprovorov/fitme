@@ -17,7 +17,7 @@ import {
   timestamp,
   unauthorizedResponse,
   WeightUnit,
-  WorkoutCover,
+  RoutineCover,
   WorkoutSessionExercise,
   WorkoutSessionExerciseResponse,
 } from "../schemas.js";
@@ -542,7 +542,7 @@ const PlanUpdate = z
     }),
     weight_unit: WeightUnit,
     workout: z
-      .object({ cover: WorkoutCover, id: Id, name: z.string() })
+      .object({ cover: RoutineCover, id: Id, name: z.string() })
       .nullable()
       .openapi({
         description:
