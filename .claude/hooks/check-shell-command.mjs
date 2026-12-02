@@ -53,12 +53,42 @@ const readBashCall = () => {
   }
 };
 
-// What the install message asks for, let through while the rules can't load,
-// so the hook never blocks its own way out.
-const INSTALL_COMMAND =
-  /^\s*(?:pnpm install(?: --frozen-lockfile)?|(?:\.|(?:\/[\w.@-]+)+)?\/?scripts\/setup\.sh)\s*$/u;
+/**
+ * What the install message asks for, let through while the rules can't load,
+ * so the hook never blocks its own way out: exactly these commands, a path
+ * only this checkout's.
+ * @param {string | undefined} projectDir The checkout, from CLAUDE_PROJECT_DIR.
+ * @returns {Set<string>} The commands, single-spaced.
+ */
+const installCommands = (projectDir) => {
+  const installs = ["pnpm install", "pnpm i"];
+  const setups = ["scripts/setup.sh", "./scripts/setup.sh"];
+
+  if (projectDir) {
+    installs.push(
+      `pnpm --dir ${projectDir} install`,
+      `pnpm -C ${projectDir} install`
+    );
+    setups.push(`${projectDir}/scripts/setup.sh`);
+  }
+
+  return new Set([
+    ...installs.flatMap((install) => [install, `${install} --frozen-lockfile`]),
+    ...setups.flatMap((setup) => [
+      setup,
+      `bash ${setup}`,
+      `/bin/bash ${setup}`,
+    ]),
+  ]);
+};
 
 const call = readBashCall();
+
+if (call === null) {
+  process.exit(0);
+}
+
+const projectDir = process.env.CLAUDE_PROJECT_DIR;
 
 /** @type {typeof import("./shell-rules.mjs")} */
 let rules;
@@ -66,7 +96,9 @@ let rules;
 try {
   rules = await import("./shell-rules.mjs");
 } catch (error) {
-  if (call !== null && INSTALL_COMMAND.test(call.command)) {
+  const command = call.command.trim().split(/\s+/u).join(" ");
+
+  if (installCommands(projectDir).has(command)) {
     process.exit(0);
   }
 
@@ -75,16 +107,14 @@ try {
   process.exit(2);
 }
 
-if (call !== null) {
-  const violations = rules.findShellRuleViolations(call.command, {
-    background: call.background,
-    projectDir: process.env.CLAUDE_PROJECT_DIR,
-  });
+const violations = rules.findShellRuleViolations(call.command, {
+  background: call.background,
+  projectDir,
+});
 
-  if (violations.length > 0) {
-    process.stderr.write(
-      `${violations.map((violation) => violation.reason).join("\n")}\n`
-    );
-    process.exit(2);
-  }
+if (violations.length > 0) {
+  process.stderr.write(
+    `${violations.map((violation) => violation.reason).join("\n")}\n`
+  );
+  process.exit(2);
 }

@@ -264,29 +264,41 @@ void describe("the PreToolUse hook without node_modules", () => {
   // A fresh worktree runs the hook before `pnpm install`: a copy outside the
   // checkout has no node_modules up its tree, so it can import only Node's
   // own modules, as the hook does there (FIT-992).
+  const PROJECT_DIR = "/Users/me/fitme";
+
   /**
-   * @param {(dir: string) => void} [prepare] Changes the copy before the run.
+   * @param {{ rulesLoad?: boolean }} [options] Whether the copy's rules load.
    */
-  const copyHook = (prepare) => {
+  const copyHook = ({ rulesLoad = true } = {}) => {
     const dir = mkdtempSync(path.join(tmpdir(), "shell-rule-hook-"));
 
-    for (const file of ["check-shell-command.mjs", "shell-rules.mjs"]) {
-      copyFileSync(
-        fileURLToPath(new URL(file, import.meta.url)),
-        path.join(dir, file)
-      );
+    try {
+      for (const file of ["check-shell-command.mjs", "shell-rules.mjs"]) {
+        copyFileSync(
+          fileURLToPath(new URL(file, import.meta.url)),
+          path.join(dir, file)
+        );
+      }
+
+      if (!rulesLoad) {
+        writeFileSync(
+          path.join(dir, "shell-rules.mjs"),
+          'import "a-package-that-is-not-installed";\n'
+        );
+      }
+
+      return dir;
+    } catch (error) {
+      rmSync(dir, { force: true, recursive: true });
+      throw error;
     }
-
-    prepare?.(dir);
-
-    return dir;
   };
 
   /**
    * @param {string} dir The directory holding the copy.
-   * @param {string} command The shell command.
+   * @param {unknown} payload The hook payload.
    */
-  const runCopy = (dir, command) => {
+  const runCopy = (dir, payload) => {
     try {
       return spawnSync(
         process.execPath,
@@ -294,7 +306,8 @@ void describe("the PreToolUse hook without node_modules", () => {
         {
           cwd: dir,
           encoding: "utf-8",
-          input: JSON.stringify({ tool_input: { command }, tool_name: "Bash" }),
+          env: { ...process.env, CLAUDE_PROJECT_DIR: PROJECT_DIR },
+          input: JSON.stringify(payload),
         }
       );
     } finally {
@@ -302,53 +315,62 @@ void describe("the PreToolUse hook without node_modules", () => {
     }
   };
 
+  /** @param {string} command The shell command. */
+  const bash = (command) => ({ tool_input: { command }, tool_name: "Bash" });
+
   void test("still refuses a broken rule", () => {
-    const result = runCopy(copyHook(), "timeout 90 pnpm test");
+    const result = runCopy(copyHook(), bash("timeout 90 pnpm test"));
 
     assert.equal(result.status, 2);
     assert.match(result.stderr, TIMEOUT_REASON);
   });
 
   void test("still lets an allowed command through", () => {
-    const result = runCopy(copyHook(), "pnpm test");
+    const result = runCopy(copyHook(), bash("pnpm test"));
 
     assert.equal(result.status, 0);
     assert.equal(result.stderr, "");
   });
 
-  void test("blocks every call with the install message when its rules can't load", () => {
-    const dir = copyHook((copy) => {
-      writeFileSync(
-        path.join(copy, "shell-rules.mjs"),
-        'import "a-package-that-is-not-installed";\n'
-      );
-    });
-
-    const result = runCopy(dir, "pnpm test");
+  void test("blocks a call with the install message when its rules can't load", () => {
+    const result = runCopy(copyHook({ rulesLoad: false }), bash("pnpm test"));
 
     assert.equal(result.status, 2);
     assert.match(result.stderr, INSTALL_REASON);
   });
 
+  void test("lets a payload that isn't a Bash call through when its rules can't load", () => {
+    const result = runCopy(copyHook({ rulesLoad: false }), {
+      tool_input: { file_path: "/x" },
+      tool_name: "Read",
+    });
+
+    assert.equal(result.status, 0);
+  });
+
   for (const [command, status] of /** @type {const} */ ([
     ["pnpm install", 0],
-    ["pnpm install --frozen-lockfile", 0],
+    ["  pnpm  install   --frozen-lockfile ", 0],
+    ["pnpm i", 0],
+    [`pnpm --dir ${PROJECT_DIR} install`, 0],
+    [`pnpm -C ${PROJECT_DIR} install --frozen-lockfile`, 0],
     ["scripts/setup.sh", 0],
-    ["/Users/me/fitme/scripts/setup.sh", 0],
     ["./scripts/setup.sh", 0],
+    [`${PROJECT_DIR}/scripts/setup.sh`, 0],
+    [`bash ${PROJECT_DIR}/scripts/setup.sh`, 0],
+    ["/bin/bash scripts/setup.sh", 0],
+    ["/tmp/elsewhere/scripts/setup.sh", 2],
+    [".scripts/setup.sh", 2],
     ["rm;/x/scripts/setup.sh", 2],
+    ["pnpm --dir /tmp/elsewhere install", 2],
     ["pnpm install && cd apps/mobile", 2],
     ["scripts/setup.sh; git commit --no-verify", 2],
   ])) {
-    void test(`answers ${command} with ${status} when its rules can't load`, () => {
-      const dir = copyHook((copy) => {
-        writeFileSync(
-          path.join(copy, "shell-rules.mjs"),
-          'import "a-package-that-is-not-installed";\n'
-        );
-      });
-
-      assert.equal(runCopy(dir, command).status, status);
+    void test(`answers ${command.trim()} with ${status} when its rules can't load`, () => {
+      assert.equal(
+        runCopy(copyHook({ rulesLoad: false }), bash(command)).status,
+        status
+      );
     });
   }
 });
