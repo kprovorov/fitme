@@ -4,19 +4,13 @@ import type { RoutineRef } from "@fitme/services/workout-sessions";
  * The Routine a Workout Session was started from, read by the services'
  * Routine name (ADR 0029): `null` once it's gone. The services always answer
  * it beside the old `workout`, as a twin no spread sees; it's typed optional
- * only until their contract.
+ * only until their contract, so a copy that lost the twin falls back to the
+ * old name, the same Routine.
  */
 const routineOf = (session: {
   routine?: RoutineRef | null;
-}): RoutineRef | null => {
-  if (session.routine === undefined) {
-    throw new Error(
-      "The services answered a Workout Session without its routine"
-    );
-  }
-
-  return session.routine;
-};
+  workout: RoutineRef | null;
+}): RoutineRef | null => session.routine ?? session.workout;
 
 /**
  * A Workout Session as Arnold's session reads answer it, with `exercises`

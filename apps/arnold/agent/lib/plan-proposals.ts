@@ -254,7 +254,9 @@ export interface ProposalCounts {
 /**
  * The counts a saved proposal answered, read by their Routine names. The
  * services always answer those beside the old `workouts*` ones, as twins no
- * spread sees; they're typed optional only until their contract.
+ * spread sees; they're typed optional only until their contract, so a copy
+ * that lost them falls back to the old names, the same counts. It never
+ * throws: the save has committed by the time it's read.
  */
 export const savedCounts = ({
   exercisesAdded,
@@ -265,28 +267,19 @@ export const savedCounts = ({
   setsAdded,
   setsChanged,
   setsRemoved,
-}: PlanProposalChanges): ProposalCounts => {
-  if (
-    routinesAdded === undefined ||
-    routinesChanged === undefined ||
-    routinesRemoved === undefined
-  ) {
-    throw new Error(
-      "The services answered a saved proposal without its routine counts"
-    );
-  }
-
-  return {
-    exercisesAdded,
-    exercisesRemoved,
-    routinesAdded,
-    routinesChanged,
-    routinesRemoved,
-    setsAdded,
-    setsChanged,
-    setsRemoved,
-  };
-};
+  workoutsAdded,
+  workoutsChanged,
+  workoutsRemoved,
+}: PlanProposalChanges): ProposalCounts => ({
+  exercisesAdded,
+  exercisesRemoved,
+  routinesAdded: routinesAdded ?? workoutsAdded,
+  routinesChanged: routinesChanged ?? workoutsChanged,
+  routinesRemoved: routinesRemoved ?? workoutsRemoved,
+  setsAdded,
+  setsChanged,
+  setsRemoved,
+});
 
 /** What a new Plan adds, counted as a change's counts are. */
 export const newPlanChanges = (input: PlanProposalInput): ProposalCounts => {

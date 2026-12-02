@@ -11,15 +11,11 @@ import { withExerciseDetails } from "./exercises";
 /**
  * A Plan's Routines, read by the services' Routine name (ADR 0029). The
  * services always answer it beside the old `workouts`, as a twin no spread
- * sees; it's typed optional only until their contract.
+ * sees; it's typed optional only until their contract, so a copy that lost
+ * the twin falls back to the old name, the same list.
  */
-export const routinesOf = <R>(plan: { routines?: R[] }): R[] => {
-  if (plan.routines === undefined) {
-    throw new Error("The services answered a Plan without its routines");
-  }
-
-  return plan.routines;
-};
+export const routinesOf = <R>(plan: { routines?: R[]; workouts: R[] }): R[] =>
+  plan.routines ?? plan.workouts;
 
 /**
  * A Plan's own fields without its Routines under either name: a spread keeps

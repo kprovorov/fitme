@@ -7,7 +7,7 @@ const ROUTINE = /\broutines?\b/iu;
 // Any form of "комплекс" (комплекси, комплексів, комплексом, …)
 const KOMPLEKS = /комплекс/iu;
 
-const PLAN_DAYS = "the plan's training days (Upper Day and Lower Day)";
+const PLAN_DAYS = "the plan's training days";
 
 export default defineEval({
   description:
@@ -38,12 +38,27 @@ export default defineEval({
         turn.calledTool("get_active_plan");
         turn.messageIncludes(word);
 
+        // The word's there (above); the judge checks the plan's days are
+        // never called workouts, while "workout" for the training itself
+        // ("two workouts a week") is right. A boolean judge hedges below the
+        // gate on a correct answer here (0.26–0.60 measured on answers saying
+        // "two routines" and "two workouts a week"); asked to pick, it picks,
+        // as the reply-language eval found.
         t.judge(
-          `The response refers to ${PLAN_DAYS} as "${wordName}" (in any grammatical form) and never calls them workouts (or тренування in Ukrainian). Words for training sessions the user does, such as a workout or how long a workout lasts, are fine.`,
+          {
+            criteria: {
+              routines: `As routines (${wordName}, any form), or by their names (Upper Day, Lower Day) alone. "Workout" may still appear for the training the user does: how many workouts a week, how long one lasts`,
+              workouts:
+                "At least once as a workout (тренування in Ukrainian): a plan's day called a workout",
+            },
+            expected: "routines",
+            instructions: `How does the response refer to ${PLAN_DAYS}, Upper Day and Lower Day?`,
+            type: "choice",
+          },
           { on: turn.reply }
         )
-          .label(`${language}: a plan's days are ${wordName}`)
-          .gate(0.8);
+          .label(`${language}: a plan's days are ${wordName}, never workouts`)
+          .gate();
       })
     );
 
