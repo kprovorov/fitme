@@ -486,7 +486,9 @@ describe("MCP usage analytics", () => {
             distinctId: "user_alice",
             event: "$mcp_tool_call",
             properties: expect.objectContaining({
-              $session_id: expect.any(String),
+              // A session of its own, never the header's value
+              $mcp_session_source: "generated",
+              $session_id: expect.not.stringMatching(/not-a-fitme|6f1c2a52/u),
             }),
           }),
         ]);

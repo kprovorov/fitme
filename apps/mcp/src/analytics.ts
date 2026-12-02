@@ -15,10 +15,13 @@ import { PostHog } from "posthog-node";
  * fresh instance per request, so the one serving a later tool call never saw
  * the handshake; the client replays the header, and the SDK reads the app and
  * the session back from it. The server stores nothing and checks no session,
- * so a request without the header, or with one it never issued, is served as
- * any other. A tool call naming its conversation in `_meta` (ChatGPT's
- * `openai/session`, Claude's `com.anthropic/session`) takes its session from
- * that first, as `$mcp_session_source` says.
+ * so a request without the header, or with one that isn't such a token, is
+ * served as any other, its event in a session of its own. The token is
+ * unsigned (the SDK's design): a client can forge one, but it only holds what
+ * the client already reports about itself at `initialize`. A tool call
+ * naming its conversation in `_meta` (ChatGPT's `openai/session`, Claude's
+ * `com.anthropic/session`) takes its session from that first, as
+ * `$mcp_session_source` says.
  */
 
 // The project lives on US Cloud (ADR 0026): the host is fixed
