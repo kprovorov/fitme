@@ -15,7 +15,7 @@ import type { ExerciseSummary } from "~/lib/exercises";
 import { addDraftExercise, replaceDraftExercise } from "~/lib/plan-draft";
 
 /**
- * The Plan builder's Library picker, pushed over the Workout editor: it
+ * The Plan builder's Library picker, pushed over the Routine editor: it
  * writes the picked Exercise's slug straight into the draft and comes back,
  * so nothing is saved until the Plan editor's Save. Given
  * `replaceExerciseKey` it swaps that Exercise in place, keeping its sets;
@@ -53,7 +53,7 @@ const PlanExercisePickerScreen = () => {
   );
 
   // Picking pops this route: never twice (a second tap while it slides
-  // away), which would pop the Workout editor too. Dismissing it is the
+  // away), which would pop the Routine editor too. Dismissing it is the
   // stack's own back button, so the Screen has no Close of its own.
   const left = useRef<boolean>(false);
 

@@ -12,7 +12,7 @@ import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { H4 } from "~/components/ui/typography";
-import PlannedWorkoutExerciseCard from "~/components/views/planned-workout-exercise-card";
+import PlannedRoutineExerciseCard from "~/components/views/planned-routine-exercise-card";
 import { BlockedStart } from "~/components/workout-sessions/blocked-start";
 import { StatRow } from "~/components/workout-sessions/workout-session-stats";
 import { useExercises } from "~/hooks/queries/library";
@@ -35,8 +35,8 @@ const BOTTOM_GAP = 16;
 
 /**
  * The screen's one action, pinned above the safe area with the content
- * scrolling under it: Continue Workout when the Workout already has an open
- * Workout Session, the blocked Start while another Workout's is open,
+ * scrolling under it: Continue Workout when the Routine already has an open
+ * Workout Session, the blocked Start while another Routine's is open,
  * otherwise Start Workout. Each replaces this screen with the Workout
  * Session screen, so Back goes wherever the User came from. Until the open
  * Workout Session has been read (`isOpenSessionKnown`), Start shows loading:
@@ -121,13 +121,13 @@ const RoutineAction = ({
 
   return (
     <ScopedVariables
-      variables={{ "--workout-action-bottom": insets.bottom + BOTTOM_GAP }}
+      variables={{ "--routine-action-bottom": insets.bottom + BOTTOM_GAP }}
     >
       <View
         // Blocked, it's a bottom bar: its caption and the disabled Start would
         // be unreadable over the content scrolling under them.
         className={cn(
-          "px-sm absolute inset-x-0 bottom-0 pb-(--workout-action-bottom)",
+          "px-sm absolute inset-x-0 bottom-0 pb-(--routine-action-bottom)",
           blockedBy &&
             !ownOpenSession &&
             "border-border border-hairline bg-background pt-sm border-t"
@@ -142,19 +142,19 @@ const RoutineAction = ({
 };
 
 /**
- * The Workout's name and planned stats, then a planned card per Exercise.
+ * The Routine's name and planned stats, then a planned card per Exercise.
  * The planned Workout duration and the weights' unit are the Plan's.
  */
 const RoutineContent = ({
   plan,
-  workout,
+  routine,
 }: {
   plan: FullPlan;
-  workout: PlanRoutine;
+  routine: PlanRoutine;
 }) => {
   const { t } = useTranslation();
   const i18n = useI18n();
-  const exercises = workout.exercises.toSorted((a, b) => a.order - b.order);
+  const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
   const shownBySlug = useExercises(
     exercises.map(({ exercise_slug }) => exercise_slug)
@@ -172,7 +172,7 @@ const RoutineContent = ({
     <>
       <Card variant="ghost">
         <View className="gap-sm">
-          <H4>{workout.name}</H4>
+          <H4>{routine.name}</H4>
           <StatRow
             stats={[
               ...(duration === null
@@ -198,12 +198,12 @@ const RoutineContent = ({
         </View>
       </Card>
       {exercises.length > 0 ? (
-        exercises.map((workoutExercise) => (
-          <PlannedWorkoutExerciseCard
-            exercise={shownBySlug[workoutExercise.exercise_slug]}
-            key={workoutExercise.id}
+        exercises.map((routineExercise) => (
+          <PlannedRoutineExerciseCard
+            exercise={shownBySlug[routineExercise.exercise_slug]}
+            key={routineExercise.id}
             weightUnit={plan.weight_unit}
-            workoutExercise={workoutExercise}
+            routineExercise={routineExercise}
           />
         ))
       ) : (
@@ -218,10 +218,10 @@ const RoutineContent = ({
 };
 
 /**
- * A Workout of a Plan, read-only: the Workout Session screen's layout with
- * the Workout's targets instead of logged sets. It reads its Plan in full
- * (`GET /v1/plans/{id}`, the route's `planId`) and picks the Workout out of
- * it: there is no per-Workout route.
+ * A Routine of a Plan, read-only: the Workout Session screen's layout with
+ * the Routine's targets instead of logged sets. It reads its Plan in full
+ * (`GET /v1/plans/{id}`, the route's `planId`) and picks the Routine out of
+ * it: there is no per-Routine route.
  */
 const RoutineScreen = () => {
   const insets = useSafeAreaInsets();
@@ -242,13 +242,13 @@ const RoutineScreen = () => {
     refetch,
   } = usePlanQuery({ variables: { id: planId } });
 
-  // `null` once the Workout is gone too: replaced by a Plan edit, so the
+  // `null` once the Routine is gone too: replaced by a Plan edit, so the
   // Plan no longer lists it.
-  const workout = plan
+  const routine = plan
     ? (plan.routines.find(({ id }) => id === routineId) ?? null)
     : plan;
 
-  // Read alongside the Workout, so Start shows blocked from the first frame.
+  // Read alongside the Routine, so Start shows blocked from the first frame.
   // Once answered, a failed refresh keeps that answer; with no answer at all
   // the screen can't say whether Start is blocked, so it's the load error.
   const {
@@ -280,25 +280,25 @@ const RoutineScreen = () => {
     }
   }, [router]);
 
-  // The Plan editor, opened with this Workout's editor already pushed.
-  const editWorkout = useCallback(() => {
+  // The Plan editor, opened with this Routine's editor already pushed.
+  const editRoutine = useCallback(() => {
     router.push({
       params: { planId, routineId },
       pathname: "/plans/[planId]/edit",
     });
   }, [planId, router, routineId]);
 
-  // The Workout the pinned action is for: none while it, or whether Start is
+  // The Routine the pinned action is for: none while it, or whether Start is
   // blocked, can't be shown.
-  const shownWorkout = plan && workout && !openSessionFailed ? workout : null;
+  const shownRoutine = plan && routine && !openSessionFailed ? routine : null;
 
   const renderContent = () => {
-    if (plan && shownWorkout) {
-      return <RoutineContent plan={plan} workout={shownWorkout} />;
+    if (plan && shownRoutine) {
+      return <RoutineContent plan={plan} routine={shownRoutine} />;
     }
 
     // Replaced by a Plan edit, or its Plan deleted.
-    if (workout === null) {
+    if (routine === null) {
       return (
         <View className="gap-sm pt-lg items-center">
           <Text className="text-center" variant="muted">
@@ -339,7 +339,7 @@ const RoutineScreen = () => {
     }
 
     return (
-      <View className="pt-lg items-center" testID="workout-loading">
+      <View className="pt-lg items-center" testID="routine-loading">
         <ActivityIndicator colorClassName="accent-foreground" />
       </View>
     );
@@ -347,19 +347,19 @@ const RoutineScreen = () => {
 
   return (
     <>
-      {/* The Workout's name heads the content: the header only goes back. */}
+      {/* The Routine's name heads the content: the header only goes back. */}
       <Stack.Screen
         options={{
           headerBackButtonDisplayMode: "minimal",
           headerShown: true,
           headerTransparent: true,
           title: "",
-          unstable_headerRightItems: shownWorkout
+          unstable_headerRightItems: shownRoutine
             ? () => [
                 {
                   icon: { name: "square.and.pencil", type: "sfSymbol" },
                   label: t("plannedRoutine.edit"),
-                  onPress: editWorkout,
+                  onPress: editRoutine,
                   type: "button",
                 },
               ]
@@ -369,7 +369,7 @@ const RoutineScreen = () => {
       <ScrollView
         contentContainerClassName="gap-sm px-sm pt-xs"
         contentContainerStyle={{
-          paddingBottom: shownWorkout
+          paddingBottom: shownRoutine
             ? actionHeight + BOTTOM_GAP
             : insets.bottom + BOTTOM_GAP,
         }}
@@ -378,12 +378,12 @@ const RoutineScreen = () => {
       >
         {renderContent()}
       </ScrollView>
-      {shownWorkout ? (
+      {shownRoutine ? (
         <RoutineAction
           isOpenSessionKnown={isOpenSessionKnown}
           onLayout={measureAction}
           planId={planId}
-          routineId={shownWorkout.id}
+          routineId={shownRoutine.id}
         />
       ) : null}
     </>

@@ -57,7 +57,7 @@ interface WorkoutSessionHistoryRowProps {
 
 /**
  * A finished Workout Session in History, after Figma's HistoryEntry: a date
- * tile, the Workout's name with a PR badge when it earned a Personal record,
+ * tile, the Routine's name with a PR badge when it earned a Personal record,
  * how long it took, its logged sets and volume, opening its Workout Summary.
  * VoiceOver reads each record's Exercise and result after the rest.
  */

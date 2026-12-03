@@ -111,17 +111,17 @@ const PLAN: SeedPlan = {
     {
       cover: "cover-1",
       exercises: [{ sets: 3, slug: "barbell-back-squat" }],
-      id: "workout-1",
+      id: "routine-1",
       name: "Day A",
     },
     {
       exercises: [{ sets: 2, slug: "bench-press" }],
-      id: "workout-2",
+      id: "routine-2",
       name: "Day B",
     },
     {
       exercises: [{ sets: 1, slug: "deadlift" }],
-      id: "workout-3",
+      id: "routine-3",
       name: "Day C",
     },
   ],
@@ -190,22 +190,22 @@ const clear = async (testID: string) => {
   );
 };
 
-/** Removes a Workout through its row's menu, as the User would. */
-const removeWorkout = async (name: string) => {
+/** Removes a Routine through its row's menu, as the User would. */
+const removeRoutine = async (name: string) => {
   await press(`Actions for ${name}`);
   await press(`Remove ${name}`);
 };
 
 const savedPlan = () => backend.plans[0];
 
-/** A saved Workout Exercise's set ids, which a save writes as rows. */
-const setIds = (workout: number, exercise: number) => {
-  const { sets } = savedPlan().routines[workout].exercises[exercise];
+/** A saved Routine Exercise's set ids, which a save writes as rows. */
+const setIds = (routine: number, exercise: number) => {
+  const { sets } = savedPlan().routines[routine].exercises[exercise];
 
   return (typeof sets === "number" ? [] : sets).map((set) => set.id);
 };
 
-const workoutIds = () => savedPlan().routines.map((workout) => workout.id);
+const routineIds = () => savedPlan().routines.map((routine) => routine.id);
 
 const alerts = () =>
   jest.mocked(Alert.alert).mock.calls as [string, string, AlertButton[]?][];
@@ -307,14 +307,14 @@ describe("saving", () => {
     await openEditor();
     await save();
 
-    expect(workoutIds()).toEqual(["workout-1", "workout-2", "workout-3"]);
-    expect(savedPlan().routines[0].exercises[0].id).toBe("workout-1-e1");
+    expect(routineIds()).toEqual(["routine-1", "routine-2", "routine-3"]);
+    expect(savedPlan().routines[0].exercises[0].id).toBe("routine-1-e1");
     expect(setIds(0, 0)).toEqual([
-      "workout-1-e1-s1",
-      "workout-1-e1-s2",
-      "workout-1-e1-s3",
+      "routine-1-e1-s1",
+      "routine-1-e1-s2",
+      "routine-1-e1-s3",
     ]);
-    // Only a new Workout takes a Cover, so a kept one keeps its own.
+    // Only a new Routine takes a Cover, so a kept one keeps its own.
     expect(savedPlan().routines[0].cover).toBe("cover-1");
     expect(savedPlan().name).toBe("Full body");
   });
@@ -382,28 +382,28 @@ describe("saving", () => {
     expect(fakePublicApi.count(SAVE)).toBe(0);
   });
 
-  it("saves a reordered rotation, every Workout keeping its id", async () => {
+  it("saves a reordered rotation, every Routine keeping its id", async () => {
     await openEditor();
 
     await press("Actions for Day C");
     await press("Move Day C up");
     await save();
 
-    expect(savedPlan().routines.map((workout) => workout.name)).toEqual([
+    expect(savedPlan().routines.map((routine) => routine.name)).toEqual([
       "Day A",
       "Day C",
       "Day B",
     ]);
-    expect(workoutIds()).toEqual(["workout-1", "workout-3", "workout-2"]);
+    expect(routineIds()).toEqual(["routine-1", "routine-3", "routine-2"]);
   });
 
-  it("saves a Plan a Workout was removed from", async () => {
+  it("saves a Plan a Routine was removed from", async () => {
     await openEditor();
 
-    await removeWorkout("Day B");
+    await removeRoutine("Day B");
     await save();
 
-    expect(workoutIds()).toEqual(["workout-1", "workout-3"]);
+    expect(routineIds()).toEqual(["routine-1", "routine-3"]);
   });
 
   it("closes the editor and fires `Plan Edited` once it has saved", async () => {
@@ -503,11 +503,11 @@ describe("save is disabled", () => {
     await expectNothingSaved();
   });
 
-  it("while no Workout is left", async () => {
+  it("while no Routine is left", async () => {
     await openEditor();
-    await removeWorkout("Day A");
-    await removeWorkout("Day B");
-    await removeWorkout("Day C");
+    await removeRoutine("Day A");
+    await removeRoutine("Day B");
+    await removeRoutine("Day C");
 
     expect(screen.getByText("A plan needs at least one routine.")).toBeTruthy();
     expect(screen.getByLabelText("Save")).toBeDisabled();

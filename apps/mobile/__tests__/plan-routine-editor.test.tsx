@@ -8,9 +8,9 @@
  * every assertion is scoped with `within`.
  */
 import {
-  MAX_EXERCISES_PER_WORKOUT,
+  MAX_EXERCISES_PER_ROUTINE,
   MAX_SETS_PER_EXERCISE,
-  MAX_WORKOUTS_PER_PLAN,
+  MAX_ROUTINES_PER_PLAN,
 } from "@fitme/core";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -200,7 +200,7 @@ const openEditor = async (language = "en-US") => {
 };
 
 /** The Routine screen, with the Plan editor mounted once it pushes it. */
-const openWorkoutScreen = async () => {
+const openRoutineScreen = async () => {
   client = createTestQueryClient();
   mockParams.current = { planId: "plan-1", routineId: "day-a" };
   await render(
@@ -225,8 +225,8 @@ const pressButton = async (name: string) => {
   await settle(client);
 };
 
-/** Opens a Workout's editor from the Plan editor's row. */
-const openWorkout = async (name: string, label = "Edit") => {
+/** Opens a Routine's editor from the Plan editor's row. */
+const openRoutine = async (name: string, label = "Edit") => {
   await press(`${label} ${name}`);
 };
 
@@ -239,7 +239,7 @@ const goBack = async () => {
 };
 
 /** The Routine editor's subtree, the only place its fields are looked for. */
-const editor = () => within(screen.getByTestId("workout-editor"));
+const editor = () => within(screen.getByTestId("routine-editor"));
 
 /** How many set tables head their weight column `kg` (hidden from VoiceOver). */
 const weightColumns = () =>
@@ -286,14 +286,14 @@ const exerciseAction = async (exercise: string, action: string) => {
 };
 
 const savedPlan = () => backend.plans[0];
-const savedWorkout = (index: number) => savedPlan().routines[index];
+const savedRoutine = (index: number) => savedPlan().routines[index];
 
 const savedExercises = (index: number) =>
-  savedWorkout(index).exercises.map((exercise) => exercise.slug);
+  savedRoutine(index).exercises.map((exercise) => exercise.slug);
 
-/** A saved Workout Exercise's sets, which a save writes as rows. */
-const savedSets = (workout: number, exercise: number) => {
-  const { sets } = savedWorkout(workout).exercises[exercise];
+/** A saved Routine Exercise's sets, which a save writes as rows. */
+const savedSets = (routine: number, exercise: number) => {
+  const { sets } = savedRoutine(routine).exercises[exercise];
 
   return typeof sets === "number" ? [] : sets;
 };
@@ -312,19 +312,19 @@ beforeEach(() => {
   isEditorFocused.current = true;
 });
 
-describe("opening a Workout", () => {
-  it("opens the Workout's editor from the Plan editor's row", async () => {
+describe("opening a Routine", () => {
+  it("opens the Routine's editor from the Plan editor's row", async () => {
     await openEditor();
 
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     expect(pushedRoutes().at(-1)?.pathname).toBe(
       "/plans/[planId]/edit/routines/[routineKey]"
     );
-    const workout = editor();
-    expect(workout.getByTestId("workout-name").props.value).toBe("Day A");
-    expect(workout.getByText("Barbell back squat")).toBeTruthy();
-    expect(workout.getByText("Bench press")).toBeTruthy();
+    const routine = editor();
+    expect(routine.getByTestId("routine-name").props.value).toBe("Day A");
+    expect(routine.getByText("Barbell back squat")).toBeTruthy();
+    expect(routine.getByText("Bench press")).toBeTruthy();
     // Its first Exercise's two sets, in the Plan's unit.
     expect(card().getByTestId("draft-set-reps-1").props.value).toBe("8");
     expect(card().getByTestId("draft-set-weight-2").props.value).toBe("60");
@@ -345,45 +345,45 @@ describe("opening a Workout", () => {
     });
     await openEditor();
 
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     expect(editor().getByText("Sled push")).toBeTruthy();
   });
 });
 
-describe("renaming a Workout", () => {
-  it("saves the new name, keeping the Workout's id", async () => {
+describe("renaming a Routine", () => {
+  it("saves the new name, keeping the Routine's id", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
-    await type("workout-name", "Push");
+    await type("routine-name", "Push");
     await save();
 
-    expect(savedWorkout(0).name).toBe("Push");
-    expect(savedWorkout(0).id).toBe("day-a");
+    expect(savedRoutine(0).name).toBe("Push");
+    expect(savedRoutine(0).id).toBe("day-a");
   });
 
-  it("disables Save while the Workout has no name", async () => {
+  it("disables Save while the Routine has no name", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
-    await type("workout-name", "   ");
+    await type("routine-name", "   ");
 
     expect(editor().getByText("Enter a routine name")).toBeTruthy();
     expect(screen.getByLabelText("Save")).toBeDisabled();
   });
 });
 
-describe("the Exercises of a Workout", () => {
+describe("the Exercises of a Routine", () => {
   it("adds one picked from the Library at 3 sets of 10 reps, no weight and 90 s rest", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await pressButton("Add Exercise");
     await pick("Add Overhead press");
 
-    const workout = editor();
-    expect(workout.getByText("Overhead press")).toBeTruthy();
+    const routine = editor();
+    expect(routine.getByText("Overhead press")).toBeTruthy();
     expect(pushedRoutes().at(-1)?.pathname).toBe(
       "/plans/[planId]/edit/routines/[routineKey]"
     );
@@ -408,7 +408,7 @@ describe("the Exercises of a Workout", () => {
 
   it("replaces one in place, keeping its id and its set rows", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await exerciseAction("Barbell back squat", "Replace Barbell back squat");
     expect(
@@ -419,7 +419,7 @@ describe("the Exercises of a Workout", () => {
     await save();
 
     expect(savedExercises(0)).toEqual(["overhead-press", "bench-press"]);
-    expect(savedWorkout(0).exercises[0].id).toBe("day-a-e1");
+    expect(savedRoutine(0).exercises[0].id).toBe("day-a-e1");
     expect(savedSets(0, 0)).toEqual([
       expect.objectContaining({
         id: "day-a-e1-s1",
@@ -432,7 +432,7 @@ describe("the Exercises of a Workout", () => {
 
   it("removes one, its sets with it", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await exerciseAction("Bench press", "Remove Bench press");
     await save();
@@ -442,18 +442,18 @@ describe("the Exercises of a Workout", () => {
 
   it("reorders them", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await exerciseAction("Bench press", "Move Bench press up");
     await save();
 
     expect(savedExercises(0)).toEqual(["bench-press", "barbell-back-squat"]);
-    expect(savedWorkout(0).exercises[0].id).toBe("day-a-e2");
+    expect(savedRoutine(0).exercises[0].id).toBe("day-a-e2");
   });
 
-  it("disables Save while a Workout has no Exercise", async () => {
+  it("disables Save while a Routine has no Exercise", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await exerciseAction("Barbell back squat", "Remove Barbell back squat");
     await exerciseAction("Bench press", "Remove Bench press");
@@ -473,7 +473,7 @@ describe("the sets of an Exercise", () => {
 
     Object.assign(sets[0], { weight_recommended: 60.5 });
     await openEditor("en-DE");
-    await openWorkout("Day A");
+    await openRoutine("Day A");
     expect(card().getByTestId("draft-set-weight-1").props.value).toBe("60,5");
 
     await typeSet("draft-set-weight-1", "62,");
@@ -486,7 +486,7 @@ describe("the sets of an Exercise", () => {
 
   it("saves edited reps, weight and rest", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await typeSet("draft-set-reps-1", "12");
     await typeSet("draft-set-weight-1", "62,5");
@@ -504,7 +504,7 @@ describe("the sets of an Exercise", () => {
 
   it("adds a set that copies the one before it", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await typeSet("draft-set-reps-2", "5");
     await pressInCard("Add Set");
@@ -525,7 +525,7 @@ describe("the sets of an Exercise", () => {
 
   it("removes a set", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await fireEvent.press(card().getByLabelText("Remove set 2"));
     await settle(client);
@@ -537,7 +537,7 @@ describe("the sets of an Exercise", () => {
 
   it("disables Save for a target out of bounds, saying what's allowed", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await typeSet("draft-set-reps-1", "0");
 
@@ -553,7 +553,7 @@ describe("the sets of an Exercise", () => {
 
   it("names the decimals rule for a weight that breaks it, not the range", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await typeSet("draft-set-weight-1", "60,555");
 
@@ -563,7 +563,7 @@ describe("the sets of an Exercise", () => {
 
   it("shrinks a long weight to fit its field rather than clipping it", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     const field = () => card().getByTestId("draft-set-weight-1");
 
@@ -617,7 +617,7 @@ describe("the sets of an Exercise", () => {
       ],
     });
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     expect(
       card().getByText("Reps must be a whole number from 1 to 1000")
@@ -627,9 +627,9 @@ describe("the sets of an Exercise", () => {
 });
 
 describe("what the Plan editor's row says", () => {
-  it("names a Workout whose set the save can't take, not just an empty one", async () => {
+  it("names a Routine whose set the save can't take, not just an empty one", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await typeSet("draft-set-reps-1", "0");
     await goBack();
@@ -639,9 +639,9 @@ describe("what the Plan editor's row says", () => {
     expect(screen.getByLabelText("Save")).toBeDisabled();
   });
 
-  it("says an empty Workout needs an Exercise", async () => {
+  it("says an empty Routine needs an Exercise", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     await exerciseAction("Barbell back squat", "Remove Barbell back squat");
     await exerciseAction("Bench press", "Remove Bench press");
@@ -653,10 +653,10 @@ describe("what the Plan editor's row says", () => {
 });
 
 describe("the limits", () => {
-  const seedWorkouts = (count: number) =>
-    Array.from({ length: count }, (_workout, index) => ({
+  const seedRoutines = (count: number) =>
+    Array.from({ length: count }, (_routine, index) => ({
       exercises: [{ sets: 1, slug: "bench-press" }],
-      id: `workout-${index + 1}`,
+      id: `routine-${index + 1}`,
       name: `Day ${index + 1}`,
     }));
 
@@ -673,18 +673,18 @@ describe("the limits", () => {
       ],
     });
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     expect(card().getByRole("button", { name: "Add Set" })).toBeDisabled();
   });
 
-  it("disables Add Exercise once the Workout is at its maximum", async () => {
+  it("disables Add Exercise once the Routine is at its maximum", async () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
       routines: [
         {
-          exercises: Array.from({ length: MAX_EXERCISES_PER_WORKOUT }, () => ({
+          exercises: Array.from({ length: MAX_EXERCISES_PER_ROUTINE }, () => ({
             sets: 1,
             slug: "bench-press",
           })),
@@ -694,7 +694,7 @@ describe("the limits", () => {
       ],
     });
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     expect(screen.getByRole("button", { name: "Add Exercise" })).toBeDisabled();
   });
@@ -703,7 +703,7 @@ describe("the limits", () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
-      routines: seedWorkouts(MAX_WORKOUTS_PER_PLAN),
+      routines: seedRoutines(MAX_ROUTINES_PER_PLAN),
     });
     await openEditor();
 
@@ -717,22 +717,22 @@ describe("adding a Routine", () => {
 
     await pressButton("Add Routine");
 
-    expect(editor().getByTestId("workout-name").props.value).toBe("Routine D");
+    expect(editor().getByTestId("routine-name").props.value).toBe("Routine D");
 
     await pressButton("Add Exercise");
     await pick("Add Overhead press");
     await save();
 
-    expect(savedPlan().routines.map((workout) => workout.name)).toEqual([
+    expect(savedPlan().routines.map((routine) => routine.name)).toEqual([
       "Day A",
       "Day B",
       "Day C",
       "Routine D",
     ]);
-    expect(savedWorkout(3).id).not.toBe("");
+    expect(savedRoutine(3).id).not.toBe("");
     expect(savedExercises(3)).toEqual(["overhead-press"]);
-    // Only a new Workout takes a Cover; a kept one keeps its own.
-    expect(savedWorkout(0).cover).toBe("cover-1");
+    // Only a new Routine takes a Cover; a kept one keeps its own.
+    expect(savedRoutine(0).cover).toBe("cover-1");
   });
 
   it("skips a letter a Routine already uses", async () => {
@@ -751,7 +751,7 @@ describe("adding a Routine", () => {
 
     await pressButton("Add Routine");
 
-    expect(editor().getByTestId("workout-name").props.value).toBe("Routine C");
+    expect(editor().getByTestId("routine-name").props.value).toBe("Routine C");
   });
 
   it("never renames a Routine the User named, Workout A included", async () => {
@@ -781,8 +781,8 @@ describe("adding a Routine", () => {
 });
 
 describe("Edit Routine on the Routine screen", () => {
-  it("opens the Plan editor with that Workout's editor pushed", async () => {
-    await openWorkoutScreen();
+  it("opens the Plan editor with that Routine's editor pushed", async () => {
+    await openRoutineScreen();
 
     await press("Edit Routine");
 
@@ -790,22 +790,22 @@ describe("Edit Routine on the Routine screen", () => {
       "/plans/[planId]/edit",
       "/plans/[planId]/edit/routines/[routineKey]",
     ]);
-    expect(editor().getByTestId("workout-name").props.value).toBe("Day A");
+    expect(editor().getByTestId("routine-name").props.value).toBe("Day A");
   });
 });
 
 describe("a save that lands while a Screen sits over the editor", () => {
   it("keeps the editor open instead of closing the modal under it", async () => {
     await openEditor();
-    await openWorkout("Day A");
-    await type("workout-name", "Push");
+    await openRoutine("Day A");
+    await type("routine-name", "Push");
     // The Routine editor is on top when the answer arrives.
     isEditorFocused.current = false;
 
     await save();
 
-    expect(savedWorkout(0).name).toBe("Push");
-    expect(screen.getByTestId("workout-editor")).toBeTruthy();
+    expect(savedRoutine(0).name).toBe("Push");
+    expect(screen.getByTestId("routine-editor")).toBeTruthy();
     expect(screen.getByTestId("plan-editor")).toBeTruthy();
   });
 });
@@ -821,7 +821,7 @@ describe("saving twice with the editor still open", () => {
 
     await save();
 
-    const added = savedWorkout(3);
+    const added = savedRoutine(3);
     expect(added.name).toBe("Routine D");
 
     const setIds = (
@@ -830,16 +830,16 @@ describe("saving twice with the editor still open", () => {
 
     expect(setIds).toHaveLength(NEW_EXERCISE_SET_COUNT);
 
-    // A second Save must keep that Workout, its Cover and its ids: sending
+    // A second Save must keep that Routine, its Cover and its ids: sending
     // it with no id again would delete and recreate it.
     await typeSet("draft-set-reps-1", "12");
     await save();
 
     expect(fakePublicApi.count(SAVE)).toBe(2);
     expect(savedPlan().routines).toHaveLength(4);
-    expect(savedWorkout(3).id).toBe(added.id);
-    expect(savedWorkout(3).cover).toBe(added.cover);
-    expect(savedWorkout(3).exercises[0].id).toBe(added.exercises[0].id);
+    expect(savedRoutine(3).id).toBe(added.id);
+    expect(savedRoutine(3).cover).toBe(added.cover);
+    expect(savedRoutine(3).exercises[0].id).toBe(added.exercises[0].id);
     expect(savedSets(3, 0).map((set) => set.id)).toEqual(setIds);
     expect(savedSets(3, 0)[0].reps_recommended).toBe(12);
   });
@@ -848,7 +848,7 @@ describe("saving twice with the editor still open", () => {
 describe("the weight unit", () => {
   it("labels the set rows with the unit the draft's weights are in", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
 
     expect(weightColumns()).toBeGreaterThan(0);
     expect(
@@ -859,7 +859,7 @@ describe("the weight unit", () => {
   it("refuses to save targets in the unit before a switch made elsewhere", async () => {
     backend.seedProfile(FAKE_USER_ID);
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
     await typeSet("draft-set-reps-1", "12");
 
     // Another device switches the measurement system: the API converts
@@ -900,8 +900,8 @@ describe("a failed save", () => {
       ],
     });
     await openEditor();
-    await openWorkout("Day A");
-    await type("workout-name", "Push");
+    await openRoutine("Day A");
+    await type("routine-name", "Push");
 
     await save();
 
@@ -910,14 +910,14 @@ describe("a failed save", () => {
         "This plan has exercises we don't know, so it can't be saved. Replace them and try again."
       )
     ).toBeTruthy();
-    expect(editor().getByTestId("workout-name").props.value).toBe("Push");
-    expect(savedWorkout(0).name).toBe("Day A");
+    expect(editor().getByTestId("routine-name").props.value).toBe("Push");
+    expect(savedRoutine(0).name).toBe("Day A");
   });
 
   it("asks to try again while the Library is unavailable, keeping the draft", async () => {
     await openEditor();
-    await openWorkout("Day A");
-    await type("workout-name", "Push");
+    await openRoutine("Day A");
+    await type("routine-name", "Push");
     failExercises(EXERCISES_UNAVAILABLE);
 
     await save();
@@ -925,8 +925,8 @@ describe("a failed save", () => {
     expect(
       screen.getByText("Couldn't check this plan's exercises. Try again.")
     ).toBeTruthy();
-    expect(editor().getByTestId("workout-name").props.value).toBe("Push");
-    expect(savedWorkout(0).name).toBe("Day A");
+    expect(editor().getByTestId("routine-name").props.value).toBe("Push");
+    expect(savedRoutine(0).name).toBe("Day A");
   });
 });
 
@@ -944,7 +944,7 @@ describe("the picker", () => {
 
   it("searches the Library as the Library tab does", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
     await pressButton("Add Exercise");
 
     await search("overhead", "Add Overhead press", "Add Bench press");
@@ -955,7 +955,7 @@ describe("the picker", () => {
 
   it("filters by Muscle group through the Muscles sheet", async () => {
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
     await pressButton("Add Exercise");
 
     await pressButton("Muscles");
@@ -975,7 +975,7 @@ describe("the picker", () => {
       )
     );
     await openEditor();
-    await openWorkout("Day A");
+    await openRoutine("Day A");
     await pressButton("Add Exercise");
 
     // The pages the picker listed (a lookup carries `slugs`, a page doesn't).
@@ -1001,13 +1001,13 @@ describe("the picker", () => {
 });
 
 describe("in Ukrainian", () => {
-  it("edits a Workout and its sets in the App language", async () => {
+  it("edits a Routine and its sets in the App language", async () => {
     await openEditor("uk-UA");
 
-    await openWorkout("«Day A»", "Редагувати");
+    await openRoutine("«Day A»", "Редагувати");
 
-    const workout = editor();
-    expect(workout.getByText("Вправи")).toBeTruthy();
+    const routine = editor();
+    expect(routine.getByText("Вправи")).toBeTruthy();
 
     await typeSet("draft-set-reps-1", "0");
 
@@ -1031,10 +1031,10 @@ describe("in Ukrainian", () => {
 });
 
 describe("the alerts", () => {
-  it("asks before discarding a Workout's unsaved changes", async () => {
+  it("asks before discarding a Routine's unsaved changes", async () => {
     await openEditor();
-    await openWorkout("Day A");
-    await type("workout-name", "Push");
+    await openRoutine("Day A");
+    await type("routine-name", "Push");
 
     await press("Cancel");
 

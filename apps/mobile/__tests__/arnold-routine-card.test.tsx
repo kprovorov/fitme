@@ -216,8 +216,8 @@ jest.mock("expo-router", () => {
 jest.setTimeout(30_000);
 
 const PLAN_ID = "plan-1";
-const UPPER_A = "workout-a";
-const UPPER_B = "workout-b";
+const UPPER_A = "routine-a";
+const UPPER_B = "routine-b";
 
 const SLUGS = [
   "barbell-bench-press",
@@ -475,7 +475,7 @@ describe.each([
     ]);
   });
 
-  it("blocks Start while another Workout's session is open, and can open that one", async () => {
+  it("blocks Start while another Routine's session is open, and can open that one", async () => {
     openSessionOf("s-b", UPPER_B, "Upper B");
     await mount();
     await ask(showRoutine());
@@ -519,7 +519,7 @@ describe.each([
 
   it("says a Routine its Plan no longer has is gone, with nothing to start", async () => {
     await mount();
-    await ask(showRoutine("workout-removed"));
+    await ask(showRoutine("routine-removed"));
 
     expect(screen.getByTestId(ARNOLD_CARD_GONE)).toBeTruthy();
     expect(screen.getByText(copy.gone)).toBeTruthy();

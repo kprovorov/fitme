@@ -144,7 +144,7 @@ const SCREENS: ScreenCase[] = [
         exerciseId: "s1-e1",
         planId: "plan-1",
         sessionId: "s1",
-        routineId: "workout-1",
+        routineId: "routine-1",
       };
 
       return mount(<WorkoutSessionExerciseScreen />);
@@ -192,7 +192,7 @@ beforeEach(async () => {
     exercises: [{ name: "Bench Press", sets: [10] }],
     finished: true,
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
   const set = backend.sets.find((candidate) => candidate.id === "s1-e1-s1");
 

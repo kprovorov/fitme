@@ -118,8 +118,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 const READ = "GET /v1/workout-sessions/{id}";
 const PLAN_UPDATE = "GET /v1/workout-sessions/{id}/plan-update";
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
 const BARE_SESSION = "/workout-sessions/s1";
@@ -128,7 +128,7 @@ const PICKER = `${BARE_SESSION}/exercise-picker` as const;
 
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
-/** The Summary it lands on: the History entry, titled by its Workout. */
+/** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";
 
 const EXERCISE_LOAD_ERROR = "Couldn't Load Exercise";
@@ -321,7 +321,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Day A",
       },
     ],
@@ -329,7 +329,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null] }],
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 
@@ -375,7 +375,7 @@ const addLoggedExercise = () => {
 
 describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   it("replaces the Exercise screen and the session screen with the Summary", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE);
+    await open("/", ROUTINE, SESSION, EXERCISE);
     finishElsewhere();
     await notice();
 
@@ -385,12 +385,12 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
     expect(fakePublicApi.count(PLAN_UPDATE)).toBe(0);
 
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 
   it.each([
-    ["the Exercise screen", [WORKOUT, SESSION, EXERCISE, PICKER]],
-    ["the session screen", [WORKOUT, SESSION, PICKER]],
+    ["the Exercise screen", [ROUTINE, SESSION, EXERCISE, PICKER]],
+    ["the session screen", [ROUTINE, SESSION, PICKER]],
   ] as const)("closes the picker open over %s", async (__, pushed) => {
     await open("/", ...pushed);
     finishElsewhere();
@@ -398,7 +398,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
 
     expect(pathname).toBe(SUMMARY);
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 
   it.each([
@@ -418,7 +418,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   );
 
   it("leaves another screen above it alone", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE, GUIDE);
+    await open("/", ROUTINE, SESSION, EXERCISE, GUIDE);
     finishElsewhere();
     await notice();
 
@@ -430,7 +430,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   it("stops the rest timer", async () => {
     addUnplannedSet();
     Object.assign(backend.sets[1], { rest_recommended: 60 });
-    await open("/", WORKOUT, SESSION, EXERCISE);
+    await open("/", ROUTINE, SESSION, EXERCISE);
     await logSet(2);
     expect(screen.getByText("Resting")).toBeTruthy();
 
@@ -444,24 +444,24 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
 
 describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
   it("closes the Exercise screen and the session screen", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE);
+    await open("/", ROUTINE, SESSION, EXERCISE);
     deleteElsewhere();
     await notice();
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(screen.getByText("Start Workout")).toBeTruthy();
     expect(alerts()).toEqual([]);
   });
 
   it.each([
-    ["the Exercise screen", [WORKOUT, SESSION, EXERCISE, PICKER]],
-    ["the session screen", [WORKOUT, SESSION, PICKER]],
+    ["the Exercise screen", [ROUTINE, SESSION, EXERCISE, PICKER]],
+    ["the session screen", [ROUTINE, SESSION, PICKER]],
   ] as const)("closes the picker open over %s", async (__, pushed) => {
     await open("/", ...pushed);
     deleteElsewhere();
     await notice();
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     await go(() => router.back());
     expect(pathname).toBe("/");
   });
@@ -491,7 +491,7 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
 });
 
 describe("several screens of one Workout Session", () => {
-  const openAll = () => open("/", WORKOUT, SESSION, EXERCISE, PICKER);
+  const openAll = () => open("/", ROUTINE, SESSION, EXERCISE, PICKER);
 
   it("read it once per poll and once per return to the foreground", async () => {
     await openAll();
@@ -513,7 +513,7 @@ describe("several screens of one Workout Session", () => {
 
     expect(pathname).toBe(SUMMARY);
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     await go(() => router.back());
     expect(pathname).toBe("/");
   });
@@ -523,7 +523,7 @@ describe("several screens of one Workout Session", () => {
     deleteElsewhere();
     await returnToForeground();
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     await go(() => router.back());
     expect(pathname).toBe("/");
   });
@@ -531,12 +531,12 @@ describe("several screens of one Workout Session", () => {
 
 describe.each([
   ["finished", finishElsewhere, SUMMARY],
-  ["deleted", deleteElsewhere, WORKOUT],
+  ["deleted", deleteElsewhere, ROUTINE],
 ] as const)(
   "%s elsewhere, under the picker's Muscles sheet",
   (_, end, shown) => {
     it("closes the sheet with the picker", async () => {
-      await open("/", WORKOUT, SESSION, PICKER);
+      await open("/", ROUTINE, SESSION, PICKER);
       await go(() => fireEvent.press(screen.getByText("Muscles")));
       expect(pathname).toBe("/muscles");
 
@@ -550,7 +550,7 @@ describe.each([
 
 describe("an Exercise removed elsewhere, its session still open", () => {
   it("shows its load error and stays", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE);
+    await open("/", ROUTINE, SESSION, EXERCISE);
     backend.exercises = [];
     backend.sets = [];
     await poll();
@@ -579,7 +579,7 @@ describe("an Exercise of an already finished Workout Session", () => {
 describe("the app's own Finish from the Exercise screen", () => {
   it("still asks Update your plan?, then shows the Summary", async () => {
     addLoggedExercise();
-    await open("/", WORKOUT, SESSION, EXERCISE);
+    await open("/", ROUTINE, SESSION, EXERCISE);
     await logSet(2);
 
     const resumePreview = fakePublicApi.pause(PLAN_UPDATE);
@@ -605,7 +605,7 @@ describe("the app's own Finish from the Exercise screen", () => {
     await settle(queryClient);
     expect(pathname).toBe(SUMMARY);
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 });
 
@@ -615,7 +615,7 @@ describe("in Ukrainian", () => {
   });
 
   it("shows the Summary from the picker over the Exercise screen", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE, PICKER);
+    await open("/", ROUTINE, SESSION, EXERCISE, PICKER);
     finishElsewhere();
     await poll();
 
@@ -626,11 +626,11 @@ describe("in Ukrainian", () => {
   });
 
   it("closes the Exercise screen of one deleted elsewhere", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE);
+    await open("/", ROUTINE, SESSION, EXERCISE);
     deleteElsewhere();
     await poll();
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(screen.getByText("Почати тренування")).toBeTruthy();
   });
 });

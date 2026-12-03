@@ -36,7 +36,7 @@ import {
   SET_CHECK_COLUMN_CLASS,
   SET_NUMBER_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
-} from "../forms/workout-exercise-set-form";
+} from "../forms/workout-session-exercise-set-form";
 
 /**
  * The set table's column headings, lined up with `DraftSetRow`'s cells: the
@@ -90,7 +90,7 @@ interface DraftExerciseCardProps {
 }
 
 /**
- * One Exercise of the Workout: its Library name and thumbnail (its slug's
+ * One Exercise of the Routine: its Library name and thumbnail (its slug's
  * name while the Library hasn't resolved it), the menu that moves, replaces
  * or removes it, and its sets as rows with Add Set under them.
  */
@@ -217,11 +217,11 @@ interface RoutineEditorViewProps {
   onReplaceExercise: (exerciseKey: string) => void;
   /** The unit its sets' weights are in, from the Plan's own read. */
   weightUnit: FullPlan["weight_unit"];
-  workout: DraftRoutine;
+  routine: DraftRoutine;
 }
 
 /**
- * The Routine editor's form: the Workout's name, then its Exercises in the
+ * The Routine editor's form: the Routine's name, then its Exercises in the
  * order they're performed, each with its sets. Every change goes straight
  * into the draft (`onChange`), which the Plan editor's one Save sends; this
  * Screen has no Save of its own.
@@ -231,23 +231,23 @@ const RoutineEditorView = ({
   onChange,
   onReplaceExercise,
   weightUnit,
-  workout,
+  routine,
 }: RoutineEditorViewProps) => {
   const { t } = useTranslation();
   const i18n = useI18n();
   const weightLabel = unitName(i18n, weightUnit);
 
   const shownBySlug = useExercises(
-    workout.exercises.map((exercise) => exercise.exerciseSlug)
+    routine.exercises.map((exercise) => exercise.exerciseSlug)
   );
 
   const setName = useCallback(
     (name: string) =>
-      onChange((draft) => renameDraftRoutine(draft, workout.key, name)),
-    [onChange, workout.key]
+      onChange((draft) => renameDraftRoutine(draft, routine.key, name)),
+    [onChange, routine.key]
   );
 
-  const trimmedName = workout.name.trim();
+  const trimmedName = routine.name.trim();
   let nameError: string | undefined;
 
   if (trimmedName === "") {
@@ -266,18 +266,18 @@ const RoutineEditorView = ({
           error={nameError}
           onChangeText={setName}
           placeholder={t("planEditor.routine.namePlaceholder")}
-          testID="workout-name"
-          value={workout.name}
+          testID="routine-name"
+          value={routine.name}
         />
       </View>
 
       <View className="gap-sm flex flex-col items-stretch justify-center">
         <H4>{t("planEditor.routine.exercises")}</H4>
-        {workout.exercises.length > 0 ? (
+        {routine.exercises.length > 0 ? (
           <Text variant="muted">{t("planEditor.routine.exercisesHint")}</Text>
         ) : null}
-        {workout.exercises.length > 0 ? (
-          workout.exercises.map((exercise, index) => (
+        {routine.exercises.length > 0 ? (
+          routine.exercises.map((exercise, index) => (
             <DraftExerciseCard
               exercise={exercise}
               index={index}
@@ -288,9 +288,9 @@ const RoutineEditorView = ({
                 shownBySlug[exercise.exerciseSlug] ??
                 shownExercise(exercise.exerciseSlug, null)
               }
-              total={workout.exercises.length}
+              total={routine.exercises.length}
               weightLabel={weightLabel}
-              routineKey={workout.key}
+              routineKey={routine.key}
             />
           ))
         ) : (
@@ -298,7 +298,7 @@ const RoutineEditorView = ({
         )}
         <Button
           className="self-start"
-          disabled={!canAddDraftExercise(workout)}
+          disabled={!canAddDraftExercise(routine)}
           fill={false}
           icon="plus"
           label={t("planEditor.routine.addExercise")}

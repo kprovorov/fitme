@@ -69,7 +69,7 @@ export const PLAN_PROPOSAL_MARKS_UNAVAILABLE =
   "arnold-plan-proposal-marks-unavailable";
 
 export const PLAN_PROPOSAL_UNCHANGED = "arnold-plan-proposal-unchanged";
-export const PLAN_PROPOSAL_WORKOUT = "arnold-plan-proposal-workout";
+export const PLAN_PROPOSAL_ROUTINE = "arnold-plan-proposal-routine";
 export const PLAN_PROPOSAL_EXERCISE = "arnold-plan-proposal-exercise";
 export const PLAN_PROPOSAL_DETAIL = "arnold-plan-proposal-detail";
 export const PLAN_PROPOSAL_ACCEPT = "arnold-plan-proposal-accept";
@@ -199,7 +199,7 @@ const spokenSet = (
 /**
  * One Exercise: its thumbnail, its Library name and its sets on one line
  * (`2×8×80kg · 8×85kg`), each marked as the proposal changes it. A whole
- * Exercise's mark (or its Workout's) colors the rows it didn't mark itself.
+ * Exercise's mark (or its Routine's) colors the rows it didn't mark itself.
  */
 const ProposalExercise = ({
   exercise,
@@ -284,26 +284,26 @@ const ProposalExercise = ({
 };
 
 /**
- * One Workout: its head (name, Exercise count and duration, and a chevron
+ * One Routine: its head (name, Exercise count and duration, and a chevron
  * folding it) over its Exercises, open to start with when `initiallyOpen`.
  */
-const ProposalWorkout = ({
+const ProposalRoutine = ({
   duration,
   initiallyOpen,
   library,
   weightLabel,
-  workout,
+  routine,
 }: {
   duration: number | null;
   initiallyOpen: boolean;
   library: Record<string, LibraryExercise>;
   weightLabel: string;
-  workout: ShownRoutine;
+  routine: ShownRoutine;
 }) => {
   const i18n = useI18n();
   const [isOpen, setIsOpen] = useState(initiallyOpen);
 
-  const exerciseCount = workout.exercises.filter(
+  const exerciseCount = routine.exercises.filter(
     ({ mark }) => mark !== "removed"
   ).length;
 
@@ -317,9 +317,9 @@ const ProposalWorkout = ({
   const meta = metaParts.join(" · ");
 
   return (
-    <View className="gap-2" testID={PLAN_PROPOSAL_WORKOUT}>
+    <View className="gap-2" testID={PLAN_PROPOSAL_ROUTINE}>
       <Pressable
-        accessibilityLabel={`${spokenWithMark(i18n, workout.name, workout.mark)}, ${metaParts.join(", ")}`}
+        accessibilityLabel={`${spokenWithMark(i18n, routine.name, routine.mark)}, ${metaParts.join(", ")}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         className="min-h-11 flex-row items-center gap-2 active:opacity-80"
@@ -329,9 +329,9 @@ const ProposalWorkout = ({
           <MarkedText
             className="text-body-emphasized"
             fallback="card"
-            mark={workout.mark}
+            mark={routine.mark}
           >
-            {workout.name}
+            {routine.name}
           </MarkedText>
           <Text className="text-footnote text-muted-foreground">{meta}</Text>
         </View>
@@ -344,13 +344,13 @@ const ProposalWorkout = ({
       </Pressable>
       {isOpen ? (
         <View>
-          {workout.exercises.map((exercise, index) => (
+          {routine.exercises.map((exercise, index) => (
             <ProposalExercise
               exercise={exercise}
-              inheritedMark={workout.mark === "changed" ? null : workout.mark}
+              inheritedMark={routine.mark === "changed" ? null : routine.mark}
               key={exercise.key}
               library={library[exercise.exerciseSlug]}
-              showSeparator={index < workout.exercises.length - 1}
+              showSeparator={index < routine.exercises.length - 1}
               weightLabel={weightLabel}
             />
           ))}
@@ -505,9 +505,9 @@ const proposedSlugs = (routines: readonly ProposedRoutine[]) =>
   );
 
 /**
- * A proposal as the card draws it: the Plan's name and details, each Workout
+ * A proposal as the card draws it: the Plan's name and details, each Routine
  * in `shown` with its Exercises' sets (each open to start with when
- * `isInitiallyOpen` says so), and one line naming the Workouts left as they
+ * `isInitiallyOpen` says so), and one line naming the Routines left as they
  * are. `marksUnavailable` says the marks couldn't be worked out. `footer` is
  * drawn last, inside the card.
  */
@@ -562,13 +562,13 @@ const ProposalView = ({
           <Separator />
         ) : null}
         {shown.routines.map((routine, index) => (
-          <ProposalWorkout
+          <ProposalRoutine
             duration={shown.workoutDuration}
             initiallyOpen={isInitiallyOpen(routine, index)}
             key={routine.key}
             library={library}
             weightLabel={weightLabel}
-            workout={routine}
+            routine={routine}
           />
         ))}
         {unchanged.length ? (
@@ -899,7 +899,7 @@ const EndedProposal = ({ kind }: { kind: "declined" | "withdrawn" }) => {
  * with what changed and a link to the Plan; declined or withdrawn by a
  * message; or not saved, with the reason. The app saves nothing itself:
  * Accept lets Arnold's held save run. A new Plan marks nothing, opens only
- * its first Workout, and has Save Plan for Accept; saved, it says the Plan
+ * its first Routine, and has Save Plan for Accept; saved, it says the Plan
  * was saved and made active. An input it can't read draws nothing.
  */
 export const PlanProposalCard = ({

@@ -155,7 +155,7 @@ describe("analytics", () => {
         plan_id: "plan-1",
         remove_exercise: 0,
         replace_exercise: 0,
-        routine_id: "workout-1",
+        routine_id: "routine-1",
         workout_session_id: "session-1",
       };
 
@@ -172,13 +172,13 @@ describe("analytics", () => {
       });
       void analytics.send("Plan Update Accepted", {
         plan_id: "plan-1",
-        routine_id: "workout-1",
+        routine_id: "routine-1",
         // @ts-expect-error: the Routine goes by `routine_id` (ADR 0029)
-        workout_id: "workout-1",
+        workout_id: "routine-1",
         workout_session_id: "session-1",
       });
       // @ts-expect-error: the Routine goes by `routine_id` (ADR 0029)
-      void analytics.send("Workout Started", { workout_id: "workout-1" });
+      void analytics.send("Workout Started", { workout_id: "routine-1" });
       void analytics.send("Plan Proposal Suggested", {
         exercise_count: 3,
         kind: "new_plan",

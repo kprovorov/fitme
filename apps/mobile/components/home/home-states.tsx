@@ -8,7 +8,7 @@ import { CreatePlanEmptyState } from "~/components/plans/create-plan-empty-state
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 
-/** The skeleton's Plan badges and Workout card thumbnails. */
+/** The skeleton's Plan badges and Routine card thumbnails. */
 const SKELETON_BADGES = ["frequency", "goal", "place"] as const;
 const SKELETON_THUMBNAILS = ["a", "b", "c", "d", "e", "f"] as const;
 
@@ -30,7 +30,7 @@ export const HomeNoActivePlan = ({ hasPlans }: { hasPlans: boolean }) => {
       testID="home-no-active-plan"
       title={hasPlans ? t("home.noActivePlan.title") : t("plans.empty.title")}
     >
-      {/* The Plan menu sits above the active Plan's Workouts, so with Plans
+      {/* The Plan menu sits above the active Plan's Routines, so with Plans
           but none active this is the way to the Plans list. */}
       {hasPlans ? (
         <Button
@@ -46,7 +46,7 @@ export const HomeNoActivePlan = ({ hasPlans }: { hasPlans: boolean }) => {
 
 /**
  * While the Plans load: grey bars in the shape of the Plan header, the
- * Workouts heading and one Workout card, read by VoiceOver as one element
+ * Routines heading and one Routine card, read by VoiceOver as one element
  * saying it's loading.
  */
 export const HomeSkeleton = () => {

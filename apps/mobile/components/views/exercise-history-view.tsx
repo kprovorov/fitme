@@ -20,7 +20,7 @@ import {
   SET_NUMBER_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
   SET_TARGET_COLUMN_CLASS,
-} from "../forms/workout-exercise-set-form";
+} from "../forms/workout-session-exercise-set-form";
 import { Card, CardTitle } from "../ui/card";
 import { Text } from "../ui/text";
 import SessionLoadError from "../workout-sessions/session-load-error";

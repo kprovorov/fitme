@@ -111,8 +111,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
 const HISTORY = "/history";
 
@@ -218,7 +218,7 @@ const finishedDaysAgo = (id: string, days: number, reps: number | null = 8) =>
     finished: true,
     id,
     startedAt: daysAgo(days),
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 
 /** Every set of the open session `s1` logged with `reps` (0 counts nothing). */
@@ -234,7 +234,7 @@ const logOpenSession = (reps: number | null) => {
 
 /** Opens the open session and finishes it in the app, as the User does. */
 const finishInApp = async (...before: Href[]) => {
-  await open("/", ...before, WORKOUT, SESSION);
+  await open("/", ...before, ROUTINE, SESSION);
   await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
 
   // With nothing logged, Finish asks first: the User finishes anyway.
@@ -345,7 +345,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 1, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Day A",
       },
     ],
@@ -361,7 +361,7 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [8] }],
     id: "s1",
     startedAt: new Date(NOW.getTime() - 2 * 60 * 60 * 1000).toISOString(),
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
   logOpenSession(8);
   // Last Wednesday's never counts toward this week.
@@ -525,7 +525,7 @@ describe("waiting for the reads after the finish", () => {
     expect(screen.getByText("History: 2")).toBeTruthy();
 
     // History closes, its reads kept: the finish only marks them stale.
-    await go(() => router.replace(WORKOUT));
+    await go(() => router.replace(ROUTINE));
     await go(() => router.push(SESSION));
 
     const release = fakePublicApi.pause(
@@ -556,7 +556,7 @@ describe("waiting for the reads after the finish", () => {
     finishedDaysAgo("monday", 2);
     await open("/", HISTORY);
     // History closes, its reads kept: the finish only marks them stale.
-    await go(() => router.replace(WORKOUT));
+    await go(() => router.replace(ROUTINE));
     await go(() => router.push(SESSION));
     const release = fakePublicApi.pause("GET /v1/weekly-goals");
     await fireEvent.press(screen.getByTestId(FINISH_BUTTON));

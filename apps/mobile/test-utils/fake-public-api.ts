@@ -164,9 +164,9 @@ export interface SeedExercise {
   slug?: string;
 }
 
-/** A Workout Exercise set's targets. */
+/** A Routine Exercise set's targets. */
 export interface SeedPlanSet {
-  /** Its id; `<workout>-e<n>-s<n>` from its position unless given. */
+  /** Its id; `<routine>-e<n>-s<n>` from its position unless given. */
   id?: string;
   /** Its place in the Exercise; its position (from 1) unless given. */
   order?: number;
@@ -208,9 +208,9 @@ export interface SeedPlan {
     cover?: string | null;
     /** A number of sets at 10 reps, 90 s rest and no weight, or each set. */
     exercises: {
-      /** Its id; `<workout>-e<n>` from its position unless given. */
+      /** Its id; `<routine>-e<n>` from its position unless given. */
       id?: string;
-      /** Its place in the Workout; its position (from 1) unless given. */
+      /** Its place in the Routine; its position (from 1) unless given. */
       order?: number;
       sets: number | SeedPlanSet[];
       slug: string;
@@ -237,7 +237,7 @@ export interface SeedSession {
   /** When it was started; one fixed instant unless given. */
   startedAt?: string;
   /**
-   * Its Routine's id; `workout-of-<id>` unless given, `null` once the Routine
+   * Its Routine's id; `routine-of-<id>` unless given, `null` once the Routine
    * is gone.
    */
   routineId?: string | null;
@@ -379,7 +379,7 @@ const createFakeRows = () => {
       finished = false,
       id,
       planId = "plan-1",
-      routineId = `workout-of-${id}`,
+      routineId = `routine-of-${id}`,
       startedAt = "2026-10-08T10:00:00.000Z",
       userId,
     }: SeedSession) {
@@ -471,7 +471,7 @@ const createFakeRows = () => {
       return this.profiles.find((profile) => profile.user_id === userId);
     },
 
-    /** Adds a Plan; its Workout Exercises get ids `<workout>-e<n>`. */
+    /** Adds a Plan; its Routine Exercises get ids `<routine>-e<n>`. */
     seedPlan(plan: SeedPlan) {
       this.plans.push(plan);
     },
@@ -1366,7 +1366,7 @@ const byStart = (a: SessionRow, b: SessionRow) => {
  * `getPreviousSets`: the positive-rep sets, numbered by position, of the first
  * Workout Session Exercise (by `order`) with exactly `exerciseSlug` in the
  * owner's most recent Workout Session started before `session` (ties by id)
- * that has one with a positive-rep set; any Plan or Workout, never `session`
+ * that has one with a positive-rep set; any Plan or Routine, never `session`
  * itself. Empty when there's none.
  */
 const previousSets = (session: SessionRow, exerciseSlug: string) => {
@@ -1825,7 +1825,7 @@ const awardPersonalRecords = (sessionId: string) => {
 
 /**
  * `finishWorkoutSession`: finishes the Workout Session, awards the Personal
- * records it earned and moves its Workout to the end of its Plan's rotation;
+ * records it earned and moves its Routine to the end of its Plan's rotation;
  * a repeat changes nothing.
  */
 const finishSession = (_body: RequestBody, sessionId: string): Response => {
@@ -2152,7 +2152,7 @@ type PlanUpdateChange =
 /** A seeded Routine as `backend.nestedPlan` shows it: orders, ids and set targets. */
 type PlannedRoutine = ReturnType<typeof backend.nestedPlan>["routines"][number];
 
-/** A change, with the index of the Workout Exercise it applies to. */
+/** A change, with the index of the Routine Exercise it applies to. */
 type IndexedChange = PlanUpdateChange & { index: number };
 
 const hasRepeat = (orders: number[]) => new Set(orders).size !== orders.length;
@@ -2170,7 +2170,7 @@ const toSet = (set: SetRow, rest: number): PlanUpdateSet => ({
 /**
  * `previewPlanUpdate`'s Exercise changes
  * (`packages/services/src/plan-update.ts`), matching the Workout Session's
- * Exercises to the Workout's by `order`, each with the Workout Exercise's
+ * Exercises to the Routine's by `order`, each with the Routine Exercise's
  * index it applies to; `null` when they can't be matched.
  */
 const planUpdateChanges = (session: SessionRow, routine: PlannedRoutine) => {
@@ -2266,14 +2266,14 @@ const planUpdateChanges = (session: SessionRow, routine: PlannedRoutine) => {
 };
 
 const planSet = ({ reps, rest, weight }: PlanUpdateSet): SeedPlanSet => ({
-  id: backend.id("workout-exercise-set"),
+  id: backend.id("routine-exercise-set"),
   reps_recommended: reps,
   rest_recommended: rest,
   weight_recommended: weight,
 });
 
 /**
- * Writes the changes to the seeded Workout in the service's order:
+ * Writes the changes to the seeded Routine in the service's order:
  * replacements, then Exercise removals (the rest renumbered, as an `order` is
  * the position), then added Exercises appended. A row that stays keeps its
  * id, and an Exercise that stays keeps its sets as they are.
@@ -2310,7 +2310,7 @@ const applyPlanUpdateChanges = (
       change.kind === "add_exercise"
         ? [
             {
-              id: backend.id("workout-exercise"),
+              id: backend.id("routine-exercise"),
               sets: change.sets.map(planSet),
               slug: change.exercise_slug,
             },
@@ -2328,8 +2328,8 @@ const shownPlanUpdateSet = ({ reps, weight }: PlanUpdateSet) => ({
 
 /**
  * `previewPlanUpdate` / `applyPlanUpdate`: the Workout Session's Exercise
- * changes to its Workout (none while it's open, without a live Plan's
- * Workout, or once applied), applied to the seeded Plan with `apply`. An
+ * changes to its Routine (none while it's open, without a live Plan's
+ * Routine, or once applied), applied to the seeded Plan with `apply`. An
  * apply counts even with nothing to write. `include_set_removals` is checked
  * as the API checks it and ignored: `set_removals` is always empty.
  */

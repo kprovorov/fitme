@@ -112,8 +112,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 const NOTES = "GET /v1/exercise-notes";
 const SAVE = "PUT /v1/exercise-notes/{slug}";
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
 
@@ -228,7 +228,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Day A",
       },
     ],
@@ -236,7 +236,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null], slug: "squat" }],
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 
@@ -246,7 +246,7 @@ afterEach(() => {
 
 describe("the Exercise note on the Workout Session Exercise screen", () => {
   it("offers only Add Note without a note, and writes one", async () => {
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
 
     expect(screen.getByTestId("exercise-note-add")).toBeTruthy();
     expect(screen.queryByText("Note")).toBeNull();
@@ -262,7 +262,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
 
   it("shows the note saved, edits it and clears it with blank text", async () => {
     backend.seedExerciseNote("squat", SETUP);
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
 
     expect(screen.getByText(SETUP)).toBeTruthy();
 
@@ -279,7 +279,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   });
 
   it("shows a note saved here on the Library's Exercise screen without another read", async () => {
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
     await save();
@@ -294,7 +294,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   });
 
   it("shows a note saved on the Library's Exercise screen when coming back, without another read", async () => {
-    await open(WORKOUT, SESSION, EXERCISE, "/exercises/squat");
+    await open(ROUTINE, SESSION, EXERCISE, "/exercises/squat");
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
     await save();
@@ -310,7 +310,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   it("shows the new Exercise's note once it's replaced", async () => {
     backend.seedExerciseNote("squat", SETUP);
     backend.seedExerciseNote("leg-press", "Feet low.");
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
     expect(screen.getByText(SETUP)).toBeTruthy();
 
     Object.assign(backend.exercises[0], { exercise_slug: "leg-press" });
@@ -323,7 +323,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   it("shows and clears the note of an Exercise the Library can't resolve by its stored slug", async () => {
     Object.assign(backend.exercises[0], { exercise_slug: "old-hack-squat" });
     backend.seedExerciseNote("old-hack-squat", SETUP);
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
 
     expect(screen.getByText(SETUP)).toBeTruthy();
 
@@ -336,7 +336,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
 
   it("keeps logging sets while the notes can't be read", async () => {
     fakePublicApi.failNext(NOTES, { status: 500 });
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
 
     expect(screen.getByTestId("exercise-note-load-error")).toBeTruthy();
     expect(screen.queryByTestId("exercise-note-add")).toBeNull();
@@ -348,7 +348,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   });
 
   it("asks before the User leaves with unsaved text", async () => {
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
 
@@ -359,7 +359,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   });
 
   it("moves on without asking when the session finishes elsewhere, losing the text", async () => {
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
 
@@ -374,9 +374,9 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
     expect(backend.exerciseNote("squat")).toBeUndefined();
   });
 
-  it("isn't on the Workout screen or the Workout Session's Exercise cards", async () => {
+  it("isn't on the Routine screen or the Workout Session's Exercise cards", async () => {
     backend.seedExerciseNote("squat", SETUP);
-    await open(WORKOUT);
+    await open(ROUTINE);
     expect(screen.queryByTestId("exercise-note")).toBeNull();
 
     await go(() => router.push(SESSION));
@@ -390,7 +390,7 @@ describe("in Ukrainian", () => {
   it("shows the label, the note and Add Note in the App language", async () => {
     setDeviceLanguages(["uk-UA"]);
     backend.seedExerciseNote("squat", SETUP);
-    await open(WORKOUT, SESSION, EXERCISE);
+    await open(ROUTINE, SESSION, EXERCISE);
 
     expect(screen.getByText(SETUP)).toBeTruthy();
     expect(

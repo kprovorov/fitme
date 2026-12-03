@@ -11,8 +11,8 @@ interface SummaryHeroProps {
   /** The session's start date, already formatted. */
   date: string;
   tone: SummaryHeroTone;
-  /** The Workout's name, or History's untitled-Workout name once it's gone. */
-  workoutName: string;
+  /** The Routine's name, or History's untitled-Workout name once it's gone. */
+  routineName: string;
 }
 
 /**
@@ -43,11 +43,11 @@ const Check = ({ isMuted }: { isMuted: boolean }) =>
 /**
  * The top of the Workout Summary (Figma's Summary Hero, 2185:913). After the
  * app's own Finish it celebrates: a check, "Workout Complete!" (or a muted
- * check and "Workout Finished" with nothing logged), the Workout's name in at
+ * check and "Workout Finished" with nothing logged), the Routine's name in at
  * most two lines and the date. Every other way in it's the History entry: the
- * Workout's name as the title, then the date.
+ * Routine's name as the title, then the date.
  */
-const SummaryHero = ({ date, tone, workoutName }: SummaryHeroProps) => {
+const SummaryHero = ({ date, tone, routineName }: SummaryHeroProps) => {
   const { t } = useTranslation();
 
   if (tone === "history") {
@@ -58,7 +58,7 @@ const SummaryHero = ({ date, tone, workoutName }: SummaryHeroProps) => {
           maxFontSizeMultiplier={HERO_MAX_FONT_SCALE}
           className="text-title-1-emphasized text-foreground text-center"
         >
-          {workoutName}
+          {routineName}
         </Text>
         <Text
           className="text-footnote text-muted-foreground text-center"
@@ -89,7 +89,7 @@ const SummaryHero = ({ date, tone, workoutName }: SummaryHeroProps) => {
         maxFontSizeMultiplier={HERO_MAX_FONT_SCALE}
         numberOfLines={2}
       >
-        {workoutName}
+        {routineName}
       </Text>
       <Text
         className="text-subhead text-muted-foreground text-center"

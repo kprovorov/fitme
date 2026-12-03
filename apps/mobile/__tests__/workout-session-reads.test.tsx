@@ -160,7 +160,7 @@ const BENCH_PRESS = /^Bench Press/u;
 
 const TROPHY = "symbol:trophy.fill";
 
-const SESSION_SCREEN = "/plans/plan-1/routines/workout-1/sessions/s1";
+const SESSION_SCREEN = "/plans/plan-1/routines/routine-1/sessions/s1";
 
 // Each test mounts a whole screen and steps through many requests.
 jest.setTimeout(30_000);
@@ -183,7 +183,7 @@ const mountExercise = (exerciseId: string) => {
     exerciseId,
     planId: "plan-1",
     sessionId: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);
@@ -239,14 +239,14 @@ describe("the Workout Session screen", () => {
         { name: "Bench Press", sets: [null] },
       ],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("s1-e1-s1", { weight_completed: 100, weight_recommended: 100 });
     setSet("s1-e1-s2", { weight_recommended: 105 });
     setSet("s1-e2-s1", { reps_recommended: 5, weight_recommended: 60 });
   });
 
-  it("shows its Workout, Exercises and sets, read through the Public API", async () => {
+  it("shows its Routine, Exercises and sets, read through the Public API", async () => {
     await mountSession();
 
     expect(screen.getByText("Workout s1")).toBeTruthy();
@@ -270,7 +270,7 @@ describe("the Workout Session screen", () => {
     expect(screen.getByText("800 lbs")).toBeTruthy();
   });
 
-  it("opens each Exercise under the session's Plan and Workout", async () => {
+  it("opens each Exercise under the session's Plan and Routine", async () => {
     await mountSession();
 
     await fireEvent.press(screen.getByRole("button", { name: BENCH_PRESS }));
@@ -280,7 +280,7 @@ describe("the Workout Session screen", () => {
     ]);
   });
 
-  it("opens no Exercise once its Workout is gone", async () => {
+  it("opens no Exercise once its Routine is gone", async () => {
     backend.reset();
     backend.seedProfile(FAKE_USER_ID);
     backend.seed({
@@ -355,7 +355,7 @@ describe("the Workout Session Exercise screen", () => {
         { name: "Bench Press", sets: [6, null] },
       ],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("s1-e2-s1", { weight_completed: 60, weight_recommended: 60 });
     setSet("s1-e2-s2", { reps_recommended: 8, weight_recommended: 65 });
@@ -434,7 +434,7 @@ describe("the Workout Summary", () => {
       ],
       finished: true,
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
@@ -458,17 +458,17 @@ describe("the Workout Summary", () => {
     expect(fakePublicApi.count(READ)).toBe(1);
   });
 
-  it("opens its Exercises under the session's Plan and Workout", async () => {
+  it("opens its Exercises under the session's Plan and Routine", async () => {
     await mountSummary();
 
     await fireEvent.press(screen.getByLabelText("Squat, 1 set"));
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/plans/plan-1/routines/workout-1/sessions/s1/exercises/s1-e2",
+      "/plans/plan-1/routines/routine-1/sessions/s1/exercises/s1-e2",
     ]);
   });
 
-  it("opens no Exercise once its Plan and Workout are gone", async () => {
+  it("opens no Exercise once its Plan and Routine are gone", async () => {
     backend.sessions[1].plan_id = null;
     backend.sessions[1].routine_id = null;
     await mountSummary();
@@ -533,7 +533,7 @@ describe("the Workout Summary's Personal records", () => {
         { name: "Squat", sets: [5] },
       ],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
@@ -565,7 +565,7 @@ describe("the Workout Summary's Personal records", () => {
         { name: "Squat", sets: [5] },
       ],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
@@ -594,7 +594,7 @@ describe("the Workout Summary's Personal records", () => {
     backend.seed({
       exercises: [{ name: "Bench Press", sets: [8] }],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     await finishSession();
@@ -612,7 +612,7 @@ describe("the Workout Summary's Personal records", () => {
   });
 });
 
-/** Seeds Plan `plan-1` with its Workout `workout-1`, Leg Day, and opens its screen. */
+/** Seeds Plan `plan-1` with its Routine `routine-1`, Leg Day, and opens its screen. */
 const mountLegDay = async () => {
   backend.seedPlan({
     id: "plan-1",
@@ -624,12 +624,12 @@ const mountLegDay = async () => {
           { sets: 2, slug: "squat" },
           { sets: 1, slug: "bench-press" },
         ],
-        id: "workout-1",
+        id: "routine-1",
         name: "Leg Day",
       },
     ],
   });
-  mockParams.current = { planId: "plan-1", routineId: "workout-1" };
+  mockParams.current = { planId: "plan-1", routineId: "routine-1" };
   await mount(<RoutineScreen />);
 };
 
@@ -664,7 +664,7 @@ describe("start and Finish", () => {
     await settle(queryClient);
     const [started] = backend.sessions;
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/plan-1/routines/workout-1/sessions/${started?.id}`,
+      `/plans/plan-1/routines/routine-1/sessions/${started?.id}`,
     ]);
 
     // The pushed route's screen, in the same app.
@@ -686,7 +686,7 @@ describe("start and Finish", () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [8] }],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     await mountSession();
     expect(fakePublicApi.count(READ)).toBe(1);
@@ -723,11 +723,11 @@ describe("start and Finish", () => {
 
   it("opens a resumed Workout Session on Start's answer, its logged sets included, with no read", async () => {
     await mountLegDay();
-    // Started on another device after the Workout screen read none open.
+    // Started on another device after the Routine screen read none open.
     backend.seed({
       exercises: [{ name: "Squat", sets: [8, null] }],
       id: "resumed",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("resumed-e1-s1", { weight_completed: 100 });
 
@@ -738,7 +738,7 @@ describe("start and Finish", () => {
     expect(fakePublicApi.count(START)).toBe(1);
     expect(backend.sessions).toHaveLength(1);
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/plans/plan-1/routines/workout-1/sessions/resumed",
+      "/plans/plan-1/routines/routine-1/sessions/resumed",
     ]);
 
     await render(
@@ -794,7 +794,7 @@ describe("a late Start or Finish answer", () => {
       backend.seed({
         exercises: [{ name: "Squat", sets: [8] }],
         id: "s1",
-        routineId: "workout-1",
+        routineId: "routine-1",
       });
       await mountSession();
       const resume = fakePublicApi.pause(FINISH);
@@ -847,7 +847,7 @@ describe("a late Start or Finish answer", () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [8] }],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     await mountSession();
     const resume = fakePublicApi.pause(FINISH);
@@ -878,13 +878,13 @@ describe("a late Start or Finish answer", () => {
   });
 
   describe("a resumed Start whose session is already read", () => {
-    /** The Workout screen, then the session resumed: read, then a set logged elsewhere. */
+    /** The Routine screen, then the session resumed: read, then a set logged elsewhere. */
     const mountWithCachedSession = async () => {
       await mountLegDay();
       backend.seed({
         exercises: [{ name: "Squat", sets: [8, null] }],
         id: "resumed",
-        routineId: "workout-1",
+        routineId: "routine-1",
       });
       await act(async () => {
         await queryClient.fetchQuery(
@@ -915,7 +915,7 @@ describe("a late Start or Finish answer", () => {
       expect(fakePublicApi.count(READ)).toBe(1);
       expect(shownSecondSet()).toBe(6);
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-        "/plans/plan-1/routines/workout-1/sessions/resumed",
+        "/plans/plan-1/routines/routine-1/sessions/resumed",
       ]);
     });
 
@@ -945,7 +945,7 @@ describe("a late Start or Finish answer", () => {
         )?.isInvalidated
       ).toBe(true);
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-        "/plans/plan-1/routines/workout-1/sessions/resumed",
+        "/plans/plan-1/routines/routine-1/sessions/resumed",
       ]);
       await render(
         <QueryClientProvider client={queryClient}>
@@ -970,7 +970,7 @@ describe("a late Start or Finish answer", () => {
         routines: [
           {
             exercises: [{ sets: 1, slug: "bench-press" }],
-            id: "workout-1",
+            id: "routine-1",
             name: "Leg Day",
           },
         ],
@@ -978,7 +978,7 @@ describe("a late Start or Finish answer", () => {
       backend.seed({
         exercises: [{ name: "Squat", sets: [8] }],
         id: "s1",
-        routineId: "workout-1",
+        routineId: "routine-1",
       });
       await mountSession();
     };
@@ -1030,11 +1030,11 @@ describe("a late Start or Finish answer", () => {
     "never alerts nor opens anything when %s is signed in during a 409's re-read",
     async (_, next) => {
       await mountLegDay();
-      // Another Workout's session, opened elsewhere after the screen read none.
+      // Another Routine's session, opened elsewhere after the screen read none.
       backend.seed({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "elsewhere",
-        routineId: "workout-other",
+        routineId: "routine-other",
       });
       const reads = fakePublicApi.count(LIST, IN_PROGRESS);
       const resume = fakePublicApi.pause(LIST, IN_PROGRESS);
@@ -1096,7 +1096,7 @@ describe("the set tables' Previous sets", () => {
       ],
       finished,
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     setSet("s1-e1-s1", { weight_recommended: 100 });
     setSet("s1-e1-s2", { weight_recommended: 105 });

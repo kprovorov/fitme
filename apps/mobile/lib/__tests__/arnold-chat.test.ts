@@ -194,8 +194,8 @@ describe("arnoldRunConfig", () => {
   });
 
   it("sends the cards it's given", () => {
-    expect(arnoldRunConfig(["workout", "plan"]).custom.cards).toEqual([
-      "workout",
+    expect(arnoldRunConfig(["routine", "plan"]).custom.cards).toEqual([
+      "routine",
       "plan",
     ]);
   });

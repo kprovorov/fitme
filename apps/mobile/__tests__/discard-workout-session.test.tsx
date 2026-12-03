@@ -101,8 +101,8 @@ const START = "POST /v1/workout-sessions";
 const LIST = "GET /v1/workout-sessions";
 const IN_PROGRESS = { status: "in_progress" };
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
 const BARE_SESSION = "/workout-sessions/s1";
@@ -249,7 +249,7 @@ const discard = async () => {
 
 const isSessionShown = () => screen.queryByText("Workout s1") !== null;
 
-const openSession = () => open("/", WORKOUT, SESSION);
+const openSession = () => open("/", ROUTINE, SESSION);
 
 const setLogged = (id: string, reps: number) => {
   const set = backend.sets.find((candidate) => candidate.id === id);
@@ -290,12 +290,12 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Day A",
       },
       {
         exercises: [{ sets: 2, slug: "squat" }],
-        id: "workout-2",
+        id: "routine-2",
         name: "Day B",
       },
     ],
@@ -303,7 +303,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null] }],
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 
@@ -317,7 +317,7 @@ describe("the menu", () => {
     expect(screen.getByRole("menuitem", { name: DISCARD })).toBeTruthy();
   });
 
-  it("discards an open Workout Session whose Workout is gone", async () => {
+  it("discards an open Workout Session whose Routine is gone", async () => {
     Object.assign(backend.sessions[0], { plan_id: null, routine_id: null });
     await open("/", BARE_SESSION);
     await discard();
@@ -431,14 +431,14 @@ describe("a discard", () => {
     expect(new Set(requestsSince(sent).slice(2))).toEqual(new Set([LIST]));
     expect(backend.session("s1")).toBeUndefined();
     expect(backend.sets).toEqual([]);
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(alerts()).toEqual([]);
     expect(backend.plans[0].routines.map(({ id }) => id)).toEqual([
-      "workout-1",
-      "workout-2",
+      "routine-1",
+      "routine-2",
     ]);
 
-    // The same Workout starts afresh.
+    // The same Routine starts afresh.
     await fireEvent.press(screen.getByText("Start Workout"));
     await settle(queryClient);
 
@@ -472,7 +472,7 @@ describe("a discard", () => {
 
     expect(pathname).toBe(GUIDE);
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 
   it("closes nothing once the User has left the session", async () => {
@@ -487,7 +487,7 @@ describe("a discard", () => {
     resume();
     await settle(queryClient);
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(backend.session("s1")).toBeUndefined();
   });
 
@@ -624,7 +624,7 @@ describe("when the session isn't open any more", () => {
 
     expect(fakePublicApi.count(DELETE)).toBe(0);
     expect(alerts()).toEqual([]);
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(sentAnalytics.events()).toEqual([
       {
         name: "Workout Discarded",
@@ -682,7 +682,7 @@ describe("a failure", () => {
     await discard();
     expect(fakePublicApi.count(DELETE)).toBe(1);
     expect(alerts()).toEqual([]);
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(sentAnalytics.events()).toHaveLength(1);
   });
 });
@@ -715,7 +715,7 @@ describe("the Finish alert", () => {
 
     expect(requestsSince(sent).slice(0, 2)).toEqual([READ, DELETE]);
     expect(backend.session("s1")).toBeUndefined();
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(alerts()).toHaveLength(1);
     expect(sentAnalytics.events()).toEqual([
       {
@@ -751,7 +751,7 @@ describe("the Finish alert", () => {
     expect(sentAnalytics.events()).toEqual([
       {
         name: "Workout Completed",
-        properties: { plan_id: "plan-1", routine_id: "workout-1" },
+        properties: { plan_id: "plan-1", routine_id: "routine-1" },
       },
     ]);
   });

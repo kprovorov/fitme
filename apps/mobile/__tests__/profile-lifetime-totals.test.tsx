@@ -67,25 +67,25 @@ const PLAN: SeedPlan = {
   routines: [
     {
       exercises: [{ sets: 3, slug: "barbell-bench-press" }],
-      id: "workout-1",
+      id: "routine-1",
       name: "Upper A",
     },
     {
       exercises: [{ sets: 3, slug: "barbell-back-squat" }],
-      id: "workout-2",
+      id: "routine-2",
       name: "Lower A",
     },
   ],
 };
 
-/** An open Workout Session of `workoutId` (Upper A unless it says). */
-const seedOpenSession = (workoutId = "workout-1", name = "Upper A") => {
+/** An open Workout Session of `routineId` (Upper A unless it says). */
+const seedOpenSession = (routineId = "routine-1", name = "Upper A") => {
   backend.sessions.push({
     finished_at: null,
     id: "open-session",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
-    routine_id: workoutId,
+    routine_id: routineId,
     routineName: name,
   });
 };
@@ -330,7 +330,7 @@ describe.each([
   });
 
   describe("the New user state", () => {
-    it("starts the active Plan's next Workout", async () => {
+    it("starts the active Plan's Next Routine", async () => {
       backend.seedPlan(structuredClone(PLAN));
       await mount();
 
@@ -342,10 +342,10 @@ describe.each([
         (session) => session.finished_at === null
       );
 
-      expect(started?.routine_id).toBe("workout-1");
+      expect(started?.routine_id).toBe("routine-1");
       expect(fakePublicApi.count(START)).toBe(1);
       expect(mockPush).toHaveBeenCalledWith(
-        `/plans/plan-1/routines/workout-1/sessions/${started?.id}`
+        `/plans/plan-1/routines/routine-1/sessions/${started?.id}`
       );
       expect(Alert.alert).not.toHaveBeenCalled();
     });
@@ -359,7 +359,7 @@ describe.each([
       await fireEvent.press(button(copy.resume));
 
       expect(mockPush).toHaveBeenCalledWith(
-        "/plans/plan-1/routines/workout-1/sessions/open-session"
+        "/plans/plan-1/routines/routine-1/sessions/open-session"
       );
       expect(fakePublicApi.count(START)).toBe(0);
     });
@@ -373,12 +373,12 @@ describe.each([
       expect(mockPush).toHaveBeenCalledWith("/plans/create");
     });
 
-    it("turns into Resume when a Workout was started elsewhere meanwhile", async () => {
+    it("turns into Resume when a Routine was started elsewhere meanwhile", async () => {
       backend.seedPlan(structuredClone(PLAN));
       await mount();
-      // Another Workout, started elsewhere (MCP, another device) after
+      // Another Routine, started elsewhere (MCP, another device) after
       // Profile was read: Start answers 409.
-      seedOpenSession("workout-2", "Lower A");
+      seedOpenSession("routine-2", "Lower A");
 
       await fireEvent.press(button(copy.start));
       await settle(queryClient);

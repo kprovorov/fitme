@@ -50,7 +50,7 @@ interface WorkoutSessionSummaryExerciseRowProps {
  * full at the accessibility text sizes), its logged-set count and the PR
  * badge, and a chevron when it opens the Workout Session Exercise screen. VoiceOver reads it as one element: the
  * name and sets, then its record. A row that can't open (the session's Plan
- * or Workout is gone) isn't a button and has no chevron.
+ * or Routine is gone) isn't a button and has no chevron.
  */
 const WorkoutSessionSummaryExerciseRow = ({
   exercise: resolved,
@@ -75,7 +75,7 @@ const WorkoutSessionSummaryExerciseRow = ({
 
   const sets = formatCount(i18n, "sets", setsLogged);
 
-  // The Exercise's screen lives under the session's Plan and Workout: none
+  // The Exercise's screen lives under the session's Plan and Routine: none
   // once either is gone.
   const canOpen = Boolean(planId && routineId);
 

@@ -235,7 +235,7 @@ const PLAN: SeedPlan = {
 
 /**
  * A change to Lower A: its Squat gains a set and a Lunge is added. One
- * Workout, two Exercises and four sets.
+ * Routine, two Exercises and four sets.
  */
 const change = (): FakeToolCall["input"] => {
   const [lower] = backend.nestedPlan(PLAN).routines;
@@ -278,7 +278,7 @@ const CHANGE_COUNTS = {
   set_count: 4,
 } as const;
 
-/** A whole new Plan: two Workouts, three Exercises and five sets. */
+/** A whole new Plan: two Routines, three Exercises and five sets. */
 const NEW_PLAN: FakeToolCall["input"] = {
   details: { frequency: 2, name: "Full Body" },
   workouts: [

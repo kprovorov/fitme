@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
-import { SET_TABLE_MAX_FONT_SCALE } from "~/components/forms/workout-exercise-set-form";
+import { SET_TABLE_MAX_FONT_SCALE } from "~/components/forms/workout-session-exercise-set-form";
 import SwipeableRow from "~/components/ui/swipeable-row";
 import type { SwipeableRowHandle } from "~/components/ui/swipeable-row";
 import { Text } from "~/components/ui/text";

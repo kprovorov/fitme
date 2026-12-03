@@ -10,13 +10,13 @@ import { useI18n } from "~/lib/i18n";
 import { describeSetTarget, formatSetTarget } from "~/lib/set-inputs";
 import { cn } from "~/lib/utils";
 
-import { SET_TABLE_MAX_FONT_SCALE } from "../forms/workout-exercise-set-form";
+import { SET_TABLE_MAX_FONT_SCALE } from "../forms/workout-session-exercise-set-form";
 import { Text } from "../ui/text";
 
 /** A row's height: a Workout Session set row's, so both tables line up. */
 const ROW_CLASS = "min-h-10 flex-row items-center gap-sm";
 
-interface WorkoutExerciseSetsTableViewProps {
+interface RoutineExerciseSetsTableViewProps {
   sets: PlanSet[];
   /** The unit its weights are in, from the Plan's own read. */
   weightUnit: FullPlan["weight_unit"];
@@ -61,13 +61,13 @@ const setLabel = (translator: Translator, set: PlanSet, weightLabel: string) =>
   });
 
 /**
- * A Workout Exercise's sets as planned, read-only: each set's target reps ×
+ * A Routine Exercise's sets as planned, read-only: each set's target reps ×
  * weight in the Plan's own unit, and its recommended rest.
  */
-const WorkoutExerciseSetsTableView = ({
+const RoutineExerciseSetsTableView = ({
   sets,
   weightUnit,
-}: WorkoutExerciseSetsTableViewProps) => {
+}: RoutineExerciseSetsTableViewProps) => {
   const { t } = useTranslation();
   const i18n = useI18n();
   const weightLabel = unitName(i18n, weightUnit);
@@ -112,4 +112,4 @@ const WorkoutExerciseSetsTableView = ({
   );
 };
 
-export default WorkoutExerciseSetsTableView;
+export default RoutineExerciseSetsTableView;

@@ -59,7 +59,7 @@ const plan = (overrides: Partial<FullPlan> = {}): FullPlan => ({
           ],
         },
       ],
-      id: "workout-1",
+      id: "routine-1",
       name: "Day A",
       order: 1,
     },
@@ -82,7 +82,7 @@ const plan = (overrides: Partial<FullPlan> = {}): FullPlan => ({
           ],
         },
       ],
-      id: "workout-2",
+      id: "routine-2",
       name: "Day B",
       order: 2,
     },
@@ -91,7 +91,7 @@ const plan = (overrides: Partial<FullPlan> = {}): FullPlan => ({
 });
 
 describe("planDraftFrom", () => {
-  it("loads the Plan's details, its note and its Workouts in rotation order", () => {
+  it("loads the Plan's details, its note and its Routines in rotation order", () => {
     const draft = planDraftFrom(plan());
     expect(draft).toEqual({
       description: "Three full-body days",
@@ -106,8 +106,8 @@ describe("planDraftFrom", () => {
       weightUnit: "kg",
       workoutDuration: 60,
       routines: [
-        expect.objectContaining({ id: "workout-1", name: "Day A" }),
-        expect.objectContaining({ id: "workout-2", name: "Day B" }),
+        expect.objectContaining({ id: "routine-1", name: "Day A" }),
+        expect.objectContaining({ id: "routine-2", name: "Day B" }),
       ],
     });
   });
@@ -169,7 +169,7 @@ describe("savePlanBody", () => {
               ],
             },
           ],
-          id: "workout-1",
+          id: "routine-1",
           name: "Day A",
         },
         {
@@ -187,7 +187,7 @@ describe("savePlanBody", () => {
               ],
             },
           ],
-          id: "workout-2",
+          id: "routine-2",
           name: "Day B",
         },
       ],
@@ -273,11 +273,11 @@ describe("isSavablePlanDraft", () => {
     ).toBe(false);
   });
 
-  it("refuses a Plan with no Workout left", () => {
+  it("refuses a Plan with no Routine left", () => {
     expect(isSavablePlanDraft({ ...draft(), routines: [] })).toBe(false);
   });
 
-  it("refuses a Workout with no Exercise", () => {
+  it("refuses a Routine with no Exercise", () => {
     const [first, second] = draft().routines;
     expect(
       isSavablePlanDraft({
@@ -322,7 +322,7 @@ describe("wholePlanNumber", () => {
 describe("newPlanDraft", () => {
   const nameFor = (letter: string) => `Workout ${letter}`;
 
-  it("starts on one empty lettered Workout per weekly session", () => {
+  it("starts on one empty lettered Routine per weekly session", () => {
     const draft = newPlanDraft({
       frequency: 3,
       name: "Full body",
@@ -333,16 +333,16 @@ describe("newPlanDraft", () => {
     expect(draft.name).toBe("Full body");
     expect(draft.frequency).toBe(3);
     expect(draft.weightUnit).toBe("lbs");
-    expect(draft.routines.map((workout) => workout.name)).toEqual([
+    expect(draft.routines.map((routine) => routine.name)).toEqual([
       "Workout A",
       "Workout B",
       "Workout C",
     ]);
     expect(
-      draft.routines.every((workout) => workout.exercises.length === 0)
+      draft.routines.every((routine) => routine.exercises.length === 0)
     ).toBe(true);
     // No row has an id yet, and no detail is set (ADR 0017).
-    expect(draft.routines.every((workout) => workout.id === undefined)).toBe(
+    expect(draft.routines.every((routine) => routine.id === undefined)).toBe(
       true
     );
     expect(draft.goal).toBeNull();
@@ -352,7 +352,7 @@ describe("newPlanDraft", () => {
     expect(draft.note).toBeNull();
   });
 
-  it("can't be saved until every Workout has an Exercise", () => {
+  it("can't be saved until every Routine has an Exercise", () => {
     const draft = newPlanDraft({
       frequency: 2,
       name: "Full body",
@@ -373,19 +373,19 @@ describe("createPlanBody", () => {
       weightUnit: "kg",
     });
 
-  /** That draft with one Exercise in every Workout, so it can be saved. */
+  /** That draft with one Exercise in every Routine, so it can be saved. */
   const filled = (frequency: number) => {
     const draft = started(frequency);
 
     return {
       ...draft,
-      routines: draft.routines.map((workout) => ({
-        ...workout,
+      routines: draft.routines.map((routine) => ({
+        ...routine,
         exercises: [
           {
             exerciseSlug: "barbell-back-squat",
-            key: `${workout.key}-e`,
-            sets: [{ key: `${workout.key}-s`, reps: 10, rest: 90, weight: 0 }],
+            key: `${routine.key}-e`,
+            sets: [{ key: `${routine.key}-s`, reps: 10, rest: 90, weight: 0 }],
           },
         ],
       })),
@@ -450,27 +450,27 @@ describe("createPlanBody", () => {
   });
 });
 
-describe("the Workout rows", () => {
-  it("moves a Workout up and down, and leaves the ends alone", () => {
+describe("the Routine rows", () => {
+  it("moves a Routine up and down, and leaves the ends alone", () => {
     const loaded = planDraftFrom(plan());
     expect(moveDraftRoutine(loaded, 1, -1).routines.map((w) => w.id)).toEqual([
-      "workout-2",
-      "workout-1",
+      "routine-2",
+      "routine-1",
     ]);
     expect(moveDraftRoutine(loaded, 0, -1).routines.map((w) => w.id)).toEqual([
-      "workout-1",
-      "workout-2",
+      "routine-1",
+      "routine-2",
     ]);
     expect(moveDraftRoutine(loaded, 1, 1).routines.map((w) => w.id)).toEqual([
-      "workout-1",
-      "workout-2",
+      "routine-1",
+      "routine-2",
     ]);
   });
 
-  it("removes a Workout", () => {
+  it("removes a Routine", () => {
     const loaded = planDraftFrom(plan());
     expect(removeDraftRoutine(loaded, 0).routines.map((w) => w.id)).toEqual([
-      "workout-2",
+      "routine-2",
     ]);
   });
 });
@@ -481,7 +481,7 @@ describe("planDraftChanged", () => {
     expect(planDraftChanged(loaded, planDraftFrom(plan()))).toBe(false);
   });
 
-  it("is true once a detail, the name or the Workouts changed", () => {
+  it("is true once a detail, the name or the Routines changed", () => {
     const loaded = planDraftFrom(plan());
     expect(planDraftChanged(loaded, { ...loaded, name: "Push pull" })).toBe(
       true

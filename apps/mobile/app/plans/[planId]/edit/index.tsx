@@ -109,11 +109,11 @@ const hasStaleUnits = ({
  * The Plan editor. Editing opens on a draft of the Plan in full, ids included
  * (ADR 0016), and Save sends the whole draft back through
  * `PUT /v1/plans/{id}`, including every field it doesn't show (the note, the
- * Workouts' descriptions, their Exercises and sets) as it was loaded.
+ * Routines' descriptions, their Exercises and sets) as it was loaded.
  *
  * Opened under `NEW_PLAN_ID` it is building a Plan instead (the create
  * sheet's name and frequency as its params): nothing is read, the draft
- * starts as that many empty lettered Workouts, and Save creates the Plan
+ * starts as that many empty lettered Routines, and Save creates the Plan
  * through `POST /v1/plans`, which makes it the active one, then lands on it.
  * Its goal, place, experience level and Workout duration are optional
  * throughout, and each can be cleared back to unset (ADR 0017).
@@ -203,7 +203,7 @@ const PlanEditorScreen = () => {
     [draftKey]
   );
 
-  const openWorkout = useCallback(
+  const openRoutine = useCallback(
     (routineKey: string) => {
       router.push({
         params: { draft: draftKey, planId, routineKey },
@@ -213,7 +213,7 @@ const PlanEditorScreen = () => {
     [draftKey, planId, router]
   );
 
-  const addWorkout = useCallback(() => {
+  const addRoutine = useCallback(() => {
     const current = getPlanDraft(draftKey)?.draft;
 
     if (!(current && canAddDraftRoutine(current))) {
@@ -228,24 +228,24 @@ const PlanEditorScreen = () => {
     );
 
     updatePlanDraft(draftKey, () => added.draft);
-    openWorkout(added.key);
-  }, [draftKey, openWorkout, t]);
+    openRoutine(added.key);
+  }, [draftKey, openRoutine, t]);
 
   // "Edit Routine" opens the editor at that Routine: once, whether the Plan
   // still has it or not, so going back doesn't push it again.
-  const openedWorkout = useRef<boolean>(false);
+  const openedRoutine = useRef<boolean>(false);
   useEffect(() => {
-    if (openedWorkout.current || !(entry && routineId)) {
+    if (openedRoutine.current || !(entry && routineId)) {
       return;
     }
 
-    openedWorkout.current = true;
-    const workout = entry.draft.routines.find(({ id }) => id === routineId);
+    openedRoutine.current = true;
+    const routine = entry.draft.routines.find(({ id }) => id === routineId);
 
-    if (workout) {
-      openWorkout(workout.key);
+    if (routine) {
+      openRoutine(routine.key);
     }
-  }, [entry, openWorkout, routineId]);
+  }, [entry, openRoutine, routineId]);
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const { isPending: isSavingEdit, mutate: savePlan } = useSavePlanMutation();
@@ -471,9 +471,9 @@ const PlanEditorScreen = () => {
         >
           <PlanEditorView
             draft={draft}
-            onAddWorkout={addWorkout}
+            onAddRoutine={addRoutine}
             onChange={change}
-            onOpenWorkout={openWorkout}
+            onOpenRoutine={openRoutine}
             saveError={
               staleUnits ? t("planEditor.errors.unitsChanged") : saveError
             }

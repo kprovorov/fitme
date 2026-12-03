@@ -5,7 +5,7 @@
  * compares the proposal with. The proposal is built from the fake's own rows,
  * so each mark is the comparison with the Plan as the fake holds it: a changed,
  * an added and a removed set, an added and a replaced Exercise, an added and a
- * removed Workout, a changed detail and the line for the Workouts left as they
+ * removed Routine, a changed detail and the line for the Routines left as they
  * are. While the Plan loads nothing is marked; when it can't be read the card
  * says so.
  *
@@ -17,7 +17,7 @@
  * writes no Plan.
  *
  * A whole new Plan (FIT-932) is drawn the same way: nothing marked, only its
- * first Workout open, its weights in the Profile's unit, and Save Plan for
+ * first Routine open, its weights in the Profile's unit, and Save Plan for
  * Accept; saved, it says the Plan was saved and made active.
  */
 import {
@@ -54,7 +54,7 @@ import {
   PLAN_PROPOSAL_EXERCISE,
   PLAN_PROPOSAL_MARKS_UNAVAILABLE,
   PLAN_PROPOSAL_UNCHANGED,
-  PLAN_PROPOSAL_WORKOUT,
+  PLAN_PROPOSAL_ROUTINE,
 } from "~/components/chat/cards/plan-proposal-card";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -484,7 +484,7 @@ describe.each([
     expect(squat?.match(new RegExp(`, ${copy.added}`, "gu"))).toHaveLength(1);
   });
 
-  it("marks a replaced and an added Exercise, and their Workout changed", async () => {
+  it("marks a replaced and an added Exercise, and their Routine changed", async () => {
     await mount();
     await propose();
 
@@ -501,7 +501,7 @@ describe.each([
       within(screen.getByTestId(PLAN_PROPOSAL_CARD)).getByText(/^2×12×35/u)
     ).toBeTruthy();
 
-    const [lower] = screen.getAllByTestId(PLAN_PROPOSAL_WORKOUT);
+    const [lower] = screen.getAllByTestId(PLAN_PROPOSAL_ROUTINE);
 
     expect(
       within(lower ?? screen.getByTestId(PLAN_PROPOSAL_CARD)).getByRole(
@@ -511,15 +511,15 @@ describe.each([
     ).toMatch(new RegExp(`^Lower A, ${copy.changed}, `, "u"));
   });
 
-  it("shows an added Workout in full and a removed one folded, each marked", async () => {
+  it("shows an added Routine in full and a removed one folded, each marked", async () => {
     await mount();
     await propose();
 
-    const workouts = screen.getAllByTestId(PLAN_PROPOSAL_WORKOUT);
+    const routines = screen.getAllByTestId(PLAN_PROPOSAL_ROUTINE);
 
-    const heads = workouts.map(
-      (workout) =>
-        within(workout).getAllByRole("button")[0]?.props.accessibilityLabel
+    const heads = routines.map(
+      (routine) =>
+        within(routine).getAllByRole("button")[0]?.props.accessibilityLabel
     );
 
     expect(heads).toEqual([
@@ -532,7 +532,7 @@ describe.each([
     expect(exerciseLabel("dip")).toContain(copy.names.dip);
 
     const user = userEvent.setup();
-    const [, pull] = workouts;
+    const [, pull] = routines;
 
     if (!pull) {
       throw new Error("Pull should be drawn");
@@ -543,7 +543,7 @@ describe.each([
     expect(exerciseLabel("row")).toContain(copy.names.row);
   });
 
-  it("marks the changed detail and names the Workouts left as they are", async () => {
+  it("marks the changed detail and names the Routines left as they are", async () => {
     await mount();
     const card = await propose();
 
@@ -919,7 +919,7 @@ const NEW_PLAN_ID = "new-plan-1";
 /**
  * A new Plan's proposal, as Arnold sends `propose_plan` one: no Plan id, its
  * details (the experience level and Workout duration left unset) and every
- * Workout. The Dip's sets have no weight.
+ * Routine. The Dip's sets have no weight.
  */
 /** The details of the new Plan the tests propose. */
 const NEW_PLAN_DETAILS = {
@@ -1055,7 +1055,7 @@ describe.each([
     ).toEqual([]);
   };
 
-  it("shows the name, the details it sets and every Workout, only the first open, nothing marked", async () => {
+  it("shows the name, the details it sets and every Routine, only the first open, nothing marked", async () => {
     await mount();
     const card = await propose();
 
@@ -1074,8 +1074,8 @@ describe.each([
     }
 
     const heads = screen
-      .getAllByTestId(PLAN_PROPOSAL_WORKOUT)
-      .map((workout) => within(workout).getAllByRole("button")[0]?.props);
+      .getAllByTestId(PLAN_PROPOSAL_ROUTINE)
+      .map((routine) => within(routine).getAllByRole("button")[0]?.props);
 
     expect(
       heads.map((head) => [
@@ -1100,7 +1100,7 @@ describe.each([
     );
 
     const user = userEvent.setup();
-    const [, fullBodyB] = screen.getAllByTestId(PLAN_PROPOSAL_WORKOUT);
+    const [, fullBodyB] = screen.getAllByTestId(PLAN_PROPOSAL_ROUTINE);
 
     await user.press(
       within(fullBodyB ?? card).getAllByRole("button")[0] ?? card

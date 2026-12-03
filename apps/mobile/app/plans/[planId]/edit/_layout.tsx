@@ -4,7 +4,7 @@ import { SCROLL_EDGE_EFFECTS } from "~/lib/constants";
 
 /**
  * The Plan editor's own stack, inside the modal the root layout presents, so
- * the Workout editor can be pushed over the Plan's.
+ * the Routine editor can be pushed over the Plan's.
  */
 const PlanEditorLayout = () => (
   <Stack

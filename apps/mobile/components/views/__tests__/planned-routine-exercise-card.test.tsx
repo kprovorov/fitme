@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ShownExercise } from "~/hooks/queries/library";
 import type { PlanExercise, PlanSet } from "~/hooks/queries/plans";
 
-import PlannedWorkoutExerciseCard from "../planned-workout-exercise-card";
+import PlannedRoutineExerciseCard from "../planned-routine-exercise-card";
 
 const mockPush = jest.fn();
 
@@ -38,7 +38,7 @@ const set = (order: number, values: Partial<PlanSet> = {}): PlanSet => ({
   ...values,
 });
 
-const workoutExercise = (
+const routineExercise = (
   sets: PlanSet[],
   slug = "bench-press"
 ): PlanExercise => ({
@@ -59,13 +59,13 @@ beforeEach(() => {
   mockPush.mockClear();
 });
 
-describe("PlannedWorkoutExerciseCard", () => {
+describe("PlannedRoutineExerciseCard", () => {
   it("shows every set's target and rest, in order", async () => {
     await render(
-      <PlannedWorkoutExerciseCard
+      <PlannedRoutineExerciseCard
         exercise={BENCH}
         weightUnit="kg"
-        workoutExercise={workoutExercise([
+        routineExercise={routineExercise([
           set(3, { reps_recommended: 8, rest_recommended: 0 }),
           set(1),
           set(2, {
@@ -106,10 +106,10 @@ describe("PlannedWorkoutExerciseCard", () => {
 
   it("shows weights in the unit the Plan was read in", async () => {
     await render(
-      <PlannedWorkoutExerciseCard
+      <PlannedRoutineExerciseCard
         exercise={BENCH}
         weightUnit="lbs"
-        workoutExercise={workoutExercise([set(1, { weight_recommended: 100 })])}
+        routineExercise={routineExercise([set(1, { weight_recommended: 100 })])}
       />
     );
 
@@ -121,10 +121,10 @@ describe("PlannedWorkoutExerciseCard", () => {
 
   it("has no inputs, add-set button or replace / remove menu", async () => {
     await render(
-      <PlannedWorkoutExerciseCard
+      <PlannedRoutineExerciseCard
         exercise={BENCH}
         weightUnit="kg"
-        workoutExercise={workoutExercise([set(1), set(2)])}
+        routineExercise={routineExercise([set(1), set(2)])}
       />
     );
 
@@ -137,10 +137,10 @@ describe("PlannedWorkoutExerciseCard", () => {
 
   it("opens the Exercise's detail once the Library resolved it", async () => {
     await render(
-      <PlannedWorkoutExerciseCard
+      <PlannedRoutineExerciseCard
         exercise={BENCH}
         weightUnit="kg"
-        workoutExercise={workoutExercise([set(1)])}
+        routineExercise={routineExercise([set(1)])}
       />
     );
 
@@ -150,10 +150,10 @@ describe("PlannedWorkoutExerciseCard", () => {
 
   it("names an Exercise the Library can't resolve from its slug, with no link", async () => {
     await render(
-      <PlannedWorkoutExerciseCard
+      <PlannedRoutineExerciseCard
         exercise={undefined}
         weightUnit="kg"
-        workoutExercise={workoutExercise([set(1)], "barbell-back-squat")}
+        routineExercise={routineExercise([set(1)], "barbell-back-squat")}
       />
     );
 

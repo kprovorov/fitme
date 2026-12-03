@@ -27,7 +27,7 @@ import {
   PLAN_DETAIL,
   PLAN_DETAIL_LOADING,
 } from "~/components/plans/plan-detail-view";
-import { PLAN_WORKOUT_MORE } from "~/components/plans/plan-workout-row";
+import { PLAN_ROUTINE_MORE } from "~/components/plans/plan-routine-row";
 import { usePlanQuery, usePlanSummariesQuery } from "~/hooks/queries/plans";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
@@ -143,8 +143,8 @@ const GET_PLAN = "GET /v1/plans/{id}";
 const HOUR_MS = 3_600_000;
 const ELAPSED = /^01:0[23]:\d\d$/u;
 
-/** A Workout of `count` Exercises, two sets each. */
-const workoutOf = (id: string, name: string, count: number) => ({
+/** A Routine of `count` Exercises, two sets each. */
+const routineOf = (id: string, name: string, count: number) => ({
   exercises: Array.from({ length: count }, (_, index) => ({
     sets: 2,
     slug: `exercise-${index + 1}`,
@@ -165,9 +165,9 @@ const seedActivePlan = (overrides: Partial<SeedPlan> = {}) => {
     place: "gym",
     workout_duration: 60,
     routines: [
-      workoutOf("workout-1", "Upper A", 8),
-      workoutOf("workout-2", "Lower A", 5),
-      workoutOf("workout-3", "Rest Day", 0),
+      routineOf("routine-1", "Upper A", 8),
+      routineOf("routine-2", "Lower A", 5),
+      routineOf("routine-3", "Rest Day", 0),
     ],
     ...overrides,
   });
@@ -205,7 +205,7 @@ const besideIt = () => within(screen.getByTestId("beside"));
 
 const row = (name: RegExp | string) => screen.getByRole("button", { name });
 
-/** The Workout row's own Pressable and everything above it in its View. */
+/** The Routine row's own Pressable and everything above it in its View. */
 const rowArea = (name: RegExp | string) => {
   const pressable = row(name);
   const area = pressable.parent?.parent;
@@ -280,13 +280,13 @@ describe("the Plan screen, in English", () => {
     }
   });
 
-  it("lists the Workouts in rotation order, each with its count and chevron row", async () => {
-    // Seeded out of order: the rotation is each Workout's `order`.
+  it("lists the Routines in rotation order, each with its count and chevron row", async () => {
+    // Seeded out of order: the rotation is each Routine's `order`.
     seedActivePlan({
       routines: [
-        { ...workoutOf("workout-2", "Lower A", 5), order: 2 },
-        { ...workoutOf("workout-3", "Rest Day", 0), order: 3 },
-        { ...workoutOf("workout-1", "Upper A", 8), order: 1 },
+        { ...routineOf("routine-2", "Lower A", 5), order: 2 },
+        { ...routineOf("routine-3", "Rest Day", 0), order: 3 },
+        { ...routineOf("routine-1", "Upper A", 8), order: 1 },
       ],
     });
     await mount();
@@ -314,7 +314,7 @@ describe("the Plan screen, in English", () => {
       })
     ).toHaveLength(4);
     expect(
-      within(upper.getByTestId(PLAN_WORKOUT_MORE)).getByText("+4")
+      within(upper.getByTestId(PLAN_ROUTINE_MORE)).getByText("+4")
     ).toBeTruthy();
 
     const lower = rowArea("Lower A, 5 exercises");
@@ -323,10 +323,10 @@ describe("the Plan screen, in English", () => {
         includeHiddenElements: true,
       })
     ).toHaveLength(5);
-    expect(lower.queryByTestId(PLAN_WORKOUT_MORE)).toBeNull();
+    expect(lower.queryByTestId(PLAN_ROUTINE_MORE)).toBeNull();
   });
 
-  it("shows a Workout without Exercises as a plain row reading 0 exercises", async () => {
+  it("shows a Routine without Exercises as a plain row reading 0 exercises", async () => {
     seedActivePlan();
     await mount();
 
@@ -339,23 +339,23 @@ describe("the Plan screen, in English", () => {
     ).toHaveLength(0);
   });
 
-  it("opens a Workout's screen from its row, active Plan or not", async () => {
+  it("opens a Routine's screen from its row, active Plan or not", async () => {
     seedActivePlan({ is_active: false });
     await mount();
 
     await fireEvent.press(row("Lower A, 5 exercises"));
 
-    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/workout-2");
+    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/routine-2");
   });
 
-  it("keeps the open session's timer bar on its own Workout's row", async () => {
+  it("keeps the open session's timer bar on its own Routine's row", async () => {
     seedActivePlan();
-    seedOpenSession("workout-1", HOUR_MS + 2 * 60_000);
+    seedOpenSession("routine-1", HOUR_MS + 2 * 60_000);
     await mount();
 
     expect(
       screen.getByTestId(
-        "link:/plans/plan-1/routines/workout-1/sessions/session-1"
+        "link:/plans/plan-1/routines/routine-1/sessions/session-1"
       )
     ).toBeTruthy();
     expect(screen.getAllByText("To Workout")).toHaveLength(1);
@@ -366,15 +366,15 @@ describe("the Plan screen, in English", () => {
       screen.findByText(ELAPSED, {}, { timeout: 3000 })
     ).resolves.toBeTruthy();
 
-    // The row itself still opens the Workout screen, and so does another
-    // Workout's, which has no bar; neither offers Start or Finish.
+    // The row itself still opens the Routine screen, and so does another
+    // Routine's, which has no bar; neither offers Start or Finish.
     await fireEvent.press(row("Upper A, 8 exercises"));
-    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/workout-1");
+    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/routine-1");
     expect(
       rowArea("Lower A, 5 exercises").queryByText("To Workout")
     ).toBeNull();
     await fireEvent.press(row("Lower A, 5 exercises"));
-    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/workout-2");
+    expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/routine-2");
     expect(screen.queryByText("Start")).toBeNull();
     expect(screen.queryByText("Finish")).toBeNull();
   });
@@ -496,7 +496,7 @@ describe("the Plan screen, in Ukrainian", () => {
     setDeviceLanguages(["uk-UA"]);
   });
 
-  it("shows the hero and the Workout rows in Ukrainian", async () => {
+  it("shows the hero and the Routine rows in Ukrainian", async () => {
     seedActivePlan();
     await mount();
 
@@ -540,12 +540,12 @@ describe("the Plan screen, in Ukrainian", () => {
     ).toBeTruthy();
   });
 
-  it("counts each Workout's Exercises with the plural form it needs", async () => {
+  it("counts each Routine's Exercises with the plural form it needs", async () => {
     seedActivePlan({
       routines: [
-        workoutOf("workout-1", "Ноги", 1),
-        workoutOf("workout-2", "Груди", 3),
-        workoutOf("workout-3", "Спина", 5),
+        routineOf("routine-1", "Ноги", 1),
+        routineOf("routine-2", "Груди", 3),
+        routineOf("routine-3", "Спина", 5),
       ],
     });
     await mount();
@@ -687,7 +687,7 @@ const seedOtherPlan = (isActive = true) => {
     id: "plan-2",
     is_active: isActive,
     name: "Old Strength",
-    routines: [workoutOf("workout-9", "Full Body", 3)],
+    routines: [routineOf("routine-9", "Full Body", 3)],
   });
 };
 
@@ -725,7 +725,7 @@ describe.each(Object.keys(ACTION_TEXT) as ActionLanguage[])(
       ).toBeTruthy();
     });
 
-    it("shows no Activate Plan on an inactive Plan with no Workouts", async () => {
+    it("shows no Activate Plan on an inactive Plan with no Routines", async () => {
       seedActivePlan({ is_active: false, routines: [] });
       await mount();
 
@@ -1052,7 +1052,7 @@ describe("the Plan screen's reads and writes", () => {
     await mount();
     expect(screen.queryByText("To Workout")).toBeNull();
 
-    seedOpenSession("workout-1", 60_000);
+    seedOpenSession("routine-1", 60_000);
     await pullToRefresh();
 
     expect(
@@ -1062,7 +1062,7 @@ describe("the Plan screen's reads and writes", () => {
 
   it("recovers from a failed first read of the open Workout Session", async () => {
     seedActivePlan();
-    seedOpenSession("workout-1", 60_000);
+    seedOpenSession("routine-1", 60_000);
     fakePublicApi.failNext(
       "GET /v1/workout-sessions",
       { status: 500 },

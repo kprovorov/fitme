@@ -4,7 +4,7 @@
  * `POST /v1/workout-sessions/{id}/finish`, through the real client: each
  * Exercise's positive-rep sets, numbered by position, of its first appearance
  * in the User's most recent earlier-started Workout Session that has one with
- * a positive-rep set, in any Plan or Workout, never the session itself.
+ * a positive-rep set, in any Plan or Routine, never the session itself.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
@@ -75,7 +75,7 @@ describe("the fake's Previous sets", () => {
     ]);
   });
 
-  it("takes the most recent earlier session, in any Plan or Workout", async () => {
+  it("takes the most recent earlier session, in any Plan or Routine", async () => {
     seed({
       exercises: [{ name: "Squat", sets: [5] }],
       id: "older",
@@ -86,7 +86,7 @@ describe("the fake's Previous sets", () => {
       id: "newer",
       planId: "plan-2",
       startedAt: DAY_2,
-      routineId: "another-workout",
+      routineId: "another-routine",
     });
     seed({ exercises: [{ name: "Squat", sets: [null] }], id: "today" });
 

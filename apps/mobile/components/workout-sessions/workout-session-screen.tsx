@@ -119,7 +119,7 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
 
   return (
     <>
-      {/* The workout's name and Finish head the content: the header goes back and has
+      {/* The Routine's name and Finish head the content: the header goes back and has
           the menu. */}
       <Stack.Screen
         options={{

@@ -43,11 +43,11 @@ import type { DraftChange, DraftRoutine, PlanDraft } from "~/lib/plan-draft";
 
 interface PlanEditorViewProps {
   draft: PlanDraft;
-  /** Adds a Workout at the end of the rotation and opens its editor. */
-  onAddWorkout: () => void;
+  /** Adds a Routine at the end of the rotation and opens its editor. */
+  onAddRoutine: () => void;
   onChange: DraftChange;
-  /** Opens that Workout's editor, pushed over this Screen. */
-  onOpenWorkout: (routineKey: string) => void;
+  /** Opens that Routine's editor, pushed over this Screen. */
+  onOpenRoutine: (routineKey: string) => void;
   /** What a failed save said, shown above the form until the next try. */
   saveError?: string | null;
 }
@@ -137,18 +137,18 @@ const NumberField = ({
   );
 };
 
-const WorkoutRow = ({
+const RoutineRow = ({
   index,
   onChange,
   onOpen,
   total,
-  workout,
+  routine,
 }: {
   index: number;
   onChange: DraftChange;
   onOpen: (routineKey: string) => void;
   total: number;
-  workout: DraftRoutine;
+  routine: DraftRoutine;
 }) => {
   const { t } = useTranslation();
   const i18n = useI18n();
@@ -163,7 +163,7 @@ const WorkoutRow = ({
 
     if (index > 0) {
       actions.push({
-        label: t("planEditor.moveUp", { name: workout.name }),
+        label: t("planEditor.moveUp", { name: routine.name }),
         onPress: () => onChange((draft) => moveDraftRoutine(draft, index, -1)),
         systemImage: "arrow.up",
       });
@@ -171,7 +171,7 @@ const WorkoutRow = ({
 
     if (index < total - 1) {
       actions.push({
-        label: t("planEditor.moveDown", { name: workout.name }),
+        label: t("planEditor.moveDown", { name: routine.name }),
         onPress: () => onChange((draft) => moveDraftRoutine(draft, index, 1)),
         systemImage: "arrow.down",
       });
@@ -179,42 +179,42 @@ const WorkoutRow = ({
 
     actions.push({
       destructive: true,
-      label: t("planEditor.remove", { name: workout.name }),
+      label: t("planEditor.remove", { name: routine.name }),
       onPress: () => onChange((draft) => removeDraftRoutine(draft, index)),
       systemImage: "trash",
     });
 
     return actions;
-  }, [index, onChange, t, total, workout.name]);
+  }, [index, onChange, t, total, routine.name]);
 
-  const open = useCallback(() => onOpen(workout.key), [onOpen, workout.key]);
+  const open = useCallback(() => onOpen(routine.key), [onOpen, routine.key]);
 
-  // Why Save is off, for a Workout whose own editor would have to show it:
+  // Why Save is off, for a Routine whose own editor would have to show it:
   // no Exercise, or a name or a set target the whole-Plan save can't take.
   let problem: string | undefined;
 
-  if (workout.exercises.length === 0) {
+  if (routine.exercises.length === 0) {
     problem = t("planEditor.routineNeedsExercise");
-  } else if (!isSavableRoutine(workout)) {
+  } else if (!isSavableRoutine(routine)) {
     problem = t("planEditor.routineNeedsFixing");
   }
 
   // The menu is the row's sibling, not inside its Pressable, so a tap on it
-  // opens the menu instead of the Workout.
+  // opens the menu instead of the Routine.
   return (
     <View className="flex flex-row items-center justify-between gap-2 pr-4">
       <Pressable
         accessibilityLabel={t("planEditor.openRoutine", {
-          name: workout.name,
+          name: routine.name,
         })}
         accessibilityRole="button"
         className="flex-1 flex-row items-center gap-2 py-4 pl-4 active:opacity-80"
         onPress={open}
       >
         <View className="flex flex-1 flex-col items-start justify-center gap-0">
-          <Text variant="large">{workout.name}</Text>
+          <Text variant="large">{routine.name}</Text>
           <Text variant="muted">
-            {formatCount(i18n, "exercises", workout.exercises.length)}
+            {formatCount(i18n, "exercises", routine.exercises.length)}
           </Text>
           {problem ? <ErrorMessage>{problem}</ErrorMessage> : null}
         </View>
@@ -225,7 +225,7 @@ const WorkoutRow = ({
       </Pressable>
       <DropdownMenu
         accessibilityLabel={t("planEditor.routineActions", {
-          name: workout.name,
+          name: routine.name,
         })}
         items={items}
         systemImage="ellipsis"
@@ -235,16 +235,16 @@ const WorkoutRow = ({
 };
 
 /**
- * The Plan editor's form: the Plan's details, then its Workouts as rows in
+ * The Plan editor's form: the Plan's details, then its Routines as rows in
  * rotation order, each with the menu that moves or removes it. Every change
  * goes straight into the draft (`onChange`), which is what Save sends; the
  * errors it shows are the bounds `isSavablePlanDraft` holds Save to.
  */
 const PlanEditorView = ({
   draft,
-  onAddWorkout,
+  onAddRoutine,
   onChange,
-  onOpenWorkout,
+  onOpenRoutine,
   saveError,
 }: PlanEditorViewProps) => {
   const { t } = useTranslation();
@@ -441,15 +441,15 @@ const PlanEditorView = ({
         <Text variant="muted">{t("planEditor.routinesHint")}</Text>
         {draft.routines.length > 0 ? (
           <MenuList>
-            {draft.routines.map((workout, index) => (
-              <View key={workout.key}>
+            {draft.routines.map((routine, index) => (
+              <View key={routine.key}>
                 {index > 0 ? <Separator /> : null}
-                <WorkoutRow
+                <RoutineRow
                   index={index}
                   onChange={onChange}
-                  onOpen={onOpenWorkout}
+                  onOpen={onOpenRoutine}
                   total={draft.routines.length}
-                  workout={workout}
+                  routine={routine}
                 />
               </View>
             ))}
@@ -463,9 +463,9 @@ const PlanEditorView = ({
           fill={false}
           icon="plus"
           label={t("planEditor.addRoutine")}
-          onPress={onAddWorkout}
+          onPress={onAddRoutine}
           size="lg"
-          testID="add-draft-workout"
+          testID="add-draft-routine"
           variant="secondary"
         />
       </VStack>

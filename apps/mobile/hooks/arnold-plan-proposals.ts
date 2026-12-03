@@ -17,7 +17,7 @@ import { signedInUserId } from "~/lib/write-answers";
 /**
  * The reads a saved Plan Proposal changes, as the Plan editor's whole-Plan
  * save reads them again (the same `savePlan` runs): every Plan read, every
- * Workout Session read (a removed Workout's sessions lose their link), History,
+ * Workout Session read (a removed Routine's sessions lose their link), History,
  * Exercise history and the Weekly goal, the active Plan's frequency. A new
  * Plan is made the active one, so the Workout tab follows from the same reads.
  */

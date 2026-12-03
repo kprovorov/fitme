@@ -238,7 +238,7 @@ describe("a Plan", () => {
     });
   });
 
-  it("shows each Workout's Exercises as thumbnails, a blank one for a slug the library doesn't know, and opens the Workout", async () => {
+  it("shows each Routine's Exercises as thumbnails, a blank one for a slug the library doesn't know, and opens the Routine", async () => {
     await renderScreen(PlanScreen, { planId: "plan-1" });
 
     await expect(screen.findByText("Leg Day")).resolves.toBeTruthy();
@@ -251,7 +251,7 @@ describe("a Plan", () => {
     expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/w1");
   });
 
-  it("names a Workout's Exercises from the library and links only the ones it knows", async () => {
+  it("names a Routine's Exercises from the library and links only the ones it knows", async () => {
     await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
     await fireEvent.press(await screen.findByRole("button", { name: SQUAT }));
@@ -280,7 +280,7 @@ describe("a Workout Session", () => {
       exerciseId: "s1-e2",
       planId: "plan-1",
       sessionId: "s1",
-      routineId: "workout-of-s1",
+      routineId: "routine-of-s1",
     });
 
     await expect(screen.findByText("12")).resolves.toBeTruthy();
@@ -293,7 +293,7 @@ describe("a Workout Session", () => {
       exerciseId: "s1-e1",
       planId: "plan-1",
       sessionId: "s1",
-      routineId: "workout-of-s1",
+      routineId: "routine-of-s1",
     });
 
     await expect(
@@ -378,7 +378,7 @@ describe("a slug the Library replaced", () => {
       id: "s1",
     });
 
-  it("shows a Workout's Exercise as the one replacing it, and opens that one", async () => {
+  it("shows a Routine's Exercise as the one replacing it, and opens that one", async () => {
     seedOldSlugPlan();
     await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
@@ -404,7 +404,7 @@ describe("a slug the Library replaced", () => {
       setDeviceLanguages(["uk-UA"]);
     });
 
-    it("shows a Workout's Exercise as the one replacing it, and opens that one", async () => {
+    it("shows a Routine's Exercise as the one replacing it, and opens that one", async () => {
       seedOldSlugPlan();
       await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 

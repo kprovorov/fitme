@@ -8,31 +8,31 @@ import type { ShownExercise } from "~/hooks/queries/library";
 import type { FullPlan, PlanExercise } from "~/hooks/queries/plans";
 
 import ExerciseCardHeader, { OpenChevron } from "./exercise-card-header";
-import WorkoutExerciseSetsTableView from "./workout-exercise-sets-table-view";
+import RoutineExerciseSetsTableView from "./routine-exercise-sets-table-view";
 
-interface PlannedWorkoutExerciseCardProps {
+interface PlannedRoutineExerciseCardProps {
   /** The Exercise as resolved by `useExercises`. */
   exercise: ShownExercise | undefined;
   /** The unit its sets' weights are in, from the Plan's own read. */
   weightUnit: FullPlan["weight_unit"];
-  workoutExercise: PlanExercise;
+  routineExercise: PlanExercise;
 }
 
 /**
- * The Workout Session Exercise card's planned variant: a Workout Exercise
+ * The Workout Session Exercise card's planned variant: a Routine Exercise
  * read-only, its sets' targets and rest, with no inputs, no Add Set and no
  * menu. The Exercise opens its detail once the Library resolved it.
  */
-const PlannedWorkoutExerciseCard = ({
+const PlannedRoutineExerciseCard = ({
   exercise: resolved,
   weightUnit,
-  workoutExercise,
-}: PlannedWorkoutExerciseCardProps) => {
+  routineExercise,
+}: PlannedRoutineExerciseCardProps) => {
   const router = useRouter();
   const { t } = useTranslation();
 
   const exercise =
-    resolved ?? shownExercise(workoutExercise.exercise_slug, null);
+    resolved ?? shownExercise(routineExercise.exercise_slug, null);
 
   return (
     <Card>
@@ -47,8 +47,8 @@ const PlannedWorkoutExerciseCard = ({
           }
           trailing={exercise.isResolved && <OpenChevron />}
         />
-        <WorkoutExerciseSetsTableView
-          sets={workoutExercise.sets}
+        <RoutineExerciseSetsTableView
+          sets={routineExercise.sets}
           weightUnit={weightUnit}
         />
       </View>
@@ -56,4 +56,4 @@ const PlannedWorkoutExerciseCard = ({
   );
 };
 
-export default PlannedWorkoutExerciseCard;
+export default PlannedRoutineExerciseCard;

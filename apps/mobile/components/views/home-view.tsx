@@ -7,15 +7,15 @@ import type { FullPlan } from "~/hooks/queries/plans";
 
 import PlanHeader from "../plans/plan-header";
 import PlanMenu from "../plans/plan-menu";
+import RoutineCarousel from "../routines/routine-carousel";
 import { H3 } from "../ui/typography";
-import WorkoutCarousel from "../workouts/workout-carousel";
 
 interface HomeViewProps extends ThisWeekReads {
   /** The active Plan, as `GET /v1/plans/active` answers it. */
   plan: FullPlan;
 }
 
-/** The active Plan's header, its Workouts' carousel and This Week under it. */
+/** The active Plan's header, its Routines' carousel and This Week under it. */
 const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
   const { t } = useTranslation();
 
@@ -34,7 +34,7 @@ const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
           </View>
         </View>
         {plan.routines.length > 0 ? (
-          <WorkoutCarousel plan={plan} />
+          <RoutineCarousel plan={plan} />
         ) : (
           <H3 className="text-center">{t("home.allSet")}</H3>
         )}

@@ -53,7 +53,7 @@ const WorkoutSessionExerciseCard = ({
   const exercise =
     resolved ?? shownExercise(workoutSessionExercise.exercise_slug, null);
 
-  // The exercise screen lives under the session's plan and workout.
+  // The exercise screen lives under the session's plan and routine.
   const canOpen = !!(planId && routineId);
 
   const handlePress = () => {

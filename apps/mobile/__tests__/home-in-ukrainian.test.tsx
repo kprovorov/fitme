@@ -79,7 +79,7 @@ jest.mock("react-native-purchases", () => ({
   default: { invalidateCustomerInfoCache: () => Promise.resolve() },
 }));
 
-// The real Clerk SDK (reached through the Workout cards) opens a MessagePort
+// The real Clerk SDK (reached through the Routine cards) opens a MessagePort
 // at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: () =>
@@ -141,10 +141,10 @@ const seedActivePlan = () =>
     is_active: true,
     name: "Сила",
     routines: [
-      // `backend.seed({ id: "s1" })` opens a session of this Workout.
-      { exercises: exercises("legs", 1), id: "workout-of-s1", name: "Ноги" },
-      { exercises: exercises("push", 3), id: "workout-2", name: "Груди" },
-      { exercises: exercises("pull", 5), id: "workout-3", name: "Спина" },
+      // `backend.seed({ id: "s1" })` opens a session of this Routine.
+      { exercises: exercises("legs", 1), id: "routine-of-s1", name: "Ноги" },
+      { exercises: exercises("push", 3), id: "routine-2", name: "Груди" },
+      { exercises: exercises("pull", 5), id: "routine-3", name: "Спина" },
     ],
   });
 
@@ -168,7 +168,7 @@ describe("home in Ukrainian", () => {
     ).toBeTruthy();
   });
 
-  it("shows the active Plan and each Workout card's count with its plural form", async () => {
+  it("shows the active Plan and each Routine card's count with its plural form", async () => {
     seedActivePlan();
     await mount();
 
@@ -205,11 +205,11 @@ describe("home in Ukrainian", () => {
 
     await fireEvent.press(legs);
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-of-s1"
+      "/plans/plan-1/routines/routine-of-s1"
     );
   });
 
-  it("gives only the Next Workout the lime Start, the others outlined", async () => {
+  it("gives only the Next Routine the lime Start, the others outlined", async () => {
     seedActivePlan();
     await mount();
 
@@ -230,7 +230,7 @@ describe("home in Ukrainian", () => {
       is_active: true,
       name: "Сила",
       routines: [
-        { exercises: exercises("full", 9), id: "workout-1", name: "Усе тіло" },
+        { exercises: exercises("full", 9), id: "routine-1", name: "Усе тіло" },
       ],
     });
     await mount();
@@ -241,10 +241,10 @@ describe("home in Ukrainian", () => {
 
   it("puts the open Workout Session's card first, reading Continue in lime", async () => {
     seedActivePlan();
-    backend.seed({ exercises: [], id: "s1", routineId: "workout-3" });
+    backend.seed({ exercises: [], id: "s1", routineId: "routine-3" });
     await mount();
 
-    const cards = screen.getAllByTestId(/^workout-card-open-/u);
+    const cards = screen.getAllByTestId(/^routine-card-open-/u);
     expect(cards[0]?.props.accessibilityLabel).toBe(
       "Спина, 5 вправ, 60 хвилин"
     );
@@ -258,7 +258,7 @@ describe("home in Ukrainian", () => {
     expect(screen.getAllByText("Почати")).toHaveLength(2);
   });
 
-  it("blocks the first card's Start while a Workout outside the Plan is in progress", async () => {
+  it("blocks the first card's Start while a Routine outside the Plan is in progress", async () => {
     seedActivePlan();
     backend.sessions.push({
       finished_at: null,
@@ -282,7 +282,7 @@ describe("home in Ukrainian", () => {
     expect(mockPush).toHaveBeenCalledWith("/workout-sessions/orphan");
   });
 
-  it("says the User is all set when the Plan has no Workouts", async () => {
+  it("says the User is all set when the Plan has no Routines", async () => {
     backend.seedPlan({
       id: "plan-1",
       is_active: true,

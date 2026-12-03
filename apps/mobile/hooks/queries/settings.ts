@@ -33,7 +33,7 @@ import type { WriteStarter } from "~/lib/write-answers";
 const WEIGHED_QUERY_KEYS: QueryKey[] = [
   // Every Plan read under it: the lists, the summaries and the active Plan.
   PLANS_QUERY_KEY,
-  // A Plan's screen and the Workout screen, which picks its Workout from it.
+  // A Plan's screen and the Routine screen, which picks its Routine from it.
   usePlanQuery.getKey(),
   // The Workout Session screens, the Exercise screen and the Summary alike.
   useWorkoutSessionQuery.getKey(),

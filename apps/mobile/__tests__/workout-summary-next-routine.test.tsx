@@ -1,7 +1,7 @@
 /**
  * The Workout Summary's Next row (FIT-973): in the celebration only, "Next:
- * <Workout>", naming the active Plan's Next Workout once the active Plan has
- * been read since the finish, which moved the finished Workout to the end of
+ * <Routine>", naming the active Plan's Next Routine once the active Plan has
+ * been read since the finish, which moved the finished Routine to the end of
  * the rotation. Never from the Plan cached before the finish, hidden while
  * that read is pending, when it fails and with no active Plan, and never
  * waiting on This Week's reads. Mounts the real screens on the real
@@ -22,7 +22,7 @@ import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/s
 import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
-import { SUMMARY_NEXT_WORKOUT } from "~/components/workout-sessions/summary-next-workout";
+import { SUMMARY_NEXT_ROUTINE } from "~/components/workout-sessions/summary-next-routine";
 import { SUMMARY_THIS_WEEK } from "~/components/workout-sessions/summary-this-week";
 import {
   ACTIVE_PLAN_QUERY_KEY,
@@ -104,8 +104,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
 
 const FINISH_BUTTON = "finish-workout-button";
@@ -189,15 +189,15 @@ const pressFinish = async () => {
 
 /** Opens the open session from Home and finishes it, as the User does. */
 const finishInApp = async () => {
-  await open("/", WORKOUT, SESSION);
+  await open("/", ROUTINE, SESSION);
   await pressFinish();
   await settle(queryClient);
   expect(pathname).toBe(SUMMARY);
 };
 
-const row = () => screen.queryByTestId(SUMMARY_NEXT_WORKOUT);
+const row = () => screen.queryByTestId(SUMMARY_NEXT_ROUTINE);
 
-/** The Plan whose first Workout, `Day A`, is the one being finished. */
+/** The Plan whose first Routine, `Day A`, is the one being finished. */
 const seedPlan = (routines: SeedPlan["routines"], isActive = true) =>
   backend.seedPlan({
     id: "plan-1",
@@ -208,13 +208,13 @@ const seedPlan = (routines: SeedPlan["routines"], isActive = true) =>
 
 const dayA = {
   exercises: [{ sets: 1, slug: "squat" }],
-  id: "workout-1",
+  id: "routine-1",
   name: "Day A",
 };
 
 const dayB = {
   exercises: [{ sets: 1, slug: "squat" }],
-  id: "workout-2",
+  id: "routine-2",
   name: "Day B",
 };
 
@@ -237,7 +237,7 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [8] }],
     id: "s1",
     startedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 
   for (const set of backend.sets.filter(({ id }) => id.startsWith("s1-"))) {
@@ -254,7 +254,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, prefix) => {
     setDeviceLanguages(deviceLanguages);
   });
 
-  it("names the Workout after the finished one, in a Plan with several", async () => {
+  it("names the Routine after the finished one, in a Plan with several", async () => {
     seedPlan([dayA, dayB]);
     await finishInApp();
 
@@ -263,7 +263,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, prefix) => {
     expect(screen.queryByText(`${prefix}Day A`)).toBeNull();
   });
 
-  it("names the same Workout in a Plan with one", async () => {
+  it("names the same Routine in a Plan with one", async () => {
     seedPlan([dayA]);
     await finishInApp();
 
@@ -274,7 +274,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, prefix) => {
     seedPlan([dayA, dayB]);
     await finishInApp();
 
-    const shown = screen.getByTestId(SUMMARY_NEXT_WORKOUT);
+    const shown = screen.getByTestId(SUMMARY_NEXT_ROUTINE);
     expect(shown.props.accessible).toBe(true);
     expect(shown.props.accessibilityRole).toBeUndefined();
     expect(shown.props.onPress).toBeUndefined();
@@ -293,7 +293,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, prefix) => {
       exercises: [{ name: "Squat", sets: [8] }],
       finished: true,
       id: "done",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     await open("/workout-sessions/done/summary");
 
@@ -303,13 +303,13 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, prefix) => {
 });
 
 describe("waiting for the active Plan after the finish", () => {
-  it("shows nothing while the read is held, never the Plan cached before the finish, then the rotated Workout", async () => {
+  it("shows nothing while the read is held, never the Plan cached before the finish, then the rotated Routine", async () => {
     seedPlan([dayA, dayB]);
     // Home read the active Plan before the finish: Day A next.
     await open("/");
     expect(screen.getByText("Home next: Day A")).toBeTruthy();
     // Home closes, its read kept: the finish only marks it stale.
-    await go(() => router.replace(WORKOUT));
+    await go(() => router.replace(ROUTINE));
     await go(() => router.push(SESSION));
 
     const release = fakePublicApi.pause("GET /v1/plans/active");
@@ -336,7 +336,7 @@ describe("waiting for the active Plan after the finish", () => {
     // Home's read before the finish lands; then Home closes, its read kept,
     // and the Summary's own read after the finish fails.
     await open("/");
-    await go(() => router.replace(WORKOUT));
+    await go(() => router.replace(ROUTINE));
     await go(() => router.push(SESSION));
     fakePublicApi.failNext("GET /v1/plans/active", { status: 500 });
     await pressFinish();
@@ -362,7 +362,7 @@ describe("waiting for the active Plan after the finish", () => {
       HISTORY_READ
     );
 
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await pressFinish();
     await until(
       () => pathname === SUMMARY && screen.queryByText("Next: Day B") !== null

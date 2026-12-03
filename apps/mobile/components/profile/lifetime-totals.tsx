@@ -29,7 +29,7 @@ const StartButton = ({
   const router = useRouter();
   const { t } = useTranslation();
 
-  // A 409 (another Workout's session opened meanwhile) re-reads the open
+  // A 409 (another Routine's session opened meanwhile) re-reads the open
   // Workout Session, which turns the button into Resume.
   const { isStarting, startWorkout } = useStartWorkout(
     routine.id,
@@ -91,7 +91,7 @@ const CreatePlanButton = () => {
 /**
  * The New user state's one next step, exactly as History's empty card picks
  * it (`nextStepOf`): Resume the open Workout Session, else Start the active
- * Plan's next Workout, else Create a Plan. Nothing while either read hasn't
+ * Plan's Next Routine, else Create a Plan. Nothing while either read hasn't
  * answered (loading, or failed with nothing read), never a guessed action.
  */
 const NewUserAction = () => {
@@ -111,7 +111,7 @@ const NewUserAction = () => {
   if (step.kind === "start") {
     return (
       <StartButton
-        // A new Workout is a new Start: its pending state is that Workout's.
+        // A new Routine is a new Start: its pending state is that Routine's.
         key={step.routine.id}
         plan={step.plan}
         routine={step.routine}

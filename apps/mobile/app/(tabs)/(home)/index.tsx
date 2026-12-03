@@ -95,7 +95,7 @@ const HomeScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   // Two reads in parallel, each refreshed every minute: the active Plan in
-  // full for its Workout cards, and the Plans' summaries for whether the User
+  // full for its Routine cards, and the Plans' summaries for whether the User
   // has any Plan at all (the empty state's text and Manage Plans).
   const {
     data: activePlan,
@@ -112,7 +112,7 @@ const HomeScreen = () => {
   } = usePlanSummariesQuery({ refetchInterval: REFRESH_INTERVAL_MS });
 
   // Read alongside the Plans, so the Next card's Start shows blocked from the
-  // first frame while another Workout is in progress.
+  // first frame while another Routine is in progress.
   const { refetch: refetchOpenSession } = useOpenWorkoutSessionQuery();
 
   // This Week's reads, only with an active Plan (This Week is hidden

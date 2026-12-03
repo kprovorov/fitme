@@ -357,8 +357,8 @@ describe.each(LANGUAGES)("My Plans (%s)", (language) => {
     expect(within(hero).queryByText(/75/u)).toBeNull();
     expect(within(hero).getByText(text.routines(3))).toBeTruthy();
 
-    for (const workout of ["Upper A", "Lower A", "Upper B"]) {
-      expect(within(hero).getByText(workout)).toBeTruthy();
+    for (const routine of ["Upper A", "Lower A", "Upper B"]) {
+      expect(within(hero).getByText(routine)).toBeTruthy();
     }
 
     expect(screen.getByText(text.otherPlans)).toBeTruthy();

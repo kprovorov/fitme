@@ -102,8 +102,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
 const HISTORY = "/history";
 const ARNOLD = "/arnold";
@@ -241,7 +241,7 @@ const finishInApp = async () => {
 
 const backItem = (name = "Back") => screen.queryByRole("button", { name });
 
-/** The History entry's hero: the Workout's name as the title, then the date. */
+/** The History entry's hero: the Routine's name as the title, then the date. */
 const expectHistoryEntry = (title: string) => {
   expect(screen.getByRole("header", { name: title })).toBeTruthy();
   expect(screen.getByText(DATE)).toBeTruthy();
@@ -264,7 +264,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Day A",
       },
     ],
@@ -273,14 +273,14 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [8, null] }],
     id: "s1",
     startedAt: "2026-10-07T10:00:00.000Z",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 
 describe("the celebration", () => {
   it("opens on the app's own Finish, with no back item and a pinned Continue", async () => {
     logEverySet();
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await finishInApp();
 
     expect(pathname).toBe(SUMMARY);
@@ -294,7 +294,7 @@ describe("the celebration", () => {
 
     // The system back gesture pops to what's under it.
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 
   it("opens once Update your plan? is answered", async () => {
@@ -314,7 +314,7 @@ describe("the celebration", () => {
       workout_session_exercise_id: "s1-e2",
     });
     logEverySet();
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await finishInApp();
 
     expect(screen.getByText("Update your plan?")).toBeTruthy();
@@ -330,7 +330,7 @@ describe("the celebration", () => {
 
   it("goes to the Workout tab on Continue", async () => {
     logEverySet();
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await finishInApp();
 
     await fireEvent.press(screen.getByText("Continue"));
@@ -342,7 +342,7 @@ describe("the celebration", () => {
 
   it("is muted and says nothing was logged when no set was", async () => {
     clearEverySet();
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
 
     // Nothing logged: Finish asks first, offering Discard too.
@@ -433,7 +433,7 @@ describe("the History entry", () => {
     expect(screen.queryByLabelText(/^Sets:/u)).toBeNull();
   });
 
-  it("names a session whose Workout is gone as History does", async () => {
+  it("names a session whose Routine is gone as History does", async () => {
     backend.sessions[0].routine_id = null;
     await open(SUMMARY);
 
@@ -464,7 +464,7 @@ describe("on Android", () => {
 
   it("gives the celebration no back button once it shows", async () => {
     logEverySet();
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await finishInApp();
 
     expect(screen.getByText("Workout Complete!")).toBeTruthy();
@@ -479,7 +479,7 @@ describe("in Ukrainian", () => {
 
   it("celebrates the app's own Finish", async () => {
     logEverySet();
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await finishInApp();
 
     expect(screen.getByText("Тренування завершено!")).toBeTruthy();
@@ -504,7 +504,7 @@ describe("in Ukrainian", () => {
 
   it("says nothing was logged, in both modes", async () => {
     clearEverySet();
-    await open("/", WORKOUT, SESSION);
+    await open("/", ROUTINE, SESSION);
     await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
 
     const finish = jest
@@ -530,7 +530,7 @@ describe("in Ukrainian", () => {
     ).toBeTruthy();
   });
 
-  it("names a session whose Workout is gone as History does", async () => {
+  it("names a session whose Routine is gone as History does", async () => {
     logEverySet();
     finishSeeded();
     backend.sessions[0].routine_id = null;

@@ -104,7 +104,7 @@ describe("WorkoutSessionExerciseCard", () => {
         onReplace={jest.fn()}
         planId="plan-1"
         readOnly={false}
-        routineId="workout-1"
+        routineId="routine-1"
         sessionId="session-1"
         weightUnit="kg"
         workoutSessionExercise={SESSION_EXERCISE}
@@ -120,11 +120,11 @@ describe("WorkoutSessionExerciseCard", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: BENCH_PRESS }));
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-1/sessions/session-1/exercises/wse-1"
+      "/plans/plan-1/routines/routine-1/sessions/session-1/exercises/wse-1"
     );
   });
 
-  it("has no menu or Add Set once finished, and opens nothing without its Workout", async () => {
+  it("has no menu or Add Set once finished, and opens nothing without its Routine", async () => {
     await renderCard(
       <WorkoutSessionExerciseCard
         exercise={BENCH}

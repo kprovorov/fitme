@@ -2,7 +2,7 @@
 
 After the last untracked set of an active workout session is saved, the app suggests finishing the workout. This happens at most once per session, and on both workout session routes:
 
-- **Plan route**: `/plans/:planId/routines/:routineId/sessions/:sessionId`, opened from a workout card (Home or plan screen).
+- **Plan route**: `/plans/:planId/routines/:routineId/sessions/:sessionId`, opened from a routine card (Home or plan screen).
 - **Session route**: `/workout-sessions/:workoutSessionId`, opened from a link, e.g. `xcrun simctl openurl booted fitme://workout-sessions/<session id>`.
 
 On both routes, sets are tracked on the exercise screen (`.../sessions/:sessionId/exercises/:exerciseId`), which is usually where the suggestion appears. If the user goes back before the save lands, it appears on the route's own session screen instead.
@@ -40,11 +40,11 @@ The following can't be covered in Jest, so they need manual QA on a device or si
 - **Real navigation**: expo-router's native stack, focus changes, back gestures and the unwinding to Summary. The tests use a simplified stack.
 - **Real backend**: the Public API, its database and network latency. The tests use an in-memory fake that answers asynchronously and can delay or fail requests.
 - **App restart mid-session**: the "already suggested" flag is stored in MMKV. Persistence is covered at controller level, but there is no end-to-end test of a cold start.
-- **Maestro**: this suite has no Maestro flow (`e2e/flows`). It would need a seeded plan with workouts and the macOS simulator job in `.github/workflows/e2e.yml`, which can only be verified on CI. Add one when plan seeding for E2E exists.
+- **Maestro**: this suite has no Maestro flow (`e2e/flows`). It would need a seeded plan with routines and the macOS simulator job in `.github/workflows/e2e.yml`, which can only be verified on CI. Add one when plan seeding for E2E exists.
 
 ## Manual QA checklist
 
-Run each section on **both routes**. Start with a fresh session of a workout with at least two exercises of two or more sets each.
+Run each section on **both routes**. Start with a fresh session of a routine with at least two exercises of two or more sets each.
 
 ### Triggering
 
@@ -78,4 +78,4 @@ Run each section on **both routes**. Start with a fresh session of a workout wit
 
 ### Other sessions
 
-- [ ] After a session was suggested, start a session of another workout and track all its sets: its own sheet appears.
+- [ ] After a session was suggested, start a session of another routine and track all its sets: its own sheet appears.

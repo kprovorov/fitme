@@ -41,7 +41,7 @@ const StartAction = ({
   const { t } = useTranslation();
   const i18n = useI18n();
 
-  // A 409 (another Workout's session opened meanwhile) re-reads the open
+  // A 409 (another Routine's session opened meanwhile) re-reads the open
   // Workout Session, which turns the card into Resume.
   const { isStarting, startWorkout } = useStartWorkout(
     routine.id,
@@ -129,7 +129,7 @@ interface EmptyHistoryCardProps {
  * History with no finished Workout Session, after Figma's empty state: what
  * shows up here, and the one next step (`nextStepOf`, shared with Profile's
  * New user state): Resume the open Workout Session, else Start the active
- * Plan's next Workout, else Create a plan.
+ * Plan's Next Routine, else Create a plan.
  */
 export const EmptyHistoryCard = ({
   activePlan,
@@ -145,7 +145,7 @@ export const EmptyHistoryCard = ({
   } else if (step.kind === "start") {
     action = (
       <StartAction
-        // A new Workout is a new Start: its pending state is that Workout's.
+        // A new Routine is a new Start: its pending state is that Routine's.
         key={step.routine.id}
         plan={step.plan}
         routine={step.routine}

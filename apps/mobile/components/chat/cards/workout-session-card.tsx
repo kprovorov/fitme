@@ -74,7 +74,7 @@ const WorkoutSessionCardBody = ({ session }: { session: WorkoutSession }) => {
  * Arnold's Workout Session card (ADR 0027), drawn from a
  * `show_workout_session` result: the Workout Session as it is now, read
  * through its query with the id Arnold answered, as History's row draws it
- * (date, Workout, duration, sets, volume in the session's own unit, the PR
+ * (date, Routine, duration, sets, volume in the session's own unit, the PR
  * badge). Tapping it opens its Workout Summary, or an open one's screen; a
  * deleted or discarded one (the API's 404) says it's gone.
  */

@@ -113,8 +113,8 @@ const DELETE = "DELETE /v1/workout-sessions/{id}";
 const FINISH = "POST /v1/workout-sessions/{id}/finish";
 const PLAN_UPDATE = "GET /v1/workout-sessions/{id}/plan-update";
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
 const BARE_SESSION = "/workout-sessions/s1";
@@ -125,7 +125,7 @@ const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 const DONE = "Workout Complete!";
 const CONTINUE = "Continue";
 
-/** The History entry's title: the session's Workout. */
+/** The History entry's title: the session's Routine. */
 const HISTORY_TITLE = "Workout s1";
 
 const FINISH_BUTTON = "finish-workout-button";
@@ -229,7 +229,7 @@ const open = async (path: string, ...pushed: Href[]) => {
   }
 };
 
-const openSession = () => open("/", WORKOUT, SESSION);
+const openSession = () => open("/", ROUTINE, SESSION);
 
 /** Lets 30 seconds pass: every timer that would have run by then, runs. */
 const startPoll = () =>
@@ -351,7 +351,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Day A",
       },
     ],
@@ -359,7 +359,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null] }],
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 
@@ -388,17 +388,17 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     await settle(queryClient);
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 
   it("closes the session's screens above it", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE);
+    await open("/", ROUTINE, SESSION, EXERCISE);
     finishElsewhere();
     await notice();
 
     expect(pathname).toBe(SUMMARY);
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 
   it("leaves another screen above it alone", async () => {
@@ -441,7 +441,7 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
     deleteElsewhere();
     await notice();
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(screen.getByText("Start Workout")).toBeTruthy();
     expect(alerts()).toEqual([]);
   });
@@ -456,13 +456,13 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
   });
 
   it("closes only the session's own screens", async () => {
-    await open("/", WORKOUT, SESSION, EXERCISE, GUIDE);
+    await open("/", ROUTINE, SESSION, EXERCISE, GUIDE);
     deleteElsewhere();
     await notice();
 
     expect(pathname).toBe(GUIDE);
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 
   it("drops its read and its added sets, and reads what a discard changes again", async () => {
@@ -655,7 +655,7 @@ describe("the app's own Finish", () => {
 
   it.each([
     ["finished", finishElsewhere, SUMMARY],
-    ["deleted", deleteElsewhere, WORKOUT],
+    ["deleted", deleteElsewhere, ROUTINE],
   ] as const)(
     "answering its question does nothing once %s elsewhere",
     async (_, end, shown) => {
@@ -712,7 +712,7 @@ describe("the app's own Discard", () => {
     resume();
     await settle(queryClient);
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(alerts()).toEqual(["Discard workout?"]);
     expect(sentAnalytics.events()).toHaveLength(1);
   });
@@ -792,7 +792,7 @@ describe("in Ukrainian", () => {
     await answer("Завершити");
     await settle(queryClient);
 
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
     expect(screen.getByText("Почати тренування")).toBeTruthy();
     expect(alerts()).toHaveLength(1);
   });

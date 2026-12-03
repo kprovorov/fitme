@@ -68,7 +68,7 @@ jest.mock("@ungap/structured-clone", () => ({
   default: jest.fn(),
 }));
 
-// The real Clerk SDK (reached through the Workout cards) opens a MessagePort
+// The real Clerk SDK (reached through the Routine cards) opens a MessagePort
 // at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: () =>
@@ -104,7 +104,7 @@ const STRENGTH: SeedPlan = {
         { sets: 3, slug: "squat" },
         { sets: 3, slug: "lunge" },
       ],
-      id: "workout-legs",
+      id: "routine-legs",
       name: "Legs",
       order: 2,
     },
@@ -114,7 +114,7 @@ const STRENGTH: SeedPlan = {
         { sets: 3, slug: "push-up" },
         { sets: 3, slug: "fly" },
       ],
-      id: "workout-push",
+      id: "routine-push",
       name: "Push",
       order: 1,
     },
@@ -163,17 +163,17 @@ const pullToRefresh = async () => {
 };
 
 const cardOf = (routineId: string) =>
-  within(screen.getByTestId(`workout-card-${routineId}`));
+  within(screen.getByTestId(`routine-card-${routineId}`));
 
-// A card's own testID, `workout-card-<Workout id>`.
-const CARD_ID = /^workout-card-workout-/u;
+// A card's own testID, `routine-card-<Routine id>`.
+const CARD_ID = /^routine-card-routine-/u;
 
-/** The cards' Workout ids, in the carousel's order. */
+/** The cards' Routine ids, in the carousel's order. */
 const cardIds = () =>
-  within(screen.getByTestId("workout-carousel"))
+  within(screen.getByTestId("routine-carousel"))
     .getAllByTestId(CARD_ID)
     .map((card) =>
-      String(card.props.testID).replace("workout-card-workout-", "")
+      String(card.props.testID).replace("routine-card-routine-", "")
     );
 
 beforeEach(() => {
@@ -193,7 +193,7 @@ beforeEach(() => {
 });
 
 describe("the Workout tab's Plans", () => {
-  it("renders populated workout cards when copying array methods need polyfills", async () => {
+  it("renders populated routine cards when copying array methods need polyfills", async () => {
     const methods = ["toSorted", "toReversed"] as const;
 
     const originals = methods.map((method) =>
@@ -217,8 +217,8 @@ describe("the Workout tab's Plans", () => {
       await mount();
 
       expect(cardIds()).toEqual(["push", "legs"]);
-      expect(cardOf("workout-push").getByText("3 exercises")).toBeTruthy();
-      expect(cardOf("workout-legs").getByText("2 exercises")).toBeTruthy();
+      expect(cardOf("routine-push").getByText("3 exercises")).toBeTruthy();
+      expect(cardOf("routine-legs").getByText("2 exercises")).toBeTruthy();
     } finally {
       Platform.OS = os;
 
@@ -235,20 +235,20 @@ describe("the Workout tab's Plans", () => {
     }
   });
 
-  it("shows the active Plan's Workouts from the API", async () => {
+  it("shows the active Plan's Routines from the API", async () => {
     backend.seedPlan(STRENGTH);
     await mount();
 
     expect(screen.getByRole("heading", { name: "Strength" })).toBeTruthy();
     expect(cardIds()).toEqual(["push", "legs"]);
     // Each card's name, its Exercise count and the Plan's duration.
-    expect(cardOf("workout-push").getByText("Push")).toBeTruthy();
-    expect(cardOf("workout-push").getByText("3 exercises")).toBeTruthy();
-    expect(cardOf("workout-legs").getByText("2 exercises")).toBeTruthy();
+    expect(cardOf("routine-push").getByText("Push")).toBeTruthy();
+    expect(cardOf("routine-push").getByText("3 exercises")).toBeTruthy();
+    expect(cardOf("routine-legs").getByText("2 exercises")).toBeTruthy();
     expect(screen.getAllByText("60 min")).toHaveLength(2);
   });
 
-  it("opens a card's Workout screen in the active Plan", async () => {
+  it("opens a card's Routine screen in the active Plan", async () => {
     backend.seedPlan(STRENGTH);
     await mount();
 
@@ -257,7 +257,7 @@ describe("the Workout tab's Plans", () => {
     );
 
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-legs"
+      "/plans/plan-1/routines/routine-legs"
     );
   });
 
@@ -284,7 +284,7 @@ describe("the Workout tab's Plans", () => {
     expect(
       screen.getByText("Activate one of your plans, or create a new one.")
     ).toBeTruthy();
-    expect(screen.queryByTestId("workout-carousel")).toBeNull();
+    expect(screen.queryByTestId("routine-carousel")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Manage Plans" }));
     expect(mockPush).toHaveBeenCalledWith("/plans");
   });

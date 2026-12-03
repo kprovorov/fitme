@@ -62,9 +62,9 @@ jest.mock("~/hooks/queries/workout-sessions", () => ({
 jest.mock("~/components/workout-sessions/summary-this-week", () => () => null);
 
 // The Next row reads the active Plan, which this file doesn't serve:
-// `workout-summary-next-workout.test.tsx` covers it in Ukrainian.
+// `workout-summary-next-routine.test.tsx` covers it in Ukrainian.
 jest.mock(
-  "~/components/workout-sessions/summary-next-workout",
+  "~/components/workout-sessions/summary-next-routine",
   () => () => null
 );
 
@@ -190,7 +190,7 @@ describe("the Workout Summary in Ukrainian", () => {
 
     expect(screen.getByText("ср, 21 жовт. 2026 р.")).toBeTruthy();
     expect(screen.getByText("Тренування завершено!")).toBeTruthy();
-    // Its Workout is gone: History's untitled-Workout name.
+    // Its Routine is gone: History's untitled-Workout name.
     expect(screen.getByText("Тренування")).toBeTruthy();
     expect(screen.getByLabelText("Тривалість: 1 год 5 хв")).toBeTruthy();
     expect(screen.getByLabelText(LONG_SESSION_VOLUME)).toBeTruthy();

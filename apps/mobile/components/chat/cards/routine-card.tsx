@@ -252,7 +252,6 @@ const RoutineSkeleton = () => (
  * query with the ids Arnold answered, so a renamed one shows its new name and
  * a removed one (or one whose Plan is gone) says so. Tapping it opens the
  * Routine screen, and Start starts it through the app's shared start logic.
- * Its text still says Workout until the app's copy switches.
  */
 export const RoutineCard = ({ result }: ArnoldCardProps) => {
   const { t } = useTranslation();

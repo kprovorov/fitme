@@ -116,8 +116,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
 const CELEBRATION = `${SUMMARY}?celebrate=true`;
 const HISTORY = "/history";
@@ -356,7 +356,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         ],
         finished: true,
         id: "s1",
-        routineId: "workout-1",
+        routineId: "routine-1",
       });
       weigh("s1-e1-s1", 100);
       weigh("s1-e3-s1", 50);
@@ -467,7 +467,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       exercises: [{ name: "Squat", sets: [5] }],
       finished: true,
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     weigh("s1-e1-s1", 100);
     backend.personalRecords.push({
@@ -490,7 +490,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       exercises: [{ name: "Squat", sets: [5] }],
       finished: true,
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     weigh("s1-e1-s1", 100);
     await open(CELEBRATION);
@@ -509,7 +509,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         routines: [
           {
             exercises: [{ sets: 1, slug: "squat" }],
-            id: "workout-1",
+            id: "routine-1",
             name: "Day A",
           },
         ],
@@ -518,13 +518,13 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         exercises: [{ name: "Squat", sets: [8] }],
         id: "s1",
         startedAt: "2026-10-07T10:00:00.000Z",
-        routineId: "workout-1",
+        routineId: "routine-1",
       });
       weigh("s1-e1-s1", 100);
     });
 
     const finishInApp = async () => {
-      await open("/", WORKOUT, SESSION);
+      await open("/", ROUTINE, SESSION);
       await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
       await settle(queryClient);
       expect(pathname).toBe(SUMMARY);
@@ -537,7 +537,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         finished: true,
         id: "s0",
         startedAt: "2026-10-01T10:00:00.000Z",
-        routineId: "workout-1",
+        routineId: "routine-1",
       });
       weigh("s0-e1-s1", 80);
       // The celebration's This Week reads History; the records never wait

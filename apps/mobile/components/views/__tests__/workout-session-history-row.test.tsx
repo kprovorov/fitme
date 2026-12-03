@@ -37,7 +37,7 @@ const entry: WorkoutSessionHistoryEntry = {
   logged_set_count: 1,
   personal_records: [],
   plan: null,
-  routine: { id: "workout-1", name: "Lower A" },
+  routine: { id: "routine-1", name: "Lower A" },
   set_count: 1,
   started_at: startedAt.toISOString(),
   status: "finished",
@@ -138,7 +138,7 @@ describe("WorkoutSessionHistoryRow", () => {
     ).toBeTruthy();
   });
 
-  it("names a gone Workout generically and shows a volume in pounds", async () => {
+  it("names a session whose Routine is gone generically and shows a volume in pounds", async () => {
     await renderRow({ ...entry, routine: null, volume: 0 }, "lbs");
 
     expect(screen.getByText("Workout")).toBeTruthy();

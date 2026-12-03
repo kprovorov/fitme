@@ -1,7 +1,7 @@
 /**
  * A Plan whose goal, place, experience level or Workout duration is unset
  * (ADR 0017) on every Screen that shows those details: the Workout tab, the
- * Plan list, a Plan's screen and its Workout screen, in English and
+ * Plan list, a Plan's screen and its Routine screen, in English and
  * Ukrainian. The real Screens, with the Public API swapped for its fake and
  * the Library for its fake (both from `test-utils/`). An unset detail isn't
  * shown at all: no badge, no "Not set", no `null`, and nothing reported.
@@ -40,7 +40,7 @@ interface MockHeaderOptions {
 const MockHeader = ({ options }: { options: MockHeaderOptions }) =>
   options.title ? <Text>{options.title}</Text> : null;
 
-const mockParams = { planId: "plan-bare", routineId: "workout-bare" };
+const mockParams = { planId: "plan-bare", routineId: "routine-bare" };
 
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
@@ -74,7 +74,7 @@ jest.mock("react-native-purchases", () => ({
   default: { invalidateCustomerInfoCache: () => Promise.resolve() },
 }));
 
-// The real Clerk SDK (reached through the Workout cards) opens a MessagePort
+// The real Clerk SDK (reached through the Routine cards) opens a MessagePort
 // at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: () =>
@@ -146,7 +146,7 @@ beforeEach(() => {
     fakeExercise("bench-press", { name: "Bench Press" }),
   ]);
   mockParams.planId = "plan-bare";
-  mockParams.routineId = "workout-bare";
+  mockParams.routineId = "routine-bare";
   // Every detail unset: the Plan a hand-built one will be (ADR 0017). It's
   // the active Plan, so it's the Workout tab's too.
   backend.seedPlan({
@@ -160,7 +160,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 3, slug: "squat" }],
-        id: "workout-bare",
+        id: "routine-bare",
         name: "Day one",
       },
     ],
@@ -176,7 +176,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 3, slug: "bench-press" }],
-        id: "workout-some",
+        id: "routine-some",
         name: "Day two",
       },
     ],
@@ -198,10 +198,10 @@ describe("a Plan with unset details on the Workout tab", () => {
     expectNothingBroken();
   });
 
-  it("drops the Workout card's duration", async () => {
+  it("drops the Routine card's duration", async () => {
     await mount(<HomeScreen />);
 
-    const card = within(screen.getByTestId("workout-card-workout-bare"));
+    const card = within(screen.getByTestId("routine-card-routine-bare"));
     expect(card.getByText("1 exercise")).toBeTruthy();
     expect(card.queryByText("60 min")).toBeNull();
     expect(screen.queryByLabelText("60 minutes")).toBeNull();
@@ -214,7 +214,7 @@ describe("a Plan with unset details on the Workout tab", () => {
 
     expect(screen.getByText("Gain Muscle")).toBeTruthy();
     expect(screen.queryByText("Gym")).toBeNull();
-    const card = within(screen.getByTestId("workout-card-workout-some"));
+    const card = within(screen.getByTestId("routine-card-routine-some"));
     expect(card.getByText("45 min")).toBeTruthy();
   });
 });
@@ -248,7 +248,7 @@ describe("a Plan with unset details on the Plan list", () => {
 });
 
 describe("a Plan with unset details on its own screens", () => {
-  it("lists its Workouts as it does for any other Plan", async () => {
+  it("lists its Routines as it does for any other Plan", async () => {
     await mount(<PlanScreen />);
 
     expect(screen.getByText("Barebones")).toBeTruthy();
@@ -257,7 +257,7 @@ describe("a Plan with unset details on its own screens", () => {
     expectNothingBroken();
   });
 
-  it("drops the duration from its Workout screen's stats", async () => {
+  it("drops the duration from its Routine screen's stats", async () => {
     await mount(<RoutineScreen />);
 
     expect(screen.getByText("Day one")).toBeTruthy();
@@ -269,7 +269,7 @@ describe("a Plan with unset details on its own screens", () => {
 
   it("keeps the duration when the Plan has one", async () => {
     mockParams.planId = "plan-some";
-    mockParams.routineId = "workout-some";
+    mockParams.routineId = "routine-some";
     await mount(<RoutineScreen />);
 
     expect(screen.getByText("Duration")).toBeTruthy();
@@ -286,7 +286,7 @@ describe("a Plan without a name", () => {
       exercises: [{ name: "Squat", sets: [null] }],
       id: "open-session",
       planId: "plan-bare",
-      routineId: "workout-bare",
+      routineId: "routine-bare",
     });
   });
 
@@ -294,7 +294,7 @@ describe("a Plan without a name", () => {
     await mount(<HomeScreen />);
 
     expect(screen.getByText("3× per week")).toBeTruthy();
-    const card = within(screen.getByTestId("workout-card-workout-bare"));
+    const card = within(screen.getByTestId("routine-card-routine-bare"));
     expect(card.getByText("Continue")).toBeTruthy();
     expectNothingBroken();
   });
@@ -307,7 +307,7 @@ describe("a Plan without a name", () => {
     expectNothingBroken();
   });
 
-  it("renders its own screen and lists its Workouts", async () => {
+  it("renders its own screen and lists its Routines", async () => {
     await mount(<PlanScreen />);
 
     expect(screen.getByText("Day one")).toBeTruthy();
@@ -338,7 +338,7 @@ describe("a Plan with unset details in Ukrainian", () => {
     expect(screen.queryByText("Спортзал")).toBeNull();
   });
 
-  it("drops the duration from the Workout screen's stats", async () => {
+  it("drops the duration from the Routine screen's stats", async () => {
     await mount(<RoutineScreen />);
 
     expect(screen.getByText("Вправи")).toBeTruthy();
