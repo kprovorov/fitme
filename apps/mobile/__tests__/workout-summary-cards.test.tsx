@@ -265,7 +265,7 @@ beforeEach(() => {
     ],
     finished: true,
     id: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
   logSet("s1-e1-s1", 60);
   logSet("s1-e2-s1", 40);
@@ -360,7 +360,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     });
 
     it("opens no row once the session's Plan and Workout are gone", async () => {
-      Object.assign(backend.sessions[0], { plan_id: null, workout_id: null });
+      Object.assign(backend.sessions[0], { plan_id: null, routine_id: null });
       await open(path);
 
       const squat = screen.getByLabelText(expected.squatRow);

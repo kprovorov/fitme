@@ -75,7 +75,7 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
                 }
               >
                 <H4 className={stacked ? undefined : "flex-1"}>
-                  {workoutSession.workout?.name}
+                  {workoutSession.routine?.name}
                 </H4>
                 {isOpen ? (
                   <Button

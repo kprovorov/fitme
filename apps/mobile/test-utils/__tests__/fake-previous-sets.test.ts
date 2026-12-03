@@ -86,7 +86,7 @@ describe("the fake's Previous sets", () => {
       id: "newer",
       planId: "plan-2",
       startedAt: DAY_2,
-      workoutId: "another-workout",
+      routineId: "another-workout",
     });
     seed({ exercises: [{ name: "Squat", sets: [null] }], id: "today" });
 
@@ -236,7 +236,7 @@ describe("the fake's Previous sets", () => {
     ];
 
     const started = await publicApi().POST("/v1/workout-sessions", {
-      body: { workout_id: "w1" },
+      body: { routine_id: "w1" },
     });
 
     expect(started.response.status).toBe(201);

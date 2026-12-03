@@ -148,8 +148,8 @@ const workoutAt = (
     id,
     plan_id: "plan-1",
     started_at: start.toISOString(),
-    workout_id: "workout-1",
-    workoutName: "Legs",
+    routine_id: "workout-1",
+    routineName: "Legs",
   });
   backend.exercises.push({
     exercise_slug: "squat",
@@ -187,8 +187,8 @@ const sessionAt = (local: string, exercises: [string, number][]) => {
     id,
     plan_id: "plan-1",
     started_at: start.toISOString(),
-    workout_id: "workout-1",
-    workoutName: "Legs",
+    routine_id: "workout-1",
+    routineName: "Legs",
   });
 
   for (const [exerciseIndex, [slug, sets]] of exercises.entries()) {

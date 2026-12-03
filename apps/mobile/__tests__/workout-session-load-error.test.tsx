@@ -192,7 +192,7 @@ beforeEach(async () => {
     exercises: [{ name: "Bench Press", sets: [10] }],
     finished: true,
     id: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
   const set = backend.sets.find((candidate) => candidate.id === "s1-e1-s1");
 

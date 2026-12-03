@@ -241,7 +241,7 @@ describe("home in Ukrainian", () => {
 
   it("puts the open Workout Session's card first, reading Continue in lime", async () => {
     seedActivePlan();
-    backend.seed({ exercises: [], id: "s1", workoutId: "workout-3" });
+    backend.seed({ exercises: [], id: "s1", routineId: "workout-3" });
     await mount();
 
     const cards = screen.getAllByTestId(/^workout-card-open-/u);
@@ -265,8 +265,8 @@ describe("home in Ukrainian", () => {
       id: "orphan",
       plan_id: null,
       started_at: "2026-10-29T09:00:00.000Z",
-      workout_id: null,
-      workoutName: "Gone",
+      routine_id: null,
+      routineName: "Gone",
     });
     await mount();
 

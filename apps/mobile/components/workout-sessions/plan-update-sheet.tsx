@@ -160,7 +160,7 @@ export const PlanUpdateSheet = ({
             <Muted>
               {t("planUpdate.description", {
                 plan: preview.plan?.name ?? "",
-                workout: preview.workout?.name ?? "",
+                workout: preview.routine?.name ?? "",
               })}
             </Muted>
           </View>

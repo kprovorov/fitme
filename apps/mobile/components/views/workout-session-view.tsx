@@ -135,9 +135,9 @@ const WorkoutSessionView = ({
             }
             planId={workoutSession.plan?.id ?? null}
             readOnly={!!workoutSession.finished_at}
+            routineId={workoutSession.routine?.id ?? null}
             sessionId={workoutSession.id}
             weightUnit={workoutSession.weight_unit}
-            workoutId={workoutSession.workout?.id ?? null}
             workoutSessionExercise={exercise}
           />
         ))}

@@ -32,10 +32,10 @@ const TITLE_MAX_FONT_SCALE = 2;
 
 const StartAction = ({
   plan,
-  workout,
+  routine,
 }: {
   plan: FullPlan;
-  workout: PlanRoutine;
+  routine: PlanRoutine;
 }) => {
   const router = useRouter();
   const { t } = useTranslation();
@@ -44,9 +44,9 @@ const StartAction = ({
   // A 409 (another Workout's session opened meanwhile) re-reads the open
   // Workout Session, which turns the card into Resume.
   const { isStarting, startWorkout } = useStartWorkout(
-    workout.id,
+    routine.id,
     (sessionId) => {
-      router.push(workoutSessionPath(plan.id, workout.id, sessionId));
+      router.push(workoutSessionPath(plan.id, routine.id, sessionId));
     }
   );
 
@@ -55,14 +55,14 @@ const StartAction = ({
       <Button
         className="w-full"
         isLoading={isStarting}
-        label={t("history.empty.start", { name: workout.name })}
+        label={t("history.empty.start", { name: routine.name })}
         onPress={startWorkout}
         size="lg"
         testID="history-start-workout"
       />
       <Text className="text-center" variant="muted">
         {t("history.empty.nextUp", {
-          exercises: formatCount(i18n, "exercises", workout.exercises.length),
+          exercises: formatCount(i18n, "exercises", routine.exercises.length),
           plan: plan.name ?? "",
         })}
       </Text>
@@ -73,7 +73,7 @@ const StartAction = ({
 const ResumeAction = ({ openSession }: { openSession: OpenWorkoutSession }) => {
   const router = useRouter();
   const { t } = useTranslation();
-  const name = openSession.workout?.name;
+  const name = openSession.routine?.name;
 
   const resume = useCallback(
     () => router.push(openSessionPath(openSession)),
@@ -146,9 +146,9 @@ export const EmptyHistoryCard = ({
     action = (
       <StartAction
         // A new Workout is a new Start: its pending state is that Workout's.
-        key={step.workout.id}
+        key={step.routine.id}
         plan={step.plan}
-        workout={step.workout}
+        routine={step.routine}
       />
     );
   } else {

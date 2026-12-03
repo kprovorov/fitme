@@ -43,7 +43,6 @@ const entry: WorkoutSessionHistoryEntry = {
   status: "finished",
   trained_exercises: [],
   volume: 12_505,
-  workout: { id: "workout-1", name: "Lower A" },
 };
 
 // The Personal record VoiceOver reads after the rest of the row.
@@ -140,7 +139,7 @@ describe("WorkoutSessionHistoryRow", () => {
   });
 
   it("names a gone Workout generically and shows a volume in pounds", async () => {
-    await renderRow({ ...entry, volume: 0, workout: null }, "lbs");
+    await renderRow({ ...entry, routine: null, volume: 0 }, "lbs");
 
     expect(screen.getByText("Workout")).toBeTruthy();
     expect(screen.getByText("42min · 1 set · 0 lbs")).toBeTruthy();

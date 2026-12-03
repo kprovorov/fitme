@@ -356,7 +356,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         ],
         finished: true,
         id: "s1",
-        workoutId: "workout-1",
+        routineId: "workout-1",
       });
       weigh("s1-e1-s1", 100);
       weigh("s1-e3-s1", 50);
@@ -467,7 +467,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       exercises: [{ name: "Squat", sets: [5] }],
       finished: true,
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     weigh("s1-e1-s1", 100);
     backend.personalRecords.push({
@@ -490,7 +490,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       exercises: [{ name: "Squat", sets: [5] }],
       finished: true,
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     weigh("s1-e1-s1", 100);
     await open(CELEBRATION);
@@ -518,7 +518,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         exercises: [{ name: "Squat", sets: [8] }],
         id: "s1",
         startedAt: "2026-10-07T10:00:00.000Z",
-        workoutId: "workout-1",
+        routineId: "workout-1",
       });
       weigh("s1-e1-s1", 100);
     });
@@ -537,7 +537,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
         finished: true,
         id: "s0",
         startedAt: "2026-10-01T10:00:00.000Z",
-        workoutId: "workout-1",
+        routineId: "workout-1",
       });
       weigh("s0-e1-s1", 80);
       // The celebration's This Week reads History; the records never wait

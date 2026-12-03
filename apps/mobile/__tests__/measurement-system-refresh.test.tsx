@@ -238,8 +238,8 @@ const seedFinishedSession = () => {
     id: "session-1",
     plan_id: "plan-1",
     started_at: start.toISOString(),
-    workout_id: "workout-1",
-    workoutName: "Leg Day",
+    routine_id: "workout-1",
+    routineName: "Leg Day",
   });
   backend.exercises.push({
     exercise_slug: "barbell-back-squat",

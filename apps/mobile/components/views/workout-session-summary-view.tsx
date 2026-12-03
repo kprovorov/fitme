@@ -154,7 +154,7 @@ const WorkoutSessionSummaryView = ({
         "weekdayDayMonthYear"
       )}
       tone={heroTone(isCelebration, isNothingLogged)}
-      workoutName={workoutSession.workout?.name ?? t("history.untitledWorkout")}
+      workoutName={workoutSession.routine?.name ?? t("history.untitledWorkout")}
     />
   );
 
@@ -280,8 +280,8 @@ const WorkoutSessionSummaryView = ({
                     personalRecord={personalRecordFor(exercise.exercise_slug)}
                     weightUnit={weightUnit}
                     planId={workoutSession.plan?.id ?? null}
+                    routineId={workoutSession.routine?.id ?? null}
                     sessionId={workoutSession.id}
-                    workoutId={workoutSession.workout?.id ?? null}
                     workoutSessionExercise={exercise}
                   />
                 </Fragment>

@@ -118,15 +118,15 @@ const PLAN: SeedPlan = {
   ],
 };
 
-/** An open Workout Session of `workoutId` (`null`: its Workout is gone). */
-const seedOpenSession = (workoutId: string | null, name = "Upper A") => {
+/** An open Workout Session of `routineId` (`null`: its Workout is gone). */
+const seedOpenSession = (routineId: string | null, name = "Upper A") => {
   backend.sessions.push({
     finished_at: null,
     id: "open-session",
-    plan_id: workoutId ? "plan-1" : null,
+    plan_id: routineId ? "plan-1" : null,
     started_at: "2026-10-29T09:00:00.000Z",
-    workout_id: workoutId,
-    workoutName: name,
+    routine_id: routineId,
+    routineName: name,
   });
 };
 
@@ -180,7 +180,7 @@ describe("the empty History", () => {
       (session) => session.finished_at === null
     );
 
-    expect(started?.workout_id).toBe("workout-1");
+    expect(started?.routine_id).toBe("workout-1");
     expect(fakePublicApi.count(START)).toBe(1);
     expect(mockPush).toHaveBeenCalledWith(
       `/plans/plan-1/routines/workout-1/sessions/${started?.id}`

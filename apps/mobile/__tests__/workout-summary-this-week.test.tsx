@@ -218,7 +218,7 @@ const finishedDaysAgo = (id: string, days: number, reps: number | null = 8) =>
     finished: true,
     id,
     startedAt: daysAgo(days),
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 
 /** Every set of the open session `s1` logged with `reps` (0 counts nothing). */
@@ -361,7 +361,7 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [8] }],
     id: "s1",
     startedAt: new Date(NOW.getTime() - 2 * 60 * 60 * 1000).toISOString(),
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
   logOpenSession(8);
   // Last Wednesday's never counts toward this week.

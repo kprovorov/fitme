@@ -185,7 +185,7 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [null] }],
     id: "now",
     startedAt: "2026-02-10T10:00:00.000Z",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 });
 

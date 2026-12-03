@@ -183,7 +183,7 @@ const mountExercise = (exerciseId: string) => {
     exerciseId,
     planId: "plan-1",
     sessionId: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);
@@ -239,7 +239,7 @@ describe("the Workout Session screen", () => {
         { name: "Bench Press", sets: [null] },
       ],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("s1-e1-s1", { weight_completed: 100, weight_recommended: 100 });
     setSet("s1-e1-s2", { weight_recommended: 105 });
@@ -287,7 +287,7 @@ describe("the Workout Session screen", () => {
       exercises: [{ name: "Squat", sets: [null] }],
       id: "s1",
       planId: null,
-      workoutId: null,
+      routineId: null,
     });
     await mountSession();
 
@@ -355,7 +355,7 @@ describe("the Workout Session Exercise screen", () => {
         { name: "Bench Press", sets: [6, null] },
       ],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("s1-e2-s1", { weight_completed: 60, weight_recommended: 60 });
     setSet("s1-e2-s2", { reps_recommended: 8, weight_recommended: 65 });
@@ -434,7 +434,7 @@ describe("the Workout Summary", () => {
       ],
       finished: true,
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
@@ -470,7 +470,7 @@ describe("the Workout Summary", () => {
 
   it("opens no Exercise once its Plan and Workout are gone", async () => {
     backend.sessions[1].plan_id = null;
-    backend.sessions[1].workout_id = null;
+    backend.sessions[1].routine_id = null;
     await mountSummary();
 
     const squat = screen.getByLabelText("Squat, 1 set");
@@ -533,7 +533,7 @@ describe("the Workout Summary's Personal records", () => {
         { name: "Squat", sets: [5] },
       ],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
@@ -565,7 +565,7 @@ describe("the Workout Summary's Personal records", () => {
         { name: "Squat", sets: [5] },
       ],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
@@ -594,7 +594,7 @@ describe("the Workout Summary's Personal records", () => {
     backend.seed({
       exercises: [{ name: "Bench Press", sets: [8] }],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
     await finishSession();
@@ -686,7 +686,7 @@ describe("start and Finish", () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [8] }],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     await mountSession();
     expect(fakePublicApi.count(READ)).toBe(1);
@@ -727,7 +727,7 @@ describe("start and Finish", () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [8, null] }],
       id: "resumed",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("resumed-e1-s1", { weight_completed: 100 });
 
@@ -794,7 +794,7 @@ describe("a late Start or Finish answer", () => {
       backend.seed({
         exercises: [{ name: "Squat", sets: [8] }],
         id: "s1",
-        workoutId: "workout-1",
+        routineId: "workout-1",
       });
       await mountSession();
       const resume = fakePublicApi.pause(FINISH);
@@ -847,7 +847,7 @@ describe("a late Start or Finish answer", () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [8] }],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     await mountSession();
     const resume = fakePublicApi.pause(FINISH);
@@ -884,7 +884,7 @@ describe("a late Start or Finish answer", () => {
       backend.seed({
         exercises: [{ name: "Squat", sets: [8, null] }],
         id: "resumed",
-        workoutId: "workout-1",
+        routineId: "workout-1",
       });
       await act(async () => {
         await queryClient.fetchQuery(
@@ -978,7 +978,7 @@ describe("a late Start or Finish answer", () => {
       backend.seed({
         exercises: [{ name: "Squat", sets: [8] }],
         id: "s1",
-        workoutId: "workout-1",
+        routineId: "workout-1",
       });
       await mountSession();
     };
@@ -1034,7 +1034,7 @@ describe("a late Start or Finish answer", () => {
       backend.seed({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "elsewhere",
-        workoutId: "workout-other",
+        routineId: "workout-other",
       });
       const reads = fakePublicApi.count(LIST, IN_PROGRESS);
       const resume = fakePublicApi.pause(LIST, IN_PROGRESS);
@@ -1096,7 +1096,7 @@ describe("the set tables' Previous sets", () => {
       ],
       finished,
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     setSet("s1-e1-s1", { weight_recommended: 100 });
     setSet("s1-e1-s2", { weight_recommended: 105 });

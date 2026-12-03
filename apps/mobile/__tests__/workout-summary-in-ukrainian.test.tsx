@@ -130,7 +130,6 @@ const session = (
     started_at: start.toISOString(),
     status: "finished",
     weight_unit: "kg",
-    workout: null,
   };
 };
 

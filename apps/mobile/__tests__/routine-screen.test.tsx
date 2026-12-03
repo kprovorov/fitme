@@ -261,15 +261,15 @@ const LIST = "GET /v1/workout-sessions";
 /** The open Workout Session's read of the list. */
 const IN_PROGRESS = { limit: "1", status: "in_progress" };
 
-/** An open Workout Session of `workoutId`, as left by an earlier Start. */
-const seedOpenSession = (workoutId: string) => {
+/** An open Workout Session of `routineId`, as left by an earlier Start. */
+const seedOpenSession = (routineId: string) => {
   backend.sessions.push({
     finished_at: null,
     id: "open-session",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
-    workout_id: workoutId,
-    workoutName: "Leg Day",
+    routine_id: routineId,
+    routineName: "Leg Day",
   });
 };
 
@@ -279,8 +279,8 @@ describe("starting a Workout from its screen", () => {
     ["an Upcoming Workout, with no Exercises", "workout-2"],
   ])(
     "starts %s and replaces the screen with its Workout Session",
-    async (_, workoutId) => {
-      mockWorkoutId.current = workoutId;
+    async (_, routineId) => {
+      mockWorkoutId.current = routineId;
       await mount();
 
       await fireEvent.press(
@@ -289,14 +289,14 @@ describe("starting a Workout from its screen", () => {
       await settle(queryClient);
 
       const started = backend.sessions.find(
-        (session) => session.workout_id === workoutId
+        (session) => session.routine_id === routineId
       );
 
       expect(started?.finished_at).toBeNull();
       expect(fakePublicApi.count(START)).toBe(1);
       // Replaced, not pushed: Back goes to Home or the Plan.
       expect(mockReplace).toHaveBeenCalledWith(
-        `/plans/plan-1/routines/${workoutId}/sessions/${started?.id}`
+        `/plans/plan-1/routines/${routineId}/sessions/${started?.id}`
       );
       expect(mockPush).not.toHaveBeenCalled();
       expect(Alert.alert).not.toHaveBeenCalled();
@@ -424,8 +424,8 @@ describe("starting while another Workout is in progress", () => {
       id: "orphan-session",
       plan_id: null,
       started_at: "2026-10-29T09:00:00.000Z",
-      workout_id: null,
-      workoutName: "Gone",
+      routine_id: null,
+      routineName: "Gone",
     });
     await mount();
 
@@ -462,7 +462,7 @@ describe("starting while another Workout is in progress", () => {
     ).toBeDisabled();
     expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
     expect(
-      backend.sessions.filter(({ workout_id }) => workout_id === "workout-2")
+      backend.sessions.filter(({ routine_id }) => routine_id === "workout-2")
     ).toEqual([]);
   });
 

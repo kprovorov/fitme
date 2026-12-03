@@ -170,8 +170,8 @@ describe("a Plan's Routine screen in Ukrainian", () => {
       id: "open-session",
       plan_id: "plan-1",
       started_at: "2026-10-29T09:00:00.000Z",
-      workout_id: "workout-2",
-      workoutName: "Груди",
+      routine_id: "workout-2",
+      routineName: "Груди",
     });
     await mount(<RoutineScreen />);
 

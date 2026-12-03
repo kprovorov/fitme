@@ -22,10 +22,10 @@ interface WorkoutSessionExerciseCardProps {
   planId: string | null;
   /** A finished session: no sets can be added. */
   readOnly: boolean;
+  routineId: string | null;
   sessionId: string;
   /** The unit its Workout Session's weights are in. */
   weightUnit: WorkoutSession["weight_unit"];
-  workoutId: string | null;
   workoutSessionExercise: WorkoutSessionExercise;
 }
 
@@ -44,7 +44,7 @@ const WorkoutSessionExerciseCard = ({
   planId,
   readOnly,
   weightUnit,
-  workoutId,
+  routineId,
   sessionId,
 }: WorkoutSessionExerciseCardProps) => {
   const { t } = useTranslation();
@@ -54,11 +54,11 @@ const WorkoutSessionExerciseCard = ({
     resolved ?? shownExercise(workoutSessionExercise.exercise_slug, null);
 
   // The exercise screen lives under the session's plan and workout.
-  const canOpen = !!(planId && workoutId);
+  const canOpen = !!(planId && routineId);
 
   const handlePress = () => {
     router.push(
-      `/plans/${planId}/routines/${workoutId}/sessions/${sessionId}/exercises/${workoutSessionExercise.id}`
+      `/plans/${planId}/routines/${routineId}/sessions/${sessionId}/exercises/${workoutSessionExercise.id}`
     );
   };
 

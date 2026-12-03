@@ -30,7 +30,7 @@ export const BlockedStart = ({
   variant = "default",
 }: BlockedStartProps) => {
   const { t } = useTranslation();
-  const name = blockedBy.workout?.name;
+  const name = blockedBy.routine?.name;
 
   return (
     <View className="gap-xs">

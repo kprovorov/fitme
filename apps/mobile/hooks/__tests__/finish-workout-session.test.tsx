@@ -180,8 +180,8 @@ const setup = async (screensAboveSession = 0) => {
 const NO_CHANGES = {
   changes: [],
   plan: null,
+  routine: null,
   weight_unit: "kg",
-  workout: null,
 };
 
 /**
@@ -223,9 +223,9 @@ const CHANGES = {
     },
   ],
   plan: { id: "plan-1", name: "PPL 4-week" },
+  routine: { id: "workout-1", name: "Push Day" },
   set_removals: SET_REMOVALS,
   weight_unit: "kg",
-  workout: { id: "workout-1", name: "Push Day" },
 };
 
 /** The Library's names for the changes' slugs; dips it doesn't know. */

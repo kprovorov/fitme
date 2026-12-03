@@ -6,8 +6,13 @@ import type { Translator } from "@fitme/i18n";
  * The Public API's Plan Update (`GET /v1/workout-sessions/{id}/plan-update`)
  * as it answers it. Its contract still carries `add_sets` changes and
  * `set_removals`, which it never answers: read it through `exerciseChangesOf`.
+ * The app reads its Routine under `routine` only: the old `workout` is left
+ * out of the type, since the contract of ADR 0029 drops it.
  */
-export type PlanUpdateAnswer = components["schemas"]["PlanUpdate"];
+export type PlanUpdateAnswer = Omit<
+  components["schemas"]["PlanUpdate"],
+  "workout"
+>;
 
 /**
  * One Exercise change: an Exercise replaced, added or removed. Sets added to
@@ -21,15 +26,15 @@ export type PlanUpdateChange = Exclude<
 export type ExerciseChangeKind = PlanUpdateChange["kind"];
 
 /**
- * The Plan Update the app asks about: the Plan and Workout a finished Workout
+ * The Plan Update the app asks about: the Plan and Routine a finished Workout
  * Session would update (null when they're gone), its Exercise changes in
- * Workout order (Exercises as slugs), and the unit of their weights.
+ * Routine order (Exercises as slugs), and the unit of their weights.
  */
 export interface PlanUpdate {
   changes: PlanUpdateChange[];
   plan: PlanUpdateAnswer["plan"];
+  routine: PlanUpdateAnswer["routine"];
   weight_unit: PlanUpdateAnswer["weight_unit"];
-  workout: PlanUpdateAnswer["workout"];
 }
 
 const isExerciseChange = (
@@ -46,13 +51,13 @@ const isExerciseChange = (
 export const exerciseChangesOf = ({
   changes,
   plan,
+  routine,
   weight_unit,
-  workout,
 }: PlanUpdateAnswer): PlanUpdate => ({
   changes: changes.filter(isExerciseChange),
   plan,
+  routine,
   weight_unit,
-  workout,
 });
 
 type PlanUpdateSet = components["schemas"]["PlanUpdateSet"];
@@ -209,9 +214,9 @@ export const countPlanChanges = (
 /** What every Plan Update analytics event says about the question. */
 export const planUpdateProperties = (
   sessionId: string,
-  { plan, workout }: PlanUpdate
+  { plan, routine }: PlanUpdate
 ) => ({
   plan_id: plan?.id,
-  workout_id: workout?.id,
+  workout_id: routine?.id,
   workout_session_id: sessionId,
 });

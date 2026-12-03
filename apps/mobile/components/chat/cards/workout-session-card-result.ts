@@ -39,12 +39,12 @@ export const historyEntryOf = (
     id: session.id,
     logged_set_count: sets.filter((set) => set.logged_at !== null).length,
     personal_records: records,
+    routine: session.routine,
     started_at: session.started_at,
     volume: sets.reduce(
       (total, set) =>
         total + (set.weight_completed ?? 0) * (set.reps_completed ?? 0),
       0
     ),
-    workout: session.workout,
   };
 };

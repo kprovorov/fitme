@@ -286,7 +286,7 @@ describe("a Plan without a name", () => {
       exercises: [{ name: "Squat", sets: [null] }],
       id: "open-session",
       planId: "plan-bare",
-      workoutId: "workout-bare",
+      routineId: "workout-bare",
     });
   });
 
