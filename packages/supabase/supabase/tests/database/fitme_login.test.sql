@@ -76,8 +76,7 @@ select is_empty(
 );
 
 -- A view runs as its owner unless it's security_invoker, which would read
--- and write past its tables' RLS (the old-name views over the Routine
--- tables, 20261202150000_routines_swap.sql)
+-- and write past its tables' RLS (a rename's compatibility view, ADR 0029)
 select is_empty(
   $$
     select c.relname
