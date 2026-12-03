@@ -1603,7 +1603,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
   const eventProperties = {
     plan_id: "plan-1",
-    workout_id: "w1",
+    routine_id: "w1",
     workout_session_id: SESSION,
   };
 
@@ -1721,7 +1721,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     expect(sentAnalytics.events()).toEqual([
       {
         name: "Workout Completed",
-        properties: { plan_id: "plan-1", workout_id: "w1" },
+        properties: { plan_id: "plan-1", routine_id: "w1" },
       },
     ]);
   });
@@ -1998,7 +1998,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     expect(sentAnalytics.events()).toEqual([
       {
         name: "Workout Completed",
-        properties: { plan_id: "plan-1", workout_id: "w1" },
+        properties: { plan_id: "plan-1", routine_id: "w1" },
       },
     ]);
   });
@@ -2106,7 +2106,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       expect(sentAnalytics.events()).toEqual([
         {
           name: "Workout Completed",
-          properties: { plan_id: "plan-1", workout_id: "w1" },
+          properties: { plan_id: "plan-1", routine_id: "w1" },
         },
       ]);
       expect(squatTargets()).toEqual(ALL_TARGETS);

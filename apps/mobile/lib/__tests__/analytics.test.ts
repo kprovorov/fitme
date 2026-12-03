@@ -146,8 +146,8 @@ describe("analytics", () => {
         kind: "change",
         // @ts-expect-error: a Plan Proposal's events carry counts, never a name
         name: "Push Pull Legs",
+        routine_count: 1,
         set_count: 9,
-        workout_count: 1,
       });
 
       const planUpdate = {
@@ -155,7 +155,7 @@ describe("analytics", () => {
         plan_id: "plan-1",
         remove_exercise: 0,
         replace_exercise: 0,
-        workout_id: "workout-1",
+        routine_id: "workout-1",
         workout_session_id: "session-1",
       };
 
@@ -170,12 +170,29 @@ describe("analytics", () => {
         // @ts-expect-error: the Plan Update offers no sets removed from an Exercise
         remove_sets: 0,
       });
+      void analytics.send("Plan Update Accepted", {
+        plan_id: "plan-1",
+        routine_id: "workout-1",
+        // @ts-expect-error: the Routine goes by `routine_id` (ADR 0029)
+        workout_id: "workout-1",
+        workout_session_id: "session-1",
+      });
+      // @ts-expect-error: the Routine goes by `routine_id` (ADR 0029)
+      void analytics.send("Workout Started", { workout_id: "workout-1" });
+      void analytics.send("Plan Proposal Suggested", {
+        exercise_count: 3,
+        kind: "new_plan",
+        routine_count: 1,
+        set_count: 9,
+        // @ts-expect-error: the Routines are counted as `routine_count` (ADR 0029)
+        workout_count: 1,
+      });
       // @ts-expect-error: not one of the Plan Proposal's events
       void analytics.send("Plan Proposal Saved", {
         exercise_count: 3,
         kind: "change",
+        routine_count: 1,
         set_count: 9,
-        workout_count: 1,
       });
     };
 

@@ -217,6 +217,6 @@ export const planUpdateProperties = (
   { plan, routine }: PlanUpdate
 ) => ({
   plan_id: plan?.id,
-  workout_id: routine?.id,
+  routine_id: routine?.id,
   workout_session_id: sessionId,
 });

@@ -214,11 +214,11 @@ export const planProposalProperties = (
   return {
     exercise_count: exercises.length,
     kind: change === null ? "new_plan" : "change",
+    routine_count: routines.length,
     set_count: exercises.reduce(
       (total, exercise) => total + exercise.sets.length,
       0
     ),
-    workout_count: routines.length,
   };
 };
 
