@@ -39,7 +39,7 @@ insert into public.routine_exercise_sets
   (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
 select ('f3c00000-0000-0000-0000-00000000000' || n)::uuid, 1, 8, 40, 90 from test_users;
 
-insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at)
+insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at)
 select ('f3500000-0000-0000-0000-00000000000' || n)::uuid, ('f3b00000-0000-0000-0000-00000000000' || n)::uuid,
   ('f3a00000-0000-0000-0000-00000000000' || n)::uuid, user_id, now()
 from test_users;

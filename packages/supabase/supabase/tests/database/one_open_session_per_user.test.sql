@@ -24,7 +24,7 @@ insert into public.routines (id, plan_id, "order", name, description) values
   ('b8000000-0000-0000-0000-000000000003', 'a8000000-0000-0000-0000-000000000001', 3, 'Day C', 'Pull'),
   ('b8000000-0000-0000-0000-000000000004', 'a8000000-0000-0000-0000-000000000002', 1, 'Day A', 'Legs');
 
-insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at) values
+insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at) values
   ('c8000000-0000-0000-0000-000000000001', 'b8000000-0000-0000-0000-000000000001',
    'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now());
 
@@ -32,7 +32,7 @@ insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_a
 -- Index behaviour
 -- ------------------------------------------------------------
 select throws_ok(
-  $$insert into public.workout_sessions (workout_id, plan_id, user_id, started_at)
+  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
     values (
       'b8000000-0000-0000-0000-000000000002',
       'a8000000-0000-0000-0000-000000000001',
@@ -45,7 +45,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into public.workout_sessions (workout_id, plan_id, user_id, started_at)
+  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
     values (null, 'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now())$$,
   '23505',
   null,
@@ -53,7 +53,7 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$insert into public.workout_sessions (workout_id, plan_id, user_id, started_at)
+  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
     values (
       'b8000000-0000-0000-0000-000000000004',
       'a8000000-0000-0000-0000-000000000002',
@@ -64,7 +64,7 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$insert into public.workout_sessions (workout_id, plan_id, user_id, started_at, finished_at)
+  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at, finished_at)
     values (
       'b8000000-0000-0000-0000-000000000002',
       'a8000000-0000-0000-0000-000000000001',
@@ -80,7 +80,7 @@ select lives_ok(
 -- ------------------------------------------------------------
 drop index public.workout_sessions_one_open_per_user_idx;
 
-insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at) values
+insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at) values
   -- Older, nothing logged: deleted
   ('c8000000-0000-0000-0000-000000000002', 'b8000000-0000-0000-0000-000000000002',
    'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now() - interval '2 days'),

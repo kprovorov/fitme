@@ -65,7 +65,7 @@ insert into public.routine_exercise_sets
 values
   ('f1d00000-0000-0000-0000-000000000001', 'f1c00000-0000-0000-0000-000000000001', 1, 5, 100, 120);
 
-insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at) values
+insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at) values
   ('f1500000-0000-0000-0000-000000000001', 'f1b00000-0000-0000-0000-000000000001',
    'f1a00000-0000-0000-0000-000000000001', 'user_2IsolationA000000000000', now());
 

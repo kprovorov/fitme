@@ -52,12 +52,7 @@ export const routinesRelations = relations(routines, ({ one, many }) => ({
     references: [plans.id],
   }),
   routineExercises: many(routineExercises),
-  workoutSessions_routineId: many(workoutSessions, {
-    relationName: "workoutSessions_routineId_routines_id",
-  }),
-  workoutSessions_workoutId: many(workoutSessions, {
-    relationName: "workoutSessions_workoutId_routines_id",
-  }),
+  workoutSessions: many(workoutSessions),
 }));
 export const workoutSessionExerciseProgressInPrivateRelations = relations(
   workoutSessionExerciseProgressInPrivate,
@@ -113,15 +108,9 @@ export const workoutSessionsRelations = relations(
       fields: [workoutSessions.planId],
       references: [plans.id],
     }),
-    routine_routineId: one(routines, {
+    routine: one(routines, {
       fields: [workoutSessions.routineId],
       references: [routines.id],
-      relationName: "workoutSessions_routineId_routines_id",
-    }),
-    routine_workoutId: one(routines, {
-      fields: [workoutSessions.workoutId],
-      references: [routines.id],
-      relationName: "workoutSessions_workoutId_routines_id",
     }),
     workoutSessionExerciseProgressInPrivates: many(
       workoutSessionExerciseProgressInPrivate

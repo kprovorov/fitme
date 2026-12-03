@@ -612,7 +612,6 @@ export const workoutSessions = pgTable(
       withTimezone: true,
     }).defaultNow(),
     userId: text("user_id").notNull(),
-    workoutId: uuid("workout_id"),
   },
   (table) => [
     uniqueIndex("workout_sessions_one_open_per_user_idx")
@@ -632,13 +631,9 @@ export const workoutSessions = pgTable(
     ),
     index("workout_sessions_user_id_started_at_idx").using(
       "btree",
-      table.userId.asc().nullsLast().op("text_ops"),
-      table.startedAt.asc().nullsLast().op("text_ops"),
+      table.userId.asc().nullsLast().op("timestamptz_ops"),
+      table.startedAt.asc().nullsLast().op("timestamptz_ops"),
       table.id.asc().nullsLast().op("text_ops")
-    ),
-    index("workout_sessions_workout_id_idx").using(
-      "btree",
-      table.workoutId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
       columns: [table.planId],
@@ -650,20 +645,15 @@ export const workoutSessions = pgTable(
       foreignColumns: [routines.id],
       name: "workout_sessions_routine_id_fkey",
     }).onDelete("set null"),
-    foreignKey({
-      columns: [table.workoutId],
-      foreignColumns: [routines.id],
-      name: "workout_sessions_workout_id_fkey",
-    }).onDelete("set null"),
     pgPolicy("workout_sessions_all", {
       as: "permissive",
       for: "all",
       to: ["public"],
       using: sql`(user_id = ( SELECT current_user_id() AS current_user_id))`,
-      withCheck: sql`((user_id = ( SELECT current_user_id() AS current_user_id)) AND ((workout_id IS NULL) OR (EXISTS ( SELECT 1
-   FROM (routines w
-     JOIN plans p ON ((p.id = w.plan_id)))
-  WHERE ((w.id = workout_sessions.workout_id) AND (p.user_id = ( SELECT current_user_id() AS current_user_id)))))) AND ((plan_id IS NULL) OR (EXISTS ( SELECT 1
+      withCheck: sql`((user_id = ( SELECT current_user_id() AS current_user_id)) AND ((routine_id IS NULL) OR (EXISTS ( SELECT 1
+   FROM (routines r
+     JOIN plans p ON ((p.id = r.plan_id)))
+  WHERE ((r.id = workout_sessions.routine_id) AND (p.user_id = ( SELECT current_user_id() AS current_user_id)))))) AND ((plan_id IS NULL) OR (EXISTS ( SELECT 1
    FROM plans p
   WHERE ((p.id = workout_sessions.plan_id) AND (p.user_id = ( SELECT current_user_id() AS current_user_id)))))))`,
     }),

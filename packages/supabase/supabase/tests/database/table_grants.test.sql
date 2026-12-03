@@ -33,13 +33,10 @@ select is(
     'routine_exercises',
     'routines',
     'weekly_goal_changes',
-    'workout_exercise_sets',
-    'workout_exercises',
     'workout_session_exercise_sets',
     'workout_session_exercises',
     'workout_session_progress',
-    'workout_sessions',
-    'workouts'
+    'workout_sessions'
   ],
   'every table and view in public is covered by this test'
 );

@@ -1,4 +1,4 @@
--- workout_sessions RLS: sessions may only reference the caller's own workout
+-- workout_sessions RLS: sessions may only reference the caller's own Routine
 -- and plan (issue #53).
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
@@ -20,7 +20,7 @@ insert into public.routines (id, plan_id, "order", name, description) values
   ('b1000000-0000-0000-0000-000000000003', 'a1000000-0000-0000-0000-000000000003', 1, 'Deleted A', 'Legs');
 
 -- Owner's finished session on the soft-deleted plan
-insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at, finished_at) values
+insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at, finished_at) values
   ('d1000000-0000-0000-0000-000000000099', 'b1000000-0000-0000-0000-000000000003',
    'a1000000-0000-0000-0000-000000000003', 'user_2RlsOwner00000000000000', now(), now());
 
@@ -31,7 +31,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"user_2RlsOwner00000000000000","role":"authenticated"}';
 
 select lives_ok(
-  $$insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at)
+  $$insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at)
     values (
       'd1000000-0000-0000-0000-000000000001',
       'b1000000-0000-0000-0000-000000000001',
@@ -39,11 +39,11 @@ select lives_ok(
       'user_2RlsOwner00000000000000',
       now()
     )$$,
-  'owner can insert a session for their own workout and plan'
+  'owner can insert a session for their own Routine and plan'
 );
 
 select lives_ok(
-  $$insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at, finished_at)
+  $$insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at, finished_at)
     values (
       'd1000000-0000-0000-0000-000000000002',
       null,
@@ -52,11 +52,11 @@ select lives_ok(
       now(),
       now()
     )$$,
-  'owner can insert a (finished: one open per User) session with NULL workout_id and plan_id'
+  'owner can insert a (finished: one open per User) session with NULL routine_id and plan_id'
 );
 
 select throws_ok(
-  $$insert into public.workout_sessions (workout_id, plan_id, user_id, started_at)
+  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
     values (
       'b1000000-0000-0000-0000-000000000002',
       null,
@@ -65,11 +65,11 @@ select throws_ok(
     )$$,
   '42501',
   null,
-  'owner cannot insert a session pointing at another user''s workout'
+  'owner cannot insert a session pointing at another user''s Routine'
 );
 
 select throws_ok(
-  $$insert into public.workout_sessions (workout_id, plan_id, user_id, started_at)
+  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
     values (
       null,
       'a1000000-0000-0000-0000-000000000002',
@@ -82,7 +82,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into public.workout_sessions (workout_id, plan_id, user_id, started_at)
+  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
     values (
       null,
       null,
@@ -99,11 +99,11 @@ select throws_ok(
 -- ------------------------------------------------------------
 select throws_ok(
   $$update public.workout_sessions
-    set workout_id = 'b1000000-0000-0000-0000-000000000002'
+    set routine_id = 'b1000000-0000-0000-0000-000000000002'
     where id = 'd1000000-0000-0000-0000-000000000001'$$,
   '42501',
   null,
-  'owner cannot repoint their session at another user''s workout'
+  'owner cannot repoint their session at another user''s Routine'
 );
 
 select throws_ok(
@@ -192,10 +192,10 @@ select is(
 
 select is(
   (select count(*)::int from public.workout_sessions
-   where workout_id = 'b1000000-0000-0000-0000-000000000002'
+   where routine_id = 'b1000000-0000-0000-0000-000000000002'
       or plan_id = 'a1000000-0000-0000-0000-000000000002'),
   0,
-  'no session references the other user''s workout or plan'
+  'no session references the other user''s Routine or plan'
 );
 
 select * from finish();
