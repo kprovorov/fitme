@@ -31,12 +31,35 @@ import type {
   DraftExercise,
   DraftRoutine,
 } from "~/lib/plan-draft";
+import { cn } from "~/lib/utils";
 
 import {
   SET_CHECK_COLUMN_CLASS,
   SET_NUMBER_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
 } from "../forms/workout-session-exercise-set-form";
+
+/**
+ * One column heading, on one line: a word wider than its column (`відпочинок`)
+ * shrinks to fit rather than breaking mid-word.
+ */
+const ColumnHeading = ({
+  children,
+  className,
+}: {
+  children: string;
+  className: string;
+}) => (
+  <Text
+    adjustsFontSizeToFit
+    className={cn("text-center", className)}
+    maxFontSizeMultiplier={SET_TABLE_MAX_FONT_SCALE}
+    numberOfLines={1}
+    variant="small"
+  >
+    {children}
+  </Text>
+);
 
 /**
  * The set table's column headings, lined up with `DraftSetRow`'s cells: the
@@ -52,27 +75,9 @@ const SetColumns = ({ weightLabel }: { weightLabel: string }) => {
       importantForAccessibility="no-hide-descendants"
     >
       <View className={SET_NUMBER_COLUMN_CLASS} />
-      <Text
-        className="flex-1 text-center"
-        maxFontSizeMultiplier={SET_TABLE_MAX_FONT_SCALE}
-        variant="small"
-      >
-        {t("sets.columns.reps")}
-      </Text>
-      <Text
-        className="flex-2 text-center"
-        maxFontSizeMultiplier={SET_TABLE_MAX_FONT_SCALE}
-        variant="small"
-      >
-        {weightLabel}
-      </Text>
-      <Text
-        className="flex-1 text-center"
-        maxFontSizeMultiplier={SET_TABLE_MAX_FONT_SCALE}
-        variant="small"
-      >
-        {t("sets.columns.rest")}
-      </Text>
+      <ColumnHeading className="flex-1">{t("sets.columns.reps")}</ColumnHeading>
+      <ColumnHeading className="flex-2">{weightLabel}</ColumnHeading>
+      <ColumnHeading className="flex-1">{t("sets.columns.rest")}</ColumnHeading>
       <View className={SET_CHECK_COLUMN_CLASS} />
     </View>
   );

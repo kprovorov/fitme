@@ -156,7 +156,11 @@ describe("home in Ukrainian", () => {
     // The tab's title and This Week's Workouts card read the same in
     // Ukrainian; the Routines heading has its own word.
     expect(screen.getAllByText("Тренування")).toHaveLength(2);
-    expect(screen.getByRole("heading", { name: "Комплекси" })).toBeTruthy();
+    const heading = screen.getByRole("heading", { name: "Комплекси" });
+    // One word on one line, shrinking to fit at the largest text sizes
+    // rather than breaking as `Комплек / си`.
+    expect(heading.props.numberOfLines).toBe(1);
+    expect(heading.props.adjustsFontSizeToFit).toBe(true);
     await fireEvent.press(
       screen.getByRole("button", { name: "Параметри плану" })
     );

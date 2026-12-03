@@ -619,9 +619,7 @@ describe("in Ukrainian", () => {
     );
     await settle(client);
 
-    expect(
-      screen.getByRole("header", { name: "Редагувати план" })
-    ).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Змінити план" })).toBeTruthy();
     expect(screen.getByText("Комплекси")).toBeTruthy();
     expect(screen.getByText("Мета")).toBeTruthy();
     // VoiceOver reads each field by its label, in the App language.
