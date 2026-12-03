@@ -101,7 +101,7 @@ const PLAN: SeedPlan = {
 /** The Routine screen's read: the Plan in full, its Workout picked from it. */
 const GET_PLAN = "GET /v1/plans/{id}";
 
-const LOAD_ERROR = /^Couldn't load this workout/u;
+const LOAD_ERROR = /^Couldn't load this routine/u;
 
 // The blocked state's caption, whichever Workout it names.
 const FINISH_FIRST = / first$/u;
@@ -189,7 +189,7 @@ describe("the Routine screen", () => {
 
     expect(
       screen.getByText(
-        "Couldn't load this workout. Check your connection and try again."
+        "Couldn't load this routine. Check your connection and try again."
       )
     ).toBeTruthy();
 
@@ -225,7 +225,7 @@ describe("the Routine screen", () => {
     mockWorkoutId.current = "workout-gone";
     await mount();
 
-    expect(screen.getByText("This workout no longer exists")).toBeTruthy();
+    expect(screen.getByText("This routine no longer exists")).toBeTruthy();
     expect(screen.queryByText("Try Again")).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "Go Back" }));
@@ -240,7 +240,7 @@ describe("the Routine screen", () => {
     });
     await mount();
 
-    expect(screen.getByText("This workout no longer exists")).toBeTruthy();
+    expect(screen.getByText("This routine no longer exists")).toBeTruthy();
     expect(screen.queryByText("Leg Day")).toBeNull();
   });
 
@@ -249,7 +249,7 @@ describe("the Routine screen", () => {
     await mount();
 
     expect(screen.getByText("Rest Day Mobility")).toBeTruthy();
-    expect(screen.getByText("This workout has no exercises yet.")).toBeTruthy();
+    expect(screen.getByText("This routine has no exercises yet.")).toBeTruthy();
     // No Exercises, no sets.
     expect(screen.getAllByText("0")).toHaveLength(2);
   });
@@ -387,7 +387,7 @@ describe("starting a Workout from its screen", () => {
 
     mockWorkoutId.current = "workout-gone";
     await mount();
-    expect(screen.getByText("This workout no longer exists")).toBeTruthy();
+    expect(screen.getByText("This routine no longer exists")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start Workout" })).toBeNull();
   });
 });

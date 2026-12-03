@@ -38,7 +38,7 @@ const PlannedWorkoutExerciseCard = ({
     <Card>
       <View className="gap-sm">
         <ExerciseCardHeader
-          accessibilityHint={t("plannedWorkout.exerciseDetailsHint")}
+          accessibilityHint={t("plannedRoutine.exerciseDetailsHint")}
           exercise={exercise}
           onPress={
             exercise.isResolved

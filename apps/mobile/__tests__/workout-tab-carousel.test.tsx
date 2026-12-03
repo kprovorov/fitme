@@ -295,7 +295,7 @@ describe("the Workout tab's carousel", () => {
 
     const card = cardButtonOf("workout-push");
     expect(card.props).toMatchObject({
-      accessibilityHint: "Opens the workout",
+      accessibilityHint: "Opens the routine",
       accessibilityLabel: "Push, 4 exercises, 60 minutes",
       accessibilityRole: "button",
     });

@@ -642,7 +642,7 @@ describe.each([
     planChanged:
       "Your Plan changed since Arnold read it. He can propose again from the latest Plan.",
     saved:
-      "Saved: 1 Workout added, 1 Workout changed, 1 Workout removed, 1 Exercise added, 1 set added, 1 set updated, 1 set removed.",
+      "Saved: 1 Routine added, 1 Routine changed, 1 Routine removed, 1 Exercise added, 1 set added, 1 set updated, 1 set removed.",
     saving: "Saving…",
     send: "Send message",
     viewPlan: "View Plan",
@@ -660,7 +660,7 @@ describe.each([
     planChanged:
       "Ваш план змінився відтоді, як Arnold його прочитав. Він може запропонувати зміни знову на основі останнього плану.",
     saved:
-      "Збережено: 1 тренування додано, 1 тренування змінено, 1 тренування видалено, 1 вправу додано, 1 підхід додано, 1 підхід оновлено, 1 підхід видалено.",
+      "Збережено: 1 комплекс додано, 1 комплекс змінено, 1 комплекс видалено, 1 вправу додано, 1 підхід додано, 1 підхід оновлено, 1 підхід видалено.",
     saving: "Збереження…",
     send: "Надіслати повідомлення",
     viewPlan: "Переглянути план",
@@ -992,7 +992,7 @@ describe.each([
       "Dip. Set 1: 8 reps, rest 90 seconds. Set 2: 8 reps, rest 90 seconds. Set 3: 8 reps, rest 90 seconds",
     name: "English",
     names: Object.fromEntries(EXERCISES.map(([slug, name]) => [slug, name])),
-    saved: "Saved and made active: 2 Workouts, 3 Exercises.",
+    saved: "Saved and made active: 2 Routines, 3 Exercises.",
     saveNewPlan: "Save Plan",
     send: "Send message",
     viewPlan: "View Plan",
@@ -1009,7 +1009,7 @@ describe.each([
     lbs: "фунт",
     name: "Ukrainian",
     names: Object.fromEntries(EXERCISES.map(([slug, , uk]) => [slug, uk])),
-    saved: "Збережено й активовано: 2 тренування, 3 вправи.",
+    saved: "Збережено й активовано: 2 комплекси, 3 вправи.",
     saveNewPlan: "Зберегти план",
     send: "Надіслати повідомлення",
     viewPlan: "Переглянути план",
@@ -1378,7 +1378,7 @@ describe("a Plan Proposal under either set of names", () => {
 
     await expect(
       screen.findByText(
-        "Saved: 1 Workout added, 1 Workout changed, 1 Workout removed, 1 Exercise added, 1 set added, 1 set updated, 1 set removed."
+        "Saved: 1 Routine added, 1 Routine changed, 1 Routine removed, 1 Exercise added, 1 set added, 1 set updated, 1 set removed."
       )
     ).resolves.toBeTruthy();
   });

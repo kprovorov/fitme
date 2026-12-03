@@ -48,7 +48,7 @@ const SummaryNextWorkout = () => {
         name="figure.strengthtraining.traditional"
       />
       <Text className="text-body-emphasized text-foreground flex-1">
-        {t("workoutSummary.next", { workout: workout.name })}
+        {t("workoutSummary.nextRoutine", { routine: workout.name })}
       </Text>
     </View>
   );

@@ -311,7 +311,7 @@ const ProposalWorkout = ({
     formatCount(i18n, "exercises", exerciseCount),
     ...(duration === null
       ? []
-      : [i18n.t("plannedWorkout.durationMinutes", { minutes: duration })]),
+      : [i18n.t("plannedRoutine.durationMinutes", { minutes: duration })]),
   ];
 
   const meta = metaParts.join(" · ");
@@ -417,7 +417,7 @@ const detailItem = (
     case "workout_duration": {
       return {
         icon: "clock",
-        label: translator.t("plannedWorkout.durationMinutes", {
+        label: translator.t("plannedRoutine.durationMinutes", {
           minutes: Number(value),
         }),
         spoken: translator.t("planEditor.duration"),
@@ -576,9 +576,9 @@ const ProposalView = ({
             className="text-footnote text-muted-foreground"
             testID={PLAN_PROPOSAL_UNCHANGED}
           >
-            {t("arnold.proposal.unchanged", {
+            {t("arnold.proposal.unchangedRoutines", {
               count: unchanged.length,
-              workouts: listText(i18n, unchanged),
+              routines: listText(i18n, unchanged),
             })}
           </Text>
         ) : null}
@@ -767,23 +767,7 @@ const ProposalAnswer = ({
   );
 };
 
-/**
- * The catalog string each saved count is written with. The Routine counts
- * keep the Workout wording until the app says Routine everywhere at once
- * (ADR 0029).
- */
-const SAVED_CHANGE_TEXT = {
-  exercisesAdded: "exercisesAdded",
-  exercisesRemoved: "exercisesRemoved",
-  routinesAdded: "workoutsAdded",
-  routinesChanged: "workoutsChanged",
-  routinesRemoved: "workoutsRemoved",
-  setsAdded: "setsAdded",
-  setsChanged: "setsChanged",
-  setsRemoved: "setsRemoved",
-} as const satisfies Record<keyof SavedProposalChanges, string>;
-
-/** "1 Workout changed, 1 Exercise removed, 2 sets updated", as Figma's. */
+/** "1 Routine changed, 1 Exercise removed, 2 sets updated", as Figma's. */
 const savedChangesText = (
   translator: Translator,
   changes: SavedProposalChanges
@@ -791,23 +775,20 @@ const savedChangesText = (
   SAVED_CHANGE_KEYS.flatMap((key) =>
     changes[key] > 0
       ? [
-          translator.t(
-            `arnold.proposal.savedChanges.${SAVED_CHANGE_TEXT[key]}`,
-            {
-              count: changes[key],
-            }
-          ),
+          translator.t(`arnold.proposal.savedChanges.${key}`, {
+            count: changes[key],
+          }),
         ]
       : []
   ).join(translator.t("arnold.proposal.listSeparator"));
 
-/** "3 Workouts, 17 Exercises": what a new Plan was saved with, as Figma's. */
+/** "3 Routines, 17 Exercises": what a new Plan was saved with, as Figma's. */
 const savedNewPlanText = (
   translator: Translator,
   { exercisesAdded, routinesAdded }: SavedProposalChanges
 ) =>
   [
-    translator.t("arnold.proposal.savedNewPlanCounts.workouts", {
+    translator.t("arnold.proposal.savedNewPlanCounts.routines", {
       count: routinesAdded,
     }),
     translator.t("arnold.proposal.savedNewPlanCounts.exercises", {

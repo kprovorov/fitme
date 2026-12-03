@@ -194,9 +194,9 @@ const WorkoutRow = ({
   let problem: string | undefined;
 
   if (workout.exercises.length === 0) {
-    problem = t("planEditor.workoutNeedsExercise");
+    problem = t("planEditor.routineNeedsExercise");
   } else if (!isSavableRoutine(workout)) {
-    problem = t("planEditor.workoutNeedsFixing");
+    problem = t("planEditor.routineNeedsFixing");
   }
 
   // The menu is the row's sibling, not inside its Pressable, so a tap on it
@@ -204,7 +204,7 @@ const WorkoutRow = ({
   return (
     <View className="flex flex-row items-center justify-between gap-2 pr-4">
       <Pressable
-        accessibilityLabel={t("planEditor.openWorkout", {
+        accessibilityLabel={t("planEditor.openRoutine", {
           name: workout.name,
         })}
         accessibilityRole="button"
@@ -224,7 +224,7 @@ const WorkoutRow = ({
         />
       </Pressable>
       <DropdownMenu
-        accessibilityLabel={t("planEditor.workoutActions", {
+        accessibilityLabel={t("planEditor.routineActions", {
           name: workout.name,
         })}
         items={items}
@@ -437,8 +437,8 @@ const PlanEditorView = ({
       </View>
 
       <VStack className="items-stretch">
-        <H4>{t("planEditor.workouts")}</H4>
-        <Text variant="muted">{t("planEditor.workoutsHint")}</Text>
+        <H4>{t("planEditor.routines")}</H4>
+        <Text variant="muted">{t("planEditor.routinesHint")}</Text>
         {draft.routines.length > 0 ? (
           <MenuList>
             {draft.routines.map((workout, index) => (
@@ -455,14 +455,14 @@ const PlanEditorView = ({
             ))}
           </MenuList>
         ) : (
-          <Text variant="muted">{t("planEditor.noWorkouts")}</Text>
+          <Text variant="muted">{t("planEditor.noRoutines")}</Text>
         )}
         <Button
           className="self-start"
           disabled={!canAddDraftRoutine(draft)}
           fill={false}
           icon="plus"
-          label={t("planEditor.addWorkout")}
+          label={t("planEditor.addRoutine")}
           onPress={onAddWorkout}
           size="lg"
           testID="add-draft-workout"

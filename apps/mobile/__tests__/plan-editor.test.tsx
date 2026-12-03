@@ -509,7 +509,7 @@ describe("save is disabled", () => {
     await removeWorkout("Day B");
     await removeWorkout("Day C");
 
-    expect(screen.getByText("A plan needs at least one workout.")).toBeTruthy();
+    expect(screen.getByText("A plan needs at least one routine.")).toBeTruthy();
     expect(screen.getByLabelText("Save")).toBeDisabled();
     await expectNothingSaved();
   });
@@ -622,7 +622,7 @@ describe("in Ukrainian", () => {
     expect(
       screen.getByRole("header", { name: "Редагувати план" })
     ).toBeTruthy();
-    expect(screen.getByText("Тренування")).toBeTruthy();
+    expect(screen.getByText("Комплекси")).toBeTruthy();
     expect(screen.getByText("Мета")).toBeTruthy();
     // VoiceOver reads each field by its label, in the App language.
     expect(

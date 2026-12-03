@@ -270,14 +270,14 @@ describe.each([
   {
     active: "Active",
     activeLabel:
-      "Push Pull, Active plan, About Push Pull, Strength & Performance, Intermediate, 3× per week, Gym, 2 workouts, Upper A, Upper B",
+      "Push Pull, Active plan, About Push Pull, Strength & Performance, Intermediate, 3× per week, Gym, 2 routines, Upper A, Upper B",
     composer: "Message Arnold",
     device: "en-US",
     failed: "Couldn't load this Plan",
     gone: "This Plan isn't available anymore.",
     goal: "Strength & Performance",
     inactiveLabel:
-      "Push Pull, About Push Pull, Strength & Performance, Intermediate, 3× per week, Gym, 2 workouts, Upper A, Upper B",
+      "Push Pull, About Push Pull, Strength & Performance, Intermediate, 3× per week, Gym, 2 routines, Upper A, Upper B",
     level: "Intermediate",
     loading: "Loading plan",
     name: "English",
@@ -286,7 +286,7 @@ describe.each([
     send: "Send message",
     tryAgain: "Try Again",
     unsetLabel:
-      "Push Pull, Active plan, 3× per week, 2 workouts, Upper A, Upper B",
+      "Push Pull, Active plan, 3× per week, 2 routines, Upper A, Upper B",
   },
   {
     active: "Активний",

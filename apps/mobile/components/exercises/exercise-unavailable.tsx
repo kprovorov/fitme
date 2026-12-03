@@ -11,7 +11,7 @@ const SYMBOL_SIZE = 48;
 interface ExerciseUnavailableProps {
   /** Its one action (Try Again, Back to Library); none for a state with nowhere to go. */
   action?: { label: string; onPress: () => void };
-  /** Whether the action spans the width (Add Workout) rather than fitting its label. */
+  /** Whether the action spans the width (Add Routine) rather than fitting its label. */
   fillAction?: boolean;
   message: string;
   symbol: SFSymbol;

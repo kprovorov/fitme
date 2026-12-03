@@ -40,7 +40,7 @@ export const usePlanHeroLabel = (plan: PlanHero): string => {
     plan.is_active ? t("plans.activePlan") : "",
     plan.description?.trim() ?? "",
     ...meta.map((item) => item.label),
-    formatCount(i18n, "workouts", plan.routines.length),
+    formatCount(i18n, "routines", plan.routines.length),
     ...plan.routines.map((workout) => workout.name),
   ]
     .filter(Boolean)
@@ -60,7 +60,7 @@ export const PlanHeroCard = ({ plan }: { plan: PlanHero }) => {
   const meta = usePlanMetaItems(plan);
 
   const description = plan.description?.trim() ?? "";
-  const workoutCount = formatCount(i18n, "workouts", plan.routines.length);
+  const workoutCount = formatCount(i18n, "routines", plan.routines.length);
 
   return (
     <Card padding="none">

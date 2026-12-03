@@ -179,18 +179,18 @@ const RoutineContent = ({
                 ? []
                 : [
                     {
-                      label: t("plannedWorkout.stats.duration"),
-                      value: t("plannedWorkout.durationMinutes", {
+                      label: t("plannedRoutine.stats.duration"),
+                      value: t("plannedRoutine.durationMinutes", {
                         minutes: duration,
                       }),
                     },
                   ]),
               {
-                label: t("plannedWorkout.stats.exercises"),
+                label: t("plannedRoutine.stats.exercises"),
                 value: formatNumber(i18n, exercises.length),
               },
               {
-                label: t("plannedWorkout.stats.sets"),
+                label: t("plannedRoutine.stats.sets"),
                 value: formatNumber(i18n, setCount),
               },
             ]}
@@ -209,7 +209,7 @@ const RoutineContent = ({
       ) : (
         <View className="px-sm">
           <Text className="text-center" variant="muted">
-            {t("plannedWorkout.noExercises")}
+            {t("plannedRoutine.noExercises")}
           </Text>
         </View>
       )}
@@ -302,11 +302,11 @@ const RoutineScreen = () => {
       return (
         <View className="gap-sm pt-lg items-center">
           <Text className="text-center" variant="muted">
-            {t("plannedWorkout.gone")}
+            {t("plannedRoutine.gone")}
           </Text>
           <Button
             fill={false}
-            label={t("plannedWorkout.goBack")}
+            label={t("plannedRoutine.goBack")}
             onPress={goBack}
             size="lg"
             variant="secondary"
@@ -324,7 +324,7 @@ const RoutineScreen = () => {
         <View className="gap-sm pt-lg items-center">
           <Text className="text-center" variant="muted">
             {waitSeconds === null
-              ? t("plannedWorkout.loadError")
+              ? t("plannedRoutine.loadError")
               : t("common.rateLimited", { seconds: waitSeconds })}
           </Text>
           <Button
@@ -358,7 +358,7 @@ const RoutineScreen = () => {
             ? () => [
                 {
                   icon: { name: "square.and.pencil", type: "sfSymbol" },
-                  label: t("plannedWorkout.edit"),
+                  label: t("plannedRoutine.edit"),
                   onPress: editWorkout,
                   type: "button",
                 },

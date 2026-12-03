@@ -128,8 +128,8 @@ const TEXT = {
     tryAgain: "Try Again",
     byHand: "Build it yourself",
     askArnold: "Ask Arnold",
-    workouts: (count: number) =>
-      count === 1 ? "1 workout" : `${count} workouts`,
+    routines: (count: number) =>
+      count === 1 ? "1 routine" : `${count} routines`,
     edit: "Edit Plan",
     deleteAction: "Delete Plan",
     deleteTitle: "Delete Plan?",
@@ -173,8 +173,8 @@ const TEXT = {
     tryAgain: "Спробувати ще раз",
     byHand: "Створити самостійно",
     askArnold: "Запитати Arnold",
-    workouts: (count: number) =>
-      count >= 2 && count <= 4 ? `${count} тренування` : `${count} тренувань`,
+    routines: (count: number) =>
+      count >= 2 && count <= 4 ? `${count} комплекси` : `${count} комплексів`,
     edit: "Редагувати план",
     deleteAction: "Видалити план",
     deleteTitle: "Видалити план?",
@@ -355,7 +355,7 @@ describe.each(LANGUAGES)("My Plans (%s)", (language) => {
     expect(within(hero).getByText(text.gym)).toBeTruthy();
     // The hero's meta row has no Workout duration.
     expect(within(hero).queryByText(/75/u)).toBeNull();
-    expect(within(hero).getByText(text.workouts(3))).toBeTruthy();
+    expect(within(hero).getByText(text.routines(3))).toBeTruthy();
 
     for (const workout of ["Upper A", "Lower A", "Upper B"]) {
       expect(within(hero).getByText(workout)).toBeTruthy();
@@ -426,7 +426,7 @@ describe.each(LANGUAGES)("My Plans (%s)", (language) => {
         text.intermediate,
         text.perWeek(4),
         text.gym,
-        text.workouts(3),
+        text.routines(3),
         "Upper A",
         "Lower A",
         "Upper B",

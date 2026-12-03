@@ -390,9 +390,9 @@ describe("the create sheet", () => {
       "Push pull legs"
     );
     expect(editor().getByTestId("plan-frequency").props.value).toBe("3");
-    expect(editor().getByText("Workout A")).toBeTruthy();
-    expect(editor().getByText("Workout B")).toBeTruthy();
-    expect(editor().getByText("Workout C")).toBeTruthy();
+    expect(editor().getByText("Routine A")).toBeTruthy();
+    expect(editor().getByText("Routine B")).toBeTruthy();
+    expect(editor().getByText("Routine C")).toBeTruthy();
     // Every one is empty, so Save says what's missing and stays off.
     expect(editor().getAllByText("Needs at least one exercise")).toHaveLength(
       3
@@ -426,9 +426,9 @@ describe("the create sheet", () => {
     await fireEvent.changeText(editor().getByTestId("plan-frequency"), "5");
     await settle(client);
 
-    expect(editor().getByText("Workout A")).toBeTruthy();
-    expect(editor().getByText("Workout B")).toBeTruthy();
-    expect(editor().queryByText("Workout C")).toBeNull();
+    expect(editor().getByText("Routine A")).toBeTruthy();
+    expect(editor().getByText("Routine B")).toBeTruthy();
+    expect(editor().queryByText("Routine C")).toBeNull();
   });
 });
 
@@ -436,10 +436,10 @@ describe("saving a Plan built by hand", () => {
   /** The whole flow: name, frequency, an Exercise per Workout, then Save. */
   const buildAndSave = async (frequency = "1") => {
     await buildByHand({ frequency });
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
 
     if (frequency !== "1") {
-      await addExerciseTo("Workout B", "Bench press");
+      await addExerciseTo("Routine B", "Bench press");
     }
 
     await press("Save");
@@ -449,10 +449,10 @@ describe("saving a Plan built by hand", () => {
     await openChoice();
     await buildByHand({ frequency: "2" });
 
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
     expect(screen.getByLabelText("Save")).toBeDisabled();
 
-    await addExerciseTo("Workout B", "Bench press");
+    await addExerciseTo("Routine B", "Bench press");
     expect(screen.getByLabelText("Save")).not.toBeDisabled();
   });
 
@@ -483,7 +483,7 @@ describe("saving a Plan built by hand", () => {
     expect(created.experience_level).toBeNull();
     expect(created.workout_duration).toBeNull();
     expect(created.routines.map((workout) => workout.name)).toEqual([
-      "Workout A",
+      "Routine A",
     ]);
 
     expect(dismissedToRoute()).toBe(`/plans/${created.id}`);
@@ -506,7 +506,7 @@ describe("saving a Plan built by hand", () => {
   it("saves the details the User did set", async () => {
     await openChoice();
     await buildByHand({ frequency: "1" });
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
 
     await press("Lose Weight");
     await press("Beginner");
@@ -538,7 +538,7 @@ describe("saving a Plan built by hand", () => {
     await settle(planClient);
 
     const plan = within(screen.getByTestId("plan-screen"));
-    expect(plan.getByText("Workout A")).toBeTruthy();
+    expect(plan.getByText("Routine A")).toBeTruthy();
     expect(plan.queryByText("Lose Weight")).toBeNull();
     expect(plan.queryByText("Beginner")).toBeNull();
     expect(plan.queryByText("Gym")).toBeNull();
@@ -548,7 +548,7 @@ describe("saving a Plan built by hand", () => {
   it("keeps the editor open with the draft when the create fails", async () => {
     await openChoice();
     await buildByHand({ frequency: "1" });
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
 
     fakePublicApi.failNext(CREATE, { status: 500 });
     await press("Save");
@@ -571,7 +571,7 @@ describe("saving a Plan built by hand", () => {
   it("holds the Screen while the create is on its way", async () => {
     await openChoice();
     await buildByHand({ frequency: "1" });
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
 
     const resume = fakePublicApi.pause(CREATE);
     await fireEvent.press(screen.getByLabelText("Save"));
@@ -593,7 +593,7 @@ describe("saving a Plan built by hand", () => {
   it("refuses to save when the measurement system changed while building", async () => {
     await openChoice();
     await buildByHand({ frequency: "1" });
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
 
     // The User switched to imperial on another device, so the targets they
     // typed are in the unit before it.
@@ -615,7 +615,7 @@ describe("saving a Plan built by hand", () => {
   it("refuses a duration that isn't a whole number, rather than clearing it", async () => {
     await openChoice();
     await buildByHand({ frequency: "1" });
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
 
     await fireEvent.changeText(editor().getByTestId("plan-duration"), "45.5");
     await settle(client);
@@ -634,7 +634,7 @@ describe("saving a Plan built by hand", () => {
   it("shows how long to wait when the create was rate limited", async () => {
     await openChoice();
     await buildByHand({ frequency: "1" });
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
 
     fakePublicApi.failNext(CREATE, { retryAfterSeconds: 42, status: 429 });
     await press("Save");
@@ -680,9 +680,9 @@ describe("opened at the naming step", () => {
     await press("Continue");
 
     expect(editor().getByTestId("plan-name").props.value).toBe("Full body");
-    expect(editor().getByText("Workout A")).toBeTruthy();
+    expect(editor().getByText("Routine A")).toBeTruthy();
 
-    await addExerciseTo("Workout A", "Barbell back squat");
+    await addExerciseTo("Routine A", "Barbell back squat");
     await press("Save");
 
     expect(savedPlan().name).toBe("Full body");
@@ -698,8 +698,8 @@ describe("opened at the naming step", () => {
     await type("new-plan-frequency", "2");
     await press("Продовжити");
 
-    expect(editor().getByText("Тренування A")).toBeTruthy();
-    expect(editor().getByText("Тренування B")).toBeTruthy();
+    expect(editor().getByText("Комплекс A")).toBeTruthy();
+    expect(editor().getByText("Комплекс B")).toBeTruthy();
   });
 });
 
@@ -716,8 +716,8 @@ describe("in Ukrainian", () => {
     await type("new-plan-frequency", "2");
     await press("Продовжити");
 
-    expect(editor().getByText("Тренування A")).toBeTruthy();
-    expect(editor().getByText("Тренування B")).toBeTruthy();
+    expect(editor().getByText("Комплекс A")).toBeTruthy();
+    expect(editor().getByText("Комплекс B")).toBeTruthy();
 
     const ukrainian = {
       add: "Додати вправу",
@@ -725,15 +725,15 @@ describe("in Ukrainian", () => {
       pick: (name: string) => `Додати «${name}»`,
     };
 
-    await addExerciseTo("Тренування A", "Barbell back squat", ukrainian);
-    await addExerciseTo("Тренування B", "Bench press", ukrainian);
+    await addExerciseTo("Комплекс A", "Barbell back squat", ukrainian);
+    await addExerciseTo("Комплекс B", "Bench press", ukrainian);
     await press("Зберегти");
 
     const created = savedPlan();
     expect(created.name).toBe("Все тіло");
     expect(created.routines.map((workout) => workout.name)).toEqual([
-      "Тренування A",
-      "Тренування B",
+      "Комплекс A",
+      "Комплекс B",
     ]);
   });
 });

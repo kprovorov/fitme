@@ -26,7 +26,7 @@ const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
         {/* Wraps at large text sizes, so the heading keeps whole words and
             the sliders button drops under it. */}
         <View className="flex-row flex-wrap items-center">
-          <H3 className="shrink">{t("home.workouts")}</H3>
+          <H3 className="shrink">{t("home.routines")}</H3>
           {/* The row is Figma's 34 pt (the ghost circle's height); the
               button keeps its 44 pt tap target over it. */}
           <View className="-my-1.25 ml-auto">
