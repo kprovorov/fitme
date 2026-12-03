@@ -121,9 +121,15 @@ const get = async (path: string, userId: string) => {
 
 /**
  * The Plan as the contract shows it: Exercises by slug only, its Routines
- * under `routines` and, by their old name, `workouts` (ADR 0029).
+ * under `routines` and, by their old name, `workouts` (ADR 0029), with
+ * `changes` since it was created. Read off the services' answer itself, never a
+ * spread copy, which leaves their `routines` twin behind.
  */
-const expected = (plan: ServicesPlan, weightUnit: "kg" | "lbs") => {
+const expected = (
+  plan: ServicesPlan,
+  weightUnit: "kg" | "lbs",
+  changes: Partial<ServicesPlan> = {}
+) => {
   const routines = routinesOf(plan).map((routine) => ({
     ...routine,
     exercises: routine.exercises.map(({ exercise_slug, id, order, sets }) => ({
@@ -134,7 +140,13 @@ const expected = (plan: ServicesPlan, weightUnit: "kg" | "lbs") => {
     })),
   }));
 
-  return { ...plan, routines, weight_unit: weightUnit, workouts: routines };
+  return {
+    ...plan,
+    ...changes,
+    routines,
+    weight_unit: weightUnit,
+    workouts: routines,
+  };
 };
 
 let older: ServicesPlan;
@@ -235,7 +247,7 @@ describe("plans against the local stack", () => {
 
       expect(status).toBe(200);
       expect(body).toStrictEqual({
-        data: expected({ ...older, is_active: false }, "kg"),
+        data: expected(older, "kg", { is_active: false }),
       });
       expect(
         body.data.workouts[0].exercises.map(
