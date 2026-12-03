@@ -33,13 +33,10 @@ select is(
     'routine_exercises',
     'routines',
     'weekly_goal_changes',
-    'workout_exercise_sets',
-    'workout_exercises',
     'workout_session_exercise_sets',
     'workout_session_exercises',
     'workout_session_progress',
-    'workout_sessions',
-    'workouts'
+    'workout_sessions'
   ],
   'every table and view in public is covered by this test'
 );
@@ -68,9 +65,9 @@ select is_empty(
   'anon holds no grant on any table or view in public'
 );
 
--- Tables with narrower grants are checked separately below. The old-name
--- views over the Routine tables (20261202150000_routines_swap.sql, ADR 0029)
--- carry their tables' grants, so they're checked here too.
+-- Tables with narrower grants are checked separately below. A view (a
+-- rename's compatibility view, ADR 0029) carries its table's grants, so it's
+-- checked here too.
 select is_empty(
   $$
     select c.relname, r.role, p.privilege

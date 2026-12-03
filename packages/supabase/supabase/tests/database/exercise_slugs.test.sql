@@ -46,7 +46,7 @@ select throws_ok(
 -- ------------------------------------------------------------
 -- Any slug string, written by the app as the User
 -- ------------------------------------------------------------
-insert into public.workout_sessions (id, workout_id, plan_id, user_id, started_at) values
+insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at) values
   ('d5000000-0000-0000-0000-000000000001', 'b5000000-0000-0000-0000-000000000001',
    'a5000000-0000-0000-0000-000000000001', 'user_2SlugsOwner000000000000', now());
 
