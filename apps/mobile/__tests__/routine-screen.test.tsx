@@ -1,6 +1,6 @@
 /**
  * The Routine screen on the mounted-screen seam: the real route, its Plan
- * read (`GET /v1/plans/{id}`, the Workout picked from the answer) and the
+ * read (`GET /v1/plans/{id}`, the Routine picked from the answer) and the
  * planned Exercise cards, with the Public API client's `fetch` swapped for
  * the fake Public API and the Library for its fake (both from
  * `test-utils/`).
@@ -30,13 +30,13 @@ import {
 const mockBack = jest.fn();
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-const mockWorkoutId = { current: "workout-1" };
+const mockRoutineId = { current: "routine-1" };
 
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useLocalSearchParams: () => ({
     planId: "plan-1",
-    routineId: mockWorkoutId.current,
+    routineId: mockRoutineId.current,
   }),
   useRouter: () => ({
     back: mockBack,
@@ -91,24 +91,24 @@ const PLAN: SeedPlan = {
         },
         { sets: 3, slug: "romanian-deadlift" },
       ],
-      id: "workout-1",
+      id: "routine-1",
       name: "Leg Day",
     },
-    { exercises: [], id: "workout-2", name: "Rest Day Mobility" },
+    { exercises: [], id: "routine-2", name: "Rest Day Mobility" },
   ],
 };
 
-/** The Routine screen's read: the Plan in full, its Workout picked from it. */
+/** The Routine screen's read: the Plan in full, its Routine picked from it. */
 const GET_PLAN = "GET /v1/plans/{id}";
 
 const LOAD_ERROR = /^Couldn't load this routine/u;
 
-// The blocked state's caption, whichever Workout it names.
+// The blocked state's caption, whichever Routine it names.
 const FINISH_FIRST = / first$/u;
 
-// A Workout Session screen of `workout-2`.
-const WORKOUT_2_SESSION_PATH =
-  /^\/plans\/plan-1\/routines\/workout-2\/sessions\//u;
+// A Workout Session screen of `routine-2`.
+const ROUTINE_2_SESSION_PATH =
+  /^\/plans\/plan-1\/routines\/routine-2\/sessions\//u;
 
 // A planned set's row, as VoiceOver reads it.
 const SET_ROW = /^Set \d:/u;
@@ -131,11 +131,11 @@ beforeEach(() => {
   backend.reset();
   backend.seedProfile(FAKE_USER_ID);
   backend.seedPlan(structuredClone(PLAN));
-  mockWorkoutId.current = "workout-1";
+  mockRoutineId.current = "routine-1";
 });
 
 describe("the Routine screen", () => {
-  it("shows the Workout's name, planned stats and a planned card per Exercise, in order", async () => {
+  it("shows the Routine's name, planned stats and a planned card per Exercise, in order", async () => {
     await mount();
 
     expect(screen.getByText("Leg Day")).toBeTruthy();
@@ -166,7 +166,7 @@ describe("the Routine screen", () => {
     expect(screen.getByText("60 min")).toBeTruthy();
   });
 
-  it("shows a spinner while the Workout loads", async () => {
+  it("shows a spinner while the Routine loads", async () => {
     const resume = fakePublicApi.pause(GET_PLAN);
     queryClient = createTestQueryClient();
     await render(
@@ -175,7 +175,7 @@ describe("the Routine screen", () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByTestId("workout-loading")).toBeTruthy();
+    expect(screen.getByTestId("routine-loading")).toBeTruthy();
     expect(screen.queryByText("Leg Day")).toBeNull();
 
     resume();
@@ -183,7 +183,7 @@ describe("the Routine screen", () => {
     expect(screen.getByText("Leg Day")).toBeTruthy();
   });
 
-  it("shows an error with Try Again, which reads the Workout again", async () => {
+  it("shows an error with Try Again, which reads the Routine again", async () => {
     fakePublicApi.failNext(GET_PLAN, "network");
     await mount();
 
@@ -209,7 +209,7 @@ describe("the Routine screen", () => {
     expect(screen.queryByText(LOAD_ERROR)).toBeNull();
   });
 
-  it("keeps the Workout it read when a later read fails", async () => {
+  it("keeps the Routine it read when a later read fails", async () => {
     await mount();
     fakePublicApi.failNext(GET_PLAN, { status: 500 });
 
@@ -221,8 +221,8 @@ describe("the Routine screen", () => {
     expect(screen.queryByText(LOAD_ERROR)).toBeNull();
   });
 
-  it("says a Workout replaced by a Plan edit no longer exists, with a way back", async () => {
-    mockWorkoutId.current = "workout-gone";
+  it("says a Routine replaced by a Plan edit no longer exists, with a way back", async () => {
+    mockRoutineId.current = "routine-gone";
     await mount();
 
     expect(screen.getByText("This routine no longer exists")).toBeTruthy();
@@ -232,7 +232,7 @@ describe("the Routine screen", () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it("says a Workout of a deleted Plan no longer exists", async () => {
+  it("says a Routine of a deleted Plan no longer exists", async () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
@@ -244,8 +244,8 @@ describe("the Routine screen", () => {
     expect(screen.queryByText("Leg Day")).toBeNull();
   });
 
-  it("says so when the Workout has no Exercises", async () => {
-    mockWorkoutId.current = "workout-2";
+  it("says so when the Routine has no Exercises", async () => {
+    mockRoutineId.current = "routine-2";
     await mount();
 
     expect(screen.getByText("Rest Day Mobility")).toBeTruthy();
@@ -273,14 +273,14 @@ const seedOpenSession = (routineId: string) => {
   });
 };
 
-describe("starting a Workout from its screen", () => {
+describe("starting a workout from a Routine's screen", () => {
   it.each([
-    ["the Next Workout", "workout-1"],
-    ["an Upcoming Workout, with no Exercises", "workout-2"],
+    ["the Next Routine", "routine-1"],
+    ["an Upcoming Routine, with no Exercises", "routine-2"],
   ])(
     "starts %s and replaces the screen with its Workout Session",
     async (_, routineId) => {
-      mockWorkoutId.current = routineId;
+      mockRoutineId.current = routineId;
       await mount();
 
       await fireEvent.press(
@@ -351,8 +351,8 @@ describe("starting a Workout from its screen", () => {
     expect(screen.getByRole("button", { name: "Start Workout" })).toBeTruthy();
   });
 
-  it("offers Continue Workout for the Workout's own open session, with no new request", async () => {
-    seedOpenSession("workout-1");
+  it("offers Continue Workout for the Routine's own open session, with no new request", async () => {
+    seedOpenSession("routine-1");
     await mount();
 
     expect(screen.queryByRole("button", { name: "Start Workout" })).toBeNull();
@@ -362,12 +362,12 @@ describe("starting a Workout from its screen", () => {
     await settle(queryClient);
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-1/sessions/open-session"
+      "/plans/plan-1/routines/routine-1/sessions/open-session"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
 
-  it("has no Start while the Workout loads, fails or is gone", async () => {
+  it("has no Start while the Routine loads, fails or is gone", async () => {
     const resume = fakePublicApi.pause(GET_PLAN);
     queryClient = createTestQueryClient();
     await render(
@@ -375,7 +375,7 @@ describe("starting a Workout from its screen", () => {
         <RoutineScreen />
       </QueryClientProvider>
     );
-    expect(screen.getByTestId("workout-loading")).toBeTruthy();
+    expect(screen.getByTestId("routine-loading")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start Workout" })).toBeNull();
     resume();
     await settle(queryClient);
@@ -385,22 +385,22 @@ describe("starting a Workout from its screen", () => {
     expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start Workout" })).toBeNull();
 
-    mockWorkoutId.current = "workout-gone";
+    mockRoutineId.current = "routine-gone";
     await mount();
     expect(screen.getByText("This routine no longer exists")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start Workout" })).toBeNull();
   });
 });
 
-describe("starting while another Workout is in progress", () => {
-  /** Leg Day's open Workout Session, blocking every other Workout. */
+describe("starting while another Routine is in progress", () => {
+  /** Leg Day's open Workout Session, blocking every other Routine. */
   const seedLegDayOpen = () => {
-    seedOpenSession("workout-1");
+    seedOpenSession("routine-1");
   };
 
-  it("disables Start, says which Workout to finish or discard first and continues it", async () => {
+  it("disables Start, says which Routine to finish or discard first and continues it", async () => {
     seedLegDayOpen();
-    mockWorkoutId.current = "workout-2";
+    mockRoutineId.current = "routine-2";
     await mount();
 
     expect(
@@ -413,12 +413,12 @@ describe("starting while another Workout is in progress", () => {
     );
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-1/sessions/open-session"
+      "/plans/plan-1/routines/routine-1/sessions/open-session"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
 
-  it("continues a Workout Session whose Workout is gone on its own screen", async () => {
+  it("continues a Workout Session whose Routine is gone on its own screen", async () => {
     backend.sessions.push({
       finished_at: null,
       id: "orphan-session",
@@ -445,7 +445,7 @@ describe("starting while another Workout is in progress", () => {
   });
 
   it("turns a 409 from Start into the blocked state, without the alert", async () => {
-    mockWorkoutId.current = "workout-2";
+    mockRoutineId.current = "routine-2";
     await mount();
     // Started elsewhere (MCP, another device) after the screen was read.
     seedLegDayOpen();
@@ -462,12 +462,12 @@ describe("starting while another Workout is in progress", () => {
     ).toBeDisabled();
     expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
     expect(
-      backend.sessions.filter(({ routine_id }) => routine_id === "workout-2")
+      backend.sessions.filter(({ routine_id }) => routine_id === "routine-2")
     ).toEqual([]);
   });
 
   it("alerts on a 409 when the re-read finds nothing to continue", async () => {
-    mockWorkoutId.current = "workout-2";
+    mockRoutineId.current = "routine-2";
     await mount();
     // Another session was open, and finished again before the re-read.
     fakePublicApi.failNext(START, { code: "session_in_progress", status: 409 });
@@ -484,9 +484,9 @@ describe("starting while another Workout is in progress", () => {
     expect(screen.queryByText(FINISH_FIRST)).toBeNull();
   });
 
-  it("starts once the other Workout's session is finished", async () => {
+  it("starts once the other Routine's session is finished", async () => {
     seedLegDayOpen();
-    mockWorkoutId.current = "workout-2";
+    mockRoutineId.current = "routine-2";
     await mount();
     expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
 
@@ -511,7 +511,7 @@ describe("starting while another Workout is in progress", () => {
     );
     await settle(queryClient);
     expect(mockReplace).toHaveBeenCalledWith(
-      expect.stringMatching(WORKOUT_2_SESSION_PATH)
+      expect.stringMatching(ROUTINE_2_SESSION_PATH)
     );
   });
 
@@ -537,7 +537,7 @@ describe("starting while another Workout is in progress", () => {
 
     try {
       seedLegDayOpen();
-      mockWorkoutId.current = "workout-2";
+      mockRoutineId.current = "routine-2";
       await mount();
       expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
 
@@ -606,8 +606,8 @@ describe("starting while another Workout is in progress", () => {
 
 describe("the open Workout Session's read on the Routine screen", () => {
   it("shows Start loading until it has answered, never Start as if nothing were open", async () => {
-    seedOpenSession("workout-1");
-    mockWorkoutId.current = "workout-2";
+    seedOpenSession("routine-1");
+    mockRoutineId.current = "routine-2";
     const resume = fakePublicApi.pause(LIST, IN_PROGRESS);
     queryClient = createTestQueryClient();
     await render(
@@ -628,8 +628,8 @@ describe("the open Workout Session's read on the Routine screen", () => {
   });
 
   it("shows the load error and no Start when it fails with nothing read yet", async () => {
-    seedOpenSession("workout-1");
-    mockWorkoutId.current = "workout-2";
+    seedOpenSession("routine-1");
+    mockRoutineId.current = "routine-2";
     fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS);
     await mount();
 
@@ -659,8 +659,8 @@ describe("the open Workout Session's read on the Routine screen", () => {
   });
 
   it("keeps the blocked Start when a later read fails", async () => {
-    seedOpenSession("workout-1");
-    mockWorkoutId.current = "workout-2";
+    seedOpenSession("routine-1");
+    mockRoutineId.current = "routine-2";
     await mount();
     fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS);
 

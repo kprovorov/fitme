@@ -35,7 +35,7 @@ interface Fixture {
   applied?: boolean;
   finished?: boolean;
   planDeleted?: boolean;
-  /** Workout Exercises; `order` defaults to the position from 1. */
+  /** Routine Exercises; `order` defaults to the position from 1. */
   planExercises: { order?: number; sets: PlanSet[]; slug: string }[];
   /** Workout Session Exercises; `order` defaults to the position from 1. */
   sessionExercises: { order?: number; sets: SessionSet[]; slug: string }[];
@@ -64,7 +64,7 @@ const seed = async (fixture: Fixture) => {
           })),
           slug,
         })),
-        id: "workout-1",
+        id: "routine-1",
         name: "Push Day",
       },
     ],
@@ -75,7 +75,7 @@ const seed = async (fixture: Fixture) => {
     finished: true,
     id: "session-1",
     userId: fixture.userId,
-    routineId: fixture.routineGone === true ? null : "workout-1",
+    routineId: fixture.routineGone === true ? null : "routine-1",
   });
 
   for (const [index, exercise] of fixture.sessionExercises.entries()) {
@@ -105,13 +105,13 @@ const seed = async (fixture: Fixture) => {
   if (fixture.applied === true) {
     // Applied while the Workout Session had nothing to change
     const { exercises, sets } = backend;
-    const [workout] = backend.plans[0].routines;
-    const planned = workout.exercises;
+    const [routine] = backend.plans[0].routines;
+    const planned = routine.exercises;
     Object.assign(backend, { exercises: [], sets: [] });
-    workout.exercises = [];
+    routine.exercises = [];
     await planUpdate(true);
     Object.assign(backend, { exercises, sets });
-    workout.exercises = planned;
+    routine.exercises = planned;
   }
 
   if (fixture.finished === false) {
@@ -147,7 +147,7 @@ const optIn = { include_set_removals: true };
 const plannedExercises = () =>
   backend.nestedPlan(backend.plans[0]).routines[0].exercises;
 
-/** The seeded Workout's Exercises and sets. */
+/** The seeded Routine's Exercises and sets. */
 const rowsOf = () =>
   plannedExercises().map((exercise) => ({
     order: exercise.order,
@@ -291,7 +291,7 @@ const mainChanges: PlanUpdate["changes"] = [
   },
 ];
 
-/** `main`'s Workout once applied: the Squat and the Bench Press keep their sets. */
+/** `main`'s Routine once applied: the Squat and the Bench Press keep their sets. */
 const mainAppliedRows = [
   {
     order: 1,
@@ -407,7 +407,7 @@ const setCases: SetCase[] = [
   },
 ];
 
-/** Every set id of the seeded Workout, by Workout Exercise `order`. */
+/** Every set id of the seeded Routine, by Routine Exercise `order`. */
 const setIdsOf = () =>
   new Map(
     plannedExercises().map((exercise) => [
@@ -436,7 +436,7 @@ describe("the fake's Plan Update", () => {
     expect(preview).toStrictEqual({
       changes: mainChanges,
       plan: { id: "plan-1", name: "PPL" },
-      routine: { cover: null, id: "workout-1", name: "Push Day" },
+      routine: { cover: null, id: "routine-1", name: "Push Day" },
       set_removals: [],
       weight_unit: "lbs",
     });
@@ -452,7 +452,7 @@ describe("the fake's Plan Update", () => {
     expect({
       // The Squat (2) and the Bench Press (4, now 3) keep their sets' rows
       keptSets: [setIdsAfter.get(2), setIdsAfter.get(3)],
-      // The replacement keeps its Workout Exercise row
+      // The replacement keeps its Routine Exercise row
       replaced: plannedExercises()[0].id,
     }).toStrictEqual({
       keptSets: [setIdsBefore.get(2), setIdsBefore.get(4)],
@@ -465,7 +465,7 @@ describe("the fake's Plan Update", () => {
     ]);
   });
 
-  it("caps each Workout Exercise at 20 sets", async () => {
+  it("caps each Routine Exercise at 20 sets", async () => {
     const { answers, rows } = await run({
       planExercises: [
         {
@@ -545,7 +545,7 @@ describe("the fake's Plan Update", () => {
       { order: 1, sets: [planSet(1, 5, 100, 180)], slug: "test-squat" },
       { order: 2, sets: [planSet(1, 15, 20, 75)], slug: "test-cable-fly" },
     ]);
-    // The slot keeps its Workout Exercise row
+    // The slot keeps its Routine Exercise row
     expect(plannedExercises()[1].id).toBe(idsBefore[1]);
   });
 
@@ -603,7 +603,7 @@ describe("the fake's Plan Update", () => {
     ["a soft-deleted Plan", { ...main, planDeleted: true }],
     ["no Routine", { ...main, routineGone: true }],
     [
-      "a repeated order in the Workout",
+      "a repeated order in the Routine",
       {
         planExercises: [
           { sets: [], slug: "test-bench-press" },
@@ -638,7 +638,7 @@ describe("the fake's Plan Update", () => {
       },
     ],
     [
-      "more than 50 Exercises in the Workout",
+      "more than 50 Exercises in the Routine",
       {
         planExercises: times(51, () => ({
           sets: [{ reps: 8, rest: 90, weight: 20 }],
@@ -657,7 +657,7 @@ describe("the fake's Plan Update", () => {
       },
     ],
     [
-      "more than 100 sets on a Workout Exercise",
+      "more than 100 sets on a Routine Exercise",
       {
         planExercises: [
           {
@@ -811,7 +811,7 @@ describe("the fake's Plan Update", () => {
     expect(rows[1]).toStrictEqual(before);
   });
 
-  it("answers no set removals with the option, for a Workout that's there or gone", async () => {
+  it("answers no set removals with the option, for a Routine that's there or gone", async () => {
     const there = await run(main, optIn);
     backend.reset();
     const gone = await run({ ...main, routineGone: true }, optIn);

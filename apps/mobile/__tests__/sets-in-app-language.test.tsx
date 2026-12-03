@@ -52,7 +52,7 @@ jest.mock("expo-router", () => ({
     exerciseId: "s1-e1",
     planId: "plan-1",
     sessionId: "s1",
-    routineId: "workout-of-s1",
+    routineId: "routine-of-s1",
   }),
   useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
   usePreventRemove: () => undefined,

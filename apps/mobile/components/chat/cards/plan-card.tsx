@@ -19,7 +19,7 @@ import {
 import type { FullPlan } from "~/hooks/queries/plans";
 import { usePlanQuery } from "~/hooks/queries/plans";
 
-/** The skeleton's Workout chips, one per slot. */
+/** The skeleton's Routine chips, one per slot. */
 const SKELETON_CHIPS = ["a", "b", "c", "d"];
 
 /** The skeleton, in the hero card's shape. */

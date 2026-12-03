@@ -66,7 +66,7 @@ jest.mock("expo-router", () => ({
   },
   useLocalSearchParams: () => ({
     planId: mockPlanId.current,
-    routineId: "workout-1",
+    routineId: "routine-1",
   }),
   useRouter: () => ({
     back: jest.fn(),
@@ -81,7 +81,7 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
 }));
 
-// The real Clerk SDK (reached through the Workout cards) opens a MessagePort
+// The real Clerk SDK (reached through the Routine cards) opens a MessagePort
 // at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: () =>
@@ -136,9 +136,9 @@ beforeEach(() => {
     id: "plan-1",
     name: "Сила",
     routines: [
-      { exercises: exercises("legs", 1), id: "workout-1", name: "Ноги" },
-      { exercises: exercises("push", 3), id: "workout-2", name: "Груди" },
-      { exercises: exercises("pull", 5), id: "workout-3", name: "Спина" },
+      { exercises: exercises("legs", 1), id: "routine-1", name: "Ноги" },
+      { exercises: exercises("push", 3), id: "routine-2", name: "Груди" },
+      { exercises: exercises("pull", 5), id: "routine-3", name: "Спина" },
     ],
   });
   backend.seedPlan({
@@ -164,13 +164,13 @@ describe("a Plan's Routine screen in Ukrainian", () => {
     ).toBeTruthy();
   });
 
-  it("says why it can't start while another Workout is in progress", async () => {
+  it("says why it can't start while another Routine is in progress", async () => {
     backend.sessions.push({
       finished_at: null,
       id: "open-session",
       plan_id: "plan-1",
       started_at: "2026-10-29T09:00:00.000Z",
-      routine_id: "workout-2",
+      routine_id: "routine-2",
       routineName: "Груди",
     });
     await mount(<RoutineScreen />);
@@ -201,7 +201,7 @@ describe("a Plan's Routine screen in Ukrainian", () => {
     ]);
   });
 
-  it("says a Workout that's gone no longer exists", async () => {
+  it("says a Routine that's gone no longer exists", async () => {
     backend.reset();
     backend.seedProfile(FAKE_USER_ID);
     await mount(<RoutineScreen />);
@@ -210,21 +210,21 @@ describe("a Plan's Routine screen in Ukrainian", () => {
     expect(screen.getByRole("button", { name: "Назад" })).toBeTruthy();
   });
 
-  it("says a Workout has no Exercises yet", async () => {
+  it("says a Routine has no Exercises yet", async () => {
     backend.reset();
     backend.seedProfile(FAKE_USER_ID);
     backend.seedPlan({
       id: "plan-1",
       is_active: true,
       name: "Сила",
-      routines: [{ exercises: [], id: "workout-1", name: "Ноги" }],
+      routines: [{ exercises: [], id: "routine-1", name: "Ноги" }],
     });
     await mount(<RoutineScreen />);
 
     expect(screen.getByText("У цьому комплексі ще немає вправ.")).toBeTruthy();
   });
 
-  it("offers to try again when the Workout can't load", async () => {
+  it("offers to try again when the Routine can't load", async () => {
     fakePublicApi.failNext("GET /v1/plans/{id}", "network");
     await mount(<RoutineScreen />);
 

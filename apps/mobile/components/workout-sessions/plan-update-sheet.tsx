@@ -34,8 +34,8 @@ import type {
 } from "~/lib/plan-changes";
 
 /**
- * Every query that reads a Plan's Workouts, refetched once changes apply: the
- * Plan lists, and each Plan in full, which the Workout screen reads too.
+ * Every query that reads a Plan's Routines, refetched once changes apply: the
+ * Plan lists, and each Plan in full, which the Routine screen reads too.
  */
 const PLAN_QUERY_KEYS = [["plans"], ["plan"]];
 
@@ -103,7 +103,7 @@ interface PlanUpdateSheetProps {
 
 /**
  * "Update your plan?": lists exactly what a finished Workout Session would
- * save to its Workout, one line per Exercise replaced, added or removed, each
+ * save to its Routine, one line per Exercise replaced, added or removed, each
  * Exercise by its Exercise Library name (a slug the library can't resolve
  * shows the slug's name) and weights in the preview's `weight_unit`. The host
  * applies the changes and moves on. It can't be swiped away: the User picks

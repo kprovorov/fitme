@@ -13,7 +13,7 @@ interface DraftEntry {
  * The draft of each editor opening, by its key, in memory only (never MMKV):
  * a draft lasts as long as the editor is open and is thrown away with it, so
  * two openings never share one. It lives outside React, so the Plan editor
- * and the Workout editor pushed over it work on the same draft.
+ * and the Routine editor pushed over it work on the same draft.
  */
 const drafts = new Map<string, DraftEntry>();
 const listeners = new Set<() => void>();

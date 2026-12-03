@@ -28,7 +28,7 @@ export type PlanHero = Pick<
 
 /**
  * How VoiceOver reads a Plan's hero card, as one sentence: its name, "Active
- * plan" while it is, its description, details, Workout count and Workouts.
+ * plan" while it is, its description, details, Routine count and Routines.
  */
 export const usePlanHeroLabel = (plan: PlanHero): string => {
   const { t } = useTranslation();
@@ -41,7 +41,7 @@ export const usePlanHeroLabel = (plan: PlanHero): string => {
     plan.description?.trim() ?? "",
     ...meta.map((item) => item.label),
     formatCount(i18n, "routines", plan.routines.length),
-    ...plan.routines.map((workout) => workout.name),
+    ...plan.routines.map((routine) => routine.name),
   ]
     .filter(Boolean)
     .join(", ");
@@ -51,8 +51,8 @@ export const usePlanHeroLabel = (plan: PlanHero): string => {
  * A Plan as the hero card draws it (Figma's Plans Redesign · Content, and
  * Arnold's `Card / Plan`): the lime Active badge while it's active, the name
  * (two lines at most) with a chevron, the description (two lines at most,
- * left out when empty), its details, its Workout count and a wrapping chip
- * per Workout.
+ * left out when empty), its details, its Routine count and a wrapping chip
+ * per Routine.
  */
 export const PlanHeroCard = ({ plan }: { plan: PlanHero }) => {
   const { t } = useTranslation();
@@ -60,7 +60,7 @@ export const PlanHeroCard = ({ plan }: { plan: PlanHero }) => {
   const meta = usePlanMetaItems(plan);
 
   const description = plan.description?.trim() ?? "";
-  const workoutCount = formatCount(i18n, "routines", plan.routines.length);
+  const routineCount = formatCount(i18n, "routines", plan.routines.length);
 
   return (
     <Card padding="none">
@@ -92,18 +92,18 @@ export const PlanHeroCard = ({ plan }: { plan: PlanHero }) => {
         <PlanMeta className="gap-x-2 gap-y-1" items={meta} />
         <View className="gap-2">
           <Text className="text-footnote text-muted-foreground">
-            {workoutCount}
+            {routineCount}
           </Text>
           {plan.routines.length > 0 ? (
             <View className="flex-row flex-wrap gap-2">
-              {plan.routines.map((workout) => (
+              {plan.routines.map((routine) => (
                 <Badge
                   className="max-w-full"
-                  key={workout.id}
+                  key={routine.id}
                   variant="secondary"
                 >
                   <Text className="shrink" numberOfLines={1}>
-                    {workout.name}
+                    {routine.name}
                   </Text>
                 </Badge>
               ))}

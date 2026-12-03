@@ -3,7 +3,7 @@
  *
  * Mounts the real workout session screens, exercise screen, set rows, finish
  * suggestion controller and finish flow, for both workout session routes
- * (opened from a plan and from `/workout-sessions/:id`), the Workout card
+ * (opened from a plan and from `/workout-sessions/:id`), the Routine card
  * that starts and finishes a session, and the "Update your plan?" sheet. Only
  * the edges are swapped out: the Public API for a fake over in-memory rows
  * (every read, starting, logging a set, finishing and the Plan Update go
@@ -385,7 +385,7 @@ jest.mock("~/components/ui/dialog", () => {
 // ---------------------------------------------------------------------------
 
 /**
- * Home's Plan, its next Workout's card first, as the Home tab shows it, with
+ * Home's Plan, its Next Routine's card first, as the Home tab shows it, with
  * the open Workout Session read alongside.
  */
 function HomeScreen() {
@@ -467,7 +467,7 @@ const ENTRY_ROUTES: EntryRoute[] = [
   {
     name: "plan session route",
     sessionPath: (sessionId) =>
-      `/plans/plan-1/routines/workout-of-${sessionId}/sessions/${sessionId}`,
+      `/plans/plan-1/routines/routine-of-${sessionId}/sessions/${sessionId}`,
     sessionRoute: "plan-session",
   },
   {
@@ -1270,7 +1270,7 @@ describe.each(ENTRY_ROUTES)(
   }
 );
 
-describe("starting a Workout from Home", () => {
+describe("starting a workout from Home", () => {
   const PLAN = {
     id: "plan-1",
     is_active: true,
@@ -1307,7 +1307,7 @@ describe("starting a Workout from Home", () => {
   const sessionsOf = (routineId: string) =>
     backend.sessions.filter((session) => session.routine_id === routineId);
 
-  it("starts the next Workout and opens its session with the Plan's sets", async () => {
+  it("starts the Next Routine and opens its session with the Plan's sets", async () => {
     await startApp();
 
     await startWorkout();
@@ -1326,7 +1326,7 @@ describe("starting a Workout from Home", () => {
     await expect(focused().findByText("Squat")).resolves.toBeTruthy();
   });
 
-  it("resumes the Workout's open session instead of starting another", async () => {
+  it("resumes the Routine's open session instead of starting another", async () => {
     await startApp();
     // Started elsewhere (Arnold, another device) after Home was read.
     backend.sessions.push({
@@ -1359,7 +1359,7 @@ describe("starting a Workout from Home", () => {
     });
   };
 
-  /** The Workout screen's Start, disabled under "Finish or discard Push Day first". */
+  /** The Routine screen's Start, disabled under "Finish or discard Push Day first". */
   const isStartBlocked = () =>
     focused().getByRole("button", { name: "Start Workout" }).props
       .accessibilityState.disabled === true &&
@@ -1389,7 +1389,7 @@ describe("starting a Workout from Home", () => {
     });
   });
 
-  it("says to finish or discard the other Workout first on a 409 from Start", async () => {
+  it("says to finish or discard the other Routine first on a 409 from Start", async () => {
     await startApp();
     // Another Workout started elsewhere (MCP, another device) after Home was read.
     seedPushDayOpen();
@@ -1406,7 +1406,7 @@ describe("starting a Workout from Home", () => {
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual(["home"]);
   });
 
-  it("blocks Start on the Workout screen too, and finishing the other Workout unblocks both", async () => {
+  it("blocks Start on the Routine screen too, and finishing the other Routine unblocks both", async () => {
     seedPushDayOpen();
     await startApp();
 
@@ -1419,7 +1419,7 @@ describe("starting a Workout from Home", () => {
     expect(mockNavigator.routes.at(-1)?.name).toBe("routine");
     expect(isStartBlocked()).toBe(true);
 
-    // Continue Push Day replaces the Workout screen with its session.
+    // Continue Push Day replaces the Routine screen with its session.
     await fireEvent.press(
       focused().getByRole("button", { name: "Continue Push Day" })
     );
@@ -1442,7 +1442,7 @@ describe("starting a Workout from Home", () => {
       "summary",
     ]);
 
-    // Back on Home, Leg Day's Workout screen starts again.
+    // Back on Home, Leg Day's Routine screen starts again.
     await act(() => mockNavigator.dismiss());
     await settle();
     await fireEvent.press(
@@ -1465,7 +1465,7 @@ describe("starting a Workout from Home", () => {
     });
   });
 
-  it("logs the started session's sets and finishes it, rotating the Workout to the end of the Plan", async () => {
+  it("logs the started session's sets and finishes it, rotating the Routine to the end of the Plan", async () => {
     await startApp();
     await startWorkout();
 

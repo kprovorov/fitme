@@ -182,7 +182,7 @@ const WorkoutSessionSummaryScreen = () => {
 
   return (
     <>
-      {/* The date and the Workout's name head the content: no title. */}
+      {/* The date and the Routine's name head the content: no title. */}
       <Stack.Screen
         options={{
           headerBackVisible: false,

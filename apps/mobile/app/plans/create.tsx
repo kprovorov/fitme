@@ -32,7 +32,7 @@ const DEFAULT_FREQUENCY = 3;
  *
  * Building asks only for a name and how often the User trains, then replaces
  * this Screen with the Plan editor on a new draft of that many empty,
- * lettered Workouts; everything else is theirs to fill in later or leave
+ * lettered Routines; everything else is theirs to fill in later or leave
  * unset (ADR 0017).
  *
  * Opened with `step` `CREATE_PLAN_NAMING_STEP`, it starts at the create sheet,

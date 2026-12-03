@@ -185,7 +185,7 @@ const confirmFinishWorkout = async (
 
 /**
  * Finishes a workout session and opens its Summary. When the finished session
- * changed its Workout's Exercises (replaced, added or removed), the "Update
+ * changed its Routine's Exercises (replaced, added or removed), the "Update
  * your plan?" sheet comes first (`PlanUpdateSheetHost`), and
  * the Summary opens once the User has answered it. If those changes can't be
  * read, it's reported and the Summary opens without asking: finishing never

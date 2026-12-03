@@ -41,8 +41,8 @@ import { cn } from "~/lib/utils";
 import WorkoutSessionExerciseSetForm, {
   SET_NUMBER_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
-} from "../forms/workout-exercise-set-form";
-import type { WorkoutSessionExerciseSetFormValues } from "../forms/workout-exercise-set-form";
+} from "../forms/workout-session-exercise-set-form";
+import type { WorkoutSessionExerciseSetFormValues } from "../forms/workout-session-exercise-set-form";
 import { Text } from "../ui/text";
 import SetSwipeRow from "../workout-sessions/set-swipe-row";
 

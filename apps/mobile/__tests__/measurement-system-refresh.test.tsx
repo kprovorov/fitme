@@ -1,6 +1,6 @@
 /**
  * Switching the measurement system refreshes every weight on screen
- * (FIT-539): the measurement system screen, History and a Workout screen
+ * (FIT-539): the measurement system screen, History and a Routine screen
  * mounted together on one query cache, so a switch has to re-read both the
  * Public API's History and the Plan's planned sets. The Public API client's
  * `fetch` is the fake (`test-utils/`), which converts its rows as the API
@@ -32,7 +32,7 @@ import { signInAs } from "~/test-utils/signed-in-user";
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
   Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({ planId: "plan-1", routineId: "workout-1" }),
+  useLocalSearchParams: () => ({ planId: "plan-1", routineId: "routine-1" }),
   useRouter: () => ({
     back: jest.fn(),
     canGoBack: () => true,
@@ -223,7 +223,7 @@ const PLAN: SeedPlan = {
           slug: "barbell-back-squat",
         },
       ],
-      id: "workout-1",
+      id: "routine-1",
       name: "Leg Day",
     },
   ],
@@ -238,7 +238,7 @@ const seedFinishedSession = () => {
     id: "session-1",
     plan_id: "plan-1",
     started_at: start.toISOString(),
-    routine_id: "workout-1",
+    routine_id: "routine-1",
     routineName: "Leg Day",
   });
   backend.exercises.push({
@@ -291,7 +291,7 @@ const retryProfileRead = async () => {
   await settle(queryClient);
 };
 
-/** The planned set, as VoiceOver reads it on the Workout screen. */
+/** The planned set, as VoiceOver reads it on the Routine screen. */
 const plannedSet = (weight: string) =>
   screen.getByLabelText(`Set 1: 5 reps at ${weight}, rest 180 seconds`);
 
@@ -305,7 +305,7 @@ beforeEach(() => {
 });
 
 describe("switching the measurement system", () => {
-  it("refreshes History and the Workout's planned weights, with no restart", async () => {
+  it("refreshes History and the Routine's planned weights, with no restart", async () => {
     await mount();
     expect(historyRow("200 kg")).toBeTruthy();
     expect(plannedSet("100 kg")).toBeTruthy();

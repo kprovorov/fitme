@@ -3,7 +3,7 @@
  * not a tab: the real Home screen's header button pushes the Profile route,
  * which is a stack screen over the tabs with a back button. The title is the
  * Fitme logo, and Manage Plans and Create Plan sit behind the sliders button
- * next to the Workouts heading, not in a header menu. The header is rendered
+ * next to the Routines heading, not in a header menu. The header is rendered
  * as plain buttons named by their spoken label (a custom item as its own
  * element), the menu as the dropdown stand-in, with the Public API and Clerk
  * swapped for their fakes. The Profile button shows the User's Profile photo,

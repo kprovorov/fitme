@@ -167,7 +167,7 @@ const mountExercise = () => {
     exerciseId: "s1-e1",
     planId: "plan-1",
     sessionId: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);
@@ -224,7 +224,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null, null] }],
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 
@@ -558,7 +558,7 @@ describe("a set saved from the other screen", () => {
       exerciseId: "s1-e1",
       planId: "plan-1",
       sessionId: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     };
     await mount(
       <>
@@ -591,7 +591,7 @@ describe("a set saved from the other screen", () => {
       exerciseId: "s1-e1",
       planId: "plan-1",
       sessionId: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     };
     backend.sets = backend.sets.filter(({ id }) => id === "s1-e1-s1");
     await mount(
@@ -634,7 +634,7 @@ describe("removing a set in a finished Workout Session", () => {
       exercises: [{ name: "Squat", sets: [8, null] }],
       finished: true,
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     await mountScreen();
 
@@ -720,7 +720,7 @@ describe("finishing after a removal", () => {
         { name: "Lunge", sets: [null] },
       ],
       id: "s1",
-      routineId: "workout-1",
+      routineId: "routine-1",
     });
     await mountSession();
     await swipeFully(1);

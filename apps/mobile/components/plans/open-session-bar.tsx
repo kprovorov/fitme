@@ -39,7 +39,7 @@ interface OpenSessionBarProps {
 }
 
 /**
- * The lime bar on a Workout of the Plan screen whose Workout Session is
+ * The lime bar on a Routine of the Plan screen whose Workout Session is
  * open: a timer counting from its start, and "To Workout" opening it. The
  * timer reads blank for its first second, as it always has.
  */

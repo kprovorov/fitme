@@ -1,6 +1,6 @@
 /**
  * Building a Plan by hand, on the mounted-screen seam: the real Create Plan
- * choice, create sheet, Plan editor, Workout editor and Library picker, with
+ * choice, create sheet, Plan editor, Routine editor and Library picker, with
  * the Public API client's `fetch` swapped for the fake Public API (its
  * Exercise routes serving the Library), so what Save creates is read back off
  * the fake's rows. Pro comes from the real `useIsProQuery` over a stood-in
@@ -241,7 +241,7 @@ const buildByHand = async ({
   await press("Continue");
 };
 
-/** Leaves the Workout editor, as its native back button does. */
+/** Leaves the Routine editor, as its native back button does. */
 const goBack = async () => {
   await act(() => {
     stubRouter.back();
@@ -249,7 +249,7 @@ const goBack = async () => {
   await settle(client);
 };
 
-/** What the Workout editor's and the picker's controls are called. */
+/** What the Routine editor's and the picker's controls are called. */
 interface PickerLabels {
   add: string;
   open: (name: string) => string;
@@ -262,16 +262,16 @@ const ENGLISH: PickerLabels = {
   pick: (name) => `Add ${name}`,
 };
 
-/** Adds an Exercise to the Workout named `workout`, through the picker. */
+/** Adds an Exercise to the Routine named `routine`, through the picker. */
 const addExerciseTo = async (
-  workout: string,
+  routine: string,
   exercise: string,
   labels: PickerLabels = ENGLISH
 ) => {
-  await press(labels.open(workout));
+  await press(labels.open(routine));
   await pressButton(labels.add);
   await press(labels.pick(exercise));
-  // The picker pops itself; back out of the Workout editor to the Plan's.
+  // The picker pops itself; back out of the Routine editor to the Plan's.
   await goBack();
 };
 
@@ -382,7 +382,7 @@ describe("the create sheet", () => {
     );
   });
 
-  it("opens the editor on one empty lettered Workout per weekly session", async () => {
+  it("opens the editor on one empty lettered Routine per weekly session", async () => {
     await openChoice();
     await buildByHand({ frequency: "3", name: "Push pull legs" });
 
@@ -419,7 +419,7 @@ describe("the create sheet", () => {
     expect(pushedRoutes()).toEqual([]);
   });
 
-  it("keeps the Workouts it opened with when the frequency changes", async () => {
+  it("keeps the Routines it opened with when the frequency changes", async () => {
     await openChoice();
     await buildByHand({ frequency: "2" });
 
@@ -433,7 +433,7 @@ describe("the create sheet", () => {
 });
 
 describe("saving a Plan built by hand", () => {
-  /** The whole flow: name, frequency, an Exercise per Workout, then Save. */
+  /** The whole flow: name, frequency, an Exercise per Routine, then Save. */
   const buildAndSave = async (frequency = "1") => {
     await buildByHand({ frequency });
     await addExerciseTo("Routine A", "Barbell back squat");
@@ -445,7 +445,7 @@ describe("saving a Plan built by hand", () => {
     await press("Save");
   };
 
-  it("enables Save only once every Workout has an Exercise", async () => {
+  it("enables Save only once every Routine has an Exercise", async () => {
     await openChoice();
     await buildByHand({ frequency: "2" });
 
@@ -482,7 +482,7 @@ describe("saving a Plan built by hand", () => {
     expect(created.place).toBeNull();
     expect(created.experience_level).toBeNull();
     expect(created.workout_duration).toBeNull();
-    expect(created.routines.map((workout) => workout.name)).toEqual([
+    expect(created.routines.map((routine) => routine.name)).toEqual([
       "Routine A",
     ]);
 
@@ -731,7 +731,7 @@ describe("in Ukrainian", () => {
 
     const created = savedPlan();
     expect(created.name).toBe("Все тіло");
-    expect(created.routines.map((workout) => workout.name)).toEqual([
+    expect(created.routines.map((routine) => routine.name)).toEqual([
       "Комплекс A",
       "Комплекс B",
     ]);

@@ -22,35 +22,35 @@ const THUMBNAIL_RADIUS = 10;
 /** How many thumbnails fit a row; past it, the last one is "+N". */
 const MAX_THUMBNAILS = 5;
 
-export const PLAN_WORKOUT_MORE = "plan-workout-more";
+export const PLAN_ROUTINE_MORE = "plan-routine-more";
 
-interface PlanWorkoutRowProps {
+interface PlanRoutineRowProps {
   /** The Plan it's in. */
   planId: string;
   /** Whether a separator goes above it: every row but the first. */
   separated: boolean;
-  workout: PlanRoutine;
+  routine: PlanRoutine;
 }
 
 /**
- * A Workout of the Plan screen, one row of its Workouts card (Figma's
+ * A Routine of the Plan screen, one row of its Routines card (Figma's
  * Workout Row): its name, its Exercise count, a chevron, and its first
  * Exercises' thumbnails (all of up to five, else four and "+N"). Pressing it
- * opens the Workout screen. With the Workout's session open, the timer bar
- * sits above it and opens that session. A Workout with no Exercise is the row
+ * opens the Routine screen. With the Routine's session open, the timer bar
+ * sits above it and opens that session. A Routine with no Exercise is the row
  * alone, reading "0 exercises".
  */
-const PlanWorkoutRow = ({
+const PlanRoutineRow = ({
   planId,
   separated,
-  workout,
-}: PlanWorkoutRowProps) => {
+  routine,
+}: PlanRoutineRowProps) => {
   const router = useRouter();
   const { t } = useTranslation();
   const i18n = useI18n();
-  const openSession = useOwnOpenWorkoutSession(workout.id);
+  const openSession = useOwnOpenWorkoutSession(routine.id);
 
-  const exercises = workout.exercises.toSorted((a, b) => a.order - b.order);
+  const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
   const shownBySlug = useExercises(
     exercises.map(({ exercise_slug }) => exercise_slug)
@@ -66,8 +66,8 @@ const PlanWorkoutRow = ({
 
   const hiddenCount = exercises.length - thumbnails.length;
 
-  const openWorkout = () => {
-    router.push(`/plans/${planId}/routines/${workout.id}`);
+  const openRoutine = () => {
+    router.push(`/plans/${planId}/routines/${routine.id}`);
   };
 
   return (
@@ -76,20 +76,20 @@ const PlanWorkoutRow = ({
       <View className="py-sm gap-3">
         {openSession ? (
           <OpenSessionBar
-            href={`/plans/${planId}/routines/${workout.id}/sessions/${openSession.id}`}
+            href={`/plans/${planId}/routines/${routine.id}/sessions/${openSession.id}`}
             startedAt={openSession.started_at}
           />
         ) : null}
         <Pressable
           accessibilityHint={t("routineCard.openHint")}
-          accessibilityLabel={`${workout.name}, ${exerciseCount}`}
+          accessibilityLabel={`${routine.name}, ${exerciseCount}`}
           accessibilityRole="button"
           className="gap-3 active:opacity-70"
-          onPress={openWorkout}
+          onPress={openRoutine}
         >
           <View className="gap-xs flex-row items-center">
             <Text className="text-headline-emphasized flex-1">
-              {workout.name}
+              {routine.name}
             </Text>
             <Text className="text-footnote text-muted-foreground">
               {exerciseCount}
@@ -121,7 +121,7 @@ const PlanWorkoutRow = ({
                 >
                   <View
                     className="bg-secondary size-(--plan-thumbnail-size) items-center justify-center rounded-(--plan-thumbnail-radius)"
-                    testID={PLAN_WORKOUT_MORE}
+                    testID={PLAN_ROUTINE_MORE}
                   >
                     <Text className="text-mono-subhead text-muted-foreground">
                       {t("plans.more", { count: hiddenCount })}
@@ -137,4 +137,4 @@ const PlanWorkoutRow = ({
   );
 };
 
-export default PlanWorkoutRow;
+export default PlanRoutineRow;

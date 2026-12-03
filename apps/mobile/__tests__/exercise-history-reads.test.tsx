@@ -113,7 +113,7 @@ const mountExerciseScreen = () => {
     exerciseId: "now-e1",
     planId: "plan-1",
     sessionId: "now",
-    routineId: "workout-1",
+    routineId: "routine-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);
@@ -185,7 +185,7 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [null] }],
     id: "now",
     startedAt: "2026-02-10T10:00:00.000Z",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 

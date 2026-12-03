@@ -80,7 +80,7 @@ const failure = async (pending: Promise<unknown>) => {
 };
 
 describe("the fake's DELETE /v1/workout-sessions/{id}", () => {
-  it("deletes an open Workout Session, so its reads leave it out and another Workout starts", async () => {
+  it("deletes an open Workout Session, so its reads leave it out and another Routine starts", async () => {
     await expect(status("open")).resolves.toBe(204);
 
     await expect(failure(read("open"))).resolves.toMatchObject({ status: 404 });

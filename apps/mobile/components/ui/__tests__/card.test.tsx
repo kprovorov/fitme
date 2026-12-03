@@ -181,12 +181,12 @@ describe("Card", () => {
 
   it("passes accessibility props through", async () => {
     await render(
-      <Card accessibilityLabel="Next workout" accessible>
+      <Card accessibilityLabel="Next routine" accessible>
         <Text>Day A</Text>
       </Card>
     );
 
-    expect(screen.getByLabelText("Next workout")).toBeTruthy();
+    expect(screen.getByLabelText("Next routine")).toBeTruthy();
   });
 
   it("takes only the default, ghost and primary variants", () => {

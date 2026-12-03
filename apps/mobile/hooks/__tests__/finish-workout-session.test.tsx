@@ -223,7 +223,7 @@ const CHANGES = {
     },
   ],
   plan: { id: "plan-1", name: "PPL 4-week" },
-  routine: { id: "workout-1", name: "Push Day" },
+  routine: { id: "routine-1", name: "Push Day" },
   set_removals: SET_REMOVALS,
   weight_unit: "kg",
 };
@@ -632,7 +632,7 @@ describe("useFinishWorkoutSession", () => {
           plan_id: "plan-1",
           remove_exercise: 1,
           replace_exercise: 1,
-          routine_id: "workout-1",
+          routine_id: "routine-1",
           workout_session_id: "session-1",
         },
       });
@@ -689,7 +689,7 @@ describe("useFinishWorkoutSession", () => {
         name: "Plan Update Accepted",
         properties: {
           plan_id: "plan-1",
-          routine_id: "workout-1",
+          routine_id: "routine-1",
           workout_session_id: "session-1",
         },
       });
@@ -710,7 +710,7 @@ describe("useFinishWorkoutSession", () => {
         name: "Plan Update Declined",
         properties: {
           plan_id: "plan-1",
-          routine_id: "workout-1",
+          routine_id: "routine-1",
           workout_session_id: "session-1",
         },
       });

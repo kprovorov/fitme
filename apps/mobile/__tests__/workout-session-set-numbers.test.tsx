@@ -135,7 +135,7 @@ const mountExercise = () => {
     exerciseId: "s1-e1",
     planId: "plan-1",
     sessionId: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);
@@ -150,7 +150,7 @@ const seedGap = (
     exercises: [{ name: "Squat", sets: [first, null, third, fourth] }],
     finished,
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
   backend.sets = backend.sets.filter(({ id }) => id !== "s1-e1-s2");
 

@@ -19,7 +19,7 @@ import type { PlanSummary } from "~/hooks/queries/plans";
 /** How many rows the skeleton's list card draws. */
 const SKELETON_ROWS = ["first", "second", "third"] as const;
 
-/** How many Workout chips the skeleton's hero card draws. */
+/** How many Routine chips the skeleton's hero card draws. */
 const SKELETON_CHIPS = ["a", "b", "c", "d"] as const;
 
 /**

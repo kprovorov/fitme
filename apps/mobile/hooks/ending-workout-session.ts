@@ -132,7 +132,7 @@ export const revokeEndingQuestion = (
 
 /** The reads a finish changes, besides the Workout Session's own. */
 export const readsChangedByFinish = (): InvalidateQueryFilters[] => [
-  // Its Workout moved to the end of the rotation.
+  // Its Routine moved to the end of the rotation.
   { queryKey: PLANS_QUERY_KEY },
   { queryKey: usePlanQuery.getKey() },
   { queryKey: ["exercise-history"] },

@@ -14,7 +14,7 @@ import type { PlanDraft } from "~/lib/plan-draft";
 /**
  * The Routine editor, pushed over the Plan editor inside the same modal and
  * working on the same draft (`draft`, the opening's key, which the Plan
- * editor owns): the Workout's name, its Exercises and their sets. It has no
+ * editor owns): the Routine's name, its Exercises and their sets. It has no
  * Save of its own — the Plan editor's one Save writes the whole draft.
  *
  * Add and Replace open the builder's own Library picker, which writes the
@@ -36,7 +36,7 @@ const RoutineEditorScreen = () => {
 
   const entry = usePlanDraft(draftKey);
   const draft = entry?.draft;
-  const workout = draft ? draftRoutineByKey(draft, routineKey) : undefined;
+  const routine = draft ? draftRoutineByKey(draft, routineKey) : undefined;
 
   const change = useCallback(
     (update: (current: PlanDraft) => PlanDraft) =>
@@ -61,14 +61,14 @@ const RoutineEditorScreen = () => {
     <Stack.Screen
       options={{
         headerShown: true,
-        title: workout?.name.trim() || t("planEditor.routine.title"),
+        title: routine?.name.trim() || t("planEditor.routine.title"),
       }}
     />
   );
 
-  // The draft is gone (the modal closed) or the Workout was removed from the
+  // The draft is gone (the modal closed) or the Routine was removed from the
   // Plan editor underneath: nothing left to edit.
-  if (!(draft && workout)) {
+  if (!(draft && routine)) {
     return (
       <>
         {screen}
@@ -102,14 +102,14 @@ const RoutineEditorScreen = () => {
         contentContainerClassName="gap-md p-md pb-lg"
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        testID="workout-editor"
+        testID="routine-editor"
       >
         <RoutineEditorView
           onAddExercise={addExercise}
           onChange={change}
           onReplaceExercise={openPicker}
           weightUnit={draft.weightUnit}
-          workout={workout}
+          routine={routine}
         />
       </KeyboardAwareScrollView>
     </>

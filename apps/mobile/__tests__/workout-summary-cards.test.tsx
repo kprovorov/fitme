@@ -120,7 +120,7 @@ const SUMMARY = "/workout-sessions/s1/summary";
 const CELEBRATION = `${SUMMARY}?celebrate=true`;
 
 const SQUAT_SCREEN =
-  "/plans/plan-1/routines/workout-1/sessions/s1/exercises/s1-e1";
+  "/plans/plan-1/routines/routine-1/sessions/s1/exercises/s1-e1";
 
 const TROPHY = "symbol:trophy.fill";
 const CHEVRON = "symbol:chevron.right";
@@ -265,7 +265,7 @@ beforeEach(() => {
     ],
     finished: true,
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
   logSet("s1-e1-s1", 60);
   logSet("s1-e2-s1", 40);
@@ -359,7 +359,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       expect(pathname).toBe(SQUAT_SCREEN);
     });
 
-    it("opens no row once the session's Plan and Workout are gone", async () => {
+    it("opens no row once the session's Plan and Routine are gone", async () => {
       Object.assign(backend.sessions[0], { plan_id: null, routine_id: null });
       await open(path);
 

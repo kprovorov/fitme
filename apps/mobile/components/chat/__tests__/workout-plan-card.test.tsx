@@ -325,7 +325,7 @@ describe("WorkoutPlanCard", () => {
     expect(screen.getByText("Listed: Strength Plan (active)")).toBeTruthy();
   });
 
-  it("disables Save when no Workout has an Exercise", async () => {
+  it("disables Save when no Routine has an Exercise", async () => {
     await renderCard({
       ...plan,
       workouts: [{ dayLabel: "Day 1", exercises: [], name: "Push" }],

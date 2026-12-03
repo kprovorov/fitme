@@ -18,7 +18,7 @@ import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
 import SummaryHero from "~/components/workout-sessions/summary-hero";
 import type { SummaryHeroTone } from "~/components/workout-sessions/summary-hero";
-import SummaryNextWorkout from "~/components/workout-sessions/summary-next-workout";
+import SummaryNextRoutine from "~/components/workout-sessions/summary-next-routine";
 import SummaryRecords from "~/components/workout-sessions/summary-records";
 import SummaryThisWeek from "~/components/workout-sessions/summary-this-week";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
@@ -142,7 +142,7 @@ const WorkoutSessionSummaryView = ({
   const thisWeek = isCelebration ? (
     <View className="gap-3">
       <SummaryThisWeek sessionId={workoutSession.id} />
-      <SummaryNextWorkout />
+      <SummaryNextRoutine />
     </View>
   ) : null;
 
@@ -154,7 +154,7 @@ const WorkoutSessionSummaryView = ({
         "weekdayDayMonthYear"
       )}
       tone={heroTone(isCelebration, isNothingLogged)}
-      workoutName={workoutSession.routine?.name ?? t("history.untitledWorkout")}
+      routineName={workoutSession.routine?.name ?? t("history.untitledWorkout")}
     />
   );
 

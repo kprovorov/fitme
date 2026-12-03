@@ -138,15 +138,15 @@ const ADD_EXERCISE = "POST /v1/workout-sessions/{id}/exercises";
 const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
 const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
 
-const WORKOUT = "/plans/plan-1/routines/workout-1";
-const SESSION = `${WORKOUT}/sessions/s1` as const;
+const ROUTINE = "/plans/plan-1/routines/routine-1";
+const SESSION = `${ROUTINE}/sessions/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
 const PICKER = "/workout-sessions/s1/exercise-picker" as const;
 
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
-/** The Summary it lands on: the History entry, titled by its Workout. */
+/** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";
 const SAVE_ERROR = "Couldn't save this set. Try again.";
 
@@ -252,7 +252,7 @@ interface Write {
 const logSet: Write = {
   name: "logging a set",
   route: LOG_SET,
-  screens: [WORKOUT, SESSION, EXERCISE],
+  screens: [ROUTINE, SESSION, EXERCISE],
   write: () => press(screen.getByTestId("log-set-button-2")),
 };
 
@@ -266,7 +266,7 @@ const editSet: Write = {
   },
   name: "editing a logged set",
   route: LOG_SET,
-  screens: [WORKOUT, SESSION, EXERCISE],
+  screens: [ROUTINE, SESSION, EXERCISE],
   write: () => press(screen.getByTestId("log-set-button-1")),
 };
 
@@ -277,21 +277,21 @@ const addSet: Write = {
   },
   name: "adding a set",
   route: ADD_SET,
-  screens: [WORKOUT, SESSION, EXERCISE],
+  screens: [ROUTINE, SESSION, EXERCISE],
   write: () => press(screen.getByTestId("log-set-button-3")),
 };
 
 const removeSet: Write = {
   name: "removing a set",
   route: REMOVE_SET,
-  screens: [WORKOUT, SESSION, EXERCISE],
+  screens: [ROUTINE, SESSION, EXERCISE],
   write: () => press(screen.getByTestId("set-row-2-full-swipe")),
 };
 
 const addExercise: Write = {
   name: "adding an Exercise",
   route: ADD_EXERCISE,
-  screens: [WORKOUT, SESSION, PICKER],
+  screens: [ROUTINE, SESSION, PICKER],
   write: async () =>
     await press(await screen.findByRole("button", { name: "Add Lunge" })),
 };
@@ -299,7 +299,7 @@ const addExercise: Write = {
 const replaceExercise: Write = {
   name: "replacing an Exercise",
   route: REPLACE_EXERCISE,
-  screens: [WORKOUT, SESSION],
+  screens: [ROUTINE, SESSION],
   before: () => press(screen.getByLabelText("Replace")),
   write: async () => {
     await press(
@@ -311,7 +311,7 @@ const replaceExercise: Write = {
 const removeExercise: Write = {
   name: "removing an Exercise",
   route: REMOVE_EXERCISE,
-  screens: [WORKOUT, SESSION],
+  screens: [ROUTINE, SESSION],
   write: () => press(screen.getByLabelText("Remove")),
 };
 
@@ -358,7 +358,7 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 2, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Day A",
       },
     ],
@@ -366,7 +366,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null] }],
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 
@@ -384,7 +384,7 @@ describe.each(WRITES)("$name refused because it's finished", (write) => {
     expect(alerts()).toEqual([]);
 
     await go(() => router.back());
-    expect(pathname).toBe(WORKOUT);
+    expect(pathname).toBe(ROUTINE);
   });
 });
 
@@ -394,7 +394,7 @@ describe.each(WRITES_REFUSED_WHEN_GONE)(
     it("closes the session's screens, with no alert", async () => {
       await writeAfter(write, deleteElsewhere);
 
-      expect(pathname).toBe(WORKOUT);
+      expect(pathname).toBe(ROUTINE);
       expect(screen.getByText("Start Workout")).toBeTruthy();
       expect(alerts()).toEqual([]);
     });

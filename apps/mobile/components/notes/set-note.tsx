@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, Pressable, View } from "react-native";
 
-import { SET_NUMBER_COLUMN_CLASS } from "~/components/forms/workout-exercise-set-form";
+import { SET_NUMBER_COLUMN_CLASS } from "~/components/forms/workout-session-exercise-set-form";
 import { Text } from "~/components/ui/text";
 import { isSessionMovingOn } from "~/hooks/ending-workout-session";
 import { useSaveWorkoutSessionSetNoteMutation } from "~/hooks/mutations/workout-session-set-notes";

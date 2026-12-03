@@ -228,7 +228,7 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-describe("a Plan's Workout", () => {
+describe("a Plan's Routine", () => {
   beforeEach(() => {
     backend.seedPlan({
       id: "plan-1",

@@ -58,7 +58,7 @@ jest.mock("react-native-purchases", () => ({
   default: { invalidateCustomerInfoCache: () => Promise.resolve() },
 }));
 
-// The real Clerk SDK (reached through the Workout cards) opens a MessagePort
+// The real Clerk SDK (reached through the Routine cards) opens a MessagePort
 // at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: () =>
@@ -83,12 +83,12 @@ const START = "POST /v1/workout-sessions";
 const FINISH = /^Finish/u;
 const ELAPSED_TIME = /\d+:\d\d/u;
 
-// A card's own testID, `workout-card-<Workout id>`.
-const CARD_ID = /^workout-card-workout-/u;
+// A card's own testID, `routine-card-<Routine id>`.
+const CARD_ID = /^routine-card-routine-/u;
 
-// A Workout Session screen of `workout-legs`.
+// A Workout Session screen of `routine-legs`.
 const LEGS_SESSION_PATH =
-  /^\/plans\/plan-1\/routines\/workout-legs\/sessions\/.+/u;
+  /^\/plans\/plan-1\/routines\/routine-legs\/sessions\/.+/u;
 
 /** Eight Exercises the Library serves, for the "+N" slot. */
 const FULL_BODY_SLUGS = [
@@ -122,21 +122,21 @@ const mount = async () => {
 };
 
 const cardOf = (routineId: string) =>
-  screen.getByTestId(`workout-card-${routineId}`);
+  screen.getByTestId(`routine-card-${routineId}`);
 
-/** The cards' Workout ids, in the carousel's order. */
+/** The cards' Routine ids, in the carousel's order. */
 const cardIds = () =>
-  within(screen.getByTestId("workout-carousel"))
+  within(screen.getByTestId("routine-carousel"))
     .getAllByTestId(CARD_ID)
     .map((card) =>
-      String(card.props.testID).replace("workout-card-workout-", "")
+      String(card.props.testID).replace("routine-card-routine-", "")
     );
 
-/** The card's one button opening its Workout screen. */
+/** The card's one button opening its Routine screen. */
 const cardButtonOf = (routineId: string) =>
-  screen.getByTestId(`workout-card-open-${routineId}`);
+  screen.getByTestId(`routine-card-open-${routineId}`);
 
-/** Opens Workout Session `s1` of the Plan's Workout `routineId`. */
+/** Opens Workout Session `s1` of the Plan's Routine `routineId`. */
 const openSessionOf = (routineId: string, routineName: string) => {
   backend.seed({ exercises: [], id: "s1" });
   const session = backend.sessions.find(({ id }) => id === "s1");
@@ -147,7 +147,7 @@ const openSessionOf = (routineId: string, routineName: string) => {
   }
 };
 
-/** Opens a Workout Session whose Workout is gone (or of another Plan). */
+/** Opens a Workout Session whose Routine is gone (or of another Plan). */
 const openOrphanSession = () => {
   backend.sessions.push({
     finished_at: null,
@@ -175,7 +175,7 @@ beforeEach(() => {
           { sets: 3, slug: "squat" },
           { sets: 3, slug: "lunge" },
         ],
-        id: "workout-legs",
+        id: "routine-legs",
         name: "Legs",
         order: 3,
       },
@@ -186,19 +186,19 @@ beforeEach(() => {
           { sets: 3, slug: "dips" },
           { sets: 3, slug: "fly" },
         ],
-        id: "workout-push",
+        id: "routine-push",
         name: "Push",
         order: 1,
       },
       {
         exercises: [{ sets: 3, slug: "not-in-the-library" }],
-        id: "workout-pull",
+        id: "routine-pull",
         name: "Pull",
         order: 2,
       },
       {
         exercises: FULL_BODY_SLUGS.map((slug) => ({ sets: 2, slug })),
-        id: "workout-full",
+        id: "routine-full",
         name: "Full Body",
         order: 4,
       },
@@ -207,7 +207,7 @@ beforeEach(() => {
 });
 
 describe("the Workout tab's carousel", () => {
-  it("shows the Next Workout first, then the rest in rotation order", async () => {
+  it("shows the Next Routine first, then the rest in rotation order", async () => {
     await mount();
 
     expect(cardIds()).toEqual(["push", "pull", "legs", "full"]);
@@ -217,29 +217,29 @@ describe("the Workout tab's carousel", () => {
   it("shows each card's name, Exercise count and the Plan's duration", async () => {
     await mount();
 
-    const push = within(cardOf("workout-push"));
+    const push = within(cardOf("routine-push"));
     expect(push.getByText("Push")).toBeTruthy();
     expect(push.getByText("4 exercises")).toBeTruthy();
     expect(push.getByText("60 min")).toBeTruthy();
-    expect(within(cardOf("workout-pull")).getByText("1 exercise")).toBeTruthy();
+    expect(within(cardOf("routine-pull")).getByText("1 exercise")).toBeTruthy();
   });
 
-  it("shows a thumbnail per Exercise, in the Workout's order", async () => {
+  it("shows a thumbnail per Exercise, in the Routine's order", async () => {
     await mount();
 
-    const push = within(cardOf("workout-push"));
+    const push = within(cardOf("routine-push"));
     expect(push.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(4);
-    expect(push.queryByTestId("workout-card-more-workout-push")).toBeNull();
+    expect(push.queryByTestId("routine-card-more-routine-push")).toBeNull();
   });
 
   it("puts +N in the last of six slots past them", async () => {
     await mount();
 
     // Eight Exercises: five thumbnails, then "+3" in the sixth slot.
-    const full = within(cardOf("workout-full"));
+    const full = within(cardOf("routine-full"));
     expect(full.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(5);
     expect(
-      within(full.getByTestId("workout-card-more-workout-full")).getByText("+3")
+      within(full.getByTestId("routine-card-more-routine-full")).getByText("+3")
     ).toBeTruthy();
   });
 
@@ -256,22 +256,22 @@ describe("the Workout tab's carousel", () => {
             sets: 2,
             slug,
           })),
-          id: "workout-six",
+          id: "routine-six",
           name: "Six",
         },
       ],
     });
     await mount();
 
-    const six = within(cardOf("workout-six"));
+    const six = within(cardOf("routine-six"));
     expect(six.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(6);
-    expect(six.queryByTestId("workout-card-more-workout-six")).toBeNull();
+    expect(six.queryByTestId("routine-card-more-routine-six")).toBeNull();
   });
 
   it("shows a dumbbell tile for an Exercise the Library hasn't resolved", async () => {
     await mount();
 
-    const pull = within(cardOf("workout-pull"));
+    const pull = within(cardOf("routine-pull"));
     // The tile is decoration, hidden from VoiceOver.
     expect(
       pull.getAllByTestId(EXERCISE_IMAGE_PLACEHOLDER, {
@@ -284,7 +284,7 @@ describe("the Workout tab's carousel", () => {
   it("shows no Cover, muscle-group badges or Preview", async () => {
     await mount();
 
-    expect(screen.queryByTestId("workout-cover-workout-push")).toBeNull();
+    expect(screen.queryByTestId("routine-cover-routine-push")).toBeNull();
     expect(screen.queryByText("Chest")).toBeNull();
     expect(screen.queryByText("Preview")).toBeNull();
     expect(screen.queryByRole("button", { name: "Preview Push" })).toBeNull();
@@ -293,7 +293,7 @@ describe("the Workout tab's carousel", () => {
   it("reads each card as one button with its details, then its Start", async () => {
     await mount();
 
-    const card = cardButtonOf("workout-push");
+    const card = cardButtonOf("routine-push");
     expect(card.props).toMatchObject({
       accessibilityHint: "Opens the routine",
       accessibilityLabel: "Push, 4 exercises, 60 minutes",
@@ -321,7 +321,7 @@ describe("the Workout tab's carousel", () => {
       routines: [
         {
           exercises: [{ sets: 3, slug: "squat" }],
-          id: "workout-legs",
+          id: "routine-legs",
           name: "Legs",
         },
       ],
@@ -329,23 +329,23 @@ describe("the Workout tab's carousel", () => {
     await mount();
 
     expect(screen.queryByText("60 min")).toBeNull();
-    expect(cardButtonOf("workout-legs").props.accessibilityLabel).toBe(
+    expect(cardButtonOf("routine-legs").props.accessibilityLabel).toBe(
       "Legs, 1 exercise"
     );
   });
 
-  it("opens the Workout screen when the card is tapped", async () => {
+  it("opens the Routine screen when the card is tapped", async () => {
     await mount();
 
-    await fireEvent.press(cardButtonOf("workout-pull"));
+    await fireEvent.press(cardButtonOf("routine-pull"));
 
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-pull"
+      "/plans/plan-1/routines/routine-pull"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
 
-  it("gives only the Next Workout the lime Start, the others outlined", async () => {
+  it("gives only the Next Routine the lime Start, the others outlined", async () => {
     await mount();
 
     expect(
@@ -359,7 +359,7 @@ describe("the Workout tab's carousel", () => {
     }
   });
 
-  it("starts any card's Workout and opens its session", async () => {
+  it("starts any card's Routine and opens its session", async () => {
     await mount();
 
     await fireEvent.press(screen.getByRole("button", { name: "Start Legs" }));
@@ -369,7 +369,7 @@ describe("the Workout tab's carousel", () => {
     expect(
       fakePublicApi.requests.findLast(({ route }) => route === START)?.body
     ).toEqual({
-      routine_id: "workout-legs",
+      routine_id: "routine-legs",
     });
     expect(mockPush).toHaveBeenCalledWith(
       expect.stringMatching(LEGS_SESSION_PATH)
@@ -391,13 +391,13 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("puts the open session's Workout first, reading Continue in lime", async () => {
-    openSessionOf("workout-legs", "Legs");
+  it("puts the open session's Routine first, reading Continue in lime", async () => {
+    openSessionOf("routine-legs", "Legs");
     await mount();
 
     expect(cardIds()).toEqual(["legs", "push", "pull", "full"]);
     expect(
-      within(cardOf("workout-legs")).queryByRole("button", {
+      within(cardOf("routine-legs")).queryByRole("button", {
         name: "Start Legs",
       })
     ).toBeNull();
@@ -410,9 +410,9 @@ describe("the Workout tab's carousel", () => {
 
     await fireEvent.press(continueLegs);
 
-    expect(within(cardOf("workout-legs")).getByText("Continue")).toBeTruthy();
+    expect(within(cardOf("routine-legs")).getByText("Continue")).toBeTruthy();
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-legs/sessions/s1"
+      "/plans/plan-1/routines/routine-legs/sessions/s1"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -421,7 +421,7 @@ describe("the Workout tab's carousel", () => {
     await mount();
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
     // Swiped to Legs, the third page.
-    await fireEvent.scroll(screen.getByTestId("workout-carousel"), {
+    await fireEvent.scroll(screen.getByTestId("routine-carousel"), {
       nativeEvent: { contentOffset: { x: 10_000, y: 0 } },
     });
 
@@ -433,7 +433,7 @@ describe("the Workout tab's carousel", () => {
   });
 
   it("asks the API on another card's Start and alerts its 409", async () => {
-    openSessionOf("workout-legs", "Legs");
+    openSessionOf("routine-legs", "Legs");
     await mount();
 
     await fireEvent.press(screen.getByRole("button", { name: "Start Push" }));
@@ -449,14 +449,14 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
     await pressAlertButton("Continue Legs");
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-legs/sessions/s1"
+      "/plans/plan-1/routines/routine-legs/sessions/s1"
     );
   });
 
   it("alerts the same when Start finds a session opened elsewhere", async () => {
     await mount();
     // Opened elsewhere (MCP, another device) after the tab was read.
-    openSessionOf("workout-legs", "Legs");
+    openSessionOf("routine-legs", "Legs");
 
     await fireEvent.press(screen.getByRole("button", { name: "Start Push" }));
     await settle(queryClient);
@@ -470,11 +470,11 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("blocks the first card's Start while a Workout outside the Plan is in progress", async () => {
+  it("blocks the first card's Start while a Routine outside the Plan is in progress", async () => {
     openOrphanSession();
     await mount();
 
-    const push = within(cardOf("workout-push"));
+    const push = within(cardOf("routine-push"));
     expect(push.queryByRole("button", { name: "Start Push" })).toBeNull();
     expect(push.getByTestId("start-workout-button").props).toMatchObject({
       accessibilityState: expect.objectContaining({ disabled: true }),
@@ -495,29 +495,29 @@ describe("the Workout tab's carousel", () => {
     ).toBe("secondary");
   });
 
-  it("names the Workout on the blocked card when the session is another Plan's", async () => {
+  it("names the Routine on the blocked card when the session is another Plan's", async () => {
     backend.seedPlan({
       id: "plan-2",
       name: "Old",
       routines: [
         {
           exercises: [{ sets: 3, slug: "squat" }],
-          id: "workout-old",
+          id: "routine-old",
           name: "Old Legs",
         },
       ],
     });
-    openSessionOf("workout-old", "Old Legs");
+    openSessionOf("routine-old", "Old Legs");
     await mount();
 
-    const push = within(cardOf("workout-push"));
+    const push = within(cardOf("routine-push"));
     expect(push.getByText("Finish or discard Old Legs first")).toBeTruthy();
     expect(
       push.getByRole("button", { name: "Continue Old Legs" })
     ).toBeTruthy();
   });
 
-  it("alerts without a name when another card's Start finds the session's Workout gone", async () => {
+  it("alerts without a name when another card's Start finds the session's Routine gone", async () => {
     openOrphanSession();
     await mount();
 
@@ -548,7 +548,7 @@ describe("the Workout tab's carousel", () => {
   });
 
   it("has no Finish button or timer", async () => {
-    openSessionOf("workout-legs", "Legs");
+    openSessionOf("routine-legs", "Legs");
     await mount();
 
     expect(screen.queryByRole("button", { name: FINISH })).toBeNull();

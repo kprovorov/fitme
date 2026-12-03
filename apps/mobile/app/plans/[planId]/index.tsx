@@ -22,10 +22,10 @@ const BOTTOM_GAP = 16;
 
 /**
  * The Plan screen (Figma "Plan Detail Redesign"): a transparent header with
- * back and "…" and no title, the Plan's hero and its Workouts, and a
+ * back and "…" and no title, the Plan's hero and its Routines, and a
  * designed state for loading, a failed read, a Plan that's gone and one
- * with no Workouts. The "…" menu offers Edit Plan and Delete Plan on every
- * Plan; an inactive Plan with Workouts has Activate Plan pinned at the
+ * with no Routines. The "…" menu offers Edit Plan and Delete Plan on every
+ * Plan; an inactive Plan with Routines has Activate Plan pinned at the
  * bottom. Every action follows the shared Plan actions rule
  * (`usePlanActions`), as My Plans does: the Plan summaries are read here too,
  * so activating asks first only when another Plan is (or may be) active.
@@ -61,7 +61,7 @@ const PlanScreen = () => {
       onDeleted: backToPlans,
     });
 
-  // The Workout rows' timer comes from the open Workout Session's own read,
+  // The Routine rows' timer comes from the open Workout Session's own read,
   // so a pull refreshes it too.
   const onRefresh = useCallback(async () => {
     setIsPulling(true);
@@ -89,7 +89,7 @@ const PlanScreen = () => {
     setActionHeight(event.nativeEvent.layout.height);
   }, []);
 
-  // Not on the active Plan, and not before the Plan has a Workout to train.
+  // Not on the active Plan, and not before the Plan has a Routine to train.
   const activatable =
     plan && !plan.is_active && plan.routines.length > 0 ? plan : null;
 
@@ -101,7 +101,7 @@ const PlanScreen = () => {
 
   const renderContent = () => {
     if (plan) {
-      return <PlanDetailView onAddWorkout={openEditor} plan={plan} />;
+      return <PlanDetailView onAddRoutine={openEditor} plan={plan} />;
     }
 
     if (plan === null) {

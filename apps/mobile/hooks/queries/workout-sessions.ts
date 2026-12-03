@@ -116,7 +116,7 @@ export interface CreateWorkoutSessionVariables {
 
 /**
  * The Workout Session a start answered, and whether it's a new one (201)
- * rather than the Workout's open one resumed (200).
+ * rather than the Routine's open one resumed (200).
  */
 export interface StartedWorkoutSession {
   isNew: boolean;
@@ -197,9 +197,9 @@ export const openWorkoutSessionRefetchInterval = (
  * The User's open Workout Session, or `null` with none, read through `GET
  * /v1/workout-sessions?status=in_progress&limit=1`: a User has at most one
  * (ADR 0013), so the first is the only one. It is the app's one answer to
- * "is this Workout's session open?" (the Workout tab's carousel, the Plan
- * screen's cards, the Workout screen's Start and History's empty card), and
- * it blocks starting any other Workout. Rejects with an `ApiError`.
+ * "is this Routine's session open?" (the Workout tab's carousel, the Plan
+ * screen's cards, the Routine screen's Start and History's empty card), and
+ * it blocks starting any other Routine. Rejects with an `ApiError`.
  */
 export const fetchOpenWorkoutSession =
   async (): Promise<OpenWorkoutSession | null> => {
@@ -223,14 +223,14 @@ export const useOpenWorkoutSessionQuery =
   });
 
 /**
- * The Workout's own open Workout Session, or `null` while it has none: from
+ * The Routine's own open Workout Session, or `null` while it has none: from
  * `useOpenWorkoutSessionQuery`, so every screen asking agrees. A failed
  * refresh keeps the last answer. With no answer yet (loading, or the read
  * failed) it's `null` too, which the Workout tab's cards and the Plan
- * screen's Workout cards may show as Start or the Workout screen: Start asks
- * the API, which resumes the Workout's own open session (200) or refuses
+ * screen's Routine cards may show as Start or the Routine screen: Start asks
+ * the API, which resumes the Routine's own open session (200) or refuses
  * another's (409, which re-reads it and says "Finish or discard <Workout>
- * first"). The Workout screen and History's empty card don't guess: they wait
+ * first"). The Routine screen and History's empty card don't guess: they wait
  * for the read, and show their load error when it fails.
  */
 export const useOwnOpenWorkoutSession = (
@@ -285,7 +285,7 @@ export interface FinishedWorkoutSession {
 
 /**
  * Finishes a Workout Session through `POST /v1/workout-sessions/{id}/finish`,
- * which moves its Workout to the end of the Plan's rotation, and answers the
+ * which moves its Routine to the end of the Plan's rotation, and answers the
  * finished session in full; `useFinishWorkoutSession` shows it as the
  * session's read, for the User who started it (its own `onMutate` remembers
  * them, so a caller passes none). An already finished one (a retry, a double
@@ -418,7 +418,7 @@ const planUpdateOf = (
 /**
  * The Plan Update of a finished Workout Session (`GET
  * /v1/workout-sessions/{id}/plan-update`) as the API answers it: the
- * Exercise changes it made to its Workout, Exercises as slugs and weights in
+ * Exercise changes it made to its Routine, Exercises as slugs and weights in
  * `weight_unit`, without writing anything (`exerciseChangesOf` reads it).
  * Rejects with an `ApiError`.
  */

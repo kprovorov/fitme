@@ -103,7 +103,7 @@ const mountExercise = () => {
     exerciseId: "s1-e1",
     planId: "plan-1",
     sessionId: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   };
 
   return mount(<WorkoutSessionExerciseScreen />);
@@ -124,7 +124,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, 8] }],
     id: "s1",
-    routineId: "workout-1",
+    routineId: "routine-1",
   });
 });
 

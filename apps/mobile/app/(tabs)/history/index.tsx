@@ -152,7 +152,7 @@ const HistoryScreen = () => {
     refetch: refetchOpenSession,
   } = useOpenWorkoutSessionQuery();
 
-  // The active Plan, whose next Workout the empty card starts (`null` with
+  // The active Plan, whose Next Routine the empty card starts (`null` with
   // none, which the card answers with Create a Plan).
   const {
     data: activePlan,

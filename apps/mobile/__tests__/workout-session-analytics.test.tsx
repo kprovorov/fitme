@@ -58,8 +58,8 @@ beforeEach(() => {
     is_active: true,
     name: "Strength",
     routines: [
-      { exercises: [], id: "workout-1", name: "Leg Day" },
-      { exercises: [], id: "workout-2", name: "Push Day" },
+      { exercises: [], id: "routine-1", name: "Leg Day" },
+      { exercises: [], id: "routine-2", name: "Push Day" },
     ],
   });
 });
@@ -72,15 +72,15 @@ const seedSession = (
     id: "session-1",
     plan_id: "plan-1",
     started_at: "2026-11-27T09:00:00.000Z",
-    routine_id: "workout-1",
+    routine_id: "routine-1",
     routineName: "Leg Day",
     ...overrides,
   });
 };
 
-const start = async (workoutId = "workout-1") => {
+const start = async (routineId = "routine-1") => {
   const { result } = await renderHook(
-    () => useStartWorkout(workoutId, jest.fn()),
+    () => useStartWorkout(routineId, jest.fn()),
     { wrapper }
   );
 
@@ -103,19 +103,19 @@ const finish = async (sessionId = "session-1") => {
 };
 
 describe("Workout Started", () => {
-  it("is sent once for a new Workout Session, with its Plan and Workout", async () => {
+  it("is sent once for a new Workout Session, with its Plan and Routine", async () => {
     await start();
 
     expect(fakePublicApi.count(START)).toBe(1);
     expect(workoutEvents()).toEqual([
       {
         name: "Workout Started",
-        properties: { plan_id: "plan-1", routine_id: "workout-1" },
+        properties: { plan_id: "plan-1", routine_id: "routine-1" },
       },
     ]);
   });
 
-  it("isn't sent when the Workout's open session is resumed", async () => {
+  it("isn't sent when the Routine's open session is resumed", async () => {
     seedSession();
 
     await start();
@@ -124,8 +124,8 @@ describe("Workout Started", () => {
     expect(workoutEvents()).toEqual([]);
   });
 
-  it("isn't sent when the start is refused for another Workout's session", async () => {
-    seedSession({ routine_id: "workout-2", routineName: "Push Day" });
+  it("isn't sent when the start is refused for another Routine's session", async () => {
+    seedSession({ routine_id: "routine-2", routineName: "Push Day" });
 
     await start();
 
@@ -144,7 +144,7 @@ describe("Workout Started", () => {
     const resume = fakePublicApi.pause(START);
 
     const { result } = await renderHook(
-      () => useStartWorkout("workout-1", jest.fn()),
+      () => useStartWorkout("routine-1", jest.fn()),
       { wrapper }
     );
 
@@ -161,7 +161,7 @@ describe("Workout Started", () => {
 });
 
 describe("Workout Completed", () => {
-  it("is sent once for a first finish, with its Plan and Workout", async () => {
+  it("is sent once for a first finish, with its Plan and Routine", async () => {
     seedSession();
 
     await finish();
@@ -170,12 +170,12 @@ describe("Workout Completed", () => {
     expect(workoutEvents()).toEqual([
       {
         name: "Workout Completed",
-        properties: { plan_id: "plan-1", routine_id: "workout-1" },
+        properties: { plan_id: "plan-1", routine_id: "routine-1" },
       },
     ]);
   });
 
-  it("leaves out the Plan and Workout once they're gone", async () => {
+  it("leaves out the Plan and Routine once they're gone", async () => {
     seedSession({ plan_id: null, routine_id: null });
 
     await finish();

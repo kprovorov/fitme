@@ -49,7 +49,7 @@ const Stat = ({
 
 /**
  * Labelled values side by side, stacked once the text is too large: the
- * Workout Session's stats, and the Workout screen's planned ones.
+ * Workout Session's stats, and the Routine screen's planned ones.
  */
 export const StatRow = ({
   stats,

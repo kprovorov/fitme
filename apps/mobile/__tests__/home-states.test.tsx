@@ -59,7 +59,7 @@ jest.mock("react-native-purchases-ui", () => ({
   default: { presentPaywall: () => mockPresentPaywall() },
 }));
 
-// The real Clerk SDK (reached through the Workout cards) opens a MessagePort
+// The real Clerk SDK (reached through the Routine cards) opens a MessagePort
 // at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => {
   const userId = jest.requireActual<
@@ -151,7 +151,7 @@ const seedStrength = (isActive: boolean) =>
     routines: [
       {
         exercises: [{ sets: 3, slug: "squat" }],
-        id: "workout-legs",
+        id: "routine-legs",
         name: "Legs",
       },
     ],
@@ -235,7 +235,7 @@ describe.each(LANGUAGES)("the Workout tab's states (%s)", (language) => {
       expect(screen.getByText(text.noActiveMessage)).toBeTruthy();
       expect(screen.queryByText(text.noPlansTitle)).toBeNull();
       expect(screen.queryByTestId(THIS_WEEK_SECTION)).toBeNull();
-      expect(screen.queryByTestId("workout-carousel")).toBeNull();
+      expect(screen.queryByTestId("routine-carousel")).toBeNull();
 
       expect(buttonIndex(text.managePlans)).toBeLessThan(
         buttonIndex(text.byHand)

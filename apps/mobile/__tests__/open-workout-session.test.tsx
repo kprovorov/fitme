@@ -1,6 +1,6 @@
 /**
  * The Open Workout Session across the screens asking "is it open?": the
- * Workout tab, the Workout screen and the empty History, mounted together
+ * Workout tab, the Routine screen and the empty History, mounted together
  * over one QueryClient, with the open Workout Session and the Plans read
  * through the fake Public API. One query answers for all three, so they never disagree.
  */
@@ -39,7 +39,7 @@ jest.mock("react-native-purchases-ui", () => ({
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: unknown }) => children,
   Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({ planId: "plan-1", routineId: "workout-push" }),
+  useLocalSearchParams: () => ({ planId: "plan-1", routineId: "routine-push" }),
   useNavigation: () => ({}),
   useRouter: () => ({
     back: jest.fn(),
@@ -125,17 +125,17 @@ const mountAll = async () => {
   await settle(queryClient);
 };
 
-// A card's button opening its Workout screen, `workout-card-open-<id>`.
-const CARD_BUTTON = /^workout-card-open-/u;
+// A card's button opening its Routine screen, `routine-card-open-<id>`.
+const CARD_BUTTON = /^routine-card-open-/u;
 
-/** The cards' Workout names, in the carousel's order, as VoiceOver reads them first. */
+/** The cards' Routine names, in the carousel's order, as VoiceOver reads them first. */
 const cardNames = () =>
-  within(screen.getByTestId("workout-carousel"))
+  within(screen.getByTestId("routine-carousel"))
     .getAllByTestId(CARD_BUTTON)
     .map((card) => String(card.props.accessibilityLabel).split(", ")[0]);
 
 const cardOf = (routineId: string) =>
-  screen.getByTestId(`workout-card-${routineId}`);
+  screen.getByTestId(`routine-card-${routineId}`);
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -148,12 +148,12 @@ beforeEach(() => {
     routines: [
       {
         exercises: [{ sets: 3, slug: "bench-press" }],
-        id: "workout-push",
+        id: "routine-push",
         name: "Push",
       },
       {
         exercises: [{ sets: 3, slug: "squat" }],
-        id: "workout-legs",
+        id: "routine-legs",
         name: "Legs",
       },
     ],
@@ -163,23 +163,23 @@ beforeEach(() => {
     id: "open-session",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
-    routine_id: "workout-legs",
+    routine_id: "routine-legs",
     routineName: "Legs",
   });
 });
 
 describe("the Open Workout Session", () => {
-  it("is the same on the Workout tab, the Workout screen and History, from one read", async () => {
+  it("is the same on the Workout tab, the Routine screen and History, from one read", async () => {
     await mountAll();
 
     // The Workout tab: Legs first, reading Continue.
     expect(cardNames()).toEqual(["Legs", "Push"]);
     expect(
-      within(cardOf("workout-legs")).getByRole("button", {
+      within(cardOf("routine-legs")).getByRole("button", {
         name: "Continue Legs",
       })
     ).toBeTruthy();
-    // Push's Workout screen: blocked on Legs.
+    // Push's Routine screen: blocked on Legs.
     expect(
       screen.getByRole("button", { name: "Start Workout" })
     ).toBeDisabled();
@@ -217,7 +217,7 @@ describe("the Open Workout Session", () => {
 
     expect(cardNames()).toEqual(["Push", "Legs"]);
     expect(
-      within(cardOf("workout-legs")).getByRole("button", { name: "Start Legs" })
+      within(cardOf("routine-legs")).getByRole("button", { name: "Start Legs" })
     ).toBeTruthy();
     expect(screen.queryByText("Finish or discard Legs first")).toBeNull();
     expect(screen.queryByRole("button", { name: "Resume Legs" })).toBeNull();
@@ -244,7 +244,7 @@ describe("the Open Workout Session's failed reads", () => {
 
     expect(cardNames()).toEqual(["Legs", "Push"]);
     expect(
-      within(cardOf("workout-legs")).getByRole("button", {
+      within(cardOf("routine-legs")).getByRole("button", {
         name: "Continue Legs",
       })
     ).toBeTruthy();
@@ -261,13 +261,13 @@ describe("the Open Workout Session's failed reads", () => {
 
   it("leave the Workout tab's Start, which resumes the open session through the API, when the first one fails", async () => {
     // Each screen mounting after a failure reads again: fail them all.
-    for (const _screen of ["Workout tab", "Workout screen", "History"]) {
+    for (const _screen of ["Workout tab", "Routine screen", "History"]) {
       fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS);
     }
 
     await mountAll();
 
-    // The Workout screen and History don't guess: their load errors.
+    // The Routine screen and History don't guess: their load errors.
     expect(screen.queryByRole("button", { name: "Start Workout" })).toBeNull();
     expect(screen.queryByTestId("history-empty")).toBeNull();
     // The Workout tab keeps its cards in rotation order.
@@ -280,7 +280,7 @@ describe("the Open Workout Session's failed reads", () => {
 
     // The API resumed Legs' open session instead of starting another.
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/workout-legs/sessions/open-session"
+      "/plans/plan-1/routines/routine-legs/sessions/open-session"
     );
     expect(backend.sessions).toHaveLength(1);
   });

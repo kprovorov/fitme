@@ -48,7 +48,7 @@ const thumbnailSize = (cardWidth: number) =>
     )
   );
 
-/** One of the Workout's details: an SF Symbol and its text (Figma's Meta). */
+/** One of the Routine's details: an SF Symbol and its text (Figma's Meta). */
 const MetaItem = ({ icon, label }: { icon: SFSymbol; label: string }) => (
   <View className="flex-row items-center gap-1 py-0.5">
     <SymbolImage
@@ -61,57 +61,57 @@ const MetaItem = ({ icon, label }: { icon: SFSymbol; label: string }) => (
   </View>
 );
 
-interface WorkoutCarouselCardProps {
+interface RoutineCarouselCardProps {
   /** The Plan's Workout duration in minutes, `null` when it's unset. */
   durationMinutes: number | null;
   /**
-   * Whether it's the Next Workout's card (the carousel's first): the only
+   * Whether it's the Next Routine's card (the carousel's first): the only
    * one with the lime Start or Continue, and the one showing Start blocked
-   * while a Workout outside the Plan is in progress.
+   * while a Routine outside the Plan is in progress.
    */
   isNext: boolean;
-  /** The Plan the Workout is in. */
+  /** The Plan the Routine is in. */
   planId: string;
   /** The card's width, in points, which its thumbnails are sized for. */
   width: number;
-  workout: PlanRoutine;
+  routine: PlanRoutine;
 }
 
 /**
- * A Workout on the Workout tab's carousel (Figma `Workout Card`): its name
+ * A Routine on the Workout tab's carousel (Figma `Workout Card`): its name
  * with a chevron, its Exercise count and the Plan's duration (left out while
  * that's unset, ADR 0017), and its Exercises' thumbnails in order (six slots,
- * the last "+N" past them), all one button opening its Workout screen. Under
+ * the last "+N" past them), all one button opening its Routine screen. Under
  * it Start (a new Workout Session through `useStartWorkout`), or Continue for
- * its own open Workout Session: lime on the Next Workout's card, outlined on
- * the others. The Next Workout's card shows the blocked Start while another
- * Workout's session is open; the others still ask the API, whose 409 alerts.
+ * its own open Workout Session: lime on the Next Routine's card, outlined on
+ * the others. The Next Routine's card shows the blocked Start while another
+ * Routine's session is open; the others still ask the API, whose 409 alerts.
  */
-const WorkoutCarouselCard = ({
+const RoutineCarouselCard = ({
   durationMinutes,
   isNext,
   planId,
   width,
-  workout,
-}: WorkoutCarouselCardProps) => {
+  routine,
+}: RoutineCarouselCardProps) => {
   const router = useRouter();
   const { t } = useTranslation();
   const i18n = useI18n();
 
   const openSession = (sessionId: string) => {
-    router.push(workoutSessionPath(planId, workout.id, sessionId));
+    router.push(workoutSessionPath(planId, routine.id, sessionId));
   };
 
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
-    workout.id,
+    routine.id,
     openSession,
     { onContinueBlocking: (open) => router.push(openSessionPath(open)) }
   );
 
   const { isPending: isOpenSessionPending } = useOpenWorkoutSessionQuery();
-  const ownOpenSession = useOwnOpenWorkoutSession(workout.id);
+  const ownOpenSession = useOwnOpenWorkoutSession(routine.id);
 
-  const exercises = workout.exercises.toSorted((a, b) => a.order - b.order);
+  const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
   // Six slots: every Exercise when they fit, else five and "+N" in the last.
   const thumbnails =
@@ -129,8 +129,8 @@ const WorkoutCarouselCard = ({
   const exerciseCount = formatCount(i18n, "exercises", exercises.length);
   const size = thumbnailSize(width);
 
-  const openWorkout = () => {
-    router.push(`/plans/${planId}/routines/${workout.id}`);
+  const openRoutine = () => {
+    router.push(`/plans/${planId}/routines/${routine.id}`);
   };
 
   const variant = isNext ? "default" : "secondary";
@@ -140,7 +140,7 @@ const WorkoutCarouselCard = ({
       return (
         <Button
           accessibilityLabel={t("home.card.continueNamed", {
-            name: workout.name,
+            name: routine.name,
           })}
           label={t("home.card.continue")}
           onPress={() => openSession(ownOpenSession.id)}
@@ -161,8 +161,8 @@ const WorkoutCarouselCard = ({
 
     return (
       <Button
-        accessibilityLabel={t("home.card.startNamed", { name: workout.name })}
-        // The Next Workout's Start waits for the open Workout Session, so it
+        accessibilityLabel={t("home.card.startNamed", { name: routine.name })}
+        // The Next Routine's Start waits for the open Workout Session, so it
         // never shows lime and then blocked (a failed read never blocks).
         isLoading={isStarting || (isNext && isOpenSessionPending)}
         label={t("home.card.start")}
@@ -174,12 +174,12 @@ const WorkoutCarouselCard = ({
   };
 
   return (
-    <Card className="flex-1" testID={`workout-card-${workout.id}`}>
+    <Card className="flex-1" testID={`routine-card-${routine.id}`}>
       <View className="gap-sm flex-1 justify-between">
         <Pressable
           accessibilityHint={t("routineCard.openHint")}
           accessibilityLabel={[
-            workout.name,
+            routine.name,
             exerciseCount,
             ...(durationMinutes === null
               ? []
@@ -187,8 +187,8 @@ const WorkoutCarouselCard = ({
           ].join(", ")}
           accessibilityRole="button"
           className="gap-3 active:opacity-70"
-          onPress={openWorkout}
-          testID={`workout-card-open-${workout.id}`}
+          onPress={openRoutine}
+          testID={`routine-card-open-${routine.id}`}
         >
           <View className="gap-1">
             <View className="gap-xs flex-row items-center">
@@ -196,7 +196,7 @@ const WorkoutCarouselCard = ({
                 className="text-title-3-emphasized flex-1"
                 numberOfLines={1}
               >
-                {workout.name}
+                {routine.name}
               </Text>
               <SymbolImage
                 className="text-footnote-emphasized text-muted-foreground"
@@ -231,13 +231,13 @@ const WorkoutCarouselCard = ({
               {hiddenCount > 0 ? (
                 <ScopedVariables
                   variables={{
-                    "--workout-card-thumbnail-radius": THUMBNAIL_RADIUS,
-                    "--workout-card-thumbnail-size": size,
+                    "--routine-card-thumbnail-radius": THUMBNAIL_RADIUS,
+                    "--routine-card-thumbnail-size": size,
                   }}
                 >
                   <View
-                    className="bg-secondary size-(--workout-card-thumbnail-size) items-center justify-center rounded-(--workout-card-thumbnail-radius)"
-                    testID={`workout-card-more-${workout.id}`}
+                    className="bg-secondary size-(--routine-card-thumbnail-size) items-center justify-center rounded-(--routine-card-thumbnail-radius)"
+                    testID={`routine-card-more-${routine.id}`}
                   >
                     <Text className="text-mono-subhead text-muted-foreground">
                       {t("home.card.moreExercises", { count: hiddenCount })}
@@ -254,4 +254,4 @@ const WorkoutCarouselCard = ({
   );
 };
 
-export default WorkoutCarouselCard;
+export default RoutineCarouselCard;

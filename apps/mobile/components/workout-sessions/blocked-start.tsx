@@ -6,7 +6,7 @@ import { Text } from "~/components/ui/text";
 import type { OpenWorkoutSession } from "~/hooks/queries/workout-sessions";
 
 interface BlockedStartProps {
-  /** Another Workout's open Workout Session, which Start waits on. */
+  /** Another Routine's open Workout Session, which Start waits on. */
   blockedBy: OpenWorkoutSession;
   /** Opens `blockedBy`'s Workout Session. */
   onContinue: () => void;
@@ -19,9 +19,9 @@ interface BlockedStartProps {
 }
 
 /**
- * Start while another Workout is in progress (a User has at most one open
- * Workout Session, ADR 0013): Start disabled, which Workout to finish or
- * discard first, and a button continuing it. The Workout screen shows it.
+ * Start while another Routine is in progress (a User has at most one open
+ * Workout Session, ADR 0013): Start disabled, which Routine to finish or
+ * discard first, and a button continuing it. The Routine screen shows it.
  */
 export const BlockedStart = ({
   blockedBy,

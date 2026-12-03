@@ -13,18 +13,18 @@ import { H1, H4, P } from "~/components/ui/typography";
 import type { FullPlan } from "~/hooks/queries/plans";
 import { useChoiceLabels } from "~/lib/choices";
 
+import PlanRoutineRow from "./plan-routine-row";
 import {
   FREQUENCY_SYMBOL,
   goalSymbol,
   LEVEL_SYMBOL,
   placeSymbol,
 } from "./plan-symbols";
-import PlanWorkoutRow from "./plan-workout-row";
 
 /** A Plan's Workout duration, next to its other details. */
 const DURATION_SYMBOL: SFSymbol = "clock";
 
-/** The skeleton's Workout rows and each one's thumbnails. */
+/** The skeleton's Routine rows and each one's thumbnails. */
 const SKELETON_ROWS = [0, 1, 2];
 const SKELETON_THUMBNAILS = [0, 1, 2, 3, 4];
 
@@ -127,7 +127,7 @@ const PlanHero = ({ plan }: { plan: FullPlan }) => {
 
 interface PlanDetailViewProps {
   /** Opens the Plan editor: No Routines Yet's Add Routine. */
-  onAddWorkout: () => void;
+  onAddRoutine: () => void;
   plan: FullPlan;
 }
 
@@ -136,32 +136,32 @@ interface PlanDetailViewProps {
  * "Routines" over one card of its Routines in rotation order, or, with none,
  * No Routines Yet with Add Routine.
  */
-const PlanDetailView = ({ onAddWorkout, plan }: PlanDetailViewProps) => {
+const PlanDetailView = ({ onAddRoutine, plan }: PlanDetailViewProps) => {
   const { t } = useTranslation();
-  const workouts = plan.routines.toSorted((a, b) => a.order - b.order);
+  const routines = plan.routines.toSorted((a, b) => a.order - b.order);
 
   return (
     <View className="gap-lg flex-1 pt-2" testID={PLAN_DETAIL}>
       <PlanHero plan={plan} />
-      {workouts.length > 0 ? (
+      {routines.length > 0 ? (
         <View className="gap-xs">
           <View className="px-sm">
             <H4>{t("home.routines")}</H4>
           </View>
           <Card padding="none">
-            {workouts.map((workout, index) => (
-              <PlanWorkoutRow
-                key={workout.id}
+            {routines.map((routine, index) => (
+              <PlanRoutineRow
+                key={routine.id}
                 planId={plan.id}
                 separated={index > 0}
-                workout={workout}
+                routine={routine}
               />
             ))}
           </Card>
         </View>
       ) : (
         <ExerciseUnavailable
-          action={{ label: t("planEditor.addRoutine"), onPress: onAddWorkout }}
+          action={{ label: t("planEditor.addRoutine"), onPress: onAddRoutine }}
           fillAction
           message={t("plans.noRoutines.message")}
           symbol="plus"
@@ -179,7 +179,7 @@ const Bone = ({ className }: { className: string }) => (
 
 /**
  * The Plan screen while its Plan loads, shaped like it: the name, the
- * details and description, then a card of three Workout rows. VoiceOver
+ * details and description, then a card of three Routine rows. VoiceOver
  * reads it as one element saying it's loading.
  */
 export const PlanDetailSkeleton = () => {

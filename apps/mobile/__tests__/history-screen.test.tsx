@@ -149,7 +149,7 @@ const seedEntry = ({ id, minutes, sets, start, routine }: Entry) => {
     id,
     plan_id: null,
     started_at: start.toISOString(),
-    routine_id: routine === null ? null : `workout-${id}`,
+    routine_id: routine === null ? null : `routine-${id}`,
     routineName: routine ?? "",
   });
   backend.exercises.push({
@@ -204,8 +204,8 @@ const pushDay: Entry = {
   routine: "Push Day",
 };
 
-// 500 kg for 25 min, its Workout gone; one more set without a weight.
-const goneWorkout: Entry = {
+// 500 kg for 25 min, its Routine gone; one more set without a weight.
+const goneRoutine: Entry = {
   id: "session-gone",
   minutes: 25,
   sets: [
@@ -235,11 +235,11 @@ const acrossMonths: Entry = {
 };
 
 /**
- * Push Day, opened after the gone Workout's 100 kg × 5 bench and finished
+ * Push Day, opened after the gone Routine's 100 kg × 5 bench and finished
  * through the Public API with 105 kg × 3: a weight record.
  */
 const finishHeavierPushDay = async () => {
-  seedEntry(goneWorkout);
+  seedEntry(goneRoutine);
   seedEntry({ ...pushDay, sets: [[3, 105]] });
   const session = backend.session(pushDay.id);
 
@@ -325,7 +325,7 @@ describe("the History tab", () => {
       // Retained resource evidence produced by service initialization. The
       // Screen consumes it unchanged; it never replays or infers PR rules.
       const older = {
-        ...goneWorkout,
+        ...goneRoutine,
         id: "historical-baseline",
         sets: [[5, system === "metric" ? 100 : 220.46]] as [number, number][],
         start: new Date(2024, 0, 1, 10),
@@ -363,7 +363,7 @@ describe("the History tab", () => {
   );
 
   it("totals this month's qualifying workouts above every listed entry", async () => {
-    for (const entry of [pushDay, goneWorkout, emptyCompletion, acrossMonths]) {
+    for (const entry of [pushDay, goneRoutine, emptyCompletion, acrossMonths]) {
       seedEntry(entry);
     }
 
@@ -407,7 +407,7 @@ describe("the History tab", () => {
     await finishHeavierPushDay();
     await mount();
 
-    // Only Push Day beat an earlier result; the gone Workout set the baseline.
+    // Only Push Day beat an earlier result; the gone Routine's session set the baseline.
     expect(screen.getAllByText("PR")).toHaveLength(1);
 
     const row = screen.getByRole("button", {
@@ -417,13 +417,13 @@ describe("the History tab", () => {
     expect(within(row).getByText("PR")).toBeTruthy();
     expect(
       screen.getByRole("button", {
-        name: `Workout, ${dayTitle(goneWorkout.start)}, 25min, 2 sets, 500 kilograms`,
+        name: `Workout, ${dayTitle(goneRoutine.start)}, 25min, 2 sets, 500 kilograms`,
       })
     ).toBeTruthy();
   });
 
   it("lists newest start first within a month", async () => {
-    for (const entry of [emptyCompletion, pushDay, goneWorkout]) {
+    for (const entry of [emptyCompletion, pushDay, goneRoutine]) {
       seedEntry(entry);
     }
 
@@ -579,7 +579,7 @@ describe("the History tab in Ukrainian", () => {
   });
 
   it("writes the overview, month counts and rows in Ukrainian", async () => {
-    for (const entry of [pushDay, goneWorkout, emptyCompletion]) {
+    for (const entry of [pushDay, goneRoutine, emptyCompletion]) {
       seedEntry(entry);
     }
 
@@ -594,7 +594,7 @@ describe("the History tab in Ukrainian", () => {
     expect(screen.getByText("3 записи")).toBeTruthy();
     // `1 370 кг`, with Ukrainian's no-break space between thousands.
     expect(screen.getByText(UKRAINIAN_PUSH_DAY)).toBeTruthy();
-    // The Workouts stat's caption and the gone Workout's name.
+    // The Workouts stat's caption and the gone Routine's untitled name.
     expect(screen.getAllByText("Тренування")).toHaveLength(2);
   });
 

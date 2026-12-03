@@ -253,7 +253,7 @@ describe("comparePlanProposal", () => {
     ).toStrictEqual([["incline-bench", "changed"]]);
   });
 
-  it("keeps a removed Workout, marked, and appends an added one", () => {
+  it("keeps a removed Routine, marked, and appends an added one", () => {
     expect(shown.routines.map(({ mark, name }) => [name, mark])).toStrictEqual([
       ["Lower A", "changed"],
       ["Pull", "removed"],
@@ -261,11 +261,11 @@ describe("comparePlanProposal", () => {
     ]);
   });
 
-  it("names the Workouts the proposal leaves as they are", () => {
+  it("names the Routines the proposal leaves as they are", () => {
     expect(shown.unchangedRoutines).toStrictEqual(["Upper A"]);
   });
 
-  it("counts a Workout sent as the Plan has it as unchanged", () => {
+  it("counts a Routine sent as the Plan has it as unchanged", () => {
     const same = parsePlanProposal({
       plan_id: "plan-1",
       workouts: [
@@ -395,7 +395,7 @@ describe("comparePlanProposal", () => {
     return comparePlanProposal(parsed, PLAN);
   };
 
-  it("marks a Workout whose only change is its description", () => {
+  it("marks a Routine whose only change is its description", () => {
     const described = upperA(
       [
         {
@@ -412,7 +412,7 @@ describe("comparePlanProposal", () => {
     ).toStrictEqual([["Upper A", "changed"]]);
   });
 
-  it("marks an Exercise whose sets only moved, and a Workout whose Exercises did", () => {
+  it("marks an Exercise whose sets only moved, and a Routine whose Exercises did", () => {
     const plan: FullPlan = {
       ...PLAN,
       routines: [
@@ -552,7 +552,7 @@ describe("parseNewPlanProposal", () => {
     expect(parseNewPlanProposal(null)).toBeNull();
   });
 
-  it("draws nothing for a new Plan without a name or a Workout", () => {
+  it("draws nothing for a new Plan without a name or a Routine", () => {
     expect(parseNewPlanProposal({})).toBeNull();
     expect(parseNewPlanProposal({ ...NEW_PLAN, details: {} })).toBeNull();
     expect(parseNewPlanProposal({ ...NEW_PLAN, workouts: [] })).toBeNull();
@@ -579,7 +579,7 @@ describe("showNewPlanProposal", () => {
     expect(shown.workoutDuration).toBe(60);
   });
 
-  it("marks nothing, every Workout, Exercise and set being new", () => {
+  it("marks nothing, every Routine, Exercise and set being new", () => {
     expect(shown.unchangedRoutines).toEqual([]);
     expect(shown.routines.map(({ mark, name }) => [name, mark])).toEqual([
       ["Full Body A", null],

@@ -431,7 +431,7 @@ const coversById = (covers: Cover[]): ReadonlyMap<string, Cover> =>
   new Map(covers.map((cover) => [cover.id, cover]));
 
 /**
- * The Library's Covers, by id: every Cover a Workout card can show, still
+ * The Library's Covers, by id: every Cover a Routine card can show, still
  * from the Library API (ADR 0022). Starts from the copy kept in MMKV
  * (offline too, and right after a restart) and is refreshed once stale.
  * Never waits: until the list arrives, and when it never does, no Cover is

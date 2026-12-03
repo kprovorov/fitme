@@ -17,7 +17,7 @@ import { cn } from "~/lib/utils";
 import {
   SET_CHECK_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
-} from "../forms/workout-exercise-set-form";
+} from "../forms/workout-session-exercise-set-form";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
 import WorkoutSessionExerciseSetRowView from "./workout-session-exercise-set-row-view";

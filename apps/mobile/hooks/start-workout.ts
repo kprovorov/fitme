@@ -48,8 +48,8 @@ export const nextRoutineOf = <R extends { order: number }>(plan: {
  * What a User with no finished Workout Session does next (History's empty
  * card, Profile's New user state): resume the open Workout Session first (a
  * User has at most one, ADR 0013, with or without an active Plan), else start
- * the active Plan's next Workout, else create a Plan. An active Plan with no
- * Workout has nothing to start, so it's Create a Plan too.
+ * the active Plan's Next Routine, else create a Plan. An active Plan with no
+ * Routine has nothing to start, so it's Create a Plan too.
  */
 export type NextStep =
   | { kind: "createPlan" }
@@ -109,16 +109,16 @@ const alertFinishOrDiscardFirst = (
 
 /**
  * Starts a Workout (or resumes its open Workout Session) through the Public
- * API, the way the Workout tab's cards and the Workout screen both do: the
+ * API, the way the Workout tab's cards and the Routine screen both do: the
  * answer is shown as the session's read (so its screen opens without reading
  * it again, unless a newer read landed meanwhile), the open Workout Session
  * read is invalidated, then `onStarted` opens the session; all of it only
  * while the User who pressed Start is still signed in. A failure is the "Couldn't start workout" alert (the
- * wait on a 429), except a 409 `session_in_progress` (another Workout's
+ * wait on a 429), except a 409 `session_in_progress` (another Routine's
  * session opened meanwhile), which re-reads the open Workout Session so
  * `blockedBy` shows it instead (still the alert if the re-read shows none).
  *
- * `blockedBy` is another Workout's open Workout Session, which Start waits
+ * `blockedBy` is another Routine's open Workout Session, which Start waits
  * on (a User has at most one, ADR 0013); `null` while it's unknown, so a
  * failed read never blocks: the API still refuses.
  *

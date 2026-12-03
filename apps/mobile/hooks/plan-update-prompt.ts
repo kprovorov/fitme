@@ -34,7 +34,7 @@ const getSnapshot = () => current;
 
 /**
  * Asks the question. It lives outside the screen that finished the session:
- * the Workout card that finished it from Home is gone once the Plan refetches,
+ * the Routine card that finished it from Home is gone once the Plan refetches,
  * so `PlanUpdateSheetHost` (in the root layout) shows it.
  */
 export const showPlanUpdatePrompt = (prompt: PlanUpdatePrompt): void => {

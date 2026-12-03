@@ -93,7 +93,7 @@ jest.mock("react-native-purchases", () => ({
   default: { invalidateCustomerInfoCache: () => Promise.resolve() },
 }));
 
-// The real Clerk SDK (reached through the Workout cards) opens a MessagePort
+// The real Clerk SDK (reached through the Routine cards) opens a MessagePort
 // at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: () =>
@@ -148,7 +148,7 @@ const workoutAt = (
     id,
     plan_id: "plan-1",
     started_at: start.toISOString(),
-    routine_id: "workout-1",
+    routine_id: "routine-1",
     routineName: "Legs",
   });
   backend.exercises.push({
@@ -187,7 +187,7 @@ const sessionAt = (local: string, exercises: [string, number][]) => {
     id,
     plan_id: "plan-1",
     started_at: start.toISOString(),
-    routine_id: "workout-1",
+    routine_id: "routine-1",
     routineName: "Legs",
   });
 
@@ -313,7 +313,7 @@ const seedActivePlan = () =>
     routines: [
       {
         exercises: [{ sets: 3, slug: "squat" }],
-        id: "workout-1",
+        id: "routine-1",
         name: "Legs",
       },
     ],
@@ -550,7 +550,7 @@ describe("This Week on the Workout tab", () => {
     expect(labelOf(THIS_WEEK_TIME_CARD)).toBe(
       "Training time this week: Not available"
     );
-    // No banner, and the Workout's card still starts it
+    // No banner, and the Routine's card still starts it
     expect(screen.queryByText("Couldn't load your plan")).toBeNull();
     expect(screen.getByRole("button", { name: "Start Legs" })).toBeTruthy();
   });
