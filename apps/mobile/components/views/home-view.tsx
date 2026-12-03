@@ -23,10 +23,13 @@ const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
     <View className="gap-sm flex flex-col items-stretch justify-center">
       <PlanHeader plan={plan} />
       <View className="gap-sm flex flex-col items-stretch justify-center">
-        {/* Wraps at large text sizes, so the heading keeps whole words and
-            the sliders button drops under it. */}
+        {/* Wraps at large text sizes, so the sliders button drops under the
+            heading; a word wider than the screen shrinks to fit its line
+            rather than breaking mid-word. */}
         <View className="flex-row flex-wrap items-center">
-          <H3 className="shrink">{t("home.routines")}</H3>
+          <H3 adjustsFontSizeToFit className="shrink" numberOfLines={1}>
+            {t("home.routines")}
+          </H3>
           {/* The row is Figma's 34 pt (the ghost circle's height); the
               button keeps its 44 pt tap target over it. */}
           <View className="-my-1.25 ml-auto">

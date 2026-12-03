@@ -1009,6 +1009,17 @@ describe("in Ukrainian", () => {
     const routine = editor();
     expect(routine.getByText("Вправи")).toBeTruthy();
 
+    // The set table's headings stay on one line, shrinking to fit their
+    // column rather than breaking a word.
+    for (const heading of ["повтори", "пауза"]) {
+      const { props } = card().getByText(heading, {
+        includeHiddenElements: true,
+      });
+
+      expect(props.numberOfLines).toBe(1);
+      expect(props.adjustsFontSizeToFit).toBe(true);
+    }
+
     await typeSet("draft-set-reps-1", "0");
 
     expect(
