@@ -274,8 +274,8 @@ const change = (): FakeToolCall["input"] => {
 const CHANGE_COUNTS = {
   exercise_count: 2,
   kind: "change",
+  routine_count: 1,
   set_count: 4,
-  workout_count: 1,
 } as const;
 
 /** A whole new Plan: two Workouts, three Exercises and five sets. */
@@ -301,8 +301,8 @@ const NEW_PLAN: FakeToolCall["input"] = {
 const NEW_PLAN_COUNTS = {
   exercise_count: 3,
   kind: "new_plan",
+  routine_count: 2,
   set_count: 5,
-  workout_count: 2,
 } as const;
 
 const savedAnswer = (planId: string) => ({

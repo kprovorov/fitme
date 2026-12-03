@@ -751,7 +751,7 @@ describe("the Finish alert", () => {
     expect(sentAnalytics.events()).toEqual([
       {
         name: "Workout Completed",
-        properties: { plan_id: "plan-1", workout_id: "workout-1" },
+        properties: { plan_id: "plan-1", routine_id: "workout-1" },
       },
     ]);
   });

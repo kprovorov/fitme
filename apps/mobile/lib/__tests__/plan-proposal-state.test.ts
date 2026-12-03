@@ -226,8 +226,8 @@ describe("planProposalProperties", () => {
     const counts = {
       exercise_count: 3,
       kind: "change",
+      routine_count: 2,
       set_count: 9,
-      workout_count: 2,
     };
 
     expect(
@@ -244,8 +244,8 @@ describe("planProposalProperties", () => {
     const counts = {
       exercise_count: 3,
       kind: "new_plan",
+      routine_count: 2,
       set_count: 9,
-      workout_count: 2,
     };
 
     expect(planProposalProperties({ details, workouts: ROUTINES })).toEqual(

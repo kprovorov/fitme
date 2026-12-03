@@ -30,7 +30,7 @@ import type { ExerciseChangeKind } from "~/lib/plan-changes";
 /** The Plan Update a finished Workout Session offered (`planUpdateProperties`). */
 interface PlanUpdateProperties {
   plan_id: string | undefined;
-  workout_id: string | undefined;
+  routine_id: string | undefined;
   workout_session_id: string;
 }
 
@@ -41,24 +41,24 @@ interface PlanUpdateProperties {
 type PlanChangeCounts = Record<ExerciseChangeKind, number>;
 
 /**
- * The Plan and Workout a Workout Session was started from, each left out once
+ * The Plan and Routine a Workout Session was started from, each left out once
  * it's gone (`workoutSessionProperties`).
  */
 interface WorkoutSessionProperties {
   plan_id?: string;
-  workout_id?: string;
+  routine_id?: string;
 }
 
 /**
  * What a Plan Proposal holds (ADR 0027): a whole new Plan or a change to one,
- * and how many Workouts, Exercises and sets it sends. Counts only: never a
+ * and how many Routines, Exercises and sets it sends. Counts only: never a
  * name, an Exercise, a weight or any text of the Conversation.
  */
 export interface PlanProposalProperties {
   exercise_count: number;
   kind: "change" | "new_plan";
+  routine_count: number;
   set_count: number;
-  workout_count: number;
 }
 
 /** What a Note is on: an Exercise, or a logged set. Never the note's text. */
@@ -68,7 +68,10 @@ type NoteTarget = "exercise" | "set";
  * Every event the app sends, with its properties (`undefined` for none).
  * The names and property names are the ones already in the history, kept
  * exactly as they are (ADR 0026): `exercise_id` holds a Workout Session
- * Exercise's id and `weight_unit` the measurement system.
+ * Exercise's id and `weight_unit` the measurement system. The one exception
+ * is the Routine (ADR 0029): `routine_id` and `routine_count` replaced
+ * `workout_id` and `workout_count`, while the `Workout …` events keep their
+ * names, since they're about the Workout Session.
  */
 export interface AnalyticsEvents {
   "Arnold Attachment Sent": { count: number };
@@ -127,7 +130,7 @@ export const workoutSessionProperties = ({
   }
 
   if (routine) {
-    properties.workout_id = routine.id;
+    properties.routine_id = routine.id;
   }
 
   return properties;
