@@ -68,14 +68,14 @@ const seedSession = async (
     planId,
     startedAt,
     userId,
-    workoutId,
+    routineId,
   }: {
     exercises: SeedExercise[];
     finished?: boolean;
     planId?: string;
     startedAt: string;
     userId: string;
-    workoutId?: string;
+    routineId?: string;
   }
 ) => {
   const [session] = await tx
@@ -85,7 +85,7 @@ const seedSession = async (
       planId,
       startedAt,
       userId,
-      workoutId,
+      routineId,
     })
     .returning({ id: workoutSessions.id });
 
@@ -156,7 +156,7 @@ const seedPlan = async (
     }))
   );
 
-  return { planId: plan.id, workoutId: workout.id };
+  return { planId: plan.id, routineId: workout.id };
 };
 
 interface Seeded {
@@ -204,7 +204,7 @@ const seed = (): Promise<Seeded> =>
       planId: first.planId,
       startedAt: "2026-09-01T10:00:00Z",
       userId: owner,
-      workoutId: first.workoutId,
+      routineId: first.routineId,
     });
 
     const secondId = await seedSession(tx, {
@@ -227,7 +227,7 @@ const seed = (): Promise<Seeded> =>
       planId: second.planId,
       startedAt: "2026-09-05T10:00:00Z",
       userId: owner,
-      workoutId: second.workoutId,
+      routineId: second.routineId,
     });
 
     // Another User's, between them: never counted.
@@ -300,7 +300,7 @@ const seed = (): Promise<Seeded> =>
       firstId,
       liftedId,
       secondId,
-      starterWorkoutId: starterPlan.workoutId,
+      starterWorkoutId: starterPlan.routineId,
       todayId,
     };
   });

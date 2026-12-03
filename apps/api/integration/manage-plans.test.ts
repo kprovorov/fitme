@@ -3,13 +3,19 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { asUser } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan } from "@fitme/services/plans";
-import type { NewPlan, PlanDetail } from "@fitme/services/plans";
+import type {
+  NewPlanWithRoutines,
+  PlanMetadata,
+  PlanRoutineInput,
+} from "@fitme/services/plans";
 import { startWorkoutSession } from "@fitme/services/workout-sessions";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import { clerk, signedInAs } from "../src/test/harness.js";
+import { routinesOf } from "./routines.js";
+import type { ServicesPlan } from "./routines.js";
 
 /**
  * PATCH, activate and DELETE of a Plan with the real services facade, through
@@ -32,7 +38,7 @@ const intruder = testUserId("intruder");
 const users = [owner, intruder];
 
 /** A Plan of two Workouts, by slugs the fake Library knows. */
-const newPlan = (name: string): NewPlan => ({
+const newPlan = (name: string): NewPlanWithRoutines => ({
   description: `${name} description`,
   experience_level: "intermediate",
   frequency: 3,
@@ -41,8 +47,8 @@ const newPlan = (name: string): NewPlan => ({
   note: "Deload every fourth week",
   place: "gym",
   workout_duration: 60,
-  workouts: ["Day A", "Day B"].map((workoutName) => ({
-    description: `${workoutName} description`,
+  routines: ["Day A", "Day B"].map((routineName) => ({
+    description: `${routineName} description`,
     exercises: [
       {
         exercise_slug: "barbell-back-squat",
@@ -55,9 +61,18 @@ const newPlan = (name: string): NewPlan => ({
         ],
       },
     ],
-    name: workoutName,
+    name: routineName,
   })),
 });
+
+/**
+ * A request body of the Plan routes: a Plan write's fields, its Routines
+ * under `routines` or, by the old name the API still takes, `workouts`.
+ */
+type PlanBody = Partial<PlanMetadata> & {
+  routines?: PlanRoutineInput[];
+  workouts?: PlanRoutineInput[];
+};
 
 const seedPlan = (userId: string, name: string) =>
   asUser(userId, (tx) => createPlan(tx, userId, newPlan(name)));
@@ -67,7 +82,7 @@ const send = async (
   userId: string,
   method: string,
   path: string,
-  payload?: Partial<NewPlan>
+  payload?: PlanBody
 ) => {
   const response = await app.request(path, {
     method,
@@ -97,11 +112,7 @@ const activeFlags = async (userId: string) => {
   ]);
 };
 
-type Request = readonly [
-  method: string,
-  path: string,
-  payload?: Partial<NewPlan>,
-];
+type Request = readonly [method: string, path: string, payload?: PlanBody];
 
 /** Sends each request as `userId`, side by side: each one's status and error code. */
 const answersOf = async (userId: string, requests: Request[]) => {
@@ -118,13 +129,13 @@ const answersOf = async (userId: string, requests: Request[]) => {
 const allNotFound = (count: number) =>
   Array.from({ length: count }, () => [404, "not_found"]);
 
-const workoutIds = (plan: { workouts: { id: string }[] }) =>
-  plan.workouts.map((workout) => workout.id);
+const routineIds = (plan: { routines?: { id: string }[] }) =>
+  routinesOf(plan).map((routine) => routine.id);
 
 describe("managing Plans against the local stack", () => {
-  let first: PlanDetail;
-  let second: PlanDetail;
-  let theirs: PlanDetail;
+  let first: ServicesPlan;
+  let second: ServicesPlan;
+  let theirs: ServicesPlan;
 
   beforeAll(async () => {
     first = await seedPlan(owner, "First");
@@ -161,7 +172,7 @@ describe("managing Plans against the local stack", () => {
         weight_unit: "kg",
         workout_duration: 60,
       });
-      expect(workoutIds(body.data)).toStrictEqual(workoutIds(first));
+      expect(routineIds(body.data)).toStrictEqual(routineIds(first));
       const saved = await send(owner, "GET", `/v1/plans/${first.id}`);
       expect(saved.body).toStrictEqual(body);
     });
@@ -177,7 +188,7 @@ describe("managing Plans against the local stack", () => {
         owner,
         "PATCH",
         `/v1/plans/${second.id}`,
-        { name: "Replaced", workouts: newPlan("Replaced").workouts }
+        { name: "Replaced", workouts: newPlan("Replaced").routines }
       );
 
       expect(status).toBe(400);
@@ -200,11 +211,11 @@ describe("managing Plans against the local stack", () => {
         `/v1/plans/${first.id}/activate`
       );
 
-      expect({ body, status, workoutIds: workoutIds(body.data) }).toMatchObject(
+      expect({ body, routineIds: routineIds(body.data), status }).toMatchObject(
         {
           body: { data: { id: first.id, is_active: true, weight_unit: "kg" } },
+          routineIds: routineIds(first),
           status: 200,
-          workoutIds: workoutIds(first),
         }
       );
       await expect(activeFlags(owner)).resolves.toStrictEqual([
@@ -236,7 +247,7 @@ describe("managing Plans against the local stack", () => {
     it("answers 204, again on a repeat, then 404 everywhere, keeping its Workout Sessions", async () => {
       const doomed = await seedPlan(owner, "Doomed");
 
-      const [workout] = doomed.workouts;
+      const [workout] = routinesOf(doomed);
 
       if (!workout) {
         throw new Error("The Plan has no Workout");

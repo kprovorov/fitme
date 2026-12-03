@@ -263,7 +263,7 @@ describe("pOST /v1/plans against the local stack", () => {
 
   it("with activate: false, creates the Plan inactive and keeps the active Plan", async () => {
     const active = await asUser(keeper, (tx) =>
-      createPlan(tx, keeper, newPlan("Active"))
+      createPlan(tx, keeper, newPlanUnderRoutines("Active"))
     );
 
     const { body: created, status } = await post(keeper, {

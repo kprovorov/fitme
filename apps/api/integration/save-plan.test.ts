@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { asUser } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan, getPlan } from "@fitme/services/plans";
-import type { PlanDetail } from "@fitme/services/plans";
 import {
   finishWorkoutSession,
   logSet,
@@ -20,6 +19,8 @@ import {
   signedInAs,
   switchableLibraryIndex,
 } from "../src/test/harness.js";
+import { routinesOf } from "./routines.js";
+import type { ServicesPlan } from "./routines.js";
 
 const LEGS_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
 const HINGE_COVER = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
@@ -86,8 +87,7 @@ const newPlan = (name: string, covers: (string | null)[] = [null, null]) => ({
   name,
   note: "Deload every fourth week",
   place: "gym",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       cover: covers[0],
       description: "Squats and presses",
@@ -104,10 +104,11 @@ const newPlan = (name: string, covers: (string | null)[] = [null, null]) => ({
       name: "Day B",
     },
   ],
+  workout_duration: 60,
 });
 
 /** The Plan's details as a save sends them back unchanged. */
-const detailsOf = (plan: PlanDetail) => ({
+const detailsOf = (plan: ServicesPlan) => ({
   description: plan.description ?? undefined,
   experience_level: plan.experience_level,
   frequency: plan.frequency,
@@ -119,9 +120,9 @@ const detailsOf = (plan: PlanDetail) => ({
 });
 
 /** The Plan as a save sends it back unchanged: every row with its id. */
-const unchanged = (plan: PlanDetail) => ({
+const unchanged = (plan: ServicesPlan) => ({
   ...detailsOf(plan),
-  workouts: plan.workouts.map((workout) => ({
+  workouts: routinesOf(plan).map((workout) => ({
     description: workout.description,
     exercises: workout.exercises.map((exercise) => ({
       exercise_slug: exercise.exercise_slug,
@@ -139,7 +140,7 @@ const unchanged = (plan: PlanDetail) => ({
 });
 
 /** `unchanged(plan)` with its Routines under `routines`, their new name (ADR 0029). */
-const unchangedUnderRoutines = (plan: PlanDetail) => {
+const unchangedUnderRoutines = (plan: ServicesPlan) => {
   const { workouts, ...rest } = unchanged(plan);
 
   return { ...rest, routines: workouts };
@@ -222,7 +223,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
   it("keeps the rows sent with their ids, creates the ones sent without, deletes the ones left out and orders them as sent", async () => {
     const plan = await created(owner, "Edited");
-    const [dayA, dayB] = plan.workouts;
+    const [dayA, dayB] = routinesOf(plan);
     const [squat, bench] = dayA.exercises;
 
     const { body, status } = await put(owner, plan.id, {
@@ -363,17 +364,18 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     const { body, status } = await put(owner, plan.id, unchanged(plan));
 
     expect(status).toBe(200);
-    // The services' plan spreads without its `routines` twin; the answer has both
+    // The answer has the Routines under both names, whichever the services spread
     expect({ ...body.data, updated_at: plan.updated_at }).toStrictEqual({
       ...plan,
-      routines: plan.workouts,
+      routines: routinesOf(plan),
       weight_unit: "kg",
+      workouts: routinesOf(plan),
     });
   });
 
   it("keeps Workout Sessions of the kept Workouts linked, and those of a deleted one readable with no Workout", async () => {
     const plan = await created(owner, "With history");
-    const [dayA, dayB] = plan.workouts;
+    const [dayA, dayB] = routinesOf(plan);
     const sessionA = await sessionOf(dayA.id);
     const sessionB = await sessionOf(dayB.id);
     const saved = unchanged(plan);
@@ -410,7 +412,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
   it("keeps an open Workout Session running when its Workout is deleted", async () => {
     const plan = await created(owner, "Mid-workout");
-    const [dayA] = plan.workouts;
+    const [dayA] = routinesOf(plan);
     const sessionId = await sessionOf(dayA.id, { open: true });
     const saved = unchanged(plan);
 
@@ -467,7 +469,10 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
     expect(status).toBe(200);
     const [dayA, dayC] = body.data.workouts;
-    expect(dayA).toMatchObject({ cover: LEGS_COVER, id: plan.workouts[0].id });
+    expect(dayA).toMatchObject({
+      cover: LEGS_COVER,
+      id: routinesOf(plan)[0].id,
+    });
     expect([HINGE_COVER, CHEST_COVER]).toContain(dayC.cover);
   });
 
@@ -540,8 +545,8 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
     const answers = await Promise.all(
       [
-        withWorkoutId(foreign.workouts[0].id),
-        withWorkoutId(other.workouts[0].id),
+        withWorkoutId(routinesOf(foreign)[0].id),
+        withWorkoutId(routinesOf(other)[0].id),
         moved,
         underNew,
         repeated,
@@ -553,7 +558,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
       expect(answer.body.error.code).toBe("invalid_request");
     }
 
-    expect(answers[0].body.error.message).toContain(foreign.workouts[0].id);
+    expect(answers[0].body.error.message).toContain(routinesOf(foreign)[0].id);
     await expect(planOf(owner, plan.id)).resolves.toStrictEqual(plan);
     await expect(planOf(intruder, foreign.id)).resolves.toStrictEqual(foreign);
     await expect(planOf(owner, other.id)).resolves.toStrictEqual(other);
@@ -562,7 +567,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
   it("saves a body under `routines` as it saves one under `workouts`, answering the Routines under both names", async () => {
     const plan = await created(owner, "Under routines");
-    const [dayA] = plan.workouts;
+    const [dayA] = routinesOf(plan);
     const body = unchangedUnderRoutines(plan);
     // Day B left out, so it's deleted; Day A kept by its id
     body.routines = [body.routines[0]];
@@ -574,23 +579,27 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect(
       answer.data.routines.map((routine: { id: string }) => routine.id)
     ).toStrictEqual([dayA.id]);
-    await expect(planOf(owner, plan.id)).resolves.toMatchObject({
-      workouts: [{ id: dayA.id, name: "Day A" }],
-    });
+    const read = await planOf(owner, plan.id);
+
+    if (read === null) {
+      throw new Error("The Plan is gone");
+    }
+
+    expect(routinesOf(read)).toMatchObject([{ id: dayA.id, name: "Day A" }]);
     expect(reported).toStrictEqual([]);
   });
 
   it.each([
     [
       "both `routines` and `workouts`",
-      (plan: PlanDetail) => ({
+      (plan: ServicesPlan) => ({
         ...unchanged(plan),
         routines: unchanged(plan).workouts,
       }),
     ],
     [
       "neither `routines` nor `workouts`",
-      (plan: PlanDetail) => {
+      (plan: ServicesPlan) => {
         const { workouts: _workouts, ...rest } = unchanged(plan);
 
         return rest;

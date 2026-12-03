@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { asUser } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan, deletePlan, getPlan } from "@fitme/services/plans";
-import type { PlanWorkoutInput } from "@fitme/services/plans";
+import type { PlanRoutineInput } from "@fitme/services/plans";
 import {
   finishWorkoutSession,
   logSet,
@@ -20,6 +20,7 @@ import {
   signedInAs,
   switchableLibraryIndex,
 } from "../src/test/harness.js";
+import { routinesOf } from "./routines.js";
 
 /** A Cover for leg days and one for hinge days, so each Workout's pick is certain. */
 const LEGS_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
@@ -84,8 +85,7 @@ const newPlan = (name: string) => ({
   name,
   note: "Deload every fourth week",
   place: "gym",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Squats",
       exercises: [{ exercise_slug: "barbell-back-squat", sets: [set(80)] }],
@@ -97,6 +97,7 @@ const newPlan = (name: string) => ({
       name: "Day B",
     },
   ],
+  workout_duration: 60,
 });
 
 /** The Workouts a replacement sends. */
@@ -114,7 +115,7 @@ const replacement = () => [
 const put = async (
   userId: string,
   planId: string,
-  workouts: PlanWorkoutInput[]
+  workouts: PlanRoutineInput[]
 ) => {
   const response = await app.request(`/v1/plans/${planId}/workouts`, {
     body: JSON.stringify({ workouts }),
@@ -150,7 +151,7 @@ describe("pUT /v1/plans/{id}/workouts against the local stack", () => {
       createPlan(tx, owner, newPlan("Replaced"), { activate: false })
     );
 
-    const oldWorkoutIds = plan.workouts.map((workout) => workout.id);
+    const oldWorkoutIds = routinesOf(plan).map((workout) => workout.id);
 
     const { body, status } = await put(owner, plan.id, replacement());
 
@@ -236,7 +237,7 @@ describe("pUT /v1/plans/{id}/workouts against the local stack", () => {
     );
 
     const sessionId = await asUser(owner, async (tx) => {
-      const started = await startWorkoutSession(tx, plan.workouts[0].id);
+      const started = await startWorkoutSession(tx, routinesOf(plan)[0].id);
 
       if (started.status !== "started") {
         throw new Error("The Workout Session didn't start");
