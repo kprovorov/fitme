@@ -1010,8 +1010,8 @@ describe("in Ukrainian", () => {
     expect(routine.getByText("Вправи")).toBeTruthy();
 
     // The set table's headings stay on one line, shrinking to fit their
-    // column rather than breaking a word (`відпочи / нок`).
-    for (const heading of ["повтори", "відпочинок"]) {
+    // column rather than breaking a word.
+    for (const heading of ["повтори", "пауза"]) {
       const { props } = card().getByText(heading, {
         includeHiddenElements: true,
       });

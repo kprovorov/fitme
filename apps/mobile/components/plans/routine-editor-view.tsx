@@ -40,8 +40,9 @@ import {
 } from "../forms/workout-session-exercise-set-form";
 
 /**
- * One column heading, on one line: a word wider than its column (`відпочинок`)
- * shrinks to fit rather than breaking mid-word.
+ * One column heading, on one line: a word wider than its column (a long
+ * translation, or a large text size) shrinks to fit rather than breaking
+ * mid-word.
  */
 const ColumnHeading = ({
   children,
