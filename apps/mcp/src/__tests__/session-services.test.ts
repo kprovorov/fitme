@@ -58,8 +58,8 @@ const routineSession = {
 };
 
 /**
- * The session as the services answer it: its Routine under the old
- * `workout`, with its `routine` twin (ADR 0029).
+ * The session as the services answer it: its Routine under `routine`
+ * (ADR 0029).
  */
 const sessionDetail = servicesSession(routineSession);
 
