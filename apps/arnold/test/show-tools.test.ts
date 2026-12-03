@@ -15,7 +15,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LibraryModule from "../agent/lib/library";
 import { testLibrary } from "./library";
-import { planAnswer, sessionAnswer } from "./routine-names";
+import {
+  planDetailAnswer,
+  planSummaryAnswer,
+  sessionDetailAnswer,
+} from "./routine-names";
 import { contextFor, inputSchemaOf, userIdFields } from "./tool-context";
 
 type ReadTransaction = (transaction: typeof tx) => Promise<unknown>;
@@ -164,24 +168,29 @@ const showTools = [
   },
 ] as const;
 
-/** A Plan summary as the services answer it, its Routines under both names. */
+/** A Plan's own fields, as every Plan fixture here has them. */
+const planFields = {
+  created_at: null,
+  description: null,
+  experience_level: null,
+  frequency: 3,
+  goal: null,
+  is_active: true,
+  name: "Push pull",
+  note: null,
+  place: null,
+  updated_at: null,
+  workout_duration: null,
+};
+
+/** A Plan summary as the services answer it, its Routines under `routines`. */
 const planSummary = (
   id: string,
   routineIds: readonly string[]
 ): PlanSummaryWithRoutines =>
-  planAnswer({
-    created_at: null,
-    description: null,
-    experience_level: null,
-    frequency: 3,
-    goal: null,
+  planSummaryAnswer({
+    ...planFields,
     id,
-    is_active: true,
-    name: "Push pull",
-    note: null,
-    place: null,
-    updated_at: null,
-    workout_duration: null,
     routines: routineIds.map((routineId, index) => ({
       cover: null,
       exercise_count: 2,
@@ -191,12 +200,13 @@ const planSummary = (
     })),
   });
 
-const planDetail: PlanDetailWithRoutines = planAnswer({
-  ...planSummary(PLAN_ID, []),
+const planDetail: PlanDetailWithRoutines = planDetailAnswer({
+  ...planFields,
+  id: PLAN_ID,
   routines: [],
 });
 
-const sessionDetail: WorkoutSessionDetail = sessionAnswer({
+const sessionDetail: WorkoutSessionDetail = sessionDetailAnswer({
   exercises: [],
   finished_at: "2026-11-20T10:00:00Z",
   id: SESSION_ID,

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LibraryModule from "../agent/lib/library";
 import { testLibrary } from "./library";
+import { servicesAnswer } from "./routine-names";
 import {
   contextFor,
   inputSchemaOf,
@@ -144,31 +145,33 @@ const entry = (
   id: string,
   finishedAt: string | null,
   sets: ExerciseHistoryEntry["sets"]
-): ExerciseHistoryEntry => ({
-  finished_at: finishedAt,
-  plan: { id: "plan_1", name: "Push pull" },
-  session_exercise_id: `wse_${id}`,
-  session_id: `session_${id}`,
-  sets,
-  started_at: "2026-11-20T09:00:00Z",
-  workout: { id: "workout_1", name: "Push" },
-});
+): ExerciseHistoryEntry =>
+  servicesAnswer<ExerciseHistoryEntry>({
+    finished_at: finishedAt,
+    plan: { id: "plan_1", name: "Push pull" },
+    session_exercise_id: `wse_${id}`,
+    session_id: `session_${id}`,
+    sets,
+    started_at: "2026-11-20T09:00:00Z",
+    routine: { id: "routine_1", name: "Push" },
+  });
 
-const summary = (id: string, startedAt: string): WorkoutSessionSummary => ({
-  completed_rep_count: 10,
-  exercise_count: 1,
-  finished_at: startedAt,
-  id,
-  logged_set_count: 1,
-  personal_records: [],
-  plan: null,
-  set_count: 1,
-  started_at: startedAt,
-  status: "finished",
-  trained_exercises: [],
-  volume: 100,
-  workout: null,
-});
+const summary = (id: string, startedAt: string): WorkoutSessionSummary =>
+  servicesAnswer<WorkoutSessionSummary>({
+    completed_rep_count: 10,
+    exercise_count: 1,
+    finished_at: startedAt,
+    id,
+    logged_set_count: 1,
+    personal_records: [],
+    plan: null,
+    set_count: 1,
+    started_at: startedAt,
+    status: "finished",
+    trained_exercises: [],
+    volume: 100,
+    routine: null,
+  });
 
 const setUp = () => {
   db.asUser.mockImplementation(async (_userId, fn) => await fn(tx));

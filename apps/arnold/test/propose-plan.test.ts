@@ -2,7 +2,10 @@ import type * as Db from "@fitme/db";
 import type * as Observability from "@fitme/observability/node";
 import type * as ProposalServices from "@fitme/services/plan-proposals";
 import type * as PlanServices from "@fitme/services/plans";
-import type { PlanDetail, PlanDetailWithRoutines } from "@fitme/services/plans";
+import type {
+  PlanDetailWithRoutines,
+  PlanRoutine,
+} from "@fitme/services/plans";
 import type { ToolContext } from "eve/tools";
 import type { ApprovalContext, ApprovalStatus } from "eve/tools/approval";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +21,7 @@ import {
   LEGS_COVER,
   testLibraryIndex,
 } from "./library-index";
-import { changesAnswer, withRoutinesTwin } from "./routine-names";
+import { changesAnswer, planDetailAnswer } from "./routine-names";
 import {
   contextFor,
   inputSchemaOf,
@@ -96,7 +99,7 @@ const BENCH_SET_1 = "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f";
 const BENCH_SET_2 = "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a";
 const SQUAT_SET = "5e6f7a8b-9c0d-4e1f-8a3b-4c5d6e7f8a9b";
 
-const PUSH: PlanDetail["workouts"][number] = {
+const PUSH: PlanRoutine = {
   cover: CHEST_COVERS[0],
   description: "",
   exercises: [
@@ -127,7 +130,7 @@ const PUSH: PlanDetail["workouts"][number] = {
   order: 1,
 };
 
-const LEGS: PlanDetail["workouts"][number] = {
+const LEGS: PlanRoutine = {
   cover: null,
   description: "",
   exercises: [
@@ -151,7 +154,7 @@ const LEGS: PlanDetail["workouts"][number] = {
   order: 2,
 };
 
-const plan: PlanDetail = {
+const plan = planDetailAnswer({
   created_at: "2026-11-01T10:00:00+00:00",
   description: "Two days",
   experience_level: "intermediate",
@@ -164,8 +167,8 @@ const plan: PlanDetail = {
   place: "gym",
   updated_at: "2026-11-01T10:00:00+00:00",
   workout_duration: 60,
-  workouts: [PUSH, LEGS],
-};
+  routines: [PUSH, LEGS],
+});
 
 const VERSION = planVersion(plan);
 
@@ -384,7 +387,7 @@ describe("propose_plan", () => {
     db.asUser.mockReset();
     db.asUser.mockImplementation(async (_userId, fn) => await fn(tx));
     plans.getPlan.mockReset();
-    plans.getPlan.mockResolvedValue(withRoutinesTwin(plan));
+    plans.getPlan.mockResolvedValue(plan);
     createdPlans.clear();
     plans.createPlan.mockReset();
     plans.createPlan.mockImplementation(
@@ -396,13 +399,13 @@ describe("propose_plan", () => {
           return existing;
         }
 
-        const detail = withRoutinesTwin({
+        const detail = planDetailAnswer({
           ...plan,
           frequency: created.frequency,
           id: createdPlans.size === 0 ? NEW_PLAN_ID : crypto.randomUUID(),
           is_active: options?.activate ?? true,
           name: created.name,
-          workouts: [],
+          routines: [],
         });
 
         createdPlans.set(key, detail);
@@ -490,18 +493,18 @@ describe("propose_plan", () => {
 
     it("checks only the slugs a proposal brings in, not an untouched one's", async () => {
       // The bench press is stored under a slug the Library no longer has
-      const stale = {
+      const stale = planDetailAnswer({
         ...plan,
-        workouts: [
+        routines: [
           {
             ...PUSH,
             exercises: [{ ...PUSH.exercises[0], exercise_slug: "gone-press" }],
           },
           LEGS,
         ],
-      };
+      });
 
-      plans.getPlan.mockResolvedValue(withRoutinesTwin(stale));
+      plans.getPlan.mockResolvedValue(stale);
 
       const input = pushWith({
         extra: [
@@ -597,25 +600,27 @@ describe("propose_plan", () => {
 
     it("refuses a proposal that would leave too many Routines or none", async () => {
       plans.getPlan.mockResolvedValue(
-        withRoutinesTwin({ ...plan, workouts: [PUSH] })
+        planDetailAnswer({ ...plan, routines: [PUSH] })
       );
 
       const none = denialReason(
         await check({
           plan_id: PLAN_ID,
-          plan_version: planVersion({ ...plan, workouts: [PUSH] }),
+          plan_version: planVersion(
+            planDetailAnswer({ ...plan, routines: [PUSH] })
+          ),
           removed_workout_ids: [PUSH_ID],
         })
       );
 
       expect(none).toContain("without a routine");
 
-      const full = {
+      const full = planDetailAnswer({
         ...plan,
-        workouts: Array.from({ length: 14 }, () => LEGS),
-      };
+        routines: Array.from({ length: 14 }, () => LEGS),
+      });
 
-      plans.getPlan.mockResolvedValue(withRoutinesTwin(full));
+      plans.getPlan.mockResolvedValue(full);
 
       const tooMany = denialReason(
         await check({ ...newPull(), plan_version: planVersion(full) })

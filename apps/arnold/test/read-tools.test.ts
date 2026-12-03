@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import type * as LibraryModule from "../agent/lib/library";
 import { LIBRARY_OUTAGE, testBundle, testLibrary } from "./library";
-import { planAnswer, sessionAnswer } from "./routine-names";
+import { planAnswer, sessionDetailAnswer } from "./routine-names";
 import {
   contextFor,
   inputSchemaOf,
@@ -64,7 +64,7 @@ const sessions = vi.hoisted(() => ({
       (
         transaction: typeof tx,
         options: { limit: number }
-      ) => Promise<ReturnType<typeof sessionAnswer<(typeof history)[number]>>[]>
+      ) => Promise<(typeof history)[number][]>
     >(),
   listWorkoutSessions:
     vi.fn<
@@ -358,8 +358,10 @@ const resetReadTools = () => {
   plans.getActivePlan.mockResolvedValue(planAnswer(plan));
   plans.getPlan.mockResolvedValue(planAnswer(plan));
   plans.listPlans.mockResolvedValue([planAnswer(plan)]);
-  sessions.getWorkoutSession.mockResolvedValue(sessionAnswer(openSession));
-  sessions.listWorkoutHistory.mockResolvedValue(history.map(sessionAnswer));
+  sessions.getWorkoutSession.mockResolvedValue(
+    sessionDetailAnswer(openSession)
+  );
+  sessions.listWorkoutHistory.mockResolvedValue(history);
   sessions.listWorkoutSessions.mockResolvedValue({
     sessions: [{ id: openSession.id }],
     total: 1,
@@ -868,12 +870,12 @@ describe("get_workouts_history", () => {
 
   it("names an old slug as the Exercise replacing it", async () => {
     sessions.listWorkoutHistory.mockResolvedValue([
-      sessionAnswer({
+      {
         ...history[0],
         exercises: [
           { ...history[0].exercises[0], exercise_slug: "barbell-bench-press" },
         ],
-      }),
+      },
     ]);
 
     const [session] = shownHistorySchema.parse(
@@ -1007,7 +1009,7 @@ describe("get_open_workout_session", () => {
 
   it("answers a Workout Session whose Routine is gone", async () => {
     sessions.getWorkoutSession.mockResolvedValue(
-      sessionAnswer({
+      sessionDetailAnswer({
         ...openSession,
         plan: null,
         routine: null,
@@ -1078,7 +1080,7 @@ describe("get_open_workout_session", () => {
 
   it("tells the model none is open when it is finished or discarded between the two reads", async () => {
     sessions.getWorkoutSession.mockResolvedValue(
-      sessionAnswer({
+      sessionDetailAnswer({
         ...openSession,
         finished_at: "2026-10-14T19:00:00+00:00",
         status: "finished" as const,
@@ -1343,7 +1345,7 @@ describe("the App language", () => {
 
   it("names the workout history's untranslated Exercises in English", async () => {
     sessions.listWorkoutHistory.mockResolvedValue([
-      sessionAnswer({
+      {
         ...history[0],
         exercises: [
           {
@@ -1351,7 +1353,7 @@ describe("the App language", () => {
             exercise_slug: "incline-dumbbell-press",
           },
         ],
-      }),
+      },
     ]);
 
     const [session] = shownHistorySchema.parse(
