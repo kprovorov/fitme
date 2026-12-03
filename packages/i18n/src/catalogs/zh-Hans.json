@@ -177,10 +177,6 @@
         "weekResult": "{{done, number}}/{{goal, number}}",
         "empty": "尚未设置每周目标。"
       },
-      "workout": {
-        "gone": "此训练已不可用。",
-        "failed": "无法加载此训练"
-      },
       "routine": {
         "gone": "此训练模板已不可用。",
         "failed": "无法加载此训练模板"
@@ -223,22 +219,17 @@
         "setsAdded_other": "新增{{count, number}}组",
         "setsChanged_other": "更新{{count, number}}组",
         "setsRemoved_other": "删除{{count, number}}组",
-        "workoutsAdded_other": "新增{{count, number}}项训练",
         "routinesAdded_other": "新增{{count, number}}个训练模板",
-        "workoutsChanged_other": "修改{{count, number}}项训练",
         "routinesChanged_other": "修改{{count, number}}个训练模板",
-        "workoutsRemoved_other": "删除{{count, number}}项训练",
         "routinesRemoved_other": "删除{{count, number}}个训练模板"
       },
       "savedNewPlan": "已保存并启用：{{changes}}。",
       "savedNewPlanCounts": {
         "exercises_other": "{{count, number}}个动作",
         "sets_other": "{{count, number}}组",
-        "workouts_other": "{{count, number}}项训练",
         "routines_other": "{{count, number}}个训练模板"
       },
       "saving": "正在保存…",
-      "unchanged_other": "{{workouts}}保持不变。",
       "unchangedRoutines_other": "{{routines}}保持不变。",
       "viewPlan": "查看计划",
       "withdrawn": "此提议已失效。"
@@ -672,7 +663,6 @@
   "home": {
     "managePlans": "管理计划",
     "createPlan": "创建计划",
-    "workouts": "训练",
     "routines": "训练模板",
     "planMenu": "计划选项",
     "logo": "Fitme",
@@ -868,7 +858,6 @@
     "title": "创建计划",
     "question": "你想怎样创建这个计划？",
     "byHand": "自己创建",
-    "byHandHint": "自行选择训练、动作和组数。",
     "byHandRoutinesHint": "自行选择训练模板、动作和组数。",
     "askArnold": "询问 Arnold",
     "askArnoldHint": "Fitme 的 AI 会围绕你的目标制定计划。",
@@ -894,48 +883,18 @@
     "experience": "经验水平",
     "place": "地点",
     "unset": "未设置",
-    "workouts": "训练",
     "routines": "训练模板",
-    "workoutsHint": "按轮换顺序排列：第一项就是下次训练。",
     "routinesHint": "按轮换顺序排列：排在第一的训练模板就是下一个。",
-    "noWorkouts": "计划中至少需要一项训练。",
     "noRoutines": "计划中至少需要一个训练模板。",
-    "workoutActions": "{{name}}的操作",
     "routineActions": "{{name}}的操作",
     "moveUp": "上移{{name}}",
     "moveDown": "下移{{name}}",
     "remove": "移除{{name}}",
-    "addWorkout": "添加训练",
     "addRoutine": "添加训练模板",
-    "newWorkoutName": "训练{{letter}}",
     "newRoutineName": "训练模板{{letter}}",
-    "openWorkout": "编辑{{name}}",
     "openRoutine": "编辑{{name}}",
-    "workoutNeedsExercise": "至少需要一个动作",
     "routineNeedsExercise": "至少需要一个动作",
-    "workoutNeedsFixing": "请检查此训练的名称和组数设置",
     "routineNeedsFixing": "请检查此训练模板的名称和组数设置",
-    "workout": {
-      "title": "编辑训练",
-      "name": "名称",
-      "namePlaceholder": "训练名称",
-      "exercises": "动作",
-      "exercisesHint": "按你的训练顺序排列。",
-      "noExercises": "为此训练添加一个动作。",
-      "addExercise": "添加动作",
-      "exerciseActions": "{{name}}的操作",
-      "moveUp": "上移{{name}}",
-      "moveDown": "下移{{name}}",
-      "replace": "替换{{name}}",
-      "remove": "移除{{name}}",
-      "removeSet": "移除第{{order, number}}组",
-      "errors": {
-        "nameRequired": "请输入训练名称",
-        "repsRange": "次数必须是{{min, number(useGrouping: false)}}至{{max, number(useGrouping: false)}}之间的整数",
-        "weightRange": "重量必须是{{min, number(useGrouping: false)}}至{{max, number(useGrouping: false)}}之间的数值",
-        "restRange": "休息秒数必须是{{min, number(useGrouping: false)}}至{{max, number(useGrouping: false)}}之间的整数"
-      }
-    },
     "routine": {
       "title": "编辑训练模板",
       "name": "名称",
@@ -983,7 +942,6 @@
   },
   "planUpdate": {
     "title": "更新你的计划？",
-    "description": "将今天对{{workout}}的更改保存到{{plan}}。",
     "routineDescription": "将今天对{{routine}}的更改保存到{{plan}}。",
     "failed": "无法更新你的计划。请检查网络连接后重试。",
     "rateLimited": "请求过于频繁，请在{{seconds, number}}秒后重试。",
@@ -1013,20 +971,6 @@
     "goBack": "返回",
     "edit": "编辑训练模板",
     "loadError": "无法加载此训练模板。请检查网络连接后重试。",
-    "exerciseDetailsHint": "打开动作详情"
-  },
-  "plannedWorkout": {
-    "stats": {
-      "duration": "时长",
-      "exercises": "动作",
-      "sets": "组数"
-    },
-    "durationMinutes": "{{minutes, number}}分钟",
-    "noExercises": "此训练还没有动作。",
-    "gone": "此训练已不存在",
-    "goBack": "返回",
-    "edit": "编辑训练",
-    "loadError": "无法加载此训练。请检查网络连接后重试。",
     "exerciseDetailsHint": "打开动作详情"
   },
   "planner": {
@@ -1118,10 +1062,6 @@
     "notFound": {
       "title": "找不到计划",
       "back": "返回计划"
-    },
-    "noWorkouts": {
-      "title": "还没有训练",
-      "message": "为此计划添加训练，即可开始训练。"
     },
     "noRoutines": {
       "title": "还没有训练模板",
@@ -1444,8 +1384,7 @@
     "changeEmailTitle": "确认你的新邮箱"
   },
   "workoutCard": {
-    "toWorkout": "前往训练",
-    "openHint": "打开训练"
+    "toWorkout": "前往训练"
   },
   "workoutSession": {
     "finish": "结束",
@@ -1499,7 +1438,6 @@
     "newRecords": "新纪录",
     "records": "纪录",
     "weeklyGoalReached": "已达成每周目标",
-    "next": "下一个：{{workout}}",
     "nextRoutine": "下一个：{{routine}}",
     "mapLabel": "肌肉图。本次训练已训练：{{muscleGroups}}"
   }

@@ -183,10 +183,6 @@
         "weekResult": "{{done, number}} de {{goal, number}}",
         "empty": "Encara no hi ha cap objectiu setmanal."
       },
-      "workout": {
-        "gone": "Aquest entrenament ja no està disponible.",
-        "failed": "No s'ha pogut carregar aquest entrenament"
-      },
       "routine": {
         "gone": "Aquesta rutina ja no està disponible.",
         "failed": "No s'ha pogut carregar aquesta rutina"
@@ -239,21 +235,12 @@
         "setsRemoved_one": "{{count, number}} sèrie eliminada",
         "setsRemoved_many": "{{count, number}} sèries eliminades",
         "setsRemoved_other": "{{count, number}} sèries eliminades",
-        "workoutsAdded_one": "{{count, number}} entrenament afegit",
-        "workoutsAdded_many": "{{count, number}} entrenaments afegits",
-        "workoutsAdded_other": "{{count, number}} entrenaments afegits",
         "routinesAdded_one": "{{count, number}} rutina afegida",
         "routinesAdded_many": "{{count, number}} rutines afegides",
         "routinesAdded_other": "{{count, number}} rutines afegides",
-        "workoutsChanged_one": "{{count, number}} entrenament canviat",
-        "workoutsChanged_many": "{{count, number}} entrenaments canviats",
-        "workoutsChanged_other": "{{count, number}} entrenaments canviats",
         "routinesChanged_one": "{{count, number}} rutina canviada",
         "routinesChanged_many": "{{count, number}} rutines canviades",
         "routinesChanged_other": "{{count, number}} rutines canviades",
-        "workoutsRemoved_one": "{{count, number}} entrenament eliminat",
-        "workoutsRemoved_many": "{{count, number}} entrenaments eliminats",
-        "workoutsRemoved_other": "{{count, number}} entrenaments eliminats",
         "routinesRemoved_one": "{{count, number}} rutina eliminada",
         "routinesRemoved_many": "{{count, number}} rutines eliminades",
         "routinesRemoved_other": "{{count, number}} rutines eliminades"
@@ -266,17 +253,11 @@
         "sets_one": "{{count, number}} sèrie",
         "sets_many": "{{count, number}} sèries",
         "sets_other": "{{count, number}} sèries",
-        "workouts_one": "{{count, number}} entrenament",
-        "workouts_many": "{{count, number}} entrenaments",
-        "workouts_other": "{{count, number}} entrenaments",
         "routines_one": "{{count, number}} rutina",
         "routines_many": "{{count, number}} rutines",
         "routines_other": "{{count, number}} rutines"
       },
       "saving": "Desant…",
-      "unchanged_one": "{{workouts}} no canvia.",
-      "unchanged_many": "{{workouts}} no canvien.",
-      "unchanged_other": "{{workouts}} no canvien.",
       "unchangedRoutines_one": "{{routines}} no canvia.",
       "unchangedRoutines_many": "{{routines}} no canvien.",
       "unchangedRoutines_other": "{{routines}} no canvien.",
@@ -748,7 +729,6 @@
   "home": {
     "managePlans": "Gestiona els plans",
     "createPlan": "Crea un pla",
-    "workouts": "Entrenaments",
     "routines": "Rutines",
     "planMenu": "Opcions del pla",
     "logo": "Fitme",
@@ -952,7 +932,6 @@
     "title": "Crea un pla",
     "question": "Com vols crear aquest pla?",
     "byHand": "Crea'l tu mateix",
-    "byHandHint": "Tria els teus entrenaments, exercicis i sèries.",
     "byHandRoutinesHint": "Tria les teves rutines, exercicis i sèries.",
     "askArnold": "Pregunta a l'Arnold",
     "askArnoldHint": "La IA de Fitme crea un pla segons els teus objectius.",
@@ -978,48 +957,18 @@
     "experience": "Nivell d'experiència",
     "place": "Lloc",
     "unset": "Sense definir",
-    "workouts": "Entrenaments",
     "routines": "Rutines",
-    "workoutsHint": "En ordre de rotació: el primer és el següent.",
     "routinesHint": "En ordre de rotació: la primera és la següent.",
-    "noWorkouts": "Un pla necessita com a mínim un entrenament.",
     "noRoutines": "Un pla necessita com a mínim una rutina.",
-    "workoutActions": "Accions per a «{{name}}»",
     "routineActions": "Accions per a «{{name}}»",
     "moveUp": "Mou «{{name}}» amunt",
     "moveDown": "Mou «{{name}}» avall",
     "remove": "Elimina «{{name}}»",
-    "addWorkout": "Afegeix un entrenament",
     "addRoutine": "Afegeix una rutina",
-    "newWorkoutName": "Entrenament {{letter}}",
     "newRoutineName": "Rutina {{letter}}",
-    "openWorkout": "Edita «{{name}}»",
     "openRoutine": "Edita «{{name}}»",
-    "workoutNeedsExercise": "Necessita com a mínim un exercici",
     "routineNeedsExercise": "Necessita com a mínim un exercici",
-    "workoutNeedsFixing": "Revisa el nom i les sèries d'aquest entrenament",
     "routineNeedsFixing": "Revisa el nom i les sèries d'aquesta rutina",
-    "workout": {
-      "title": "Edita l'entrenament",
-      "name": "Nom",
-      "namePlaceholder": "Nom de l'entrenament",
-      "exercises": "Exercicis",
-      "exercisesHint": "En l'ordre en què els fas.",
-      "noExercises": "Afegeix un exercici a aquest entrenament.",
-      "addExercise": "Afegeix un exercici",
-      "exerciseActions": "Accions per a «{{name}}»",
-      "moveUp": "Mou «{{name}}» amunt",
-      "moveDown": "Mou «{{name}}» avall",
-      "replace": "Substitueix «{{name}}»",
-      "remove": "Elimina «{{name}}»",
-      "removeSet": "Elimina la sèrie {{order, number}}",
-      "errors": {
-        "nameRequired": "Escriu un nom per a l'entrenament",
-        "repsRange": "Les repeticions han de ser un nombre enter de {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
-        "weightRange": "El pes ha de ser un nombre de {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
-        "restRange": "El descans ha de ser un nombre enter de segons de {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}"
-      }
-    },
     "routine": {
       "title": "Edita la rutina",
       "name": "Nom",
@@ -1067,7 +1016,6 @@
   },
   "planUpdate": {
     "title": "Vols actualitzar el pla?",
-    "description": "Desa els canvis d'avui a {{workout}} del pla {{plan}}.",
     "routineDescription": "Desa els canvis d'avui a {{routine}} del pla {{plan}}.",
     "failed": "No s'ha pogut actualitzar el pla. Comprova la connexió i torna-ho a provar.",
     "rateLimited": "Massa sol·licituds. Torna-ho a provar d'aquí a {{seconds, number}} s.",
@@ -1097,20 +1045,6 @@
     "goBack": "Torna enrere",
     "edit": "Edita la rutina",
     "loadError": "No s'ha pogut carregar aquesta rutina. Comprova la connexió i torna-ho a provar.",
-    "exerciseDetailsHint": "Obre els detalls de l'exercici"
-  },
-  "plannedWorkout": {
-    "stats": {
-      "duration": "Durada",
-      "exercises": "Exercicis",
-      "sets": "Sèries"
-    },
-    "durationMinutes": "{{minutes, number}} min",
-    "noExercises": "Aquest entrenament encara no té exercicis.",
-    "gone": "Aquest entrenament ja no existeix",
-    "goBack": "Torna enrere",
-    "edit": "Edita l'entrenament",
-    "loadError": "No s'ha pogut carregar aquest entrenament. Comprova la connexió i torna-ho a provar.",
     "exerciseDetailsHint": "Obre els detalls de l'exercici"
   },
   "planner": {
@@ -1210,10 +1144,6 @@
     "notFound": {
       "title": "No s'ha trobat el pla",
       "back": "Torna als plans"
-    },
-    "noWorkouts": {
-      "title": "Encara no hi ha entrenaments",
-      "message": "Afegeix entrenaments a aquest pla per començar a entrenar."
     },
     "noRoutines": {
       "title": "Encara no hi ha rutines",
@@ -1564,8 +1494,7 @@
     "changeEmailTitle": "Confirma el correu nou"
   },
   "workoutCard": {
-    "toWorkout": "Ves a l'entrenament",
-    "openHint": "Obre l'entrenament"
+    "toWorkout": "Ves a l'entrenament"
   },
   "workoutSession": {
     "finish": "Acaba",
@@ -1621,7 +1550,6 @@
     "newRecords": "Nous rècords",
     "records": "Rècords",
     "weeklyGoalReached": "Objectiu setmanal assolit",
-    "next": "Següent: {{workout}}",
     "nextRoutine": "Següent: {{routine}}",
     "mapLabel": "Mapa muscular. Treballats en aquest entrenament: {{muscleGroups}}"
   }

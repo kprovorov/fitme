@@ -180,10 +180,6 @@
         "weekResult": "{{done, number}} van {{goal, number}}",
         "empty": "Nog geen weekdoel ingesteld."
       },
-      "workout": {
-        "gone": "Deze workout is niet meer beschikbaar.",
-        "failed": "Kan deze workout niet laden"
-      },
       "routine": {
         "gone": "Deze routine is niet meer beschikbaar.",
         "failed": "Kan deze routine niet laden"
@@ -231,16 +227,10 @@
         "setsChanged_other": "{{count, number}} sets bijgewerkt",
         "setsRemoved_one": "{{count, number}} set verwijderd",
         "setsRemoved_other": "{{count, number}} sets verwijderd",
-        "workoutsAdded_one": "{{count, number}} training toegevoegd",
-        "workoutsAdded_other": "{{count, number}} trainingen toegevoegd",
         "routinesAdded_one": "{{count, number}} routine toegevoegd",
         "routinesAdded_other": "{{count, number}} routines toegevoegd",
-        "workoutsChanged_one": "{{count, number}} training gewijzigd",
-        "workoutsChanged_other": "{{count, number}} trainingen gewijzigd",
         "routinesChanged_one": "{{count, number}} routine gewijzigd",
         "routinesChanged_other": "{{count, number}} routines gewijzigd",
-        "workoutsRemoved_one": "{{count, number}} training verwijderd",
-        "workoutsRemoved_other": "{{count, number}} trainingen verwijderd",
         "routinesRemoved_one": "{{count, number}} routine verwijderd",
         "routinesRemoved_other": "{{count, number}} routines verwijderd"
       },
@@ -250,14 +240,10 @@
         "exercises_other": "{{count, number}} oefeningen",
         "sets_one": "{{count, number}} set",
         "sets_other": "{{count, number}} sets",
-        "workouts_one": "{{count, number}} training",
-        "workouts_other": "{{count, number}} trainingen",
         "routines_one": "{{count, number}} routine",
         "routines_other": "{{count, number}} routines"
       },
       "saving": "Opslaan…",
-      "unchanged_one": "{{workouts}} blijft ongewijzigd.",
-      "unchanged_other": "{{workouts}} blijven ongewijzigd.",
       "unchangedRoutines_one": "{{routines}} blijft ongewijzigd.",
       "unchangedRoutines_other": "{{routines}} blijven ongewijzigd.",
       "viewPlan": "Schema bekijken",
@@ -710,7 +696,6 @@
   "home": {
     "managePlans": "Schema's beheren",
     "createPlan": "Schema maken",
-    "workouts": "Trainingen",
     "routines": "Routines",
     "planMenu": "Schema-opties",
     "logo": "Fitme",
@@ -910,7 +895,6 @@
     "title": "Schema maken",
     "question": "Hoe wil je dit schema maken?",
     "byHand": "Zelf maken",
-    "byHandHint": "Kies je eigen trainingen, oefeningen en sets.",
     "byHandRoutinesHint": "Kies je eigen routines, oefeningen en sets.",
     "askArnold": "Vraag het Arnold",
     "askArnoldHint": "De AI van Fitme maakt een schema rond jouw doelen.",
@@ -936,48 +920,18 @@
     "experience": "Ervaringsniveau",
     "place": "Locatie",
     "unset": "Niet ingesteld",
-    "workouts": "Trainingen",
     "routines": "Routines",
-    "workoutsHint": "In rotatievolgorde: de eerste is als volgende aan de beurt.",
     "routinesHint": "In rotatievolgorde: de eerste is als volgende aan de beurt.",
-    "noWorkouts": "Een schema heeft minstens één training nodig.",
     "noRoutines": "Een schema heeft minstens één routine nodig.",
-    "workoutActions": "Acties voor {{name}}",
     "routineActions": "Acties voor {{name}}",
     "moveUp": "{{name}} omhoog verplaatsen",
     "moveDown": "{{name}} omlaag verplaatsen",
     "remove": "{{name}} verwijderen",
-    "addWorkout": "Training toevoegen",
     "addRoutine": "Routine toevoegen",
-    "newWorkoutName": "Training {{letter}}",
     "newRoutineName": "Routine {{letter}}",
-    "openWorkout": "{{name}} bewerken",
     "openRoutine": "{{name}} bewerken",
-    "workoutNeedsExercise": "Heeft minstens één oefening nodig",
     "routineNeedsExercise": "Heeft minstens één oefening nodig",
-    "workoutNeedsFixing": "Controleer de naam en sets van deze training",
     "routineNeedsFixing": "Controleer de naam en sets van deze routine",
-    "workout": {
-      "title": "Training bewerken",
-      "name": "Naam",
-      "namePlaceholder": "Naam van de training",
-      "exercises": "Oefeningen",
-      "exercisesHint": "In de volgorde waarin je ze doet.",
-      "noExercises": "Voeg een oefening toe aan deze training.",
-      "addExercise": "Oefening toevoegen",
-      "exerciseActions": "Acties voor {{name}}",
-      "moveUp": "{{name}} omhoog verplaatsen",
-      "moveDown": "{{name}} omlaag verplaatsen",
-      "replace": "{{name}} vervangen",
-      "remove": "{{name}} verwijderen",
-      "removeSet": "Set {{order, number}} verwijderen",
-      "errors": {
-        "nameRequired": "Vul een naam voor de training in",
-        "repsRange": "Herhalingen moeten een geheel getal zijn van {{min, number(useGrouping: false)}} tot {{max, number(useGrouping: false)}}",
-        "weightRange": "Gewicht moet een getal zijn van {{min, number(useGrouping: false)}} tot {{max, number(useGrouping: false)}}",
-        "restRange": "Rust moet een geheel aantal seconden zijn van {{min, number(useGrouping: false)}} tot {{max, number(useGrouping: false)}}"
-      }
-    },
     "routine": {
       "title": "Routine bewerken",
       "name": "Naam",
@@ -1025,7 +979,6 @@
   },
   "planUpdate": {
     "title": "Je schema bijwerken?",
-    "description": "Sla de wijzigingen van vandaag aan {{workout}} op in {{plan}}.",
     "routineDescription": "Sla de wijzigingen van vandaag aan {{routine}} op in {{plan}}.",
     "failed": "Je schema kon niet worden bijgewerkt. Controleer je verbinding en probeer het opnieuw.",
     "rateLimited": "Te veel verzoeken. Probeer het over {{seconds, number}} s opnieuw.",
@@ -1055,20 +1008,6 @@
     "goBack": "Terug",
     "edit": "Routine bewerken",
     "loadError": "Deze routine kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
-    "exerciseDetailsHint": "Opent de details van de oefening"
-  },
-  "plannedWorkout": {
-    "stats": {
-      "duration": "Duur",
-      "exercises": "Oefeningen",
-      "sets": "Sets"
-    },
-    "durationMinutes": "{{minutes, number}} min",
-    "noExercises": "Deze training heeft nog geen oefeningen.",
-    "gone": "Deze training bestaat niet meer",
-    "goBack": "Terug",
-    "edit": "Training bewerken",
-    "loadError": "Deze training kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     "exerciseDetailsHint": "Opent de details van de oefening"
   },
   "planner": {
@@ -1164,10 +1103,6 @@
     "notFound": {
       "title": "Schema niet gevonden",
       "back": "Terug naar schema's"
-    },
-    "noWorkouts": {
-      "title": "Nog geen trainingen",
-      "message": "Voeg trainingen aan dit schema toe om te beginnen met trainen."
     },
     "noRoutines": {
       "title": "Nog geen routines",
@@ -1504,8 +1439,7 @@
     "changeEmailTitle": "Bevestig je nieuwe e-mailadres"
   },
   "workoutCard": {
-    "toWorkout": "Naar training",
-    "openHint": "Opent de training"
+    "toWorkout": "Naar training"
   },
   "workoutSession": {
     "finish": "Afronden",
@@ -1560,7 +1494,6 @@
     "newRecords": "Nieuwe records",
     "records": "Records",
     "weeklyGoalReached": "Weekdoel gehaald",
-    "next": "Volgende: {{workout}}",
     "nextRoutine": "Volgende: {{routine}}",
     "mapLabel": "Spierkaart. Getraind in deze training: {{muscleGroups}}"
   }
