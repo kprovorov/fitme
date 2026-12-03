@@ -105,7 +105,7 @@ const seedPlan = async (userId = owner) =>
       )
       .returning({ id: routines.id });
 
-    return { planId: plan.id, workoutId: first.id };
+    return { planId: plan.id, routineId: first.id };
   });
 
 interface SessionSeed {
@@ -114,7 +114,7 @@ interface SessionSeed {
   sets?: SeedSet[];
   startedAt?: string | ReturnType<typeof sql>;
   userId?: string;
-  workoutId?: string | null;
+  routineId?: string | null;
 }
 
 /** A Workout Session with one Exercise; `sets` in order, 100 × 5 by default. */
@@ -126,12 +126,12 @@ const seedSessionIn = async (
     sets = LOGGED,
     startedAt = STARTED_AT,
     userId = owner,
-    workoutId = null,
+    routineId = null,
   }: SessionSeed = {}
 ) => {
   const [session] = await tx
     .insert(workoutSessions)
-    .values({ finishedAt, planId, startedAt, userId, workoutId })
+    .values({ finishedAt, planId, startedAt, userId, routineId })
     .returning({ id: workoutSessions.id });
 
   const [exercise] = await tx
@@ -426,13 +426,13 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("leaves finished and unknown ones alone", async () => {
-      const { planId, workoutId } = await seedPlan();
+      const { planId, routineId } = await seedPlan();
       const finishedAt = "2026-11-10T15:00:00+00:00";
 
       const { sessionId } = await seedSession({
         finishedAt,
         planId,
-        workoutId,
+        routineId,
       });
 
       await expect(finishForgotten(sessionId)).resolves.toStrictEqual(
@@ -470,13 +470,13 @@ describe("Forgotten Workout Sessions", () => {
         userId: string,
         finish: (sessionId: string) => Promise<unknown>
       ) => {
-        const { planId, workoutId } = await seedPlan(userId);
+        const { planId, routineId } = await seedPlan(userId);
         await seedEarlierSession(userId);
 
         const { sessionId } = await seedSession({
           planId,
           userId,
-          workoutId,
+          routineId,
         });
 
         await finish(sessionId);
@@ -525,7 +525,7 @@ describe("Forgotten Workout Sessions", () => {
       const noWorkout = await seedPlan();
       const first = await seedSession(noWorkout);
       await withService((tx) =>
-        tx.delete(routines).where(eq(routines.id, noWorkout.workoutId))
+        tx.delete(routines).where(eq(routines.id, noWorkout.routineId))
       );
       const other = newUser();
       const noPlan = await seedPlan(other);
@@ -563,8 +563,8 @@ describe("Forgotten Workout Sessions", () => {
 
   describe("races", () => {
     it("lets a set logged meanwhile win", async () => {
-      const { planId, workoutId } = await seedPlan();
-      const { sessionId, setIds } = await seedSession({ planId, workoutId });
+      const { planId, routineId } = await seedPlan();
+      const { sessionId, setIds } = await seedSession({ planId, routineId });
 
       const [logged, result] = await overlap(
         async (fn: (tx: Transaction) => Promise<LogSetResult>) =>
@@ -585,9 +585,9 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("finishes and awards once when repeated or overlapping", async () => {
-      const { planId, workoutId } = await seedPlan();
+      const { planId, routineId } = await seedPlan();
       await seedEarlierSession();
-      const { sessionId } = await seedSession({ planId, workoutId });
+      const { sessionId } = await seedSession({ planId, routineId });
 
       const results = await overlap(
         withService,
@@ -607,8 +607,8 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("leaves one a manual finish is claiming alone", async () => {
-      const { planId, workoutId } = await seedPlan();
-      const { sessionId } = await seedSession({ planId, workoutId });
+      const { planId, routineId } = await seedPlan();
+      const { sessionId } = await seedSession({ planId, routineId });
 
       const [manual, result] = await overlap(
         async (fn: (tx: Transaction) => Promise<FinishWorkoutSessionResult>) =>
@@ -624,10 +624,10 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("queues behind an account deletion and writes nothing back", async () => {
-      const { planId, workoutId } = await seedPlan();
+      const { planId, routineId } = await seedPlan();
       await seedProfile();
       await seedEarlierSession();
-      const { sessionId } = await seedSession({ planId, workoutId });
+      const { sessionId } = await seedSession({ planId, routineId });
 
       // deleteUserData's locks first, its deletes once the finish waits
       const finishing = withUserTablesLocked(async (tx) => {
@@ -740,8 +740,8 @@ describe("Forgotten Workout Sessions", () => {
 
   describe("closing a Forgotten Workout Session", () => {
     it("finishes one with a logged set at its last set", async () => {
-      const { planId, workoutId } = await seedPlan();
-      const { sessionId } = await seedSession({ planId, workoutId });
+      const { planId, routineId } = await seedPlan();
+      const { sessionId } = await seedSession({ planId, routineId });
 
       await expect(close(sessionId)).resolves.toStrictEqual({
         status: "finished",
@@ -752,13 +752,13 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("deletes an empty one with its Exercises and sets, and nothing else", async () => {
-      const { planId, workoutId } = await seedPlan();
+      const { planId, routineId } = await seedPlan();
       await seedEarlierSession();
 
       const { exerciseId, sessionId, setIds } = await seedSession({
         planId,
         sets: PLANNED,
-        workoutId,
+        routineId,
       });
 
       const before = await traceOf(planId);
@@ -813,12 +813,12 @@ describe("Forgotten Workout Sessions", () => {
           await removeExerciseFromWorkoutSession(tx, owner, sessionExerciseId),
       ],
     ])("deletes an empty one with an Exercise %s", async (status, edit) => {
-      const { planId, workoutId } = await seedPlan();
+      const { planId, routineId } = await seedPlan();
 
       const { exerciseId, sessionId } = await seedSession({
         planId,
         sets: PLANNED,
-        workoutId,
+        routineId,
       });
 
       const edited = await asUser(
@@ -916,7 +916,7 @@ describe("Forgotten Workout Sessions", () => {
       ["an empty one", PLANNED],
       ["one with a logged set", LOGGED],
     ])("lets the User start another Workout after %s", async (_name, sets) => {
-      const { planId, workoutId } = await seedPlan();
+      const { planId, routineId } = await seedPlan();
 
       const [, second] = await withService((tx) =>
         tx
@@ -926,7 +926,7 @@ describe("Forgotten Workout Sessions", () => {
           .orderBy(asc(routines.order))
       );
 
-      const { sessionId } = await seedSession({ planId, sets, workoutId });
+      const { sessionId } = await seedSession({ planId, sets, routineId });
 
       const start = async () =>
         await asUser(
@@ -1010,8 +1010,8 @@ describe("Forgotten Workout Sessions", () => {
       ])(
         "closes %s once when overlapping",
         async (_name, sets, status, orders) => {
-          const { planId, workoutId } = await seedPlan();
-          const { sessionId } = await seedSession({ planId, sets, workoutId });
+          const { planId, routineId } = await seedPlan();
+          const { sessionId } = await seedSession({ planId, sets, routineId });
 
           const results = await overlap(
             withService,
@@ -1073,8 +1073,8 @@ describe("Forgotten Workout Sessions", () => {
         ["an empty one", PLANNED],
         ["one with a logged set", LOGGED],
       ])("queues behind an account deletion (%s)", async (_name, sets) => {
-        const { planId, workoutId } = await seedPlan();
-        const { sessionId } = await seedSession({ planId, sets, workoutId });
+        const { planId, routineId } = await seedPlan();
+        const { sessionId } = await seedSession({ planId, sets, routineId });
 
         const { waiting } = await withUserTablesLocked(async (tx) => {
           const closing = close(sessionId);

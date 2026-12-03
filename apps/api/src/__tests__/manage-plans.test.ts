@@ -68,9 +68,11 @@ const weighed = (
   weightUnit,
 });
 
-// Includes the extra field sent to check rejection of unknown metadata.
+// Includes the extra fields sent to check rejection of unknown metadata and of
+// a Plan's days under their old name, which the services no longer take.
 interface PlanPatchBody extends PlanChanges {
   owner?: string;
+  workouts?: unknown;
 }
 
 const json = (method: string, body: PlanPatchBody) => ({

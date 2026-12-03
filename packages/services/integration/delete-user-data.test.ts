@@ -99,7 +99,7 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
         planId: plan.id,
         startedAt: new Date().toISOString(),
         userId,
-        workoutId: workout.id,
+        routineId: workout.id,
       })
       .returning({ id: workoutSessions.id });
 

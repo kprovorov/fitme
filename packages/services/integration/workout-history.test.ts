@@ -36,7 +36,7 @@ interface Seeded {
   oldestId: string;
   openId: string;
   planId: string;
-  workoutId: string;
+  routineId: string;
 }
 
 let seeded: Seeded;
@@ -55,7 +55,7 @@ const seedOwner = async (): Promise<Seeded> =>
       })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
@@ -68,27 +68,27 @@ const seedOwner = async (): Promise<Seeded> =>
           planId: plan.id,
           startedAt: "2026-09-30T10:00:00Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: routine.id,
         },
         {
           finishedAt: "2026-10-01T11:00:00Z",
           planId: plan.id,
           startedAt: "2026-10-01T10:00:00Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: routine.id,
         },
         {
           finishedAt: "2026-10-03T11:00:00Z",
           planId: plan.id,
           startedAt: "2026-10-03T10:00:00Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: routine.id,
         },
         {
           planId: plan.id,
           startedAt: "2026-10-06T10:00:00Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: routine.id,
         },
       ])
       .returning({ id: workoutSessions.id });
@@ -139,7 +139,7 @@ const seedOwner = async (): Promise<Seeded> =>
       oldestId: oldest.id,
       openId: open.id,
       planId: plan.id,
-      workoutId: workout.id,
+      routineId: routine.id,
     };
   });
 
@@ -219,7 +219,7 @@ describe("workout history", () => {
       plan: { id: seeded.planId, name: "History plan" },
       started_at: "2026-09-30T10:00:00+00:00",
       status: "finished",
-      workout: { id: seeded.workoutId, name: "Day A" },
+      routine: { id: seeded.routineId, name: "Day A" },
     });
     // a session with no exercises still shows up, with none
     expect(history[2]).toMatchObject({ exercises: [], id: seeded.oldestId });
@@ -257,7 +257,7 @@ describe("workout history", () => {
     expect(intruderHistory[0]).toMatchObject({
       exercises: [],
       plan: null,
-      workout: null,
+      routine: null,
     });
   });
 

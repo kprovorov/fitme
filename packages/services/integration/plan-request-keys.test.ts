@@ -37,7 +37,7 @@ const newPlan = (name: string, frequency = 3): NewPlan => ({
   description: `${name} description`,
   frequency,
   name,
-  workouts: [
+  routines: [
     {
       description: "Day A",
       exercises: [
@@ -103,7 +103,7 @@ const rowsOf = (planIds: string[]) =>
       .from(routineExercises)
       .innerJoin(routines, eq(routines.id, routineExercises.routineId))
       .where(inArray(routines.planId, planIds)),
-    workouts: await tx
+    routines: await tx
       .select({ id: routines.id })
       .from(routines)
       .where(inArray(routines.planId, planIds)),
@@ -131,7 +131,7 @@ describe("createPlan with a request key", () => {
       id: created.id,
       is_active: false,
       name: "Proposed",
-      workouts: created.workouts,
+      routines: created.routines,
     });
     await expect(
       asUser(repeater, async (tx) => await getPlan(tx, repeater, created.id))
@@ -182,7 +182,7 @@ describe("createPlan with a request key", () => {
     await expect(rowsOf([one.id])).resolves.toMatchObject({
       sets: [expect.anything()],
       workoutExercises: [expect.anything()],
-      workouts: [expect.anything()],
+      routines: [expect.anything()],
     });
     await expect(goalLogOf(racer)).resolves.toStrictEqual([{ target: 3 }]);
   });

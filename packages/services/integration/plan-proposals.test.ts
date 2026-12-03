@@ -8,7 +8,7 @@ import { planVersion, savePlanProposal } from "../src/plan-proposals";
 import type { PlanProposal } from "../src/plan-proposals";
 import { applyPlanUpdate } from "../src/plan-update";
 import { createPlan, getPlan, savePlan } from "../src/plans";
-import type { NewPlan, PlanDetail, SavedPlanWorkout } from "../src/plans";
+import type { NewPlan, PlanDetail, SavedPlanRoutine } from "../src/plans";
 import {
   addExerciseToWorkoutSession,
   addSetToWorkoutSessionExercise,
@@ -58,7 +58,7 @@ const twoWorkouts: NewPlan = {
   note: "Keep it",
   place: "gym",
   workout_duration: 45,
-  workouts: [
+  routines: [
     {
       cover: pushCover,
       description: "Chest first",
@@ -104,25 +104,25 @@ const propose = async (
     userId,
     async (tx) =>
       await savePlanProposal(tx, userId, planId, proposal, {
-        coverNewWorkouts: (newWorkouts, usedCoverIds) => {
+        coverNewRoutines: (newRoutines, usedCoverIds) => {
           usedCoverIdsSeen.push(usedCoverIds);
 
-          return newWorkouts.map(() => newCover);
+          return newRoutines.map(() => newCover);
         },
       })
   );
 
-/** A Workout as read, as a proposal sends it back. */
-const sent = (plan: PlanDetail, name: string): SavedPlanWorkout => {
-  const workout = plan.workouts.find((w) => w.name === name);
+/** A Routine as read, as a proposal sends it back. */
+const sent = (plan: PlanDetail, name: string): SavedPlanRoutine => {
+  const routine = plan.routines.find((w) => w.name === name);
 
-  if (workout === undefined) {
-    throw new Error(`No Workout ${name}`);
+  if (routine === undefined) {
+    throw new Error(`No Routine ${name}`);
   }
 
   return {
-    description: workout.description,
-    exercises: workout.exercises.map((exercise) => ({
+    description: routine.description,
+    exercises: routine.exercises.map((exercise) => ({
       exercise_slug: exercise.exercise_slug,
       id: exercise.id,
       sets: exercise.sets.map((s) => ({
@@ -132,12 +132,12 @@ const sent = (plan: PlanDetail, name: string): SavedPlanWorkout => {
         weight_recommended: s.weight_recommended,
       })),
     })),
-    id: workout.id,
-    name: workout.name,
+    id: routine.id,
+    name: routine.name,
   };
 };
 
-const workoutId = (plan: PlanDetail, name: string) => sent(plan, name).id ?? "";
+const routineId = (plan: PlanDetail, name: string) => sent(plan, name).id ?? "";
 
 /**
  * Starts the Workout, logs one more set of its first Exercise (or of
@@ -146,11 +146,11 @@ const workoutId = (plan: PlanDetail, name: string) => sent(plan, name).id ?? "";
  */
 const train = async (
   userId: string,
-  workout: string,
+  routine: string,
   { addedExercise }: { addedExercise?: string } = {}
 ) =>
   await asUser(userId, async (tx) => {
-    const started = await startWorkoutSession(tx, workout);
+    const started = await startWorkoutSession(tx, routine);
 
     if (started.status !== "started") {
       throw new Error(`Couldn't start: ${started.status}`);
@@ -189,11 +189,11 @@ const train = async (
 const sessionWorkout = async (sessionId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
-      .select({ workoutId: workoutSessions.workoutId })
+      .select({ routineId: workoutSessions.routineId })
       .from(workoutSessions)
       .where(eq(workoutSessions.id, sessionId));
 
-    return row?.workoutId;
+    return row?.routineId;
   });
 
 const noChanges = {
@@ -202,9 +202,9 @@ const noChanges = {
   setsAdded: 0,
   setsChanged: 0,
   setsRemoved: 0,
-  workoutsAdded: 0,
-  workoutsChanged: 0,
-  workoutsRemoved: 0,
+  routinesAdded: 0,
+  routinesChanged: 0,
+  routinesRemoved: 0,
 };
 
 describe("Plan Proposal save", () => {
@@ -222,7 +222,7 @@ describe("Plan Proposal save", () => {
   it("changes one set and keeps every other row, Cover and session link", async () => {
     const owner = newUser("OneSet");
     const created = await seed(owner);
-    const sessionId = await train(owner, workoutId(created, "Push"));
+    const sessionId = await train(owner, routineId(created, "Push"));
     const before = await read(owner, created.id);
 
     const push = sent(before, "Push");
@@ -230,17 +230,17 @@ describe("Plan Proposal save", () => {
 
     const result = await propose(owner, created.id, {
       planVersion: planVersion(before),
-      workouts: [push],
+      routines: [push],
     });
 
     expect(result).toStrictEqual({
-      changes: { ...noChanges, setsChanged: 1, workoutsChanged: 1 },
+      changes: { ...noChanges, setsChanged: 1, routinesChanged: 1 },
       planId: created.id,
       status: "saved",
     });
 
     const after = await read(owner, created.id);
-    const expected = structuredClone(before.workouts);
+    const expected = structuredClone(before.routines);
     const pushAfter = expected.find((w) => w.name === "Push");
 
     if (pushAfter === undefined) {
@@ -248,23 +248,23 @@ describe("Plan Proposal save", () => {
     }
 
     pushAfter.exercises[0].sets[1].weight_recommended = 65;
-    expect(after.workouts).toStrictEqual(expected);
+    expect(after.routines).toStrictEqual(expected);
     await expect(sessionWorkout(sessionId)).resolves.toBe(
-      workoutId(before, "Push")
+      routineId(before, "Push")
     );
   });
 
   it("gives a new Workout a Cover and cuts a removed one's sessions loose", async () => {
     const owner = newUser("AddRemove");
     const created = await seed(owner);
-    const legsSession = await train(owner, workoutId(created, "Legs"));
+    const legsSession = await train(owner, routineId(created, "Legs"));
     const before = await read(owner, created.id);
     usedCoverIdsSeen.length = 0;
 
     const result = await propose(owner, created.id, {
       planVersion: planVersion(before),
-      removedWorkoutIds: [workoutId(before, "Legs")],
-      workouts: [
+      removedRoutineIds: [routineId(before, "Legs")],
+      routines: [
         {
           description: "Back",
           exercises: [
@@ -282,8 +282,8 @@ describe("Plan Proposal save", () => {
         exercisesRemoved: 1,
         setsAdded: 2,
         setsRemoved: 1,
-        workoutsAdded: 1,
-        workoutsRemoved: 1,
+        routinesAdded: 1,
+        routinesRemoved: 1,
       },
       planId: created.id,
       status: "saved",
@@ -291,12 +291,12 @@ describe("Plan Proposal save", () => {
 
     const after = await read(owner, created.id);
 
-    expect(after.workouts.map((w) => [w.name, w.cover])).toStrictEqual([
+    expect(after.routines.map((w) => [w.name, w.cover])).toStrictEqual([
       ["Push", pushCover],
       ["Pull", newCover],
     ]);
-    expect(after.workouts[0]).toStrictEqual(
-      before.workouts.find((w) => w.name === "Push")
+    expect(after.routines[0]).toStrictEqual(
+      before.routines.find((w) => w.name === "Push")
     );
     expect(usedCoverIdsSeen).toStrictEqual([[pushCover]]);
     await expect(sessionWorkout(legsSession)).resolves.toBeNull();
@@ -316,7 +316,7 @@ describe("Plan Proposal save", () => {
 
     const result = await propose(owner, before.id, {
       planVersion: planVersion(before),
-      workouts: [push],
+      routines: [push],
     });
 
     expect(result).toStrictEqual({
@@ -327,7 +327,7 @@ describe("Plan Proposal save", () => {
         setsAdded: 2,
         setsChanged: 1,
         setsRemoved: 2,
-        workoutsChanged: 1,
+        routinesChanged: 1,
       },
       planId: before.id,
       status: "saved",
@@ -335,9 +335,9 @@ describe("Plan Proposal save", () => {
 
     const after = await read(owner, before.id);
 
-    expect(after.workouts.map((w) => w.name)).toStrictEqual(["Push", "Legs"]);
+    expect(after.routines.map((w) => w.name)).toStrictEqual(["Push", "Legs"]);
     expect(
-      after.workouts[0].exercises.map((e) => [
+      after.routines[0].exercises.map((e) => [
         e.exercise_slug,
         e.sets.map((s) => [s.reps_recommended, s.weight_recommended]),
       ])
@@ -376,7 +376,7 @@ describe("Plan Proposal save", () => {
       place: "gym",
       workout_duration: 45,
     });
-    expect(after.workouts).toStrictEqual(before.workouts);
+    expect(after.routines).toStrictEqual(before.routines);
   });
 
   const refusedAfter = async (
@@ -397,7 +397,7 @@ describe("Plan Proposal save", () => {
     const result = await propose(owner, created.id, {
       details: { name: "Never saved" },
       planVersion: planVersion(read1),
-      workouts: [push],
+      routines: [push],
     });
 
     return { after: await read(owner, created.id), changed, result };
@@ -410,7 +410,7 @@ describe("Plan Proposal save", () => {
         await asUser(owner, async (tx) => {
           await savePlan(tx, owner, plan.id, {
             ...twoWorkouts,
-            workouts: [
+            routines: [
               sent(plan, "Push"),
               { ...sent(plan, "Legs"), name: "Leg day" },
             ],
@@ -427,20 +427,20 @@ describe("Plan Proposal save", () => {
     const { after, changed, result } = await refusedAfter(
       "Rotation",
       async (owner, plan) => {
-        await train(owner, workoutId(plan, "Push"));
+        await train(owner, routineId(plan, "Push"));
       }
     );
 
     expect(result).toStrictEqual({ status: "plan_changed" });
     expect(after).toStrictEqual(changed);
-    expect(after.workouts.map((w) => w.name)).toStrictEqual(["Legs", "Push"]);
+    expect(after.routines.map((w) => w.name)).toStrictEqual(["Legs", "Push"]);
   });
 
   it("is refused after an applied Plan Update", async () => {
     const owner = newUser("PlanUpdate");
     const created = await seed(owner);
 
-    const sessionId = await train(owner, workoutId(created, "Push"), {
+    const sessionId = await train(owner, routineId(created, "Push"), {
       addedExercise: "test-cable-fly",
     });
 
@@ -469,7 +469,7 @@ describe("Plan Proposal save", () => {
 
     const proposal: PlanProposal = {
       planVersion: planVersion(before),
-      workouts: [
+      routines: [
         {
           description: "",
           exercises: [{ exercise_slug: rowSlug, sets: [set(8, 20)] }],
@@ -488,7 +488,7 @@ describe("Plan Proposal save", () => {
       status: "plan_changed",
     });
     await expect(read(owner, before.id)).resolves.toStrictEqual(once);
-    expect(once.workouts.map((w) => w.name)).toStrictEqual([
+    expect(once.routines.map((w) => w.name)).toStrictEqual([
       "Push",
       "Legs",
       "Pull",
@@ -503,7 +503,7 @@ describe("Plan Proposal save", () => {
     await expect(
       propose(owner, before.id, {
         planVersion: planVersion(before),
-        removedWorkoutIds: [stranger],
+        removedRoutineIds: [stranger],
       })
     ).resolves.toStrictEqual({ ids: [stranger], status: "invalid_ids" });
 
@@ -513,7 +513,7 @@ describe("Plan Proposal save", () => {
     await expect(
       propose(owner, before.id, {
         planVersion: planVersion(before),
-        workouts: [push],
+        routines: [push],
       })
     ).resolves.toMatchObject({ status: "invalid_ids" });
     await expect(read(owner, before.id)).resolves.toStrictEqual(before);
@@ -526,7 +526,7 @@ describe("Plan Proposal save", () => {
     await expect(
       propose(owner, before.id, {
         planVersion: planVersion(before),
-        removedWorkoutIds: before.workouts.map((w) => w.id),
+        removedRoutineIds: before.routines.map((w) => w.id),
       })
     ).resolves.toStrictEqual({ status: "no_workouts" });
     await expect(read(owner, before.id)).resolves.toStrictEqual(before);
@@ -550,7 +550,7 @@ describe("Plan Proposal save", () => {
     await expect(
       propose(owner, before.id, {
         planVersion: planVersion(before),
-        workouts: [upper],
+        routines: [upper],
       })
     ).resolves.toStrictEqual({
       changes: noChanges,
@@ -559,7 +559,7 @@ describe("Plan Proposal save", () => {
     });
     const after = await read(owner, before.id);
 
-    expect(after.workouts).toStrictEqual(before.workouts);
+    expect(after.routines).toStrictEqual(before.routines);
   });
 
   it("doesn't find another User's Plan", async () => {

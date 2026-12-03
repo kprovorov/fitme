@@ -52,7 +52,7 @@ interface Seeded {
   openSetIds: [string, string, string];
   planId: string;
   planSetId: string;
-  workoutId: string;
+  routineId: string;
 }
 
 let seeded: Seeded;
@@ -71,14 +71,14 @@ const seedOwner = async (): Promise<Seeded> =>
       })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
 
     const [planExercise] = await tx
       .insert(routineExercises)
-      .values({ exerciseSlug: benchSlug, order: 1, routineId: workout.id })
+      .values({ exerciseSlug: benchSlug, order: 1, routineId: routine.id })
       .returning({ id: routineExercises.id });
 
     const [planSet] = await tx
@@ -100,13 +100,13 @@ const seedOwner = async (): Promise<Seeded> =>
           planId: plan.id,
           startedAt: "2026-10-01T10:00:00Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: routine.id,
         },
         {
           planId: plan.id,
           startedAt: "2026-10-02T10:00:00.123456Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: routine.id,
         },
       ])
       .returning({ id: workoutSessions.id });
@@ -164,7 +164,7 @@ const seedOwner = async (): Promise<Seeded> =>
       openSetIds: [benchSet1.id, benchSet2.id, squatSet.id],
       planId: plan.id,
       planSetId: planSet.id,
-      workoutId: workout.id,
+      routineId: routine.id,
     };
   });
 
@@ -226,7 +226,7 @@ describe("workout sessions", () => {
           status: "in_progress",
           trained_exercises: [],
           volume: 0,
-          workout: { id: seeded.workoutId, name: "Day A" },
+          routine: { id: seeded.routineId, name: "Day A" },
         },
         {
           completed_rep_count: 8,
@@ -241,7 +241,7 @@ describe("workout sessions", () => {
           status: "finished",
           trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
           volume: 480,
-          workout: { id: seeded.workoutId, name: "Day A" },
+          routine: { id: seeded.routineId, name: "Day A" },
         },
       ]);
     });
@@ -531,7 +531,7 @@ describe("workout sessions", () => {
             id: intruderSessionId,
             plan: null,
             trained_exercises: [],
-            workout: null,
+            routine: null,
           }),
         ],
         total: 1,
@@ -584,7 +584,7 @@ describe("workout sessions", () => {
         plan: { id: seeded.planId, name: "Sessions plan" },
         started_at: "2026-10-02T10:00:00.123456+00:00",
         status: "in_progress",
-        workout: { id: seeded.workoutId, name: "Day A" },
+        routine: { id: seeded.routineId, name: "Day A" },
       });
     });
 

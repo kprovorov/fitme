@@ -38,7 +38,7 @@ interface SeededSession {
   planId: string;
   sessionExerciseId: string;
   sessionId: string;
-  workoutId: string;
+  routineId: string;
 }
 
 /**
@@ -62,7 +62,7 @@ const seedSession = async (
       })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({
         description: "Day A",
@@ -79,7 +79,7 @@ const seedSession = async (
         planId: plan.id,
         startedAt,
         userId,
-        workoutId: workout.id,
+        routineId: routine.id,
       })
       .returning({ id: workoutSessions.id });
 
@@ -111,7 +111,7 @@ const seedSession = async (
       planId: plan.id,
       sessionExerciseId: sessionExercise.id,
       sessionId: session.id,
-      workoutId: workout.id,
+      routineId: routine.id,
     };
   });
 
@@ -187,7 +187,7 @@ describe("exercise history", () => {
             },
           ],
           started_at: "2026-10-03T10:00:00+00:00",
-          workout: { id: newer.workoutId, name: "Day A" },
+          routine: { id: newer.routineId, name: "Day A" },
         },
         {
           finished_at: "2026-10-02T10:00:00+00:00",
@@ -206,7 +206,7 @@ describe("exercise history", () => {
             }),
           ],
           started_at: "2026-10-02T10:00:00+00:00",
-          workout: { id: bodyweight.workoutId, name: "Day A" },
+          routine: { id: bodyweight.routineId, name: "Day A" },
         },
         {
           finished_at: "2026-10-01T10:00:00+00:00",
@@ -219,7 +219,7 @@ describe("exercise history", () => {
             expect.objectContaining({ order: 2, weight_completed: 80 }),
           ],
           started_at: "2026-10-01T10:00:00+00:00",
-          workout: { id: older.workoutId, name: "Day A" },
+          routine: { id: older.routineId, name: "Day A" },
         },
       ],
       total: 3,
@@ -301,7 +301,7 @@ describe("exercise history", () => {
     expect(entries.at(-1)).toMatchObject({
       plan: null,
       session_id: orphan.sessionId,
-      workout: null,
+      routine: null,
     });
   });
 });

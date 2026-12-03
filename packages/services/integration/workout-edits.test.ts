@@ -127,7 +127,7 @@ const dayAOf = async (plan: SeededPlan, userId = owner) => {
     async (tx) => await getPlan(tx, userId, plan.id)
   );
 
-  return detail?.workouts[0];
+  return detail?.routines[0];
 };
 
 /** Each Exercise of Day A with its sets as [order, reps, weight, rest]. */

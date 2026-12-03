@@ -13,7 +13,6 @@ import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 
 import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
-import { withTwin } from "./routine-names";
 
 /**
  * The Plan Update: the structural changes a finished Workout Session made to
@@ -75,15 +74,9 @@ export type PlanUpdateChange =
 export interface PlanUpdate {
   changes: PlanUpdateChange[];
   plan: NamedRef | null;
-  /**
-   * The Routine it updates: a twin (`routine-names.ts`), typed optional only
-   * so a caller's own fixtures keep compiling until it switches from
-   * `workout` (ADR 0029).
-   */
-  routine?: PlanUpdateRoutine | null;
+  /** The Routine it updates. */
+  routine: PlanUpdateRoutine | null;
   weight_unit: ProfileUnits["weight"];
-  /** Deprecated: the same as `routine` (ADR 0029). */
-  workout: PlanUpdateRoutine | null;
 }
 
 /** A set with its rest, which the apply writes and the answer leaves out. */
@@ -647,11 +640,7 @@ const planUpdate = async (
   // No Routine (deleted, or its Plan soft-deleted), or the Workout Session
   // moved off it while we waited for the lock
   if (!routine || session.routineId !== routine.id) {
-    return withTwin(
-      { changes: [], plan: null, weight_unit: weightUnit, workout: null },
-      "routine",
-      null
-    );
+    return { changes: [], plan: null, routine: null, weight_unit: weightUnit };
   }
 
   let changes: PlannedChange[] = [];
@@ -669,18 +658,12 @@ const planUpdate = async (
     }
   }
 
-  const updated = { cover: routine.cover, id: routine.id, name: routine.name };
-
-  return withTwin(
-    {
-      changes: changes.map(toAnswer),
-      plan: { id: routine.planId, name: routine.planName },
-      weight_unit: weightUnit,
-      workout: updated,
-    },
-    "routine",
-    updated
-  );
+  return {
+    changes: changes.map(toAnswer),
+    plan: { id: routine.planId, name: routine.planName },
+    routine: { cover: routine.cover, id: routine.id, name: routine.name },
+    weight_unit: weightUnit,
+  };
 };
 
 /**

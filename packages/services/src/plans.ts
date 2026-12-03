@@ -18,7 +18,6 @@ import {
 import type { SQL } from "drizzle-orm";
 
 import { jsonTimestamp } from "./json-timestamp";
-import { eitherName, withTwin } from "./routine-names";
 import { recordWeeklyGoal } from "./weekly-goals";
 
 /** A Plan's own columns, without its Routines. */
@@ -56,28 +55,15 @@ export interface RoutineSummary {
   order: number;
 }
 
-/** Deprecated: the old name of `RoutineSummary` (ADR 0029). */
-export type WorkoutSummary = RoutineSummary;
-
 /**
- * A Plan with its Routines in rotation order under `workouts`, their old name
- * (ADR 0029); the services answer `PlanSummaryWithRoutines`, which adds them
- * under `routines`.
+ * A Plan with its Routines in rotation order (the first is up next).
  */
 export interface PlanSummary extends PlanRow {
-  workouts: RoutineSummary[];
+  routines: RoutineSummary[];
 }
 
-/**
- * A Plan with its Routines in rotation order (the first is up next), under
- * `routines` and, until the contract of ADR 0029, under `workouts` too: the
- * same list. The services always answer both, `routines` as a twin no spread
- * or JSON sees (`routine-names.ts`); it's typed optional only so a caller's
- * own `PlanSummary` values keep standing in for an answer until it switches.
- */
-export interface PlanSummaryWithRoutines extends PlanSummary {
-  routines?: RoutineSummary[];
-}
+/** `PlanSummary` under the name its callers import it by. */
+export type PlanSummaryWithRoutines = PlanSummary;
 
 export interface PlanSet {
   id: string;
@@ -108,29 +94,13 @@ export interface PlanRoutine {
   order: number;
 }
 
-/** Deprecated: the old name of `PlanRoutine` (ADR 0029). */
-export type PlanWorkout = PlanRoutine;
-
-/**
- * A Plan in full with its Routines under `workouts`, their old name (ADR
- * 0029); the services answer `PlanDetailWithRoutines`, which adds them under
- * `routines`.
- */
+/** A Plan in full: Routines, their Exercises and sets, each in order. */
 export interface PlanDetail extends PlanRow {
-  workouts: PlanRoutine[];
+  routines: PlanRoutine[];
 }
 
-/**
- * A Plan in full: Routines, their Exercises and sets, each in order. The
- * Routines are under `routines` and, until the contract of ADR 0029, under
- * `workouts` too: the same list. The services always answer both, `routines`
- * as a twin no spread or JSON sees (`routine-names.ts`); it's typed optional
- * only so a caller's own `PlanDetail` values keep standing in for an answer
- * until it switches.
- */
-export interface PlanDetailWithRoutines extends PlanDetail {
-  routines?: PlanRoutine[];
-}
+/** `PlanDetail` under the name its callers import it by. */
+export type PlanDetailWithRoutines = PlanDetail;
 
 /** The Plan columns of a relational query, timestamps in PostgREST's format. */
 const planQuery = {
@@ -189,13 +159,6 @@ const livePlanOf = (userId: string, planId: string) =>
   and(livePlansOf(userId), eq(plans.id, planId));
 
 /**
- * A Plan answering its Routines under both names until the contract of ADR
- * 0029: `workouts` and its `routines` twin hold the same list.
- */
-const withRoutines = <R>(plan: PlanRow, routines: R[]) =>
-  withTwin({ ...plan, workouts: routines }, "routines", routines);
-
-/**
  * Summaries of the User's live Plans (only `planId` when given), newest
  * first, in one statement.
  */
@@ -203,7 +166,7 @@ const findPlanSummaries = async (
   tx: Transaction,
   userId: string,
   planId?: string
-): Promise<PlanSummaryWithRoutines[]> => {
+): Promise<PlanSummary[]> => {
   const rows = await tx.query.plans.findMany({
     ...planQuery,
     orderBy: (plan, { asc, desc }) => [desc(plan.createdAt), asc(plan.id)],
@@ -220,15 +183,13 @@ const findPlanSummaries = async (
     },
   });
 
-  return rows.map(({ routines, ...plan }) =>
-    withRoutines(
-      toPlanRow(plan),
-      routines.map(({ routineExercises, ...routine }) => ({
-        exercise_count: routineExercises.length,
-        ...routine,
-      }))
-    )
-  );
+  return rows.map(({ routines, ...plan }) => ({
+    ...toPlanRow(plan),
+    routines: routines.map(({ routineExercises, ...routine }) => ({
+      exercise_count: routineExercises.length,
+      ...routine,
+    })),
+  }));
 };
 
 /**
@@ -240,13 +201,13 @@ const findPlanSummaries = async (
 export const listPlans = async (
   tx: Transaction,
   userId: string
-): Promise<PlanSummaryWithRoutines[]> => await findPlanSummaries(tx, userId);
+): Promise<PlanSummary[]> => await findPlanSummaries(tx, userId);
 
 /** The first Plan matching `where` in full, in one statement. */
 const findPlanDetail = async (
   tx: Transaction,
   where: SQL | undefined
-): Promise<PlanDetailWithRoutines | null> => {
+): Promise<PlanDetail | null> => {
   const row = await tx.query.plans.findFirst({
     ...planQuery,
     where,
@@ -291,9 +252,9 @@ const findPlanDetail = async (
 
   const { routines, ...plan } = row;
 
-  return withRoutines(
-    toPlanRow(plan),
-    routines.map(({ routineExercises, ...routine }) => ({
+  return {
+    ...toPlanRow(plan),
+    routines: routines.map(({ routineExercises, ...routine }) => ({
       ...routine,
       exercises: routineExercises.map(
         ({ exerciseSlug, routineExerciseSets, ...routineExercise }) => ({
@@ -309,8 +270,8 @@ const findPlanDetail = async (
           })),
         })
       ),
-    }))
-  );
+    })),
+  };
 };
 
 /**
@@ -322,7 +283,7 @@ export const getPlan = async (
   tx: Transaction,
   userId: string,
   planId: string
-): Promise<PlanDetailWithRoutines | null> =>
+): Promise<PlanDetail | null> =>
   await findPlanDetail(tx, livePlanOf(userId, planId));
 
 /**
@@ -334,7 +295,7 @@ export const getPlan = async (
 export const getActivePlan = async (
   tx: Transaction,
   userId: string
-): Promise<PlanDetailWithRoutines | null> =>
+): Promise<PlanDetail | null> =>
   await findPlanDetail(tx, and(livePlansOf(userId), eq(plans.isActive, true)));
 
 export interface DeletedPlan {
@@ -403,7 +364,7 @@ export const activatePlan = async (
   tx: Transaction,
   userId: string,
   planId: string
-): Promise<PlanSummaryWithRoutines | null> => {
+): Promise<PlanSummary | null> => {
   // A no-op UPDATE, so the table lock is ROW EXCLUSIVE before any row is
   // locked; its subquery row-locks the Plans in id order, so two of these
   // never deadlock on each other.
@@ -476,9 +437,6 @@ export interface PlanRoutineInput {
   name: string;
 }
 
-/** Deprecated: the old name of `PlanRoutineInput` (ADR 0029). */
-export type PlanWorkoutInput = PlanRoutineInput;
-
 /**
  * A Plan's own columns, as a Plan write takes them. Only the name and the
  * frequency are required: the four details are optional (ADR 0017), and left
@@ -499,54 +457,13 @@ export interface PlanMetadata {
  * A Plan to create, its Routines under `routines`; every `order` comes from
  * the array positions (1-based).
  */
-export interface NewPlanWithRoutines extends PlanMetadata {
+export interface NewPlan extends PlanMetadata {
   /** In rotation order. */
   routines: PlanRoutineInput[];
-  workouts?: never;
 }
 
-/**
- * Deprecated: a Plan to create with its Routines under their old name,
- * `workouts` (ADR 0029); `createPlan` takes either.
- */
-export interface NewPlan extends PlanMetadata {
-  routines?: never;
-  /** In rotation order. */
-  workouts: PlanRoutineInput[];
-}
-
-/**
- * The Routines a write sends, under one name or the other: the types of the
- * writes rule out both, and `sentRoutines` refuses them at runtime.
- */
-interface RoutinesUnderEitherName<R> {
-  routines?: R[] | undefined;
-  workouts?: R[] | undefined;
-}
-
-/**
- * The Routines a write sent, whichever name it used (ADR 0029): `undefined`
- * for neither, and both throws (`eitherName`).
- */
-const sentRoutines = <R>({ routines, workouts }: RoutinesUnderEitherName<R>) =>
-  eitherName(
-    routines,
-    workouts,
-    "A Plan write takes its Routines under `routines` or `workouts`"
-  );
-
-/** The Routines a write must send, whichever name it used. */
-const requiredRoutines = <R>(plan: RoutinesUnderEitherName<R>): R[] => {
-  const routines = sentRoutines(plan);
-
-  if (routines === undefined) {
-    throw new Error(
-      "A Plan write sends its Routines under `routines` (or `workouts`)"
-    );
-  }
-
-  return routines;
-};
+/** `NewPlan` under the name its callers import it by. */
+export type NewPlanWithRoutines = NewPlan;
 
 interface PlanMetadataColumns<M extends Partial<PlanMetadata>> {
   description: M["description"];
@@ -698,7 +615,7 @@ const repeatedPlan = async (
   tx: Transaction,
   userId: string,
   requestKey: string | undefined
-): Promise<PlanDetailWithRoutines> => {
+): Promise<PlanDetail> => {
   if (requestKey === undefined) {
     throw new Error("A Plan insert without a request key was skipped");
   }
@@ -721,8 +638,7 @@ const repeatedPlan = async (
 /**
  * Creates a Plan for the User with its Routines, Exercises and sets, in array
  * order, and by default makes it the User's active Plan. Returns the Plan in
- * full. The Routines come under `routines` or, by their old name, `workouts`
- * (ADR 0029); both throws.
+ * full.
  * Runs in `tx` from `asUser`, so it commits fully or not at all; RLS and the
  * retired-id triggers refuse a `userId` other than the caller's own.
  * Exercise slugs aren't checked.
@@ -734,11 +650,10 @@ const repeatedPlan = async (
 export const createPlan = async (
   tx: Transaction,
   userId: string,
-  plan: NewPlan | NewPlanWithRoutines,
+  { routines, ...plan }: NewPlan,
   { activate = true, requestKey }: CreatePlanOptions = {}
-): Promise<PlanDetailWithRoutines> => {
+): Promise<PlanDetail> => {
   const key = requestKey === "" ? undefined : requestKey;
-  const routines = requiredRoutines<PlanRoutineInput>(plan);
 
   const [created] = await tx
     .insert(plans)
@@ -770,25 +685,21 @@ export const createPlan = async (
 
 /**
  * Changes to a Plan: only the metadata fields given (`note: null` clears the
- * note) and, with `routines` (or by their old name `workouts`, never both),
- * the complete new list of Routines.
+ * note) and, with `routines`, the complete new list of Routines.
  */
 export interface PlanChanges extends Partial<PlanMetadata> {
   /** Replaces every Routine, in rotation order. */
   routines?: PlanRoutineInput[];
-  /** Deprecated: `routines` under its old name (ADR 0029). */
-  workouts?: PlanRoutineInput[];
 }
 
 /**
  * Updates one of the User's live Plans and returns it in full, or `null`
  * without changing anything when the User has no such live Plan (missing,
  * soft-deleted or another User's). Only the given metadata fields change,
- * plus `updated_at`. Without `routines` (or `workouts`) the Routines and their
+ * plus `updated_at`. Without `routines` the Routines and their
  * ids stay; with them every Routine is deleted and recreated from the list, in
  * array order (new ids; past Workout Sessions keep their logged sets but lose
- * the link to their Routine). Both names at once throws, before anything is
- * written. Does not change which Plan is active.
+ * the link to their Routine). Does not change which Plan is active.
  * Runs in `tx` from `asUser`, so it commits fully or not at all.
  *
  * The Plan row is locked first, by its UPDATE, before any Routine, the order
@@ -799,10 +710,8 @@ export const updatePlan = async (
   tx: Transaction,
   userId: string,
   planId: string,
-  { routines, workouts, ...metadata }: PlanChanges
-): Promise<PlanDetailWithRoutines | null> => {
-  const newRoutines = sentRoutines({ routines, workouts });
-
+  { routines: newRoutines, ...metadata }: PlanChanges
+): Promise<PlanDetail | null> => {
   const [updated] = await tx
     .update(plans)
     .set({ ...metadataColumns(metadata), updatedAt: sql`now()` })
@@ -849,34 +758,19 @@ export interface SavedPlanRoutine {
   name: string;
 }
 
-/** Deprecated: the old name of `SavedPlanRoutine` (ADR 0029). */
-export type SavedPlanWorkout = SavedPlanRoutine;
-
 /**
  * A whole Plan as the Plan builder saves it (ADR 0016): every detail (an
  * optional one left out is cleared) and every Routine, Routine Exercise and
  * set it keeps, each with the id it was read with, plus new ones without.
  */
-export interface SavedPlanWithRoutines extends Omit<
-  PlanMetadata,
-  "description"
-> {
+export interface SavedPlan extends Omit<PlanMetadata, "description"> {
   description?: string;
   /** In rotation order. */
   routines: SavedPlanRoutine[];
-  workouts?: never;
 }
 
-/**
- * Deprecated: a whole Plan with its Routines under their old name, `workouts`
- * (ADR 0029); `savePlan` takes either.
- */
-export interface SavedPlan extends Omit<PlanMetadata, "description"> {
-  description?: string;
-  routines?: never;
-  /** In rotation order. */
-  workouts: SavedPlanRoutine[];
-}
+/** `SavedPlan` under the name its callers import it by. */
+export type SavedPlanWithRoutines = SavedPlan;
 
 /**
  * Picks the Covers of the Routines a save creates: given them, in the order
@@ -894,14 +788,10 @@ export interface SavePlanOptions {
    * without it the new Routines get none.
    */
   coverNewRoutines?: CoverNewRoutines;
-  /**
-   * Deprecated: `coverNewRoutines` under its old name (ADR 0029); never both.
-   */
-  coverNewWorkouts?: CoverNewRoutines;
 }
 
 export type SavePlanResult =
-  | { plan: PlanDetailWithRoutines; status: "saved" }
+  | { plan: PlanDetail; status: "saved" }
   /**
    * An id that isn't one of this Plan's rows, sits under another parent than
    * the one it was sent under, or is sent twice; nothing was written.
@@ -1253,17 +1143,6 @@ const saveSets = async (
   }
 };
 
-/** The Cover picker a save was given, under whichever name it used. */
-const coverPickerOf = ({
-  coverNewRoutines,
-  coverNewWorkouts,
-}: SavePlanOptions): CoverNewRoutines | undefined =>
-  eitherName(
-    coverNewRoutines,
-    coverNewWorkouts,
-    "A Plan save takes `coverNewRoutines` or `coverNewWorkouts`"
-  );
-
 /**
  * Saves a whole Plan of the User (ADR 0016): its details, then each Routine,
  * Routine Exercise and set in the order sent. A row sent with its id is
@@ -1274,10 +1153,6 @@ const coverPickerOf = ({
  * array positions (1-based). An optional detail left out is cleared. Doesn't
  * change which Plan is active, and records the Weekly goal (a change only when
  * the active Plan's frequency changed). Returns the Plan in full.
- *
- * The Routines come under `routines` or, by their old name, `workouts`, and
- * the Cover picker as `coverNewRoutines` or `coverNewWorkouts` (ADR 0029);
- * both names at once throws, before anything is read or written.
  *
  * `not_found` (missing, soft-deleted or another User's Plan) and
  * `invalid_ids` change nothing. Runs in `tx` from `asUser`, so it commits
@@ -1291,12 +1166,9 @@ export const savePlan = async (
   tx: Transaction,
   userId: string,
   planId: string,
-  plan: SavedPlan | SavedPlanWithRoutines,
-  options: SavePlanOptions = {}
+  { routines: sentRoutines, ...plan }: SavedPlan,
+  { coverNewRoutines }: SavePlanOptions = {}
 ): Promise<SavePlanResult> => {
-  const sentRoutineList = requiredRoutines<SavedPlanRoutine>(plan);
-  const coverNewRoutines = coverPickerOf(options);
-
   const [locked] = await tx
     .select({ id: plans.id })
     .from(plans)
@@ -1308,7 +1180,7 @@ export const savePlan = async (
   }
 
   const tree = await lockPlanTree(tx, planId);
-  const savedRoutines = withLowercaseIds(sentRoutineList);
+  const savedRoutines = withLowercaseIds(sentRoutines);
   const invalid = invalidIds(tree, savedRoutines);
 
   if (invalid.length > 0) {

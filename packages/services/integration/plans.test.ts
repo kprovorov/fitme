@@ -182,7 +182,7 @@ const newPlan = (name: string): NewPlan => ({
   note: "Created by a service",
   place: "gym",
   workout_duration: 45,
-  workouts: [
+  routines: [
     {
       cover: pushCover,
       description: "Chest first",
@@ -290,7 +290,7 @@ describe("plan services", () => {
         place: "gym",
         updated_at: jsonTimestamp,
         workout_duration: null,
-        workouts: [
+        routines: [
           {
             cover: dayACover,
             description: "Legs",
@@ -376,7 +376,7 @@ describe("plan services", () => {
         created_at: "2026-01-01T00:00:00+00:00",
         id: older.id,
         name: "Older plan",
-        workouts: [
+        routines: [
           {
             cover: dayACover,
             exercise_count: 2,
@@ -423,7 +423,7 @@ describe("plan services", () => {
 
       expect(active).toStrictEqual(plan);
       expect(active).toMatchObject({ id: newer.id, is_active: true });
-      expect(active?.workouts.map((workout) => workout.id)).toStrictEqual([
+      expect(active?.routines.map((routine) => routine.id)).toStrictEqual([
         newer.dayA,
         newer.dayB,
       ]);
@@ -575,7 +575,7 @@ describe("plan services", () => {
         place: "gym",
         updated_at: jsonTimestamp,
         workout_duration: null,
-        workouts: [
+        routines: [
           {
             cover: dayACover,
             exercise_count: 2,
@@ -707,7 +707,7 @@ describe("plan services", () => {
         place: "gym",
         updated_at: jsonTimestamp,
         workout_duration: 45,
-        workouts: [
+        routines: [
           {
             cover: pushCover,
             description: "Chest first",
@@ -806,7 +806,7 @@ describe("plan services", () => {
         is_active: false,
         name: "Not activated",
       });
-      expect(created.workouts.map((workout) => workout.name)).toStrictEqual([
+      expect(created.routines.map((routine) => routine.name)).toStrictEqual([
         "Push",
         "Legs",
       ]);
@@ -819,7 +819,7 @@ describe("plan services", () => {
     it("stores any Exercise slug as given, unchecked", async () => {
       const plan = newPlan("Any slug");
       const anySlug = `not-in-any-library-${runId}`;
-      plan.workouts[1].exercises[0].exercise_slug = anySlug;
+      plan.routines[1].exercises[0].exercise_slug = anySlug;
 
       const created = await asUser(
         creator,
@@ -827,8 +827,8 @@ describe("plan services", () => {
       );
 
       expect(
-        created.workouts.map((workout) =>
-          workout.exercises.map((exercise) => exercise.exercise_slug)
+        created.routines.map((routine) =>
+          routine.exercises.map((exercise) => exercise.exercise_slug)
         )
       ).toStrictEqual([[benchSlug, squatSlug], [anySlug]]);
     });
@@ -836,7 +836,7 @@ describe("plan services", () => {
     it("leaves nothing behind when a write fails partway", async () => {
       const before = await plansOf(creator);
       const plan = newPlan("Half written");
-      plan.workouts[1].exercises[0].sets[0].reps_recommended =
+      plan.routines[1].exercises[0].sets[0].reps_recommended =
         OUT_OF_RANGE_REPS;
 
       await expect(
@@ -929,15 +929,15 @@ describe("plan services", () => {
 
     it("recreates every Workout from the list, in order, with new ids", async () => {
       const before = await read(updater, plan.id);
-      const oldIds = new Set(before?.workouts.map((workout) => workout.id));
-      const { workouts: replacement } = newPlan("Replacement");
+      const oldIds = new Set(before?.routines.map((routine) => routine.id));
+      const { routines: replacement } = newPlan("Replacement");
 
       const updated = await asUser(
         updater,
         async (tx) =>
           await updatePlan(tx, updater, plan.id, {
             goal: "muscle-gain",
-            workouts: replacement.toReversed(),
+            routines: replacement.toReversed(),
           })
       );
 
@@ -949,11 +949,11 @@ describe("plan services", () => {
         name: "Renamed",
       });
       expect(
-        updated?.workouts.map((workout) => [
-          workout.order,
-          workout.name,
-          workout.cover,
-          workout.exercises.map((exercise) => [
+        updated?.routines.map((routine) => [
+          routine.order,
+          routine.name,
+          routine.cover,
+          routine.exercises.map((exercise) => [
             exercise.order,
             exercise.exercise_slug,
             exercise.sets.map((set) => [set.order, set.reps_recommended]),
@@ -979,8 +979,8 @@ describe("plan services", () => {
         ],
       ]);
 
-      for (const workout of updated?.workouts ?? []) {
-        expect(oldIds.has(workout.id)).toBeFalsy();
+      for (const routine of updated?.routines ?? []) {
+        expect(oldIds.has(routine.id)).toBeFalsy();
       }
 
       const leftovers = await withService((tx) =>
@@ -1013,7 +1013,7 @@ describe("plan services", () => {
           async (tx) =>
             await updatePlan(tx, bystander, bystanderPlan.id, {
               name: "Hijacked",
-              workouts: newPlan("Hijacked").workouts,
+              routines: newPlan("Hijacked").routines,
             })
         )
       ).resolves.toBeNull();
@@ -1053,7 +1053,7 @@ describe("plan services", () => {
 
     it("changes nothing when a write fails partway", async () => {
       const before = await read(updater, plan.id);
-      const { workouts: replacement } = newPlan("Half written");
+      const { routines: replacement } = newPlan("Half written");
       replacement[1].exercises[0].sets[0].reps_recommended = OUT_OF_RANGE_REPS;
 
       await expect(
@@ -1062,7 +1062,7 @@ describe("plan services", () => {
           async (tx) =>
             await updatePlan(tx, updater, plan.id, {
               name: "Not saved",
-              workouts: replacement,
+              routines: replacement,
             })
         )
       ).rejects.toMatchObject({ cause: { code: NUMERIC_OUT_OF_RANGE } });
@@ -1085,7 +1085,7 @@ describe("plan services", () => {
           async (tx) =>
             await updatePlan(tx, updater, plan.id, {
               name: "Ghost",
-              workouts: newPlan("Ghost").workouts,
+              routines: newPlan("Ghost").routines,
             })
         )
       ).resolves.toBeNull();
@@ -1096,7 +1096,7 @@ describe("plan services", () => {
 
       expect(row?.name).toBe(before?.name);
 
-      const workoutIds = await withService((tx) =>
+      const routineIds = await withService((tx) =>
         tx
           .select({ id: routines.id })
           .from(routines)
@@ -1104,8 +1104,8 @@ describe("plan services", () => {
           .orderBy(routines.order)
       );
 
-      expect(workoutIds.map((workout) => workout.id)).toStrictEqual(
-        before?.workouts.map((workout) => workout.id)
+      expect(routineIds.map((routine) => routine.id)).toStrictEqual(
+        before?.routines.map((routine) => routine.id)
       );
     });
   });

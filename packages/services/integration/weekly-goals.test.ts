@@ -40,7 +40,7 @@ const plan = (frequency: number): NewPlan => ({
   name: `${frequency} a week`,
   place: "gym",
   workout_duration: 45,
-  workouts: [
+  routines: [
     {
       description: "Day A",
       exercises: [
@@ -221,7 +221,7 @@ describe("the Weekly goal log", () => {
     const userId = newUser("Finish");
 
     // An older client's direct write: no service recorded the goal
-    const workoutId = await withService(async (tx) => {
+    const routineId = await withService(async (tx) => {
       await tx.insert(plans).values({
         frequency: 4,
         goal: "strength",
@@ -241,8 +241,8 @@ describe("the Weekly goal log", () => {
     const created = await asUser(
       userId,
       async (tx) =>
-        await updatePlan(tx, userId, workoutId, {
-          workouts: plan(4).workouts,
+        await updatePlan(tx, userId, routineId, {
+          routines: plan(4).routines,
         })
     );
 
@@ -251,7 +251,7 @@ describe("the Weekly goal log", () => {
     const started = await asUser(
       userId,
       async (tx) =>
-        await startWorkoutSession(tx, created?.workouts[0]?.id ?? "")
+        await startWorkoutSession(tx, created?.routines[0]?.id ?? "")
     );
 
     if (started.status !== "started") {
