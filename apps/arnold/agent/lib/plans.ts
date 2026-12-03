@@ -7,24 +7,22 @@ import type {
 } from "@fitme/services/plans";
 
 import { withExerciseDetails } from "./exercises";
+import { routineName, withoutOldName } from "./routine-names";
 
 /**
- * A Plan's Routines, read by the services' Routine name (ADR 0029). The
- * services always answer it beside the old `workouts`, as a twin no spread
- * sees; it's typed optional only until their contract, so a copy that lost
- * the twin falls back to the old name, the same list.
+ * A Plan's Routines, read by the services' Routine name (ADR 0029), never by
+ * the old `workouts`.
  */
-export const routinesOf = <R>(plan: { routines?: R[]; workouts: R[] }): R[] =>
-  plan.routines ?? plan.workouts;
+export const routinesOf = <R>(plan: { routines?: R[] }): R[] =>
+  routineName(plan.routines, "routines");
 
 /**
- * A Plan's own fields without its Routines under either name: a spread keeps
- * the old `workouts`, which the model never reads (ADR 0029).
+ * A Plan's own fields without its Routines under the old name: until the
+ * services' contract a spread keeps `workouts`, which the model never reads
+ * (ADR 0029).
  */
-const planFields = <P extends { workouts: unknown }>({
-  workouts: _oldName,
-  ...fields
-}: P) => fields;
+const planFields = <P extends object>(plan: P) =>
+  withoutOldName(plan, "workouts");
 
 /**
  * A Plan as `get_plans` answers it: its Routines under `routines`, never

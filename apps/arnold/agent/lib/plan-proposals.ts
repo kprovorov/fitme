@@ -26,6 +26,7 @@ import { z } from "zod";
 import { checkExerciseSlugs, exerciseSlugSchema } from "./exercises";
 import { getLibraryIndex } from "./library-index";
 import { routinesOf } from "./plans";
+import { routineName } from "./routine-names";
 import { setSchema } from "./workout-edits";
 
 const WEIGHT_SCALE = 10 ** MAX_WEIGHT_DECIMALS;
@@ -252,11 +253,9 @@ export interface ProposalCounts {
 }
 
 /**
- * The counts a saved proposal answered, read by their Routine names. The
- * services always answer those beside the old `workouts*` ones, as twins no
- * spread sees; they're typed optional only until their contract, so a copy
- * that lost them falls back to the old names, the same counts. It never
- * throws: the save has committed by the time it's read.
+ * The counts a saved proposal answered, read by the services' Routine names
+ * (ADR 0029), never by the old `workouts*` ones. It throws only on a services
+ * answer without them, a bug.
  */
 export const savedCounts = ({
   exercisesAdded,
@@ -267,15 +266,12 @@ export const savedCounts = ({
   setsAdded,
   setsChanged,
   setsRemoved,
-  workoutsAdded,
-  workoutsChanged,
-  workoutsRemoved,
 }: PlanProposalChanges): ProposalCounts => ({
   exercisesAdded,
   exercisesRemoved,
-  routinesAdded: routinesAdded ?? workoutsAdded,
-  routinesChanged: routinesChanged ?? workoutsChanged,
-  routinesRemoved: routinesRemoved ?? workoutsRemoved,
+  routinesAdded: routineName(routinesAdded, "routinesAdded"),
+  routinesChanged: routineName(routinesChanged, "routinesChanged"),
+  routinesRemoved: routineName(routinesRemoved, "routinesRemoved"),
   setsAdded,
   setsChanged,
   setsRemoved,
