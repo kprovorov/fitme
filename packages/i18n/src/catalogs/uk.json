@@ -186,10 +186,6 @@
         "weekResult": "{{done, number}} з {{goal, number}}",
         "empty": "Тижневу ціль ще не встановлено."
       },
-      "workout": {
-        "gone": "Це тренування більше недоступне.",
-        "failed": "Не вдалося завантажити тренування"
-      },
       "routine": {
         "gone": "Цей комплекс більше недоступний.",
         "failed": "Не вдалося завантажити комплекс"
@@ -247,26 +243,14 @@
         "setsRemoved_few": "{{count, number}} підходи видалено",
         "setsRemoved_many": "{{count, number}} підходів видалено",
         "setsRemoved_other": "{{count, number}} підходу видалено",
-        "workoutsAdded_one": "{{count, number}} тренування додано",
-        "workoutsAdded_few": "{{count, number}} тренування додано",
-        "workoutsAdded_many": "{{count, number}} тренувань додано",
-        "workoutsAdded_other": "{{count, number}} тренування додано",
         "routinesAdded_one": "{{count, number}} комплекс додано",
         "routinesAdded_few": "{{count, number}} комплекси додано",
         "routinesAdded_many": "{{count, number}} комплексів додано",
         "routinesAdded_other": "{{count, number}} комплексу додано",
-        "workoutsChanged_one": "{{count, number}} тренування змінено",
-        "workoutsChanged_few": "{{count, number}} тренування змінено",
-        "workoutsChanged_many": "{{count, number}} тренувань змінено",
-        "workoutsChanged_other": "{{count, number}} тренування змінено",
         "routinesChanged_one": "{{count, number}} комплекс змінено",
         "routinesChanged_few": "{{count, number}} комплекси змінено",
         "routinesChanged_many": "{{count, number}} комплексів змінено",
         "routinesChanged_other": "{{count, number}} комплексу змінено",
-        "workoutsRemoved_one": "{{count, number}} тренування видалено",
-        "workoutsRemoved_few": "{{count, number}} тренування видалено",
-        "workoutsRemoved_many": "{{count, number}} тренувань видалено",
-        "workoutsRemoved_other": "{{count, number}} тренування видалено",
         "routinesRemoved_one": "{{count, number}} комплекс видалено",
         "routinesRemoved_few": "{{count, number}} комплекси видалено",
         "routinesRemoved_many": "{{count, number}} комплексів видалено",
@@ -282,20 +266,12 @@
         "sets_few": "{{count, number}} підходи",
         "sets_many": "{{count, number}} підходів",
         "sets_other": "{{count, number}} підходу",
-        "workouts_one": "{{count, number}} тренування",
-        "workouts_few": "{{count, number}} тренування",
-        "workouts_many": "{{count, number}} тренувань",
-        "workouts_other": "{{count, number}} тренування",
         "routines_one": "{{count, number}} комплекс",
         "routines_few": "{{count, number}} комплекси",
         "routines_many": "{{count, number}} комплексів",
         "routines_other": "{{count, number}} комплексу"
       },
       "saving": "Збереження…",
-      "unchanged_one": "{{workouts}} без змін.",
-      "unchanged_few": "{{workouts}} без змін.",
-      "unchanged_many": "{{workouts}} без змін.",
-      "unchanged_other": "{{workouts}} без змін.",
       "unchangedRoutines_one": "{{routines}} без змін.",
       "unchangedRoutines_few": "{{routines}} без змін.",
       "unchangedRoutines_many": "{{routines}} без змін.",
@@ -786,7 +762,6 @@
   "home": {
     "managePlans": "Керувати планами",
     "createPlan": "Створити план",
-    "workouts": "Тренування",
     "routines": "Комплекси",
     "planMenu": "Параметри плану",
     "logo": "Fitme",
@@ -994,7 +969,6 @@
     "title": "Створити план",
     "question": "Як створити цей план?",
     "byHand": "Створити самостійно",
-    "byHandHint": "Оберіть свої тренування, вправи та підходи.",
     "byHandRoutinesHint": "Оберіть свої комплекси, вправи та підходи.",
     "askArnold": "Запитати Arnold",
     "askArnoldHint": "ШІ Fitme складе план під ваші цілі.",
@@ -1020,48 +994,18 @@
     "experience": "Рівень підготовки",
     "place": "Місце",
     "unset": "Не вказано",
-    "workouts": "Тренування",
     "routines": "Комплекси",
-    "workoutsHint": "У порядку ротації: перше — наступне.",
     "routinesHint": "У порядку ротації: перший — наступний.",
-    "noWorkouts": "У плані має бути хоча б одне тренування.",
     "noRoutines": "У плані має бути хоча б один комплекс.",
-    "workoutActions": "Дії для «{{name}}»",
     "routineActions": "Дії для «{{name}}»",
     "moveUp": "Перемістити «{{name}}» вище",
     "moveDown": "Перемістити «{{name}}» нижче",
     "remove": "Видалити «{{name}}»",
-    "addWorkout": "Додати тренування",
     "addRoutine": "Додати комплекс",
-    "newWorkoutName": "Тренування {{letter}}",
     "newRoutineName": "Комплекс {{letter}}",
-    "openWorkout": "Редагувати «{{name}}»",
     "openRoutine": "Редагувати «{{name}}»",
-    "workoutNeedsExercise": "Потрібна хоча б одна вправа",
     "routineNeedsExercise": "Потрібна хоча б одна вправа",
-    "workoutNeedsFixing": "Перевірте назву та підходи цього тренування",
     "routineNeedsFixing": "Перевірте назву та підходи цього комплексу",
-    "workout": {
-      "title": "Редагувати тренування",
-      "name": "Назва",
-      "namePlaceholder": "Назва тренування",
-      "exercises": "Вправи",
-      "exercisesHint": "У порядку виконання.",
-      "noExercises": "Додайте вправу до цього тренування.",
-      "addExercise": "Додати вправу",
-      "exerciseActions": "Дії для «{{name}}»",
-      "moveUp": "Перемістити «{{name}}» вище",
-      "moveDown": "Перемістити «{{name}}» нижче",
-      "replace": "Замінити «{{name}}»",
-      "remove": "Видалити «{{name}}»",
-      "removeSet": "Видалити підхід {{order, number}}",
-      "errors": {
-        "nameRequired": "Вкажіть назву тренування",
-        "repsRange": "Повторень має бути цілим числом від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}",
-        "weightRange": "Вага має бути числом від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}",
-        "restRange": "Відпочинок має бути цілим числом секунд від {{min, number(useGrouping: false)}} до {{max, number(useGrouping: false)}}"
-      }
-    },
     "routine": {
       "title": "Редагувати комплекс",
       "name": "Назва",
@@ -1109,7 +1053,6 @@
   },
   "planUpdate": {
     "title": "Оновити план?",
-    "description": "Зберегти сьогоднішні зміни в «{{workout}}» у плані «{{plan}}».",
     "routineDescription": "Зберегти сьогоднішні зміни в «{{routine}}» у плані «{{plan}}».",
     "failed": "Не вдалося оновити план. Перевірте з’єднання і спробуйте ще раз.",
     "rateLimited": "Забагато запитів. Спробуйте ще раз через {{seconds, number}} с.",
@@ -1139,20 +1082,6 @@
     "goBack": "Назад",
     "edit": "Редагувати комплекс",
     "loadError": "Не вдалося завантажити комплекс. Перевірте з’єднання й спробуйте ще раз.",
-    "exerciseDetailsHint": "Відкриває опис вправи"
-  },
-  "plannedWorkout": {
-    "stats": {
-      "duration": "Тривалість",
-      "exercises": "Вправи",
-      "sets": "Підходи"
-    },
-    "durationMinutes": "{{minutes, number}} хв",
-    "noExercises": "У цьому тренуванні ще немає вправ.",
-    "gone": "Цього тренування більше немає",
-    "goBack": "Назад",
-    "edit": "Редагувати тренування",
-    "loadError": "Не вдалося завантажити тренування. Перевірте з’єднання й спробуйте ще раз.",
     "exerciseDetailsHint": "Відкриває опис вправи"
   },
   "planner": {
@@ -1256,10 +1185,6 @@
     "notFound": {
       "title": "План не знайдено",
       "back": "До планів"
-    },
-    "noWorkouts": {
-      "title": "Тренувань ще немає",
-      "message": "Додайте тренування до цього плану, щоб почати тренуватися."
     },
     "noRoutines": {
       "title": "Комплексів ще немає",
@@ -1624,8 +1549,7 @@
     "changeEmailTitle": "Підтверди нову ел. пошту"
   },
   "workoutCard": {
-    "toWorkout": "Перейти до тренування",
-    "openHint": "Відкриває тренування"
+    "toWorkout": "Перейти до тренування"
   },
   "workoutSession": {
     "finish": "Завершити",
@@ -1682,7 +1606,6 @@
     "newRecords": "Нові рекорди",
     "records": "Рекорди",
     "weeklyGoalReached": "Ціль на тиждень досягнуто",
-    "next": "Далі: {{workout}}",
     "nextRoutine": "Далі: {{routine}}",
     "mapLabel": "Карта м’язів. Треновано в цьому тренуванні: {{muscleGroups}}"
   }

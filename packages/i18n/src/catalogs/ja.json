@@ -177,10 +177,6 @@
         "weekResult": "{{done, number}} / {{goal, number}}",
         "empty": "週間目標はまだ設定されていません。"
       },
-      "workout": {
-        "gone": "このワークアウトは利用できなくなりました。",
-        "failed": "ワークアウトを読み込めませんでした"
-      },
       "routine": {
         "gone": "このメニューは利用できなくなりました。",
         "failed": "メニューを読み込めませんでした"
@@ -223,22 +219,17 @@
         "setsAdded_other": "{{count, number}}セットを追加",
         "setsChanged_other": "{{count, number}}セットを更新",
         "setsRemoved_other": "{{count, number}}セットを削除",
-        "workoutsAdded_other": "{{count, number}}ワークアウトを追加",
         "routinesAdded_other": "{{count, number}}メニューを追加",
-        "workoutsChanged_other": "{{count, number}}ワークアウトを変更",
         "routinesChanged_other": "{{count, number}}メニューを変更",
-        "workoutsRemoved_other": "{{count, number}}ワークアウトを削除",
         "routinesRemoved_other": "{{count, number}}メニューを削除"
       },
       "savedNewPlan": "保存して有効にしました：{{changes}}。",
       "savedNewPlanCounts": {
         "exercises_other": "{{count, number}}種目",
         "sets_other": "{{count, number}}セット",
-        "workouts_other": "{{count, number}}ワークアウト",
         "routines_other": "{{count, number}}メニュー"
       },
       "saving": "保存中…",
-      "unchanged_other": "{{workouts}}は変更ありません。",
       "unchangedRoutines_other": "{{routines}}は変更ありません。",
       "viewPlan": "プランを見る",
       "withdrawn": "この提案は無効になりました。"
@@ -672,7 +663,6 @@
   "home": {
     "managePlans": "プランを管理",
     "createPlan": "プランを作成",
-    "workouts": "ワークアウト",
     "routines": "メニュー",
     "planMenu": "プランのオプション",
     "logo": "Fitme",
@@ -868,7 +858,6 @@
     "title": "プランを作成",
     "question": "このプランをどう作りますか？",
     "byHand": "自分で作る",
-    "byHandHint": "ワークアウト、エクササイズ、セットを自分で選びます。",
     "byHandRoutinesHint": "メニュー、エクササイズ、セットを自分で選びます。",
     "askArnold": "Arnold に相談",
     "askArnoldHint": "Fitme の AI が目標に合わせてプランを作ります。",
@@ -894,48 +883,18 @@
     "experience": "経験レベル",
     "place": "場所",
     "unset": "未設定",
-    "workouts": "ワークアウト",
     "routines": "メニュー",
-    "workoutsHint": "順番に繰り返します。先頭が次のワークアウトです。",
     "routinesHint": "順番に繰り返します。先頭が次のメニューです。",
-    "noWorkouts": "プランには1つ以上のワークアウトが必要です。",
     "noRoutines": "プランには1つ以上のメニューが必要です。",
-    "workoutActions": "{{name}}の操作",
     "routineActions": "{{name}}の操作",
     "moveUp": "{{name}}を上へ移動",
     "moveDown": "{{name}}を下へ移動",
     "remove": "{{name}}を削除",
-    "addWorkout": "ワークアウトを追加",
     "addRoutine": "メニューを追加",
-    "newWorkoutName": "ワークアウト{{letter}}",
     "newRoutineName": "メニュー{{letter}}",
-    "openWorkout": "{{name}}を編集",
     "openRoutine": "{{name}}を編集",
-    "workoutNeedsExercise": "1つ以上の種目が必要です",
     "routineNeedsExercise": "1つ以上の種目が必要です",
-    "workoutNeedsFixing": "ワークアウト名とセットを確認してください",
     "routineNeedsFixing": "メニュー名とセットを確認してください",
-    "workout": {
-      "title": "ワークアウトを編集",
-      "name": "名前",
-      "namePlaceholder": "ワークアウト名",
-      "exercises": "種目",
-      "exercisesHint": "実施する順番に並んでいます。",
-      "noExercises": "このワークアウトに種目を追加してください。",
-      "addExercise": "種目を追加",
-      "exerciseActions": "{{name}}の操作",
-      "moveUp": "{{name}}を上へ移動",
-      "moveDown": "{{name}}を下へ移動",
-      "replace": "{{name}}を変更",
-      "remove": "{{name}}を削除",
-      "removeSet": "セット{{order, number}}を削除",
-      "errors": {
-        "nameRequired": "ワークアウト名を入力してください",
-        "repsRange": "回数は{{min, number(useGrouping: false)}}〜{{max, number(useGrouping: false)}}の整数で入力してください",
-        "weightRange": "重量は{{min, number(useGrouping: false)}}〜{{max, number(useGrouping: false)}}の数値で入力してください",
-        "restRange": "休憩時間は{{min, number(useGrouping: false)}}〜{{max, number(useGrouping: false)}}秒の整数で入力してください"
-      }
-    },
     "routine": {
       "title": "メニューを編集",
       "name": "名前",
@@ -983,7 +942,6 @@
   },
   "planUpdate": {
     "title": "プランを更新しますか？",
-    "description": "今日の{{workout}}への変更を{{plan}}に保存します。",
     "routineDescription": "今日の{{routine}}への変更を{{plan}}に保存します。",
     "failed": "プランを更新できませんでした。接続を確認して、もう一度お試しください。",
     "rateLimited": "リクエストが多すぎます。{{seconds, number}}秒後にお試しください。",
@@ -1013,20 +971,6 @@
     "goBack": "戻る",
     "edit": "メニューを編集",
     "loadError": "このメニューを読み込めませんでした。接続を確認して、もう一度お試しください。",
-    "exerciseDetailsHint": "種目の詳細を開きます"
-  },
-  "plannedWorkout": {
-    "stats": {
-      "duration": "時間",
-      "exercises": "種目",
-      "sets": "セット"
-    },
-    "durationMinutes": "{{minutes, number}}分",
-    "noExercises": "このワークアウトにはまだ種目がありません。",
-    "gone": "このワークアウトは存在しません",
-    "goBack": "戻る",
-    "edit": "ワークアウトを編集",
-    "loadError": "このワークアウトを読み込めませんでした。接続を確認して、もう一度お試しください。",
     "exerciseDetailsHint": "種目の詳細を開きます"
   },
   "planner": {
@@ -1118,10 +1062,6 @@
     "notFound": {
       "title": "プランが見つかりません",
       "back": "プラン一覧に戻る"
-    },
-    "noWorkouts": {
-      "title": "ワークアウトはまだありません",
-      "message": "このプランにワークアウトを追加すると、トレーニングを始められます。"
     },
     "noRoutines": {
       "title": "メニューはまだありません",
@@ -1444,8 +1384,7 @@
     "changeEmailTitle": "新しいメールアドレスを確認"
   },
   "workoutCard": {
-    "toWorkout": "ワークアウトへ",
-    "openHint": "ワークアウトを開きます"
+    "toWorkout": "ワークアウトへ"
   },
   "workoutSession": {
     "finish": "終了",
@@ -1499,7 +1438,6 @@
     "newRecords": "新記録",
     "records": "記録",
     "weeklyGoalReached": "週の目標を達成",
-    "next": "次：{{workout}}",
     "nextRoutine": "次：{{routine}}",
     "mapLabel": "筋肉マップ。このワークアウトで鍛えた部位：{{muscleGroups}}"
   }

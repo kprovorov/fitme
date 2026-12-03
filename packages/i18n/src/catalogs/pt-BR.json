@@ -183,10 +183,6 @@
         "weekResult": "{{done, number}} de {{goal, number}}",
         "empty": "Nenhuma meta semanal definida ainda."
       },
-      "workout": {
-        "gone": "Este treino não está mais disponível.",
-        "failed": "Não foi possível carregar este treino"
-      },
       "routine": {
         "gone": "Esta rotina não está mais disponível.",
         "failed": "Não foi possível carregar esta rotina"
@@ -239,21 +235,12 @@
         "setsRemoved_one": "{{count, number}} série removida",
         "setsRemoved_many": "{{count, number}} séries removidas",
         "setsRemoved_other": "{{count, number}} séries removidas",
-        "workoutsAdded_one": "{{count, number}} treino adicionado",
-        "workoutsAdded_many": "{{count, number}} treinos adicionados",
-        "workoutsAdded_other": "{{count, number}} treinos adicionados",
         "routinesAdded_one": "{{count, number}} rotina adicionada",
         "routinesAdded_many": "{{count, number}} rotinas adicionadas",
         "routinesAdded_other": "{{count, number}} rotinas adicionadas",
-        "workoutsChanged_one": "{{count, number}} treino alterado",
-        "workoutsChanged_many": "{{count, number}} treinos alterados",
-        "workoutsChanged_other": "{{count, number}} treinos alterados",
         "routinesChanged_one": "{{count, number}} rotina alterada",
         "routinesChanged_many": "{{count, number}} rotinas alteradas",
         "routinesChanged_other": "{{count, number}} rotinas alteradas",
-        "workoutsRemoved_one": "{{count, number}} treino removido",
-        "workoutsRemoved_many": "{{count, number}} treinos removidos",
-        "workoutsRemoved_other": "{{count, number}} treinos removidos",
         "routinesRemoved_one": "{{count, number}} rotina removida",
         "routinesRemoved_many": "{{count, number}} rotinas removidas",
         "routinesRemoved_other": "{{count, number}} rotinas removidas"
@@ -266,17 +253,11 @@
         "sets_one": "{{count, number}} série",
         "sets_many": "{{count, number}} séries",
         "sets_other": "{{count, number}} séries",
-        "workouts_one": "{{count, number}} treino",
-        "workouts_many": "{{count, number}} treinos",
-        "workouts_other": "{{count, number}} treinos",
         "routines_one": "{{count, number}} rotina",
         "routines_many": "{{count, number}} rotinas",
         "routines_other": "{{count, number}} rotinas"
       },
       "saving": "Salvando…",
-      "unchanged_one": "{{workouts}} não muda.",
-      "unchanged_many": "{{workouts}} não mudam.",
-      "unchanged_other": "{{workouts}} não mudam.",
       "unchangedRoutines_one": "{{routines}} não muda.",
       "unchangedRoutines_many": "{{routines}} não mudam.",
       "unchangedRoutines_other": "{{routines}} não mudam.",
@@ -748,7 +729,6 @@
   "home": {
     "managePlans": "Gerenciar planos",
     "createPlan": "Criar plano",
-    "workouts": "Treinos",
     "routines": "Rotinas",
     "planMenu": "Opções do plano",
     "logo": "Fitme",
@@ -952,7 +932,6 @@
     "title": "Criar plano",
     "question": "Como você quer criar este plano?",
     "byHand": "Criar você mesmo",
-    "byHandHint": "Escolha seus treinos, exercícios e séries.",
     "byHandRoutinesHint": "Escolha suas rotinas, exercícios e séries.",
     "askArnold": "Pedir ao Arnold",
     "askArnoldHint": "A IA do Fitme monta um plano para os seus objetivos.",
@@ -978,48 +957,18 @@
     "experience": "Nível de experiência",
     "place": "Local",
     "unset": "Não definido",
-    "workouts": "Treinos",
     "routines": "Rotinas",
-    "workoutsHint": "Na ordem de rotação: o primeiro é o próximo.",
     "routinesHint": "Na ordem de rotação: a primeira é a próxima.",
-    "noWorkouts": "Um plano precisa de pelo menos um treino.",
     "noRoutines": "Um plano precisa de pelo menos uma rotina.",
-    "workoutActions": "Ações para {{name}}",
     "routineActions": "Ações para {{name}}",
     "moveUp": "Mover {{name}} para cima",
     "moveDown": "Mover {{name}} para baixo",
     "remove": "Remover {{name}}",
-    "addWorkout": "Adicionar treino",
     "addRoutine": "Adicionar rotina",
-    "newWorkoutName": "Treino {{letter}}",
     "newRoutineName": "Rotina {{letter}}",
-    "openWorkout": "Editar {{name}}",
     "openRoutine": "Editar {{name}}",
-    "workoutNeedsExercise": "Precisa de pelo menos um exercício",
     "routineNeedsExercise": "Precisa de pelo menos um exercício",
-    "workoutNeedsFixing": "Verifique o nome e as séries deste treino",
     "routineNeedsFixing": "Verifique o nome e as séries desta rotina",
-    "workout": {
-      "title": "Editar treino",
-      "name": "Nome",
-      "namePlaceholder": "Nome do treino",
-      "exercises": "Exercícios",
-      "exercisesHint": "Na ordem em que você os faz.",
-      "noExercises": "Adicione um exercício a este treino.",
-      "addExercise": "Adicionar exercício",
-      "exerciseActions": "Ações para {{name}}",
-      "moveUp": "Mover {{name}} para cima",
-      "moveDown": "Mover {{name}} para baixo",
-      "replace": "Substituir {{name}}",
-      "remove": "Remover {{name}}",
-      "removeSet": "Remover série {{order, number}}",
-      "errors": {
-        "nameRequired": "Digite um nome para o treino",
-        "repsRange": "As repetições devem ser um número inteiro de {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
-        "weightRange": "O peso deve ser um número de {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}",
-        "restRange": "O descanso deve ser um número inteiro de segundos de {{min, number(useGrouping: false)}} a {{max, number(useGrouping: false)}}"
-      }
-    },
     "routine": {
       "title": "Editar rotina",
       "name": "Nome",
@@ -1067,7 +1016,6 @@
   },
   "planUpdate": {
     "title": "Atualizar seu plano?",
-    "description": "Salve as alterações de hoje em {{workout}} no plano {{plan}}.",
     "routineDescription": "Salve as alterações de hoje em {{routine}} no plano {{plan}}.",
     "failed": "Não foi possível atualizar seu plano. Verifique sua conexão e tente novamente.",
     "rateLimited": "Muitas solicitações. Tente novamente em {{seconds, number}} s.",
@@ -1097,20 +1045,6 @@
     "goBack": "Voltar",
     "edit": "Editar rotina",
     "loadError": "Não foi possível carregar esta rotina. Verifique sua conexão e tente novamente.",
-    "exerciseDetailsHint": "Abre os detalhes do exercício"
-  },
-  "plannedWorkout": {
-    "stats": {
-      "duration": "Duração",
-      "exercises": "Exercícios",
-      "sets": "Séries"
-    },
-    "durationMinutes": "{{minutes, number}} min",
-    "noExercises": "Este treino ainda não tem exercícios.",
-    "gone": "Este treino não existe mais",
-    "goBack": "Voltar",
-    "edit": "Editar treino",
-    "loadError": "Não foi possível carregar este treino. Verifique sua conexão e tente novamente.",
     "exerciseDetailsHint": "Abre os detalhes do exercício"
   },
   "planner": {
@@ -1210,10 +1144,6 @@
     "notFound": {
       "title": "Plano não encontrado",
       "back": "Voltar aos planos"
-    },
-    "noWorkouts": {
-      "title": "Nenhum treino ainda",
-      "message": "Adicione treinos a este plano para começar a treinar."
     },
     "noRoutines": {
       "title": "Nenhuma rotina ainda",
@@ -1564,8 +1494,7 @@
     "changeEmailTitle": "Confirme seu novo e-mail"
   },
   "workoutCard": {
-    "toWorkout": "Ir para o treino",
-    "openHint": "Abre o treino"
+    "toWorkout": "Ir para o treino"
   },
   "workoutSession": {
     "finish": "Terminar",
@@ -1621,7 +1550,6 @@
     "newRecords": "Novos recordes",
     "records": "Recordes",
     "weeklyGoalReached": "Meta semanal alcançada",
-    "next": "Próximo: {{workout}}",
     "nextRoutine": "Próxima: {{routine}}",
     "mapLabel": "Mapa muscular. Trabalhados neste treino: {{muscleGroups}}"
   }
