@@ -1028,6 +1028,10 @@ void describe("sim-loop.sh dry run", () => {
       /EXPO_PUBLIC_API_URL=http:\/\/localhost:\d+ pnpm --filter @fitme\/mobile exec expo start --dev-client --port \d+/u
     );
     assert.match(output, /xcrun simctl create/u);
+    // From apps/mobile/ios, so the Podfile's autolinking command sees the app
+    // (its react-native), not the repo root.
+    assert.match(output, /\+ \(cd \S+\/apps\/mobile\/ios && pod install\)/u);
+    assert.doesNotMatch(output, /--project-directory/u);
     assert.match(output, /xcodebuild .*CODE_SIGN_IDENTITY=-/u);
     assert.match(output, /with-dev-env\.sh Mcp -- node .*sim-loop\.mjs seed/u);
     assert.match(output, /open com\.fitmeproject\.ios --metro-port \d+/u);
