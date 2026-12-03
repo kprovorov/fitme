@@ -37,8 +37,8 @@ interface WorkoutSessionSummaryExerciseRowProps {
    */
   personalRecord: PersonalRecord | null;
   planId: string | null;
-  sessionId: string;
   routineId: string | null;
+  sessionId: string;
   workoutSessionExercise: WorkoutSessionExercise;
   /** The unit the session's weights are in. */
   weightUnit: WorkoutSession["weight_unit"];

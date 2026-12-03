@@ -35,17 +35,17 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
   const scrollView = useRef<ScrollViewInstance>(null);
   const { data: openSession } = useOpenWorkoutSessionQuery();
 
-  // The open Workout Session's Workout, if it's one of this Plan's.
-  const openWorkoutId =
+  // The open Workout Session's Routine, if it's one of this Plan's.
+  const openRoutineId =
     plan.routines.find(({ id }) => id === openSession?.routine?.id)?.id ?? null;
 
-  const [position, setPosition] = useState({ openWorkoutId, page: 0 });
+  const [position, setPosition] = useState({ openRoutineId, page: 0 });
 
-  if (position.openWorkoutId !== openWorkoutId) {
-    setPosition({ openWorkoutId, page: openWorkoutId ? 0 : position.page });
+  if (position.openRoutineId !== openRoutineId) {
+    setPosition({ openRoutineId, page: openRoutineId ? 0 : position.page });
   }
 
-  const isOpen = (workoutId: string) => Number(workoutId === openWorkoutId);
+  const isOpen = (routineId: string) => Number(routineId === openRoutineId);
 
   // A copy: plan.routines is the query cache's array, never sorted in place.
   // The rotation's first Workout is the Next one, after the open session's.
@@ -56,10 +56,10 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
   // A session opened from a later card moves that card to the front: scroll
   // back to it, or the card now at the old offset shows instead.
   useEffect(() => {
-    if (openWorkoutId) {
+    if (openRoutineId) {
       scrollView.current?.scrollTo({ animated: false, x: 0 });
     }
-  }, [openWorkoutId]);
+  }, [openRoutineId]);
   // The page scrolled to, kept in range when the Plan's Workouts change.
   const shownPage = Math.min(position.page, workouts.length - 1);
   const cardWidth = width - 2 * CARD_INSET;
@@ -69,7 +69,7 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
     nativeEvent,
   }: NativeSyntheticEvent<NativeScrollEvent>) => {
     setPosition({
-      openWorkoutId,
+      openRoutineId,
       page: Math.round(nativeEvent.contentOffset.x / pageWidth),
     });
   };

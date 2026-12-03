@@ -104,9 +104,9 @@ describe("WorkoutSessionExerciseCard", () => {
         onReplace={jest.fn()}
         planId="plan-1"
         readOnly={false}
+        routineId="workout-1"
         sessionId="session-1"
         weightUnit="kg"
-        routineId="workout-1"
         workoutSessionExercise={SESSION_EXERCISE}
       />
     );
@@ -130,9 +130,9 @@ describe("WorkoutSessionExerciseCard", () => {
         exercise={BENCH}
         planId={null}
         readOnly
+        routineId={null}
         sessionId="session-1"
         weightUnit="kg"
-        routineId={null}
         workoutSessionExercise={SESSION_EXERCISE}
       />
     );

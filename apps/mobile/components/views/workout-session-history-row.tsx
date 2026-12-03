@@ -38,8 +38,8 @@ export type WorkoutSessionHistoryRowEntry = Pick<
   | "id"
   | "logged_set_count"
   | "personal_records"
-  | "started_at"
   | "routine"
+  | "started_at"
   | "volume"
 >;
 

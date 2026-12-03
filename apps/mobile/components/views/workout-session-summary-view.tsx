@@ -280,8 +280,8 @@ const WorkoutSessionSummaryView = ({
                     personalRecord={personalRecordFor(exercise.exercise_slug)}
                     weightUnit={weightUnit}
                     planId={workoutSession.plan?.id ?? null}
-                    sessionId={workoutSession.id}
                     routineId={workoutSession.routine?.id ?? null}
+                    sessionId={workoutSession.id}
                     workoutSessionExercise={exercise}
                   />
                 </Fragment>

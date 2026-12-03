@@ -22,10 +22,10 @@ interface WorkoutSessionExerciseCardProps {
   planId: string | null;
   /** A finished session: no sets can be added. */
   readOnly: boolean;
+  routineId: string | null;
   sessionId: string;
   /** The unit its Workout Session's weights are in. */
   weightUnit: WorkoutSession["weight_unit"];
-  routineId: string | null;
   workoutSessionExercise: WorkoutSessionExercise;
 }
 
