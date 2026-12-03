@@ -13,31 +13,15 @@ export interface CoverRoutine {
   exercises: readonly { muscleGroups: readonly LegacyMuscleGroup[] }[];
 }
 
-/** Deprecated: the old name of `CoverRoutine` (ADR 0029), until every caller has moved. */
-export type CoverWorkout = CoverRoutine;
-
-interface PickCoversOptions {
+export interface PickCoversInput {
   covers: readonly CoverOption[];
+  /** The Routines to cover, in the Plan's order. */
+  routines: readonly CoverRoutine[];
   /** A number in [0, 1), like `Math.random` (the default). */
   random?: () => number;
   /** Cover ids the Plan's other Routines already use, repeats counted. */
   usedCoverIds?: readonly string[];
 }
-
-/**
- * The Routines to cover go in `routines`; `workouts` is their old name
- * (ADR 0029), taken until every caller has moved. One or the other, never both.
- */
-export type PickCoversInput = PickCoversOptions &
-  (
-    | { routines: readonly CoverRoutine[]; workouts?: never }
-    | {
-        routines?: never;
-
-        /** Deprecated: the old name of `routines` (ADR 0029), until every caller has moved. */
-        workouts: readonly CoverRoutine[];
-      }
-  );
 
 /**
  * The Routine's muscle groups, most-trained first: each counts once per
@@ -59,23 +43,6 @@ export const rankMuscleGroups = (
   return [...counts.entries()]
     .toSorted(([, a], [, b]) => b - a)
     .map(([group]) => group);
-};
-
-/** The Routines an input names, under whichever name it used. */
-const routinesOf = (input: PickCoversInput): readonly CoverRoutine[] => {
-  const { routines, workouts } = input;
-
-  if (routines !== undefined && workouts !== undefined) {
-    throw new Error("pickCovers takes `routines` or `workouts`, not both");
-  }
-
-  const named = routines ?? workouts;
-
-  if (named === undefined) {
-    throw new Error("pickCovers needs `routines` or `workouts`");
-  }
-
-  return named;
 };
 
 /** `items` must not be empty; a `random` outside [0, 1) is clamped into it. */
@@ -100,8 +67,7 @@ const pickAtRandom = <T>(items: readonly T[], random: () => number): T => {
  * muscle group, then the next group, then any, and picks one at random.
  */
 export const pickCovers = (input: PickCoversInput): (string | null)[] => {
-  const { covers, random = Math.random, usedCoverIds = [] } = input;
-  const routines = routinesOf(input);
+  const { covers, random = Math.random, routines, usedCoverIds = [] } = input;
 
   // A repeated id counts once, so it's never likelier to be picked.
   const options = [
