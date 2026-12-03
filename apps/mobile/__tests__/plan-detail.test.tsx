@@ -173,15 +173,15 @@ const seedActivePlan = (overrides: Partial<SeedPlan> = {}) => {
   });
 };
 
-/** The User's open Workout Session, of `workoutId`, started `ago` ms ago. */
-const seedOpenSession = (workoutId: string, ago = 0) => {
+/** The User's open Workout Session, of `routineId`, started `ago` ms ago. */
+const seedOpenSession = (routineId: string, ago = 0) => {
   backend.sessions.push({
     finished_at: null,
     id: "session-1",
     plan_id: "plan-1",
     started_at: new Date(Date.now() - ago).toISOString(),
-    workout_id: workoutId,
-    workoutName: "Upper A",
+    routine_id: routineId,
+    routineName: "Upper A",
   });
 };
 

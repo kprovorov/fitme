@@ -21,10 +21,10 @@ import {
 
 const StartButton = ({
   plan,
-  workout,
+  routine,
 }: {
   plan: FullPlan;
-  workout: PlanRoutine;
+  routine: PlanRoutine;
 }) => {
   const router = useRouter();
   const { t } = useTranslation();
@@ -32,9 +32,9 @@ const StartButton = ({
   // A 409 (another Workout's session opened meanwhile) re-reads the open
   // Workout Session, which turns the button into Resume.
   const { isStarting, startWorkout } = useStartWorkout(
-    workout.id,
+    routine.id,
     (sessionId) => {
-      router.push(workoutSessionPath(plan.id, workout.id, sessionId));
+      router.push(workoutSessionPath(plan.id, routine.id, sessionId));
     }
   );
 
@@ -112,9 +112,9 @@ const NewUserAction = () => {
     return (
       <StartButton
         // A new Workout is a new Start: its pending state is that Workout's.
-        key={step.workout.id}
+        key={step.routine.id}
         plan={step.plan}
-        workout={step.workout}
+        routine={step.routine}
       />
     );
   }

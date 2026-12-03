@@ -72,8 +72,8 @@ const seedSession = (
     id: "session-1",
     plan_id: "plan-1",
     started_at: "2026-11-27T09:00:00.000Z",
-    workout_id: "workout-1",
-    workoutName: "Leg Day",
+    routine_id: "workout-1",
+    routineName: "Leg Day",
     ...overrides,
   });
 };
@@ -125,7 +125,7 @@ describe("Workout Started", () => {
   });
 
   it("isn't sent when the start is refused for another Workout's session", async () => {
-    seedSession({ workout_id: "workout-2", workoutName: "Push Day" });
+    seedSession({ routine_id: "workout-2", routineName: "Push Day" });
 
     await start();
 
@@ -176,7 +176,7 @@ describe("Workout Completed", () => {
   });
 
   it("leaves out the Plan and Workout once they're gone", async () => {
-    seedSession({ plan_id: null, workout_id: null });
+    seedSession({ plan_id: null, routine_id: null });
 
     await finish();
 

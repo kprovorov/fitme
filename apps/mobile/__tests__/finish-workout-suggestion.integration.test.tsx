@@ -1304,8 +1304,8 @@ describe("starting a Workout from Home", () => {
     await settle();
   };
 
-  const sessionsOf = (workoutId: string) =>
-    backend.sessions.filter((session) => session.workout_id === workoutId);
+  const sessionsOf = (routineId: string) =>
+    backend.sessions.filter((session) => session.routine_id === routineId);
 
   it("starts the next Workout and opens its session with the Plan's sets", async () => {
     await startApp();
@@ -1315,7 +1315,7 @@ describe("starting a Workout from Home", () => {
     expect(
       fakePublicApi.requests.findLast(({ route }) => route === START)
     ).toMatchObject({
-      body: { workout_id: "w1" },
+      body: { routine_id: "w1" },
       route: START,
     });
     const [started] = sessionsOf("w1");
@@ -1334,8 +1334,8 @@ describe("starting a Workout from Home", () => {
       id: "open-1",
       plan_id: "plan-1",
       started_at: "2026-10-08T09:00:00.000Z",
-      workout_id: "w1",
-      workoutName: "Leg Day",
+      routine_id: "w1",
+      routineName: "Leg Day",
     });
 
     await startWorkout();
@@ -1354,8 +1354,8 @@ describe("starting a Workout from Home", () => {
       id: "open-2",
     });
     Object.assign(backend.session("open-2") ?? {}, {
-      workout_id: "w2",
-      workoutName: "Push Day",
+      routine_id: "w2",
+      routineName: "Push Day",
     });
   };
 
@@ -1642,8 +1642,8 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       id: SESSION,
       plan_id: "plan-1",
       started_at: "2026-10-08T10:00:00.000Z",
-      workout_id: "w1",
-      workoutName: "Leg Day",
+      routine_id: "w1",
+      routineName: "Leg Day",
     });
 
     const exercise = (id: string, slug: string, order: number) =>

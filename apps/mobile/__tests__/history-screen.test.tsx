@@ -138,19 +138,19 @@ interface Entry {
   /** Logged sets, as `[reps, weight]`; `null` weight for none. */
   sets: [number, number | null][];
   start: Date;
-  /** The Workout's name, `null` once the Workout is gone. */
-  workout: string | null;
+  /** The Routine's name, `null` once the Routine is gone. */
+  routine: string | null;
 }
 
 /** A finished Workout Session, with one Exercise holding its logged sets. */
-const seedEntry = ({ id, minutes, sets, start, workout }: Entry) => {
+const seedEntry = ({ id, minutes, sets, start, routine }: Entry) => {
   backend.sessions.push({
     finished_at: new Date(start.getTime() + minutes * MINUTE_MS).toISOString(),
     id,
     plan_id: null,
     started_at: start.toISOString(),
-    workout_id: workout === null ? null : `workout-${id}`,
-    workoutName: workout ?? "",
+    routine_id: routine === null ? null : `workout-${id}`,
+    routineName: routine ?? "",
   });
   backend.exercises.push({
     exercise_slug: "bench-press",
@@ -201,7 +201,7 @@ const pushDay: Entry = {
     [5, 10],
   ],
   start: thisMonth(3),
-  workout: "Push Day",
+  routine: "Push Day",
 };
 
 // 500 kg for 25 min, its Workout gone; one more set without a weight.
@@ -213,7 +213,7 @@ const goneWorkout: Entry = {
     [12, null],
   ],
   start: thisMonth(2),
-  workout: null,
+  routine: null,
 };
 
 // An empty completion: listed, but no progress.
@@ -222,7 +222,7 @@ const emptyCompletion: Entry = {
   minutes: 5,
   sets: [[0, 40]],
   start: thisMonth(1),
-  workout: "Pull Day",
+  routine: "Pull Day",
 };
 
 // Starts on last month's last night and finishes in this month: last month's.
@@ -231,7 +231,7 @@ const acrossMonths: Entry = {
   minutes: 90,
   sets: [[5, 60]],
   start: lastMonthsLastNight,
-  workout: "Legs",
+  routine: "Legs",
 };
 
 /**
@@ -329,7 +329,7 @@ describe("the History tab", () => {
         id: "historical-baseline",
         sets: [[5, system === "metric" ? 100 : 220.46]] as [number, number][],
         start: new Date(2024, 0, 1, 10),
-        workout: "Old Plan · Baseline",
+        routine: "Old Plan · Baseline",
       };
 
       const improved = {
@@ -337,7 +337,7 @@ describe("the History tab", () => {
         id: "historical-award",
         sets: [[3, weight]] as [number, number][],
         start: new Date(2024, 3, 3, 10),
-        workout: "New Plan · Improved",
+        routine: "New Plan · Improved",
       };
 
       seedEntry(older);
@@ -354,7 +354,7 @@ describe("the History tab", () => {
       expect(
         within(screen.getByRole("button", { name: result })).getByText(badge)
       ).toBeTruthy();
-      expect(screen.getByText(older.workout)).toBeTruthy();
+      expect(screen.getByText(older.routine)).toBeTruthy();
       expect(screen.getByText(monthTitle(improved.start))).toBeTruthy();
       await queryClient.refetchQueries();
       await settle(queryClient);
@@ -454,7 +454,7 @@ describe("the History tab", () => {
         minutes: 1,
         sets: [[1, 10]],
         start: new Date(thisMonth(1).getTime() + index * MINUTE_MS),
-        workout: `Workout ${index}`,
+        routine: `Workout ${index}`,
       });
     }
 
@@ -474,7 +474,7 @@ describe("the History tab", () => {
         minutes: 1,
         sets: [[1, 10]],
         start: new Date(thisMonth(1).getTime() + index * MINUTE_MS),
-        workout: `Workout ${index}`,
+        routine: `Workout ${index}`,
       });
     }
 
@@ -634,7 +634,7 @@ describe("the History tab's Weekly goal", () => {
       minutes: 45,
       sets,
       start: kyiv(local),
-      workout: "Full Body",
+      routine: "Full Body",
     });
   };
 

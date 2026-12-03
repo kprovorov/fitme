@@ -254,10 +254,10 @@ const showRoutine = (routineId = UPPER_A): FakeToolCall => ({
 });
 
 /** The same card under its old name, as an older Conversation holds it. */
-const showWorkout = (workoutId = UPPER_A): FakeToolCall => ({
-  input: { workout_id: workoutId },
+const showWorkout = (routineId = UPPER_A): FakeToolCall => ({
+  input: { workout_id: routineId },
   name: "show_workout",
-  output: { plan_id: PLAN_ID, workout_id: workoutId },
+  output: { plan_id: PLAN_ID, workout_id: routineId },
 });
 
 /** Every card this build announces, in `@fitme/core`'s `arnoldCards` order. */
@@ -273,14 +273,14 @@ const ANNOUNCED_CARDS = [
   "plan_proposal",
 ];
 
-/** Opens a Workout Session of `workoutId`, as the API would hold it. */
-const openSessionOf = (id: string, workoutId: string, workoutName: string) => {
-  backend.seed({ exercises: [], id, planId: PLAN_ID, workoutId });
+/** Opens a Workout Session of `routineId`, as the API would hold it. */
+const openSessionOf = (id: string, routineId: string, routineName: string) => {
+  backend.seed({ exercises: [], id, planId: PLAN_ID, routineId });
 
   const session = backend.session(id);
 
   if (session) {
-    session.workoutName = workoutName;
+    session.routineName = routineName;
   }
 };
 
@@ -450,7 +450,7 @@ describe.each([
     await settle(queryClient);
 
     const started = backend.sessions.find(
-      ({ workout_id }) => workout_id === UPPER_A
+      ({ routine_id }) => routine_id === UPPER_A
     );
 
     expect(started).toBeDefined();
@@ -614,7 +614,7 @@ describe.each([
     await settle(queryClient);
 
     const started = backend.sessions.find(
-      ({ workout_id }) => workout_id === UPPER_A
+      ({ routine_id }) => routine_id === UPPER_A
     );
 
     expect(started).toBeDefined();

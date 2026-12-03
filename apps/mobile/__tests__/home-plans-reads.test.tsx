@@ -162,8 +162,8 @@ const pullToRefresh = async () => {
   await settle(queryClient);
 };
 
-const cardOf = (workoutId: string) =>
-  within(screen.getByTestId(`workout-card-${workoutId}`));
+const cardOf = (routineId: string) =>
+  within(screen.getByTestId(`workout-card-${routineId}`));
 
 // A card's own testID, `workout-card-<Workout id>`.
 const CARD_ID = /^workout-card-workout-/u;

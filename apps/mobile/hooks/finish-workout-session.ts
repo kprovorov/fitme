@@ -71,7 +71,7 @@ const alertFinishFailed = (waitSeconds: number | null = null) =>
 /**
  * What to ask after `sessionId` has finished: its Plan Update's Exercise
  * changes, weights in its `weight_unit`, or null when there's nothing to ask
- * (no Exercise change, or the Plan or Workout is gone). Throws when it can't
+ * (no Exercise change, or the Plan or Routine is gone). Throws when it can't
  * be read.
  */
 const planUpdateQuestion = async (
@@ -79,7 +79,7 @@ const planUpdateQuestion = async (
 ): Promise<PlanUpdate | null> => {
   const preview = exerciseChangesOf(await fetchPlanUpdate(sessionId));
 
-  if (!hasPlanUpdate(preview) || !(preview.plan && preview.workout)) {
+  if (!hasPlanUpdate(preview) || !(preview.plan && preview.routine)) {
     return null;
   }
 

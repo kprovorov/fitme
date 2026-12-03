@@ -106,7 +106,7 @@ describe("WorkoutSessionExerciseCard", () => {
         readOnly={false}
         sessionId="session-1"
         weightUnit="kg"
-        workoutId="workout-1"
+        routineId="workout-1"
         workoutSessionExercise={SESSION_EXERCISE}
       />
     );
@@ -132,7 +132,7 @@ describe("WorkoutSessionExerciseCard", () => {
         readOnly
         sessionId="session-1"
         weightUnit="kg"
-        workoutId={null}
+        routineId={null}
         workoutSessionExercise={SESSION_EXERCISE}
       />
     );

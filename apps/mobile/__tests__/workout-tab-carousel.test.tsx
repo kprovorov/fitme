@@ -121,8 +121,8 @@ const mount = async () => {
   await settle(queryClient);
 };
 
-const cardOf = (workoutId: string) =>
-  screen.getByTestId(`workout-card-${workoutId}`);
+const cardOf = (routineId: string) =>
+  screen.getByTestId(`workout-card-${routineId}`);
 
 /** The cards' Workout ids, in the carousel's order. */
 const cardIds = () =>
@@ -133,17 +133,17 @@ const cardIds = () =>
     );
 
 /** The card's one button opening its Workout screen. */
-const cardButtonOf = (workoutId: string) =>
-  screen.getByTestId(`workout-card-open-${workoutId}`);
+const cardButtonOf = (routineId: string) =>
+  screen.getByTestId(`workout-card-open-${routineId}`);
 
-/** Opens Workout Session `s1` of the Plan's Workout `workoutId`. */
-const openSessionOf = (workoutId: string, workoutName: string) => {
+/** Opens Workout Session `s1` of the Plan's Workout `routineId`. */
+const openSessionOf = (routineId: string, routineName: string) => {
   backend.seed({ exercises: [], id: "s1" });
   const session = backend.sessions.find(({ id }) => id === "s1");
 
   if (session) {
-    session.workout_id = workoutId;
-    session.workoutName = workoutName;
+    session.routine_id = routineId;
+    session.routineName = routineName;
   }
 };
 
@@ -154,8 +154,8 @@ const openOrphanSession = () => {
     id: "orphan",
     plan_id: null,
     started_at: "2026-10-29T09:00:00.000Z",
-    workout_id: null,
-    workoutName: "Gone",
+    routine_id: null,
+    routineName: "Gone",
   });
 };
 
@@ -369,7 +369,7 @@ describe("the Workout tab's carousel", () => {
     expect(
       fakePublicApi.requests.findLast(({ route }) => route === START)?.body
     ).toEqual({
-      workout_id: "workout-legs",
+      routine_id: "workout-legs",
     });
     expect(mockPush).toHaveBeenCalledWith(
       expect.stringMatching(LEGS_SESSION_PATH)

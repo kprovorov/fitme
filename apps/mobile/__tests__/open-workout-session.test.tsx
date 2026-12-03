@@ -134,8 +134,8 @@ const cardNames = () =>
     .getAllByTestId(CARD_BUTTON)
     .map((card) => String(card.props.accessibilityLabel).split(", ")[0]);
 
-const cardOf = (workoutId: string) =>
-  screen.getByTestId(`workout-card-${workoutId}`);
+const cardOf = (routineId: string) =>
+  screen.getByTestId(`workout-card-${routineId}`);
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -163,8 +163,8 @@ beforeEach(() => {
     id: "open-session",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
-    workout_id: "workout-legs",
-    workoutName: "Legs",
+    routine_id: "workout-legs",
+    routineName: "Legs",
   });
 });
 

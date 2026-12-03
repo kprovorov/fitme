@@ -39,8 +39,8 @@ export type WorkoutSessionHistoryRowEntry = Pick<
   | "logged_set_count"
   | "personal_records"
   | "started_at"
+  | "routine"
   | "volume"
-  | "workout"
 >;
 
 interface WorkoutSessionHistoryRowProps {
@@ -73,7 +73,7 @@ const WorkoutSessionHistoryRow = ({
   const { t } = useTranslation();
   const stacked = useStackedLayout();
   const startedAt = new Date(entry.started_at);
-  const name = entry.workout?.name ?? t("history.untitledWorkout");
+  const name = entry.routine?.name ?? t("history.untitledWorkout");
 
   // History lists finished sessions only; Arnold's card can show an open one.
   const duration = entry.finished_at

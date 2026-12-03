@@ -124,7 +124,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, 8] }],
     id: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 });
 

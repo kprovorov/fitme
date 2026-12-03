@@ -11,7 +11,8 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { publicApi } from "~/lib/public-api";
 import { backend, FAKE_USER_ID } from "~/test-utils/fake-public-api";
 
-type PlanUpdate = components["schemas"]["PlanUpdate"];
+/** The Plan Update as the fake answers it: its Routine under `routine` only. */
+type PlanUpdate = Omit<components["schemas"]["PlanUpdate"], "workout">;
 
 interface PlanSet {
   /** Defaults to the position from 1. */
@@ -39,8 +40,8 @@ interface Fixture {
   /** Workout Session Exercises; `order` defaults to the position from 1. */
   sessionExercises: { order?: number; sets: SessionSet[]; slug: string }[];
   userId?: string;
-  /** The Workout Session's Workout was deleted. */
-  workoutGone?: boolean;
+  /** The Workout Session's Routine was deleted. */
+  routineGone?: boolean;
 }
 
 const times = <T>(n: number, make: (i: number) => T) =>
@@ -74,7 +75,7 @@ const seed = async (fixture: Fixture) => {
     finished: true,
     id: "session-1",
     userId: fixture.userId,
-    workoutId: fixture.workoutGone === true ? null : "workout-1",
+    routineId: fixture.routineGone === true ? null : "workout-1",
   });
 
   for (const [index, exercise] of fixture.sessionExercises.entries()) {
@@ -438,7 +439,6 @@ describe("the fake's Plan Update", () => {
       routine: { cover: null, id: "workout-1", name: "Push Day" },
       set_removals: [],
       weight_unit: "lbs",
-      workout: { cover: null, id: "workout-1", name: "Push Day" },
     });
     expect(rows).toStrictEqual([
       before,
@@ -601,7 +601,7 @@ describe("the fake's Plan Update", () => {
     ["an open Workout Session", { ...main, finished: false }],
     ["an already applied one", { ...main, applied: true }],
     ["a soft-deleted Plan", { ...main, planDeleted: true }],
-    ["no Workout", { ...main, workoutGone: true }],
+    ["no Routine", { ...main, routineGone: true }],
     [
       "a repeated order in the Workout",
       {
@@ -674,21 +674,21 @@ describe("the fake's Plan Update", () => {
       const { answers, before, rows } = await run(fixture, optIn);
 
       const named =
-        fixture.planDeleted !== true && fixture.workoutGone !== true;
+        fixture.planDeleted !== true && fixture.routineGone !== true;
 
       expect(
         answers.map((answer) => ({
           changes: answer.changes,
           planIsNull: answer.plan === null,
           setRemovals: answer.set_removals,
-          workoutIsNull: answer.workout === null,
+          routineIsNull: answer.routine === null,
         }))
       ).toStrictEqual(
         answers.map(() => ({
           changes: [],
           planIsNull: !named,
           setRemovals: [],
-          workoutIsNull: !named,
+          routineIsNull: !named,
         }))
       );
       expect(rows).toStrictEqual(rows.map(() => before));
@@ -814,7 +814,7 @@ describe("the fake's Plan Update", () => {
   it("answers no set removals with the option, for a Workout that's there or gone", async () => {
     const there = await run(main, optIn);
     backend.reset();
-    const gone = await run({ ...main, workoutGone: true }, optIn);
+    const gone = await run({ ...main, routineGone: true }, optIn);
 
     expect(there.answers[0].changes).toStrictEqual(mainChanges);
     expect(

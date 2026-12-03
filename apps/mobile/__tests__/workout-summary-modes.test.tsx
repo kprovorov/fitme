@@ -273,7 +273,7 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [8, null] }],
     id: "s1",
     startedAt: "2026-10-07T10:00:00.000Z",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 });
 
@@ -434,7 +434,7 @@ describe("the History entry", () => {
   });
 
   it("names a session whose Workout is gone as History does", async () => {
-    backend.sessions[0].workout_id = null;
+    backend.sessions[0].routine_id = null;
     await open(SUMMARY);
 
     expect(screen.getByRole("header", { name: "Workout" })).toBeTruthy();
@@ -533,7 +533,7 @@ describe("in Ukrainian", () => {
   it("names a session whose Workout is gone as History does", async () => {
     logEverySet();
     finishSeeded();
-    backend.sessions[0].workout_id = null;
+    backend.sessions[0].routine_id = null;
     await open(SUMMARY);
 
     expect(screen.getByRole("header", { name: "Тренування" })).toBeTruthy();

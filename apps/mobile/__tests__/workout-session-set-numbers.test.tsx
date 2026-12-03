@@ -150,7 +150,7 @@ const seedGap = (
     exercises: [{ name: "Squat", sets: [first, null, third, fourth] }],
     finished,
     id: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
   backend.sets = backend.sets.filter(({ id }) => id !== "s1-e1-s2");
 

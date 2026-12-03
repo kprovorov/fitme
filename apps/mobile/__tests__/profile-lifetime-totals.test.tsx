@@ -85,8 +85,8 @@ const seedOpenSession = (workoutId = "workout-1", name = "Upper A") => {
     id: "open-session",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
-    workout_id: workoutId,
-    workoutName: name,
+    routine_id: workoutId,
+    routineName: name,
   });
 };
 
@@ -342,7 +342,7 @@ describe.each([
         (session) => session.finished_at === null
       );
 
-      expect(started?.workout_id).toBe("workout-1");
+      expect(started?.routine_id).toBe("workout-1");
       expect(fakePublicApi.count(START)).toBe(1);
       expect(mockPush).toHaveBeenCalledWith(
         `/plans/plan-1/routines/workout-1/sessions/${started?.id}`

@@ -14,24 +14,24 @@ import { analytics, workoutSessionProperties } from "~/lib/analytics";
 import { i18n } from "~/lib/i18n";
 import { isStillWriteStarter } from "~/lib/write-answers";
 
-/** The Workout Session screen of a Workout of a Plan. */
+/** The Workout Session screen of a Routine of a Plan. */
 export const workoutSessionPath = (
   planId: string,
-  workoutId: string,
+  routineId: string,
   sessionId: string
-) => `/plans/${planId}/routines/${workoutId}/sessions/${sessionId}` as const;
+) => `/plans/${planId}/routines/${routineId}/sessions/${sessionId}` as const;
 
 /**
- * The screen of the User's open Workout Session: under its Workout, or on its
- * own once the Workout is gone.
+ * The screen of the User's open Workout Session: under its Routine, or on its
+ * own once the Routine is gone.
  */
 export const openSessionPath = ({
   id,
   plan,
-  workout,
-}: Pick<OpenWorkoutSession, "id" | "plan" | "workout">) =>
-  plan && workout
-    ? workoutSessionPath(plan.id, workout.id, id)
+  routine,
+}: Pick<OpenWorkoutSession, "id" | "plan" | "routine">) =>
+  plan && routine
+    ? workoutSessionPath(plan.id, routine.id, id)
     : (`/workout-sessions/${id}` as const);
 
 /**
@@ -54,7 +54,7 @@ export const nextRoutineOf = <R extends { order: number }>(plan: {
 export type NextStep =
   | { kind: "createPlan" }
   | { kind: "resume"; openSession: OpenWorkoutSession }
-  | { kind: "start"; plan: FullPlan; workout: PlanRoutine };
+  | { kind: "start"; plan: FullPlan; routine: PlanRoutine };
 
 /**
  * The next step, from the open Workout Session and the active Plan as their
@@ -68,10 +68,10 @@ export const nextStepOf = (
     return { kind: "resume", openSession };
   }
 
-  const workout = activePlan ? nextRoutineOf(activePlan) : undefined;
+  const routine = activePlan ? nextRoutineOf(activePlan) : undefined;
 
-  return activePlan && workout
-    ? { kind: "start", plan: activePlan, workout }
+  return activePlan && routine
+    ? { kind: "start", plan: activePlan, routine }
     : { kind: "createPlan" };
 };
 
@@ -89,7 +89,7 @@ const alertFinishOrDiscardFirst = (
   open: OpenWorkoutSession,
   onContinue: (open: OpenWorkoutSession) => void
 ) => {
-  const name = open.workout?.name;
+  const name = open.routine?.name;
   Alert.alert(
     i18n.t("startWorkout.failed.title"),
     name
@@ -129,7 +129,7 @@ const alertFinishOrDiscardFirst = (
  * `onContinueBlocking`.
  */
 export const useStartWorkout = (
-  workoutId: string,
+  routineId: string,
   onStarted: (sessionId: string) => void,
   {
     onContinueBlocking,
@@ -161,7 +161,7 @@ export const useStartWorkout = (
 
         // The blocked state shows it; otherwise (finished meanwhile, or the
         // re-read failed) the press still gets an answer.
-        if (open && open.workout?.id !== workoutId) {
+        if (open && open.routine?.id !== routineId) {
           if (onContinueBlocking) {
             alertFinishOrDiscardFirst(open, onContinueBlocking);
           }
@@ -203,11 +203,11 @@ export const useStartWorkout = (
   });
 
   const blockedBy =
-    openSession && openSession.workout?.id !== workoutId ? openSession : null;
+    openSession && openSession.routine?.id !== routineId ? openSession : null;
 
   return {
     blockedBy,
     isStarting: isPending,
-    startWorkout: () => mutate({ workoutId }),
+    startWorkout: () => mutate({ routineId }),
   };
 };

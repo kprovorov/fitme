@@ -45,6 +45,6 @@ export const historyEntryOf = (
         total + (set.weight_completed ?? 0) * (set.reps_completed ?? 0),
       0
     ),
-    workout: session.workout,
+    routine: session.routine,
   };
 };

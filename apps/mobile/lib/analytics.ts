@@ -111,14 +111,14 @@ export type AnalyticsEventName = keyof AnalyticsEvents;
 
 /**
  * `Workout Started` and `Workout Completed`'s properties from the API's
- * answer: the Plan and Workout it names, each left out once it's gone.
+ * answer: the Plan and Routine it names, each left out once it's gone.
  */
 export const workoutSessionProperties = ({
   plan,
-  workout,
+  routine,
 }: {
   plan: { id: string } | null;
-  workout: { id: string } | null;
+  routine: { id: string } | null;
 }): WorkoutSessionProperties => {
   const properties: WorkoutSessionProperties = {};
 
@@ -126,8 +126,8 @@ export const workoutSessionProperties = ({
     properties.plan_id = plan.id;
   }
 
-  if (workout) {
-    properties.workout_id = workout.id;
+  if (routine) {
+    properties.workout_id = routine.id;
   }
 
   return properties;

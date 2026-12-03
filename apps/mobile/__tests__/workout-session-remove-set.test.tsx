@@ -224,7 +224,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null, null] }],
     id: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 });
 
@@ -634,7 +634,7 @@ describe("removing a set in a finished Workout Session", () => {
       exercises: [{ name: "Squat", sets: [8, null] }],
       finished: true,
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     await mountScreen();
 
@@ -720,7 +720,7 @@ describe("finishing after a removal", () => {
         { name: "Lunge", sets: [null] },
       ],
       id: "s1",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     await mountSession();
     await swipeFully(1);

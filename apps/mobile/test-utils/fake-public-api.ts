@@ -98,9 +98,9 @@ export interface SessionRow {
    * given, so another id is another User's Workout Session, which the API
    * never shows.
    */
+  routine_id: string | null;
+  routineName: string;
   user_id?: string;
-  workout_id: string | null;
-  workoutName: string;
 }
 
 export interface ProfileRow {
@@ -236,13 +236,13 @@ export interface SeedSession {
   planId?: string | null;
   /** When it was started; one fixed instant unless given. */
   startedAt?: string;
-  /** Its owner's Clerk id (see `SessionRow`). */
-  userId?: string;
   /**
-   * Its Workout's id; `workout-of-<id>` unless given, `null` once the Workout
+   * Its Routine's id; `workout-of-<id>` unless given, `null` once the Routine
    * is gone.
    */
-  workoutId?: string | null;
+  routineId?: string | null;
+  /** Its owner's Clerk id (see `SessionRow`). */
+  userId?: string;
 }
 
 /** The Exercise slug a seeded Exercise named `name` is stored by. */
@@ -379,17 +379,17 @@ const createFakeRows = () => {
       finished = false,
       id,
       planId = "plan-1",
+      routineId = `workout-of-${id}`,
       startedAt = "2026-10-08T10:00:00.000Z",
       userId,
-      workoutId = `workout-of-${id}`,
     }: SeedSession) {
       const session: SessionRow = {
         finished_at: finished ? "2026-10-08T11:00:00.000Z" : null,
         id,
         plan_id: planId,
+        routine_id: routineId,
+        routineName: `Workout ${id}`,
         started_at: startedAt,
-        workout_id: workoutId,
-        workoutName: `Workout ${id}`,
       };
 
       if (userId) {
@@ -580,8 +580,8 @@ const profileBody = (profile: ProfileRow) => {
 /** Every Plan's own set targets: stored weights too. */
 const convertPlanSets = (factor: number) => {
   for (const plan of backend.plans) {
-    for (const workout of plan.routines) {
-      for (const exercise of workout.exercises) {
+    for (const routine of plan.routines) {
+      for (const exercise of routine.exercises) {
         if (!Array.isArray(exercise.sets)) {
           // The shorthand's sets have no weight to convert.
           continue;
@@ -714,16 +714,10 @@ const profileChangesSchema = z.strictObject({
   weight: z.number().optional(),
 });
 
-// The Routine as `routine_id` or, by its old name, `workout_id`: exactly one.
-const startSessionSchema = z
-  .strictObject({
-    routine_id: z.string().optional(),
-    workout_id: z.string().optional(),
-  })
-  .refine(
-    (body) =>
-      (body.routine_id === undefined) !== (body.workout_id === undefined)
-  );
+// The Routine as `routine_id` only: the API still takes its old name,
+// `workout_id`, until the contract of ADR 0029, but the fake refuses it, so a
+// screen still sending it fails its test.
+const startSessionSchema = z.strictObject({ routine_id: z.string() });
 
 const sessionExerciseSchema = z.strictObject({ exercise_slug: z.string() });
 
@@ -1432,9 +1426,10 @@ const sessionPersonalRecords = (session: SessionRow) =>
 const sessionBody = (session: SessionRow) => {
   const plan = backend.plans.find(({ id }) => id === session.plan_id);
 
-  // Under `routine` and its old name `workout`, as the API answers it.
-  const routine = session.workout_id
-    ? { id: session.workout_id, name: session.workoutName }
+  // Under `routine` alone: the API answers it under its old name `workout`
+  // too until the contract of ADR 0029, which the app no longer reads.
+  const routine = session.routine_id
+    ? { id: session.routine_id, name: session.routineName }
     : null;
 
   return {
@@ -1464,7 +1459,6 @@ const sessionBody = (session: SessionRow) => {
         ? ("in_progress" as const)
         : ("finished" as const),
     weight_unit: weightUnit(),
-    workout: routine,
   };
 };
 
@@ -1472,7 +1466,10 @@ const SUMMARY_LIMITS = { default: 20, max: 50 } as const;
 
 type TrainedExercise = components["schemas"]["TrainedExercise"];
 
-type WorkoutSessionSummary = components["schemas"]["WorkoutSessionSummary"];
+type WorkoutSessionSummary = Omit<
+  components["schemas"]["WorkoutSessionSummary"],
+  "workout"
+>;
 
 /**
  * A summary's `trained_exercises`, by the services' rule: each Exercise with
@@ -1651,12 +1648,12 @@ const getSession = (_body: RequestBody, sessionId: string): Response => {
     : notFound("Workout Session");
 };
 
-const findWorkout = (workoutId: string) => {
+const findRoutine = (routineId: string) => {
   for (const plan of backend.plans) {
-    const workout = plan.routines.find(({ id }) => id === workoutId);
+    const routine = plan.routines.find(({ id }) => id === routineId);
 
-    if (workout) {
-      return { plan, workout };
+    if (routine) {
+      return { plan, routine };
     }
   }
 
@@ -1664,10 +1661,11 @@ const findWorkout = (workoutId: string) => {
 };
 
 /**
- * `startWorkoutSession`: resumes the Workout's open Workout Session (200),
- * refuses while another Workout's is open (409 `session_in_progress`; the
- * User has at most one), or starts one copying the Workout's Exercises and
- * sets (201), as `backend.nestedPlan` shows them.
+ * `startWorkoutSession`: resumes the Routine's open Workout Session (200),
+ * refuses while another Routine's is open (409 `session_in_progress`; the
+ * User has at most one), or starts one copying the Routine's Exercises and
+ * sets (201), as `backend.nestedPlan` shows them. The Routine comes as
+ * `routine_id` only: `workout_id`, its old name, is 400 `invalid_request`.
  */
 const startSession = (body: RequestBody): Response => {
   const parsed = startSessionSchema.safeParse(body);
@@ -1676,13 +1674,13 @@ const startSession = (body: RequestBody): Response => {
     return error(
       400,
       "invalid_request",
-      "routine_id: Send the Routine as `routine_id` or `workout_id`, one of the two"
+      "routine_id: Send the Routine as `routine_id`"
     );
   }
 
-  const workoutId = parsed.data.routine_id ?? parsed.data.workout_id ?? "";
+  const routineId = parsed.data.routine_id;
 
-  const found = findWorkout(workoutId);
+  const found = findRoutine(routineId);
 
   if (!found) {
     return notFound("Routine");
@@ -1690,38 +1688,38 @@ const startSession = (body: RequestBody): Response => {
 
   const open = backend.sessions.find((other) => other.finished_at === null);
 
-  if (open?.workout_id === workoutId) {
+  if (open?.routine_id === routineId) {
     return json(200, { data: sessionBody(open) });
   }
 
   if (open) {
-    const openWorkout = open.workout_id ? findWorkout(open.workout_id) : null;
+    const openRoutine = open.routine_id ? findRoutine(open.routine_id) : null;
 
     return error(
       409,
       "session_in_progress",
-      openWorkout
-        ? `Routine "${openWorkout.workout.name}" is in progress (Workout Session ${open.id}); finish it before starting another`
+      openRoutine
+        ? `Routine "${openRoutine.routine.name}" is in progress (Workout Session ${open.id}); finish it before starting another`
         : `Workout Session ${open.id} is in progress; finish it before starting another`
     );
   }
 
-  const { plan, workout } = found;
+  const { plan, routine } = found;
 
   const session: SessionRow = {
     finished_at: null,
     id: backend.id("started-session"),
     plan_id: plan.id,
+    routine_id: routine.id,
+    routineName: routine.name,
     started_at: STARTED_AT,
-    workout_id: workout.id,
-    workoutName: workout.name,
   };
 
   backend.sessions.push(session);
 
   const planned = backend
     .nestedPlan(plan)
-    .routines.find(({ id }) => id === workout.id);
+    .routines.find(({ id }) => id === routine.id);
 
   for (const exercise of planned?.exercises ?? []) {
     const exerciseId = backend.id("started-exercise");
@@ -1843,13 +1841,13 @@ const finishSession = (_body: RequestBody, sessionId: string): Response => {
 
   awardPersonalRecords(sessionId);
   session.finished_at = FINISHED_AT;
-  const found = session.workout_id ? findWorkout(session.workout_id) : null;
+  const found = session.routine_id ? findRoutine(session.routine_id) : null;
 
   if (found) {
-    const { plan, workout } = found;
+    const { plan, routine } = found;
     plan.routines = [
-      ...plan.routines.filter((other) => other !== workout),
-      workout,
+      ...plan.routines.filter((other) => other !== routine),
+      routine,
     ];
   }
 
@@ -2151,8 +2149,8 @@ type PlanUpdateChange =
   | { exercise_slug: string; kind: "add_exercise"; sets: PlanUpdateSet[] }
   | { exercise_slug: string; kind: "remove_exercise" };
 
-/** A seeded Workout as `backend.nestedPlan` shows it: orders, ids and set targets. */
-type PlannedWorkout = ReturnType<typeof backend.nestedPlan>["routines"][number];
+/** A seeded Routine as `backend.nestedPlan` shows it: orders, ids and set targets. */
+type PlannedRoutine = ReturnType<typeof backend.nestedPlan>["routines"][number];
 
 /** A change, with the index of the Workout Exercise it applies to. */
 type IndexedChange = PlanUpdateChange & { index: number };
@@ -2175,7 +2173,7 @@ const toSet = (set: SetRow, rest: number): PlanUpdateSet => ({
  * Exercises to the Workout's by `order`, each with the Workout Exercise's
  * index it applies to; `null` when they can't be matched.
  */
-const planUpdateChanges = (session: SessionRow, workout: PlannedWorkout) => {
+const planUpdateChanges = (session: SessionRow, routine: PlannedRoutine) => {
   const sessionExercises = backend.exercises
     .filter((exercise) => exercise.workout_session_id === session.id)
     .map((exercise) => ({
@@ -2186,7 +2184,7 @@ const planUpdateChanges = (session: SessionRow, workout: PlannedWorkout) => {
       slug: exercise.exercise_slug,
     }));
 
-  const planExercises = workout.exercises.map((exercise) => ({
+  const planExercises = routine.exercises.map((exercise) => ({
     order: exercise.order,
     sets: exercise.sets,
     slug: exercise.exercise_slug,
@@ -2281,8 +2279,8 @@ const planSet = ({ reps, rest, weight }: PlanUpdateSet): SeedPlanSet => ({
  * id, and an Exercise that stays keeps its sets as they are.
  */
 const applyPlanUpdateChanges = (
-  workout: SeedPlan["routines"][number],
-  planned: PlannedWorkout,
+  routine: SeedPlan["routines"][number],
+  planned: PlannedRoutine,
   changes: IndexedChange[]
 ) => {
   const exercises = planned.exercises.map((exercise) => ({
@@ -2306,7 +2304,7 @@ const applyPlanUpdateChanges = (
     )
   );
 
-  workout.exercises = [
+  routine.exercises = [
     ...exercises.filter((_, index) => !removed.has(index)),
     ...changes.flatMap((change) =>
       change.kind === "add_exercise"
@@ -2350,7 +2348,7 @@ const planUpdate =
       return notFound("Workout Session");
     }
 
-    const found = session.workout_id ? findWorkout(session.workout_id) : null;
+    const found = session.routine_id ? findRoutine(session.routine_id) : null;
 
     if (!found || found.plan.deleted_at) {
       return json(200, {
@@ -2360,23 +2358,15 @@ const planUpdate =
           routine: null,
           set_removals: [],
           weight_unit: weightUnit(),
-          workout: null,
         },
       });
     }
 
-    const { plan, workout } = found;
-
-    // Under `routine` and its old name `workout`, as the API answers it.
-    const routine = {
-      cover: workout.cover ?? null,
-      id: workout.id,
-      name: workout.name,
-    };
+    const { plan, routine } = found;
 
     const planned = backend
       .nestedPlan(plan)
-      .routines.find(({ id }) => id === workout.id);
+      .routines.find(({ id }) => id === routine.id);
 
     const update =
       planned &&
@@ -2388,7 +2378,7 @@ const planUpdate =
     const changes = update ?? [];
 
     if (apply && planned && update) {
-      applyPlanUpdateChanges(workout, planned, changes);
+      applyPlanUpdateChanges(routine, planned, changes);
       appliedPlanUpdates.add(session.id);
     }
 
@@ -2400,10 +2390,14 @@ const planUpdate =
             : change
         ),
         plan: { id: plan.id, name: plan.name },
-        routine,
+        // Under `routine` alone, as `sessionBody` answers it.
+        routine: {
+          cover: routine.cover ?? null,
+          id: routine.id,
+          name: routine.name,
+        },
         set_removals: [],
         weight_unit: weightUnit(),
-        workout: routine,
       },
     });
   };

@@ -18,10 +18,16 @@ import type { SeedResult, WriteStarter } from "~/lib/write-answers";
 
 /**
  * A Workout Session in full, as `GET /v1/workout-sessions/{id}` answers it:
- * its `plan` and `workout` (`null` once gone), its Exercises and their sets
+ * its `plan` and `routine` (`null` once gone), its Exercises and their sets
  * in order (each with `logged_at`), and the `weight_unit` its weights are in.
+ * The app reads the Routine under `routine` only: the API's old name for it,
+ * `workout`, is left out of the type, since the contract of ADR 0029 drops
+ * it.
  */
-export type WorkoutSession = components["schemas"]["WorkoutSession"];
+export type WorkoutSession = Omit<
+  components["schemas"]["WorkoutSession"],
+  "workout"
+>;
 
 /**
  * One Exercise of a `WorkoutSession`, by Exercise slug, with its sets and its
@@ -105,7 +111,7 @@ export const seedWorkoutSession = (
   });
 
 export interface CreateWorkoutSessionVariables {
-  workoutId: string;
+  routineId: string;
 }
 
 /**
@@ -132,10 +138,10 @@ export const useCreateWorkoutSessionMutation = createMutation<
   WriteStarter
 >({
   mutationFn: async ({
-    workoutId,
+    routineId,
   }: CreateWorkoutSessionVariables): Promise<StartedWorkoutSession> => {
     const { data, response } = await publicApi().POST("/v1/workout-sessions", {
-      body: { workout_id: workoutId },
+      body: { routine_id: routineId },
     });
 
     if (!data) {
@@ -157,11 +163,20 @@ export const useCreateWorkoutSessionMutation = createMutation<
 });
 
 /**
+ * A Workout Session as `GET /v1/workout-sessions` summarises it, its Routine
+ * under `routine` only, like `WorkoutSession`.
+ */
+type WorkoutSessionSummary = Omit<
+  components["schemas"]["WorkoutSessionSummary"],
+  "workout"
+>;
+
+/**
  * The User's one open Workout Session (ADR 0013), as `GET
  * /v1/workout-sessions` summarises it: its `started_at`, and its `plan` and
- * `workout` (`null` once that Workout is gone).
+ * `routine` (`null` once that Routine is gone).
  */
-export type OpenWorkoutSession = components["schemas"]["WorkoutSessionSummary"];
+export type OpenWorkoutSession = WorkoutSessionSummary;
 
 export const OPEN_WORKOUT_SESSION_QUERY_KEY = ["open-workout-session"];
 
@@ -219,11 +234,11 @@ export const useOpenWorkoutSessionQuery =
  * for the read, and show their load error when it fails.
  */
 export const useOwnOpenWorkoutSession = (
-  workoutId: string
+  routineId: string
 ): OpenWorkoutSession | null => {
   const { data: openSession } = useOpenWorkoutSessionQuery();
 
-  return openSession && openSession.workout?.id === workoutId
+  return openSession && openSession.routine?.id === routineId
     ? openSession
     : null;
 };
@@ -443,8 +458,7 @@ export const useApplyPlanUpdateMutation = createMutation<
 });
 
 /** A finished Workout Session as History lists it, from the Public API. */
-export type WorkoutSessionHistoryEntry =
-  components["schemas"]["WorkoutSessionSummary"];
+export type WorkoutSessionHistoryEntry = WorkoutSessionSummary;
 
 /** Every finished Workout Session of the User, and the unit their volumes are in. */
 export interface WorkoutSessionHistory {

@@ -26,13 +26,13 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [10, null] }],
     id: "open",
-    workoutId: "day-a",
+    routineId: "day-a",
   });
   backend.seed({
     exercises: [{ name: "Squat", sets: [8] }],
     finished: true,
     id: "finished",
-    workoutId: "day-b",
+    routineId: "day-b",
   });
   backend.personalRecords.push({
     exercise_slug: "squat",
@@ -91,7 +91,7 @@ describe("the fake's DELETE /v1/workout-sessions/{id}", () => {
     expect(backend.personalRecords).toHaveLength(1);
 
     const started = await publicApi().POST("/v1/workout-sessions", {
-      body: { workout_id: "day-b" },
+      body: { routine_id: "day-b" },
     });
 
     expect(started.response.status).toBe(201);

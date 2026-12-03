@@ -23,8 +23,8 @@ const i18n = createI18n("en");
 const planUpdate = (parts: Partial<PlanUpdate>): PlanUpdate => ({
   changes: [],
   plan: null,
+  routine: null,
   weight_unit: "kg",
-  workout: null,
   ...parts,
 });
 
@@ -264,13 +264,12 @@ describe("exerciseChangesOf", () => {
         routine: null,
         set_removals: [{ exercise_slug: "squat", sets: [] }],
         weight_unit: "lbs",
-        workout: null,
       })
     ).toEqual({
       changes: [remove, add],
       plan: { id: "plan-1", name: "Strength" },
+      routine: null,
       weight_unit: "lbs",
-      workout: null,
     });
   });
 });

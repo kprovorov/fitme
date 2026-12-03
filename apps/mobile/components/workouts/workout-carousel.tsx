@@ -37,7 +37,7 @@ const WorkoutCarousel = ({ plan }: WorkoutCarouselProps) => {
 
   // The open Workout Session's Workout, if it's one of this Plan's.
   const openWorkoutId =
-    plan.routines.find(({ id }) => id === openSession?.workout?.id)?.id ?? null;
+    plan.routines.find(({ id }) => id === openSession?.routine?.id)?.id ?? null;
 
   const [position, setPosition] = useState({ openWorkoutId, page: 0 });
 

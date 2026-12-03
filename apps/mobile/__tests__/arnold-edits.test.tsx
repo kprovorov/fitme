@@ -342,7 +342,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null, null] }],
     id: SESSION_ID,
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
   fakeArnold.install();
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;

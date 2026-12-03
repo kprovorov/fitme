@@ -38,7 +38,7 @@ interface WorkoutSessionSummaryExerciseRowProps {
   personalRecord: PersonalRecord | null;
   planId: string | null;
   sessionId: string;
-  workoutId: string | null;
+  routineId: string | null;
   workoutSessionExercise: WorkoutSessionExercise;
   /** The unit the session's weights are in. */
   weightUnit: WorkoutSession["weight_unit"];
@@ -56,7 +56,7 @@ const WorkoutSessionSummaryExerciseRow = ({
   exercise: resolved,
   personalRecord,
   planId,
-  workoutId,
+  routineId,
   sessionId,
   workoutSessionExercise,
   weightUnit,
@@ -77,7 +77,7 @@ const WorkoutSessionSummaryExerciseRow = ({
 
   // The Exercise's screen lives under the session's Plan and Workout: none
   // once either is gone.
-  const canOpen = Boolean(planId && workoutId);
+  const canOpen = Boolean(planId && routineId);
 
   const label = t("workoutSummary.exercise", { name: exercise.name, sets });
 
@@ -151,7 +151,7 @@ const WorkoutSessionSummaryExerciseRow = ({
 
   const handlePress = () => {
     router.push(
-      `/plans/${planId}/routines/${workoutId}/sessions/${sessionId}/exercises/${workoutSessionExercise.id}`
+      `/plans/${planId}/routines/${routineId}/sessions/${sessionId}/exercises/${workoutSessionExercise.id}`
     );
   };
 

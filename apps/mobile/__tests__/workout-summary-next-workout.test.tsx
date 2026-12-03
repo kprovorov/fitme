@@ -237,7 +237,7 @@ beforeEach(() => {
     exercises: [{ name: "Squat", sets: [8] }],
     id: "s1",
     startedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 
   for (const set of backend.sets.filter(({ id }) => id.startsWith("s1-"))) {
@@ -293,7 +293,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, prefix) => {
       exercises: [{ name: "Squat", sets: [8] }],
       finished: true,
       id: "done",
-      workoutId: "workout-1",
+      routineId: "workout-1",
     });
     await open("/workout-sessions/done/summary");
 

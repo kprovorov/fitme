@@ -146,7 +146,7 @@ describe("the fake's Personal records on a Workout Session in full", () => {
     });
 
     const started = await publicApi().POST("/v1/workout-sessions", {
-      body: { workout_id: "w1" },
+      body: { routine_id: "w1" },
     });
 
     expect(started.response.status).toBe(201);

@@ -242,7 +242,7 @@ beforeEach(() => {
       },
     ],
     id: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 });
 

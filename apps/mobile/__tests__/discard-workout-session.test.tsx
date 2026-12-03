@@ -303,7 +303,7 @@ beforeEach(() => {
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null] }],
     id: "s1",
-    workoutId: "workout-1",
+    routineId: "workout-1",
   });
 });
 
@@ -318,7 +318,7 @@ describe("the menu", () => {
   });
 
   it("discards an open Workout Session whose Workout is gone", async () => {
-    Object.assign(backend.sessions[0], { plan_id: null, workout_id: null });
+    Object.assign(backend.sessions[0], { plan_id: null, routine_id: null });
     await open("/", BARE_SESSION);
     await discard();
 
