@@ -118,9 +118,9 @@ const hasStaleUnits = ({
  * Its goal, place, experience level and Workout duration are optional
  * throughout, and each can be cleared back to unset (ADR 0017).
  *
- * Its Workouts open the Routine editor, pushed over it inside the same
+ * Its Routines open the Routine editor, pushed over it inside the same
  * modal and working on the same draft; given a `routineId`, it opens that
- * Workout's editor at once ("Edit Routine" on the Routine screen).
+ * Routine's editor at once ("Edit Routine" on the Routine screen).
  *
  * Save and Cancel are the native header's items; Save is disabled while the
  * draft can't be saved. Leaving with unsaved changes — Cancel or a swipe —
@@ -136,7 +136,7 @@ const PlanEditorScreen = () => {
     /** The create sheet's name, for a Plan being built. */
     name?: string;
     planId: string;
-    /** A Workout to open at once: "Edit Routine" on the Routine screen. */
+    /** A Routine to open at once: "Edit Routine" on the Routine screen. */
     routineId?: string;
   }>();
 
@@ -231,7 +231,7 @@ const PlanEditorScreen = () => {
     openWorkout(added.key);
   }, [draftKey, openWorkout, t]);
 
-  // "Edit Routine" opens the editor at that Workout: once, whether the Plan
+  // "Edit Routine" opens the editor at that Routine: once, whether the Plan
   // still has it or not, so going back doesn't push it again.
   const openedWorkout = useRef<boolean>(false);
   useEffect(() => {

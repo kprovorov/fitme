@@ -133,7 +133,7 @@ interface PlanDetailViewProps {
 
 /**
  * A Plan's screen (Figma "Plan Detail Redesign"): the hero, then
- * "Workouts" over one card of its Workouts in rotation order, or, with none,
+ * "Routines" over one card of its Routines in rotation order, or, with none,
  * No Routines Yet with Add Routine.
  */
 const PlanDetailView = ({ onAddWorkout, plan }: PlanDetailViewProps) => {
