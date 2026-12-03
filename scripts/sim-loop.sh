@@ -99,6 +99,18 @@ run() {
   "$@"
 }
 
+# The same, run from a directory, in a subshell so the script's own working
+# directory stays where it was.
+run_in() {
+  local dir="$1"
+  shift
+  if [[ -n "$dry_run" ]]; then
+    echo "+ (cd $dir && $*)"
+    return 0
+  fi
+  (cd "$dir" && "$@")
+}
+
 get() { node "$helper" state "$state" get "$1"; }
 # A dry run records nothing, so the next real run starts from what's there.
 set_state() {
@@ -294,9 +306,13 @@ find_dev_client() {
 build_dev_client() {
   say "building a dev client (several minutes; output in $cache/build.log)"
   local mobile="$worktree/apps/mobile"
+  # pod install runs from apps/mobile/ios, never with --project-directory from
+  # the repo root: the Podfile's autolinking command takes its working
+  # directory for the project, and the root's package.json has no react-native,
+  # so it answers no reactNativePath ("Pathname.new requires a String").
   if [[ -n "$dry_run" ]]; then
     run "$worktree/scripts/with-dev-env.sh" Mobile -- pnpm --filter @fitme/mobile exec expo prebuild --platform ios --no-install
-    run pod install --project-directory="$mobile/ios"
+    run_in "$mobile/ios" pod install
     run xcodebuild -workspace "$mobile/ios/FitmeProject.xcworkspace" -scheme FitmeProject -configuration Debug -destination "id=$sim_udid" -derivedDataPath "$DERIVED_DATA" CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO
     return 0
   fi
@@ -305,7 +321,7 @@ build_dev_client() {
     # The app config reads the env at prebuild (the Google URL scheme).
     "$worktree/scripts/with-dev-env.sh" Mobile -- \
       pnpm --filter @fitme/mobile exec expo prebuild --platform ios --no-install &&
-      pod install --project-directory="$mobile/ios" &&
+      run_in "$mobile/ios" pod install &&
       xcodebuild -workspace "$mobile/ios/FitmeProject.xcworkspace" \
         -scheme FitmeProject -configuration Debug -destination "id=$sim_udid" \
         -derivedDataPath "$DERIVED_DATA" \
