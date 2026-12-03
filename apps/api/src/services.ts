@@ -139,12 +139,13 @@ export interface Weighed<T> {
 
 /**
  * A Plan in full as the facade answers it: its Routines under `routines`
- * alone (ADR 0029); the routes put their old name back where the contract
- * still has it.
+ * (ADR 0029). Until the services' contract their answer also carries the old
+ * name, which this type leaves out and nothing here reads; the routes answer
+ * it from `routines` where the contract still has it.
  */
 export type PlanInFull = PlanRow & { routines: PlanRoutine[] };
 
-/** A Plan summary as the facade answers it: its Routines under `routines` alone. */
+/** A Plan summary as the facade answers it: its Routines under `routines`, as `PlanInFull`. */
 export type ListedPlan = PlanRow & { routines: RoutineSummary[] };
 
 /** What saving a whole Plan answers, the saved Plan in full as `PlanInFull`. */
@@ -174,9 +175,10 @@ const underRoutines = <P extends { routines?: unknown[] }>(
 /**
  * An answer naming a Workout Session's Routine (a Workout Session, its
  * summary, a Plan Update, an Exercise history entry) as the facade answers
- * it: its Routine under `routine` alone (ADR 0029). The type leaves out
- * `workout`, the old name, whether or not the services still answer it; the
- * routes put it back where the contract still has it.
+ * it: its Routine under `routine` (ADR 0029). The type leaves out `workout`,
+ * the old name, which the services answer beside it until their contract and
+ * nothing here reads; the routes answer it from `routine` where the contract
+ * still has it.
  */
 export type UnderRoutine<T extends { routine?: unknown }> = Omit<
   T,

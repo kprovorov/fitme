@@ -168,7 +168,7 @@ interface Seeded {
   liftedId: string;
   /** The finished session between them, in another Plan. */
   secondId: string;
-  starterWorkoutId: string;
+  starterRoutineId: string;
 }
 
 let seeded: Seeded;
@@ -300,7 +300,7 @@ const seed = (): Promise<Seeded> =>
       firstId,
       liftedId,
       secondId,
-      starterWorkoutId: starterPlan.routineId,
+      starterRoutineId: starterPlan.routineId,
       todayId,
     };
   });
@@ -441,7 +441,7 @@ describe("previous sets against the local stack", () => {
 
     const start = () =>
       requestAs(starter, "/v1/workout-sessions", {
-        body: JSON.stringify({ workout_id: seeded.starterWorkoutId }),
+        body: JSON.stringify({ workout_id: seeded.starterRoutineId }),
         method: "POST",
       });
 
