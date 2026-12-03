@@ -49,10 +49,10 @@ const ArnoldSection = () => (
         fat or health, or judge how You look.
       </li>
       <li>
-        Product analytics (PostHog, and Segment and Mixpanel for older versions
-        of the app) receive only the number of photos You send, never the
-        photos. Our error and performance monitoring (Sentry) never receives the
-        text of Your messages, Arnold&apos;s answers or Your photos.
+        Product analytics (PostHog) receive only the number of photos You send,
+        never the photos. Our error and performance monitoring (Sentry) never
+        receives the text of Your messages, Arnold&apos;s answers or Your
+        photos.
       </li>
     </ul>
     <p>
@@ -345,7 +345,7 @@ const PersonalDataHandling = () => (
 const PrivacyPolicyPage = () => (
   <Prose className="p-6">
     <h1>Privacy Policy</h1>
-    <p>Last updated: December 1, 2026</p>
+    <p>Last updated: December 3, 2026</p>
     <p>
       This Privacy Policy describes Our policies and procedures on the
       collection, use and disclosure of Your information when You use the
@@ -510,21 +510,13 @@ const PrivacyPolicyPage = () => (
       <li>Details about Your Device: its model, system version and language</li>
     </ul>
     <p>
-      Events sent from now on do not include the repetitions and weights of the
-      sets You log. Analytics history from before this change, which We are
-      moving into PostHog, does include them.
+      This analytics information does not include the repetitions and weights of
+      the sets You log.
     </p>
     <p>
       PostHog discards Your IP address before it stores an event. It keeps an
       approximate location (country and city) worked out from it. When You
       delete Your Account, Your analytics in PostHog are deleted too.
-    </p>
-    <p>
-      Older versions of the app send this analytics information, including the
-      repetitions and weights of logged sets, to Segment, which forwards it to
-      Mixpanel using its EU data region, until those versions stop working.
-      Analytics collected before this change are held by Segment and Mixpanel
-      until they are erased.
     </p>
     <p>
       When You send photos to Arnold, analytics receive only the number of
