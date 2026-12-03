@@ -8,6 +8,16 @@ import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
 import type { LibraryV2 } from "@fitme/library-bundle/v2/library";
 import type { Cover } from "@fitme/library-sdk";
 import type { ExerciseNote } from "@fitme/services/exercise-notes";
+import type { ExerciseHistoryEntry } from "@fitme/services/exercises";
+import type {
+  PlanDetailWithRoutines,
+  PlanSummaryWithRoutines,
+} from "@fitme/services/plans";
+import type {
+  StartWorkoutSessionResult,
+  WorkoutSessionDetail,
+  WorkoutSessionSummary,
+} from "@fitme/services/workout-sessions";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { CallToolRequest } from "@modelcontextprotocol/sdk/types.js";
@@ -158,81 +168,71 @@ export const noted = <T>(
   exerciseNotes: ExerciseNote[] = []
 ): Noted<T> => ({ exerciseNotes, value });
 
-/** Puts `value` on `target` as `name`, readable but not enumerable. */
-const withTwin = <T extends object>(target: T, name: string, value: unknown) =>
-  Object.defineProperty(target, name, {
-    configurable: true,
-    enumerable: false,
-    value,
-    writable: true,
-  });
+/**
+ * A fake services answer: `Answer`, typed as the services' own answer type
+ * `Target`. The fakes answer the Routine names only, as the services will
+ * after their contract (ADR 0029); until then `Target` also requires the old
+ * key each one twins, which `Omit` claims without naming it, and once the
+ * contract drops those keys it claims nothing. The tools never read them,
+ * which `routines.test.ts` checks against both shapes.
+ */
+type AnsweredAs<Answer, Target> = Answer & Omit<Target, keyof Answer>;
+
+/** A Plan (in full or a summary) as the services answer it. */
+type PlanAnswer<P extends { routines: unknown[] }> =
+  P["routines"][number] extends { exercises: unknown }
+    ? PlanDetailWithRoutines
+    : PlanSummaryWithRoutines;
 
 /**
- * A Plan (in full or a summary) as the services answer it until their
- * contract (ADR 0029): its Routines under the old `workouts`, and under
- * `routines` as a twin no spread or JSON sees. Spread one and the twin is
- * gone, as it is from a real answer: wrap the copy again.
+ * A Plan (in full or a summary) as the services answer it: its Routines under
+ * `routines` (ADR 0029).
  */
-export const servicesPlan = <P extends { routines: unknown[] }>({
-  routines,
-  ...plan
-}: P): Omit<P, "routines"> & {
-  routines: P["routines"];
-  workouts: P["routines"];
-} =>
-  // SAFETY: withTwin just put `routines` on the object
-  withTwin({ ...plan, workouts: routines }, "routines", routines) as Omit<
-    P,
-    "routines"
-  > & { routines: P["routines"]; workouts: P["routines"] };
+export const servicesPlan = <P extends { routines: unknown[] }>(
+  plan: P
+): AnsweredAs<P, PlanAnswer<P>> =>
+  // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
+  plan as AnsweredAs<P, PlanAnswer<P>>;
+
+/** A Workout Session as the services answer it, in full, a summary or an Exercise history entry. */
+type SessionAnswer<S> = S extends { exercises: unknown }
+  ? WorkoutSessionDetail
+  : S extends { session_exercise_id: unknown }
+    ? ExerciseHistoryEntry
+    : WorkoutSessionSummary;
 
 /**
  * A Workout Session (in full, a summary or an Exercise history entry) as the
- * services answer it until their contract (ADR 0029): its Routine under the
- * old `workout`, and under `routine` as a twin no spread or JSON sees.
+ * services answer it: its Routine under `routine` (ADR 0029).
  */
-export const servicesSession = <S extends { routine: unknown }>({
-  routine,
-  ...session
-}: S): Omit<S, "routine"> & {
-  routine: S["routine"];
-  workout: S["routine"];
-} =>
-  // SAFETY: withTwin just put `routine` on the object
-  withTwin({ ...session, workout: routine }, "routine", routine) as Omit<
-    S,
-    "routine"
-  > & { routine: S["routine"]; workout: S["routine"] };
+export const servicesSession = <S extends { routine: unknown }>(
+  session: S
+): AnsweredAs<S, SessionAnswer<S>> =>
+  // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
+  session as AnsweredAs<S, SessionAnswer<S>>;
+
+type RefusedStart = Extract<
+  StartWorkoutSessionResult,
+  { status: "session_in_progress" }
+>;
 
 /**
  * A start refused while another Workout Session is open, as the services
- * answer it until their contract (ADR 0029): its Routine's name under the old
- * `workoutName`, and under `routineName` as a twin.
+ * answer it: its Routine's name under `routineName` (ADR 0029).
  */
 export const servicesRefusedStart = (
   sessionId: string,
   routineName: string | null
-): {
-  routineName: string | null;
-  sessionId: string;
-  status: "session_in_progress";
-  workoutName: string | null;
-} =>
-  // SAFETY: withTwin just put `routineName` on the object
-  withTwin(
-    {
-      sessionId,
-      status: "session_in_progress" as const,
-      workoutName: routineName,
-    },
-    "routineName",
-    routineName
-  ) as {
-    routineName: string | null;
-    sessionId: string;
-    status: "session_in_progress";
-    workoutName: string | null;
+) => {
+  const refused = {
+    routineName,
+    sessionId,
+    status: "session_in_progress" as const,
   };
+
+  // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
+  return refused as AnsweredAs<typeof refused, RefusedStart>;
+};
 
 /** An Exercise note as the services answer it. */
 export const exerciseNote = (

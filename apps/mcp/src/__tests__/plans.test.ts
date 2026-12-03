@@ -143,8 +143,8 @@ const toolPlanWith = (exercise: {
 });
 
 /**
- * A Plan as the services answer it: its Routines under the old `workouts`,
- * with their `routines` twin (ADR 0029).
+ * A Plan as the services answer it: its Routines under `routines`
+ * (ADR 0029).
  */
 const servicePlanWith = (slug: string) => servicesPlan(routinePlanWith(slug));
 
