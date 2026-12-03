@@ -36,7 +36,6 @@ import {
 } from "./personal-records";
 import type { WorkoutSessionPersonalRecord } from "./personal-records";
 import { lockProfileUnits } from "./profile";
-import { keepRoutine, withTwin } from "./routine-names";
 import { recordWeeklyGoal } from "./weekly-goals";
 
 /**
@@ -98,16 +97,10 @@ export interface WorkoutSessionDetail {
   finished_at: string | null;
   id: string;
   plan: PlanRef | null;
-  /**
-   * Its Routine, `null` once that Routine is gone: a twin
-   * (`routine-names.ts`), typed optional only so a caller's own fixtures keep
-   * compiling until it switches from `workout` (ADR 0029).
-   */
-  routine?: RoutineRef | null;
+  /** Its Routine, `null` once that Routine is gone. */
+  routine: RoutineRef | null;
   started_at: string;
   status: WorkoutSessionStatus;
-  /** Deprecated: the same as `routine` (ADR 0029). */
-  workout: RoutineRef | null;
 }
 
 export interface WorkoutSessionSummary {
@@ -123,12 +116,8 @@ export interface WorkoutSessionSummary {
    */
   personal_records: WorkoutSessionPersonalRecord[];
   plan: PlanRef | null;
-  /**
-   * Its Routine, `null` once that Routine is gone: a twin
-   * (`routine-names.ts`), typed optional only so a caller's own fixtures keep
-   * compiling until it switches from `workout` (ADR 0029).
-   */
-  routine?: RoutineRef | null;
+  /** Its Routine, `null` once that Routine is gone. */
+  routine: RoutineRef | null;
   set_count: number;
   started_at: string;
   status: WorkoutSessionStatus;
@@ -143,8 +132,6 @@ export interface WorkoutSessionSummary {
    * weight adds nothing.
    */
   volume: number;
-  /** Deprecated: the same as `routine` (ADR 0029). */
-  workout: RoutineRef | null;
 }
 
 export interface TrainedExercise {
@@ -176,20 +163,15 @@ interface JoinedRefs {
 /**
  * The left-joined Routine and Plan, or `null` where the join found none. A
  * Plan's name may be unset; a Routine's never is, so a null one means no
- * match. The Routine goes under `workout`, its name until the contract of ADR
- * 0029; `withRoutine` adds its `routine` twin.
+ * match.
  */
 const refsOf = ({ planId, planName, routineId, routineName }: JoinedRefs) => ({
   plan: planId === null ? null : { id: planId, name: planName },
-  workout:
+  routine:
     routineId === null || routineName === null
       ? null
       : { id: routineId, name: routineName },
 });
-
-/** A Workout Session answer with the `routine` twin of its `workout`. */
-const withRoutine = <T extends { workout: RoutineRef | null }>(session: T) =>
-  withTwin(session, "routine", session.workout);
 
 const sessionColumns = {
   finishedAt: timestampText<string | null>(workoutSessions.finishedAt),
@@ -337,22 +319,20 @@ export const listWorkoutSessions = async (
     first === undefined ? await countSessions(tx, where) : first.total;
 
   return {
-    sessions: rows.map((row) =>
-      withRoutine({
-        completed_rep_count: row.completedRepCount,
-        exercise_count: row.exerciseCount,
-        finished_at: row.finishedAt,
-        id: row.id,
-        logged_set_count: row.loggedSetCount,
-        personal_records: row.personalRecords,
-        set_count: row.setCount,
-        started_at: row.startedAt,
-        status: statusOf(row.finishedAt),
-        trained_exercises: row.trainedExercises,
-        volume: row.volume,
-        ...refsOf(row),
-      })
-    ),
+    sessions: rows.map((row) => ({
+      completed_rep_count: row.completedRepCount,
+      exercise_count: row.exerciseCount,
+      finished_at: row.finishedAt,
+      id: row.id,
+      logged_set_count: row.loggedSetCount,
+      personal_records: row.personalRecords,
+      set_count: row.setCount,
+      started_at: row.startedAt,
+      status: statusOf(row.finishedAt),
+      trained_exercises: row.trainedExercises,
+      volume: row.volume,
+      ...refsOf(row),
+    })),
     total,
   };
 };
@@ -410,14 +390,14 @@ const findSessionDetails = async (
     let session = sessions.get(row.id);
 
     if (!session) {
-      session = withRoutine({
+      session = {
         exercises: [],
         finished_at: row.finishedAt,
         id: row.id,
         started_at: row.startedAt,
         status: statusOf(row.finishedAt),
         ...refsOf(row),
-      });
+      };
       sessions.set(row.id, session);
     }
 
@@ -635,13 +615,13 @@ export const withPreviousSets = async (
     session.exercises.map(({ exercise_slug }) => exercise_slug)
   );
 
-  return keepRoutine(session, {
+  return {
     ...session,
     exercises: session.exercises.map((exercise) => ({
       ...exercise,
       previous_sets: previous.get(exercise.exercise_slug) ?? [],
     })),
-  });
+  };
 };
 
 /** A Workout Session carrying the Personal records it earned. */
@@ -670,7 +650,7 @@ export const withPersonalRecords = async <
   session: T
 ): Promise<WithPersonalRecords<T>> => {
   if (session.status === "in_progress") {
-    return keepRoutine(session, { ...session, personal_records: [] });
+    return { ...session, personal_records: [] };
   }
 
   const rows = await tx
@@ -690,7 +670,7 @@ export const withPersonalRecords = async <
     )
     .orderBy(asc(personalRecords.exerciseSlug));
 
-  return keepRoutine(session, {
+  return {
     ...session,
     personal_records: rows.map((row) => ({
       exercise_slug: row.exerciseSlug,
@@ -698,7 +678,7 @@ export const withPersonalRecords = async <
       reps: row.reps,
       weight: Number(row.weight),
     })),
-  });
+  };
 };
 
 export interface WorkoutHistoryOptions {
@@ -1329,14 +1309,8 @@ export type StartWorkoutSessionResult =
       /** The User's open Workout Session, on another Routine. */
       sessionId: string;
       status: "session_in_progress";
-      /**
-       * Its Routine's name, `null` when that Routine is gone: a twin
-       * (`routine-names.ts`), typed optional only so a caller's own values
-       * keep compiling until it switches from `workoutName` (ADR 0029).
-       */
-      routineName?: string | null;
-      /** Deprecated: the same as `routineName` (ADR 0029). */
-      workoutName: string | null;
+      /** Its Routine's name, `null` when that Routine is gone. */
+      routineName: string | null;
     }
   | { status: "not_found" };
 
@@ -1449,15 +1423,11 @@ const insertOrResume = async (
   const open = await findOpenSession(tx);
 
   if (open !== null && open.routineId !== routineId) {
-    return withTwin(
-      {
-        sessionId: open.id,
-        status: "session_in_progress" as const,
-        workoutName: open.routineName,
-      },
-      "routineName",
-      open.routineName
-    );
+    return {
+      routineName: open.routineName,
+      sessionId: open.id,
+      status: "session_in_progress",
+    };
   }
 
   if (open !== null) {

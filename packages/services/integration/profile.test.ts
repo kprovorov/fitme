@@ -84,14 +84,14 @@ const seedUser = async (
       .values({ frequency: 3, goal: "strength", place: "gym", userId })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "Pull", name: "A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
 
     const [workoutExercise] = await tx
       .insert(routineExercises)
-      .values({ exerciseSlug, order: 1, routineId: workout.id })
+      .values({ exerciseSlug, order: 1, routineId: routine.id })
       .returning({ id: routineExercises.id });
 
     await tx.insert(routineExerciseSets).values({
@@ -110,7 +110,7 @@ const seedUser = async (
           planId: plan.id,
           startedAt: "2026-10-01T00:00:00Z",
           userId,
-          workoutId: workout.id,
+          routineId: routine.id,
         },
         // Its Workout was recreated by a Plan update
         {
@@ -118,7 +118,7 @@ const seedUser = async (
           planId: plan.id,
           startedAt: "2026-09-01T00:00:00Z",
           userId,
-          workoutId: null,
+          routineId: null,
         },
       ])
       .returning({ id: workoutSessions.id });
@@ -180,7 +180,7 @@ const storedValues = async (userId: string) =>
 
     const sessionSets = await tx
       .select({
-        linked: sql<boolean>`${workoutSessions.workoutId} is not null`,
+        linked: sql<boolean>`${workoutSessions.routineId} is not null`,
         weightCompleted: workoutSessionExerciseSets.weightCompleted,
         weightRecommended: workoutSessionExerciseSets.weightRecommended,
       })

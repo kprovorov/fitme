@@ -21,7 +21,6 @@ import type {
   SavedPlanWithRoutines,
   SavePlanOptions,
 } from "./plans";
-import { eitherName, withTwins } from "./routine-names";
 
 /**
  * A Plan's version marker (ADR 0027): a short hash of the Plan in full, its
@@ -46,7 +45,7 @@ export const planVersion = (plan: PlanDetail): string =>
         plan.place,
         plan.experience_level,
         plan.workout_duration,
-        plan.workouts.map((routine) => [
+        plan.routines.map((routine) => [
           routine.id,
           routine.order,
           routine.name,
@@ -86,45 +85,16 @@ export interface PlanProposal {
   planVersion: string;
   /** Routines to remove, by id. */
   removedRoutineIds?: string[];
-  /** Deprecated: `removedRoutineIds` under its old name (ADR 0029). */
-  removedWorkoutIds?: string[];
   /**
    * Changed Routines in full, each with the id it was read under, and new
    * ones without. Every kept Routine Exercise and set keeps its id too; a
    * new one has none.
    */
   routines?: SavedPlanRoutine[];
-  /** Deprecated: `routines` under its old name (ADR 0029). */
-  workouts?: SavedPlanRoutine[];
 }
 
-/**
- * What a saved proposal changed, worked out from the Plan it was merged into.
- * The Routine counts are answered under `routines*` and, until the contract of
- * ADR 0029, under `workouts*` too, the same numbers. The services always
- * answer both, `routines*` as twins no spread or JSON sees
- * (`routine-names.ts`); they're typed optional only so a caller's own values
- * keep compiling until it switches.
- */
+/** What a saved proposal changed, worked out from the Plan it was merged into. */
 export interface PlanProposalChanges {
-  exercisesAdded: number;
-  exercisesRemoved: number;
-  routinesAdded?: number;
-  routinesChanged?: number;
-  routinesRemoved?: number;
-  setsAdded: number;
-  setsChanged: number;
-  setsRemoved: number;
-  /** Deprecated: the same count as `routinesAdded` (ADR 0029). */
-  workoutsAdded: number;
-  /** Deprecated: the same count as `routinesChanged` (ADR 0029). */
-  workoutsChanged: number;
-  /** Deprecated: the same count as `routinesRemoved` (ADR 0029). */
-  workoutsRemoved: number;
-}
-
-/** A proposal's counts as the merge works them out, by the Routine names. */
-interface ProposalCounts {
   exercisesAdded: number;
   exercisesRemoved: number;
   routinesAdded: number;
@@ -134,26 +104,6 @@ interface ProposalCounts {
   setsChanged: number;
   setsRemoved: number;
 }
-
-/**
- * The counts as a saved proposal answers them: the Routine ones under the old
- * names, with their `routines*` twins (`routine-names.ts`).
- */
-const answeredChanges = ({
-  routinesAdded,
-  routinesChanged,
-  routinesRemoved,
-  ...counts
-}: ProposalCounts): PlanProposalChanges =>
-  withTwins(
-    {
-      ...counts,
-      workoutsAdded: routinesAdded,
-      workoutsChanged: routinesChanged,
-      workoutsRemoved: routinesRemoved,
-    },
-    { routinesAdded, routinesChanged, routinesRemoved }
-  );
 
 export type SavePlanProposalResult =
   | { changes: PlanProposalChanges; planId: string; status: "saved" }
@@ -166,8 +116,7 @@ export type SavePlanProposalResult =
   | { ids: string[]; status: "invalid_ids" }
   /**
    * It would leave the Plan with no Routine; nothing was written. The status
-   * keeps its old name, a value callers switch on, until the contract of ADR
-   * 0029.
+   * keeps its old name: Arnold's `propose_plan` switches on it.
    */
   | { status: "no_workouts" }
   | { status: "not_found" };
@@ -216,7 +165,7 @@ const sameTargets = (read: PlanSet, sent: SavedPlanSet) =>
 const countSets = (routine: SavedPlanRoutine | PlanRoutine) =>
   routine.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
 
-const noChanges = (): ProposalCounts => ({
+const noChanges = (): PlanProposalChanges => ({
   exercisesAdded: 0,
   exercisesRemoved: 0,
   routinesAdded: 0,
@@ -228,7 +177,7 @@ const noChanges = (): ProposalCounts => ({
 });
 
 /** Every count together: each only grows, so a new total means a change. */
-const totalOf = (changes: ProposalCounts): number =>
+const totalOf = (changes: PlanProposalChanges): number =>
   Object.values<number>({ ...changes }).reduce(
     (sum: number, count: number) => sum + count,
     0
@@ -240,7 +189,7 @@ const totalOf = (changes: ProposalCounts): number =>
  * another slug is replaced: one removed and one added.
  */
 const countRoutineChange = (
-  changes: ProposalCounts,
+  changes: PlanProposalChanges,
   read: PlanRoutine,
   sent: SavedPlanRoutine
 ) => {
@@ -331,7 +280,7 @@ const countRoutineChange = (
 };
 
 interface Merged {
-  changes: ProposalCounts;
+  changes: PlanProposalChanges;
   routines: SavedPlanRoutine[];
 }
 
@@ -521,15 +470,9 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
  * answers `plan_changed` and writes nothing. Otherwise it merges the
  * proposal into the Plan and saves the result through `savePlan` in the same
  * transaction, so kept rows keep their ids, Covers and Workout Sessions, and
- * new Routines get theirs from `coverNewRoutines` (or `coverNewWorkouts`). A
+ * new Routines get theirs from `coverNewRoutines`. A
  * missing, soft-deleted or another User's Plan is `not_found`; an id that
  * isn't the Plan's is `invalid_ids`, as `savePlan` answers them.
- *
- * The changed Routines come under `routines` or `workouts`, the removed ones
- * under `removedRoutineIds` or `removedWorkoutIds` (ADR 0029); both names of
- * one list throws, before anything is locked. Both Cover pickers throws too,
- * from `savePlan`, after the locks and the read but before anything is
- * written.
  *
  * The answer counts what changed across the whole Plan: a new Routine's
  * Exercises and sets count as added, a removed one's as removed.
@@ -541,27 +484,11 @@ export const savePlanProposal = async (
   {
     details = {},
     planVersion: readVersion,
-    removedRoutineIds,
-    removedWorkoutIds,
-    routines,
-    workouts,
+    removedRoutineIds: removedIds = [],
+    routines: sentRoutines = [],
   }: PlanProposal,
   options: SavePlanOptions = {}
 ): Promise<SavePlanProposalResult> => {
-  const sentRoutines =
-    eitherName(
-      routines,
-      workouts,
-      "A Plan Proposal takes `routines` or `workouts`"
-    ) ?? [];
-
-  const removedIds =
-    eitherName(
-      removedRoutineIds,
-      removedWorkoutIds,
-      "A Plan Proposal takes `removedRoutineIds` or `removedWorkoutIds`"
-    ) ?? [];
-
   if (!(await lockPlan(tx, userId, planId))) {
     return { status: "not_found" };
   }
@@ -576,11 +503,7 @@ export const savePlanProposal = async (
     return { status: "plan_changed" };
   }
 
-  const merged = merge(
-    plan.routines ?? plan.workouts,
-    sentRoutines,
-    removedIds
-  );
+  const merged = merge(plan.routines, sentRoutines, removedIds);
 
   if ("invalid" in merged) {
     return { ids: merged.invalid, status: "invalid_ids" };
@@ -603,7 +526,7 @@ export const savePlanProposal = async (
   }
 
   return {
-    changes: answeredChanges(merged.changes),
+    changes: merged.changes,
     planId: saved.plan.id,
     status: "saved",
   };

@@ -10,7 +10,6 @@ import { and, asc, count, desc, eq, exists, isNotNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
 import { jsonTimestamp } from "./json-timestamp";
-import { withTwin } from "./routine-names";
 
 export interface ExerciseHistorySet {
   id: string;
@@ -29,19 +28,13 @@ export interface ExerciseHistorySet {
 export interface ExerciseHistoryEntry {
   finished_at: string | null;
   plan: { id: string; name: string | null } | null;
-  /**
-   * The Routine its Workout Session was started from, `null` once it's gone:
-   * a twin (`routine-names.ts`), typed optional only so a caller's own
-   * fixtures keep compiling until it switches from `workout` (ADR 0029).
-   */
-  routine?: { id: string; name: string } | null;
+  /** The Routine its Workout Session was started from, `null` once it's gone. */
+  routine: { id: string; name: string } | null;
   session_exercise_id: string;
   session_id: string;
   /** Only sets with logged reps, by `order`. */
   sets: ExerciseHistorySet[];
   started_at: string;
-  /** Deprecated: the same as `routine` (ADR 0029). */
-  workout: { id: string; name: string } | null;
 }
 
 export interface ExerciseHistoryQuery {
@@ -190,13 +183,12 @@ export const getExerciseHistory = async (
   const entries = new Map<string, ExerciseHistoryEntry>();
 
   for (const { entry, plan, routine, set } of rows) {
-    const current =
-      entries.get(entry.session_exercise_id) ??
-      withTwin(
-        { ...entry, plan, sets: [], workout: routine },
-        "routine",
-        routine
-      );
+    const current = entries.get(entry.session_exercise_id) ?? {
+      ...entry,
+      plan,
+      routine,
+      sets: [],
+    };
 
     current.sets.push({
       ...set,

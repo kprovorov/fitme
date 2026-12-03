@@ -181,13 +181,13 @@ const loggedValues = (row: Awaited<ReturnType<typeof setRow>>) => ({
 const seedPlan = async () => {
   const userId = newUser();
 
-  const workoutId = await withService(async (tx) => {
+  const routineId = await withService(async (tx) => {
     const [plan] = await tx
       .insert(plans)
       .values({ frequency: 3, name: "Notes plan", userId })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "", name: "Day A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
@@ -197,7 +197,7 @@ const seedPlan = async () => {
       .values({
         exerciseSlug: slugOf("bench"),
         order: 1,
-        routineId: workout.id,
+        routineId: routine.id,
       })
       .returning({ id: routineExercises.id });
 
@@ -209,10 +209,10 @@ const seedPlan = async () => {
       routineExerciseId: exercise.id,
     });
 
-    return workout.id;
+    return routine.id;
   });
 
-  return { userId, workoutId };
+  return { userId, routineId };
 };
 
 describe("notes on logged sets", () => {
@@ -497,11 +497,11 @@ describe("notes on logged sets", () => {
 
   describe("what the note survives", () => {
     it("survives a reps or weight edit, replacing the Exercise, finishing and applying a Plan Update", async () => {
-      const { userId, workoutId } = await seedPlan();
+      const { userId, routineId } = await seedPlan();
 
       const started = await asUser(
         userId,
-        async (tx) => await startWorkoutSession(tx, workoutId)
+        async (tx) => await startWorkoutSession(tx, routineId)
       );
 
       if (started.status !== "started") {

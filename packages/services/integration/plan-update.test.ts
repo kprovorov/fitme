@@ -64,13 +64,13 @@ interface Fixture {
   sessionExercises: { order?: number; sets: SessionSet[]; slug: string }[];
   userId?: string;
   /** The Workout Session's Workout was deleted. */
-  workoutGone?: boolean;
+  routineGone?: boolean;
 }
 
 interface Seeded {
   planId: string;
   sessionId: string;
-  workoutId: string;
+  routineId: string;
 }
 
 const times = <T>(n: number, make: (i: number) => T) =>
@@ -113,7 +113,7 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
       })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "", name: "Push Day", order: 1, planId: plan.id })
       .returning({ id: routines.id });
@@ -126,7 +126,7 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
           .values({
             exerciseSlug: exercise.slug,
             order: exercise.order ?? index + 1,
-            routineId: workout.id,
+            routineId: routine.id,
           })
           .returning({ id: routineExercises.id });
 
@@ -153,7 +153,7 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
         planId: plan.id,
         startedAt: "2026-10-20T10:00:00Z",
         userId,
-        workoutId: fixture.workoutGone === true ? null : workout.id,
+        routineId: fixture.routineGone === true ? null : routine.id,
       })
       .returning({ id: workoutSessions.id });
 
@@ -184,7 +184,7 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
       }
     );
 
-    return { planId: plan.id, sessionId: session.id, workoutId: workout.id };
+    return { planId: plan.id, sessionId: session.id, routineId: routine.id };
   });
 
 const viaService = async (sessionId: string, apply: boolean, userId = owner) =>
@@ -200,7 +200,7 @@ const exerciseIdsOf = async (seeded: Seeded) =>
     const rows = await tx
       .select({ id: routineExercises.id, order: routineExercises.order })
       .from(routineExercises)
-      .where(eq(routineExercises.routineId, seeded.workoutId));
+      .where(eq(routineExercises.routineId, seeded.routineId));
 
     return new Map(rows.map(({ id, order }) => [order, id]));
   });
@@ -215,7 +215,7 @@ const rowsOf = async (seeded: Seeded) =>
         slug: routineExercises.exerciseSlug,
       })
       .from(routineExercises)
-      .where(eq(routineExercises.routineId, seeded.workoutId))
+      .where(eq(routineExercises.routineId, seeded.routineId))
       // A repeated order sorts by slug
       .orderBy(asc(routineExercises.order), asc(routineExercises.exerciseSlug));
 
@@ -523,7 +523,7 @@ const setIdsOf = async (seeded: Seeded) =>
         routineExercises,
         eq(routineExercises.id, routineExerciseSets.routineExerciseId)
       )
-      .where(eq(routineExercises.routineId, seeded.workoutId))
+      .where(eq(routineExercises.routineId, seeded.routineId))
       .orderBy(asc(routineExercises.order), asc(routineExerciseSets.order));
 
     const ids = new Map<number, string[]>();
@@ -562,7 +562,7 @@ describe("plan Update", () => {
       changes: mainChanges,
       plan: { id: seeded.planId, name: "PPL" },
       weight_unit: "lbs",
-      workout: { cover: null, id: seeded.workoutId, name: "Push Day" },
+      routine: { cover: null, id: seeded.routineId, name: "Push Day" },
     });
     expect(rows).toStrictEqual([
       before,
@@ -731,7 +731,7 @@ describe("plan Update", () => {
     ["an open Workout Session", { ...main, finished: false }],
     ["an already applied one", { ...main, applied: true }],
     ["a soft-deleted Plan", { ...main, planDeleted: true }],
-    ["no Workout", { ...main, workoutGone: true }],
+    ["no Workout", { ...main, routineGone: true }],
     [
       "a repeated order in the Workout",
       {
@@ -804,19 +804,19 @@ describe("plan Update", () => {
       const { answers, before, rows } = await run(fixture);
 
       const named =
-        fixture.planDeleted !== true && fixture.workoutGone !== true;
+        fixture.planDeleted !== true && fixture.routineGone !== true;
 
       expect(
         answers.map((answer) => ({
           changes: answer.changes,
           planIsNull: answer.plan === null,
-          workoutIsNull: answer.workout === null,
+          routineIsNull: answer.routine === null,
         }))
       ).toStrictEqual(
         answers.map(() => ({
           changes: [],
           planIsNull: !named,
-          workoutIsNull: !named,
+          routineIsNull: !named,
         }))
       );
       expect(rows).toStrictEqual(rows.map(() => before));
