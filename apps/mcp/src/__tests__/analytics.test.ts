@@ -712,7 +712,7 @@ describe(toAllowedEvent, () => {
       $mcp_protocol_version: "2025-06-18",
       $mcp_server_build: "4be4eefb",
       $mcp_server_name: "fitme",
-      $mcp_server_version: "0.2.0",
+      $mcp_server_version: "0.3.0",
       $mcp_session_source: "transport",
       $mcp_source: "posthog_mcp_analytics",
       $mcp_tool_name: "log_set",

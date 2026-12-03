@@ -19,6 +19,7 @@ import {
   requireLibrary,
 } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
+import { routineOnly } from "./routines.js";
 
 const DEFAULT_HISTORY_LIMIT = 10;
 const MAX_HISTORY_LIMIT = 50;
@@ -121,7 +122,7 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
     "get_exercise_history",
     {
       annotations: READ_ONLY,
-      description: `Returns the authenticated user's logged sets for one exercise (by its Exercise slug), newest workout session first. There is one entry per time the exercise appeared in a workout session (normally one per session; more if it was added to the same session twice), each with the session, workout and plan it belongs to. A set is included once its reps are logged, bodyweight sets included (those log no weight, so \`weight_completed\` is null); a set that was never logged is left out, and an entry left with no set is skipped. Each set also carries the targets it was given (\`reps_recommended\`, \`weight_recommended\`), both null for a set added during the session. \`limit\` counts entries, and \`total\` is how many the user has. ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
+      description: `Returns the authenticated user's logged sets for one exercise (by its Exercise slug), newest workout session first. There is one entry per time the exercise appeared in a workout session (normally one per session; more if it was added to the same session twice), each with the session it belongs to and the routine and plan that session was started from (\`routine\` is null once that routine is gone). A set is included once its reps are logged, bodyweight sets included (those log no weight, so \`weight_completed\` is null); a set that was never logged is left out, and an entry left with no set is skipped. Each set also carries the targets it was given (\`reps_recommended\`, \`weight_recommended\`), both null for a set added during the session. \`limit\` counts entries, and \`total\` is how many the user has. ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
       inputSchema: {
         exerciseSlug: exerciseSlugSchema,
         limit: z
@@ -151,7 +152,7 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
       ]);
 
       return asJson({
-        entries,
+        entries: entries.map(routineOnly),
         exercise_note: exerciseNoteFor(exerciseSlug, known, exerciseNotes),
         exerciseSlug,
         total,

@@ -32,21 +32,21 @@ import type {
 const isMuscleGroup = (value: string): value is MuscleGroup =>
   muscleGroups.some((group) => group === value);
 
-const workoutNamed = (detail: PlanDetail, name: string) => {
-  const workout = detail.workouts.find((item) => item.name === name);
+const routineNamed = (detail: PlanDetail, name: string) => {
+  const routine = detail.routines.find((item) => item.name === name);
 
-  if (!workout) {
-    throw new Error(`Workout ${name} not in plan ${detail.id}`);
+  if (!routine) {
+    throw new Error(`Routine ${name} not in plan ${detail.id}`);
   }
 
-  return workout;
+  return routine;
 };
 
 /**
  * The main flow with one real user, in order: each step builds on the state
  * left by the previous one.
  */
-describe("plan and workout flow against the local stack", () => {
+describe("plan and routine flow against the local stack", () => {
   let user: TestUser;
   let client: Client;
   let exercises: readonly [ExerciseRow, ExerciseRow];
@@ -129,7 +129,7 @@ describe("plan and workout flow against the local stack", () => {
     expect(detail.steps.length).toBeGreaterThan(0);
   });
 
-  it("creates a plan with ordered workouts, exercises and sets", async () => {
+  it("creates a plan with ordered routines, exercises and sets", async () => {
     plan = await callOk<PlanDetail>(
       client,
       "create_plan",
@@ -137,11 +137,13 @@ describe("plan and workout flow against the local stack", () => {
     );
 
     expect(plan).toMatchObject({ is_active: true, name: "Integration plan" });
-    expect(plan.workouts.map((workout) => workout.name)).toStrictEqual([
+    // the Routines under their new name alone (ADR 0029)
+    expect(plan).not.toHaveProperty("workouts");
+    expect(plan.routines.map((routine) => routine.name)).toStrictEqual([
       "Day A",
       "Day B",
     ]);
-    const dayA = workoutNamed(plan, "Day A");
+    const dayA = routineNamed(plan, "Day A");
     expect(
       dayA.exercises.map(({ exercise_slug, muscle_groups, name }) => ({
         muscle_groups,
@@ -160,13 +162,13 @@ describe("plan and workout flow against the local stack", () => {
     ).toStrictEqual([8, 6]);
   });
 
-  it("stores a Cover for each Workout, by its most-trained muscle group", async () => {
+  it("stores a Cover for each Routine, by its most-trained muscle group", async () => {
     const stored = await callOk<PlanDetail>(client, "get_plan", {
       planId: plan.id,
     });
 
     expect(
-      stored.workouts.map(({ cover, name }) => ({ cover, name }))
+      stored.routines.map(({ cover, name }) => ({ cover, name }))
     ).toStrictEqual([
       { cover: INTEGRATION_COVERS.quadriceps.id, name: "Day A" },
       { cover: INTEGRATION_COVERS.back.id, name: "Day B" },
@@ -176,11 +178,11 @@ describe("plan and workout flow against the local stack", () => {
   it("rejects unknown Exercise slugs without creating a plan", async () => {
     const input = planInput(exercises, "Broken plan");
     const unknownSlug = "not-in-the-library";
-    const [dayA] = input.workouts;
+    const [dayA] = input.routines;
 
     const message = await callError(client, "create_plan", {
       ...input,
-      workouts: [
+      routines: [
         {
           ...dayA,
           exercises: [{ ...dayA.exercises[0], exercise_slug: unknownSlug }],
@@ -212,11 +214,11 @@ describe("plan and workout flow against the local stack", () => {
       [plan.id, false],
     ]);
     expect(
-      plans[1]?.workouts.map((workout) => workout.exercise_count)
+      plans[1]?.routines.map((routine) => routine.exercise_count)
     ).toStrictEqual([2, 1]);
   });
 
-  it("updates metadata only, keeping workout ids", async () => {
+  it("updates metadata only, keeping routine ids", async () => {
     const updated = await callOk<PlanDetail>(client, "update_plan", {
       name: "Renamed plan",
       note: null,
@@ -229,9 +231,9 @@ describe("plan and workout flow against the local stack", () => {
       name: "Renamed plan",
       note: null,
     });
-    const previousWorkouts = plan.workouts;
+    const previousRoutines = plan.routines;
     plan = updated;
-    expect(updated.workouts).toStrictEqual(previousWorkouts);
+    expect(updated.routines).toStrictEqual(previousRoutines);
   });
 
   it("activates a plan and deactivates the others", async () => {
@@ -249,13 +251,13 @@ describe("plan and workout flow against the local stack", () => {
     ).toStrictEqual([plan.id]);
   });
 
-  it("starts a session from a workout and resumes it", async () => {
-    const dayA = workoutNamed(plan, "Day A");
+  it("starts a session from a routine and resumes it", async () => {
+    const dayA = routineNamed(plan, "Day A");
 
     const started = await callOk<{ resumed: boolean; session: SessionDetail }>(
       client,
       "start_workout_session",
-      { workoutId: dayA.id }
+      { routineId: dayA.id }
     );
 
     expect(started.resumed).toBeFalsy();
@@ -264,7 +266,7 @@ describe("plan and workout flow against the local stack", () => {
       finished_at: null,
       plan: { id: plan.id, name: plan.name },
       status: "in_progress",
-      workout: { id: dayA.id, name: "Day A" },
+      routine: { id: dayA.id, name: "Day A" },
     });
     expect(
       session.exercises.map((exercise) => [
@@ -291,10 +293,22 @@ describe("plan and workout flow against the local stack", () => {
     const resumed = await callOk<{ resumed: boolean; session: SessionDetail }>(
       client,
       "start_workout_session",
-      { workoutId: dayA.id }
+      { routineId: dayA.id }
     );
 
     expect(resumed).toStrictEqual({ resumed: true, session });
+    // the Routine under its new name alone (ADR 0029)
+    expect(session).not.toHaveProperty("workout");
+  });
+
+  it("refuses another Routine's start while a session is open, naming its Routine", async () => {
+    await expect(
+      callError(client, "start_workout_session", {
+        routineId: routineNamed(plan, "Day B").id,
+      })
+    ).resolves.toContain(
+      'A workout session of routine "Day A" is already in progress'
+    );
   });
 
   it("logs a set and overwrites it when logged again", async () => {
@@ -320,7 +334,7 @@ describe("plan and workout flow against the local stack", () => {
     // A plan set id is not a session set id.
     await callError(client, "log_set", {
       repsCompleted: 1,
-      setId: plan.workouts[0]?.exercises[0]?.sets[0]?.id,
+      setId: plan.routines[0]?.exercises[0]?.sets[0]?.id,
       weightCompleted: 1,
     });
 
@@ -342,7 +356,7 @@ describe("plan and workout flow against the local stack", () => {
     ]);
   });
 
-  it("finishes the session and rotates the workout", async () => {
+  it("finishes the session and rotates the routine", async () => {
     const finished = await callOk<{
       alreadyFinished: boolean;
       rotated: boolean;
@@ -359,7 +373,7 @@ describe("plan and workout flow against the local stack", () => {
       planId: plan.id,
     });
 
-    expect(rotated.workouts.map((workout) => workout.name)).toStrictEqual([
+    expect(rotated.routines.map((routine) => routine.name)).toStrictEqual([
       "Day B",
       "Day A",
     ]);
@@ -481,23 +495,23 @@ describe("plan and workout flow against the local stack", () => {
     ]);
   });
 
-  it("replaces workouts and keeps past sessions' logged sets", async () => {
+  it("replaces routines and keeps past sessions' logged sets", async () => {
     const input = planInput(exercises);
 
     const replaced = await callOk<PlanDetail>(client, "update_plan", {
       planId: plan.id,
-      workouts: input.workouts.toReversed(),
+      routines: input.routines.toReversed(),
     });
 
     expect(replaced.name).toBe("Renamed plan");
-    expect(replaced.workouts.map((workout) => workout.name)).toStrictEqual([
+    expect(replaced.routines.map((routine) => routine.name)).toStrictEqual([
       "Day B",
       "Day A",
     ]);
-    const oldIds = new Set(plan.workouts.map((workout) => workout.id));
+    const oldIds = new Set(plan.routines.map((routine) => routine.id));
 
-    for (const workout of replaced.workouts) {
-      expect(oldIds.has(workout.id)).toBeFalsy();
+    for (const routine of replaced.routines) {
+      expect(oldIds.has(routine.id)).toBeFalsy();
     }
 
     const stored = await callOk<PlanDetail>(client, "get_plan", {
@@ -505,7 +519,7 @@ describe("plan and workout flow against the local stack", () => {
     });
 
     expect(
-      stored.workouts.map(({ cover, name }) => ({ cover, name }))
+      stored.routines.map(({ cover, name }) => ({ cover, name }))
     ).toStrictEqual([
       { cover: INTEGRATION_COVERS.back.id, name: "Day B" },
       { cover: INTEGRATION_COVERS.quadriceps.id, name: "Day A" },
@@ -519,7 +533,7 @@ describe("plan and workout flow against the local stack", () => {
     expect(past).toMatchObject({
       plan: { id: plan.id },
       status: "finished",
-      workout: null,
+      routine: null,
     });
     expect(past.exercises[0]?.sets[0]).toMatchObject({
       reps_completed: 7,
@@ -531,7 +545,7 @@ describe("plan and workout flow against the local stack", () => {
     const { session: open } = await callOk<{ session: SessionDetail }>(
       client,
       "start_workout_session",
-      { workoutId: workoutNamed(plan, "Day A").id }
+      { routineId: routineNamed(plan, "Day A").id }
     );
 
     const [first, second] = open.exercises[0]?.sets ?? [];
@@ -550,7 +564,7 @@ describe("plan and workout flow against the local stack", () => {
 
     // A repeat, and a plan set id.
     const refusals = await Promise.all(
-      [first?.id, workoutNamed(plan, "Day A").exercises[0]?.sets[0]?.id].map(
+      [first?.id, routineNamed(plan, "Day A").exercises[0]?.sets[0]?.id].map(
         (setId) =>
           callError(client, "remove_set_from_workout_session", { setId })
       )
@@ -589,16 +603,16 @@ describe("plan and workout flow against the local stack", () => {
     await callOk(client, "delete_workout_session", { sessionId: open.id });
   });
 
-  it("finishes a session whose workout was replaced without rotating", async () => {
+  it("finishes a session whose routine was replaced without rotating", async () => {
     const { session: open } = await callOk<{ session: SessionDetail }>(
       client,
       "start_workout_session",
-      { workoutId: workoutNamed(plan, "Day A").id }
+      { routineId: routineNamed(plan, "Day A").id }
     );
 
     plan = await callOk<PlanDetail>(client, "update_plan", {
       planId: plan.id,
-      workouts: planInput(exercises).workouts,
+      routines: planInput(exercises).routines,
     });
 
     const finished = await callOk<{
@@ -610,7 +624,7 @@ describe("plan and workout flow against the local stack", () => {
     expect(finished).toMatchObject({
       alreadyFinished: false,
       rotated: false,
-      session: { id: open.id, status: "finished", workout: null },
+      session: { id: open.id, status: "finished", routine: null },
     });
 
     const deleted = await callOk(client, "delete_workout_session", {
@@ -647,7 +661,7 @@ describe("plan and workout flow against the local stack", () => {
       planId: otherPlan.id,
     });
     await callError(client, "start_workout_session", {
-      workoutId: otherPlan.workouts[0]?.id,
+      routineId: otherPlan.routines[0]?.id,
     });
 
     const plans = await callOk<PlanSummary[]>(client, "list_plans");
@@ -696,7 +710,7 @@ describe("plan and workout flow against the local stack", () => {
     });
 
     const planNotes = notesOf(
-      stored.workouts.flatMap((workout) => workout.exercises)
+      stored.routines.flatMap((routine) => routine.exercises)
     );
 
     expect(planNotes.get(first.slug)).toBe(note);

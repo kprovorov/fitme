@@ -20,7 +20,7 @@ import type { Noted, UserServices } from "../services.js";
 export const PLAN_ID = "11111111-1111-4111-8111-111111111111";
 export const SESSION_ID = "22222222-2222-4222-8222-222222222222";
 export const SET_ID = "33333333-3333-4333-8333-333333333333";
-export const WORKOUT_ID = "44444444-4444-4444-8444-444444444444";
+export const ROUTINE_ID = "44444444-4444-4444-8444-444444444444";
 
 /** The Supabase project the test Library's media URLs are on. */
 export const TEST_SUPABASE_URL = "https://project.supabase.co";
@@ -157,6 +157,82 @@ export const noted = <T>(
   value: T,
   exerciseNotes: ExerciseNote[] = []
 ): Noted<T> => ({ exerciseNotes, value });
+
+/** Puts `value` on `target` as `name`, readable but not enumerable. */
+const withTwin = <T extends object>(target: T, name: string, value: unknown) =>
+  Object.defineProperty(target, name, {
+    configurable: true,
+    enumerable: false,
+    value,
+    writable: true,
+  });
+
+/**
+ * A Plan (in full or a summary) as the services answer it until their
+ * contract (ADR 0029): its Routines under the old `workouts`, and under
+ * `routines` as a twin no spread or JSON sees. Spread one and the twin is
+ * gone, as it is from a real answer: wrap the copy again.
+ */
+export const servicesPlan = <P extends { routines: unknown[] }>({
+  routines,
+  ...plan
+}: P): Omit<P, "routines"> & {
+  routines: P["routines"];
+  workouts: P["routines"];
+} =>
+  // SAFETY: withTwin just put `routines` on the object
+  withTwin({ ...plan, workouts: routines }, "routines", routines) as Omit<
+    P,
+    "routines"
+  > & { routines: P["routines"]; workouts: P["routines"] };
+
+/**
+ * A Workout Session (in full, a summary or an Exercise history entry) as the
+ * services answer it until their contract (ADR 0029): its Routine under the
+ * old `workout`, and under `routine` as a twin no spread or JSON sees.
+ */
+export const servicesSession = <S extends { routine: unknown }>({
+  routine,
+  ...session
+}: S): Omit<S, "routine"> & {
+  routine: S["routine"];
+  workout: S["routine"];
+} =>
+  // SAFETY: withTwin just put `routine` on the object
+  withTwin({ ...session, workout: routine }, "routine", routine) as Omit<
+    S,
+    "routine"
+  > & { routine: S["routine"]; workout: S["routine"] };
+
+/**
+ * A start refused while another Workout Session is open, as the services
+ * answer it until their contract (ADR 0029): its Routine's name under the old
+ * `workoutName`, and under `routineName` as a twin.
+ */
+export const servicesRefusedStart = (
+  sessionId: string,
+  routineName: string | null
+): {
+  routineName: string | null;
+  sessionId: string;
+  status: "session_in_progress";
+  workoutName: string | null;
+} =>
+  // SAFETY: withTwin just put `routineName` on the object
+  withTwin(
+    {
+      sessionId,
+      status: "session_in_progress" as const,
+      workoutName: routineName,
+    },
+    "routineName",
+    routineName
+  ) as {
+    routineName: string | null;
+    sessionId: string;
+    status: "session_in_progress";
+    workoutName: string | null;
+  };
 
 /** An Exercise note as the services answer it. */
 export const exerciseNote = (

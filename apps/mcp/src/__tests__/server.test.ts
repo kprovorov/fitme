@@ -95,7 +95,7 @@ describe("catalog tools", () => {
 
     const ping = await call(client, "ping");
     expect(ping.isError).toBeFalsy();
-    expect(ping.json).toMatchObject({ ok: true, version: "0.2.0" });
+    expect(ping.json).toMatchObject({ ok: true, version: "0.3.0" });
 
     const group = await call(client, "describe_muscle_group", {
       muscleGroup: "lower-back",

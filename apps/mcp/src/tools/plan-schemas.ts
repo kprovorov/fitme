@@ -1,6 +1,6 @@
 import { experienceLevels, goals, places } from "@fitme/core";
 import {
-  MAX_EXERCISES_PER_WORKOUT,
+  MAX_EXERCISES_PER_ROUTINE,
   MAX_FREQUENCY,
   MAX_PLAN_NAME_LENGTH,
   MAX_PLAN_TEXT_LENGTH,
@@ -8,8 +8,8 @@ import {
   MAX_REST_SECONDS,
   MAX_SETS_PER_EXERCISE,
   MAX_WEIGHT,
+  MAX_ROUTINES_PER_PLAN,
   MAX_WORKOUT_DURATION_MINUTES,
-  MAX_WORKOUTS_PER_PLAN,
   MIN_FREQUENCY,
 } from "@fitme/core/limits";
 import { z } from "zod";
@@ -47,33 +47,34 @@ const exerciseSchema = z.object({
     .describe("Sets in the order they are performed."),
 });
 
-const workoutSchema = z.object({
+/** A Routine: one of a Plan's training days (ADR 0029). */
+const routineSchema = z.object({
   description: z
     .string()
     .max(MAX_PLAN_TEXT_LENGTH)
-    .describe("Short description of the workout's focus."),
+    .describe("Short description of the routine's focus."),
   exercises: z
     .array(exerciseSchema)
     .min(1)
-    .max(MAX_EXERCISES_PER_WORKOUT)
+    .max(MAX_EXERCISES_PER_ROUTINE)
     .describe("Exercises in the order they are performed."),
   name: z
     .string()
     .trim()
     .min(1)
     .max(MAX_PLAN_NAME_LENGTH)
-    .describe("Workout name, e.g. 'Push Day'."),
+    .describe("Routine name, e.g. 'Push Day'."),
 });
 
-export const workoutsSchema = z
-  .array(workoutSchema)
+export const routinesSchema = z
+  .array(routineSchema)
   .min(1)
-  .max(MAX_WORKOUTS_PER_PLAN)
+  .max(MAX_ROUTINES_PER_PLAN)
   .describe(
-    "Workouts in rotation order. Order is derived from array position — do not send `order` fields."
+    "The plan's routines (its training days) in rotation order. Order is derived from array position — do not send `order` fields."
   );
 
-/** Plan metadata columns (everything except the workouts). */
+/** Plan metadata columns (everything except the routines). */
 export const planMetadataShape = {
   description: z
     .string()

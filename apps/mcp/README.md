@@ -62,7 +62,7 @@ Inside a request that passed the check:
 - Database errors are returned as `isError: true` results carrying the Postgres message (never the SQL); any other failure is returned as "The database request failed." Both are reported to Sentry (`fitme-mcp`); expected outcomes (not found, invalid input, 401) aren't.
 - Every write runs in one transaction with its read-back, so it either returns its result or fails without changing anything.
 - Paginated tools (`list_exercises`, `list_workout_sessions`) return an empty page with the `total` when the offset is past the end.
-- Exercises are referred to by their Exercise slug (`exercise_slug`), never a uuid, and come from the Library ([ADR 0022](../../docs/adr/)), loaded from its v2 bundle into the server's own memory once per instance: no Library API call. A write carrying slugs (`create_plan`, `update_plan` with `workouts`) checks them against the Library index before its transaction: unknown slugs are an error naming them, and nothing is written. Plan and Workout Session reads add each Exercise's `name` and primary `muscle_groups` after their transaction (an old slug named after the Exercise replacing it); a slug the Library doesn't know, or a bundle that can't load, gets a name derived from the slug, and the read still answers. A bundle that can't load fails searches and `get_exercise` (and an index that can't load fails writes) with "Library unavailable, try again." (reported to Sentry).
+- Exercises are referred to by their Exercise slug (`exercise_slug`), never a uuid, and come from the Library ([ADR 0022](../../docs/adr/)), loaded from its v2 bundle into the server's own memory once per instance: no Library API call. A write carrying slugs (`create_plan`, `update_plan` with `routines`) checks them against the Library index before its transaction: unknown slugs are an error naming them, and nothing is written. Plan and Workout Session reads add each Exercise's `name` and primary `muscle_groups` after their transaction (an old slug named after the Exercise replacing it); a slug the Library doesn't know, or a bundle that can't load, gets a name derived from the slug, and the read still answers. A bundle that can't load fails searches and `get_exercise` (and an index that can't load fails writes) with "Library unavailable, try again." (reported to Sentry).
 
 ## Tools
 
@@ -79,18 +79,18 @@ Weights are stored and returned in the user's unit (kg for the `metric` measurem
 | `list_exercises` | Search the Library by name or other name, primary muscle group and Equipment (paginated); each row's `slug` is the `exercise_slug` plans take, with its muscle groups, Equipment, `movement_patterns` and `difficulty`. |
 | `get_exercise` | Full Exercise details by slug (`short_description`, `long_description`, `steps`, `common_mistakes`, `benefits`, media, `equipment` ids); an old slug answers its replacement. |
 | `get_exercise_history` | The user's logged sets for an Exercise slug, one entry per session-exercise row. |
-| `list_plans` | The user's plans with a workout summary. |
-| `get_plan` | Full plan: workouts → exercises → sets, in order. |
+| `list_plans` | The user's plans with a summary of their routines (a plan's training days). |
+| `get_plan` | Full plan: routines → exercises → sets, in order. |
 | `create_plan` | Create a plan (in one transaction); it becomes the active plan. |
-| `update_plan` | Update metadata in place, or replace all workouts (in one transaction; workout ids change). |
+| `update_plan` | Update metadata in place, or replace all routines (in one transaction; routine ids change). |
 | `delete_plan` | Soft delete (`deleted_at`) and deactivate; repeating it is a no-op (`alreadyDeleted`). |
 | `activate_plan` | Make a plan the active one (in one transaction); returns the plan summary. |
-| `start_workout_session` | Start a session from a plan workout, or resume its open session (`resumed: true`). |
+| `start_workout_session` | Start a session from a plan's routine (`routineId`), or resume its open session (`resumed: true`). |
 | `get_workout_session` | Session with exercises and sets; set ids feed `log_set` and `remove_set_from_workout_session`. |
 | `list_workout_sessions` | Sessions filtered by `all` / `in_progress` / `finished`. |
 | `log_set` | Record reps and weight for a session set. |
 | `remove_set_from_workout_session` | Permanently remove a set from an open session (errors if nothing was removed or the session is finished). |
-| `finish_workout_session` | Finish a session and rotate its workout (`rotated`); no-op if already finished. |
+| `finish_workout_session` | Finish a session and rotate its routine (`rotated`); no-op if already finished. |
 | `delete_workout_session` | Permanently delete a session and its sets (errors if nothing was deleted). |
 
 ## Connecting
