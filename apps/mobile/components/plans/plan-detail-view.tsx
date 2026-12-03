@@ -77,7 +77,7 @@ const usePlanMeta = (plan: FullPlan): PlanMetaItem[] => {
           {
             icon: DURATION_SYMBOL,
             key: "duration",
-            label: t("plannedWorkout.durationMinutes", {
+            label: t("plannedRoutine.durationMinutes", {
               minutes: plan.workout_duration,
             }),
           },
@@ -126,15 +126,15 @@ const PlanHero = ({ plan }: { plan: FullPlan }) => {
 };
 
 interface PlanDetailViewProps {
-  /** Opens the Plan editor: No Workouts' Add Workout. */
+  /** Opens the Plan editor: No Routines Yet's Add Routine. */
   onAddWorkout: () => void;
   plan: FullPlan;
 }
 
 /**
  * A Plan's screen (Figma "Plan Detail Redesign"): the hero, then
- * "Workouts" over one card of its Workouts in rotation order, or, with none,
- * No Workouts with Add Workout.
+ * "Routines" over one card of its Routines in rotation order, or, with none,
+ * No Routines Yet with Add Routine.
  */
 const PlanDetailView = ({ onAddWorkout, plan }: PlanDetailViewProps) => {
   const { t } = useTranslation();
@@ -146,7 +146,7 @@ const PlanDetailView = ({ onAddWorkout, plan }: PlanDetailViewProps) => {
       {workouts.length > 0 ? (
         <View className="gap-xs">
           <View className="px-sm">
-            <H4>{t("home.workouts")}</H4>
+            <H4>{t("home.routines")}</H4>
           </View>
           <Card padding="none">
             {workouts.map((workout, index) => (
@@ -161,11 +161,11 @@ const PlanDetailView = ({ onAddWorkout, plan }: PlanDetailViewProps) => {
         </View>
       ) : (
         <ExerciseUnavailable
-          action={{ label: t("planEditor.addWorkout"), onPress: onAddWorkout }}
+          action={{ label: t("planEditor.addRoutine"), onPress: onAddWorkout }}
           fillAction
-          message={t("plans.noWorkouts.message")}
+          message={t("plans.noRoutines.message")}
           symbol="plus"
-          title={t("plans.noWorkouts.title")}
+          title={t("plans.noRoutines.title")}
         />
       )}
     </View>

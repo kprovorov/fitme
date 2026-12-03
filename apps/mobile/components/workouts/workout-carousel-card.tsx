@@ -177,7 +177,7 @@ const WorkoutCarouselCard = ({
     <Card className="flex-1" testID={`workout-card-${workout.id}`}>
       <View className="gap-sm flex-1 justify-between">
         <Pressable
-          accessibilityHint={t("workoutCard.openHint")}
+          accessibilityHint={t("routineCard.openHint")}
           accessibilityLabel={[
             workout.name,
             exerciseCount,
@@ -208,7 +208,7 @@ const WorkoutCarouselCard = ({
               {durationMinutes === null ? null : (
                 <MetaItem
                   icon="timer"
-                  label={t("plannedWorkout.durationMinutes", {
+                  label={t("plannedRoutine.durationMinutes", {
                     minutes: durationMinutes,
                   })}
                 />

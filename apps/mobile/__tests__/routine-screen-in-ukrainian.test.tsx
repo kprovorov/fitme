@@ -206,7 +206,7 @@ describe("a Plan's Routine screen in Ukrainian", () => {
     backend.seedProfile(FAKE_USER_ID);
     await mount(<RoutineScreen />);
 
-    expect(screen.getByText("Цього тренування більше немає")).toBeTruthy();
+    expect(screen.getByText("Цього комплексу більше немає")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Назад" })).toBeTruthy();
   });
 
@@ -221,7 +221,7 @@ describe("a Plan's Routine screen in Ukrainian", () => {
     });
     await mount(<RoutineScreen />);
 
-    expect(screen.getByText("У цьому тренуванні ще немає вправ.")).toBeTruthy();
+    expect(screen.getByText("У цьому комплексі ще немає вправ.")).toBeTruthy();
   });
 
   it("offers to try again when the Workout can't load", async () => {
@@ -230,7 +230,7 @@ describe("a Plan's Routine screen in Ukrainian", () => {
 
     expect(
       screen.getByText(
-        "Не вдалося завантажити тренування. Перевірте з’єднання й спробуйте ще раз."
+        "Не вдалося завантажити комплекс. Перевірте з’єднання й спробуйте ще раз."
       )
     ).toBeTruthy();
     expect(

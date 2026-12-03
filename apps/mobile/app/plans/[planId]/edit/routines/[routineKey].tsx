@@ -61,7 +61,7 @@ const RoutineEditorScreen = () => {
     <Stack.Screen
       options={{
         headerShown: true,
-        title: workout?.name.trim() || t("planEditor.workout.title"),
+        title: workout?.name.trim() || t("planEditor.routine.title"),
       }}
     />
   );
@@ -78,11 +78,11 @@ const RoutineEditorScreen = () => {
         >
           <View className="gap-sm pt-lg items-center">
             <Text className="text-center" variant="muted">
-              {t("plannedWorkout.gone")}
+              {t("plannedRoutine.gone")}
             </Text>
             <Button
               fill={false}
-              label={t("plannedWorkout.goBack")}
+              label={t("plannedRoutine.goBack")}
               onPress={goBack}
               size="lg"
               variant="secondary"

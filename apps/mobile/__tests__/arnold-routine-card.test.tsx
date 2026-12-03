@@ -6,7 +6,7 @@
  * `workout`. The card shows the Routine as it is now, read through its Plan,
  * in its four states; Start starts a Workout Session, Continue opens its own,
  * another Routine's open session blocks Start, and a tap opens the Routine
- * screen. Its text still says Workout until the app's copy switches.
+ * screen. Its text says Routine.
  */
 import {
   afterEach,
@@ -322,12 +322,12 @@ describe.each([
     continueBlocking: "Continue Upper B",
     continueUpperA: "Continue Upper A",
     device: "en-US",
-    failed: "Couldn't load this Workout",
-    gone: "This Workout isn't available anymore.",
+    failed: "Couldn't load this Routine",
+    gone: "This Routine isn't available anymore.",
     label: "Upper A, 6 exercises, 55 minutes",
     loading: "Loading plan",
     name: "English",
-    openHint: "Opens the workout",
+    openHint: "Opens the routine",
     rateLimited: "Too many requests: please try again in 30 s.",
     send: "Send message",
     startUpperA: "Start Upper A",
@@ -340,12 +340,12 @@ describe.each([
     continueBlocking: "Продовжити «Upper B»",
     continueUpperA: "Продовжити: Upper A",
     device: "uk-UA",
-    failed: "Не вдалося завантажити тренування",
-    gone: "Це тренування більше недоступне.",
+    failed: "Не вдалося завантажити комплекс",
+    gone: "Цей комплекс більше недоступний.",
     label: undefined,
     loading: "Завантаження плану",
     name: "Ukrainian",
-    openHint: "Відкриває тренування",
+    openHint: "Відкриває комплекс",
     rateLimited: "Забагато запитів: спробуйте ще раз через 30 с.",
     send: "Надіслати повідомлення",
     startUpperA: "Почати: Upper A",
@@ -517,7 +517,7 @@ describe.each([
     expect(screen.getByTestId(ROUTINE_CARD)).toBeTruthy();
   });
 
-  it("says a Workout its Plan no longer has is gone, with nothing to start", async () => {
+  it("says a Routine its Plan no longer has is gone, with nothing to start", async () => {
     await mount();
     await ask(showRoutine("workout-removed"));
 
@@ -526,7 +526,7 @@ describe.each([
     expect(screen.queryByTestId(ROUTINE_CARD)).toBeNull();
   });
 
-  it("says a Workout whose Plan was deleted is gone", async () => {
+  it("says a Routine whose Plan was deleted is gone", async () => {
     backend.plans.length = 0;
     backend.seedPlan({ ...plan(), deleted_at: "2026-11-01T10:00:00.000Z" });
     await mount();

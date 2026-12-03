@@ -153,10 +153,10 @@ describe("home in Ukrainian", () => {
     seedActivePlan();
     await mount();
 
-    // The tab's title, the Workouts heading and This Week's Workouts card
-    // read the same in Ukrainian.
-    expect(screen.getAllByText("Тренування")).toHaveLength(3);
-    expect(screen.getByRole("heading", { name: "Тренування" })).toBeTruthy();
+    // The tab's title and This Week's Workouts card read the same in
+    // Ukrainian; the Routines heading has its own word.
+    expect(screen.getAllByText("Тренування")).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Комплекси" })).toBeTruthy();
     await fireEvent.press(
       screen.getByRole("button", { name: "Параметри плану" })
     );
@@ -197,7 +197,7 @@ describe("home in Ukrainian", () => {
       name: "Ноги, 1 вправа, 60 хвилин",
     });
 
-    expect(legs.props.accessibilityHint).toBe("Відкриває тренування");
+    expect(legs.props.accessibilityHint).toBe("Відкриває комплекс");
     expect(
       screen.getByRole("button", { name: "Спина, 5 вправ, 60 хвилин" })
     ).toBeTruthy();

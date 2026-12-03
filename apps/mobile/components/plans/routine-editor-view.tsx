@@ -121,7 +121,7 @@ const DraftExerciseCard = ({
 
     if (index > 0) {
       actions.push({
-        label: t("planEditor.workout.moveUp", { name }),
+        label: t("planEditor.routine.moveUp", { name }),
         onPress: () =>
           onChange((draft) =>
             moveDraftExercise(draft, routineKey, exercise.key, -1)
@@ -132,7 +132,7 @@ const DraftExerciseCard = ({
 
     if (index < total - 1) {
       actions.push({
-        label: t("planEditor.workout.moveDown", { name }),
+        label: t("planEditor.routine.moveDown", { name }),
         onPress: () =>
           onChange((draft) =>
             moveDraftExercise(draft, routineKey, exercise.key, 1)
@@ -143,13 +143,13 @@ const DraftExerciseCard = ({
 
     actions.push(
       {
-        label: t("planEditor.workout.replace", { name }),
+        label: t("planEditor.routine.replace", { name }),
         onPress: () => onReplace(exercise.key),
         systemImage: "arrow.left.arrow.right",
       },
       {
         destructive: true,
-        label: t("planEditor.workout.remove", { name }),
+        label: t("planEditor.routine.remove", { name }),
         onPress: () =>
           onChange((draft) =>
             removeDraftExercise(draft, routineKey, exercise.key)
@@ -173,7 +173,7 @@ const DraftExerciseCard = ({
           exercise={shown}
           trailing={
             <DropdownMenu
-              accessibilityLabel={t("planEditor.workout.exerciseActions", {
+              accessibilityLabel={t("planEditor.routine.exerciseActions", {
                 name,
               })}
               items={items}
@@ -251,7 +251,7 @@ const RoutineEditorView = ({
   let nameError: string | undefined;
 
   if (trimmedName === "") {
-    nameError = t("planEditor.workout.errors.nameRequired");
+    nameError = t("planEditor.routine.errors.nameRequired");
   } else if (trimmedName.length > MAX_PLAN_NAME_LENGTH) {
     nameError = t("planEditor.errors.nameTooLong", {
       max: MAX_PLAN_NAME_LENGTH,
@@ -261,20 +261,20 @@ const RoutineEditorView = ({
   return (
     <View className="gap-lg flex flex-col items-stretch justify-center">
       <View className="flex flex-col items-stretch justify-center gap-2">
-        <Label>{t("planEditor.workout.name")}</Label>
+        <Label>{t("planEditor.routine.name")}</Label>
         <Input
           error={nameError}
           onChangeText={setName}
-          placeholder={t("planEditor.workout.namePlaceholder")}
+          placeholder={t("planEditor.routine.namePlaceholder")}
           testID="workout-name"
           value={workout.name}
         />
       </View>
 
       <View className="gap-sm flex flex-col items-stretch justify-center">
-        <H4>{t("planEditor.workout.exercises")}</H4>
+        <H4>{t("planEditor.routine.exercises")}</H4>
         {workout.exercises.length > 0 ? (
-          <Text variant="muted">{t("planEditor.workout.exercisesHint")}</Text>
+          <Text variant="muted">{t("planEditor.routine.exercisesHint")}</Text>
         ) : null}
         {workout.exercises.length > 0 ? (
           workout.exercises.map((exercise, index) => (
@@ -294,14 +294,14 @@ const RoutineEditorView = ({
             />
           ))
         ) : (
-          <Text variant="muted">{t("planEditor.workout.noExercises")}</Text>
+          <Text variant="muted">{t("planEditor.routine.noExercises")}</Text>
         )}
         <Button
           className="self-start"
           disabled={!canAddDraftExercise(workout)}
           fill={false}
           icon="plus"
-          label={t("planEditor.workout.addExercise")}
+          label={t("planEditor.routine.addExercise")}
           onPress={onAddExercise}
           size="lg"
           testID="add-draft-exercise"

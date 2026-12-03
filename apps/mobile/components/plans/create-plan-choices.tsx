@@ -90,7 +90,7 @@ export const CreatePlanChoices = ({
   return (
     <>
       <ChoiceTile
-        hint={t("planBuilder.byHandHint")}
+        hint={t("planBuilder.byHandRoutinesHint")}
         icon="hammer"
         label={t("planBuilder.byHand")}
         onPress={onBuildByHand}

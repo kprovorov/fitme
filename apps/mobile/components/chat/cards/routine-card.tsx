@@ -153,7 +153,7 @@ const RoutineCardBody = ({
     <Card testID={ROUTINE_CARD}>
       <View className="gap-sm">
         <Pressable
-          accessibilityHint={t("workoutCard.openHint")}
+          accessibilityHint={t("routineCard.openHint")}
           accessibilityLabel={[
             routine.name,
             exerciseCount,
@@ -183,7 +183,7 @@ const RoutineCardBody = ({
               {durationMinutes === null ? null : (
                 <MetaItem
                   icon="timer"
-                  label={t("plannedWorkout.durationMinutes", {
+                  label={t("plannedRoutine.durationMinutes", {
                     minutes: durationMinutes,
                   })}
                 />
@@ -293,8 +293,8 @@ export const RoutineCard = ({ result }: ArnoldCardProps) => {
 
   return (
     <ArnoldCardShell
-      failedTitle={t("arnold.cards.workout.failed")}
-      goneMessage={t("arnold.cards.workout.gone")}
+      failedTitle={t("arnold.cards.routine.failed")}
+      goneMessage={t("arnold.cards.routine.gone")}
       loadingLabel={t("plans.loadingPlan")}
       skeleton={<RoutineSkeleton />}
       state={state}

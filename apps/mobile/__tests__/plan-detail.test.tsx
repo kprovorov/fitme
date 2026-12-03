@@ -254,7 +254,7 @@ describe("the Plan screen, in English", () => {
         "A 4-day upper/lower split focused on progressive overload."
       )
     ).toBeTruthy();
-    expect(detail.getByText("Workouts")).toBeTruthy();
+    expect(detail.getByText("Routines")).toBeTruthy();
     // No title in the header: the Large Title is the Plan's name.
     expect(screen.queryByRole("header")).toBeNull();
     expect(screen.getByText("More options")).toBeTruthy();
@@ -447,19 +447,19 @@ describe("the Plan screen, in English", () => {
     expect(mockDismissTo).toHaveBeenCalledWith("/plans");
   });
 
-  it("shows No Workouts Yet under the hero, with Add Workout opening the editor", async () => {
+  it("shows No Routines Yet under the hero, with Add Routine opening the editor", async () => {
     seedActivePlan({ routines: [] });
     await mount();
 
     expect(screen.getByText("Hypertrophy Builder")).toBeTruthy();
-    expect(screen.getByText("No Workouts Yet")).toBeTruthy();
+    expect(screen.getByText("No Routines Yet")).toBeTruthy();
     expect(
-      screen.getByText("Add workouts to this plan to start training.")
+      screen.getByText("Add routines to this plan to start training.")
     ).toBeTruthy();
-    expect(screen.queryByText("Workouts")).toBeNull();
+    expect(screen.queryByText("Routines")).toBeNull();
     expect(screen.getByText("More options")).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Add Workout" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add Routine" }));
 
     expect(mockPush).toHaveBeenCalledWith({
       params: { planId: "plan-1" },
@@ -501,7 +501,7 @@ describe("the Plan screen, in Ukrainian", () => {
     await mount();
 
     expect(screen.getByText("Активний")).toBeTruthy();
-    expect(screen.getByText("Тренування")).toBeTruthy();
+    expect(screen.getByText("Комплекси")).toBeTruthy();
     expect(row("Upper A, 8 вправ")).toBeTruthy();
     expect(row("Lower A, 5 вправ")).toBeTruthy();
     expect(row("Rest Day, 0 вправ")).toBeTruthy();
@@ -514,10 +514,10 @@ describe("the Plan screen, in Ukrainian", () => {
     seedActivePlan({ routines: [] });
     await mount();
 
-    expect(screen.getByText("Тренувань ще немає")).toBeTruthy();
+    expect(screen.getByText("Комплексів ще немає")).toBeTruthy();
     expect(
       screen.getByText(
-        "Додайте тренування до цього плану, щоб почати тренуватися."
+        "Додайте комплекси до цього плану, щоб почати тренуватися."
       )
     ).toBeTruthy();
   });

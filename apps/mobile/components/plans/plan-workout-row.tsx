@@ -81,7 +81,7 @@ const PlanWorkoutRow = ({
           />
         ) : null}
         <Pressable
-          accessibilityHint={t("workoutCard.openHint")}
+          accessibilityHint={t("routineCard.openHint")}
           accessibilityLabel={`${workout.name}, ${exerciseCount}`}
           accessibilityRole="button"
           className="gap-3 active:opacity-70"

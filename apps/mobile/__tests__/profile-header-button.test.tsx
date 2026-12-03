@@ -358,10 +358,10 @@ describe("the first tab's header and Plan menu", () => {
     expect(screen.queryByText("header menu")).toBeNull();
   });
 
-  it("opens Manage Plans and Create Plan from the sliders button by the Workouts heading", async () => {
+  it("opens Manage Plans and Create Plan from the sliders button by the Routines heading", async () => {
     await mount(<HomeScreen />);
 
-    expect(screen.getByRole("heading", { name: "Workouts" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Routines" })).toBeTruthy();
     expect(screen.queryByRole("menuitem")).toBeNull();
 
     const sliders = screen.getByRole("button", { name: "Plan options" });

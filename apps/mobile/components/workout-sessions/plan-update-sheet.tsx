@@ -158,9 +158,9 @@ export const PlanUpdateSheet = ({
           <View className="flex flex-col items-stretch justify-center gap-2">
             <H3>{t("planUpdate.title")}</H3>
             <Muted>
-              {t("planUpdate.description", {
+              {t("planUpdate.routineDescription", {
                 plan: preview.plan?.name ?? "",
-                workout: preview.routine?.name ?? "",
+                routine: preview.routine?.name ?? "",
               })}
             </Muted>
           </View>

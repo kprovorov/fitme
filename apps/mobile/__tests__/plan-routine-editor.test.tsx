@@ -369,7 +369,7 @@ describe("renaming a Workout", () => {
 
     await type("workout-name", "   ");
 
-    expect(editor().getByText("Enter a workout name")).toBeTruthy();
+    expect(editor().getByText("Enter a routine name")).toBeTruthy();
     expect(screen.getByLabelText("Save")).toBeDisabled();
   });
 });
@@ -458,7 +458,7 @@ describe("the Exercises of a Workout", () => {
     await exerciseAction("Barbell back squat", "Remove Barbell back squat");
     await exerciseAction("Bench press", "Remove Bench press");
 
-    expect(editor().getByText("Add an exercise to this workout.")).toBeTruthy();
+    expect(editor().getByText("Add an exercise to this routine.")).toBeTruthy();
     expect(screen.getByLabelText("Save")).toBeDisabled();
   });
 });
@@ -635,7 +635,7 @@ describe("what the Plan editor's row says", () => {
     await goBack();
 
     const plan = within(screen.getByTestId("plan-editor"));
-    expect(plan.getByText("Check this workout's name and sets")).toBeTruthy();
+    expect(plan.getByText("Check this routine's name and sets")).toBeTruthy();
     expect(screen.getByLabelText("Save")).toBeDisabled();
   });
 
@@ -699,7 +699,7 @@ describe("the limits", () => {
     expect(screen.getByRole("button", { name: "Add Exercise" })).toBeDisabled();
   });
 
-  it("disables Add Workout once the Plan is at its maximum", async () => {
+  it("disables Add Routine once the Plan is at its maximum", async () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
@@ -707,17 +707,17 @@ describe("the limits", () => {
     });
     await openEditor();
 
-    expect(screen.getByRole("button", { name: "Add Workout" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add Routine" })).toBeDisabled();
   });
 });
 
-describe("adding a Workout", () => {
-  it("adds the next lettered Workout, opens it and saves it with an Exercise", async () => {
+describe("adding a Routine", () => {
+  it("adds the next lettered Routine, opens it and saves it with an Exercise", async () => {
     await openEditor();
 
-    await pressButton("Add Workout");
+    await pressButton("Add Routine");
 
-    expect(editor().getByTestId("workout-name").props.value).toBe("Workout D");
+    expect(editor().getByTestId("workout-name").props.value).toBe("Routine D");
 
     await pressButton("Add Exercise");
     await pick("Add Overhead press");
@@ -727,7 +727,7 @@ describe("adding a Workout", () => {
       "Day A",
       "Day B",
       "Day C",
-      "Workout D",
+      "Routine D",
     ]);
     expect(savedWorkout(3).id).not.toBe("");
     expect(savedExercises(3)).toEqual(["overhead-press"]);
@@ -735,7 +735,26 @@ describe("adding a Workout", () => {
     expect(savedWorkout(0).cover).toBe("cover-1");
   });
 
-  it("skips a letter a Workout already uses", async () => {
+  it("skips a letter a Routine already uses", async () => {
+    backend.reset();
+    backend.seedPlan({
+      ...structuredClone(PLAN),
+      routines: [
+        {
+          exercises: [{ sets: 1, slug: "bench-press" }],
+          id: "day-a",
+          name: "Routine B",
+        },
+      ],
+    });
+    await openEditor();
+
+    await pressButton("Add Routine");
+
+    expect(editor().getByTestId("workout-name").props.value).toBe("Routine C");
+  });
+
+  it("never renames a Routine the User named, Workout A included", async () => {
     backend.reset();
     backend.seedPlan({
       ...structuredClone(PLAN),
@@ -749,17 +768,23 @@ describe("adding a Workout", () => {
     });
     await openEditor();
 
-    await pressButton("Add Workout");
+    await pressButton("Add Routine");
+    await pressButton("Add Exercise");
+    await pick("Add Overhead press");
+    await save();
 
-    expect(editor().getByTestId("workout-name").props.value).toBe("Workout B");
+    expect(savedPlan().routines.map((routine) => routine.name)).toEqual([
+      "Workout A",
+      "Routine B",
+    ]);
   });
 });
 
-describe("edit Workout on the Routine screen", () => {
+describe("Edit Routine on the Routine screen", () => {
   it("opens the Plan editor with that Workout's editor pushed", async () => {
     await openWorkoutScreen();
 
-    await press("Edit Workout");
+    await press("Edit Routine");
 
     expect(pushedRoutes().map((route) => route.pathname)).toEqual([
       "/plans/[planId]/edit",
@@ -788,7 +813,7 @@ describe("a save that lands while a Screen sits over the editor", () => {
 describe("saving twice with the editor still open", () => {
   it("updates the rows the first save created instead of replacing them", async () => {
     await openEditor();
-    await pressButton("Add Workout");
+    await pressButton("Add Routine");
     await pressButton("Add Exercise");
     await pick("Add Overhead press");
     // The Routine editor is on top when the first answer arrives.
@@ -797,7 +822,7 @@ describe("saving twice with the editor still open", () => {
     await save();
 
     const added = savedWorkout(3);
-    expect(added.name).toBe("Workout D");
+    expect(added.name).toBe("Routine D");
 
     const setIds = (
       typeof added.exercises[0].sets === "number" ? [] : added.exercises[0].sets

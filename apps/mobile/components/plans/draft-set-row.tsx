@@ -158,7 +158,7 @@ const DraftSetRow = ({
       return t("sets.form.weightDecimals", { count: MAX_WEIGHT_DECIMALS });
     }
 
-    return t(`planEditor.workout.errors.${target}Range`, {
+    return t(`planEditor.routine.errors.${target}Range`, {
       max: SET_TARGET_BOUNDS[target].max,
       min: SET_TARGET_BOUNDS[target].min,
     });
@@ -204,7 +204,7 @@ const DraftSetRow = ({
         {canRemove ? (
           <SetCheckCell onPress={remove}>
             <Button
-              accessibilityLabel={t("planEditor.workout.removeSet", { order })}
+              accessibilityLabel={t("planEditor.routine.removeSet", { order })}
               icon="minus.circle"
               onPress={remove}
               shape="circle"
