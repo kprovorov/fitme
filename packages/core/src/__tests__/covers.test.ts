@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { pickCovers } from "../covers";
-import type { CoverOption, CoverRoutine } from "../covers";
+import type { CoverOption, CoverRoutine, PickCoversInput } from "../covers";
 import type { LegacyMuscleGroup } from "../models";
 
 /** A Routine whose Exercises train these muscle groups, in Exercise order. */
@@ -214,44 +214,11 @@ describe("cover selection", () => {
   });
 });
 
-describe("cover selection under the old input name", () => {
-  const covers = [
-    cover("chest-1", "chest"),
-    cover("chest-2", "chest"),
-    cover("back-1", "back"),
-    cover("legs-1", "quadriceps"),
-  ];
-
-  const plan = [
-    routine(["chest"], ["chest", "triceps"]),
-    routine(["back"], ["biceps"]),
-    routine(["quadriceps"], ["glutes"]),
-    routine(["chest"]),
-  ];
-
-  it("picks the same Covers for `workouts` as for `routines`", () => {
-    for (const random of [first, () => 0.5, last]) {
-      const usedCoverIds = ["chest-1"];
-
-      expect(
-        pickCovers({ covers, random, usedCoverIds, workouts: plan })
-      ).toStrictEqual(
-        pickCovers({ covers, random, routines: plan, usedCoverIds })
-      );
-    }
-  });
-
-  it("refuses both names at once", () => {
-    expect(() =>
-      // @ts-expect-error: the input takes one name or the other, never both
-      pickCovers({ covers, random: first, routines: plan, workouts: plan })
-    ).toThrow("pickCovers takes `routines` or `workouts`, not both");
-  });
-
-  it("refuses neither name", () => {
-    expect(() =>
-      // @ts-expect-error: the input needs one name or the other
-      pickCovers({ covers, random: first })
-    ).toThrow("pickCovers needs `routines` or `workouts`");
+describe("cover selection input", () => {
+  it("names the Routines to cover `routines`, with no other name", () => {
+    expectTypeOf<PickCoversInput["routines"]>().toEqualTypeOf<
+      readonly CoverRoutine[]
+    >();
+    expectTypeOf<PickCoversInput>().not.toHaveProperty("workouts");
   });
 });

@@ -326,15 +326,6 @@ export type RoutineExerciseSet = Model & {
   rest_recommended: number;
 };
 
-/** Deprecated: the old name of `Routine` (ADR 0029), until every caller has moved. */
-export type Workout = Routine;
-
-/** Deprecated: the old name of `RoutineExercise` (ADR 0029), until every caller has moved. */
-export type WorkoutExercise = RoutineExercise;
-
-/** Deprecated: the old name of `RoutineExerciseSet` (ADR 0029), until every caller has moved. */
-export type WorkoutExerciseSet = RoutineExerciseSet;
-
 export type WorkoutSession = Model & {
   workout_id: string | null;
   plan_id: string | null;
@@ -408,21 +399,6 @@ export interface RoutineExerciseInput {
 }
 
 export type RoutineExerciseSetInput = Omit<RoutineExerciseSetData, "order">;
-
-/** Deprecated: the old name of `RoutineData` (ADR 0029), until every caller has moved. */
-export type WorkoutData = RoutineData;
-
-/** Deprecated: the old name of `RoutineExerciseData` (ADR 0029), until every caller has moved. */
-export type WorkoutExerciseData = RoutineExerciseData;
-
-/** Deprecated: the old name of `RoutineExerciseSetData` (ADR 0029), until every caller has moved. */
-export type WorkoutExerciseSetData = RoutineExerciseSetData;
-
-/** Deprecated: the old name of `RoutineExerciseInput` (ADR 0029), until every caller has moved. */
-export type WorkoutExerciseInput = RoutineExerciseInput;
-
-/** Deprecated: the old name of `RoutineExerciseSetInput` (ADR 0029), until every caller has moved. */
-export type WorkoutExerciseSetInput = RoutineExerciseSetInput;
 
 /**
  * Models Arnold can run on, by their Vercel AI Gateway id
