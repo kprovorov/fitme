@@ -4,13 +4,15 @@ import { setTimeout as delay } from "node:timers/promises";
 import { asUser, profiles, withService } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan, deletePlan } from "@fitme/services/plans";
-import type { NewPlan, PlanDetail } from "@fitme/services/plans";
+import type { NewPlanWithRoutines } from "@fitme/services/plans";
 import { updateProfile } from "@fitme/services/profile";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import { clerk, signedInAs } from "../src/test/harness.js";
+import { routinesOf } from "./routines.js";
+import type { ServicesPlan } from "./routines.js";
 
 /**
  * The app with the real services facade, through `asUser` on the local
@@ -40,15 +42,14 @@ const users = [metric, imperial, noProfile, noPlans, converting];
 const dayACover = randomUUID();
 
 /** A Plan of two Workouts: Day A with a Cover, Day B without. */
-const newPlan = (name: string): NewPlan => ({
+const newPlan = (name: string): NewPlanWithRoutines => ({
   description: `${name} description`,
   experience_level: "intermediate",
   frequency: 3,
   goal: "build_muscle",
   name,
   place: "gym",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       cover: dayACover,
       description: "Squats then deadlifts",
@@ -98,6 +99,7 @@ const newPlan = (name: string): NewPlan => ({
       name: "Day B",
     },
   ],
+  workout_duration: 60,
 });
 
 const seedPlan = (userId: string, name: string) =>
@@ -119,10 +121,16 @@ const get = async (path: string, userId: string) => {
 
 /**
  * The Plan as the contract shows it: Exercises by slug only, its Routines
- * under `routines` and, by their old name, `workouts` (ADR 0029).
+ * under `routines` and, by their old name, `workouts` (ADR 0029), with
+ * `changes` since it was created. Read off the services' answer itself, never a
+ * spread copy, which leaves their `routines` twin behind.
  */
-const expected = (plan: PlanDetail, weightUnit: "kg" | "lbs") => {
-  const routines = plan.workouts.map((routine) => ({
+const expected = (
+  plan: ServicesPlan,
+  weightUnit: "kg" | "lbs",
+  changes: Partial<ServicesPlan> = {}
+) => {
+  const routines = routinesOf(plan).map((routine) => ({
     ...routine,
     exercises: routine.exercises.map(({ exercise_slug, id, order, sets }) => ({
       exercise_slug,
@@ -132,15 +140,21 @@ const expected = (plan: PlanDetail, weightUnit: "kg" | "lbs") => {
     })),
   }));
 
-  return { ...plan, routines, weight_unit: weightUnit, workouts: routines };
+  return {
+    ...plan,
+    ...changes,
+    routines,
+    weight_unit: weightUnit,
+    workouts: routines,
+  };
 };
 
-let older: PlanDetail;
-let active: PlanDetail;
-let deleted: PlanDetail;
-let imperialPlan: PlanDetail;
-let noProfilePlan: PlanDetail;
-let convertingPlan: PlanDetail;
+let older: ServicesPlan;
+let active: ServicesPlan;
+let deleted: ServicesPlan;
+let imperialPlan: ServicesPlan;
+let noProfilePlan: ServicesPlan;
+let convertingPlan: ServicesPlan;
 
 describe("plans against the local stack", () => {
   beforeAll(async () => {
@@ -204,14 +218,14 @@ describe("plans against the local stack", () => {
         {
           cover: dayACover,
           exercise_count: 2,
-          id: active.workouts[0]?.id,
+          id: routinesOf(active)[0]?.id,
           name: "Day A",
           order: 1,
         },
         {
           cover: null,
           exercise_count: 1,
-          id: active.workouts[1]?.id,
+          id: routinesOf(active)[1]?.id,
           name: "Day B",
           order: 2,
         },
@@ -233,7 +247,7 @@ describe("plans against the local stack", () => {
 
       expect(status).toBe(200);
       expect(body).toStrictEqual({
-        data: expected({ ...older, is_active: false }, "kg"),
+        data: expected(older, "kg", { is_active: false }),
       });
       expect(
         body.data.workouts[0].exercises.map(

@@ -42,7 +42,7 @@ interface Seeded {
   intruderId: string;
   openId: string;
   planId: string;
-  workoutId: string;
+  routineId: string;
 }
 
 let seeded: Seeded;
@@ -83,13 +83,13 @@ const seed = (): Promise<Seeded> =>
           planId: plan.id,
           startedAt: "2026-10-01T10:00:00Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: workout.id,
         },
         {
           planId: plan.id,
           startedAt: "2026-10-02T10:00:00.123456Z",
           userId: owner,
-          workoutId: workout.id,
+          routineId: workout.id,
         },
         { startedAt: "2026-10-03T10:00:00Z", userId: intruder },
       ])
@@ -156,7 +156,7 @@ const seed = (): Promise<Seeded> =>
       intruderId: intruderSession.id,
       openId: open.id,
       planId: plan.id,
-      workoutId: workout.id,
+      routineId: workout.id,
     };
   });
 
@@ -180,9 +180,9 @@ const openSummary = () => ({
   status: "in_progress",
   // The squat's only set isn't logged, so only the bench press was trained.
   trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
-  routine: { id: seeded.workoutId, name: "Day A" },
+  routine: { id: seeded.routineId, name: "Day A" },
   volume: 1084,
-  workout: { id: seeded.workoutId, name: "Day A" },
+  workout: { id: seeded.routineId, name: "Day A" },
 });
 
 const finishedSummary = () => ({
@@ -197,9 +197,9 @@ const finishedSummary = () => ({
   started_at: "2026-10-01T10:00:00+00:00",
   status: "finished",
   trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
-  routine: { id: seeded.workoutId, name: "Day A" },
+  routine: { id: seeded.routineId, name: "Day A" },
   volume: 1040,
-  workout: { id: seeded.workoutId, name: "Day A" },
+  workout: { id: seeded.routineId, name: "Day A" },
 });
 
 describe("workout Session reads against the local stack", () => {
@@ -351,11 +351,11 @@ describe("workout Session reads against the local stack", () => {
           // open: none yet
           personal_records: [],
           plan: { id: seeded.planId, name: "Sessions plan" },
-          routine: { id: seeded.workoutId, name: "Day A" },
+          routine: { id: seeded.routineId, name: "Day A" },
           started_at: "2026-10-02T10:00:00.123456+00:00",
           status: "in_progress",
           weight_unit: "lbs",
-          workout: { id: seeded.workoutId, name: "Day A" },
+          workout: { id: seeded.routineId, name: "Day A" },
         },
       });
     });

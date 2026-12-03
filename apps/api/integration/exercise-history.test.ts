@@ -63,14 +63,14 @@ const seedSession = async (
     slug,
     startedAt,
     userId,
-    workoutId,
+    routineId,
   }: {
     planId: string | null;
     sets: SeedSet[];
     slug: string;
     startedAt: string;
     userId: string;
-    workoutId: string | null;
+    routineId: string | null;
   }
 ) => {
   const [session] = await tx
@@ -80,7 +80,7 @@ const seedSession = async (
       planId,
       startedAt,
       userId,
-      workoutId,
+      routineId,
     })
     .returning({ id: workoutSessions.id });
 
@@ -146,7 +146,7 @@ const seed = (): Promise<Seeded> =>
         slug,
         startedAt,
         userId: owner,
-        workoutId: workout.id,
+        routineId: workout.id,
       });
 
     // one logged set with a weight, one never logged
@@ -182,7 +182,7 @@ const seed = (): Promise<Seeded> =>
       slug: pullUpSlug,
       startedAt: "2026-10-06T10:00:00Z",
       userId: intruder,
-      workoutId: null,
+      routineId: null,
     });
 
     return {

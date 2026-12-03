@@ -9,7 +9,7 @@ import {
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan } from "@fitme/services/plans";
-import type { NewPlan, PlanChanges } from "@fitme/services/plans";
+import type { NewPlanWithRoutines, PlanChanges } from "@fitme/services/plans";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -37,15 +37,14 @@ const owner = testUserId("goalOwner");
 const intruder = testUserId("goalIntruder");
 const streakOwner = testUserId("streakOwner");
 
-const newPlan = (frequency: number): NewPlan => ({
+const newPlan = (frequency: number): NewPlanWithRoutines => ({
   description: "Weekly goal fixture",
   experience_level: "intermediate",
   frequency,
   goal: "muscle-gain",
   name: `${frequency} a week`,
   place: "gym",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Day A",
       exercises: [
@@ -63,6 +62,7 @@ const newPlan = (frequency: number): NewPlan => ({
       name: "Day A",
     },
   ],
+  workout_duration: 60,
 });
 
 const send = async (

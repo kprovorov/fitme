@@ -1,11 +1,12 @@
 import { memoryRateLimiter } from "@fitme/rate-limit";
-import type {
-  ExerciseHistoryEntry,
-  ExerciseHistoryQuery,
-} from "@fitme/services/exercises";
+import type { ExerciseHistoryQuery } from "@fitme/services/exercises";
 import { describe, expect, it } from "vitest";
 
-import type { UserServices, Weighed } from "../services.js";
+import type {
+  ExerciseHistoryAnswer,
+  UserServices,
+  Weighed,
+} from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
@@ -15,10 +16,11 @@ const BODYWEIGHT_SET_ID = "4f5a6b7c-8d9e-4f0a-9b2c-3d4e5f6a7b8c";
 
 const SLUG = "barbell-back-squat";
 
-/** An entry as the service answers it: with its Plan and Workout, which the route drops. */
-const entry: ExerciseHistoryEntry = {
+/** An entry as the facade answers it: with its Plan and Routine, which the route drops. */
+const entry: ExerciseHistoryAnswer["entries"][number] = {
   finished_at: "2026-10-01T11:00:00+00:00",
   plan: { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" },
+  routine: { id: "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a", name: "Legs" },
   session_exercise_id: SESSION_EXERCISE_ID,
   session_id: SESSION_ID,
   sets: [
@@ -45,11 +47,10 @@ const entry: ExerciseHistoryEntry = {
     },
   ],
   started_at: "2026-10-01T10:00:00+00:00",
-  workout: { id: "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a", name: "Legs" },
 };
 
 /**
- * The same entry as the route answers it: no Plan, no Workout, no
+ * The same entry as the route answers it: no Plan, no Routine, no
  * `logged_at`, each set with its note.
  */
 const answered = {

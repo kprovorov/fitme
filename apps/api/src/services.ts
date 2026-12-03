@@ -22,7 +22,7 @@ import type {
 } from "@fitme/services/exercise-notes";
 import { getExerciseHistory } from "@fitme/services/exercises";
 import type {
-  ExerciseHistoryPage,
+  ExerciseHistoryEntry,
   ExerciseHistoryQuery,
 } from "@fitme/services/exercises";
 import { getLifetimeTotals } from "@fitme/services/lifetime-totals";
@@ -47,11 +47,10 @@ import type {
   CreatePlanOptions,
   DeletedPlan,
   NewPlanWithRoutines,
-  PlanDetailWithRoutines,
   PlanMetadata,
+  PlanRow,
   PlanRoutine,
   PlanRoutineInput,
-  PlanSummaryWithRoutines,
   RoutineSummary,
   SavedPlanWithRoutines,
 } from "@fitme/services/plans";
@@ -140,21 +139,14 @@ export interface Weighed<T> {
 
 /**
  * A Plan in full as the facade answers it: its Routines under `routines`
- * alone (ADR 0029). The services also answer them under `workouts`, their old
- * name; the routes put that back where the contract still has it.
+ * (ADR 0029). Until the services' contract their answer also carries the old
+ * name, which this type leaves out and nothing here reads; the routes answer
+ * it from `routines` where the contract still has it.
  */
-export type PlanInFull = Omit<
-  PlanDetailWithRoutines,
-  "routines" | "workouts"
-> & {
-  routines: PlanRoutine[];
-};
+export type PlanInFull = PlanRow & { routines: PlanRoutine[] };
 
-/** A Plan summary as the facade answers it: its Routines under `routines` alone. */
-export type ListedPlan = Omit<
-  PlanSummaryWithRoutines,
-  "routines" | "workouts"
-> & { routines: RoutineSummary[] };
+/** A Plan summary as the facade answers it: its Routines under `routines`, as `PlanInFull`. */
+export type ListedPlan = PlanRow & { routines: RoutineSummary[] };
 
 /** What saving a whole Plan answers, the saved Plan in full as `PlanInFull`. */
 export type SavedPlanAnswer =
@@ -163,48 +155,52 @@ export type SavedPlanAnswer =
   | { status: "not_found" };
 
 /**
- * A Plan the services answered, its Routines under `routines` alone: read by
- * name, since the services put `routines` beside `workouts` as a twin no
- * spread keeps (ADR 0029).
+ * A Plan the services answered, its Routines under `routines`: read by name,
+ * since until the services' contract (ADR 0029) they answer `routines` as a
+ * twin no spread keeps.
  */
-const underRoutines = <R, P extends { routines?: R[]; workouts: R[] }>(
+const underRoutines = <P extends { routines?: unknown[] }>(
   plan: P
-): Omit<P, "routines" | "workouts"> & { routines: R[] } => {
-  const { routines: answered, workouts: _workouts, ...rest } = plan;
+): Omit<P, "routines"> & { routines: Exclude<P["routines"], undefined> } => {
+  const { routines: answered, ...rest } = plan;
 
   if (answered === undefined) {
     throw new Error("The services answered a Plan without its `routines`");
   }
 
-  return { ...rest, routines: answered };
+  // SAFETY: narrowed from undefined above; TS can't narrow an indexed access on a type parameter.
+  return { ...rest, routines: answered as Exclude<P["routines"], undefined> };
 };
 
 /**
  * An answer naming a Workout Session's Routine (a Workout Session, its
- * summary, a Plan Update) as the facade answers it: its Routine under
- * `routine` alone (ADR 0029). The services also answer it under `workout`,
- * its old name; the routes put that back where the contract still has it.
+ * summary, a Plan Update, an Exercise history entry) as the facade answers
+ * it: its Routine under `routine` (ADR 0029). The type leaves out `workout`,
+ * the old name, which the services answer beside it until their contract and
+ * nothing here reads; the routes answer it from `routine` where the contract
+ * still has it.
  */
-export type UnderRoutine<T extends { workout: unknown }> = Omit<
+export type UnderRoutine<T extends { routine?: unknown }> = Omit<
   T,
   "routine" | "workout"
-> & { routine: T["workout"] };
+> & { routine: Exclude<T["routine"], undefined> };
 
 /**
  * An answer of the services naming a Workout Session's Routine, under
- * `routine` alone: read by name, since the services put `routine` beside
- * `workout` as a twin no spread keeps (ADR 0029).
+ * `routine`: read by name, since until the services' contract (ADR 0029)
+ * they answer `routine` as a twin no spread keeps.
  */
-const underRoutine = <R, T extends { routine?: R; workout: R }>(
+const underRoutine = <T extends { routine?: unknown }>(
   answer: T
-): Omit<T, "routine" | "workout"> & { routine: R } => {
-  const { routine: answered, workout: _workout, ...rest } = answer;
+): Omit<T, "routine"> & { routine: Exclude<T["routine"], undefined> } => {
+  const { routine, ...rest } = answer;
 
-  if (answered === undefined) {
+  if (routine === undefined) {
     throw new Error("The services answered without its `routine`");
   }
 
-  return { ...rest, routine: answered };
+  // SAFETY: narrowed from undefined above; TS can't narrow an indexed access on a type parameter.
+  return { ...rest, routine: routine as Exclude<T["routine"], undefined> };
 };
 
 /**
@@ -244,6 +240,13 @@ export interface ListedWorkoutSessions {
 
 /** A Plan Update, its Routine under `routine` alone. */
 export type PlanUpdateAnswer = UnderRoutine<PlanUpdate>;
+
+/** A page of an Exercise's history, each entry with its Routine under `routine` alone. */
+export interface ExerciseHistoryAnswer {
+  entries: UnderRoutine<ExerciseHistoryEntry>[];
+  /** How many entries match, across every page. */
+  total: number;
+}
 
 /**
  * The services a verified User's requests call, each bound to that User and
@@ -312,7 +315,7 @@ export interface UserServices {
    */
   getExerciseHistory: (
     query: ExerciseHistoryQuery
-  ) => Promise<Weighed<ExerciseHistoryPage>>;
+  ) => Promise<Weighed<ExerciseHistoryAnswer>>;
   /**
    * The User's Lifetime totals over their qualifying Workout Sessions (finished,
    * with a set with positive reps), the volume in `weight_unit`.
@@ -497,7 +500,9 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
 
   /** A weighed Plan read (or write), its Routines under `routines` alone. */
   const weighedPlan = async (
-    read: (tx: Transaction) => Promise<PlanDetailWithRoutines | null>,
+    read: (
+      tx: Transaction
+    ) => Promise<(PlanRow & { routines?: PlanRoutine[] }) | null>,
     options?: typeof write
   ): Promise<Weighed<PlanInFull> | null> => {
     const found = await weighed(read, options);
@@ -549,8 +554,19 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
           : result;
       }, write),
     getActivePlan: () => weighedPlan((tx) => getActivePlan(tx, userId)),
-    getExerciseHistory: (query) =>
-      inUnits((tx) => getExerciseHistory(tx, userId, query)),
+    getExerciseHistory: async (query) => {
+      const { value, weightUnit } = await inUnits((tx) =>
+        getExerciseHistory(tx, userId, query)
+      );
+
+      return {
+        value: {
+          entries: value.entries.map((entry) => underRoutine(entry)),
+          total: value.total,
+        },
+        weightUnit,
+      };
+    },
     // The service locks the Profile units first and answers the unit itself.
     getLifetimeTotals: () =>
       asUser(userId, (tx) => getLifetimeTotals(tx, userId)),
