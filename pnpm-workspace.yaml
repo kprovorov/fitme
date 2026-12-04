@@ -58,9 +58,9 @@ overrides:
   "fast-xml-parser@>=5.0.0 <5.12.1": ^5.12.1
   # dompurify (GHSA-hrxw-jjj6-2g2j, fixed in 3.5.0, and GHSA-qm7q-q8h9-jg8q,
   # fixed in 3.4.18; FIT-1042): the site's posthog-js and its
-  # @posthog/browser-common, which ask for ^3.4.18 at most, so 3.4.18 would
-  # still be open to the first. Drop the line once posthog-js asks for
-  # dompurify ^3.5.0 or later and the site is on it.
+  # @posthog/browser-common, which ask for ^3.4.13 (the latest posthog-js
+  # still only ^3.4.18, open to the first). Drop the line once posthog-js asks
+  # for dompurify ^3.5.0 or later and the site is on it.
   "dompurify@>=3.0.0 <3.5.0": ^3.5.0
 
 # Every dependency with a build script, each one a decision: `true` runs it,
