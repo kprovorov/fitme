@@ -1,3 +1,4 @@
+import { IconArrowRight } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -8,18 +9,18 @@ import { Button } from "./ui/button";
 import { Container } from "./ui/container";
 
 const Header = () => (
-  <header className="bg-background/95 sticky top-0 z-50 w-full border-b">
+  <header className="bg-background/90 sticky top-0 z-50 w-full border-b backdrop-blur-md">
     <Container>
       <div className="flex h-16 items-center justify-between gap-6">
-        <Link className="shrink-0" href="/">
+        <Link aria-label="Fitme home" className="shrink-0" href="/">
           <Image alt="Fitme" height={30} priority src="/logo.svg" width={100} />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-2 md:gap-6">
-          <ul className="hidden items-center gap-6 md:flex">
+        <nav aria-label="Main" className="hidden md:block">
+          <ul className="flex items-center gap-8">
             {navLinks.map((link) => (
               <li key={link.href}>
                 <Link
-                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-subhead text-muted-foreground hover:text-foreground transition-colors"
                   href={link.href}
                 >
                   {link.title}
@@ -27,11 +28,20 @@ const Header = () => (
               </li>
             ))}
           </ul>
-          <Button asChild size="sm">
-            <a href={appStoreUrl}>Download</a>
-          </Button>
-          <MobileMenu />
         </nav>
+        <div className="flex items-center gap-1">
+          <span className="hidden sm:block">
+            <Button
+              asChild
+              icon={IconArrowRight}
+              iconPosition="trailing"
+              size="default"
+            >
+              <a href={appStoreUrl}>Get Fitme</a>
+            </Button>
+          </span>
+          <MobileMenu />
+        </div>
       </div>
     </Container>
   </header>

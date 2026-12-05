@@ -1,97 +1,52 @@
-import { IconPlus } from "@tabler/icons-react";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { Section, SectionHeading } from "@/components/section";
+import { Accordion, AccordionItem } from "@/components/ui/accordion";
 
-import { SectionHeading } from "@/components/section-heading";
-import { Container } from "@/components/ui/container";
-
-const questions: { answer: ReactNode; question: string }[] = [
+const faqs = [
   {
     answer:
-      "Fitme is an AI workout tracker and fitness coach for iPhone. It builds a gym workout plan around your goal, tracks every set you lift, and shows your progress over time. Arnold, Fitme's AI, answers your questions and changes your plan when you ask.",
-    question: "What is Fitme?",
+      "Fitme is an AI workout planner, tracker, and fitness coach for iPhone. It builds a training plan around you, tracks the reps and weight of every set you log, and gives you Arnold, Fitme’s AI, who knows your plan and history.",
+    question: "What does Fitme do?",
   },
   {
     answer:
-      "Fitme is free to download. Fitme Pro gives you unlimited access to every feature, including Arnold, the AI that builds and adjusts your plan. You can manage or cancel your subscription any time in your App Store settings.",
-    question: "Is Fitme free?",
+      "Your goal, experience, training frequency, and session length shape your plan. You can also share preferences, like more focus on abs. Arnold writes a multi-day plan with exercises, sets, reps, target weights, and rest times.",
+    question: "What makes my plan personal?",
   },
   {
     answer:
-      "Tell the planner your goal (lose weight, gain muscle or improve health), your experience, how long and how often you want to train, and add a note if there's anything else. Arnold turns that into a plan of routines with exercises, sets and target weights, and you can ask it to change anything.",
-    question: "How does Fitme build my plan?",
+      "Yes. Arnold can read your profile, plan, and workout history. In chat, ask him to swap an exercise, add a set, adjust weights, or write a new plan. He proposes each change, and you save it.",
+    question: "Can Arnold change my plan?",
   },
   {
     answer:
-      "You choose. Arnold offers GPT and Claude models, and the one you pick answers your next message.",
-    question: "Which AI models does Arnold use?",
-  },
-  {
-    answer:
-      "Yes. Plans are built around gym equipment: barbells, dumbbells, cables and machines.",
-    question: "Do I need a gym?",
-  },
-  {
-    answer:
-      "Yes. Pick metric, US or UK units in Settings. Switching converts your history too, so your numbers stay right.",
-    question: "Can I use pounds and inches?",
-  },
-  {
-    answer:
-      "Yes. Connect your Fitme account in ChatGPT to search exercises, manage your plans, log sets and review your workout history. Changes save to the same account you use in the app. The connection is free and requires signing in to your Fitme account.",
-    question: "Can I use Fitme in ChatGPT?",
-  },
-  {
-    answer:
-      "Go to Profile, then Settings, then Delete account. Your profile, plans, workout history and Arnold conversations are deleted with it.",
-    question: "How do I delete my account?",
+      "Finished sessions show duration, total volume, exercises, sets, and the muscles you trained on a body map. New personal bests earn trophies, and each exercise has its own history so you can compare your numbers over time.",
+    question: "How can I see my progress?",
   },
 ];
 
 const Faq = () => (
-  <section
-    aria-labelledby="faq-heading"
-    className="w-full scroll-mt-24"
-    id="faq"
-  >
-    <Container>
-      <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
-        <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
-          <SectionHeading
-            align="start"
-            eyebrow="FAQ"
-            id="faq-heading"
-            title="Questions, answered"
-          />
-          <p className="text-muted-foreground">
-            Something else on your mind?{" "}
-            <Link
-              className="text-body-emphasized text-foreground hover:text-primary underline underline-offset-4"
-              href="/support"
-            >
-              Get in touch
-            </Link>
-          </p>
-        </div>
-        <div className="flex flex-col border-t">
-          {questions.map(({ answer, question }) => (
-            <details className="group border-b" key={question}>
-              <summary className="text-foreground text-headline focus-visible:ring-ring flex cursor-pointer list-none items-center justify-between gap-6 py-5 focus-visible:ring-2 focus-visible:outline-hidden [&::-webkit-details-marker]:hidden">
-                {question}
-                <IconPlus
-                  aria-hidden="true"
-                  className="text-muted-foreground size-5 shrink-0 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
-                />
-              </summary>
-              <p className="text-muted-foreground max-w-prose pb-5 text-pretty">
-                {answer}
-              </p>
-            </details>
-          ))}
-        </div>
+  <Section aria-labelledby="faq-heading" id="faq">
+    <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+      <div className="flex flex-col gap-6">
+        <SectionHeading
+          accent="before you start."
+          eyebrow="07 / Good to know"
+          id="faq-heading"
+          title="A few things"
+        />
+        <p className="text-body text-muted-foreground">
+          Simple answers for your next step.
+        </p>
       </div>
-    </Container>
-  </section>
+      <Accordion>
+        {faqs.map((faq) => (
+          <AccordionItem key={faq.question} title={faq.question}>
+            <p>{faq.answer}</p>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </div>
+  </Section>
 );
 
 export { Faq };

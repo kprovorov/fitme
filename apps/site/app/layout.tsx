@@ -4,31 +4,50 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
-import { Nunito_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Nunito_Sans } from "next/font/google";
 
 import Footer from "@/components/footer";
 import Header from "@/components/header";
-import { MainBox } from "@/components/mainbox";
+import { siteUrl } from "@/lib/site";
 
 const nunitoSans = Nunito_Sans({
   subsets: ["latin"],
   variable: "--font-nunito-sans",
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
+  weight: ["400", "600", "700", "800"],
 });
 
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  variable: "--font-plex-mono",
+  weight: ["400", "600"],
+});
+
+const description =
+  "Get a plan built around your goals and schedule. Track every set, see your progress, and chat with Arnold, an AI that knows your plan and workout history.";
+
 export const metadata: Metadata = {
-  description:
-    "Fitme is your AI-powered workout tracker and fitness coach. Generate personalized plans, track progress, and achieve your goals with our iPhone app",
+  description,
   itunes: {
     appId: process.env.NEXT_PUBLIC_APPSTORE_ID || "",
   },
-  keywords:
-    "fitness, workout, workout tracker, fitness coach, iPhone app, workout app, workout planner, workout routine, workout schedule, workout timer, workout log, workout history, workout progress, workout goal, workout goal progress, workout goal history, workout goal schedule, workout goal timer, workout goal log, workout goal history, workout goal progress",
-  metadataBase: new URL("https://fitmeproject.com"),
+  metadataBase: new URL(siteUrl),
   openGraph: {
-    url: "https://fitmeproject.com",
+    description,
+    locale: "en_US",
+    siteName: "Fitme",
+    title: "Fitme — AI Workout Tracker & Fitness Coach for iPhone",
+    type: "website",
+    url: siteUrl,
   },
-  title: "Fitme Project — AI Workout Tracker & Fitness Coach for iPhone",
+  title: {
+    default: "Fitme — AI Workout Tracker & Fitness Coach for iPhone",
+    template: "%s | Fitme — AI Gym Workout Tracker",
+  },
+  twitter: {
+    card: "summary_large_image",
+    description,
+    title: "Fitme — AI Workout Tracker & Fitness Coach for iPhone",
+  },
 };
 
 export const viewport: Viewport = {
@@ -41,13 +60,21 @@ const RootLayout = ({
   children: React.ReactNode;
 }>) => (
   <html
-    className={`${nunitoSans.variable} motion-safe:scroll-smooth`}
+    className={`${nunitoSans.variable} ${plexMono.variable} motion-safe:scroll-smooth`}
     lang="en"
   >
     <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID || ""} />
     <body className="antialiased">
+      <a
+        className="bg-primary text-primary-foreground text-body-emphasized fixed -top-20 left-3 z-100 rounded-full px-4 py-2 focus:top-3"
+        href="#main-content"
+      >
+        Skip to content
+      </a>
       <Header />
-      <MainBox>{children}</MainBox>
+      <main className="flex min-h-screen w-full flex-col" id="main-content">
+        {children}
+      </main>
       <Footer />
       <Analytics />
       <SpeedInsights />

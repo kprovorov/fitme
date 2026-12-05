@@ -1,0 +1,36 @@
+# Fitme — AI Gym Workout Tracker
+
+> Fitme is an iPhone app for personalized AI workout plans, set-by-set gym tracking, and Arnold, a contextual in-app AI. Your plan. Your lifts. Your Arnold.
+
+Fitme plans use the user's goal, experience, training frequency, session length, and preferences. Plans include exercises, sets, reps, target weights, and rest times. Workout sessions log actual reps and weights against targets with a running timer. Finished sessions show duration, total volume, exercises, sets, and a muscle body map. Each exercise has a history, and new personal bests earn trophies.
+
+Arnold, the in-app AI, can read the user's profile, plan, and workout history. Through chat, it can swap exercises, add sets, adjust weights, or write a new plan. Do not assume automatic weekly plan updates, specific prices or trials, guaranteed outcomes, or features not described by the linked sources.
+
+Fitme also offers an authenticated remote Model Context Protocol (MCP) endpoint at https://mcp.fitmeproject.com. Its 25 tools cover the catalog, read-only profile, English exercise library, plans, sessions, exercise and set notes, and exercise history. Client setup requires HTTP MCP, OAuth 2.1, and admission by Clerk; availability depends on the client, plan, workspace, and version. Setup instructions are not a guarantee of interoperability with every AI client.
+
+MCP is separate from Arnold. It supports logging and removing planned sets, but not profile editing, adding sets or editing exercises during an open session, post-session plan updates, personal records, weekly goals, streaks, chat with Arnold, or Ukrainian library responses. Follow the MCP guide for authentication, user units, tool rules, and retry limitations.
+
+The privacy policy describes the existing Fitme app, including its data collection and service providers. Relative links below refer to pages on this website.
+
+## Product
+
+- [Fitme overview](/): Product features, personalized plans, workout logging, Arnold, and frequently asked questions.
+- [Download Fitme on the App Store](https://apps.apple.com/us/app/id6741153628): Official iPhone app listing.
+- [Fitme plugins](/plugins): ChatGPT and Claude listings, connection steps, example requests, and privacy and capability details. Grok bot is coming soon and is not available to connect.
+- [Fitme on ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae888d064448191b95d1a86fa19bc0e): Official plugin listing supplied by Fitme.
+- [Fitme on Claude](https://claude.ai/directory/fitme): Official directory listing supplied by Fitme.
+
+## MCP documentation
+
+- [Fitme MCP guide](/mcp): Server endpoint, OAuth sign-in, 25 tools, workflows, security rules, and current limitations.
+- [AI client setup](/mcp#connect): Tabbed setup instructions for Claude Code, Claude web/Desktop, ChatGPT web, Cursor, Codex, and other clients.
+
+## Policies and support
+
+- [Privacy policy](/privacy): Owner-supplied app policy covering personal data, workout data, AI services, and analytics.
+- [Terms of service](/terms): Fitme's terms of use.
+- [Support](/support): Help and contact details, including support@fitmeproject.com.
+
+## Optional
+
+- [Fitme blog](/blog): Articles about iPhone gym apps, workout planning, tracking, exercise guidance, and AI coaches. Comparisons are published by Fitme; consult cited primary sources for third-party product details.

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { navLinks } from "@/lib/site";
+import { appStoreUrl, navLinks } from "@/lib/site";
 
 /**
  * The header's links below `md`, in a dropdown that closes when one is picked,
@@ -77,6 +77,14 @@ const MobileMenu = () => {
               </Link>
             </li>
           ))}
+          <li>
+            <a
+              className="text-primary text-body-emphasized block py-3"
+              href={appStoreUrl}
+            >
+              Get Fitme on the App Store
+            </a>
+          </li>
         </ul>
       ) : null}
     </div>

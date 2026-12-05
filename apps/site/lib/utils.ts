@@ -50,7 +50,7 @@ const twMerge = extendTailwindMerge<"text-style">({
       ],
     },
     theme: {
-      text: ["display-2", "display-1"],
+      text: ["display-2", "display-1", "display-0"],
     },
   },
 });

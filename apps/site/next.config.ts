@@ -21,6 +21,13 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ hostname: "github.com", protocol: "https" }],
   },
   reactStrictMode: true,
+  // The privacy policy moved to /privacy, where the app and its App Store
+  // listing link.
+  redirects() {
+    return Promise.resolve([
+      { destination: "/privacy", permanent: true, source: "/privacy-policy" },
+    ]);
+  },
   // Proxy PostHog (the US Cloud project) through the site so ad blockers do
   // not drop analytics. The static and array rules must come before the
   // catch-all, since Next.js matches rewrites in order.
