@@ -17,7 +17,7 @@
     "@fitme/observability": "workspace:*",
     "@fitme/services": "workspace:*",
     "@hono/node-server": "^2.1.8",
-    "@sentry/node": "^11.21.0",
+    "@sentry/node": "^11.23.0",
     "@vercel/functions": "^3.10.1",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.18",
