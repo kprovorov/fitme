@@ -55,7 +55,7 @@ Fit AI’s listing describes training blocks that can combine lifting, running, 
 
 ## Where does Fitme fit, and what is its limitation?
 
-Fitme is an option for gym-goers who want a plan, a logbook, and a Coach conversation together. Our [current product overview](/#features) describes plans shaped by goals, experience, training frequency, session length, and preferences, with exercises, sets, reps, target weights, and rest times. Sessions log reps and weight; summaries and per-exercise history help you review your training.
+Fitme is an option for gym-goers who want a plan, a logbook, and a Coach conversation together. Our [current product overview](/#plan) describes plans shaped by goals, experience, training frequency, session length, and preferences, with exercises, sets, reps, target weights, and rest times. Sessions log reps and weight; summaries and per-exercise history help you review your training.
 
 [Fitme’s App Store release notes](https://apps.apple.com/us/app/id6741153628) document a Coach that understands your profile and workouts and can adjust weights or replace exercises. **Limitation:** the current listing supports iPhone, not standalone Apple Watch training. Plan changes through Coach chat should not be confused with a promise of automatic weekly rebuilding. [See how Fitme works](/).
 

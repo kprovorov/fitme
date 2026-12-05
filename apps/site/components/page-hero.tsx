@@ -4,7 +4,7 @@ import { Eyebrow } from "@/components/section";
 import { Container } from "@/components/ui/container";
 
 interface PageHeroProps {
-  /** The heading's second line, in lime. */
+  /** The heading's second line. */
   accent?: ReactNode;
   /** Buttons and badges under the description. */
   actions?: ReactNode;
@@ -17,7 +17,7 @@ interface PageHeroProps {
   title: ReactNode;
 }
 
-/** The top of every page but the home page: its h1, with a lime glow. */
+/** The top of every page but the home page: its h1, on the home hero's lime dots. */
 const PageHero = ({
   accent,
   actions,
@@ -28,10 +28,7 @@ const PageHero = ({
   title,
 }: PageHeroProps) => (
   <section className="relative w-full overflow-hidden">
-    <div
-      aria-hidden="true"
-      className="bg-primary pointer-events-none absolute -top-40 right-0 aspect-square w-1/2 rounded-full opacity-10 blur-3xl"
-    />
+    <div aria-hidden="true" className="hero-dots" />
     <Container>
       <div className="relative grid grid-cols-1 items-center gap-12 pt-16 pb-20 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
         <div className="flex flex-col items-start gap-6">
@@ -41,7 +38,7 @@ const PageHero = ({
             {accent ? (
               <>
                 {" "}
-                <span className="text-primary block">{accent}</span>
+                <span className="text-foreground block">{accent}</span>
               </>
             ) : null}
           </h1>

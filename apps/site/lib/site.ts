@@ -10,36 +10,49 @@ export const supportEmail =
 export const mcpServerUrl = "https://mcp.fitmeproject.com";
 
 export const navLinks = [
-  { href: "/#how-it-works", title: "How it works" },
-  { href: "/#features", title: "Features" },
-  { href: "/#faq", title: "FAQ" },
-  { href: "/plugins", title: "Plugins" },
-  { href: "/mcp", title: "MCP" },
+  { href: "/#plan", title: "Plan" },
+  { href: "/#track", title: "Track" },
+  { href: "/#ai", title: "AI" },
+  { href: "/#download", title: "Download" },
 ];
 
-export const footerLinks = [
-  { href: "/blog", title: "Blog" },
-  { href: "/plugins", title: "Plugins" },
-  { href: "/mcp", title: "Fitme MCP" },
-  { href: "/support", title: "App support" },
-  { href: "/privacy", title: "App privacy policy" },
-  { href: "/terms", title: "Terms of use" },
+export const footerColumns = [
+  {
+    links: [
+      { href: "/#plan", title: "Plan" },
+      { href: "/#track", title: "Track" },
+      { href: "/#ai", title: "AI" },
+      { href: "/#download", title: "Download" },
+      { href: "/blog", title: "Blog" },
+      { href: "/support", title: "Support" },
+    ],
+    title: "Product",
+  },
+  {
+    links: [
+      { href: "/plugins", title: "Plugins" },
+      { href: "/mcp", title: "MCP Server" },
+      { href: "/privacy", title: "Privacy Policy" },
+      { href: "/terms", title: "Terms of Service" },
+    ],
+    title: "Company",
+  },
 ];
 
 export const socialLinks = [
   {
     href: process.env.NEXT_PUBLIC_TWITTER_URL,
     id: "twitter",
-    label: "Fitme on X (Twitter)",
+    title: "X / Twitter",
   },
   {
     href: process.env.NEXT_PUBLIC_THREADS_URL,
     id: "threads",
-    label: "Fitme on Threads",
+    title: "Threads",
   },
   {
     href: process.env.NEXT_PUBLIC_INSTAGRAM_URL,
     id: "instagram",
-    label: "Fitme on Instagram",
+    title: "Instagram",
   },
 ].filter((link): link is typeof link & { href: string } => !!link.href);

@@ -16,10 +16,10 @@ interface ArrowLinkProps {
   href: string;
 }
 
-/** A lime text link ending in an arrow ("Explore Fitme plugins →"). */
+/** A text link ending in an arrow ("Explore Fitme plugins →"). */
 const ArrowLink = ({ children, className, external, href }: ArrowLinkProps) => {
   const classes = cn(
-    "text-body-emphasized text-primary group focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-sm focus-visible:ring-2 focus-visible:outline-hidden",
+    "text-body-emphasized text-foreground group focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-sm focus-visible:ring-2 focus-visible:outline-hidden",
     className
   );
 

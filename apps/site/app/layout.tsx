@@ -4,16 +4,34 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Nunito_Sans } from "next/font/google";
+import {
+  Anton,
+  IBM_Plex_Mono,
+  Roboto,
+  Roboto_Condensed,
+} from "next/font/google";
 
 import Footer from "@/components/footer";
 import Header from "@/components/header";
 import { siteUrl } from "@/lib/site";
 
-const nunitoSans = Nunito_Sans({
+const roboto = Roboto({
   subsets: ["latin"],
-  variable: "--font-nunito-sans",
-  weight: ["400", "600", "700", "800"],
+  variable: "--font-roboto",
+  weight: ["400", "700"],
+});
+
+const robotoCondensed = Roboto_Condensed({
+  style: "italic",
+  subsets: ["latin"],
+  variable: "--font-roboto-condensed",
+  weight: "900",
+});
+
+const anton = Anton({
+  subsets: ["latin"],
+  variable: "--font-anton",
+  weight: "400",
 });
 
 const plexMono = IBM_Plex_Mono({
@@ -51,7 +69,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  colorScheme: "dark",
+  colorScheme: "light",
 };
 
 const RootLayout = ({
@@ -60,7 +78,7 @@ const RootLayout = ({
   children: React.ReactNode;
 }>) => (
   <html
-    className={`${nunitoSans.variable} ${plexMono.variable} motion-safe:scroll-smooth`}
+    className={`${roboto.variable} ${robotoCondensed.variable} ${anton.variable} ${plexMono.variable} motion-safe:scroll-smooth`}
     lang="en"
   >
     <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID || ""} />

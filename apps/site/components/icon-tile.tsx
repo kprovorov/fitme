@@ -21,7 +21,7 @@ const IconTile = ({
       "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl",
       tone === "primary"
         ? "bg-primary text-primary-foreground"
-        : "bg-secondary text-primary",
+        : "bg-secondary text-foreground",
       className
     )}
   >

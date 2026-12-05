@@ -47,7 +47,7 @@ const BlogPage = () => {
                       new Date(post.metadata.publishedAt)
                     )}
                   </time>
-                  <h2 className="text-title-3-emphasized group-focus-within:text-primary group-hover:text-primary text-balance transition-colors">
+                  <h2 className="text-title-3-emphasized text-balance transition-colors group-focus-within:underline group-hover:underline">
                     <Link
                       className="focus-visible:after:ring-ring after:absolute after:-inset-x-2 after:inset-y-2 after:rounded-lg focus-visible:outline-hidden focus-visible:after:ring-2"
                       href={href}
@@ -60,7 +60,7 @@ const BlogPage = () => {
                   </p>
                   <span
                     aria-hidden="true"
-                    className="text-subhead-emphasized text-muted-foreground group-focus-within:text-primary group-hover:text-primary inline-flex items-center gap-1.5 transition-colors"
+                    className="text-subhead-emphasized text-muted-foreground inline-flex items-center gap-1.5 transition-colors group-focus-within:underline group-hover:underline"
                   >
                     Read the guide
                     <IconArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />

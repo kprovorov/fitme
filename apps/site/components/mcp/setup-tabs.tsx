@@ -102,7 +102,7 @@ const SetupTabs = ({ clients }: { clients: McpClientSetup[] }) => {
             <ol className="flex flex-col gap-3">
               {client.steps.map((step, stepIndex) => (
                 <li className="flex gap-4" key={step}>
-                  <span className="bg-secondary text-primary text-mono-footnote-semibold inline-flex size-7 shrink-0 items-center justify-center rounded-full">
+                  <span className="bg-secondary text-foreground text-mono-footnote-semibold inline-flex size-7 shrink-0 items-center justify-center rounded-full">
                     {stepIndex + 1}
                   </span>
                   <span className="text-body">{step}</span>

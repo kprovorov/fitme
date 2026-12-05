@@ -1,0 +1,860 @@
+/*
+ * The site's design, from Juice (a light page, lime accent, Anton and Roboto
+ * Condensed stencil headings): its CSS as it came, minus the rules for the
+ * HTML mock screens it drew inside the phones, which are real app captures
+ * now (`.phone-shot`). The fonts are the next/font variables set on <html> in
+ * app/layout.tsx. Element rules sit in the base layer and the classes in the
+ * components layer, so Tailwind's utilities still win on the inner pages.
+ */
+:root {
+  --bg: #ffffff;
+  --ink: #090909;
+  --ink-muted: #777777;
+  --ink-footer: #999999;
+  --lime: #aaff00;
+  --lime-dots: #b5ff33;
+  --card-light: #f2f2f2;
+  --card-plugin: #f3f3f3;
+  --card-dark: #222222;
+  --card-chat: #111111;
+  --phone-bezel: #111111;
+  --phone-screen-dark: #000000;
+  --phone-screen-light: #f7f7f7;
+  --rule-light: #eeeeee;
+  --rule-dark: #333333;
+  --rule-screen: #444444;
+  --avatar-violet: #635bff;
+  --avatar-ring: #4a3fd6;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family:
+      var(--font-roboto), -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 17px;
+    line-height: 24px;
+    overflow-x: hidden;
+  }
+}
+
+@layer components {
+  /* Header */
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0;
+  }
+
+  .wordmark-link {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .nav-links a {
+    position: relative;
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    padding: 4px 0;
+  }
+
+  .nav-links a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-links a:hover::after {
+    transform: scaleX(1);
+  }
+
+  .btn-download-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--lime);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 700;
+    padding: 11px 20px;
+    border-radius: 25px;
+    transition: transform 150ms ease-out;
+  }
+
+  .btn-download-nav:hover {
+    transform: scale(1.02);
+  }
+
+  .btn-download-nav:active {
+    transform: scale(1);
+    transition-duration: 120ms;
+  }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    text-align: center;
+    padding-top: 115px;
+    padding-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .hero-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(var(--lime-dots) 2px, transparent 2px);
+    background-size: 18px 18px;
+    -webkit-mask-image: radial-gradient(
+      ellipse 68% 62% at 50% 42%,
+      #000 20%,
+      transparent 78%
+    );
+    mask-image: radial-gradient(
+      ellipse 68% 62% at 50% 42%,
+      #000 20%,
+      transparent 78%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hero-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hero-title {
+    font-size: 64px;
+    line-height: 67px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    color: var(--ink);
+  }
+
+  .hero-line-mask {
+    display: block;
+    overflow: hidden;
+  }
+
+  .hero-line {
+    display: block;
+    transform: translateY(105%);
+    animation: heroLineReveal 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .hero-line-2 {
+    animation-delay: 100ms;
+  }
+
+  @keyframes heroLineReveal {
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  .hero-subline {
+    margin-top: 22px;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 400;
+    color: var(--ink);
+    opacity: 0;
+    transform: translateY(8px);
+    animation: heroFadeUp 450ms ease-out 400ms forwards;
+  }
+
+  .app-store-btn {
+    margin-top: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: #000000;
+    color: #ffffff;
+    padding: 9px 22px;
+    border-radius: 40px;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: heroFadeUp 450ms ease-out 400ms forwards;
+    transition: transform 150ms ease-out;
+  }
+
+  .app-store-btn:hover {
+    transform: scale(1.02);
+  }
+
+  .app-store-btn:active {
+    transform: scale(1);
+    transition-duration: 120ms;
+  }
+
+  /* The button outside the hero: in place at once, no entrance. */
+  .app-store-btn-static {
+    margin-top: 0;
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  .app-store-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .app-store-small {
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 400;
+    letter-spacing: 0.2px;
+  }
+
+  .app-store-large {
+    font-size: 17px;
+    line-height: 19px;
+    font-weight: 700;
+  }
+
+  @keyframes heroFadeUp {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .hero-phone-wrap {
+    margin-top: 85px;
+    opacity: 0;
+    transform: translateY(40px);
+    animation: heroPhoneReveal 800ms cubic-bezier(0.22, 1, 0.36, 1) 600ms
+      forwards;
+    will-change: transform;
+  }
+
+  @keyframes heroPhoneReveal {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Chapters */
+  .chapter {
+    margin-top: 105px;
+  }
+
+  .chapter-rule {
+    height: 1px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .chapter-head.is-visible .chapter-rule {
+    transform: scaleX(1);
+  }
+
+  .chapter-head-row {
+    margin-top: 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .chapter-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .stencil-mask {
+    overflow: hidden;
+    display: inline-block;
+  }
+
+  .stencil-headline {
+    font-family: var(--font-roboto-condensed), sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 145px;
+    line-height: 122px;
+    letter-spacing: -3px;
+    color: var(--lime);
+    display: inline-block;
+    transform-origin: left bottom;
+    transform: scaleX(0.8) translateY(-105%);
+    transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+    margin-right: -0.18em;
+  }
+
+  .stencil-anton {
+    font-family: var(--font-anton), sans-serif;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: -2px;
+    transform: scaleX(0.88) translateY(-105%);
+    margin-right: -0.06em;
+  }
+
+  .chapter-head.is-visible .stencil-headline {
+    transform: scaleX(0.8) translateY(0);
+  }
+
+  .chapter-head.is-visible .stencil-anton {
+    transform: scaleX(0.88) translateY(0);
+  }
+
+  .chapter-tag {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    color: var(--lime);
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 350ms ease-out 300ms;
+  }
+
+  .chapter-note {
+    max-width: 390px;
+    text-align: right;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity 350ms ease-out 300ms;
+  }
+
+  .chapter-head.is-visible .chapter-tag,
+  .chapter-head.is-visible .chapter-note {
+    opacity: 1;
+  }
+
+  /* Grids & Cards */
+  .card-grid {
+    margin-top: 35px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .card {
+    position: relative;
+    border-radius: 25px;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .card-light {
+    background: var(--card-light);
+    color: var(--ink);
+  }
+
+  .card-plugin {
+    background: var(--card-plugin);
+    color: var(--ink);
+  }
+
+  .card-dark {
+    background: var(--card-dark);
+    color: #ffffff;
+  }
+
+  .card-chat {
+    background: var(--card-chat);
+    color: #ffffff;
+  }
+
+  .card-full {
+    margin-top: 24px;
+    width: 100%;
+  }
+
+  .card-title {
+    font-size: 25px;
+    line-height: 30px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+    margin-bottom: 25px;
+  }
+
+  .card-body {
+    max-width: 480px;
+    font-size: 16px;
+    line-height: 22px;
+    letter-spacing: -0.3px;
+  }
+
+  .card-body + .card-body {
+    margin-top: 12px;
+  }
+
+  .card-dark .card-body {
+    color: #cccccc;
+  }
+
+  .card-chat .card-body {
+    color: #cccccc;
+  }
+
+  .card-phone-wrap {
+    margin-top: 45px;
+    transition: transform 250ms ease-out;
+  }
+
+  .card-full .card-phone-wrap {
+    margin-top: 50px;
+  }
+
+  .card-chat .card-phone-wrap {
+    margin-top: 40px;
+  }
+
+  .card:hover .card-phone-wrap {
+    transform: translateY(-6px);
+  }
+
+  /* Coming soon tag & Plugin Avatar */
+  .coming-soon-tag {
+    position: absolute;
+    top: 25px;
+    right: 25px;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    border: 1px solid var(--rule-screen);
+    border-radius: 10px;
+    padding: 4px 10px;
+  }
+
+  .plugin-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--avatar-violet);
+    border: 2px solid var(--avatar-ring);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    color: #ffffff;
+  }
+
+  /* MCP Card */
+  .mcp-endpoint {
+    margin-top: 18px;
+    font-size: 15px;
+    line-height: 20px;
+    color: #888888;
+  }
+
+  .mcp-models {
+    margin-top: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .mcp-tile {
+    width: 110px;
+    height: 70px;
+    border: 1px solid var(--rule-dark);
+    border-radius: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .mcp-tile-label {
+    font-size: 13px;
+    line-height: 16px;
+    color: #cccccc;
+    font-weight: 700;
+  }
+
+  .mcp-supports {
+    margin-top: 22px;
+    font-size: 14px;
+    line-height: 18px;
+    color: #888888;
+  }
+
+  .mcp-supports span {
+    color: #cccccc;
+    text-decoration: underline;
+    margin-left: 6px;
+  }
+
+  /* Closing Statement */
+  .closing-statement {
+    max-width: 850px;
+    margin: 75px auto 0;
+    text-align: center;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Footer */
+  .site-footer {
+    margin-top: 100px;
+    border-top: 1px solid var(--rule-light);
+    padding: 100px 0 70px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 50px;
+  }
+
+  .footer-desc {
+    margin-top: 18px;
+    max-width: 250px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-footer);
+  }
+
+  .footer-col-title {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+
+  .footer-links {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .footer-links a {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-footer);
+    transition: color 150ms ease;
+  }
+
+  .footer-links a:hover {
+    color: var(--ink);
+  }
+
+  /* =========================================================
+     IPHONE DEVICE COMPONENT
+     ========================================================= */
+  .phone {
+    width: 435px;
+    aspect-ratio: 390 / 844;
+    background: var(--phone-bezel);
+    border-radius: 65px;
+    padding: 49px 22px 26px;
+    border: 2px solid #555555;
+    position: relative;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  /* Side hardware buttons */
+  .phone::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 135px;
+    width: 3px;
+    height: 36px;
+    background: #0d0d0d;
+    border-radius: 2px 0 0 2px;
+    box-shadow:
+      0 54px 0 #0d0d0d,
+      0 102px 0 #0d0d0d;
+  }
+
+  .phone::after {
+    content: "";
+    position: absolute;
+    right: -5px;
+    top: 175px;
+    width: 3px;
+    height: 68px;
+    background: #0d0d0d;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--phone-screen-dark);
+    color: #ffffff;
+  }
+
+  .phone-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px 10px;
+    position: relative;
+    z-index: 5;
+    flex-shrink: 0;
+  }
+
+  .phone-body {
+    flex: 1;
+    padding: 8px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .phone-notch {
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    transform: translateX(-50%);
+    width: 110px;
+    height: 35px;
+    background: #050505;
+    border: 1px solid #171717;
+    border-radius: 0 0 30px 30px;
+    border-top: none;
+  }
+
+  .phone-time {
+    font-size: 17px;
+    line-height: 20px;
+    font-weight: 700;
+  }
+
+  .phone-status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chat-bubble-light {
+    align-self: flex-end;
+    max-width: 78%;
+    background: #f7f7f7;
+    color: #090909;
+    font-size: 15px;
+    line-height: 21px;
+    padding: 14px 18px;
+    border-radius: 25px;
+    margin-top: 24px;
+  }
+
+  /* =========================================================
+     RESPONSIVE BREAKPOINTS
+     ========================================================= */
+  @media (max-width: 1100px) {
+    .phone {
+      width: 380px;
+      padding: 42px 18px 22px;
+    }
+  }
+
+  @media (max-width: 800px) {
+    .site-header {
+      padding: 20px 0;
+    }
+
+    .nav-links {
+      gap: 15px;
+    }
+
+    .nav-links a {
+      font-size: 12px;
+    }
+
+    .hero {
+      padding-top: 75px;
+    }
+
+    .hero-dots {
+      background-size: 14px 14px;
+    }
+
+    .hero-title {
+      font-size: 43px;
+      line-height: 46px;
+    }
+
+    .hero-subline {
+      font-size: 17px;
+      line-height: 24px;
+    }
+
+    .phone {
+      width: 360px;
+      padding: 35px 16px 20px;
+      border-radius: 50px;
+    }
+
+    .phone-screen {
+      border-radius: 36px;
+    }
+
+    .stencil-headline {
+      font-size: 77px;
+      line-height: 68px;
+    }
+
+    .chapter-head-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .chapter-note {
+      text-align: left;
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .card-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .card {
+      padding: 25px;
+    }
+
+    .card-title {
+      font-size: 22px;
+      line-height: 26px;
+    }
+
+    .site-footer {
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      padding: 60px 0 50px;
+    }
+  }
+
+  @media (max-width: 430px) {
+    .nav-links {
+      display: none;
+    }
+
+    .hero-title {
+      font-size: 37px;
+      line-height: 40px;
+    }
+
+    .stencil-headline {
+      font-size: 58px;
+      line-height: 52px;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    /* A screenshot fills its phone absolutely, so the wrapper sizes the phone */
+    .hero-phone-wrap,
+    .card-phone-wrap {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+  }
+
+  /* Reduced Motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 150ms !important;
+    }
+    .hero-line,
+    .hero-subline,
+    .app-store-btn,
+    .hero-phone-wrap,
+    .chapter-rule,
+    .stencil-headline,
+    .chapter-tag,
+    .chapter-note {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    .stencil-headline {
+      transform: scaleX(0.8) !important;
+    }
+    .stencil-anton {
+      transform: scaleX(0.88) !important;
+    }
+  }
+
+  .mcp-tile {
+    color: var(--lime);
+  }
+
+  /* A real app capture filling the phone's screen, the notch drawn over it. */
+  .phone-shot {
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .phone-screen .phone-notch {
+    z-index: 5;
+  }
+
+  /* The third-party chat inside a plugin card's phone. */
+  .phone-chat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+}

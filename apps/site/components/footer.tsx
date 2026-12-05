@@ -1,71 +1,50 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { footerLinks, socialLinks } from "@/lib/site";
-
-import { AppStoreBadge } from "./app-store-badge";
-import { Container } from "./ui/container";
-
-const currentYear = new Date().getFullYear();
+import { footerColumns, socialLinks } from "@/lib/site";
 
 const Footer = () => (
-  <footer className="bg-card w-full border-t pt-16 pb-10">
-    <Container>
-      <div className="flex flex-col gap-12">
-        <div className="flex flex-col justify-between gap-10 lg:flex-row">
-          <div className="flex flex-col items-start gap-5">
-            <Link aria-label="Fitme home" href="/">
-              <Image alt="Fitme" height={30} src="/logo.svg" width={100} />
-            </Link>
-            <p className="text-body text-muted-foreground">
-              Your plan. Your lifts. Your Arnold.
-            </p>
-            <AppStoreBadge />
-          </div>
-          <nav aria-label="Footer">
-            <ul className="grid grid-cols-2 gap-x-10 sm:grid-cols-3">
-              {footerLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    className="text-subhead text-foreground hover:text-primary inline-flex min-h-11 items-center transition-colors"
-                    href={link.href}
-                  >
-                    {link.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-        <div className="text-footnote text-muted-foreground flex flex-col-reverse items-start justify-between gap-6 border-t pt-8 sm:flex-row sm:items-center">
-          <p>© {currentYear} Fitme. Made for your next workout.</p>
-          {socialLinks.length > 0 ? (
-            <ul className="flex items-center gap-2">
-              {socialLinks.map((link) => (
-                <li key={link.id}>
-                  <a
-                    aria-label={link.label}
-                    className="group hover:border-muted-foreground flex size-11 items-center justify-center rounded-full border transition-colors"
-                    href={link.href}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    <Image
-                      alt=""
-                      className="opacity-60 transition-opacity group-hover:opacity-100"
-                      height={16}
-                      src={`/social/${link.id}.icon.svg`}
-                      width={16}
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+  <div className="container">
+    <footer className="site-footer">
+      <div>
+        <Link aria-label="Fitme home" href="/">
+          <Image alt="" height={35} src="/logo-black.svg" width={113} />
+        </Link>
+        <p className="footer-desc">
+          Fitme is an intelligent workout tracker &amp; planner. Create a plan,
+          log your lifts, and train smarter.
+        </p>
       </div>
-    </Container>
-  </footer>
+
+      {footerColumns.map((column) => (
+        <div key={column.title}>
+          <p className="footer-col-title">{column.title}</p>
+          <ul className="footer-links">
+            {column.links.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href}>{link.title}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      {socialLinks.length > 0 ? (
+        <div>
+          <p className="footer-col-title">Follow</p>
+          <ul className="footer-links">
+            {socialLinks.map((link) => (
+              <li key={link.id}>
+                <a href={link.href} rel="noopener noreferrer" target="_blank">
+                  {link.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </footer>
+  </div>
 );
 
 export default Footer;

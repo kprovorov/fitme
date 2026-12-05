@@ -13,7 +13,7 @@ const PluginCards = () => (
       <li key={plugin.name}>
         <Card className="h-full">
           <div className="flex items-center justify-between">
-            <span className="bg-secondary inline-flex size-12 items-center justify-center rounded-2xl">
+            <span className="bg-foreground inline-flex size-12 items-center justify-center rounded-2xl">
               <Image alt="" height={24} src={plugin.icon} width={24} />
             </span>
             {plugin.href ? (

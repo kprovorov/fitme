@@ -217,7 +217,7 @@ const PluginsPage = () => (
               Fitme also provides an MCP endpoint for compatible clients. See
               the{" "}
               <Link
-                className="text-primary underline underline-offset-4"
+                className="text-foreground underline underline-offset-4"
                 href="/mcp"
               >
                 MCP setup guide
@@ -237,7 +237,11 @@ const PluginsPage = () => (
     </Section>
 
     <DownloadCta
-      actions={<ArrowLink href="#choose-plugin">Back to plugins</ArrowLink>}
+      actions={
+        <ArrowLink className="text-background" href="#choose-plugin">
+          Back to plugins
+        </ArrowLink>
+      }
       description="Plan and track on iPhone, then connect your account in ChatGPT or Claude."
       eyebrow="Your plan. Your lifts. Your connection."
       title="Start with Fitme. Keep the conversation going."

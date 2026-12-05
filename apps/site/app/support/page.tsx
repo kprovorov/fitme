@@ -21,7 +21,6 @@ export const metadata: Metadata = {
 const usefulLinks = [
   { href: "/privacy", title: "Official Fitme app privacy policy" },
   { href: "/terms", title: "App terms of use" },
-  { href: "/#faq", title: "Frequently asked questions" },
 ];
 
 const SupportPage = () => (
@@ -41,7 +40,7 @@ const SupportPage = () => (
             problem, a short description and your app version can help.
           </p>
           <a
-            className="text-headline-emphasized sm:text-title-3-emphasized text-primary focus-visible:ring-ring inline-flex min-w-0 items-center gap-3 self-start rounded-sm focus-visible:ring-2 focus-visible:outline-hidden"
+            className="text-headline-emphasized sm:text-title-3-emphasized text-foreground focus-visible:ring-ring inline-flex min-w-0 items-center gap-3 self-start rounded-sm focus-visible:ring-2 focus-visible:outline-hidden"
             href={`mailto:${supportEmail}`}
           >
             <IconMail aria-hidden="true" className="size-6 shrink-0" />
@@ -54,7 +53,7 @@ const SupportPage = () => (
             {usefulLinks.map((link) => (
               <li className="border-b last:border-b-0" key={link.href}>
                 <Link
-                  className="text-body hover:text-primary flex min-h-12 items-center justify-between gap-4 transition-colors"
+                  className="text-body flex min-h-12 items-center justify-between gap-4 transition-colors hover:underline"
                   href={link.href}
                 >
                   {link.title}

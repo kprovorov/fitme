@@ -71,7 +71,7 @@ for locale in en-US uk-UA es-ES ca-ES de-DE fr-FR it-IT ja-JP ko-KR nl-NL pl-PL 
 done
 ```
 
-The site's `apps/site/public/screens/` assets are separate exports and were not refreshed.
+The site's `apps/site/public/screens/` images are bare English captures from `iphone/site-en-US/` (1206 × 2622, unframed: the site draws its own phone around them), copied byte for byte. That folder holds the site's set, captured on the same seeded account; it has a few extra scenes (`arnold`, `session`, `exercise-detail`, `equipment-sheet`) the site doesn't show yet. To refresh one, recapture it there and copy it over under the same name.
 
 ### App Store sets
 

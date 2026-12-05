@@ -27,7 +27,7 @@ const Section = ({
   </section>
 );
 
-/** The lime label over a heading: a short rule, then the uppercase text. */
+/** The label over a heading: a short lime rule, then the uppercase text. */
 const Eyebrow = ({
   children,
   className,
@@ -37,7 +37,7 @@ const Eyebrow = ({
 }) => (
   <p
     className={cn(
-      "text-footnote-emphasized text-primary flex items-center gap-3 uppercase",
+      "text-footnote-emphasized text-foreground flex items-center gap-3 uppercase",
       className
     )}
   >
@@ -47,7 +47,7 @@ const Eyebrow = ({
 );
 
 interface SectionHeadingProps {
-  /** The heading's second line, in lime. */
+  /** The heading's second line. */
   accent?: ReactNode;
   as?: "h1" | "h2";
   className?: string;
@@ -60,7 +60,7 @@ interface SectionHeadingProps {
 }
 
 /**
- * A section's heading: the eyebrow, a two-line title whose second line is lime,
+ * A section's heading: the eyebrow, a two-line title,
  * and the description beside it from `lg` (under it on phones).
  */
 const SectionHeading = ({
@@ -90,7 +90,7 @@ const SectionHeading = ({
         {accent ? (
           <>
             {" "}
-            <span className="text-primary block">{accent}</span>
+            <span className="text-foreground block">{accent}</span>
           </>
         ) : null}
       </Heading>

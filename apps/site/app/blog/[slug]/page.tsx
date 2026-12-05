@@ -134,7 +134,7 @@ const BlogPost = async (props: Props) => {
             </ProseArticle>
           </article>
           <Link
-            className="text-body-emphasized text-primary inline-flex min-h-11 items-center gap-2 self-start"
+            className="text-body-emphasized text-foreground inline-flex min-h-11 items-center gap-2 self-start"
             href="/blog"
           >
             <IconArrowLeft aria-hidden="true" className="size-5" />

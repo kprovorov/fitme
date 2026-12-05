@@ -74,7 +74,7 @@ A remote written program is not equivalent to in-person supervision. Nor does a 
 
 ## Where does Fitme fit among these options?
 
-Fitme combines planning, set-by-set tracking, and contextual Coach chat. Our [product overview](/#features) describes plans shaped by goals, experience, training frequency, session length, and preferences.
+Fitme combines planning, set-by-set tracking, and contextual Coach chat. Our [product overview](/#plan) describes plans shaped by goals, experience, training frequency, session length, and preferences.
 
 [Fitme’s App Store release notes](https://apps.apple.com/us/app/id6741153628) describe a Coach that uses your profile and workouts to generate plans, adjust weights, and replace exercises, including equipment-related substitutions. They also describe asking whether edits made during a workout should carry into your plan. That is different from assuming every plan rebuilds automatically each week.
 

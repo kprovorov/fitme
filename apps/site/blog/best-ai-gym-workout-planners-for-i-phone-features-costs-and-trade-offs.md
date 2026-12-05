@@ -44,7 +44,7 @@ The distinction is analysis: its listing puts exercise-performance analysis, mus
 
 Fitme combines a gym plan, logbook, and Coach conversation. Its [release notes](https://apps.apple.com/us/app/id6741153628) document experience and workout-length preferences, video/text exercise guidance, reps/weight tracking, exercise history, and workout summaries. Coach understands your profile and training and can adjust weights, replace exercises, or generate a plan when asked.
 
-Our [product overview](/#features) also describes training-frequency preferences, set-by-set targets, and rest times. **Limitation:** Fitme’s current listing has no standalone Apple Watch training app. This comparison also cannot assign billing periods to its public purchase labels. Coach-requested changes are not a promise of automatic weekly rebuilding. [See Fitme’s workflow](/).
+Our [product overview](/#plan) also describes training-frequency preferences, set-by-set targets, and rest times. **Limitation:** Fitme’s current listing has no standalone Apple Watch training app. This comparison also cannot assign billing periods to its public purchase labels. Coach-requested changes are not a promise of automatic weekly rebuilding. [See Fitme’s workflow](/).
 
 ## What should you check before paying for an AI gym plan?
 

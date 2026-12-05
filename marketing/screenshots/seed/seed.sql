@@ -5,7 +5,7 @@
 --
 -- Creates (replacing anything the User had):
 --   * a Profile (male, 29, 182 cm, 81.5 kg, metric)
---   * the active Plan "Upper / Lower — 4 days" with four Workouts
+--   * the active Plan "Upper / Lower — 4 days" with four Routines
 --   * 27 finished Workout Sessions over the past ~7 weeks (four a week),
 --     weights progressing a little week to week
 --   * a Weekly goal of 4 recorded the day before the first session, so the
@@ -26,6 +26,8 @@ delete from workout_sessions where user_id = current_setting('seed.user_id');
 delete from plans where user_id = current_setting('seed.user_id');
 delete from profiles where user_id = current_setting('seed.user_id');
 delete from weekly_goal_changes where user_id = current_setting('seed.user_id');
+delete from personal_records where user_id = current_setting('seed.user_id');
+delete from personal_record_initializations where user_id = current_setting('seed.user_id');
 
 insert into profiles (user_id, gender, age, height, weight, measurement_system)
 values (current_setting('seed.user_id'), 'male', 29, 182, 81.5, 'metric');
@@ -102,15 +104,15 @@ begin
 
   -- Plan order after rotation: Upper A is up next (it's in progress today)
   for i in 1..4 loop
-    insert into workouts (plan_id, "order", name, description, created_at)
+    insert into routines (plan_id, "order", name, description, created_at)
     values (v_plan_id, i, w_names[i], w_descs[i], now() - interval '50 days')
     returning id into w_id;
     insert into seed_workouts values (i, w_id);
     for e in select sp.* from seed_plan sp where sp.w = i order by sp.pos loop
-      insert into workout_exercises (workout_id, exercise_slug, "order")
+      insert into routine_exercises (routine_id, exercise_slug, "order")
       values (w_id, e.slug, e.pos) returning id into we_id;
       for n in 1..e.sets loop
-        insert into workout_exercise_sets (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
+        insert into routine_exercise_sets (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
         values (we_id, n, e.reps, e.weight, e.rest);
       end loop;
     end loop;
@@ -137,7 +139,7 @@ begin
       progress := 1;
     end if;
     select id into w_id from seed_workouts where wnum = k;
-    insert into workout_sessions (workout_id, plan_id, user_id, started_at, finished_at, created_at)
+    insert into workout_sessions (routine_id, plan_id, user_id, started_at, finished_at, created_at)
     values (w_id, v_plan_id, uid, start_ts, finish_ts, start_ts)
     returning id into s_id;
     for e in select sp.* from seed_plan sp where sp.w = k order by sp.pos loop

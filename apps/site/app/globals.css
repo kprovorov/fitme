@@ -1,52 +1,70 @@
 @import "tailwindcss";
 @import "@fitme/design-tokens/tokens.css";
+@import "./juice.css";
 @plugin "@tailwindcss/typography";
 
 /*
- * Site-only additions on top of the shared tokens: the display sizes for hero
- * and page headings (`display-0` is the landing hero's), and the Nunito Sans
- * and IBM Plex Mono font roles mapped to the next/font variables set on
- * <html> in app/layout.tsx.
+ * The site is light, on the Juice design's palette (juice.css), where the app
+ * and the web app stay dark: the shared color tokens are set to its colors
+ * here, for this app only, so the inner pages' utilities (`bg-card`,
+ * `text-muted-foreground`, …) draw in the same system as the home page. Lime
+ * is a fill (buttons, chips, the stencil headings), never body text on white.
+ * Also the site's display sizes for page headings, and the font roles mapped
+ * to the next/font variables set on <html> in app/layout.tsx.
  */
 @theme {
-  --text-display-0: 3.5rem;
-  --text-display-0--line-height: 3.75rem;
-  --text-display-1: 2.25rem;
-  --text-display-1--line-height: 2.5rem;
-  --text-display-2: 1.875rem;
-  --text-display-2--line-height: 2.25rem;
+  --color-background: #ffffff;
+  --color-foreground: #090909;
+  --color-card: #f2f2f2;
+  --color-card-foreground: #090909;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #090909;
+  --color-primary: #aaff00;
+  --color-primary-foreground: #090909;
+  --color-secondary: #f2f2f2;
+  --color-secondary-foreground: #090909;
+  --color-muted: #f2f2f2;
+  --color-muted-foreground: #777777;
+  --color-accent: #f2f2f2;
+  --color-accent-foreground: #090909;
+  --color-border: #eeeeee;
+  --color-input: #999999;
+  --color-ring: #090909;
 
-  --font-nunito-sans-regular: var(--font-nunito-sans);
-  --font-nunito-sans-semibold: var(--font-nunito-sans);
-  --font-nunito-sans-bold: var(--font-nunito-sans);
+  --text-display-0: 4rem;
+  --text-display-0--line-height: 4.1875rem;
+  --text-display-1: 2.6875rem;
+  --text-display-1--line-height: 2.875rem;
+  --text-display-2: 1.5625rem;
+  --text-display-2--line-height: 1.875rem;
+
+  --font-nunito-sans-regular: var(--font-roboto);
+  --font-nunito-sans-semibold: var(--font-roboto);
+  --font-nunito-sans-bold: var(--font-roboto);
   --font-ibm-plex-mono: var(--font-plex-mono);
   --font-ibm-plex-mono-semibold: var(--font-plex-mono);
 }
 
-/* Centered, 1.25rem gutters on phones and 2rem from `sm`, 1400px cap at 2xl. */
+/* Juice's container: centered, 24px gutters, 1440px at most. */
 @utility container {
-  padding-inline: 1.25rem;
+  width: 100%;
+  max-width: 1440px;
   margin-inline: auto;
-  @media (width >= 40rem) {
-    padding-inline: 2rem;
-  }
-  @media (width >= 96rem) {
-    max-width: 1400px;
-  }
+  padding-inline: 24px;
 }
 
-/* The typography plugin's colors, from the tokens (used with `prose`). */
+/* The typography plugin's colors (used with `prose`): ink links, underlined. */
 @utility prose-fitme {
   --tw-prose-body: var(--color-foreground);
   --tw-prose-headings: var(--color-foreground);
   --tw-prose-lead: var(--color-foreground);
-  --tw-prose-links: var(--color-primary);
+  --tw-prose-links: var(--color-foreground);
   --tw-prose-bold: var(--color-foreground);
   --tw-prose-counters: var(--color-muted-foreground);
   --tw-prose-bullets: var(--color-muted-foreground);
   --tw-prose-hr: var(--color-border);
   --tw-prose-quotes: var(--color-foreground);
-  --tw-prose-quote-borders: var(--color-border);
+  --tw-prose-quote-borders: var(--color-primary);
   --tw-prose-captions: var(--color-muted-foreground);
   --tw-prose-code: var(--color-foreground);
   --tw-prose-pre-code: var(--color-foreground);
@@ -57,13 +75,13 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
   * {
     @apply border-border;
   }
   body {
-    @apply bg-background text-body text-foreground;
+    @apply bg-background text-foreground;
   }
   h1 {
     @apply text-display-1 text-foreground font-bold tracking-tight;

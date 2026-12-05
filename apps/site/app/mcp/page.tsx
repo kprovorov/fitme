@@ -71,7 +71,7 @@ const McpPage = () => (
           MCP and OAuth 2.1 sign-in, and be admitted by Clerk. Client versions,
           account plans, and workspace policies can affect access.{" "}
           <Link
-            className="text-primary underline underline-offset-4"
+            className="text-foreground underline underline-offset-4"
             href="/support"
           >
             Need connection help?
@@ -120,7 +120,7 @@ const McpPage = () => (
                 {group.tools.map((tool) => (
                   <div className="flex flex-col gap-1" key={tool.name}>
                     <dt>
-                      <code className="text-mono-subhead-semibold text-primary">
+                      <code className="text-mono-subhead-semibold text-foreground">
                         {tool.name}
                       </code>
                     </dt>
@@ -194,7 +194,7 @@ const McpPage = () => (
               key={rule.title}
             >
               <Card className="h-full" variant="outline">
-                <span className="text-mono-footnote-semibold text-primary">
+                <span className="text-mono-footnote-semibold text-foreground">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <div className="flex flex-col gap-2">
@@ -290,7 +290,11 @@ const McpPage = () => (
 
     <DownloadCta
       accent="Connect when you’re ready."
-      actions={<ArrowLink href="#connect">Back to setup</ArrowLink>}
+      actions={
+        <ArrowLink className="text-background" href="#connect">
+          Back to setup
+        </ArrowLink>
+      }
       description="Your plan and workout history live in Fitme. MCP gives your authorized AI client a way to work with them."
       eyebrow="Your plan. Your lifts. Your connection."
       title="Start with Fitme."

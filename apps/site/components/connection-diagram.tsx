@@ -21,7 +21,10 @@ const ConnectionDiagram = () => (
           </span>
         </p>
       </div>
-      <IconArrowsLeftRight aria-hidden="true" className="text-primary size-6" />
+      <IconArrowsLeftRight
+        aria-hidden="true"
+        className="text-foreground size-6"
+      />
       <div className="flex flex-col items-center gap-3">
         <IconTile className="size-16" icon={IconBarbell} tone="primary" />
         <p className="flex flex-col">
@@ -33,7 +36,7 @@ const ConnectionDiagram = () => (
       </div>
     </div>
     <div className="flex flex-col items-center gap-1 border-y py-4 text-center sm:flex-row sm:justify-between sm:gap-4">
-      <span className="text-mono-footnote-semibold text-primary">
+      <span className="text-mono-footnote-semibold text-foreground">
         FITME MCP
       </span>
       <strong className="text-subhead-emphasized">
