@@ -27,7 +27,7 @@
   "devDependencies": {
     "@fitme/typescript-config": "workspace:*",
     "@types/node": "26.6.6",
-    "standardwebhooks": "^1.1.1",
+    "standardwebhooks": "^1.4.1",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "6.0.3",
