@@ -115,16 +115,13 @@ interface CreateAnalyticsOptions {
 /**
  * What the SDK logs when nothing went wrong, as `@posthog/mcp` 1.10.0 words
  * it: its logger has no levels, so these lines are told apart by their text.
- * Anything else, a failed send among it, is a warning, so a line a later
- * release adds is never hidden.
+ * It logs this one as it instruments each request's fresh server. Anything
+ * else, a failed send among it, is a warning, so a line a later release adds
+ * or rewords is never hidden.
  */
-const INFO_MESSAGES: readonly RegExp[] = [
-  // On every request: each one instruments a fresh server
-  /^Successfully set up listener for new tool registrations$/u,
-  /^Captured event "/u,
-  /^Tool .+ (?:already processed|callback already wrapped), skipping /u,
-  /^instrument\(\) - Server already instrumented, skipping /u,
-];
+const INFO_MESSAGES: ReadonlySet<string> = new Set([
+  "Successfully set up listener for new tool registrations",
+]);
 
 const logToConsole = (message: string) => {
   // The SDK logs every event it hands over too, ids and timings only
@@ -132,7 +129,7 @@ const logToConsole = (message: string) => {
     return;
   }
 
-  if (INFO_MESSAGES.some((info) => info.test(message))) {
+  if (INFO_MESSAGES.has(message)) {
     console.debug(`[posthog-mcp] ${message}`);
 
     return;

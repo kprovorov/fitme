@@ -75,15 +75,15 @@ const SERVICES: Partial<UserServices> = {
 const createAnalyticsApp = ({
   analytics,
   client = new RecordingPostHog(),
-  consoleLogger = false,
+  defaultLogger = false,
   serverBuild,
   services = SERVICES,
 }: {
   /** Overrides the analytics built over `client`; `null` turns them off. */
   analytics?: Analytics | null;
   client?: RecordingPostHog;
-  /** Leaves the SDK the app's own logger, which writes to the console. */
-  consoleLogger?: boolean;
+  /** Passes no logger, so the SDK gets the default one, the console. */
+  defaultLogger?: boolean;
   serverBuild?: string;
   services?: Partial<UserServices>;
 } = {}) => {
@@ -101,7 +101,7 @@ const createAnalyticsApp = ({
       analytics === undefined
         ? createAnalytics({
             client,
-            logger: consoleLogger
+            logger: defaultLogger
               ? undefined
               : (message) => {
                   logged.push(message);
@@ -621,7 +621,7 @@ describe("MCP usage analytics", () => {
 
     it("logs no warning for a request where nothing failed, and keeps the SDK's info lines at debug level", async () => {
       const { debug, warn } = spyOnConsole();
-      const { app, client } = createAnalyticsApp({ consoleLogger: true });
+      const { app, client } = createAnalyticsApp({ defaultLogger: true });
 
       const initialized = await initializeAs(app, CHATGPT);
       const response = await logSet(app);
@@ -645,7 +645,7 @@ describe("MCP usage analytics", () => {
 
       const { app, reported } = createAnalyticsApp({
         client,
-        consoleLogger: true,
+        defaultLogger: true,
       });
 
       const response = await logSet(app);
