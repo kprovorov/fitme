@@ -103,15 +103,35 @@ export interface Analytics {
 interface CreateAnalyticsOptions {
   /** The instance's one PostHog client. */
   client: PostHog;
-  /** Where the SDK logs what it couldn't send. Defaults to `console.warn`. */
+  /**
+   * Where the SDK logs. Defaults to the console: what went wrong as a
+   * warning, its info lines at debug level.
+   */
   logger?: (message: string) => void;
   /** The deployment's commit, sent as `$mcp_server_build` when there is one. */
   serverBuild?: string | undefined;
 }
 
+/**
+ * What the SDK logs when nothing went wrong, as `@posthog/mcp` 1.10.0 words
+ * it: its logger has no levels, so these lines are told apart by their text.
+ * It logs this one as it instruments each request's fresh server. Anything
+ * else, a failed send among it, is a warning, so a line a later release adds
+ * or rewords is never hidden.
+ */
+const INFO_MESSAGES: ReadonlySet<string> = new Set([
+  "Successfully set up listener for new tool registrations",
+]);
+
 const logToConsole = (message: string) => {
-  // The SDK logs every event it hands over too; only what went wrong is kept
+  // The SDK logs every event it hands over too, ids and timings only
   if (message.startsWith("Captured PostHog event ")) {
+    return;
+  }
+
+  if (INFO_MESSAGES.has(message)) {
+    console.debug(`[posthog-mcp] ${message}`);
+
     return;
   }
 

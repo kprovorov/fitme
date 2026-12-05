@@ -75,12 +75,15 @@ const SERVICES: Partial<UserServices> = {
 const createAnalyticsApp = ({
   analytics,
   client = new RecordingPostHog(),
+  defaultLogger = false,
   serverBuild,
   services = SERVICES,
 }: {
   /** Overrides the analytics built over `client`; `null` turns them off. */
   analytics?: Analytics | null;
   client?: RecordingPostHog;
+  /** Passes no logger, so the SDK gets the default one, the console. */
+  defaultLogger?: boolean;
   serverBuild?: string;
   services?: Partial<UserServices>;
 } = {}) => {
@@ -98,10 +101,12 @@ const createAnalyticsApp = ({
       analytics === undefined
         ? createAnalytics({
             client,
-            logger: (message) => {
-              logged.push(message);
-              logOnce();
-            },
+            logger: defaultLogger
+              ? undefined
+              : (message) => {
+                  logged.push(message);
+                  logOnce();
+                },
             serverBuild,
           })
         : analytics,
@@ -592,6 +597,66 @@ describe("MCP usage analytics", () => {
     await expect(answerOf(response)).resolves.toStrictEqual(expected);
     expect(reported).toStrictEqual([]);
     expect(logged.join("\n")).toContain("PostHog is down");
+  });
+
+  describe("on the console", () => {
+    /** Spies on both console levels; `warned` resolves on the first warning. */
+    const spyOnConsole = () => {
+      let warnedOnce: () => void = () => undefined;
+
+      const warned = new Promise<void>((resolve) => {
+        warnedOnce = resolve;
+      });
+
+      const debug = vi.spyOn(console, "debug").mockImplementation(() => {
+        // Kept out of the test output
+      });
+
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {
+        warnedOnce();
+      });
+
+      return { debug, warn, warned };
+    };
+
+    it("logs no warning for a request where nothing failed, and keeps the SDK's info lines at debug level", async () => {
+      const { debug, warn } = spyOnConsole();
+      const { app, client } = createAnalyticsApp({ defaultLogger: true });
+
+      const initialized = await initializeAs(app, CHATGPT);
+      const response = await logSet(app);
+      await client.flushed(2);
+
+      expect(initialized.status).toBe(200);
+      expect(response.status).toBe(200);
+      expect(client.captured).toHaveLength(2);
+      expect(warn).not.toHaveBeenCalled();
+      expect(debug).toHaveBeenCalledWith(
+        "[posthog-mcp] Successfully set up listener for new tool registrations"
+      );
+    });
+
+    it("still logs a failed send as a warning, and reports nothing", async () => {
+      const { warn, warned } = spyOnConsole();
+
+      const client = new RecordingPostHog({
+        flush: new Error("PostHog is down"),
+      });
+
+      const { app, reported } = createAnalyticsApp({
+        client,
+        defaultLogger: true,
+      });
+
+      const response = await logSet(app);
+      await warned;
+
+      expect(response.status).toBe(200);
+      expect(reported).toStrictEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[posthog-mcp\] .*PostHog is down/u)
+      );
+    });
   });
 
   it("answers without waiting for the flush", async () => {
