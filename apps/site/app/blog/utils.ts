@@ -12,6 +12,10 @@ interface Metadata {
 
 export interface BlogPost {
   content: string;
+  /** The post's cover in `public/blog`, when it has one. */
+  cover: string | null;
+  /** `md` posts are plain Markdown (with GFM tables); `mdx` may hold JSX. */
+  format: "md" | "mdx";
   metadata: Metadata;
   slug: string;
 }
@@ -29,33 +33,60 @@ const parseFrontmatter = (fileContent: string) => {
   for (const line of frontMatterBlock.trim().split("\n")) {
     const [key, ...valueParts] = line.split(": ");
 
-    const value = valueParts
+    metadata[key.trim()] = valueParts
       .join(": ")
       .trim()
       .replace(QUOTED_VALUE_REGEX, "$<value>");
-
-    metadata[key.trim()] = value;
   }
 
   // SAFETY: Repository-owned blog frontmatter supplies title, publishedAt and summary; each value is parsed as a string.
   return { content, metadata: metadata as Metadata };
 };
 
-const getMDXFiles = (dir: string) =>
-  fs.readdirSync(dir).filter((file) => path.extname(file) === ".mdx");
+const POST_EXTENSIONS = new Set([".md", ".mdx"]);
 
-const readMDXFile = (filePath: string) => {
-  const rawContent = fs.readFileSync(filePath, "utf-8");
+const coverOf = (publishedAt: string) => {
+  const cover = `/blog/${publishedAt}.png`;
 
-  return parseFrontmatter(rawContent);
+  return fs.existsSync(path.join(process.cwd(), "public", cover))
+    ? cover
+    : null;
 };
 
-const getMDXData = (dir: string): BlogPost[] =>
-  getMDXFiles(dir).map((file) => {
-    const { metadata, content } = readMDXFile(path.join(dir, file));
-    const slug = path.basename(file, path.extname(file));
+const readPosts = (dir: string): BlogPost[] =>
+  fs.readdirSync(dir).flatMap((file) => {
+    const extension = path.extname(file);
 
-    return { content, metadata, slug };
+    if (!POST_EXTENSIONS.has(extension)) {
+      return [];
+    }
+
+    const { content, metadata } = parseFrontmatter(
+      fs.readFileSync(path.join(dir, file), "utf-8")
+    );
+
+    return [
+      {
+        content,
+        cover: coverOf(metadata.publishedAt),
+        format: extension === ".md" ? ("md" as const) : ("mdx" as const),
+        metadata,
+        slug: path.basename(file, extension),
+      },
+    ];
   });
 
-export const getBlogPosts = () => getMDXData(path.join(process.cwd(), "blog"));
+/** Every post, newest first; posts of one day by slug, as the old blog listed them. */
+export const getBlogPosts = () =>
+  readPosts(path.join(process.cwd(), "blog")).toSorted(
+    (a, b) =>
+      b.metadata.publishedAt.localeCompare(a.metadata.publishedAt) ||
+      a.slug.localeCompare(b.slug)
+  );
+
+export const publishedDateFormatter = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+  year: "numeric",
+});

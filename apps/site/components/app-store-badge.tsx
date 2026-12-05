@@ -13,9 +13,9 @@ const AppStoreBadge = ({ className }: { className?: string }) => (
   >
     <Image
       alt="Download on the App Store"
-      height={45}
-      src="/appstore.svg"
-      width={151}
+      height={48}
+      src="/app-store-badge.svg"
+      width={144}
     />
   </a>
 );

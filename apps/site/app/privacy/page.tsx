@@ -1,4 +1,8 @@
-import { Prose } from "@/components/prose";
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { LegalPage } from "@/components/legal-page";
+import { supportEmail } from "@/lib/site";
 
 const ArnoldSection = () => (
   <>
@@ -342,10 +346,22 @@ const PersonalDataHandling = () => (
   </>
 );
 
+const description =
+  "Read the Fitme privacy policy covering personal data, workout records, ChatGPT connections, analytics, your privacy rights, and contact information.";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
+  description,
+  openGraph: { description, title: "Privacy Policy", url: "/privacy" },
+  title: "Privacy Policy",
+};
+
 const PrivacyPolicyPage = () => (
-  <Prose className="p-6">
-    <h1>Privacy Policy</h1>
-    <p>Last updated: December 3, 2026</p>
+  <LegalPage
+    eyebrow="Fitme / App privacy"
+    title="Privacy Policy"
+    updated="Last updated: December 3, 2026"
+  >
     <p>
       This Privacy Policy describes Our policies and procedures on the
       collection, use and disclosure of Your information when You use the
@@ -613,26 +629,17 @@ const PrivacyPolicyPage = () => (
     <ul>
       <li>
         <p>
-          By email:{" "}
-          <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL}`}>
-            {process.env.NEXT_PUBLIC_SUPPORT_EMAIL}
-          </a>
+          By email: <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
         </p>
       </li>
       <li>
         <p>
           By visiting this page on our website:{" "}
-          <a
-            href="https://fitmeproject.com/support"
-            rel="external nofollow noopener noreferrer"
-            target="_blank"
-          >
-            https://fitmeproject.com/support
-          </a>
+          <Link href="/support">https://fitmeproject.com/support</Link>
         </p>
       </li>
     </ul>
-  </Prose>
+  </LegalPage>
 );
 
 export default PrivacyPolicyPage;

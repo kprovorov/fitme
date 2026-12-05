@@ -3,12 +3,14 @@
 @plugin "@tailwindcss/typography";
 
 /*
- * Site-only additions on top of the shared tokens: the two display sizes for
- * hero and page headings, and the Nunito Sans font roles mapped to the
- * next/font variable set on <html> in app/layout.tsx. The site loads no mono
- * font, so the mono roles keep the package's fallbacks.
+ * Site-only additions on top of the shared tokens: the display sizes for hero
+ * and page headings (`display-0` is the landing hero's), and the Nunito Sans
+ * and IBM Plex Mono font roles mapped to the next/font variables set on
+ * <html> in app/layout.tsx.
  */
 @theme {
+  --text-display-0: 3.5rem;
+  --text-display-0--line-height: 3.75rem;
   --text-display-1: 2.25rem;
   --text-display-1--line-height: 2.5rem;
   --text-display-2: 1.875rem;
@@ -17,6 +19,8 @@
   --font-nunito-sans-regular: var(--font-nunito-sans);
   --font-nunito-sans-semibold: var(--font-nunito-sans);
   --font-nunito-sans-bold: var(--font-nunito-sans);
+  --font-ibm-plex-mono: var(--font-plex-mono);
+  --font-ibm-plex-mono-semibold: var(--font-plex-mono);
 }
 
 /* Centered, 1.25rem gutters on phones and 2rem from `sm`, 1400px cap at 2xl. */
@@ -62,7 +66,7 @@
     @apply bg-background text-body text-foreground;
   }
   h1 {
-    @apply text-display-1 text-primary font-bold;
+    @apply text-display-1 text-foreground font-bold tracking-tight;
   }
   h2 {
     @apply text-title-1-emphasized;
