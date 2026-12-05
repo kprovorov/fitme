@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 import { analytics } from "~/lib/analytics";
 import {
@@ -247,5 +247,53 @@ describe("the client", () => {
       '{"distinct_id":"x"}'
     );
     expect(customStorage?.getItem("missing")).toBeNull();
+
+    await customStorage?.removeItem?.(".posthog-rn.json");
+
+    expect(storage.contains(".posthog-rn.json")).toBe(false);
+  });
+
+  it("carries a User's 4.x identity and unsent events over to the SDK's own entry", async () => {
+    process.env.EXPO_PUBLIC_POSTHOG_KEY = "phc_upgrade";
+
+    await analytics.send("User Logged In");
+
+    const customStorage = sentAnalytics.clients()[0]?.options?.customStorage;
+
+    if (!customStorage) {
+      throw new Error("The client was built without its storage");
+    }
+
+    // What 4.x left in MMKV: one entry for every project token.
+    const legacy = JSON.stringify({
+      content: { distinct_id: "user_1", queue: [{ message: { event: "x" } }] },
+      version: "v1",
+    });
+
+    storage.set(".posthog-rn.json", legacy);
+
+    // The real 5.0 storage, as the SDK builds it over our custom storage. Its
+    // `exports` serve only the entry, so the module is reached by its path in
+    // the hoisted `node_modules`.
+    const sdkStorage: {
+      createEventsStorage: (
+        custom: typeof customStorage,
+        token: string
+      ) => {
+        getItem: (key: string) => unknown;
+        preloadPromise?: Promise<void>;
+      };
+    } = jest.requireActual(
+      "../../../../node_modules/posthog-react-native/dist/storage"
+    );
+
+    const events = sdkStorage.createEventsStorage(customStorage, "phc_upgrade");
+    // The takeover runs one at a time across clients, so it lands async.
+    await events.preloadPromise;
+
+    expect(events.getItem("distinct_id")).toBe("user_1");
+    expect(events.getItem("queue")).toEqual([{ message: { event: "x" } }]);
+    expect(storage.getString(".posthog-rn-phc_upgrade.json")).toBe(legacy);
+    expect(storage.contains(".posthog-rn.json")).toBe(false);
   });
 });

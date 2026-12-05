@@ -158,17 +158,24 @@ export type AnalyticsClientOptions = PostHogOptions;
 
 /**
  * The SDK's state (its ids and the queue of events not sent yet) in the app's
- * own MMKV instance, rather than in a file of its own.
+ * own MMKV instance, rather than in a file of its own. The SDK keeps it under
+ * a key per project token (`.posthog-rn-<token>.json`); on its first launch
+ * 5.0 copies 4.x's shared `.posthog-rn.json` there, so a User keeps their id
+ * and unsent events, then removes the old key through `removeItem`.
  */
 const mmkvStorage: PostHogCustomStorage = {
   getItem: (key) => storage.getString(key) ?? null,
+  removeItem: (key) => {
+    storage.remove(key);
+  },
   setItem: (key, value) => {
     storage.set(key, value);
   },
 };
 
 const clientOptions = (host: string | undefined): AnalyticsClientOptions => ({
-  // Application Installed, Updated, Opened, Became Active and Backgrounded.
+  // Application Installed, Updated, Opened (`from_background` true on a return
+  // from the background) and Backgrounded.
   captureAppLifecycleEvents: true,
   customStorage: mmkvStorage,
   enableSessionReplay: false,
