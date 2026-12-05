@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/hono": "^0.1.110",
+    "@clerk/hono": "1.0.0",
     "@clerk/mcp-tools": "^1.0.0",
     "@fitme/core": "workspace:*",
     "@fitme/db": "workspace:*",
