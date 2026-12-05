@@ -63,12 +63,12 @@ overrides:
   # for dompurify ^3.5.0 or later and the site is on it.
   "dompurify@>=3.0.0 <3.5.0": ^3.5.0
   # The Sentry bundler plugins' glob and minimatch (FIT-1044), build time only.
-  # glob (GHSA-c6wh-w8c3-cv3g, every release up to 14.0.5): mobile's
-  # @sentry/react-native (8.38.0) still brings @sentry/bundler-plugins 10.x,
-  # which asks for glob ^13.0.6, and 13.x has no fixed release. The plugin only
-  # calls `glob(patterns, options)`, which glob 14 keeps as it was (bundler-plugins
-  # 11.x is on it). Drop the line once @sentry/react-native is on
-  # bundler-plugins 11 or later.
+  # glob (GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c, every release up to
+  # 14.0.5): mobile's @sentry/react-native brings @sentry/bundler-plugins 10.x
+  # (8.28.1 and 8.38.0, the latest, alike), which asks for glob ^13.0.6, and
+  # 13.x has no fixed release. The plugin only calls `glob(patterns, options)`,
+  # which glob 14 keeps as it was (bundler-plugins 11.x is on it). Drop the
+  # line once @sentry/react-native is on bundler-plugins 11 or later.
   "@sentry/bundler-plugins@10>glob": ^14.0.7
   # minimatch (GHSA-3924-r96c-gp9w, 11.0.6 to 11.0.9): glob 14 asks for
   # ^11.0.5, so the lockfile kept 11.0.8; every @sentry/node and
@@ -134,9 +134,9 @@ auditConfig:
     - GHSA-mrhx-c7xc-m3w5
     # glob 10 / 13 and their minimatch 9 / 10 (FIT-471): only mobile's build and
     # test tooling asks for them (Expo's @expo/cli, config, metro-config and
-    # fingerprint, @sentry/react-native's @sentry/bundler-plugins 10, Jest and
-    # its test-exclude), never the app binary or a deployed backend (the
-    # backends' @sentry/bundler-plugins 11 is on glob 14). Neither glob's
+    # fingerprint, Jest and its test-exclude), never the app binary or a
+    # deployed backend (@sentry/bundler-plugins is on glob 14: 11.x asks for
+    # it, and the overrides lift 10.x's, FIT-1044). Neither glob's
     # AbortSignal bypass nor minimatch's ReDoS takes outside input there.
     # Recheck on every Expo SDK, Jest or @sentry/react-native bump.
     - GHSA-3g3m-2fjr-6pw4
@@ -152,16 +152,18 @@ auditConfig:
     # loads drizzle.config.ts for schema:generate against the local stack.
     # Drop once drizzle-kit drops @esbuild-kit.
     - GHSA-67mh-4wv8-2f99
-    # The next two have the same tooling parents as the FIT-471 entry above:
-    # recheck all three together.
-    # glob 13.0.6, ignore patterns without the brace expansion limit (FIT-989):
-    # only mobile's tooling asks for it: Jest 30 (jest-config, jest-runtime,
-    # @jest/reporters, all ^13.0.6) and @sentry/react-native 8.28's
-    # @sentry/bundler-plugins 10 (source map upload at build time), each over
-    # the repo's own file patterns, never the app binary. The fix is glob
-    # 14.0.6, a major neither takes. Drop once both move to glob >= 14.0.6
-    # (@sentry/react-native 8.37 does, FIT-993).
+    # The next three have the same tooling parents as the FIT-471 entry above:
+    # recheck them all together.
+    # glob 13.0.6, ignore patterns without the brace expansion limit (FIT-989),
+    # and an absolute `ignore` pattern bypassed under a root with braces
+    # (FIT-1044): only mobile's Jest 30 asks for it now (jest-config,
+    # jest-runtime, @jest/reporters and test-exclude, all ^13.0.6), over the
+    # repo's own file patterns at test time, never the app binary. The fix is
+    # glob 14.0.6, a major Jest doesn't take; @sentry/react-native's
+    # bundler-plugins 10 is lifted to 14 by an override instead. Drop once Jest
+    # moves to glob >= 14.0.6.
     - GHSA-qxr8-q827-836c
+    - GHSA-c6wh-w8c3-cv3g
     # minimatch 9 / 10, escape() output that isn't literal (FIT-989): the fix
     # is 11.0.8, with no fixed 9.x or 10.x. Only tooling asks for them: the
     # root's typescript-eslint (eslint-plugin-github, @shadcn/lint), and
