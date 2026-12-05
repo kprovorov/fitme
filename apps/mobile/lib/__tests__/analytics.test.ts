@@ -203,6 +203,13 @@ describe("analytics", () => {
 describe("the client", () => {
   afterEach(() => {
     delete process.env.EXPO_PUBLIC_POSTHOG_HOST;
+
+    // Nothing clears MMKV between tests, so the SDK entries these write go here.
+    for (const key of storage.getAllKeys()) {
+      if (key.startsWith(".posthog-rn")) {
+        storage.remove(key);
+      }
+    }
   });
 
   it("is built once, with the key and host from the environment", async () => {
