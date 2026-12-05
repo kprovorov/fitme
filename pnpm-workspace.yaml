@@ -106,10 +106,11 @@ patchedDependencies:
   # output alike) compiles the loop body into a `yield* _loop()`, in which
   # leaving the read early reconnects instead of ending it: in mobile's tests
   # every send after a Conversation's first hung (FIT-780). The patch only moves
-  # the closure out of the loop. 1.6.1 still has it (its ndjson.js and
-  # open-stream.js are byte for byte 1.3.0's, FIT-946): on a bump, try without
-  # the patch first; if mobile's fake-arnold and arnold-screen tests fail, make
-  # it again for the new version.
+  # the closure out of the loop. 1.9.0 still has it (its ndjson.js and
+  # open-stream.js are byte for byte 1.3.0's, FIT-946, FIT-1048): on a bump,
+  # compare those two files first; if either changed, try without the patch,
+  # and if mobile's fake-arnold and arnold-screen tests fail, make it again for
+  # the new version.
   # It also has eve's reader (dist/src/client/ndjson.js) take any failure of a
   # stream body's read for a disconnect, so it reads on from where it was: eve
   # only knew a few English phrases, and on iOS expo/fetch fails a dropped
@@ -120,7 +121,7 @@ patchedDependencies:
   # so a phone still offline when eve reads on failed at once. Keep that
   # part on a bump unless eve reconnects on any read failure itself; mobile's
   # arnold-base-screen "a turn's errors" tests fail without it.
-  eve@1.6.1: patches/eve@1.6.1.patch
+  eve@1.9.0: patches/eve@1.9.0.patch
 
 # Advisories accepted for `pnpm audit`, each with its reason. Drop each line
 # once it no longer shows up.

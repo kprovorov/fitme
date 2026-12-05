@@ -1,4 +1,5 @@
 import { defineAgent, defineDynamic } from "eve";
+import { textCompaction } from "eve/experimental/compaction";
 
 import { arnoldModelSelection } from "./lib/models";
 
@@ -11,6 +12,14 @@ export default defineAgent({
   // eve deletes a private session's run data as soon as its run ends, and
   // account deletion relies on a reset session's stream outliving the reset.
   experimental: {
+    // Compact to a text summary on every model, as eve did before 1.7. eve's
+    // default compacts an openai/ model's history into an encrypted record only
+    // OpenAI can read, and pins every later call to `gateway.only: ["openai"]`:
+    // the User picks the model per turn, so a Conversation compacted on GPT and
+    // then sent to Claude, Gemini or Grok would lose what it had compacted, and
+    // GPT would lose its Azure and Bedrock hosts. Experimental in eve: check it
+    // on every bump.
+    compaction: textCompaction(),
     workflow: {
       retention: "default",
     },
