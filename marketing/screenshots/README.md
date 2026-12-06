@@ -71,7 +71,7 @@ for locale in en-US uk-UA es-ES ca-ES de-DE fr-FR it-IT ja-JP ko-KR nl-NL pl-PL 
 done
 ```
 
-The site's `apps/site/public/screens/` assets are separate exports and were not refreshed.
+The site's `apps/site/public/screens/` assets are separate exports: the framed `en-US` captures scaled to 776 px wide. `home.png` is `next-workout`, `arnold-plan.png` is `arnold-generated-plan` and `session-logging.png` is `workout-log-set`. Re-export them from `framed/en-US/` when the scenes change.
 
 ### App Store sets
 

@@ -45,7 +45,7 @@ const EverySetCounts = () => (
           </div>
           <div className="relative mx-auto w-3/4">
             <PhoneShot
-              alt="Fitme’s workout session: each set with its target, the reps and weight logged so far and the running timer"
+              alt="Fitme’s workout session: each set with its target and the reps and weight logged so far"
               sizes="(min-width: 1024px) 290px, 70vw"
               src={sessionShot}
             />
