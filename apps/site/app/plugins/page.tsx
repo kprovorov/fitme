@@ -97,7 +97,7 @@ const PluginsPage = () => (
       accent="In ChatGPT and Claude."
       actions={
         <>
-          <AppStoreBadge />
+          <AppStoreBadge location="page_hero" />
           <Button asChild size="lg" variant="secondary">
             <a href="#choose-plugin">Choose your plugin</a>
           </Button>

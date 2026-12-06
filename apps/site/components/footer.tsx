@@ -20,7 +20,7 @@ const Footer = () => (
             <p className="text-body text-muted-foreground">
               Your plan. Your lifts. Your Arnold.
             </p>
-            <AppStoreBadge />
+            <AppStoreBadge location="footer" />
           </div>
           <nav aria-label="Footer">
             <ul className="grid grid-cols-2 gap-x-10 sm:grid-cols-3">

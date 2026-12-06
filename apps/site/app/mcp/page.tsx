@@ -43,7 +43,7 @@ const McpPage = () => (
       accent="Connected to your AI."
       actions={
         <>
-          <AppStoreBadge />
+          <AppStoreBadge location="page_hero" />
           <Button asChild size="lg" variant="secondary">
             <a href="#connect">Connect your client</a>
           </Button>

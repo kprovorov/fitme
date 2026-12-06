@@ -6,6 +6,7 @@
     "build": "next build",
     "dev": "next dev --port 3001",
     "start": "next start",
+    "test": "node --test \"__tests__/*.test.mts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
