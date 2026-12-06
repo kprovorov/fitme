@@ -1,8 +1,51 @@
+import type { AppStoreLinkLocation } from "@/lib/analytics";
+
 export const siteUrl = "https://fitmeproject.com";
 
 export const appStoreUrl =
   process.env.NEXT_PUBLIC_APPSTORE_URL ||
   "https://apps.apple.com/us/app/id6741153628";
+
+/**
+ * App Store Connect's provider token, which ties an install to the link that
+ * brought it (App Analytics → Campaigns). Public: it's in every link.
+ */
+const appStoreProviderToken = process.env.NEXT_PUBLIC_APPSTORE_PROVIDER_TOKEN;
+
+/**
+ * The App Store URL one of the site's links opens: with the provider token,
+ * App Store Connect's campaign parameters (`pt`, `ct` named `site-<location>`,
+ * `mt=8`), so App Analytics counts the installs each link brings; without
+ * it, the plain App Store URL.
+ */
+export const appStoreLinkUrl = (
+  location: AppStoreLinkLocation,
+  {
+    providerToken = appStoreProviderToken,
+    url = appStoreUrl,
+  }: { providerToken?: string; url?: string } = {}
+) => {
+  const token = providerToken?.trim();
+
+  if (!token) {
+    return url;
+  }
+
+  if (!URL.canParse(url)) {
+    // A malformed App Store URL keeps its plain link rather than failing
+    // every page that renders one
+    return url;
+  }
+
+  const link = new URL(url);
+
+  link.searchParams.set("pt", token);
+  // App Store Connect takes at most 40 characters
+  link.searchParams.set("ct", `site-${location}`);
+  link.searchParams.set("mt", "8");
+
+  return link.toString();
+};
 
 export const supportEmail =
   process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@fitmeproject.com";

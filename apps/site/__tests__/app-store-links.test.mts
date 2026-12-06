@@ -26,7 +26,8 @@ const filesMatching = (pattern: RegExp) =>
   sourceFiles.filter((file) => pattern.test(read(file))).toSorted();
 
 void test("only AppStoreLink links to the App Store", () => {
-  assert.deepEqual(filesMatching(/\bappStoreUrl\b/u), [
+  // `appStoreLinkUrl` adds the link's campaign (FIT-1058)
+  assert.deepEqual(filesMatching(/\bappStore(?:Link)?Url\b/u), [
     path.join("components", "app-store-link.tsx"),
     path.join("lib", "site.ts"),
   ]);
