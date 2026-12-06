@@ -42,7 +42,7 @@ const Hero = () => (
             Fitme’s AI, who knows your plan and workout history.
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <AppStoreBadge />
+            <AppStoreBadge location="home_hero" />
             <Button
               asChild
               icon={IconArrowUpRight}

@@ -76,7 +76,7 @@ const SupportPage = () => (
               Visit the listing for the Fitme iPhone app.
             </p>
           </div>
-          <AppStoreBadge />
+          <AppStoreBadge location="page_hero" />
         </Card>
       </div>
     </Section>

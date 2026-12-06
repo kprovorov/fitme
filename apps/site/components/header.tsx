@@ -2,8 +2,9 @@ import { IconArrowRight } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { appStoreUrl, navLinks } from "@/lib/site";
+import { navLinks } from "@/lib/site";
 
+import { AppStoreLink } from "./app-store-link";
 import { MobileMenu } from "./mobile-menu";
 import { Button } from "./ui/button";
 import { Container } from "./ui/container";
@@ -37,7 +38,7 @@ const Header = () => (
               iconPosition="trailing"
               size="default"
             >
-              <a href={appStoreUrl}>Get Fitme</a>
+              <AppStoreLink location="header">Get Fitme</AppStoreLink>
             </Button>
           </span>
           <MobileMenu />

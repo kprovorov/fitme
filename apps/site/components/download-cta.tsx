@@ -63,7 +63,7 @@ const DownloadCta = ({
           {description}
         </p>
         <div className="relative flex flex-col items-center gap-3">
-          <AppStoreBadge />
+          <AppStoreBadge location="download_cta" />
           {actions}
         </div>
       </Card>
