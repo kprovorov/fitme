@@ -13,8 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
+import arnoldPlanShot from "@/public/screens/arnold-plan.png";
 import homeShot from "@/public/screens/home.png";
-import plannerShot from "@/public/screens/planner.png";
 
 const Hero = () => (
   <section aria-labelledby="hero-heading" className="w-full overflow-hidden">
@@ -80,18 +80,18 @@ const Hero = () => (
             </div>
             <div className="relative grid grid-cols-1 items-center gap-4 px-2 sm:grid-cols-2 sm:gap-8 sm:px-8">
               <PhoneShot
-                alt="Fitme home screen: the active Upper / Lower plan with the workout in progress and the next routines"
+                alt="Fitme’s Workout tab: the active Upper / Lower plan with its next routine, Lower A, ready to start"
                 className="mx-auto max-w-56 -rotate-3 sm:max-w-none"
                 priority
                 sizes="(min-width: 1024px) 260px, 45vw"
                 src={homeShot}
               />
               <PhoneShot
-                alt="Fitme’s personalized workout planner: pick a goal, experience level, workout length and place"
+                alt="Arnold, Fitme’s AI, building a 3-day gym plan to gain muscle from a single message"
                 className="hidden translate-y-8 rotate-3 sm:block"
                 priority
                 sizes="(min-width: 1024px) 260px, 45vw"
-                src={plannerShot}
+                src={arnoldPlanShot}
               />
             </div>
             <Card
