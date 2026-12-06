@@ -840,7 +840,7 @@ Every value comes from Infisical (project Fitme, one folder per app, `dev` for l
 - `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` — build time: source map upload for the release; set on Vercel by the Sentry integration; no token → the upload is skipped
 - `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA` — set by Vercel: each event's `environment` and `release`
 
-`apps/site` (Infisical `/Site`, see `apps/site/.env.example`): App Store id/url, support email, social links, GTM id, PostHog key, and `NEXT_PUBLIC_SENTRY_DSN` (the `fitme-site` Sentry project; unset locally, so nothing is sent) plus the build-time `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` (source map upload; set on Vercel by the Sentry integration, no token → skipped).
+`apps/site` (Infisical `/Site`, see `apps/site/.env.example`): App Store id/url, `NEXT_PUBLIC_APPSTORE_PROVIDER_TOKEN` (App Store Connect's provider token: set, every App Store link carries `pt`, `ct=site-<location>` and `mt=8` through `appStoreLinkUrl` in `lib/site.ts`, so App Analytics counts each link's installs; unset, plain links), support email, social links, GTM id, PostHog key, and `NEXT_PUBLIC_SENTRY_DSN` (the `fitme-site` Sentry project; unset locally, so nothing is sent) plus the build-time `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` (source map upload; set on Vercel by the Sentry integration, no token → skipped).
 
 Backend apps that use `@fitme/db`:
 

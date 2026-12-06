@@ -4,7 +4,7 @@ import type { ComponentProps, MouseEvent } from "react";
 
 import { sendSiteEvent } from "@/lib/analytics";
 import type { AppStoreLinkLocation } from "@/lib/analytics";
-import { appStoreUrl } from "@/lib/site";
+import { appStoreLinkUrl } from "@/lib/site";
 
 type AppStoreLinkProps = Omit<ComponentProps<"a">, "href"> & {
   /** Which of the site's App Store links this is, for `App Store Clicked`. */
@@ -25,7 +25,7 @@ const AppStoreLink = ({
 }: AppStoreLinkProps) => (
   <a
     {...props}
-    href={appStoreUrl}
+    href={appStoreLinkUrl(location)}
     // A middle click opens it in a new tab and fires no click
     onAuxClick={(event: MouseEvent<HTMLAnchorElement>) => {
       if (event.button === 1) {
