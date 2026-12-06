@@ -82,6 +82,7 @@ const MobileMenu = () => {
             <AppStoreLink
               className="text-primary text-body-emphasized block py-3"
               location="mobile_menu"
+              onClick={close}
             >
               Get Fitme on the App Store
             </AppStoreLink>

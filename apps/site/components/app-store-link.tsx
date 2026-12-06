@@ -19,12 +19,21 @@ type AppStoreLinkProps = Omit<ComponentProps<"a">, "href"> & {
 const AppStoreLink = ({
   children,
   location,
+  onAuxClick,
   onClick,
   ...props
 }: AppStoreLinkProps) => (
   <a
     {...props}
     href={appStoreUrl}
+    // A middle click opens it in a new tab and fires no click
+    onAuxClick={(event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.button === 1) {
+        sendSiteEvent("App Store Clicked", { location });
+      }
+
+      onAuxClick?.(event);
+    }}
     onClick={(event: MouseEvent<HTMLAnchorElement>) => {
       sendSiteEvent("App Store Clicked", { location });
       onClick?.(event);
