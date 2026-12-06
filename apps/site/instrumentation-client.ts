@@ -2,14 +2,21 @@ import { resolveObservabilityConfig, scrubEvent } from "@fitme/observability";
 import { browserTracingIntegration, init } from "@sentry/nextjs";
 import { posthog } from "posthog-js";
 
-posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "", {
-  api_host: "/ingest",
-  // Sentry reports the site's errors; PostHog doesn't report them again
-  capture_exceptions: false,
-  debug: process.env.NODE_ENV === "development",
-  defaults: "2025-05-24",
-  ui_host: "https://us.posthog.com",
-});
+// Product analytics only from a production deployment with a key (ADR 0026,
+// the mobile app's rule): a preview, a local build or one without a key never
+// starts PostHog, so nothing reaches the production project from them. A
+// posthog-js call made without init does nothing (its warning is debug-only).
+const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
+
+if (posthogKey !== "" && process.env.NEXT_PUBLIC_VERCEL_ENV === "production") {
+  posthog.init(posthogKey, {
+    api_host: "/ingest",
+    // Sentry reports the site's errors; PostHog doesn't report them again
+    capture_exceptions: false,
+    defaults: "2025-05-24",
+    ui_host: "https://us.posthog.com",
+  });
+}
 
 // Browser errors and page-load traces to fitme-site. next.config.ts inlines
 // VERCEL_ENV and the commit at build time; without a DSN (local) nothing is
