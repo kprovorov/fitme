@@ -5,6 +5,7 @@ import type { KeyboardEvent } from "react";
 
 import { ArrowLink } from "@/components/arrow-link";
 import { Card } from "@/components/ui/card";
+import { sendSiteEvent } from "@/lib/analytics";
 import type { McpClientSetup } from "@/lib/mcp";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,19 @@ const SetupTabs = ({ clients }: { clients: McpClientSetup[] }) => {
   const [selected, setSelected] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  // Only the visitor's own switch is sent: never the first render, nor a tab
+  // already showing.
+  const select = (index: number) => {
+    const client = clients[index];
+
+    if (index === selected || client === undefined) {
+      return;
+    }
+
+    setSelected(index);
+    sendSiteEvent("MCP Setup Client Selected", { client: client.id });
+  };
+
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const next = nextIndex(event.key, index, clients.length);
 
@@ -50,7 +64,7 @@ const SetupTabs = ({ clients }: { clients: McpClientSetup[] }) => {
     }
 
     event.preventDefault();
-    setSelected(next);
+    select(next);
     tabs.current[next]?.focus();
   };
 
@@ -73,7 +87,7 @@ const SetupTabs = ({ clients }: { clients: McpClientSetup[] }) => {
             )}
             id={`tab-${client.id}`}
             key={client.id}
-            onClick={() => setSelected(index)}
+            onClick={() => select(index)}
             onKeyDown={(event) => onKeyDown(event, index)}
             ref={(node) => {
               tabs.current[index] = node;
@@ -110,6 +124,8 @@ const SetupTabs = ({ clients }: { clients: McpClientSetup[] }) => {
               ))}
             </ol>
             <CodeBlock
+              block={client.block}
+              client={client.id}
               code={client.code}
               copyLabel={client.copyLabel}
               label={client.codeLabel}

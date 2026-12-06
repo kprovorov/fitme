@@ -1,12 +1,15 @@
+import type { McpCodeBlock, McpSetupClient } from "./analytics";
 import { mcpServerUrl } from "./site";
 
 export interface McpClientSetup {
+  /** Which snippet its copy button copies, as the analytics event names it. */
+  block: McpCodeBlock;
   code: string;
   /** The code block's label and its copy button's text. */
   codeLabel: string;
   copyLabel: string;
   docs: { href: string; title: string };
-  id: string;
+  id: McpSetupClient;
   intro: string;
   name: string;
   note: string;
@@ -16,6 +19,7 @@ export interface McpClientSetup {
 
 export const mcpClients: McpClientSetup[] = [
   {
+    block: "cli_command",
     code: `claude mcp add --transport http fitme ${mcpServerUrl}`,
     codeLabel: "Terminal / Claude Code",
     copyLabel: "Copy command",
@@ -35,6 +39,7 @@ export const mcpClients: McpClientSetup[] = [
     title: "Connect from Claude Code",
   },
   {
+    block: "server_url",
     code: mcpServerUrl,
     codeLabel: "Remote MCP server URL",
     copyLabel: "Copy URL",
@@ -56,6 +61,7 @@ export const mcpClients: McpClientSetup[] = [
     title: "Connect from Claude web or Desktop",
   },
   {
+    block: "server_url",
     code: mcpServerUrl,
     codeLabel: "Remote MCP server URL",
     copyLabel: "Copy URL",
@@ -78,6 +84,7 @@ export const mcpClients: McpClientSetup[] = [
     title: "Connect from ChatGPT web",
   },
   {
+    block: "config_json",
     code: `{
   "mcpServers": {
     "fitme": {
@@ -105,6 +112,7 @@ export const mcpClients: McpClientSetup[] = [
     title: "Connect from Cursor",
   },
   {
+    block: "cli_command",
     code: `codex mcp add fitme --url ${mcpServerUrl}
 codex mcp login fitme`,
     codeLabel: "Terminal / Codex",
@@ -126,6 +134,7 @@ codex mcp login fitme`,
     title: "Connect from Codex",
   },
   {
+    block: "server_url",
     code: mcpServerUrl,
     codeLabel: "Remote MCP server URL",
     copyLabel: "Copy URL",

@@ -164,6 +164,7 @@ const McpPage = () => (
         </div>
         <div className="flex flex-col gap-3">
           <CodeBlock
+            block="tool_flow"
             code={mcpFlow}
             copyLabel="Copy"
             label="From profile to finished workout"

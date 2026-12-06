@@ -9,6 +9,25 @@ export type AppStoreLinkLocation =
   | "mobile_menu"
   | "page_hero";
 
+/** An MCP page setup tab, by its id, sent as `client`. */
+export type McpSetupClient =
+  | "chatgpt"
+  | "claude"
+  | "claude-code"
+  | "codex"
+  | "cursor"
+  | "other";
+
+/**
+ * Which snippet an MCP page copy button copied, sent as `block`: a fixed id,
+ * never the copied text.
+ */
+export type McpCodeBlock =
+  | "cli_command"
+  | "config_json"
+  | "server_url"
+  | "tool_flow";
+
 /**
  * The site's tracking plan: every event it sends, with exactly its
  * properties. Never a personal detail: PostHog adds the page itself
@@ -16,6 +35,9 @@ export type AppStoreLinkLocation =
  */
 interface SiteEvents {
   "App Store Clicked": { location: AppStoreLinkLocation };
+  /** `client` is the setup tab the snippet sits under, left out for none. */
+  "MCP Setup Code Copied": { block: McpCodeBlock; client?: McpSetupClient };
+  "MCP Setup Client Selected": { client: McpSetupClient };
 }
 
 type SiteEventName = keyof SiteEvents;
