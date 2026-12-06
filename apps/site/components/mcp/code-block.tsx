@@ -4,8 +4,14 @@ import { IconCheck, IconCopy } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { sendSiteEvent } from "@/lib/analytics";
+import type { McpCodeBlock, McpSetupClient } from "@/lib/analytics";
 
 interface CodeBlockProps {
+  /** Which snippet this is, for the copy event: a fixed id, never the code. */
+  block: McpCodeBlock;
+  /** The setup tab it sits under, when there is one. */
+  client?: McpSetupClient;
   code: string;
   copyLabel?: string;
   label: string;
@@ -14,7 +20,13 @@ interface CodeBlockProps {
 const COPIED_FOR_MS = 2000;
 
 /** A labelled block of code in mono, with a button copying it. */
-const CodeBlock = ({ code, copyLabel = "Copy", label }: CodeBlockProps) => {
+const CodeBlock = ({
+  block,
+  client,
+  code,
+  copyLabel = "Copy",
+  label,
+}: CodeBlockProps) => {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -27,12 +39,20 @@ const CodeBlock = ({ code, copyLabel = "Copy", label }: CodeBlockProps) => {
     return () => clearTimeout(timer);
   }, [copied]);
 
+  const onCopied = () => {
+    setCopied(true);
+    sendSiteEvent(
+      "MCP Setup Code Copied",
+      client === undefined ? { block } : { block, client }
+    );
+  };
+
   const copy = () => {
     // The clipboard can refuse (an insecure origin, a denied permission); the
-    // code stays on screen to select by hand.
+    // code stays on screen to select by hand. Only a copy that landed is sent.
     navigator.clipboard
       .writeText(code)
-      .then(() => setCopied(true))
+      .then(onCopied)
       .catch(() => setCopied(false));
   };
 
