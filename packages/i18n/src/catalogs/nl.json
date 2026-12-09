@@ -107,9 +107,6 @@
       "working": "Bezig…",
       "tools": {
         "activate_plan": "Bewaren…",
-        "add_exercise_to_workout": "Bewaren…",
-        "add_set_to_exercise": "Bewaren…",
-        "display_workout_plan": "Bezig…",
         "get_active_plan": "Je plan lezen…",
         "get_exercise_guide": "Oefeningen zoeken…",
         "get_exercise_history": "Je geschiedenis lezen…",
@@ -122,10 +119,7 @@
         "get_workouts_history": "Je geschiedenis lezen…",
         "list_exercise_notes": "Bezig…",
         "propose_plan": "Bezig…",
-        "remove_exercise_from_workout": "Bewaren…",
-        "remove_set_from_exercise": "Bewaren…",
         "remove_set_from_workout_session": "Bewaren…",
-        "replace_exercise_in_workout": "Bewaren…",
         "search_exercises": "Oefeningen zoeken…",
         "set_exercise_note": "Bewaren…",
         "set_workout_session_set_note": "Bewaren…",
@@ -136,9 +130,7 @@
         "show_profile": "Je profiel lezen…",
         "show_routine": "Je routine lezen…",
         "show_weekly_goal": "Je geschiedenis lezen…",
-        "show_workout": "Je plan lezen…",
         "show_workout_session": "Je geschiedenis lezen…",
-        "update_set_recommendations": "Bewaren…",
         "update_user_profile": "Bewaren…"
       }
     },

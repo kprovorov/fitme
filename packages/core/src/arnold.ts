@@ -5,12 +5,12 @@ import type { AppLanguage, ArnoldModelId } from "./models";
  * one tool that draws it. A build sends the ids of the cards it can draw in
  * its client context (`cards`), and Arnold offers a card's tool only to a
  * build that lists it. Every card's tool is in `arnoldToolNames`.
- * `routine` (ADR 0029) is the `workout` card under its new name: both stay
- * until installed builds that announce `workout` are cut off.
+ * `routine` (ADR 0029) is the `workout` card under its new name; `workout`
+ * and its tool `show_workout` left the list once the minimum version gate
+ * cut off the builds announcing it.
  */
 export const arnoldCards = [
   { id: "exercises", tool: "show_exercises" },
-  { id: "workout", tool: "show_workout" },
   { id: "routine", tool: "show_routine" },
   { id: "plan", tool: "show_plan" },
   { id: "workout_session", tool: "show_workout_session" },
@@ -30,16 +30,12 @@ export const arnoldCardIds: readonly ArnoldCardId[] = arnoldCards.map(
 );
 
 /**
- * Every tool Arnold has or gets in the Arnold redesign, the only list: the
- * mobile status line and its catalog strings are keyed by it. Today's tools
- * (one per file in `apps/arnold/agent/tools`), then the cards' tools, then
- * the new reads.
+ * Every tool Arnold has, the only list: the mobile status line and its
+ * catalog strings are keyed by it. One per file in `apps/arnold/agent/tools`:
+ * the older tools, then the cards' tools, then the reads the redesign added.
  */
 export const arnoldToolNames = [
   "activate_plan",
-  "add_exercise_to_workout",
-  "add_set_to_exercise",
-  "display_workout_plan",
   "get_active_plan",
   "get_exercise_guide",
   "get_open_workout_session",
@@ -47,17 +43,12 @@ export const arnoldToolNames = [
   "get_user_profile",
   "get_workouts_history",
   "list_exercise_notes",
-  "remove_exercise_from_workout",
-  "remove_set_from_exercise",
   "remove_set_from_workout_session",
-  "replace_exercise_in_workout",
   "search_exercises",
   "set_exercise_note",
   "set_workout_session_set_note",
-  "update_set_recommendations",
   "update_user_profile",
   "show_exercises",
-  "show_workout",
   "show_routine",
   "show_plan",
   "show_workout_session",

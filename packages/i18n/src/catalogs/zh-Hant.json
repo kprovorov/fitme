@@ -104,9 +104,6 @@
       "working": "處理中…",
       "tools": {
         "activate_plan": "正在儲存…",
-        "add_exercise_to_workout": "正在儲存…",
-        "add_set_to_exercise": "正在儲存…",
-        "display_workout_plan": "處理中…",
         "get_active_plan": "正在讀取你的計畫…",
         "get_exercise_guide": "正在搜尋動作…",
         "get_exercise_history": "正在讀取你的紀錄…",
@@ -119,10 +116,7 @@
         "get_workouts_history": "正在讀取你的紀錄…",
         "list_exercise_notes": "處理中…",
         "propose_plan": "處理中…",
-        "remove_exercise_from_workout": "正在儲存…",
-        "remove_set_from_exercise": "正在儲存…",
         "remove_set_from_workout_session": "正在儲存…",
-        "replace_exercise_in_workout": "正在儲存…",
         "search_exercises": "正在搜尋動作…",
         "set_exercise_note": "正在儲存…",
         "set_workout_session_set_note": "正在儲存…",
@@ -133,9 +127,7 @@
         "show_profile": "正在讀取你的資料…",
         "show_routine": "正在讀取你的訓練模板…",
         "show_weekly_goal": "正在讀取你的紀錄…",
-        "show_workout": "正在讀取你的計畫…",
         "show_workout_session": "正在讀取你的紀錄…",
-        "update_set_recommendations": "正在儲存…",
         "update_user_profile": "正在儲存…"
       }
     },

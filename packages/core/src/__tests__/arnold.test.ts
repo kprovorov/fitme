@@ -14,10 +14,9 @@ import type {
 } from "../arnold";
 
 describe("Arnold's cards", () => {
-  it("lists the ten cards in order, each with its tool", () => {
+  it("lists the nine cards in order, each with its tool", () => {
     expect(arnoldCards).toStrictEqual([
       { id: "exercises", tool: "show_exercises" },
-      { id: "workout", tool: "show_workout" },
       { id: "routine", tool: "show_routine" },
       { id: "plan", tool: "show_plan" },
       { id: "workout_session", tool: "show_workout_session" },
@@ -51,8 +50,8 @@ describe("Arnold's cards", () => {
 });
 
 describe("Arnold's tool names", () => {
-  it("lists every tool once: today's 20, the ten card tools and four reads", () => {
-    expect(arnoldToolNames).toHaveLength(34);
+  it("lists every tool once: the 13 older ones, the nine card tools and four reads", () => {
+    expect(arnoldToolNames).toHaveLength(26);
     expect(new Set(arnoldToolNames).size).toBe(arnoldToolNames.length);
 
     for (const read of [
@@ -65,8 +64,25 @@ describe("Arnold's tool names", () => {
     }
   });
 
+  it("names none of the tools Arnold no longer has", () => {
+    for (const gone of [
+      "add_exercise_to_workout",
+      "add_set_to_exercise",
+      "display_workout_plan",
+      "remove_exercise_from_workout",
+      "remove_set_from_exercise",
+      "replace_exercise_in_workout",
+      "show_workout",
+      "update_set_recommendations",
+    ]) {
+      expect(isArnoldToolName(gone)).toBeFalsy();
+    }
+
+    expect(isArnoldCardId("workout")).toBeFalsy();
+  });
+
   it("tells a tool name from anything else", () => {
-    expect(isArnoldToolName("display_workout_plan")).toBeTruthy();
+    expect(isArnoldToolName("propose_plan")).toBeTruthy();
     expect(isArnoldToolName("log_set")).toBeFalsy();
     expect(isArnoldToolName(null)).toBeFalsy();
   });
@@ -83,7 +99,11 @@ describe("Arnold's client context", () => {
     const card: ArnoldCardId = "plan_card";
     // @ts-expect-error -- not one of Arnold's tools
     const tool: ArnoldToolName = "log_set";
-    expect([card, tool]).toHaveLength(2);
+    // @ts-expect-error -- the Routine card's old name left the list
+    const oldCard: ArnoldCardId = "workout";
+    // @ts-expect-error -- the old plan card's tool left the list
+    const oldTool: ArnoldToolName = "display_workout_plan";
+    expect([card, tool, oldCard, oldTool]).toHaveLength(4);
 
     const oldBuild: ArnoldClientContext = { language: "en" };
 

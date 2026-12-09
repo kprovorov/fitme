@@ -110,9 +110,6 @@
       "working": "Trabalhando…",
       "tools": {
         "activate_plan": "Salvando…",
-        "add_exercise_to_workout": "Salvando…",
-        "add_set_to_exercise": "Salvando…",
-        "display_workout_plan": "Trabalhando…",
         "get_active_plan": "Lendo seu plano…",
         "get_exercise_guide": "Buscando exercícios…",
         "get_exercise_history": "Lendo seu histórico…",
@@ -125,10 +122,7 @@
         "get_workouts_history": "Lendo seu histórico…",
         "list_exercise_notes": "Trabalhando…",
         "propose_plan": "Trabalhando…",
-        "remove_exercise_from_workout": "Salvando…",
-        "remove_set_from_exercise": "Salvando…",
         "remove_set_from_workout_session": "Salvando…",
-        "replace_exercise_in_workout": "Salvando…",
         "search_exercises": "Buscando exercícios…",
         "set_exercise_note": "Salvando…",
         "set_workout_session_set_note": "Salvando…",
@@ -139,9 +133,7 @@
         "show_profile": "Lendo seu perfil…",
         "show_routine": "Lendo sua rotina…",
         "show_weekly_goal": "Lendo seu histórico…",
-        "show_workout": "Lendo seu plano…",
         "show_workout_session": "Lendo seu histórico…",
-        "update_set_recommendations": "Salvando…",
         "update_user_profile": "Salvando…"
       }
     },
