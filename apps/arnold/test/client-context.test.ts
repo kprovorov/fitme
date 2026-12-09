@@ -84,9 +84,9 @@ describe("client cards", () => {
   it("is the list of cards the build can draw", () => {
     expect(
       clientCards([
-        clientContext({ cards: ["workout", "plan_proposal"], language: "en" }),
+        clientContext({ cards: ["routine", "plan_proposal"], language: "en" }),
       ])
-    ).toStrictEqual(["workout", "plan_proposal"]);
+    ).toStrictEqual(["routine", "plan_proposal"]);
     expect(
       clientCards([clientContext({ cards: [], language: "en" })])
     ).toStrictEqual([]);
@@ -105,14 +105,23 @@ describe("client cards", () => {
     expect(clientCards([clientContext({ cards: null })])).toBeNull();
   });
 
-  it("ignores a card id that isn't one of core's, and a repeat", () => {
+  it("ignores a card id that isn't one of core's, the old workout included, and a repeat", () => {
     expect(
       clientCards([
         clientContext({
-          cards: ["workout", "hologram", 3, null, "WORKOUT", "workout", "plan"],
+          cards: [
+            "routine",
+            "hologram",
+            "workout",
+            3,
+            null,
+            "ROUTINE",
+            "routine",
+            "plan",
+          ],
         }),
       ])
-    ).toStrictEqual(["workout", "plan"]);
+    ).toStrictEqual(["routine", "plan"]);
   });
 
   it("reads the latest client context's list", () => {

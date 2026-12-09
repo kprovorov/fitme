@@ -15,11 +15,10 @@ const isResolver = (value: unknown): value is Resolver =>
 
 /**
  * The client context of the Routine build, the minimum supported version
- * (ADR 0029): every card but the Workout card's old name, the Plan Proposal
- * included.
+ * (ADR 0029): every card, the Plan Proposal included.
  */
 const routineBuild = {
-  cards: arnoldCardIds.filter((card) => card !== "workout"),
+  cards: [...arnoldCardIds],
   language: "en",
   timeZone: "Europe/Kyiv",
 };
