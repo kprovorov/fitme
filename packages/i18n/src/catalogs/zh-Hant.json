@@ -1168,7 +1168,6 @@
     "backToLogin": "返回登入"
   },
   "routineCard": {
-    "toRoutine": "前往訓練模板",
     "openHint": "開啟訓練模板"
   },
   "sets": {
@@ -1375,9 +1374,6 @@
     "startOver": "重新開始",
     "changeEmailTitle": "確認你的新電子信箱"
   },
-  "workoutCard": {
-    "toWorkout": "前往訓練"
-  },
   "workoutSession": {
     "finish": "結束",
     "loadErrorTitle": "無法載入訓練",
@@ -1410,7 +1406,8 @@
       "sessionFinished": "此訓練已經結束。",
       "rateLimited": "請求過於頻繁，請在{{seconds, number}}秒後再試一次。",
       "generic": "請檢查網路連線後再試一次。"
-    }
+    },
+    "toWorkout": "前往訓練"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "無法載入動作",

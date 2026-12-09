@@ -1258,7 +1258,6 @@
     "backToLogin": "Torna all'accesso"
   },
   "routineCard": {
-    "toRoutine": "Vai alla scheda",
     "openHint": "Apre la scheda"
   },
   "sets": {
@@ -1485,9 +1484,6 @@
     "startOver": "Ricomincia",
     "changeEmailTitle": "Conferma la nuova email"
   },
-  "workoutCard": {
-    "toWorkout": "Vai all'allenamento"
-  },
   "workoutSession": {
     "finish": "Termina",
     "loadErrorTitle": "Impossibile caricare l'allenamento",
@@ -1522,7 +1518,8 @@
       "sessionFinished": "Questo allenamento è già terminato.",
       "rateLimited": "Troppe richieste: riprova tra {{seconds, number}} s.",
       "generic": "Controlla la connessione e riprova."
-    }
+    },
+    "toWorkout": "Vai all'allenamento"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "Impossibile caricare l'esercizio",

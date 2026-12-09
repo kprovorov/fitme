@@ -20,14 +20,9 @@ import type { SeedResult, WriteStarter } from "~/lib/write-answers";
  * A Workout Session in full, as `GET /v1/workout-sessions/{id}` answers it:
  * its `plan` and `routine` (`null` once gone), its Exercises and their sets
  * in order (each with `logged_at`), and the `weight_unit` its weights are in.
- * The app reads the Routine under `routine` only: the API's old name for it,
- * `workout`, is left out of the type, since the contract of ADR 0029 drops
- * it.
+ * Its Routine is under `routine` (ADR 0029).
  */
-export type WorkoutSession = Omit<
-  components["schemas"]["WorkoutSession"],
-  "workout"
->;
+export type WorkoutSession = components["schemas"]["WorkoutSession"];
 
 /**
  * One Exercise of a `WorkoutSession`, by Exercise slug, with its sets and its
@@ -164,12 +159,9 @@ export const useCreateWorkoutSessionMutation = createMutation<
 
 /**
  * A Workout Session as `GET /v1/workout-sessions` summarises it, its Routine
- * under `routine` only, like `WorkoutSession`.
+ * under `routine`, like `WorkoutSession`.
  */
-type WorkoutSessionSummary = Omit<
-  components["schemas"]["WorkoutSessionSummary"],
-  "workout"
->;
+type WorkoutSessionSummary = components["schemas"]["WorkoutSessionSummary"];
 
 /**
  * The User's one open Workout Session (ADR 0013), as `GET

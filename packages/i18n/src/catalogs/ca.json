@@ -1258,7 +1258,6 @@
     "backToLogin": "Torna a iniciar la sessió"
   },
   "routineCard": {
-    "toRoutine": "Ves a la rutina",
     "openHint": "Obre la rutina"
   },
   "sets": {
@@ -1485,9 +1484,6 @@
     "startOver": "Torna a començar",
     "changeEmailTitle": "Confirma el correu nou"
   },
-  "workoutCard": {
-    "toWorkout": "Ves a l'entrenament"
-  },
   "workoutSession": {
     "finish": "Acaba",
     "loadErrorTitle": "No s'ha pogut carregar l'entrenament",
@@ -1522,7 +1518,8 @@
       "sessionFinished": "Aquest entrenament ja ha acabat.",
       "rateLimited": "Massa sol·licituds: torna-ho a provar d'aquí a {{seconds, number}} s.",
       "generic": "Comprova la connexió i torna-ho a provar."
-    }
+    },
+    "toWorkout": "Ves a l'entrenament"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "No s'ha pogut carregar l'exercici",

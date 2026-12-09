@@ -153,14 +153,10 @@ export type SavablePlanDraft = Omit<PlanDraft, "routines"> & {
 type SavedRoutineBody = components["schemas"]["SavedPlanRoutine"];
 
 /**
- * `PUT /v1/plans/{id}`'s body: the whole Plan, each row with its id. Its
- * Routines go under `routines`, never their old name `workouts`, which the
- * API drops at the contract of ADR 0029.
+ * `PUT /v1/plans/{id}`'s body: the whole Plan, each row with its id, its
+ * Routines under `routines` (ADR 0029).
  */
-export type SavedPlanBody = Omit<
-  components["schemas"]["SavedPlan"],
-  "routines" | "workouts"
-> & { routines: SavedRoutineBody[] };
+export type SavedPlanBody = components["schemas"]["SavedPlan"];
 
 /**
  * `POST /v1/plans`'s body, bar `activate`: a Plan the builder is creating,

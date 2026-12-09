@@ -149,61 +149,13 @@ export type SavedPlanAnswer =
   | { status: "not_found" };
 
 /**
- * A Plan the services answered, its Routines under `routines`: read by name,
- * since until the services' contract (ADR 0029) they answer `routines` as a
- * twin no spread keeps.
- */
-const underRoutines = <P extends { routines?: unknown[] }>(
-  plan: P
-): Omit<P, "routines"> & { routines: Exclude<P["routines"], undefined> } => {
-  const { routines: answered, ...rest } = plan;
-
-  if (answered === undefined) {
-    throw new Error("The services answered a Plan without its `routines`");
-  }
-
-  // SAFETY: narrowed from undefined above; TS can't narrow an indexed access on a type parameter.
-  return { ...rest, routines: answered as Exclude<P["routines"], undefined> };
-};
-
-/**
- * An answer naming a Workout Session's Routine (a Workout Session, its
- * summary, a Plan Update, an Exercise history entry) as the facade answers
- * it: its Routine under `routine` (ADR 0029). The type leaves out `workout`,
- * the old name, which nothing here reads or answers.
- */
-export type UnderRoutine<T extends { routine?: unknown }> = Omit<
-  T,
-  "routine" | "workout"
-> & { routine: Exclude<T["routine"], undefined> };
-
-/**
- * An answer of the services naming a Workout Session's Routine, under
- * `routine`: read by name, since until the services' contract (ADR 0029)
- * they answer `routine` as a twin no spread keeps.
- */
-const underRoutine = <T extends { routine?: unknown }>(
-  answer: T
-): Omit<T, "routine"> & { routine: Exclude<T["routine"], undefined> } => {
-  const { routine, ...rest } = answer;
-
-  if (routine === undefined) {
-    throw new Error("The services answered without its `routine`");
-  }
-
-  // SAFETY: narrowed from undefined above; TS can't narrow an indexed access on a type parameter.
-  return { ...rest, routine: routine as Exclude<T["routine"], undefined> };
-};
-
-/**
  * A Workout Session in full as the Public API answers it: each Exercise with
  * its Previous sets (ADR 0025), and the Personal records it earned (ADR 0015),
  * both worked out in the same transaction as the session; its Routine under
  * `routine` alone.
  */
-export type WorkoutSessionInFull = UnderRoutine<
-  WithPersonalRecords<WorkoutSessionWithPreviousSets>
->;
+export type WorkoutSessionInFull =
+  WithPersonalRecords<WorkoutSessionWithPreviousSets>;
 
 /** A start or finish result whose Workout Session is in full. */
 export type WithSessionInFull<R> = R extends { session: WorkoutSessionDetail }
@@ -226,16 +178,16 @@ export type StartWorkoutSessionAnswer =
 
 /** A page of Workout Session summaries, each with its Routine under `routine`. */
 export interface ListedWorkoutSessions {
-  sessions: UnderRoutine<WorkoutSessionSummary>[];
+  sessions: WorkoutSessionSummary[];
   total: number;
 }
 
 /** A Plan Update, its Routine under `routine` alone. */
-export type PlanUpdateAnswer = UnderRoutine<PlanUpdate>;
+export type PlanUpdateAnswer = PlanUpdate;
 
 /** A page of an Exercise's history, each entry with its Routine under `routine` alone. */
 export interface ExerciseHistoryAnswer {
-  entries: UnderRoutine<ExerciseHistoryEntry>[];
+  entries: ExerciseHistoryEntry[];
   /** How many entries match, across every page. */
   total: number;
 }
@@ -462,12 +414,10 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     tx: Transaction,
     session: WorkoutSessionDetail
   ): Promise<WorkoutSessionInFull> =>
-    underRoutine(
-      await withPersonalRecords(
-        tx,
-        userId,
-        await withPreviousSets(tx, userId, session)
-      )
+    await withPersonalRecords(
+      tx,
+      userId,
+      await withPreviousSets(tx, userId, session)
     );
 
   /** `read` (or a write, with `write`) in its units, or `null` when it finds nothing. */
@@ -480,17 +430,11 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     return value === null ? null : { value, weightUnit };
   };
 
-  /** A weighed Plan read (or write), its Routines under `routines` alone. */
-  const weighedPlan = async (
-    read: (
-      tx: Transaction
-    ) => Promise<(PlanRow & { routines?: PlanRoutine[] }) | null>,
+  /** A weighed Plan read (or write), its Routines under `routines`. */
+  const weighedPlan = (
+    read: (tx: Transaction) => Promise<PlanInFull | null>,
     options?: typeof write
-  ): Promise<Weighed<PlanInFull> | null> => {
-    const found = await weighed(read, options);
-
-    return found && { ...found, value: underRoutines(found.value) };
-  };
+  ): Promise<Weighed<PlanInFull> | null> => weighed(read, options);
 
   return {
     // Activated and read back in one transaction, so the answer is the Plan
@@ -508,21 +452,10 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     addSetToWorkoutSessionExercise: (input) =>
       inUnits((tx) => addSetToWorkoutSessionExercise(tx, userId, input), write),
     // The service takes its own table locks and reads the unit itself.
-    applyPlanUpdate: async (sessionId) => {
-      const applied = await asUser(userId, (tx) =>
-        applyPlanUpdate(tx, userId, sessionId)
-      );
-
-      return applied && underRoutine(applied);
-    },
-    createPlan: async (plan, options) => {
-      const { value, weightUnit } = await inUnits(
-        (tx) => createPlan(tx, userId, plan, options),
-        write
-      );
-
-      return { value: underRoutines(value), weightUnit };
-    },
+    applyPlanUpdate: (sessionId) =>
+      asUser(userId, (tx) => applyPlanUpdate(tx, userId, sessionId)),
+    createPlan: (plan, options) =>
+      inUnits((tx) => createPlan(tx, userId, plan, options), write),
     deletePlan: (planId) =>
       asUser(userId, (tx) => deletePlan(tx, userId, planId)),
     deleteWorkoutSession: (sessionId) =>
@@ -536,19 +469,8 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
           : result;
       }, write),
     getActivePlan: () => weighedPlan((tx) => getActivePlan(tx, userId)),
-    getExerciseHistory: async (query) => {
-      const { value, weightUnit } = await inUnits((tx) =>
-        getExerciseHistory(tx, userId, query)
-      );
-
-      return {
-        value: {
-          entries: value.entries.map((entry) => underRoutine(entry)),
-          total: value.total,
-        },
-        weightUnit,
-      };
-    },
+    getExerciseHistory: (query) =>
+      inUnits((tx) => getExerciseHistory(tx, userId, query)),
     // The service locks the Profile units first and answers the unit itself.
     getLifetimeTotals: () =>
       asUser(userId, (tx) => getLifetimeTotals(tx, userId)),
@@ -564,33 +486,13 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       }),
     listExerciseNotes: () =>
       asUser(userId, (tx) => listExerciseNotes(tx, userId)),
-    listPlans: async () => {
-      const found = await asUser(userId, (tx) => listPlans(tx, userId));
-
-      return found.map((plan) => underRoutines(plan));
-    },
-    listWorkoutSessions: async (options) => {
-      const { value, weightUnit } = await inUnits((tx) =>
-        listWorkoutSessions(tx, options)
-      );
-
-      return {
-        value: {
-          sessions: value.sessions.map((session) => underRoutine(session)),
-          total: value.total,
-        },
-        weightUnit,
-      };
-    },
+    listPlans: () => asUser(userId, (tx) => listPlans(tx, userId)),
+    listWorkoutSessions: (options) =>
+      inUnits((tx) => listWorkoutSessions(tx, options)),
     logSet: (input) => inUnits((tx) => logSet(tx, input), write),
     // The service takes its own table locks and reads the unit itself.
-    previewPlanUpdate: async (sessionId) => {
-      const previewed = await asUser(userId, (tx) =>
-        previewPlanUpdate(tx, userId, sessionId)
-      );
-
-      return previewed && underRoutine(previewed);
-    },
+    previewPlanUpdate: (sessionId) =>
+      asUser(userId, (tx) => previewPlanUpdate(tx, userId, sessionId)),
     removeExerciseFromWorkoutSession: (sessionExerciseId) =>
       asUser(userId, async (tx) => {
         await write.before(tx);
@@ -614,20 +516,8 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       ),
     replaceProfile: (profile) =>
       asUser(userId, (tx) => replaceProfile(tx, userId, profile)),
-    savePlan: async (planId, plan, options) => {
-      const { value, weightUnit } = await inUnits(
-        (tx) => savePlan(tx, userId, planId, plan, options),
-        write
-      );
-
-      return {
-        value:
-          value.status === "saved"
-            ? { plan: underRoutines(value.plan), status: "saved" }
-            : value,
-        weightUnit,
-      };
-    },
+    savePlan: (planId, plan, options) =>
+      inUnits((tx) => savePlan(tx, userId, planId, plan, options), write),
     // The service takes its own lock: exercise_notes, the last table of
     // deleteUserData's order and the only one it touches, so it never waits
     // on a table an account deletion took after it.
@@ -644,23 +534,6 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
 
         if (result.status === "started") {
           return { ...result, session: await inFull(tx, result.session) };
-        }
-
-        if (result.status === "session_in_progress") {
-          // Read by name: a twin no spread keeps (ADR 0029).
-          const { routineName } = result;
-
-          if (routineName === undefined) {
-            throw new Error(
-              "The services refused a start without its `routineName`"
-            );
-          }
-
-          return {
-            routineName,
-            sessionId: result.sessionId,
-            status: result.status,
-          };
         }
 
         return result;

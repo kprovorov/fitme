@@ -11,7 +11,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import { clerk, signedInAs } from "../src/test/harness.js";
-import { routinesOf } from "./routines.js";
 import type { ServicesPlan } from "./routines.js";
 
 /**
@@ -128,7 +127,7 @@ const expected = (
   weightUnit: "kg" | "lbs",
   changes: Partial<ServicesPlan> = {}
 ) => {
-  const routines = routinesOf(plan).map((routine) => ({
+  const routines = plan.routines.map((routine) => ({
     ...routine,
     exercises: routine.exercises.map(({ exercise_slug, id, order, sets }) => ({
       exercise_slug,
@@ -215,14 +214,14 @@ describe("plans against the local stack", () => {
         {
           cover: dayACover,
           exercise_count: 2,
-          id: routinesOf(active)[0]?.id,
+          id: active.routines[0]?.id,
           name: "Day A",
           order: 1,
         },
         {
           cover: null,
           exercise_count: 1,
-          id: routinesOf(active)[1]?.id,
+          id: active.routines[1]?.id,
           name: "Day B",
           order: 2,
         },

@@ -6,22 +6,15 @@ import type { PublicApiForOptions } from "~/lib/public-api";
 
 /**
  * A Plan as `GET /v1/plans` lists it: its Routines summarised under
- * `routines`, the only name the API answers since the contract of ADR 0029.
- * The `Omit` keeps the old `workouts` unreadable here whatever the types say.
+ * `routines` (ADR 0029).
  */
-export type DashboardPlan = Omit<
-  components["schemas"]["PlanSummary"],
-  "workouts"
->;
+export type DashboardPlan = components["schemas"]["PlanSummary"];
 
 /**
  * A Workout Session as `GET /v1/workout-sessions` lists it, its Routine under
- * `routine`. The old `workout` is left out, as the Plan's `workouts` is.
+ * `routine` (ADR 0029).
  */
-export type DashboardSession = Omit<
-  components["schemas"]["WorkoutSessionSummary"],
-  "workout"
->;
+export type DashboardSession = components["schemas"]["WorkoutSessionSummary"];
 
 /** How many of the User's latest Workout Sessions the dashboard lists. */
 const RECENT_SESSIONS_LIMIT = 10;

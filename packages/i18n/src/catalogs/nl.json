@@ -1213,7 +1213,6 @@
     "backToLogin": "Terug naar inloggen"
   },
   "routineCard": {
-    "toRoutine": "Naar routine",
     "openHint": "Opent de routine"
   },
   "sets": {
@@ -1430,9 +1429,6 @@
     "startOver": "Opnieuw beginnen",
     "changeEmailTitle": "Bevestig je nieuwe e-mailadres"
   },
-  "workoutCard": {
-    "toWorkout": "Naar training"
-  },
   "workoutSession": {
     "finish": "Afronden",
     "loadErrorTitle": "Training laden mislukt",
@@ -1466,7 +1462,8 @@
       "sessionFinished": "Deze training is al afgerond.",
       "rateLimited": "Te veel verzoeken: probeer het over {{seconds, number}} s opnieuw.",
       "generic": "Controleer je verbinding en probeer het opnieuw."
-    }
+    },
+    "toWorkout": "Naar training"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "Oefening laden mislukt",

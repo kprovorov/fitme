@@ -1213,7 +1213,6 @@
     "backToLogin": "Back to log in"
   },
   "routineCard": {
-    "toRoutine": "To Routine",
     "openHint": "Opens the routine"
   },
   "sets": {
@@ -1430,9 +1429,6 @@
     "startOver": "Start again",
     "changeEmailTitle": "Confirm your new email"
   },
-  "workoutCard": {
-    "toWorkout": "To Workout"
-  },
   "workoutSession": {
     "finish": "Finish",
     "loadErrorTitle": "Couldn't Load Workout",
@@ -1466,7 +1462,8 @@
       "sessionFinished": "This workout is already finished.",
       "rateLimited": "Too many requests: please try again in {{seconds, number}} s.",
       "generic": "Please check your connection and try again."
-    }
+    },
+    "toWorkout": "To Workout"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "Couldn't Load Exercise",

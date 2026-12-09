@@ -1168,7 +1168,6 @@
     "backToLogin": "ログインに戻る"
   },
   "routineCard": {
-    "toRoutine": "メニューへ",
     "openHint": "メニューを開きます"
   },
   "sets": {
@@ -1375,9 +1374,6 @@
     "startOver": "最初からやり直す",
     "changeEmailTitle": "新しいメールアドレスを確認"
   },
-  "workoutCard": {
-    "toWorkout": "ワークアウトへ"
-  },
   "workoutSession": {
     "finish": "終了",
     "loadErrorTitle": "ワークアウトを読み込めませんでした",
@@ -1410,7 +1406,8 @@
       "sessionFinished": "このワークアウトはすでに終了しています。",
       "rateLimited": "リクエストが多すぎます。{{seconds, number}}秒後にお試しください。",
       "generic": "接続を確認して、もう一度お試しください。"
-    }
+    },
+    "toWorkout": "ワークアウトへ"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "種目を読み込めませんでした",

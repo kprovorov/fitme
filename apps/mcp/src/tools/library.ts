@@ -14,7 +14,6 @@ import { z } from "zod";
 
 import type { ToolContext } from "../context.js";
 import { ToolError } from "./helpers.js";
-import { routineOnly, routineTwin, routinesOnly } from "./routines.js";
 
 /** An Exercise by its Exercise slug; whether it exists is checked against the Library. */
 export const exerciseSlugSchema = z
@@ -224,19 +223,15 @@ export const namePlan = (
   plan: PlanDetailWithRoutines,
   known: KnownExercises,
   notes: readonly ExerciseNote[]
-) => {
-  const shown = routinesOnly(plan);
-
-  return {
-    ...shown,
-    routines: shown.routines.map((routine) => ({
-      ...routine,
-      exercises: routine.exercises.map((exercise) =>
-        namedWithNote(exercise, known, notes)
-      ),
-    })),
-  };
-};
+) => ({
+  ...plan,
+  routines: plan.routines.map((routine) => ({
+    ...routine,
+    exercises: routine.exercises.map((exercise) =>
+      namedWithNote(exercise, known, notes)
+    ),
+  })),
+});
 
 /** A Workout Session as the tools show it: its Routine under `routine`. */
 export const nameSession = (
@@ -244,7 +239,7 @@ export const nameSession = (
   known: KnownExercises,
   notes: readonly ExerciseNote[]
 ) => ({
-  ...routineOnly(session),
+  ...session,
   exercises: session.exercises.map((exercise) =>
     namedWithNote(exercise, known, notes)
   ),
@@ -259,14 +254,7 @@ export const namedPlan = async (
   plan: PlanDetailWithRoutines,
   notes: readonly ExerciseNote[]
 ) =>
-  namePlan(
-    plan,
-    await lookupForRead(
-      ctx,
-      routineSlugs(routineTwin(plan.routines, "routines"))
-    ),
-    notes
-  );
+  namePlan(plan, await lookupForRead(ctx, routineSlugs(plan.routines)), notes);
 
 /**
  * A Workout Session read with its Exercises named, looked up after the

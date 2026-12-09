@@ -6,13 +6,9 @@ import type { Translator } from "@fitme/i18n";
  * The Public API's Plan Update (`GET /v1/workout-sessions/{id}/plan-update`)
  * as it answers it. Its contract still carries `add_sets` changes and
  * `set_removals`, which it never answers: read it through `exerciseChangesOf`.
- * The app reads its Routine under `routine` only: the old `workout` is left
- * out of the type, since the contract of ADR 0029 drops it.
+ * Its Routine is under `routine` (ADR 0029).
  */
-export type PlanUpdateAnswer = Omit<
-  components["schemas"]["PlanUpdate"],
-  "workout"
->;
+export type PlanUpdateAnswer = components["schemas"]["PlanUpdate"];
 
 /**
  * One Exercise change: an Exercise replaced, added or removed. Sets added to

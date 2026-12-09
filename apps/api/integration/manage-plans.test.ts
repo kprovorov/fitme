@@ -14,7 +14,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import { clerk, signedInAs } from "../src/test/harness.js";
-import { routinesOf } from "./routines.js";
 import type { ServicesPlan } from "./routines.js";
 
 /**
@@ -129,8 +128,8 @@ const answersOf = async (userId: string, requests: Request[]) => {
 const allNotFound = (count: number) =>
   Array.from({ length: count }, () => [404, "not_found"]);
 
-const routineIds = (plan: { routines?: { id: string }[] }) =>
-  routinesOf(plan).map((routine) => routine.id);
+const routineIds = (plan: { routines: { id: string }[] }) =>
+  plan.routines.map((routine) => routine.id);
 
 describe("managing Plans against the local stack", () => {
   let first: ServicesPlan;
@@ -247,7 +246,7 @@ describe("managing Plans against the local stack", () => {
     it("answers 204, again on a repeat, then 404 everywhere, keeping its Workout Sessions", async () => {
       const doomed = await seedPlan(owner, "Doomed");
 
-      const [routine] = routinesOf(doomed);
+      const [routine] = doomed.routines;
 
       if (!routine) {
         throw new Error("The Plan has no Routine");

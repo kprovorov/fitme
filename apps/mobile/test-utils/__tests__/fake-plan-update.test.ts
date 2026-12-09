@@ -11,8 +11,8 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { publicApi } from "~/lib/public-api";
 import { backend, FAKE_USER_ID } from "~/test-utils/fake-public-api";
 
-/** The Plan Update as the fake answers it: its Routine under `routine` only. */
-type PlanUpdate = Omit<components["schemas"]["PlanUpdate"], "workout">;
+/** The Plan Update as the fake answers it: its Routine under `routine`. */
+type PlanUpdate = components["schemas"]["PlanUpdate"];
 
 interface PlanSet {
   /** Defaults to the position from 1. */

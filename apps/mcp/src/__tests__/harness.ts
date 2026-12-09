@@ -170,11 +170,8 @@ export const noted = <T>(
 
 /**
  * A fake services answer: `Answer`, typed as the services' own answer type
- * `Target`. The fakes answer the Routine names only, as the services will
- * after their contract (ADR 0029); until then `Target` also requires the old
- * key each one twins, which `Omit` claims without naming it, and once the
- * contract drops those keys it claims nothing. The tools never read them,
- * which `routines.test.ts` checks against both shapes.
+ * `Target`, whose other keys `Omit` claims without the fake naming them. The
+ * fakes answer the Routine names only, as the services do (ADR 0029).
  */
 type AnsweredAs<Answer, Target> = Answer & Omit<Target, keyof Answer>;
 

@@ -1303,7 +1303,6 @@
     "backToLogin": "Wróć do logowania"
   },
   "routineCard": {
-    "toRoutine": "Do zestawu",
     "openHint": "Otwiera zestaw"
   },
   "sets": {
@@ -1540,9 +1539,6 @@
     "startOver": "Zacznij ponownie",
     "changeEmailTitle": "Potwierdź nowy e-mail"
   },
-  "workoutCard": {
-    "toWorkout": "Do treningu"
-  },
   "workoutSession": {
     "finish": "Zakończ",
     "loadErrorTitle": "Nie udało się wczytać treningu",
@@ -1578,7 +1574,8 @@
       "sessionFinished": "Ten trening jest już zakończony.",
       "rateLimited": "Zbyt wiele żądań. Spróbuj ponownie za {{seconds, number}} s.",
       "generic": "Sprawdź połączenie i spróbuj ponownie."
-    }
+    },
+    "toWorkout": "Do treningu"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "Nie udało się wczytać ćwiczenia",
