@@ -3,8 +3,11 @@ import {
   MAX_FREQUENCY,
   MAX_PLAN_NAME_LENGTH,
   MAX_PLAN_TEXT_LENGTH,
+  MAX_REPS,
+  MAX_REST_SECONDS,
   MAX_ROUTINES_PER_PLAN,
   MAX_SETS_PER_EXERCISE,
+  MAX_WEIGHT,
   MAX_WEIGHT_DECIMALS,
   MAX_WORKOUT_DURATION_MINUTES,
   MIN_FREQUENCY,
@@ -27,7 +30,6 @@ import { checkExerciseSlugs, exerciseSlugSchema } from "./exercises";
 import { getLibraryIndex } from "./library-index";
 import { routinesOf } from "./plans";
 import { routineName } from "./routine-names";
-import { setSchema } from "./workout-edits";
 
 const WEIGHT_SCALE = 10 ** MAX_WEIGHT_DECIMALS;
 
@@ -41,6 +43,27 @@ const rowId = (row: string) =>
     .describe(
       `The ${row}'s id as get_plan or get_active_plan answered it; leave it out for a new ${row}`
     );
+
+/** A set's targets, within a Plan write's bounds. */
+const setSchema = z.object({
+  reps_recommended: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_REPS)
+    .describe("Number of reps recommended for this set"),
+  rest_recommended: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_REST_SECONDS)
+    .describe("Rest time in seconds after this set"),
+  weight_recommended: z
+    .number()
+    .min(0)
+    .max(MAX_WEIGHT)
+    .describe("Recommended weight in the user's unit system"),
+});
 
 const proposedSetSchema = setSchema.extend({
   id: rowId("set"),

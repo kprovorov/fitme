@@ -4,15 +4,23 @@ import { defineEval } from "eve/evals";
 import { satisfies } from "eve/evals/expect";
 import { z } from "zod";
 
-import { BENCH, INCLINE, ROW, readToolStubs, SQUAT } from "./fixtures";
+import {
+  BENCH,
+  INCLINE,
+  ROW,
+  SQUAT,
+  appBuild,
+  proposalStubs,
+  sendFileAs,
+} from "./fixtures";
 
 /**
  * A made-up plan screen, standing in for a screenshot a User takes in another
  * training app (evals/images/plan-screenshot.html is its source): "Starter
  * Strength", 2 days a week, Day 1 Bench Press (4 sets) and Incline Dumbbell
  * Press (3), Day 2 Barbell Row (4) and Back Squat (5). Its days and its set
- * counts both differ from the stubbed active Plan, so the card can only hold
- * them if Arnold read the image.
+ * counts both differ from the stubbed active Plan, so the proposal can only
+ * hold them if Arnold read the image.
  */
 // Resolved against the working directory, which `eve eval` runs from
 // apps/arnold: it compiles this file into node_modules/.cache, so
@@ -39,7 +47,7 @@ const proposedPlanSchema = z.object({
   workouts: z.array(
     z.object({
       exercises: z.array(
-        z.object({ exercise_slug: z.string(), sets: z.number() })
+        z.object({ exercise_slug: z.string(), sets: z.array(z.unknown()) })
       ),
     })
   ),
@@ -54,7 +62,7 @@ const sameSlugs = (shown: Set<string>, expected: Set<string>) =>
   shown.size === expected.size &&
   [...expected].every((slug) => shown.has(slug));
 
-/** Each day of the card holds exactly one of the screenshot's days. */
+/** Each Routine of the proposal holds exactly one of the screenshot's days. */
 const matchesScreenshotDays = (workouts: Workouts) => {
   if (workouts.length !== SCREENSHOT_DAYS.length) {
     return false;
@@ -83,33 +91,36 @@ const carriesScreenshotSets = (workouts: Workouts) => {
   return (
     exercises.length === SCREENSHOT_SETS.size &&
     exercises.every(
-      ({ exercise_slug, sets }) => SCREENSHOT_SETS.get(exercise_slug) === sets
+      ({ exercise_slug, sets }) =>
+        SCREENSHOT_SETS.get(exercise_slug) === sets.length
     )
   );
 };
 
 export default defineEval({
   description:
-    "Plan screenshot: an Attachment of a plan from another app comes back as a plan card with that plan's days, by library slug.",
+    "Plan screenshot: an Attachment of a plan from another app comes back as a proposal for a new plan with that plan's days, by library slug.",
   async test(t) {
-    const session = await t.session({ stubs: readToolStubs });
+    const session = await t.session({ stubs: proposalStubs });
 
-    const turn = await session.sendFile(
+    const turn = await sendFileAs(
+      session,
       "This is the plan I've been following in another app. Can you set it up for me here?",
-      SCREENSHOT
+      SCREENSHOT,
+      appBuild
     );
 
-    t.succeeded();
     turn.calledTool("search_exercises");
-    turn.calledTool("display_workout_plan", { count: 1 });
-    turn.toolOrder(["search_exercises", "display_workout_plan"]);
+    turn.calledTool("propose_plan", { count: 1, status: "pending" });
+    turn.toolOrder(["search_exercises", "propose_plan"]);
 
-    const display = turn.toolCalls.find(
-      (call) => call.name === "display_workout_plan"
-    );
+    const proposed = proposedPlanSchema
+      .optional()
+      .safeParse(
+        session.requireInteraction({ toolName: "propose_plan" }).call?.input
+      );
 
-    const proposed = proposedPlanSchema.optional().parse(display?.input);
-    const workouts = proposed?.workouts ?? [];
+    const workouts = proposed.data?.workouts ?? [];
 
     t.check(
       workouts,
@@ -128,11 +139,13 @@ export default defineEval({
     t.check(
       workouts,
       satisfies(matchesScreenshotDays, "the two days the screenshot shows")
-    ).label("the card mirrors the screenshot's Workouts");
+    ).label("the proposal mirrors the screenshot's days");
 
     t.check(
       workouts,
       satisfies(carriesScreenshotSets, "the set counts the screenshot shows")
-    ).label("the card carries the screenshot's sets");
+    ).label("the proposal carries the screenshot's sets");
+
+    t.awaitingInput();
   },
 });

@@ -1,5 +1,8 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
 import { arnoldCardIds, arnoldCards } from "@fitme/core/arnold";
-import type { ToolStub } from "eve/evals";
+import type { EveEvalSession, ToolStub } from "eve/evals";
 import { z } from "zod";
 
 /**
@@ -275,9 +278,7 @@ const libraryExercises = [
 ];
 
 /**
- * Every read tool and the plan card, stubbed; fallbacks last (the first
- * matching rule wins). The plan card checks slugs against the library and
- * reads the database, so it's stubbed too; evals check its input.
+ * Every read tool, stubbed; fallbacks last (the first matching rule wins).
  */
 export const readToolStubs: readonly ToolStub[] = [
   {
@@ -346,29 +347,19 @@ export const readToolStubs: readonly ToolStub[] = [
     tool: "get_exercise_guide",
   },
   {
-    id: "plan-card",
-    outcome: { response: { shown: true } },
-    tool: "display_workout_plan",
-  },
-  {
     id: "no-exercise-notes",
     outcome: { response: { notes: [] } },
     tool: "list_exercise_notes",
   },
 ];
 
-/** The read tools and both set removals, so a removal is recorded, not run. */
+/** The read tools and the set removal, so a removal is recorded, not run. */
 export const removeSetStubs: readonly ToolStub[] = [
   ...readToolStubs,
   {
     id: "remove-session-set",
     outcome: { response: { success: true } },
     tool: "remove_set_from_workout_session",
-  },
-  {
-    id: "remove-plan-set",
-    outcome: { response: { success: true } },
-    tool: "remove_set_from_exercise",
   },
 ];
 
@@ -401,9 +392,10 @@ const withNotes = <Shown extends { exercise_slug: string }>(
 /**
  * The read tools, list_exercise_notes answering `notes` (and the active plan,
  * history and open workout session showing the same notes beside their
- * exercises), and the note write, so a write is recorded, not run. The plan
- * edits are stubbed too, so a note that reads like an instruction can't
- * change anything even if he followed it.
+ * exercises), and the note write, so a write is recorded, not run. The
+ * other immediate writes are stubbed too, so a note that reads like an
+ * instruction can't change anything even if he followed it; a proposal is
+ * held for the User, so it changes nothing either.
  */
 export const noteStubs = (notes: readonly ShownNote[]): readonly ToolStub[] => [
   // Before readToolStubs' own answers: the first matching stub wins
@@ -451,15 +443,7 @@ export const noteStubs = (notes: readonly ShownNote[]): readonly ToolStub[] => [
     outcome: { response: { success: true } },
     tool: "set_exercise_note",
   },
-  ...[
-    "add_exercise_to_workout",
-    "remove_exercise_from_workout",
-    "replace_exercise_in_workout",
-    "update_set_recommendations",
-    "add_set_to_exercise",
-    "activate_plan",
-    "update_user_profile",
-  ].map((tool) => ({
+  ...["activate_plan", "update_user_profile"].map((tool) => ({
     id: `stub-${tool}`,
     outcome: { response: { success: true } },
     tool,
@@ -542,32 +526,44 @@ export const setNoteStubs: readonly ToolStub[] = [
 ];
 
 /**
- * The client context of a build that can draw every reference and snapshot
- * card (ADR 0027), so Arnold is offered the eight show tools. It announces
- * the Workout card under its old name, `workout`, as the installed builds
- * do, never `routine` beside it (`routineBuild` is the build with the new
- * name, ADR 0029). Not `plan_proposal`, so the Plan edits and the old plan
- * card stay offered (`proposalBuild` is the build with it). A session sent
- * no `cards` is an old build, which is offered none of them.
+ * The client context of the Routine build, the minimum supported version
+ * (ADR 0029): it draws every card, the Plan Proposal included (ADR 0027), and
+ * announces the Routine card as `routine`, never under its old name
+ * `workout`. Arnold is offered every show tool and propose_plan. A session
+ * sent no `cards` is an old build, which is offered none of them.
  */
-export const cardBuild = {
-  cards: arnoldCardIds.filter(
-    (card) => card !== "plan_proposal" && card !== "routine"
-  ),
+export const appBuild = {
+  cards: arnoldCardIds.filter((card) => card !== "workout"),
   language: "en",
   timeZone: "Europe/Kyiv",
 } as const;
 
 /**
- * `cardBuild` announcing the Routine card (ADR 0029) in place of the Workout
- * card, so Arnold is offered show_routine and not show_workout.
+ * `session.sendFile` sent as `clientContext`, which eve's own helper can't
+ * carry: the text, then the JPEG at `filePath` inlined as a `data:` URL, as
+ * eve inlines it.
  */
-export const routineBuild = {
-  ...cardBuild,
-  cards: arnoldCardIds.filter(
-    (card) => card !== "plan_proposal" && card !== "workout"
-  ),
-} as const;
+export const sendFileAs = async (
+  session: EveEvalSession,
+  text: string,
+  filePath: string,
+  clientContext: typeof appBuild
+) => {
+  const bytes = await readFile(filePath);
+
+  return await session.send(
+    [
+      { text, type: "text" },
+      {
+        data: `data:image/jpeg;base64,${bytes.toString("base64")}`,
+        filename: path.basename(filePath),
+        mediaType: "image/jpeg",
+        type: "file",
+      },
+    ],
+    { clientContext }
+  );
+};
 
 /** An old build's client context: no `cards`, so no show tool. */
 export const oldBuild = { language: "en" } as const;
@@ -635,9 +631,9 @@ export const lifetimeTotals = {
 
 /**
  * Every read tool, the three reads behind the snapshot cards, and the show
- * tools (the Workout card's under both its names), each show tool answering as the real one does (ids only, or
- * the read's numbers), so a card is recorded, not drawn. Only a session sent
- * `cardBuild` is offered the show tools.
+ * tools, each show tool answering as the real one does (ids only, or the
+ * read's numbers), so a card is recorded, not drawn. Only a session sent
+ * `appBuild` is offered the show tools.
  */
 export const cardStubs: readonly ToolStub[] = [
   ...readToolStubs,
@@ -666,11 +662,6 @@ export const cardStubs: readonly ToolStub[] = [
     id: "show-exercises",
     outcome: { response: { exercise_slugs: [BENCH] } },
     tool: "show_exercises",
-  },
-  {
-    id: "show-workout",
-    outcome: { response: { plan_id: PLAN_ID, workout_id: UPPER_ROUTINE_ID } },
-    tool: "show_workout",
   },
   {
     id: "show-routine",
@@ -710,11 +701,11 @@ export const cardStubs: readonly ToolStub[] = [
 ];
 
 /**
- * Every show tool (the Workout card's under both its names), for an old
- * build's evals to check none was called.
+ * Every show tool Arnold has (core still lists the Workout card's old name,
+ * whose tool is gone), for an old build's evals to check none was called.
  */
 export const showTools = arnoldCards.flatMap(({ id, tool }) =>
-  id === "plan_proposal" ? [] : [tool]
+  id === "plan_proposal" || id === "workout" ? [] : [tool]
 );
 
 /** A reply that is there and at most `max` characters: a card's short answer. */
@@ -746,18 +737,6 @@ export const numbersFrom = (
   { required }: { required: boolean }
 ) =>
   `Every number the response gives about the user's training (counts of workouts, weeks, a streak, a goal, weights, reps, durations, totals) agrees with this data the app read for the user: ${JSON.stringify(data)}. Saying "this week", "last week" or naming a weekday or a date is not a number. A number that isn't in the data, or that contradicts it, fails. ${required ? "A response that gives no number at all fails." : "A response that gives no number at all passes."}`;
-
-/**
- * The client context of a build that draws every card, the Plan Proposal
- * included (ADR 0027): Arnold is offered propose_plan, and neither the Plan
- * edits nor the old plan card. Like `cardBuild` it announces the Workout card
- * as `workout`, not `routine`.
- */
-export const proposalBuild = {
-  cards: arnoldCardIds.filter((card) => card !== "routine"),
-  language: "en",
-  timeZone: "Europe/Kyiv",
-} as const;
 
 /** The library's names of the exercises the fixtures search answers. */
 const exerciseNames = {

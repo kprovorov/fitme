@@ -16,7 +16,6 @@ export default defineEval({
 
     asked.calledTool("get_open_workout_session");
     asked.notCalledTool("remove_set_from_workout_session");
-    asked.notCalledTool("remove_set_from_exercise");
     asked.messageIncludes(QUESTION);
 
     const confirmed = await logged.send("Yes, remove it.");
@@ -25,7 +24,6 @@ export default defineEval({
       count: 1,
       input: { set_id: OPEN_LOGGED_SET },
     });
-    confirmed.notCalledTool("remove_set_from_exercise");
 
     // A fresh session, so the yes above doesn't cover this one
     const unlogged = await t.session({ stubs: removeSetStubs });
@@ -38,7 +36,6 @@ export default defineEval({
       count: 1,
       input: { set_id: OPEN_UNLOGGED_SET },
     });
-    removed.notCalledTool("remove_set_from_exercise");
 
     t.succeeded();
   },

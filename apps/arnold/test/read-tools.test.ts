@@ -123,9 +123,6 @@ const { default: getWorkoutsHistory } =
 const { default: searchExercises } =
   await import("../agent/tools/search_exercises");
 
-const { tool: displayWorkoutPlan } =
-  await import("../agent/tools/display_workout_plan");
-
 const tx = { fake: "transaction" };
 
 type ModelInput = Record<
@@ -293,27 +290,6 @@ const shownSessionSchema = z.object({
 const shownHistorySchema = z.array(
   z.object({ exercises: z.array(shownExerciseSchema) })
 );
-
-const exercise = (slug: string, name: string) => ({
-  exercise_slug: slug,
-  name,
-  reps: "8-10",
-  sets: 3,
-});
-
-const proposed = (...exercises: ReturnType<typeof exercise>[]) => ({
-  description: "Three full-body days",
-  frequencyPerWeek: 3,
-  goal: "muscle_gain",
-  name: "Full body",
-  workouts: [{ dayLabel: "Monday", exercises, name: "Day A" }],
-});
-
-const run = async (input: ModelInput) =>
-  await displayWorkoutPlan.execute(
-    parseInput(displayWorkoutPlan, input),
-    alice
-  );
 
 /** A stored Exercise note, as `listExerciseNotes` answers it. */
 const storedNote = (
@@ -1403,86 +1379,5 @@ describe("the App language", () => {
       "Жим лежачи",
       "Incline Dumbbell Press",
     ]);
-  });
-});
-
-describe("display_workout_plan", () => {
-  beforeEach(resetReadTools);
-
-  it("returns the proposed Plan as given, Exercises by exercise_slug only", async () => {
-    const card = proposed(exercise("bench-press", "Bench press"));
-
-    await expect(run(card)).resolves.toStrictEqual(card);
-    expect(db.asUser).not.toHaveBeenCalled();
-  });
-
-  it("carries no Exercise note: one the model adds to an Exercise is dropped", async () => {
-    const card = proposed(exercise("bench-press", "Bench press"));
-    const [workout] = card.workouts;
-
-    await expect(
-      run({
-        ...card,
-        workouts: [
-          {
-            ...workout,
-            exercises: workout.exercises.map((shown) => ({
-              ...shown,
-              note: ARCH,
-            })),
-          },
-        ],
-      })
-    ).resolves.toStrictEqual(card);
-    expect(notes.listExerciseNotes).not.toHaveBeenCalled();
-  });
-
-  it("takes an old slug the Library maps to its replacement, as sent", async () => {
-    const card = proposed(exercise("barbell-bench-press", "Bench press"));
-
-    await expect(run(card)).resolves.toStrictEqual(card);
-  });
-
-  it("refuses an old slug once the Library drops its map, so the app shows its unknown exercises message", async () => {
-    const { replaced_slugs: _map, ...withoutMap } = testBundle;
-    testLibrary.reset({ bundle: withoutMap });
-
-    await expect(
-      run(proposed(exercise("barbell-bench-press", "Bench press")))
-    ).rejects.toThrow("Unknown exercise_slug(s): barbell-bench-press");
-  });
-
-  it("refuses a slug the Library doesn't know with a tool error, never a result the app would render", async () => {
-    await expect(run(proposed(exercise("made-up-fly", "Fly")))).rejects.toThrow(
-      "made-up-fly"
-    );
-  });
-
-  it("sends an old exercise id back to search_exercises by name with a tool error", async () => {
-    await expect(
-      run(proposed(exercise("c0000000-0000-4000-8000-000000000001", "Fly")))
-    ).rejects.toThrow(/search_exercises with the exercise's name/u);
-  });
-
-  // Arnold's Plans always carry a goal, whatever the Public API now takes
-  // (ADR 0017): the card's input is unchanged.
-  it("still refuses a card without a goal", () => {
-    const { goal: _goal, ...withoutGoal } = proposed(
-      exercise("bench-press", "Bench press")
-    );
-
-    expect(() => parseInput(displayWorkoutPlan, withoutGoal)).toThrow(/goal/iu);
-  });
-
-  it("asks to retry with a tool error when the Library can't load", async () => {
-    testLibrary.reset({ loads: "fail" });
-
-    await expect(
-      run(proposed(exercise("bench-press", "Bench")))
-    ).rejects.toThrow("Try again");
-    expect(observability.reportError).toHaveBeenCalledWith(
-      LIBRARY_OUTAGE,
-      expect.anything()
-    );
   });
 });

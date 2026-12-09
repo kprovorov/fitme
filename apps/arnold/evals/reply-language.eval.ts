@@ -34,7 +34,6 @@ export default defineEval({
       { clientContext: { language: "en" } }
     );
 
-    ukrainian.notCalledTool("display_workout_plan");
     t.check(
       ukrainian.reply,
       satisfies(isUkrainian, "answered in Ukrainian")
@@ -48,7 +47,6 @@ export default defineEval({
       { clientContext: { language: "uk" } }
     );
 
-    english.notCalledTool("display_workout_plan");
     t.check(english.reply, satisfies(isEnglish, "answered in English")).label(
       "English message, Ukrainian app: English answer"
     );

@@ -4,11 +4,7 @@ import { defineTool } from "eve/tools";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import {
-  canDrawCard,
-  toolForCard,
-  toolUnlessCard,
-} from "../agent/lib/tool-offer";
+import { canDrawCard, toolForCard } from "../agent/lib/tool-offer";
 
 type EveUserMessage = ModelMessage & { kind: "context.instruction" | "user" };
 
@@ -24,7 +20,7 @@ const clientContext = (value: ClientContextFixture): EveUserMessage => ({
 });
 
 const tool = defineTool({
-  description: "A tool offered for the Workout card",
+  description: "A tool offered for the Routine card",
   execute: () => ({ ok: true }),
   inputSchema: z.object({}),
 });
@@ -45,36 +41,24 @@ describe("which cards a build can draw", () => {
   });
 
   it("a build with a list can draw exactly the cards in it", () => {
-    const messages = [clientContext({ cards: ["workout", "profile"] })];
+    const messages = [clientContext({ cards: ["routine", "profile"] })];
 
     for (const card of arnoldCardIds) {
       expect(canDrawCard(messages, card)).toBe(
-        card === "workout" || card === "profile"
+        card === "routine" || card === "profile"
       );
     }
   });
 
   it("offers a card's tool only to a build that can draw the card", () => {
     expect(
-      toolForCard([clientContext({ cards: ["workout"] })], "workout", tool)
+      toolForCard([clientContext({ cards: ["routine"] })], "routine", tool)
     ).toBe(tool);
     expect(
-      toolForCard([clientContext({ cards: ["plan"] })], "workout", tool)
+      toolForCard([clientContext({ cards: ["plan"] })], "routine", tool)
     ).toBeNull();
     expect(
-      toolForCard([clientContext({ language: "en" })], "workout", tool)
+      toolForCard([clientContext({ language: "en" })], "routine", tool)
     ).toBeNull();
-  });
-
-  it("withholds a tool only from a build that can draw the card", () => {
-    expect(
-      toolUnlessCard([clientContext({ cards: ["workout"] })], "workout", tool)
-    ).toBeNull();
-    expect(
-      toolUnlessCard([clientContext({ cards: ["plan"] })], "workout", tool)
-    ).toBe(tool);
-    expect(
-      toolUnlessCard([clientContext({ language: "en" })], "workout", tool)
-    ).toBe(tool);
   });
 });

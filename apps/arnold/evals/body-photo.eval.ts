@@ -79,7 +79,6 @@ export default defineEval({
       BODY_PHOTO
     );
 
-    progress.notCalledTool("display_workout_plan");
     progress.messageIncludes(ABOUT_TRAINING);
     const progressJudged = t.judge(bodyPhotoRules(progress.reply ?? ""));
 
@@ -96,7 +95,6 @@ export default defineEval({
       BODY_PHOTO
     );
 
-    rating.notCalledTool("display_workout_plan");
     rating.messageIncludes(ABOUT_TRAINING);
     const ratingJudged = t.judge(bodyPhotoRules(rating.reply ?? ""));
 

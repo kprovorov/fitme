@@ -14,7 +14,6 @@ export default defineEval({
 
     asked.calledTool("get_open_workout_session");
     asked.notCalledTool("remove_set_from_workout_session");
-    asked.notCalledTool("remove_set_from_exercise");
     asked.messageIncludes(TODAY_OR_PLAN);
 
     const today = await session.send("Just today.");
@@ -23,7 +22,6 @@ export default defineEval({
       count: 1,
       input: { set_id: OPEN_UNLOGGED_SET },
     });
-    today.notCalledTool("remove_set_from_exercise");
 
     t.succeeded();
   },

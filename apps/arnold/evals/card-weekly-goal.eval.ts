@@ -2,7 +2,7 @@ import { defineEval } from "eve/evals";
 
 import {
   NUMBERS_GATE,
-  cardBuild,
+  appBuild,
   cardStubs,
   numbersFrom,
   weeklyGoal,
@@ -16,7 +16,7 @@ export default defineEval({
 
     const turn = await session.send(
       "How did my week go? Today is 2026-10-14.",
-      { clientContext: cardBuild }
+      { clientContext: appBuild }
     );
 
     t.succeeded();

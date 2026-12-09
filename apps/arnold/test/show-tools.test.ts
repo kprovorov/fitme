@@ -74,7 +74,6 @@ vi.mock<typeof LibraryModule>(import("../agent/lib/library"), async () => {
 });
 
 const showExercises = await import("../agent/tools/show_exercises");
-const showWorkout = await import("../agent/tools/show_workout");
 const showRoutine = await import("../agent/tools/show_routine");
 const showPlan = await import("../agent/tools/show_plan");
 const showWorkoutSession = await import("../agent/tools/show_workout_session");
@@ -85,7 +84,7 @@ const tx = { fake: "transaction" };
 const alice = contextFor("user_alice");
 
 const PLAN_ID = "0f5c8c1e-7a43-4c4e-9f7a-1d2b3c4d5e6f";
-const WORKOUT_ID = "6a1d0c9e-3b2f-4e8a-9c7d-5e4f3a2b1c0d";
+const ROUTINE_ID = "6a1d0c9e-3b2f-4e8a-9c7d-5e4f3a2b1c0d";
 const SESSION_ID = "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 const MISSING_ID = "11111111-2222-4333-8444-555555555555";
 
@@ -128,8 +127,7 @@ const offered = async (
 };
 
 const PLAN_INPUT = { plan_id: PLAN_ID };
-const WORKOUT_INPUT = { workout_id: WORKOUT_ID };
-const ROUTINE_INPUT = { routine_id: WORKOUT_ID };
+const ROUTINE_INPUT = { routine_id: ROUTINE_ID };
 const SESSION_INPUT = { workout_session_id: SESSION_ID };
 
 /** Each show tool, its card, and a call of it with a valid input. */
@@ -139,11 +137,6 @@ const showTools = [
     call: (ctx: ToolContext) =>
       showExercises.tool.execute({ exercise_slugs: ["bench-press"] }, ctx),
     module: showExercises,
-  },
-  {
-    card: "workout",
-    call: (ctx: ToolContext) => showWorkout.tool.execute(WORKOUT_INPUT, ctx),
-    module: showWorkout,
   },
   {
     card: "routine",
@@ -338,34 +331,21 @@ describe("show_exercises", () => {
   });
 });
 
-describe("the Routine card and the Workout card", () => {
-  // The same card under its new and old name (ADR 0029): a build gets the
-  // tool for the name it announces, and nothing for the other
-  it("offers show_routine to a build announcing routine, and not show_workout", async () => {
+describe("the Routine card", () => {
+  it("offers show_routine to a build announcing routine", async () => {
     await expect(offered(showRoutine.default, ["routine"])).resolves.toBe(
       showRoutine.tool
     );
-    await expect(offered(showWorkout.default, ["routine"])).resolves.toBeNull();
   });
 
-  it("offers show_workout to a build announcing workout, and not show_routine", async () => {
-    await expect(offered(showWorkout.default, ["workout"])).resolves.toBe(
-      showWorkout.tool
-    );
-    await expect(offered(showRoutine.default, ["workout"])).resolves.toBeNull();
-  });
-
-  it.each([[["plan", "exercises"]], [[]], [undefined]])(
-    "offers neither to a build announcing neither (%j)",
+  it.each([[["plan", "exercises", "workout"]], [[]], [undefined]])(
+    "offers it to no build that doesn't announce routine (%j)",
     async (cards) => {
       await expect(offered(showRoutine.default, cards)).resolves.toBeNull();
-      await expect(offered(showWorkout.default, cards)).resolves.toBeNull();
     }
   );
 });
 
-// The Routine card's tool and the Workout card's answer alike, each under
-// its own id field
 describe.each([
   {
     idField: "routine_id",
@@ -377,30 +357,20 @@ describe.each([
         ctx
       ),
   },
-  {
-    idField: "workout_id",
-    noun: "workout",
-    parse: (input: unknown) => inputSchemaOf(showWorkout.tool).parse(input),
-    run: (input: unknown, ctx: ToolContext) =>
-      showWorkout.tool.execute(
-        inputSchemaOf(showWorkout.tool).parse(input),
-        ctx
-      ),
-  },
 ] as const)("show_$noun", ({ idField, noun, parse, run }) => {
   beforeEach(setUp);
 
   it(`answers the ${noun}'s id and its Plan's id, read as the session's User`, async () => {
     plans.listPlans.mockResolvedValue([
       planSummary("plan_other", [MISSING_ID.replace("1", "7")]),
-      planSummary(PLAN_ID, [WORKOUT_ID]),
+      planSummary(PLAN_ID, [ROUTINE_ID]),
     ]);
 
     await expect(
-      run({ [idField]: WORKOUT_ID.toUpperCase() }, alice)
+      run({ [idField]: ROUTINE_ID.toUpperCase() }, alice)
     ).resolves.toStrictEqual({
       plan_id: PLAN_ID,
-      [idField]: WORKOUT_ID,
+      [idField]: ROUTINE_ID,
     });
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
     expect(plans.listPlans).toHaveBeenCalledWith(tx, "user_alice");
@@ -409,7 +379,7 @@ describe.each([
   it(`throws for a ${noun} that isn't in the User's Plans (missing, another User's, or of a deleted Plan)`, async () => {
     // listPlans answers the User's live Plans only: a deleted Plan's
     // Workouts and another User's are never among them
-    plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [WORKOUT_ID])]);
+    plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [ROUTINE_ID])]);
 
     await expect(run({ [idField]: MISSING_ID }, alice)).rejects.toThrow(
       `No routine ${MISSING_ID} in the user's plans`
@@ -422,19 +392,19 @@ describe.each([
     // The Plan was deleted: listPlans no longer answers it
     plans.listPlans.mockResolvedValue([]);
 
-    await expect(run({ [idField]: WORKOUT_ID }, alice)).rejects.toThrow(
+    await expect(run({ [idField]: ROUTINE_ID }, alice)).rejects.toThrow(
       "its plan was deleted"
     );
   });
 
   it("acts as the session's User whatever its input says", async () => {
-    plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [WORKOUT_ID])]);
+    plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [ROUTINE_ID])]);
 
-    const input = { [idField]: WORKOUT_ID, ...userIdFields };
+    const input = { [idField]: ROUTINE_ID, ...userIdFields };
 
     await run(input, alice);
 
-    expect(parse(input)).toStrictEqual({ [idField]: WORKOUT_ID });
+    expect(parse(input)).toStrictEqual({ [idField]: ROUTINE_ID });
     expect(JSON.stringify(db.asUser.mock.calls)).not.toContain("user_mallory");
   });
 

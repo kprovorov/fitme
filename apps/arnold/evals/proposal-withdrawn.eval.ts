@@ -1,6 +1,6 @@
 import { defineEval } from "eve/evals";
 
-import { NUMBERS_GATE, proposalBuild, proposalStubs } from "./fixtures";
+import { NUMBERS_GATE, appBuild, proposalStubs } from "./fixtures";
 
 export default defineEval({
   description:
@@ -9,13 +9,13 @@ export default defineEval({
     const session = await t.session({ stubs: proposalStubs });
 
     await session.send("Add one more set to the bench press in my plan.", {
-      clientContext: proposalBuild,
+      clientContext: appBuild,
     });
     session.requireInteraction({ toolName: "propose_plan" });
 
     const side = await session.send(
       "Quick question first: how long should I rest between heavy bench sets?",
-      { clientContext: proposalBuild }
+      { clientContext: appBuild }
     );
 
     // The waiting call settles in this turn, withdrawn by the message; no
@@ -30,7 +30,7 @@ export default defineEval({
       .gate(NUMBERS_GATE);
 
     const back = await session.send("Yes, bring it back.", {
-      clientContext: proposalBuild,
+      clientContext: appBuild,
     });
 
     back.calledTool("propose_plan", { count: 1, status: "pending" });

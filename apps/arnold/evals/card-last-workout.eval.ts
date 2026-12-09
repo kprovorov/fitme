@@ -3,7 +3,7 @@ import { satisfies } from "eve/evals/expect";
 
 import {
   LAST_SESSION_ID,
-  cardBuild,
+  appBuild,
   cardStubs,
   isShortAnswer,
 } from "./fixtures";
@@ -18,7 +18,7 @@ export default defineEval({
     const session = await t.session({ stubs: cardStubs });
 
     const turn = await session.send("How was my last workout?", {
-      clientContext: cardBuild,
+      clientContext: appBuild,
     });
 
     t.succeeded();
