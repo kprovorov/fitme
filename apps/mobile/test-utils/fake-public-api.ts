@@ -1466,10 +1466,7 @@ const SUMMARY_LIMITS = { default: 20, max: 50 } as const;
 
 type TrainedExercise = components["schemas"]["TrainedExercise"];
 
-type WorkoutSessionSummary = Omit<
-  components["schemas"]["WorkoutSessionSummary"],
-  "workout"
->;
+type WorkoutSessionSummary = components["schemas"]["WorkoutSessionSummary"];
 
 /**
  * A summary's `trained_exercises`, by the services' rule: each Exercise with

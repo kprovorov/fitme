@@ -13,23 +13,17 @@ import type { WriteStarter } from "~/lib/write-answers";
 /**
  * A Plan as `GET /v1/plans` lists it: its Routines summarised. Its goal,
  * place, experience level and workout duration are `null` when the Plan has
- * none (ADR 0017), and the app shows each only when it's set. The app reads
- * the Routines under `routines` only: the API's old name for them,
- * `workouts`, is left out of the type, since the contract of ADR 0029 drops
- * it.
+ * none (ADR 0017), and the app shows each only when it's set. Its Routines
+ * are under `routines` (ADR 0029).
  */
-export type PlanSummary = Omit<
-  components["schemas"]["PlanSummary"],
-  "workouts"
->;
+export type PlanSummary = components["schemas"]["PlanSummary"];
 
 /**
  * A Plan in full, as `GET /v1/plans/{id}` answers it: its Routines in
  * rotation order, their Exercises and sets in order, and `weight_unit`. Its
- * four optional details are `null` when the Plan has none (ADR 0017). Like
- * `PlanSummary`, without the old `workouts`.
+ * four optional details are `null` when the Plan has none (ADR 0017).
  */
-export type FullPlan = Omit<components["schemas"]["Plan"], "workouts">;
+export type FullPlan = components["schemas"]["Plan"];
 
 /** One Routine of a `FullPlan`, with its Exercises and sets. */
 export type PlanRoutine = components["schemas"]["PlanRoutine"];

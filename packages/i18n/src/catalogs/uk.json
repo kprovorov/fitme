@@ -1303,7 +1303,6 @@
     "backToLogin": "Повернутися до входу"
   },
   "routineCard": {
-    "toRoutine": "Перейти до комплексу",
     "openHint": "Відкриває комплекс"
   },
   "sets": {
@@ -1540,9 +1539,6 @@
     "startOver": "Почати знову",
     "changeEmailTitle": "Підтверди нову ел. пошту"
   },
-  "workoutCard": {
-    "toWorkout": "Перейти до тренування"
-  },
   "workoutSession": {
     "finish": "Завершити",
     "loadErrorTitle": "Не вдалося завантажити тренування",
@@ -1578,7 +1574,8 @@
       "sessionFinished": "Це тренування вже завершено.",
       "rateLimited": "Забагато запитів: спробуйте ще раз через {{seconds, number}} с.",
       "generic": "Перевірте з’єднання і спробуйте ще раз."
-    }
+    },
+    "toWorkout": "Перейти до тренування"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "Не вдалося завантажити вправу",

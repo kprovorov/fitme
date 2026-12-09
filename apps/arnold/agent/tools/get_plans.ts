@@ -4,7 +4,6 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 
 import { requireConversationOwner } from "../lib/owner";
-import { listedPlan } from "../lib/plans";
 
 export default defineTool({
   description:
@@ -17,7 +16,7 @@ export default defineTool({
       async (tx) => await listPlans(tx, userId)
     );
 
-    return plans.map(listedPlan);
+    return plans;
   },
   inputSchema: z.object({}),
 });

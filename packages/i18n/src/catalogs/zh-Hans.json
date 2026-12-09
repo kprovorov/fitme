@@ -1168,7 +1168,6 @@
     "backToLogin": "返回登录"
   },
   "routineCard": {
-    "toRoutine": "前往训练模板",
     "openHint": "打开训练模板"
   },
   "sets": {
@@ -1375,9 +1374,6 @@
     "startOver": "重新开始",
     "changeEmailTitle": "确认你的新邮箱"
   },
-  "workoutCard": {
-    "toWorkout": "前往训练"
-  },
   "workoutSession": {
     "finish": "结束",
     "loadErrorTitle": "无法加载训练",
@@ -1410,7 +1406,8 @@
       "sessionFinished": "此训练已经结束。",
       "rateLimited": "请求过于频繁，请在{{seconds, number}}秒后重试。",
       "generic": "请检查网络连接后重试。"
-    }
+    },
+    "toWorkout": "前往训练"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "无法加载动作",

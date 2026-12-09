@@ -20,7 +20,6 @@ import {
 } from "./library.js";
 import * as planSchemas from "./plan-schemas.js";
 import { planNoteSchema, routinesSchema } from "./plan-schemas.js";
-import { routinesOnly } from "./routines.js";
 
 const planMetadata = planSchemas.planMetadataShape;
 
@@ -52,7 +51,7 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     withServices(ctx, async (_args, services) => {
       const plans = await services.listPlans();
 
-      return asJson(plans.map(routinesOnly));
+      return asJson(plans);
     })
   );
 
@@ -210,11 +209,9 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
     withServices(ctx, async ({ planId }, services) =>
       asJson({
         activated: true,
-        plan: routinesOnly(
-          requireFound(
-            await services.activatePlan(planId),
-            planNotFound(planId)
-          )
+        plan: requireFound(
+          await services.activatePlan(planId),
+          planNotFound(planId)
         ),
       })
     )

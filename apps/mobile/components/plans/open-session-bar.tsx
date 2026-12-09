@@ -70,7 +70,7 @@ const OpenSessionBar = ({ href, startedAt }: OpenSessionBarProps) => {
 
         <View className="flex flex-row items-center justify-center gap-1">
           <Text className="text-primary-foreground" variant="small">
-            {t("workoutCard.toWorkout")}
+            {t("workoutSession.toWorkout")}
           </Text>
           <SymbolImage
             className="text-primary-foreground text-subhead-emphasized"

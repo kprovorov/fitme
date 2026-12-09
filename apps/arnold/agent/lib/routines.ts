@@ -1,8 +1,6 @@
 import { asUser } from "@fitme/db";
 import { listPlans } from "@fitme/services/plans";
 
-import { routinesOf } from "./plans";
-
 /** A Routine of one of the User's live Plans, by the ids as stored. */
 export interface LiveRoutine {
   planId: string;
@@ -25,9 +23,7 @@ export const findLiveRoutine = async (
   const wanted = routineId.toLowerCase();
 
   for (const plan of plans) {
-    const routine = routinesOf(plan).find(
-      ({ id }) => id.toLowerCase() === wanted
-    );
+    const routine = plan.routines.find(({ id }) => id.toLowerCase() === wanted);
 
     if (routine) {
       return { planId: plan.id, routineId: routine.id };

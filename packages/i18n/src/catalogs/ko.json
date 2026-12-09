@@ -1168,7 +1168,6 @@
     "backToLogin": "로그인으로 돌아가기"
   },
   "routineCard": {
-    "toRoutine": "루틴으로 이동",
     "openHint": "루틴을 엽니다"
   },
   "sets": {
@@ -1375,9 +1374,6 @@
     "startOver": "다시 시작",
     "changeEmailTitle": "새 이메일 확인"
   },
-  "workoutCard": {
-    "toWorkout": "운동으로 이동"
-  },
   "workoutSession": {
     "finish": "마치기",
     "loadErrorTitle": "운동을 불러오지 못했어요",
@@ -1410,7 +1406,8 @@
       "sessionFinished": "이미 마친 운동이에요.",
       "rateLimited": "요청이 너무 많아요. {{seconds, number}}초 후에 다시 시도해 주세요.",
       "generic": "연결 상태를 확인하고 다시 시도해 주세요."
-    }
+    },
+    "toWorkout": "운동으로 이동"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "종목을 불러오지 못했어요",

@@ -28,8 +28,6 @@ import { z } from "zod";
 
 import { checkExerciseSlugs, exerciseSlugSchema } from "./exercises";
 import { getLibraryIndex } from "./library-index";
-import { routinesOf } from "./plans";
-import { routineName } from "./routine-names";
 
 const WEIGHT_SCALE = 10 ** MAX_WEIGHT_DECIMALS;
 
@@ -281,9 +279,8 @@ export interface ProposalCounts {
 }
 
 /**
- * The counts a saved proposal answered, read by the services' Routine names
- * (ADR 0029), never by the old `workouts*` ones. It throws only on a services
- * answer without them, a bug.
+ * The counts a saved proposal answered, by the services' Routine names
+ * (ADR 0029).
  */
 export const savedCounts = ({
   exercisesAdded,
@@ -297,9 +294,9 @@ export const savedCounts = ({
 }: PlanProposalChanges): ProposalCounts => ({
   exercisesAdded,
   exercisesRemoved,
-  routinesAdded: routineName(routinesAdded, "routinesAdded"),
-  routinesChanged: routineName(routinesChanged, "routinesChanged"),
-  routinesRemoved: routineName(routinesRemoved, "routinesRemoved"),
+  routinesAdded,
+  routinesChanged,
+  routinesRemoved,
   setsAdded,
   setsChanged,
   setsRemoved,
@@ -373,7 +370,7 @@ const foreignIds = (
   plan: PlanDetailWithRoutines,
   input: PlanProposalInput
 ): string[] => {
-  const routines = routinesOf(plan);
+  const { routines } = plan;
   const routineIds = new Set(routines.map((routine) => routine.id));
   const exerciseParent = new Map<string, string>();
   const setParent = new Map<string, string>();
@@ -489,9 +486,7 @@ const changesPlan = (
     return true;
   }
 
-  const read = new Map(
-    routinesOf(plan).map((routine) => [routine.id, routine])
-  );
+  const read = new Map(plan.routines.map((routine) => [routine.id, routine]));
 
   return (input.routines ?? []).some((routine) => {
     const kept =
@@ -558,7 +553,7 @@ const checkAgainstPlan = (
   ).length;
 
   const remaining =
-    routinesOf(plan).length -
+    plan.routines.length -
     (input.removed_routine_ids ?? []).length +
     newRoutines;
 
@@ -587,7 +582,7 @@ const changedSlugs = (
   input: PlanProposalInput
 ): string[] => {
   const readSlugs = new Map(
-    routinesOf(plan).flatMap((routine) =>
+    plan.routines.flatMap((routine) =>
       routine.exercises.map((exercise) => [exercise.id, exercise.exercise_slug])
     )
   );

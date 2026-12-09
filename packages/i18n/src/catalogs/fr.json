@@ -1258,7 +1258,6 @@
     "backToLogin": "Retour à la connexion"
   },
   "routineCard": {
-    "toRoutine": "Voir la routine",
     "openHint": "Ouvre la routine"
   },
   "sets": {
@@ -1485,9 +1484,6 @@
     "startOver": "Recommencer",
     "changeEmailTitle": "Confirme ton nouvel e-mail"
   },
-  "workoutCard": {
-    "toWorkout": "Voir la séance"
-  },
   "workoutSession": {
     "finish": "Terminer",
     "loadErrorTitle": "Impossible de charger la séance",
@@ -1522,7 +1518,8 @@
       "sessionFinished": "Cette séance est déjà terminée.",
       "rateLimited": "Trop de requêtes : réessaie dans {{seconds, number}} s.",
       "generic": "Vérifie ta connexion et réessaie."
-    }
+    },
+    "toWorkout": "Voir la séance"
   },
   "workoutSessionExercise": {
     "loadErrorTitle": "Impossible de charger l'exercice",

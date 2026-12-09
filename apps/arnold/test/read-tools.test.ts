@@ -252,7 +252,7 @@ const openSession = {
   started_at: "2026-10-14T18:00:00+00:00",
   status: "in_progress",
   routine: { id: "routine_1", name: "Push" },
-} satisfies Omit<SessionServices.WorkoutSessionDetail, "workout">;
+} satisfies SessionServices.WorkoutSessionDetail;
 
 /** Every argument asUser and the services were called with. */
 const seenArguments = () =>

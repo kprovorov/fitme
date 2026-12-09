@@ -52,12 +52,9 @@ export interface WorkoutPlan {
 
 /**
  * `POST /v1/plans`'s body, bar `activate`, with its Routines under
- * `routines`, never their old name `workouts` (ADR 0029).
+ * `routines` (ADR 0029).
  */
-export type NewPlan = Omit<
-  components["schemas"]["NewPlan"],
-  "activate" | "routines" | "workouts"
-> & { routines: components["schemas"]["NewPlanRoutine"][] };
+export type NewPlan = Omit<components["schemas"]["NewPlan"], "activate">;
 
 const GOALS: Record<WorkoutPlan["goal"], Goal> = {
   endurance: "general-health-fitness",

@@ -19,7 +19,6 @@ import {
   requireLibrary,
 } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
-import { routineOnly } from "./routines.js";
 
 const DEFAULT_HISTORY_LIMIT = 10;
 const MAX_HISTORY_LIMIT = 50;
@@ -152,7 +151,7 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
       ]);
 
       return asJson({
-        entries: entries.map(routineOnly),
+        entries,
         exercise_note: exerciseNoteFor(exerciseSlug, known, exerciseNotes),
         exerciseSlug,
         total,

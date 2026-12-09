@@ -13,7 +13,6 @@ import {
 } from "./helpers.js";
 import { EXERCISE_NOTE_NOTE, namedSession } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
-import { routineOnly, routineTwin } from "./routines.js";
 
 const sessionIdSchema = z
   .guid()
@@ -97,7 +96,7 @@ const registerSessionReadTools = (server: McpServer, ctx: ToolContext) => {
         hasMore: offset + sessions.length < total,
         limit,
         offset,
-        sessions: sessions.map(routineOnly),
+        sessions,
         total,
       });
     })
@@ -144,10 +143,7 @@ const registerSessionWriteTools = (server: McpServer, ctx: ToolContext) => {
 
       if (result.status === "session_in_progress") {
         throw new ToolError(
-          sessionInProgress(
-            result.sessionId,
-            routineTwin(result.routineName, "routineName")
-          )
+          sessionInProgress(result.sessionId, result.routineName)
         );
       }
 
