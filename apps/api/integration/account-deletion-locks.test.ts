@@ -38,7 +38,7 @@ const user = `user_apiLocks${randomBytes(16).toString("hex")}`;
 const POLL_MS = 50;
 const WAIT_LIMIT_MS = 5000;
 
-let workoutId: string;
+let routineId: string;
 let loggedSetId: string;
 
 /** Resolves once some backend waits on a lock it hasn't been granted. */
@@ -85,12 +85,12 @@ describe("a write racing an account deletion against the local stack", () => {
         })
         .returning({ id: plans.id });
 
-      const [workout] = await tx
+      const [routine] = await tx
         .insert(routines)
         .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
         .returning({ id: routines.id });
 
-      workoutId = workout.id;
+      routineId = routine.id;
 
       // A finished Workout Session with one logged set, for the note write.
       const [session] = await tx
@@ -136,7 +136,7 @@ describe("a write racing an account deletion against the local stack", () => {
     await withUserTablesLocked(async (tx) => {
       started = Promise.resolve(
         app.request("/v1/workout-sessions", {
-          body: JSON.stringify({ routine_id: workoutId }),
+          body: JSON.stringify({ routine_id: routineId }),
           headers: { ...signedInAs(user), "content-type": "application/json" },
           method: "POST",
         })

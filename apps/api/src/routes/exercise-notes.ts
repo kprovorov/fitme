@@ -29,7 +29,7 @@ const ExerciseNote = z
   })
   .openapi("ExerciseNote", {
     description:
-      "The User's note on one Exercise (a Note): one per Exercise, the same in every Plan and Workout",
+      "The User's note on one Exercise (a Note): one per Exercise, the same in every Plan and Routine",
   });
 
 const ExerciseNoteList = z.object({

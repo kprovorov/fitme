@@ -141,7 +141,7 @@ const converted = (column: AnyPgColumn, factor: SQL) =>
  * Converts the User's stored weights to another measurement system, in `tx`:
  * their Plans' set targets and their Workout Sessions' recommended and
  * completed weights, and the weights of their Personal records. It finds Workout Sessions by their own `user_id`, so a
- * session whose Workout is gone (its Plan's Workouts replaced) is converted
+ * session whose Routine is gone (its Plan's Routines replaced) is converted
  * too.
  */
 const convertStoredWeights = async (

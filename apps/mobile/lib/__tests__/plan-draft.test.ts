@@ -320,7 +320,7 @@ describe("wholePlanNumber", () => {
 });
 
 describe("newPlanDraft", () => {
-  const nameFor = (letter: string) => `Workout ${letter}`;
+  const nameFor = (letter: string) => `Routine ${letter}`;
 
   it("starts on one empty lettered Routine per weekly session", () => {
     const draft = newPlanDraft({
@@ -334,9 +334,9 @@ describe("newPlanDraft", () => {
     expect(draft.frequency).toBe(3);
     expect(draft.weightUnit).toBe("lbs");
     expect(draft.routines.map((routine) => routine.name)).toEqual([
-      "Workout A",
-      "Workout B",
-      "Workout C",
+      "Routine A",
+      "Routine B",
+      "Routine C",
     ]);
     expect(
       draft.routines.every((routine) => routine.exercises.length === 0)
@@ -369,7 +369,7 @@ describe("createPlanBody", () => {
     newPlanDraft({
       frequency,
       name: "  Full body  ",
-      nameFor: (letter) => `Workout ${letter}`,
+      nameFor: (letter) => `Routine ${letter}`,
       weightUnit: "kg",
     });
 
@@ -420,7 +420,7 @@ describe("createPlanBody", () => {
               ],
             },
           ],
-          name: "Workout A",
+          name: "Routine A",
         },
       ],
     });

@@ -4,11 +4,11 @@ import type { LegacyMuscleGroup } from "@fitme/core/models";
 // schemas (src/schemas.ts): change both together.
 
 /**
- * A Cover (`GET /covers`): a photo a Workout's card shows, tagged with the
+ * A Cover (`GET /covers`): a photo a Routine's card shows, tagged with the
  * muscle groups it suits (ADR 0014). No text, so no language.
  */
 export interface Cover {
-  /** The Cover's permanent id, which a Workout stores. */
+  /** The Cover's permanent id, which a Routine stores. */
   id: string;
   /** Supabase's image transformation endpoint: append `width` / `height`. */
   image_url: string;

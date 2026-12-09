@@ -14,7 +14,7 @@ export interface LiveRoutine {
  * User's live Plans, compared without case, or
  * `undefined` when none of them has it. Live Plans only, so a Routine of a
  * deleted Plan is never found; RLS and the service's own filter hide every
- * other User's. The Routine and Workout cards' show tools share it.
+ * other User's. The Routine card's show tool, show_routine, reads it.
  */
 export const findLiveRoutine = async (
   userId: string,

@@ -268,8 +268,8 @@ describe("the fake's POST /v1/plans", () => {
 });
 
 // ADR 0029: the app reads and sends `routines` only, so the fake answers no
-// `workouts` and refuses a body sending them, as the API will once the old
-// name is dropped.
+// `workouts` and refuses a body sending them, as the API has since the old
+// name was dropped.
 describe("the fake's Plans under the Routine name", () => {
   it("answers every Plan read with routines and no workouts", async () => {
     const list = await publicApi().GET("/v1/plans");

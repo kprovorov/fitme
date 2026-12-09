@@ -78,7 +78,7 @@ const set = (weight: number, reps = 8) => ({
   weight_recommended: weight,
 });
 
-/** A Plan with two Workouts, the first with two Exercises, as the services create it. */
+/** A Plan with two Routines, the first with two Exercises, as the services create it. */
 const newPlan = (name: string, covers: (string | null)[] = [null, null]) => ({
   description: `${name} description`,
   experience_level: "intermediate",
@@ -182,10 +182,10 @@ const created = (
     createPlan(tx, userId, newPlan(name, covers), { activate })
   );
 
-/** Starts a Workout Session of `workoutId` and logs its first set, finishing it unless `open`. */
-const sessionOf = (workoutId: string, { open = false } = {}) =>
+/** Starts a Workout Session of `routineId` and logs its first set, finishing it unless `open`. */
+const sessionOf = (routineId: string, { open = false } = {}) =>
   asUser(owner, async (tx) => {
-    const started = await startWorkoutSession(tx, workoutId);
+    const started = await startWorkoutSession(tx, routineId);
 
     if (started.status !== "started") {
       throw new Error("The Workout Session didn't start");
@@ -227,7 +227,7 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
       place: "home",
       workout_duration: 45,
       // Day B first, Day A's bench press gone and its squat reordered, a new
-      // Workout last; no description or note, which clears them
+      // Routine last; no description or note, which clears them
       routines: [
         {
           exercises: [
@@ -336,11 +336,11 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect({
       deletedExerciseIsPresent: savedJson.includes(bench.id),
       deletedSetIsPresent: savedJson.includes(squat.sets[0].id),
-      newWorkoutIsKept: keptIds.includes(dayC.id),
+      newRoutineIsKept: keptIds.includes(dayC.id),
     }).toStrictEqual({
       deletedExerciseIsPresent: false,
       deletedSetIsPresent: false,
-      newWorkoutIsKept: false,
+      newRoutineIsKept: false,
     });
     await expect(request(`/v1/plans/${plan.id}`, owner)).resolves.toStrictEqual(
       {

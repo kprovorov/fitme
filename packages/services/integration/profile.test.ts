@@ -57,8 +57,8 @@ interface SeedOptions {
 
 /**
  * A User with a Profile, a Plan with one set, a finished Workout Session of
- * that Plan's Workout with two sets (one not logged), and a Workout Session
- * whose Workout is gone.
+ * that Plan's Routine with two sets (one not logged), and a Workout Session
+ * whose Routine is gone.
  */
 const seedUser = async (
   userId: string,
@@ -89,7 +89,7 @@ const seedUser = async (
       .values({ description: "Pull", name: "A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
 
-    const [workoutExercise] = await tx
+    const [routineExercise] = await tx
       .insert(routineExercises)
       .values({ exerciseSlug, order: 1, routineId: routine.id })
       .returning({ id: routineExercises.id });
@@ -99,7 +99,7 @@ const seedUser = async (
       repsRecommended: 5,
       restRecommended: 120,
       weightRecommended: "60",
-      routineExerciseId: workoutExercise.id,
+      routineExerciseId: routineExercise.id,
     });
 
     const sessions = await tx
@@ -112,7 +112,7 @@ const seedUser = async (
           userId,
           routineId: routine.id,
         },
-        // Its Workout was recreated by a Plan update
+        // Its Routine was recreated by a Plan update
         {
           finishedAt: "2026-09-01T01:00:00Z",
           planId: plan.id,
@@ -455,7 +455,7 @@ describe("profile", () => {
         planSets: [{ weightRecommended: "132.28" }],
         profile: expectedProfile,
         sessionSets: [
-          // Its Workout is gone, but it's still the User's: converted too
+          // Its Routine is gone, but it's still the User's: converted too
           {
             linked: false,
             weightCompleted: "126.77",

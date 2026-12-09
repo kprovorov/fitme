@@ -158,14 +158,14 @@ select throws_ok(
   $$insert into public.routines (plan_id, "order", name, description)
     values ('f1a00000-0000-0000-0000-000000000001', 2, 'Intruder', 'x')$$,
   '42501', null,
-  'User B cannot add a Workout to User A''s Plan'
+  'User B cannot add a Routine to User A''s Plan'
 );
 select throws_ok(
   $$insert into public.routine_exercise_sets
       (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
     values ('f1c00000-0000-0000-0000-000000000001', 2, 1, 1, 1)$$,
   '42501', null,
-  'User B cannot add a set to User A''s Workout'
+  'User B cannot add a set to User A''s Routine'
 );
 select throws_ok(
   $$insert into public.workout_sessions (user_id, started_at)
@@ -218,7 +218,7 @@ select is(
 select is(
   (select count(*)::int from public.routines where plan_id = 'f1a00000-0000-0000-0000-000000000001'),
   1,
-  'User A''s Plan still has exactly its one Workout'
+  'User A''s Plan still has exactly its one Routine'
 );
 
 select * from finish();

@@ -1,5 +1,5 @@
 -- Exercise slugs only (FIT-244, the contract step): no exercises table, no
--- exercise_id, no sync trigger. Workout Exercises and Workout Session
+-- exercise_id, no sync trigger. Routine Exercises and Workout Session
 -- Exercises carry any slug string, unchecked (ADR 0010).
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
@@ -40,7 +40,7 @@ select throws_ok(
     values ('b5000000-0000-0000-0000-000000000001', 1)$$,
   '23502',
   null,
-  'a Workout Exercise without a slug is rejected'
+  'a Routine Exercise without a slug is rejected'
 );
 
 -- ------------------------------------------------------------

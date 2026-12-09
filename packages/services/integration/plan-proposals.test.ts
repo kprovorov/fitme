@@ -49,7 +49,7 @@ const set = (reps: number, weight: number) => ({
   weight_recommended: weight,
 });
 
-const twoWorkouts: NewPlan = {
+const twoRoutines: NewPlan = {
   description: "Two days",
   experience_level: "beginner",
   frequency: 2,
@@ -78,7 +78,7 @@ const twoWorkouts: NewPlan = {
 };
 
 const seed = async (userId: string) =>
-  await asUser(userId, async (tx) => await createPlan(tx, userId, twoWorkouts));
+  await asUser(userId, async (tx) => await createPlan(tx, userId, twoRoutines));
 
 const read = async (userId: string, planId: string) => {
   const plan = await asUser(
@@ -140,9 +140,9 @@ const sent = (plan: PlanDetail, name: string): SavedPlanRoutine => {
 const routineId = (plan: PlanDetail, name: string) => sent(plan, name).id ?? "";
 
 /**
- * Starts the Workout, logs one more set of its first Exercise (or of
- * `addedExercise`, added to the Workout Session, which gives it a Plan
- * Update) and finishes it.
+ * Starts a Workout Session of the Routine, logs one more set of its first
+ * Exercise (or of `addedExercise`, added to the Workout Session, which gives
+ * it a Plan Update) and finishes it.
  */
 const train = async (
   userId: string,
@@ -186,7 +186,7 @@ const train = async (
     return started.session.id;
   });
 
-const sessionWorkout = async (sessionId: string) =>
+const sessionRoutine = async (sessionId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
       .select({ routineId: workoutSessions.routineId })
@@ -249,12 +249,12 @@ describe("Plan Proposal save", () => {
 
     pushAfter.exercises[0].sets[1].weight_recommended = 65;
     expect(after.routines).toStrictEqual(expected);
-    await expect(sessionWorkout(sessionId)).resolves.toBe(
+    await expect(sessionRoutine(sessionId)).resolves.toBe(
       routineId(before, "Push")
     );
   });
 
-  it("gives a new Workout a Cover and cuts a removed one's sessions loose", async () => {
+  it("gives a new Routine a Cover and cuts a removed one's sessions loose", async () => {
     const owner = newUser("AddRemove");
     const created = await seed(owner);
     const legsSession = await train(owner, routineId(created, "Legs"));
@@ -299,10 +299,10 @@ describe("Plan Proposal save", () => {
       before.routines.find((w) => w.name === "Push")
     );
     expect(usedCoverIdsSeen).toStrictEqual([[pushCover]]);
-    await expect(sessionWorkout(legsSession)).resolves.toBeNull();
+    await expect(sessionRoutine(legsSession)).resolves.toBeNull();
   });
 
-  it("counts Exercises and sets added, changed and removed in a changed Workout", async () => {
+  it("counts Exercises and sets added, changed and removed in a changed Routine", async () => {
     const owner = newUser("Counts");
     const before = await seed(owner);
     const push = sent(before, "Push");
@@ -409,7 +409,7 @@ describe("Plan Proposal save", () => {
       async (owner, plan) => {
         await asUser(owner, async (tx) => {
           await savePlan(tx, owner, plan.id, {
-            ...twoWorkouts,
+            ...twoRoutines,
             routines: [
               sent(plan, "Push"),
               { ...sent(plan, "Legs"), name: "Leg day" },
@@ -423,7 +423,7 @@ describe("Plan Proposal save", () => {
     expect(after).toStrictEqual(changed);
   });
 
-  it("is refused after a finished Workout Session rotates its Workout", async () => {
+  it("is refused after a finished Workout Session rotates its Routine", async () => {
     const { after, changed, result } = await refusedAfter(
       "Rotation",
       async (owner, plan) => {
@@ -519,7 +519,7 @@ describe("Plan Proposal save", () => {
     await expect(read(owner, before.id)).resolves.toStrictEqual(before);
   });
 
-  it("refuses to remove every Workout and writes nothing", async () => {
+  it("refuses to remove every Routine and writes nothing", async () => {
     const owner = newUser("Emptied");
     const before = await seed(owner);
 
@@ -528,7 +528,7 @@ describe("Plan Proposal save", () => {
         planVersion: planVersion(before),
         removedRoutineIds: before.routines.map((w) => w.id),
       })
-    ).resolves.toStrictEqual({ status: "no_workouts" });
+    ).resolves.toStrictEqual({ status: "no_routines" });
     await expect(read(owner, before.id)).resolves.toStrictEqual(before);
   });
 

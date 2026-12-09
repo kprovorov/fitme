@@ -37,7 +37,7 @@ const owner = testUserId("owner");
 const intruder = testUserId("intruder");
 const users = [owner, intruder];
 
-/** A Plan of two Workouts, by slugs the fake Library knows. */
+/** A Plan of two Routines, by slugs the fake Library knows. */
 const newPlan = (name: string): NewPlanWithRoutines => ({
   description: `${name} description`,
   experience_level: "intermediate",
@@ -149,7 +149,7 @@ describe("managing Plans against the local stack", () => {
   });
 
   describe("pATCH /v1/plans/{id} against the local stack", () => {
-    it("changes only the given fields and keeps every Workout and its id", async () => {
+    it("changes only the given fields and keeps every Routine and its id", async () => {
       const { body, status } = await send(
         owner,
         "PATCH",
@@ -177,7 +177,7 @@ describe("managing Plans against the local stack", () => {
       expect(saved.body).toStrictEqual(body);
     });
 
-    it("refuses workouts with 400 and changes nothing", async () => {
+    it("refuses the old `workouts` with 400 and changes nothing", async () => {
       const { body: before } = await send(
         owner,
         "GET",
@@ -247,14 +247,14 @@ describe("managing Plans against the local stack", () => {
     it("answers 204, again on a repeat, then 404 everywhere, keeping its Workout Sessions", async () => {
       const doomed = await seedPlan(owner, "Doomed");
 
-      const [workout] = routinesOf(doomed);
+      const [routine] = routinesOf(doomed);
 
-      if (!workout) {
-        throw new Error("The Plan has no Workout");
+      if (!routine) {
+        throw new Error("The Plan has no Routine");
       }
 
       const started = await asUser(owner, (tx) =>
-        startWorkoutSession(tx, workout.id)
+        startWorkoutSession(tx, routine.id)
       );
 
       if (started.status !== "started") {

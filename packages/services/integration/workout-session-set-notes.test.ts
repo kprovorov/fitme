@@ -177,7 +177,7 @@ const loggedValues = (row: Awaited<ReturnType<typeof setRow>>) => ({
   workoutSessionExerciseId: row.workoutSessionExerciseId,
 });
 
-/** A Plan of a new User whose one Workout has bench with one set. */
+/** A Plan of a new User whose one Routine has bench with one set. */
 const seedPlan = async () => {
   const userId = newUser();
 

@@ -485,8 +485,8 @@ describe("gET /v1/workout-sessions/:id", () => {
             sets: [{ ...set, workout_session_exercise_id: exercise.id }],
           },
         ],
+        routine_id: ROUTINE_ID,
         user_id: "user_alice",
-        workout_id: ROUTINE_ID,
       },
     };
 

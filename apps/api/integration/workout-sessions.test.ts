@@ -70,7 +70,7 @@ const seed = (): Promise<Seeded> =>
       })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
@@ -83,13 +83,13 @@ const seed = (): Promise<Seeded> =>
           planId: plan.id,
           startedAt: "2026-10-01T10:00:00Z",
           userId: owner,
-          routineId: workout.id,
+          routineId: routine.id,
         },
         {
           planId: plan.id,
           startedAt: "2026-10-02T10:00:00.123456Z",
           userId: owner,
-          routineId: workout.id,
+          routineId: routine.id,
         },
         { startedAt: "2026-10-03T10:00:00Z", userId: intruder },
       ])
@@ -156,7 +156,7 @@ const seed = (): Promise<Seeded> =>
       intruderId: intruderSession.id,
       openId: open.id,
       planId: plan.id,
-      routineId: workout.id,
+      routineId: routine.id,
     };
   });
 

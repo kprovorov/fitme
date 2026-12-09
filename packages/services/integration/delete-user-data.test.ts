@@ -44,12 +44,12 @@ interface OwnedRows {
   personalRecord: string;
   plan: string;
   profile: string;
+  routine: string;
+  routineExercise: string;
+  routineSet: string;
   session: string;
   sessionExercise: string;
   sessionSet: string;
-  workout: string;
-  workoutExercise: string;
-  workoutSet: string;
 }
 
 const exerciseSlug = `test-squat-${runId}`;
@@ -67,7 +67,7 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       .values({ frequency: 3, goal: "general", place: "gym", userId })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({
         description: "Day 1",
@@ -77,19 +77,19 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       })
       .returning({ id: routines.id });
 
-    const [workoutExercise] = await tx
+    const [routineExercise] = await tx
       .insert(routineExercises)
-      .values({ exerciseSlug, order: 1, routineId: workout.id })
+      .values({ exerciseSlug, order: 1, routineId: routine.id })
       .returning({ id: routineExercises.id });
 
-    const [workoutSet] = await tx
+    const [routineSet] = await tx
       .insert(routineExerciseSets)
       .values({
         order: 1,
         repsRecommended: 10,
         restRecommended: 60,
         weightRecommended: "20",
-        routineExerciseId: workoutExercise.id,
+        routineExerciseId: routineExercise.id,
       })
       .returning({ id: routineExerciseSets.id });
 
@@ -99,7 +99,7 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
         planId: plan.id,
         startedAt: new Date().toISOString(),
         userId,
-        routineId: workout.id,
+        routineId: routine.id,
       })
       .returning({ id: workoutSessions.id });
 
@@ -129,12 +129,12 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       personalRecord: personalRecord.id,
       plan: plan.id,
       profile: profile.id,
+      routine: routine.id,
+      routineExercise: routineExercise.id,
+      routineSet: routineSet.id,
       session: session.id,
       sessionExercise: sessionExercise.id,
       sessionSet: sessionSet.id,
-      workout: workout.id,
-      workoutExercise: workoutExercise.id,
-      workoutSet: workoutSet.id,
     };
   });
 
@@ -159,6 +159,9 @@ const remaining = async (rows: OwnedRows) =>
     personalRecord: await count(tx, personalRecords, rows.personalRecord),
     plan: await count(tx, plans, rows.plan),
     profile: await count(tx, profiles, rows.profile),
+    routine: await count(tx, routines, rows.routine),
+    routineExercise: await count(tx, routineExercises, rows.routineExercise),
+    routineSet: await count(tx, routineExerciseSets, rows.routineSet),
     session: await count(tx, workoutSessions, rows.session),
     sessionExercise: await count(
       tx,
@@ -166,21 +169,18 @@ const remaining = async (rows: OwnedRows) =>
       rows.sessionExercise
     ),
     sessionSet: await count(tx, workoutSessionExerciseSets, rows.sessionSet),
-    workout: await count(tx, routines, rows.workout),
-    workoutExercise: await count(tx, routineExercises, rows.workoutExercise),
-    workoutSet: await count(tx, routineExerciseSets, rows.workoutSet),
   }));
 
 const allRows = (present: 0 | 1) => ({
   personalRecord: present,
   plan: present,
   profile: present,
+  routine: present,
+  routineExercise: present,
+  routineSet: present,
   session: present,
   sessionExercise: present,
   sessionSet: present,
-  workout: present,
-  workoutExercise: present,
-  workoutSet: present,
 });
 
 /**

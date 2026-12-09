@@ -86,7 +86,7 @@ const goalLogOf = (userId: string) =>
       .orderBy(asc(weeklyGoalChanges.recordedAt))
   );
 
-/** Every Workout, Workout Exercise and set row of the Plans given. */
+/** Every Routine, Routine Exercise and set row of the Plans given. */
 const rowsOf = (planIds: string[]) =>
   withService(async (tx) => ({
     sets: await tx
@@ -98,7 +98,7 @@ const rowsOf = (planIds: string[]) =>
       )
       .innerJoin(routines, eq(routines.id, routineExercises.routineId))
       .where(inArray(routines.planId, planIds)),
-    workoutExercises: await tx
+    routineExercises: await tx
       .select({ id: routineExercises.id })
       .from(routineExercises)
       .innerJoin(routines, eq(routines.id, routineExercises.routineId))
@@ -181,7 +181,7 @@ describe("createPlan with a request key", () => {
     ]);
     await expect(rowsOf([one.id])).resolves.toMatchObject({
       sets: [expect.anything()],
-      workoutExercises: [expect.anything()],
+      routineExercises: [expect.anything()],
       routines: [expect.anything()],
     });
     await expect(goalLogOf(racer)).resolves.toStrictEqual([{ target: 3 }]);

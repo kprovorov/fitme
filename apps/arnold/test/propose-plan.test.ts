@@ -881,7 +881,7 @@ describe("propose_plan", () => {
         "Try again in a moment"
       );
 
-      // A change to kept Workouts needs no Cover
+      // A change to kept Routines needs no Cover
       await expect(check(heavierPush())).resolves.toBe("user-approval");
     });
   });
@@ -1297,6 +1297,14 @@ describe("propose_plan", () => {
 
       await expect(freshTool().execute(heavierPush(), alice)).rejects.toThrow(
         "Nothing was saved"
+      );
+    });
+
+    it("fails, saying so, when the save would leave the Plan without a Routine", async () => {
+      proposals.savePlanProposal.mockResolvedValue({ status: "no_routines" });
+
+      await expect(freshTool().execute(heavierPush(), alice)).rejects.toThrow(
+        "without a routine"
       );
     });
 

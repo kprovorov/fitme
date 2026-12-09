@@ -124,7 +124,7 @@ const alertFinishOrDiscardFirst = (
  *
  * `onContinueBlocking` is for a Start that stays pressable while blocked
  * (the Workout tab's cards, whose open session's own card reads Continue):
- * it still asks the API, and the 409 alerts "Finish or discard <Workout>
+ * it still asks the API, and the 409 alerts "Finish or discard <Routine>
  * first", its Continue button handing the blocking session to
  * `onContinueBlocking`.
  */

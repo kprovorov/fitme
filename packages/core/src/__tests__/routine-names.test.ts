@@ -38,13 +38,31 @@ describe("Routine limits", () => {
 
 describe("Routine types", () => {
   it("are what a Plan and a Workout Session hold", () => {
-    expectTypeOf<Plan["workouts"]>().toEqualTypeOf<Routine[]>();
-    expectTypeOf<PlanData["workouts"]>().toEqualTypeOf<RoutineData[]>();
-    expectTypeOf<WorkoutSession["workout"]>().toEqualTypeOf<Routine | null>();
+    expectTypeOf<Plan["routines"]>().toEqualTypeOf<Routine[]>();
+    expectTypeOf<PlanData["routines"]>().toEqualTypeOf<RoutineData[]>();
+    expectTypeOf<WorkoutSession["routine"]>().toEqualTypeOf<Routine | null>();
+    expectTypeOf<WorkoutSession["routine_id"]>().toEqualTypeOf<string | null>();
     expectTypeOf<Routine["exercises"]>().toEqualTypeOf<RoutineExercise[]>();
+    expectTypeOf<RoutineExercise["routine"]>().toEqualTypeOf<Routine>();
+    expectTypeOf<RoutineExercise["routine_id"]>().toEqualTypeOf<string>();
     expectTypeOf<RoutineExercise["sets"]>().toEqualTypeOf<
       RoutineExerciseSet[]
     >();
+    expectTypeOf<
+      RoutineExerciseSet["routine_exercise_id"]
+    >().toEqualTypeOf<string>();
+  });
+
+  it("have no field under its old Workout name", () => {
+    expectTypeOf<Plan>().not.toHaveProperty("workouts");
+    expectTypeOf<PlanData>().not.toHaveProperty("workouts");
+    expectTypeOf<WorkoutSession>().not.toHaveProperty("workout");
+    expectTypeOf<WorkoutSession>().not.toHaveProperty("workout_id");
+    expectTypeOf<RoutineExercise>().not.toHaveProperty("workout");
+    expectTypeOf<RoutineExercise>().not.toHaveProperty("workout_id");
+    expectTypeOf<RoutineExerciseSet>().not.toHaveProperty(
+      "workout_exercise_id"
+    );
   });
 
   it("are exported from the package root", () => {

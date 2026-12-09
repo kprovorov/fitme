@@ -50,7 +50,7 @@ These replace the earlier sets for two app updates: the new Library (ADR 0022), 
 
 - A dedicated Clerk development account on a local database, seeded with `seed/seed.sql`.
 - The seed has seven weeks of history with a weekly goal of 4, so History shows the chart and a streak.
-- Plan and workout names were translated per locale after seeding, and the workouts were given real Library Covers.
+- Plan and routine names were translated per locale after seeding, and the routines were given real Library Covers.
 - The local API and Arnold served the new Library from a v2 bundle built from `fitme-library` (`LIBRARY_V2_BUNDLE`). Covers came from a legacy bundle (`LIBRARY_BUNDLE`), and media came from the Supabase `library` bucket.
 
 ### How each scene was made
@@ -82,7 +82,7 @@ All 15 Listing sets in `app-store/iphone-6.9/` were recomposed with `compose-app
 - Arnold's wording and exercise choices differ between languages; the screen states match.
 - Long Japanese exercise names can break before a trailing long-vowel mark.
 - Long exercise names are cut with "…" in the PR summary rows (German, Dutch, Polish) and in the progress header (Dutch, Polish). This is the app's own truncation.
-- On the next-workout card, the "+2" muscle badge drops onto a line of its own in Ukrainian, German and Polish.
+- On the `next-workout` scene's Routine card, the "+2" muscle badge drops onto a line of its own in Ukrainian, German and Polish.
 
 ## App Store upload
 
@@ -150,4 +150,4 @@ Verification: a scratch copy of the current listing with both blocks above passe
 
 ## How to reproduce
 
-Use a Release simulator build with the local API and Library, a dedicated Clerk development user, and a local database seeded with `seed/seed.sql`. Assign valid Library cover IDs to the seeded workouts, and translate the demo plan and workout text for the selected language. The Library needs a real exercise bundle and the public media origin; the fixture bundle contains test exercises. Capture with the device tooling at 3×, then run the framing command above. Never run the seed against production: it replaces the selected user's local workout, plan and profile data.
+Use a Release simulator build with the local API and Library, a dedicated Clerk development user, and a local database seeded with `seed/seed.sql`. Assign valid Library cover IDs to the seeded routines, and translate the demo plan and routine text for the selected language. The Library needs a real exercise bundle and the public media origin; the fixture bundle contains test exercises. Capture with the device tooling at 3×, then run the framing command above. Never run the seed against production: it replaces the selected user's local workout, plan and profile data.

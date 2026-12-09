@@ -41,7 +41,7 @@ select throws_ok(
     )$$,
   '23505',
   null,
-  'a second open session of the User, for another Workout, violates the unique index'
+  'a second open session of the User, for another Routine, violates the unique index'
 );
 
 select throws_ok(
@@ -49,7 +49,7 @@ select throws_ok(
     values (null, 'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now())$$,
   '23505',
   null,
-  'an open session whose Workout is gone counts too'
+  'an open session whose Routine is gone counts too'
 );
 
 select lives_ok(
@@ -87,7 +87,7 @@ insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_a
   -- Older, a set logged: closed
   ('c8000000-0000-0000-0000-000000000003', 'b8000000-0000-0000-0000-000000000003',
    'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now() - interval '3 days'),
-  -- Older, its Workout gone, nothing logged: deleted
+  -- Older, its Routine gone, nothing logged: deleted
   ('c8000000-0000-0000-0000-000000000004', null,
    'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now() - interval '4 days');
 
@@ -144,7 +144,7 @@ select results_eq(
     ('b8000000-0000-0000-0000-000000000001'::uuid),
     ('b8000000-0000-0000-0000-000000000002'::uuid),
     ('b8000000-0000-0000-0000-000000000003'::uuid)$$,
-  'no Workout is rotated'
+  'no Routine is rotated'
 );
 
 select is(

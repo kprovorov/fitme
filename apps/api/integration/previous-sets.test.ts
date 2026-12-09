@@ -118,7 +118,7 @@ const seedSession = async (
   return session.id;
 };
 
-/** A Plan with one Workout of `exerciseSlugs`, each with one set. */
+/** A Plan with one Routine of `exerciseSlugs`, each with one set. */
 const seedPlan = async (
   tx: Transaction,
   userId: string,
@@ -130,24 +130,24 @@ const seedPlan = async (
     .values({ frequency: 3, name, userId })
     .returning({ id: plans.id });
 
-  const [workout] = await tx
+  const [routine] = await tx
     .insert(routines)
     .values({ description: "", name: `${name} day`, order: 1, planId: plan.id })
     .returning({ id: routines.id });
 
-  const workoutExerciseRows = await tx
+  const routineExerciseRows = await tx
     .insert(routineExercises)
     .values(
       exerciseSlugs.map((exerciseSlug, index) => ({
         exerciseSlug,
         order: index + 1,
-        routineId: workout.id,
+        routineId: routine.id,
       }))
     )
     .returning({ id: routineExercises.id });
 
   await tx.insert(routineExerciseSets).values(
-    workoutExerciseRows.map(({ id }) => ({
+    routineExerciseRows.map(({ id }) => ({
       order: 1,
       repsRecommended: 8,
       restRecommended: 90,
@@ -156,7 +156,7 @@ const seedPlan = async (
     }))
   );
 
-  return { planId: plan.id, routineId: workout.id };
+  return { planId: plan.id, routineId: routine.id };
 };
 
 interface Seeded {

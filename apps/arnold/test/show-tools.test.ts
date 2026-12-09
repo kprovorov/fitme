@@ -383,7 +383,7 @@ describe.each([
 
   it(`throws for a ${noun} that isn't in the User's Plans (missing, another User's, or of a deleted Plan)`, async () => {
     // listPlans answers the User's live Plans only: a deleted Plan's
-    // Workouts and another User's are never among them
+    // Routines and another User's are never among them
     plans.listPlans.mockResolvedValue([planSummary(PLAN_ID, [ROUTINE_ID])]);
 
     await expect(run({ [idField]: MISSING_ID }, alice)).rejects.toThrow(

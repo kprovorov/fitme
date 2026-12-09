@@ -25,7 +25,7 @@ export const BACK_COVER = "44444444-4444-4444-8444-444444444444";
 
 /**
  * The Covers the test index serves: two for chest, one for legs, one for
- * back; none for core, so a core Workout falls back to any Cover.
+ * back; none for core, so a core Routine falls back to any Cover.
  */
 export const testCovers: TestCover[] = [
   { id: CHEST_COVERS[0], muscle_groups: ["chest", "triceps"] },

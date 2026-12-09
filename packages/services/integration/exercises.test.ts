@@ -42,7 +42,7 @@ interface SeededSession {
 }
 
 /**
- * A Plan with one Workout and a Workout Session in it, holding one entry of
+ * A Plan with one Routine and a Workout Session of it, holding one entry of
  * `alphaSlug` with the given sets, each with targets (8 reps at 70).
  */
 const seedSession = async (
@@ -287,7 +287,7 @@ describe("exercise history", () => {
     ).resolves.toStrictEqual({ entries: [], total: 0 });
   });
 
-  it("shows a Workout Session whose Plan and Workout are gone without them", async () => {
+  it("shows a Workout Session whose Plan and Routine are gone without them", async () => {
     const orphan = await seedSession(owner, "2026-09-01T10:00:00+00:00", [
       logged(6, 60),
     ]);
