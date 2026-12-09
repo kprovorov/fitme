@@ -444,7 +444,9 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
     .orderBy(routineExercisesTable.id)
     .for("no key update");
 
-  // And the sets, so no write to one lands between the read and the save
+  // And the sets: a measurement system switch converts their weights without
+  // locking the Plan, so without this it could commit between the read and
+  // the save
   if (exerciseRows.length > 0) {
     await tx
       .select({ id: routineExerciseSetsTable.id })
