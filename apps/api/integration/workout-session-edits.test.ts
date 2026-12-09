@@ -130,7 +130,7 @@ const request = async (
   };
 };
 
-/** A Workout Session started through the API on a new Plan's Workout: 2 Exercises. */
+/** A Workout Session started through the API on a new Plan's Routine: 2 Exercises. */
 const startSession = async (userId: string) => {
   const created = await request(userId, "POST", "/v1/plans", onePlan);
 

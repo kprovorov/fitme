@@ -10,7 +10,7 @@ import { jsonTimestamp } from "./json-timestamp";
 
 /**
  * A User's Exercise notes (`GLOSSARY.md`, Note): one per User and Exercise
- * slug, the same in every Plan and Workout. Each function runs in `tx` from
+ * slug, the same in every Plan and Routine. Each function runs in `tx` from
  * `asUser` and filters on the User id as well as RLS, so another User's
  * notes are never read, changed or cleared. The slug is stored as given
  * (ADR 0010: the caller checks it against the Library).

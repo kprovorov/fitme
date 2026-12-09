@@ -36,17 +36,17 @@ Most people who train follow a plan they found online. It wasn't written for the
 
 - Inputs: goal (lose weight, gain muscle, improve health), experience (beginner, intermediate, advanced), workout duration (up to 120 minutes), frequency (1–7 days a week), place (gym), and a free-text note.
 - Arnold can also look at your profile (gender, age, height, weight); mention anything else in the note.
-- Output: a named plan (for example "Upper / Lower, 4 days") of workouts, each an ordered list of exercises with sets, recommended reps and rest. Target weights aren't part of a generated plan yet; ask Arnold to set them.
+- Output: a named plan (for example "Upper / Lower, 4 days") of routines, each an ordered list of exercises with sets, recommended reps and rest. Target weights aren't part of a generated plan yet; ask Arnold to set them.
 - Arnold shows the proposed plan as a card in the chat; one tap makes it your active plan.
 - Keep as many plans as you like and switch the active one any time, or delete the ones you're done with. Ask Arnold to revise a plan.
 
 ### Smart rotation
 
-- Home always shows the active plan and what's next. Finish a workout and it moves to the back of the queue, so the next one comes up automatically, no matter which day you trained.
+- Home always shows the active plan and what's next. Finish a workout and its routine moves to the back of the queue, so the next one comes up automatically, no matter which day you trained.
 
 ### Workout tracking
 
-- Start your next workout from Home; its exercises and target sets are filled in for you.
+- Start your next routine from Home; its exercises and target sets are filled in for you.
 - Log reps and weight per set, see which sets are done, keep an eye on the session timer.
 - An unfinished workout stays open: close the app mid-workout and pick up where you left off.
 - Weights and heights in metric (kg, cm) or US/UK (lbs, ft/in); switching converts everything you've already logged.
@@ -123,7 +123,7 @@ Fitme is your AI workout planner and workout log in one.
 
 TELL US YOUR GOAL, GET YOUR PLAN Pick your goal, experience, schedule and session length. Arnold, Fitme's AI, builds a multi-day plan with exercises, sets, reps and rest, tailored to you.
 
-TRACK EVERY SET Start today's workout, log reps and weight as you go, and keep the timer running. Fitme queues up your next workout automatically.
+TRACK EVERY SET Start today's workout, log reps and weight as you go, and keep the timer running. Fitme queues up your next routine automatically.
 
 SEE YOUR PROGRESS Every session ends with a summary: duration, volume, sets, the muscles you worked and a trophy for every new personal record. Each exercise keeps its full history.
 

@@ -53,7 +53,7 @@ const UNSET_DETAILS = {
   workout_duration: null,
 };
 
-const workout = (name: string) => ({
+const routine = (name: string) => ({
   exercises: [
     {
       exercise_slug: "barbell-back-squat",
@@ -97,8 +97,8 @@ describe("a Plan with unset details against the local stack", () => {
       frequency: 2,
       name: "Built by hand",
       routines: [
-        { ...workout("Workout A"), description: "" },
-        { ...workout("Workout B"), description: "" },
+        { ...routine("Workout A"), description: "" },
+        { ...routine("Workout B"), description: "" },
       ],
     });
 
@@ -133,7 +133,7 @@ describe("a Plan with unset details against the local stack", () => {
       name: "Every detail",
       place: "gym",
       workout_duration: 45,
-      routines: [{ ...workout("Workout A"), description: "" }],
+      routines: [{ ...routine("Workout A"), description: "" }],
     });
 
     expect(created.status).toBe(201);
@@ -176,12 +176,12 @@ describe("a Plan with unset details against the local stack", () => {
       name: "Saved over",
       place: "home",
       workout_duration: 30,
-      routines: [{ ...workout("Workout A"), description: "" }],
+      routines: [{ ...routine("Workout A"), description: "" }],
     });
 
     expect(created.status).toBe(201);
     const plan = created.body.data;
-    const [keptWorkout] = plan.routines;
+    const [keptRoutine] = plan.routines;
 
     const saved = await send("PUT", `/v1/plans/${plan.id}`, editor, {
       frequency: 1,
@@ -191,10 +191,10 @@ describe("a Plan with unset details against the local stack", () => {
           exercises: [
             {
               exercise_slug: "barbell-back-squat",
-              id: keptWorkout.exercises[0].id,
+              id: keptRoutine.exercises[0].id,
               sets: [
                 {
-                  id: keptWorkout.exercises[0].sets[0].id,
+                  id: keptRoutine.exercises[0].sets[0].id,
                   reps_recommended: 12,
                   rest_recommended: 60,
                   weight_recommended: 0,
@@ -202,7 +202,7 @@ describe("a Plan with unset details against the local stack", () => {
               ],
             },
           ],
-          id: keptWorkout.id,
+          id: keptRoutine.id,
           name: "Workout A",
         },
       ],
@@ -210,8 +210,8 @@ describe("a Plan with unset details against the local stack", () => {
 
     expect(saved.status).toBe(200);
     expect(saved.body.data).toMatchObject(UNSET_DETAILS);
-    // The kept Workout keeps its id, so its history stays linked.
-    expect(saved.body.data.routines[0].id).toBe(keptWorkout.id);
+    // The kept Routine keeps its id, so its history stays linked.
+    expect(saved.body.data.routines[0].id).toBe(keptRoutine.id);
 
     const read = await get(`/v1/plans/${plan.id}`, editor);
 

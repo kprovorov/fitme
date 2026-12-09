@@ -134,7 +134,7 @@ const seed = (): Promise<Seeded> =>
       })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
@@ -146,7 +146,7 @@ const seed = (): Promise<Seeded> =>
         slug,
         startedAt,
         userId: owner,
-        routineId: workout.id,
+        routineId: routine.id,
       });
 
     // one logged set with a weight, one never logged

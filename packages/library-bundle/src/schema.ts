@@ -129,7 +129,7 @@ const BundleExerciseSchema = z.strictObject({
 });
 
 /**
- * A Cover: a photo a Workout's card shows, tagged with the muscle groups it
+ * A Cover: a photo a Routine's card shows, tagged with the muscle groups it
  * suits. Decorative, so no locales and no alt text.
  */
 const BundleCoverSchema = z.strictObject({

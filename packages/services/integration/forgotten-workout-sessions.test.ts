@@ -78,7 +78,7 @@ const LOGGED: SeedSet[] = [
 
 const ago = (interval: string) => sql`now() - ${interval}::interval`;
 
-/** An active Plan of the User with Workouts W1 and W2. */
+/** An active Plan of the User with Routines W1 and W2. */
 const seedPlan = async (userId = owner) =>
   await withService(async (tx) => {
     const [plan] = await tx
@@ -219,7 +219,7 @@ const finishedAtOf = async (sessionId: string) =>
     return row?.finishedAt;
   });
 
-const workoutOrders = async (planId: string) =>
+const routineOrders = async (planId: string) =>
   await withService(async (tx) => {
     const rows = await tx
       .select({ name: routines.name })
@@ -292,7 +292,7 @@ const traceOf = async (planId: string, userId = owner) => ({
     userId,
     async (tx) => await listWeeklyGoalChanges(tx, userId)
   ),
-  orders: await workoutOrders(planId),
+  orders: await routineOrders(planId),
   records: await withService(
     async (tx) =>
       await tx.$count(personalRecords, eq(personalRecords.userId, userId))
@@ -439,7 +439,7 @@ describe("Forgotten Workout Sessions", () => {
         LEFT_ALONE
       );
       await expect(finishedAtOf(sessionId)).resolves.toBe(finishedAt);
-      await expect(workoutOrders(planId)).resolves.toStrictEqual(["W1", "W2"]);
+      await expect(routineOrders(planId)).resolves.toStrictEqual(["W1", "W2"]);
       const deleted = await seedSession({ userId: newUser() });
       await withService(
         async (tx) => await deleteWorkoutSession(tx, deleted.sessionId)
@@ -493,7 +493,7 @@ describe("Forgotten Workout Sessions", () => {
 
         return {
           goals: goals.map(({ target }) => target),
-          orders: await workoutOrders(planId),
+          orders: await routineOrders(planId),
           records: await recordsOf(sessionId, userId),
           totals,
         };
@@ -521,11 +521,11 @@ describe("Forgotten Workout Sessions", () => {
       });
     });
 
-    it("finishes without a rotation when its Workout or Plan is gone", async () => {
-      const noWorkout = await seedPlan();
-      const first = await seedSession(noWorkout);
+    it("finishes without a rotation when its Routine or Plan is gone", async () => {
+      const noRoutine = await seedPlan();
+      const first = await seedSession(noRoutine);
       await withService((tx) =>
-        tx.delete(routines).where(eq(routines.id, noWorkout.routineId))
+        tx.delete(routines).where(eq(routines.id, noRoutine.routineId))
       );
       const other = newUser();
       const noPlan = await seedPlan(other);
@@ -554,7 +554,7 @@ describe("Forgotten Workout Sessions", () => {
         rotated: false,
         status: "finished",
       });
-      await expect(workoutOrders(foreign.planId)).resolves.toStrictEqual([
+      await expect(routineOrders(foreign.planId)).resolves.toStrictEqual([
         "W1",
         "W2",
       ]);
@@ -581,7 +581,7 @@ describe("Forgotten Workout Sessions", () => {
       expect(logged.status).toBe("logged");
       expect(result).toStrictEqual(LEFT_ALONE);
       await expect(finishedAtOf(sessionId)).resolves.toBeNull();
-      await expect(workoutOrders(planId)).resolves.toStrictEqual(["W1", "W2"]);
+      await expect(routineOrders(planId)).resolves.toStrictEqual(["W1", "W2"]);
     });
 
     it("finishes and awards once when repeated or overlapping", async () => {
@@ -603,7 +603,7 @@ describe("Forgotten Workout Sessions", () => {
         LEFT_ALONE
       );
       await expect(recordsOf(sessionId)).resolves.toHaveLength(1);
-      await expect(workoutOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
+      await expect(routineOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
     });
 
     it("leaves one a manual finish is claiming alone", async () => {
@@ -620,7 +620,7 @@ describe("Forgotten Workout Sessions", () => {
       expect(manual).toMatchObject({ alreadyFinished: false, rotated: true });
       expect(result).toStrictEqual(LEFT_ALONE);
       await expect(finishedAtOf(sessionId)).resolves.not.toBe(LAST_LOGGED_AT);
-      await expect(workoutOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
+      await expect(routineOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
     });
 
     it("queues behind an account deletion and writes nothing back", async () => {
@@ -747,7 +747,7 @@ describe("Forgotten Workout Sessions", () => {
         status: "finished",
       });
       await expect(finishedAtOf(sessionId)).resolves.toBe(LAST_LOGGED_AT);
-      await expect(workoutOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
+      await expect(routineOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
       await expect(listOf([owner])).resolves.toStrictEqual([]);
     });
 
@@ -915,7 +915,7 @@ describe("Forgotten Workout Sessions", () => {
     it.each([
       ["an empty one", PLANNED],
       ["one with a logged set", LOGGED],
-    ])("lets the User start another Workout after %s", async (_name, sets) => {
+    ])("lets the User start another Routine after %s", async (_name, sets) => {
       const { planId, routineId } = await seedPlan();
 
       const [, second] = await withService((tx) =>
@@ -1020,7 +1020,7 @@ describe("Forgotten Workout Sessions", () => {
           );
 
           expect(results).toStrictEqual([{ status }, LEFT_ALONE]);
-          await expect(workoutOrders(planId)).resolves.toStrictEqual(orders);
+          await expect(routineOrders(planId)).resolves.toStrictEqual(orders);
         }
       );
 

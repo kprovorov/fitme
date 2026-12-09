@@ -169,7 +169,7 @@ const SessionExercise = z
     ...WorkoutSessionExercise.shape,
     previous_sets: z.array(PreviousSet).openapi({
       description:
-        "The Previous sets: the sets with positive reps, in order, of the first Workout Session Exercise (by `order`) with this exact `exercise_slug` in the User's most recent Workout Session that started before this one (ties by id) and has one with a set with positive reps. Plans and Workouts don't matter, and this Workout Session never counts itself. Only the first 100 sets by position count. Empty when there's no such earlier Workout Session",
+        "The Previous sets: the sets with positive reps, in order, of the first Workout Session Exercise (by `order`) with this exact `exercise_slug` in the User's most recent Workout Session that started before this one (ties by id) and has one with a set with positive reps. Plans and Routines don't matter, and this Workout Session never counts itself. Only the first 100 sets by position count. Empty when there's no such earlier Workout Session",
     }),
   })
   .openapi("WorkoutSessionExerciseWithPreviousSets");
@@ -590,7 +590,7 @@ const planUpdateAnswer = (
 
 const previewPlanUpdateRoute = createRoute({
   description:
-    "The Plan Update of a finished Workout Session: the Exercise changes it made to its Workout (Exercises replaced, added or removed; an Exercise whose every set the User removed counts as removed), which the User can save to the Plan. Writes nothing. Sets added to or removed from an Exercise that stays are never part of it: `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. A Workout Session without a Plan Update answers no changes.",
+    "The Plan Update of a finished Workout Session: the Exercise changes it made to its Routine (Exercises replaced, added or removed; an Exercise whose every set the User removed counts as removed), which the User can save to the Plan. Writes nothing. Sets added to or removed from an Exercise that stays are never part of it: `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. A Workout Session without a Plan Update answers no changes.",
   method: "get",
   middleware: [requires("read")] as const,
   path: "/{id}/plan-update",
@@ -611,7 +611,7 @@ const previewPlanUpdateRoute = createRoute({
 
 const applyPlanUpdateRoute = createRoute({
   description:
-    "Applies the Plan Update of a finished Workout Session to its Workout in one transaction (replacements, then Exercise removals renumbering the rest from 1, then added Exercises appended) and answers what it applied. Only Exercise changes are applied: no set is added to or removed from an Exercise that stays, `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. Once applied, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.",
+    "Applies the Plan Update of a finished Workout Session to its Routine in one transaction (replacements, then Exercise removals renumbering the rest from 1, then added Exercises appended) and answers what it applied. Only Exercise changes are applied: no set is added to or removed from an Exercise that stays, `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. Once applied, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.",
   method: "post",
   middleware: [requires("write")] as const,
   path: "/{id}/plan-update",

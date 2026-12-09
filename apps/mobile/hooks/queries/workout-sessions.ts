@@ -229,7 +229,7 @@ export const useOpenWorkoutSessionQuery =
  * failed) it's `null` too, which the Workout tab's cards and the Plan
  * screen's Routine cards may show as Start or the Routine screen: Start asks
  * the API, which resumes the Routine's own open session (200) or refuses
- * another's (409, which re-reads it and says "Finish or discard <Workout>
+ * another's (409, which re-reads it and says "Finish or discard <Routine>
  * first"). The Routine screen and History's empty card don't guess: they wait
  * for the read, and show their load error when it fails.
  */

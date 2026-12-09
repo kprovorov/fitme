@@ -789,7 +789,7 @@ const logAndFinish = async (call, session) => {
  * The Workout Session to finish for History: the one already open (a seed
  * that failed partway, or one started in the app; a User has at most one,
  * so starting another would answer 409), else a new one of the Plan's first
- * Workout.
+ * Routine.
  *
  * @param {(method: string, route: string, body?: unknown) => Promise<unknown>} call
  *   The Public API client's call.

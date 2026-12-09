@@ -39,7 +39,7 @@ const keeper = `user_svcPlanKeeper${runId}`;
 const retired = `user_svcPlanRetired${runId}`;
 const updater = `user_svcPlanUpdater${runId}`;
 
-// Past int4: the sets insert fails after the Plan and Workouts went in
+// Past int4: the sets insert fails after the Plan and Routines went in
 const OUT_OF_RANGE_REPS = 2 ** 31;
 const NUMERIC_OUT_OF_RANGE = "22003";
 
@@ -60,7 +60,7 @@ const benchSlug = `test-bench-${runId}`;
 const squatSlug = `test-squat-${runId}`;
 
 /**
- * A Plan whose Workouts, Exercises and sets are inserted out of order:
+ * A Plan whose Routines, Exercises and sets are inserted out of order:
  * Day B (order 2) first, then Day A (order 1) with Squat (2) before Bench (1),
  * and Bench's sets 2 before 1.
  */
@@ -172,7 +172,7 @@ const plansOf = async (userId: string) =>
       .orderBy(plans.createdAt, plans.id)
   );
 
-/** Two Workouts: Push (Bench with two sets, then Squat) and Legs (Squat). */
+/** Two Routines: Push (Bench with two sets, then Squat) and Legs (Squat). */
 const newPlan = (name: string): NewPlan => ({
   description: `${name} description`,
   experience_level: "beginner",
@@ -269,7 +269,7 @@ describe("plan services", () => {
   });
 
   describe("plan lookup", () => {
-    it("returns the Plan with Workouts, Exercises and sets in order", async () => {
+    it("returns the Plan with Routines, Exercises and sets in order", async () => {
       const plan = await asUser(
         owner,
         async (tx) => await getPlan(tx, owner, older.id)
@@ -365,7 +365,7 @@ describe("plan services", () => {
   });
 
   describe("plan listing", () => {
-    it("lists the User's Plans newest first with Workout summaries", async () => {
+    it("lists the User's Plans newest first with Routine summaries", async () => {
       const listed = await asUser(
         owner,
         async (tx) => await listPlans(tx, owner)
@@ -484,7 +484,7 @@ describe("plan services", () => {
       expect(row?.deletedAt).not.toBeNull();
       expect(row?.isActive).toBeFalsy();
 
-      // its Workouts stay, for the Workout Sessions linked to them
+      // its Routines stay, for the Workout Sessions linked to them
       const remaining = await withService((tx) =>
         tx
           .select({ id: routines.id })
@@ -681,7 +681,7 @@ describe("plan services", () => {
   });
 
   describe("plan creation", () => {
-    it("creates the Plan with its Workouts, Exercises and sets in array order and activates it", async () => {
+    it("creates the Plan with its Routines, Exercises and sets in array order and activates it", async () => {
       const existing = await seedPlan(
         creator,
         "Existing",
@@ -903,7 +903,7 @@ describe("plan services", () => {
       );
     });
 
-    it("updates only the given metadata and keeps the Workouts and their ids", async () => {
+    it("updates only the given metadata and keeps the Routines and their ids", async () => {
       const before = await read(updater, plan.id);
 
       const updated = await asUser(
@@ -927,7 +927,7 @@ describe("plan services", () => {
       await expect(read(updater, plan.id)).resolves.toStrictEqual(updated);
     });
 
-    it("recreates every Workout from the list, in order, with new ids", async () => {
+    it("recreates every Routine from the list, in order, with new ids", async () => {
       const before = await read(updater, plan.id);
       const oldIds = new Set(before?.routines.map((routine) => routine.id));
       const { routines: replacement } = newPlan("Replacement");

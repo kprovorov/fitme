@@ -198,7 +198,7 @@ describe.each([
           {
             exercise_slug: "dips",
             kind: "remove_exercise",
-            workoutExerciseId: "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a",
+            routineExerciseId: "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a",
           } as PlanUpdate["changes"][number],
         ],
         // SAFETY: The fixture plan has id and name; the extra field tests stripping.

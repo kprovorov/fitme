@@ -99,8 +99,8 @@ interface Seeded {
   intruderOpenId: string;
   /** The newcomer's first Workout Session ever, open. */
   newcomerOpenId: string;
-  /** A Workout of the owner's, to start. */
-  ownerWorkoutId: string;
+  /** A Routine of the owner's, to start. */
+  ownerRoutineId: string;
 }
 
 let seeded: Seeded;
@@ -169,20 +169,20 @@ const seed = (): Promise<Seeded> =>
       .values({ frequency: 3, name: "Records plan", userId: owner })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "", name: "Push", order: 1, planId: plan.id })
       .returning({ id: routines.id });
 
     await tx
       .insert(routineExercises)
-      .values({ exerciseSlug: bench, order: 1, routineId: workout.id });
+      .values({ exerciseSlug: bench, order: 1, routineId: routine.id });
 
     return {
       intruderOpenId,
       newcomerOpenId,
       ownerOpenId,
-      ownerWorkoutId: workout.id,
+      ownerRoutineId: routine.id,
     };
   });
 
@@ -290,7 +290,7 @@ describe("a Workout Session's Personal records against the local stack", () => {
 
   it("answers an empty list when starting a Workout Session", async () => {
     const started = await requestAs(owner, "/v1/workout-sessions", {
-      body: JSON.stringify({ routine_id: seeded.ownerWorkoutId }),
+      body: JSON.stringify({ routine_id: seeded.ownerRoutineId }),
       method: "POST",
     });
 

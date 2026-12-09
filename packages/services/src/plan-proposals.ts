@@ -114,11 +114,8 @@ export type SavePlanProposalResult =
    * the one it was sent under, or is sent twice; nothing was written.
    */
   | { ids: string[]; status: "invalid_ids" }
-  /**
-   * It would leave the Plan with no Routine; nothing was written. The status
-   * keeps its old name: Arnold's `propose_plan` switches on it.
-   */
-  | { status: "no_workouts" }
+  /** It would leave the Plan with no Routine; nothing was written. */
+  | { status: "no_routines" }
   | { status: "not_found" };
 
 /** `id` as Postgres prints a uuid (lowercase), so it compares with the ones read. */
@@ -511,7 +508,7 @@ export const savePlanProposal = async (
   }
 
   if (merged.routines.length === 0) {
-    return { status: "no_workouts" };
+    return { status: "no_routines" };
   }
 
   const saved = await savePlan(

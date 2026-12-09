@@ -144,7 +144,7 @@ const set = {
   weight_recommended: 60,
 };
 
-/** A Workout Exercise as the services return it. */
+/** A Routine Exercise as the services return it. */
 const planExercise = (id: string, slug: string) => ({
   exercise_slug: slug,
   id,
@@ -160,10 +160,10 @@ const plan = {
     {
       description: "Push",
       exercises: [
-        planExercise("we_bench", "bench-press"),
-        planExercise("we_retired", "jefferson-curl"),
+        planExercise("re_bench", "bench-press"),
+        planExercise("re_retired", "jefferson-curl"),
       ],
-      id: "workout_1",
+      id: "routine_1",
       name: "Push",
       order: 1,
     },
@@ -200,7 +200,7 @@ const history = [
       },
     ],
     id: "session_1",
-    routine: { id: "workout_1", name: "Push" },
+    routine: { id: "routine_1", name: "Push" },
     status: "finished",
   },
 ];
@@ -251,7 +251,7 @@ const openSession = {
   plan: { id: "plan_1", name: "Push pull" },
   started_at: "2026-10-14T18:00:00+00:00",
   status: "in_progress",
-  routine: { id: "workout_1", name: "Push" },
+  routine: { id: "routine_1", name: "Push" },
 } satisfies Omit<SessionServices.WorkoutSessionDetail, "workout">;
 
 /** Every argument asUser and the services were called with. */
@@ -369,7 +369,7 @@ describe("get_active_plan", () => {
           exercises: [
             {
               exercise_slug: "bench-press",
-              id: "we_bench",
+              id: "re_bench",
               muscle_groups: ["chest"],
               name: "Bench Press",
               exercise_note: null,
@@ -378,7 +378,7 @@ describe("get_active_plan", () => {
             },
             {
               exercise_slug: "jefferson-curl",
-              id: "we_retired",
+              id: "re_retired",
               muscle_groups: [],
               name: "Jefferson curl",
               exercise_note: null,
@@ -398,7 +398,7 @@ describe("get_active_plan", () => {
         routines: [
           {
             ...plan.routines[0],
-            exercises: [planExercise("we_old", "barbell-bench-press")],
+            exercises: [planExercise("re_old", "barbell-bench-press")],
           },
         ],
       })
@@ -479,8 +479,8 @@ describe("get_active_plan", () => {
           {
             ...plan.routines[0],
             exercises: [
-              planExercise("we_old", "barbell-bench-press"),
-              planExercise("we_retired", "jefferson-curl"),
+              planExercise("re_old", "barbell-bench-press"),
+              planExercise("re_retired", "jefferson-curl"),
             ],
           },
         ],
@@ -508,7 +508,7 @@ describe("get_active_plan", () => {
         routines: [
           {
             ...plan.routines[0],
-            exercises: [planExercise("we_old", "barbell-bench-press")],
+            exercises: [planExercise("re_old", "barbell-bench-press")],
           },
         ],
       })
@@ -613,10 +613,10 @@ const withChangedSet = (reps: number) => ({
       ...plan.routines[0],
       exercises: [
         {
-          ...planExercise("we_bench", "bench-press"),
+          ...planExercise("re_bench", "bench-press"),
           sets: [{ ...set, reps_recommended: reps }],
         },
-        planExercise("we_retired", "jefferson-curl"),
+        planExercise("re_retired", "jefferson-curl"),
       ],
     },
   ],
@@ -699,7 +699,7 @@ describe("get_plan", () => {
             {
               exercise_note: ARCH,
               exercise_slug: "bench-press",
-              id: "we_bench",
+              id: "re_bench",
               muscle_groups: ["chest"],
               name: "Bench Press",
               sets: [set],
@@ -707,12 +707,12 @@ describe("get_plan", () => {
             {
               exercise_note: null,
               exercise_slug: "jefferson-curl",
-              id: "we_retired",
+              id: "re_retired",
               muscle_groups: [],
               name: "Jefferson curl",
             },
           ],
-          id: "workout_1",
+          id: "routine_1",
         },
       ],
     });
@@ -839,7 +839,7 @@ describe("get_workouts_history", () => {
       .parse(await getWorkoutsHistory.execute({ limit: 10 }, alice));
 
     expect(session).toMatchObject({
-      routine: { id: "workout_1", name: "Push" },
+      routine: { id: "routine_1", name: "Push" },
     });
     expect(session).not.toHaveProperty("workout");
   });
@@ -978,7 +978,7 @@ describe("get_open_workout_session", () => {
     const answer = await getOpenWorkoutSession.execute({}, alice);
 
     expect(answer).toMatchObject({
-      routine: { id: "workout_1", name: "Push" },
+      routine: { id: "routine_1", name: "Push" },
     });
     expect(answer).not.toHaveProperty("workout");
   });
@@ -1257,9 +1257,9 @@ describe("the App language", () => {
           {
             ...plan.routines[0],
             exercises: [
-              planExercise("we_bench", "bench-press"),
-              planExercise("we_incline", "incline-dumbbell-press"),
-              planExercise("we_retired", "jefferson-curl"),
+              planExercise("re_bench", "bench-press"),
+              planExercise("re_incline", "incline-dumbbell-press"),
+              planExercise("re_retired", "jefferson-curl"),
             ],
           },
         ],

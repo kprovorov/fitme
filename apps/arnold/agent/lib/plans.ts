@@ -17,9 +17,8 @@ export const routinesOf = <R>(plan: { routines?: R[] }): R[] =>
   routineName(plan.routines, "routines");
 
 /**
- * A Plan's own fields without its Routines under the old name: until the
- * services' contract a spread keeps `workouts`, which the model never reads
- * (ADR 0029).
+ * A Plan's own fields without its Routines under the old name, so a spread
+ * never hands the model a `workouts` (ADR 0029).
  */
 const planFields = <P extends object>(plan: P) =>
   withoutOldName(plan, "workouts");

@@ -17,9 +17,9 @@ import {
 /**
  * A Workout Session run end to end through the Public API with the real
  * services facade, through `asUser` on the local stack's pooler: create a
- * Plan, start, log sets, finish, see the Workout rotated and the Workout
+ * Plan, start, log sets, finish, see the Routine rotated and the Workout
  * Session listed as finished, then delete it; and none of it reaching another
- * User's Workouts, Workout Sessions or sets.
+ * User's Routines, Workout Sessions or sets.
  */
 const reported: unknown[] = [];
 
@@ -375,7 +375,7 @@ describe("a Workout Session through the Public API against the local stack", () 
     expect(intruderSessions.body.total).toBe(1);
   });
 
-  it("finishes once, rotating the Workout to the end of the Plan, then answers already_finished", async () => {
+  it("finishes once, rotating the Routine to the end of the Plan, then answers already_finished", async () => {
     const [dayA, dayB] = ownerRun.routineIds;
     await expect(rotation(owner, ownerRun.planId)).resolves.toStrictEqual([
       [dayA, 1],

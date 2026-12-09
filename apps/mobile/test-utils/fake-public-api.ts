@@ -714,9 +714,9 @@ const profileChangesSchema = z.strictObject({
   weight: z.number().optional(),
 });
 
-// The Routine as `routine_id` only: the API still takes its old name,
-// `workout_id`, until the contract of ADR 0029, but the fake refuses it, so a
-// screen still sending it fails its test.
+// The Routine as `routine_id` only: its old name, `workout_id`, left the API
+// with the contract of ADR 0029, and the fake refuses it, so a screen still
+// sending it fails its test.
 const startSessionSchema = z.strictObject({ routine_id: z.string() });
 
 const sessionExerciseSchema = z.strictObject({ exercise_slug: z.string() });
@@ -1426,8 +1426,8 @@ const sessionPersonalRecords = (session: SessionRow) =>
 const sessionBody = (session: SessionRow) => {
   const plan = backend.plans.find(({ id }) => id === session.plan_id);
 
-  // Under `routine` alone: the API answers it under its old name `workout`
-  // too until the contract of ADR 0029, which the app no longer reads.
+  // Under `routine` alone, as the API answers it since the contract of ADR
+  // 0029 dropped its old name `workout`.
   const routine = session.routine_id
     ? { id: session.routine_id, name: session.routineName }
     : null;

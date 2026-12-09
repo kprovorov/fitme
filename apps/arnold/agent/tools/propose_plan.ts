@@ -189,7 +189,7 @@ export const createProposePlan = () => {
           );
         }
 
-        case "no_workouts": {
+        case "no_routines": {
           throw new Error(
             "Nothing was saved: the change would leave the plan without a routine."
           );

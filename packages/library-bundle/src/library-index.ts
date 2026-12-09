@@ -5,7 +5,7 @@ import { BUNDLE_VERSION } from "./schema";
 
 /**
  * The Library index (ADR 0018): what a write needs to check its Exercise
- * slugs and pick its Workouts' Covers, read from the same `library.json`
+ * slugs and pick its Routines' Covers, read from the same `library.json`
  * bundle the Library API is built from. Every Exercise slug with its muscle
  * groups, and every Cover with its id and muscle groups, in bundle order.
  */

@@ -16,7 +16,7 @@ import {
   switchableLibraryIndex,
 } from "../src/test/harness.js";
 
-/** A Cover for leg days and one for hinge days, so each Workout's pick is certain. */
+/** A Cover for leg days and one for hinge days, so each Routine's pick is certain. */
 const LEGS_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
 const HINGE_COVER = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
 
@@ -180,7 +180,7 @@ describe("pOST /v1/plans against the local stack", () => {
     await deleteTestUsers(users);
   });
 
-  it("creates the Plan in full, active, in the User's weight unit, with a Cover per Workout, and reads it back the same", async () => {
+  it("creates the Plan in full, active, in the User's weight unit, with a Cover per Routine, and reads it back the same", async () => {
     const { body, status } = await post(creator, newPlan("Created"));
 
     expect({ body, status }).toMatchObject({

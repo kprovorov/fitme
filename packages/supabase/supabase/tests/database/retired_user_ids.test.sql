@@ -12,7 +12,7 @@ select plan(17);
 -- ------------------------------------------------------------
 -- Fixtures (as postgres, bypassing RLS)
 -- ------------------------------------------------------------
--- Each User gets a Profile, a Plan with a Workout, exercise and set, a
+-- Each User gets a Profile, a Plan with a Routine, exercise and set, a
 -- Workout Session with an exercise and set.
 create temporary table test_users (n int, user_id text) on commit drop;
 insert into test_users values

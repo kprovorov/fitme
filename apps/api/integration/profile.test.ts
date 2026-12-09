@@ -154,17 +154,17 @@ const seedMetricUser = (userId: string) =>
       .values({ frequency: 3, goal: "strength", place: "gym", userId })
       .returning({ id: plans.id });
 
-    const [workout] = await tx
+    const [routine] = await tx
       .insert(routines)
       .values({ description: "Push", name: "A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
 
-    const [workoutExercise] = await tx
+    const [routineExercise] = await tx
       .insert(routineExercises)
       .values({
         exerciseSlug: "barbell-back-squat",
         order: 1,
-        routineId: workout.id,
+        routineId: routine.id,
       })
       .returning({ id: routineExercises.id });
 
@@ -175,7 +175,7 @@ const seedMetricUser = (userId: string) =>
         repsRecommended: 5,
         restRecommended: 120,
         weightRecommended: "60",
-        routineExerciseId: workoutExercise.id,
+        routineExerciseId: routineExercise.id,
       })
       .returning({ id: routineExerciseSets.id });
 
@@ -218,7 +218,7 @@ describe("pATCH /v1/profile against the local stack", () => {
 
   afterAll(async () => {
     await withService(async (tx) => {
-      // A Plan's Workouts, Exercises and sets cascade
+      // A Plan's Routines, Exercises and sets cascade
       await tx.delete(plans).where(inArray(plans.userId, editors));
       await tx.delete(profiles).where(inArray(profiles.userId, editors));
     });

@@ -111,7 +111,7 @@ export const noteExerciseSlug = async (
   return { exerciseSlug };
 };
 
-/** A Workout Exercise or Workout Session Exercise as the services return it. */
+/** A Routine Exercise or Workout Session Exercise as the services return it. */
 interface StoredExercise<Set> {
   exercise_slug: string;
   id: string;

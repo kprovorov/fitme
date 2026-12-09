@@ -41,7 +41,7 @@ const users = [metric, imperial, noProfile, noPlans, converting];
 /** Day A's Cover, as the Public API's create will assign one (ADR 0014). */
 const dayACover = randomUUID();
 
-/** A Plan of two Workouts: Day A with a Cover, Day B without. */
+/** A Plan of two Routines: Day A with a Cover, Day B without. */
 const newPlan = (name: string): NewPlanWithRoutines => ({
   description: `${name} description`,
   experience_level: "intermediate",

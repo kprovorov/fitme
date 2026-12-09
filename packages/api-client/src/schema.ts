@@ -2715,7 +2715,7 @@ export interface paths {
     };
     /**
      * Preview a Workout Session's Plan Update
-     * @description The Plan Update of a finished Workout Session: the Exercise changes it made to its Workout (Exercises replaced, added or removed; an Exercise whose every set the User removed counts as removed), which the User can save to the Plan. Writes nothing. Sets added to or removed from an Exercise that stays are never part of it: `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. A Workout Session without a Plan Update answers no changes.
+     * @description The Plan Update of a finished Workout Session: the Exercise changes it made to its Routine (Exercises replaced, added or removed; an Exercise whose every set the User removed counts as removed), which the User can save to the Plan. Writes nothing. Sets added to or removed from an Exercise that stays are never part of it: `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. A Workout Session without a Plan Update answers no changes.
      */
     get: {
       parameters: {
@@ -2785,7 +2785,7 @@ export interface paths {
     put?: never;
     /**
      * Apply a Workout Session's Plan Update
-     * @description Applies the Plan Update of a finished Workout Session to its Workout in one transaction (replacements, then Exercise removals renumbering the rest from 1, then added Exercises appended) and answers what it applied. Only Exercise changes are applied: no set is added to or removed from an Exercise that stays, `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. Once applied, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.
+     * @description Applies the Plan Update of a finished Workout Session to its Routine in one transaction (replacements, then Exercise removals renumbering the rest from 1, then added Exercises appended) and answers what it applied. Only Exercise changes are applied: no set is added to or removed from an Exercise that stays, `add_sets` is never answered and `set_removals` is always empty. `include_set_removals` is accepted and ignored. Once applied, the Workout Session has no Plan Update: a repeated or concurrent apply answers no changes and writes nothing.
      */
     post: {
       parameters: {
@@ -3042,7 +3042,7 @@ export interface components {
         message: string;
       };
     };
-    /** @description The User's note on one Exercise (a Note): one per Exercise, the same in every Plan and Workout */
+    /** @description The User's note on one Exercise (a Note): one per Exercise, the same in every Plan and Routine */
     ExerciseNote: {
       /**
        * @description The Exercise slug the note is on, as it was saved
@@ -3857,7 +3857,7 @@ export interface components {
       order: number;
       /** @description In order */
       sets: components["schemas"]["WorkoutSessionSet"][];
-      /** @description The Previous sets: the sets with positive reps, in order, of the first Workout Session Exercise (by `order`) with this exact `exercise_slug` in the User's most recent Workout Session that started before this one (ties by id) and has one with a set with positive reps. Plans and Workouts don't matter, and this Workout Session never counts itself. Only the first 100 sets by position count. Empty when there's no such earlier Workout Session */
+      /** @description The Previous sets: the sets with positive reps, in order, of the first Workout Session Exercise (by `order`) with this exact `exercise_slug` in the User's most recent Workout Session that started before this one (ties by id) and has one with a set with positive reps. Plans and Routines don't matter, and this Workout Session never counts itself. Only the first 100 sets by position count. Empty when there's no such earlier Workout Session */
       previous_sets: components["schemas"]["PreviousSet"][];
     };
     /** @description What the User did in this set the last time they logged the Exercise */

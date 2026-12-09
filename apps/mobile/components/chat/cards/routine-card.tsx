@@ -88,7 +88,7 @@ const RoutineCardBody = ({
 
   // Start stays pressable while the open Workout Session is unknown (a
   // failed read never blocks); the API's 409 then alerts "Finish or discard
-  // <Workout> first", with a way into that session.
+  // <Routine> first", with a way into that session.
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     routine.id,
     openSession,

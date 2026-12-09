@@ -88,7 +88,7 @@ const TermsOfServicePage = () => (
     </p>
     <ul>
       <li>Creating a training plan makes it your active plan.</li>
-      <li>Replacing a plan’s workouts recreates those workouts.</li>
+      <li>Replacing a plan’s routines recreates those routines.</li>
       <li>
         Updating an existing logged set can overwrite its recorded values.
       </li>

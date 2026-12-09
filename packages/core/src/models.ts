@@ -288,11 +288,8 @@ export type Plan = Model & {
   /** `plans.note` is nullable: a Plan without a note carries `null`. */
   note: string | null;
   is_active: boolean;
-  /**
-   * Its Routines, in rotation order. Fields keep the stored data's names
-   * (`workouts`, `workout_id`) until the tables are renamed (ADR 0029).
-   */
-  workouts: Routine[];
+  /** Its Routines, in rotation order (ADR 0029). */
+  routines: Routine[];
 };
 
 /** One of a Plan's training days (ADR 0029), once called a Workout. */
@@ -309,8 +306,8 @@ export type Routine = Model & {
 
 /** An Exercise in a Routine, with its planned sets. */
 export type RoutineExercise = Model & {
-  workout_id: string;
-  workout: Routine;
+  routine_id: string;
+  routine: Routine;
   /** The Exercise, by its Exercise slug: details come from the Library API. */
   exercise_slug: string;
   order: number;
@@ -319,7 +316,7 @@ export type RoutineExercise = Model & {
 
 /** A planned set of a Routine Exercise. */
 export type RoutineExerciseSet = Model & {
-  workout_exercise_id: string;
+  routine_exercise_id: string;
   order: number;
   reps_recommended: number;
   weight_recommended: number;
@@ -327,7 +324,7 @@ export type RoutineExerciseSet = Model & {
 };
 
 export type WorkoutSession = Model & {
-  workout_id: string | null;
+  routine_id: string | null;
   plan_id: string | null;
   user_id: string;
   started_at: string;
@@ -335,7 +332,7 @@ export type WorkoutSession = Model & {
   finished_at: string | null;
   exercises: WorkoutSessionExercise[];
   /** The Routine it was started from, `null` once that is gone. */
-  workout: Routine | null;
+  routine: Routine | null;
 };
 
 export type WorkoutSessionExercise = Model & {
@@ -370,7 +367,7 @@ export interface PlanData {
   place?: Place | null;
   /** Minutes, optional (ADR 0017): left out or `null`, the Plan has none. */
   workout_duration?: number | null;
-  workouts: RoutineData[];
+  routines: RoutineData[];
 }
 
 export interface RoutineData {
