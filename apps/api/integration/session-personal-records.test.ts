@@ -290,7 +290,7 @@ describe("a Workout Session's Personal records against the local stack", () => {
 
   it("answers an empty list when starting a Workout Session", async () => {
     const started = await requestAs(owner, "/v1/workout-sessions", {
-      body: JSON.stringify({ workout_id: seeded.ownerWorkoutId }),
+      body: JSON.stringify({ routine_id: seeded.ownerWorkoutId }),
       method: "POST",
     });
 

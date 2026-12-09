@@ -60,8 +60,7 @@ const twoDayPlan = (name: string) => ({
   goal: "muscle-gain",
   name,
   place: "gym",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Squats",
       exercises: [
@@ -100,6 +99,7 @@ const twoDayPlan = (name: string) => ({
       name: "Day B",
     },
   ],
+  workout_duration: 60,
 });
 
 type SessionFlowBody =
@@ -138,11 +138,11 @@ const request = async (
 interface Ran {
   planId: string;
   sessionId: string;
+  routineIds: string[];
   setIds: string[];
-  workoutIds: string[];
 }
 
-/** A Plan created through the API and a Workout Session started on its first Workout. */
+/** A Plan created through the API and a Workout Session started on its first Routine. */
 const startOne = async (userId: string, name: string): Promise<Ran> => {
   const created = await request(userId, "POST", "/v1/plans", twoDayPlan(name));
 
@@ -150,12 +150,12 @@ const startOne = async (userId: string, name: string): Promise<Ran> => {
     throw new Error(`Creating a Plan answered ${created.status}`);
   }
 
-  const workoutIds = created.body.data.workouts.map(
-    (workout: { id: string }) => workout.id
+  const routineIds = created.body.data.routines.map(
+    (routine: { id: string }) => routine.id
   );
 
   const started = await request(userId, "POST", "/v1/workout-sessions", {
-    workout_id: workoutIds[0],
+    routine_id: routineIds[0],
   });
 
   if (started.status !== 201) {
@@ -169,17 +169,17 @@ const startOne = async (userId: string, name: string): Promise<Ran> => {
       (exercise: { sets: { id: string }[] }) =>
         exercise.sets.map((set) => set.id)
     ),
-    workoutIds,
+    routineIds,
   };
 };
 
-/** The Workout ids of a Plan in rotation order, as the API shows them. */
+/** The Routine ids of a Plan in rotation order, as the API shows them. */
 const rotation = async (userId: string, planId: string) => {
   const { body } = await request(userId, "GET", `/v1/plans/${planId}`);
 
-  return body.data.workouts.map((workout: { id: string; order: number }) => [
-    workout.id,
-    workout.order,
+  return body.data.routines.map((routine: { id: string; order: number }) => [
+    routine.id,
+    routine.order,
   ]);
 };
 
@@ -215,7 +215,7 @@ describe("a Workout Session through the Public API against the local stack", () 
     );
 
     const resumed = await request(owner, "POST", "/v1/workout-sessions", {
-      workout_id: ownerRun.workoutIds[0],
+      routine_id: ownerRun.routineIds[0],
     });
 
     expect(resumed.status).toBe(200);
@@ -232,33 +232,19 @@ describe("a Workout Session through the Public API against the local stack", () 
         },
       ],
       status: "in_progress",
-      routine: { id: ownerRun.workoutIds[0], name: "Day A" },
+      routine: { id: ownerRun.routineIds[0], name: "Day A" },
       weight_unit: "lbs",
-      workout: { id: ownerRun.workoutIds[0], name: "Day A" },
     });
-  });
-
-  it("resumes it under `routine_id` exactly as under `workout_id`", async () => {
-    const first = await request(
-      owner,
-      "GET",
-      `/v1/workout-sessions/${ownerRun.sessionId}`
-    );
-
-    const resumed = await request(owner, "POST", "/v1/workout-sessions", {
-      routine_id: ownerRun.workoutIds[0],
-    });
-
-    expect(resumed.status).toBe(200);
-    expect(resumed.body).toStrictEqual(first.body);
+    expect(resumed.body.data).not.toHaveProperty("workout");
   });
 
   it.each([
+    ["the old name", (routineId: string) => ({ workout_id: routineId })],
     [
       "both names",
       (routineId: string) => ({ routine_id: routineId, workout_id: routineId }),
     ],
-    ["neither name", () => ({})],
+    ["no name", () => ({})],
   ])(
     "refuses a start under %s with 400 invalid_request, writing nothing",
     async (_, bodyFor) => {
@@ -269,7 +255,7 @@ describe("a Workout Session through the Public API against the local stack", () 
         "POST",
         "/v1/workout-sessions",
         // The other Routine: a start would refuse it with 409, not 400.
-        bodyFor(ownerRun.workoutIds[1])
+        bodyFor(ownerRun.routineIds[1])
       );
 
       expect(refused.status).toBe(400);
@@ -281,25 +267,21 @@ describe("a Workout Session through the Public API against the local stack", () 
     }
   );
 
-  // The `workout_id` case goes with the contract of ADR 0029.
-  it.each(["routine_id", "workout_id"])(
-    "refuses another Routine under %s with 409 session_in_progress naming the open one, writing nothing",
-    async (name) => {
-      const before = await request(owner, "GET", "/v1/workout-sessions");
+  it("refuses another Routine with 409 session_in_progress naming the open one, writing nothing", async () => {
+    const before = await request(owner, "GET", "/v1/workout-sessions");
 
-      const refused = await request(owner, "POST", "/v1/workout-sessions", {
-        [name]: ownerRun.workoutIds[1],
-      });
+    const refused = await request(owner, "POST", "/v1/workout-sessions", {
+      routine_id: ownerRun.routineIds[1],
+    });
 
-      expect(refused.status).toBe(409);
-      expect(refused.body.error.code).toBe("session_in_progress");
-      expect(refused.body.error.message).toContain('"Day A"');
-      await expect(
-        request(owner, "GET", "/v1/workout-sessions")
-      ).resolves.toStrictEqual(before);
-      expect(reported).toStrictEqual([]);
-    }
-  );
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("session_in_progress");
+    expect(refused.body.error.message).toContain('"Day A"');
+    await expect(
+      request(owner, "GET", "/v1/workout-sessions")
+    ).resolves.toStrictEqual(before);
+    expect(reported).toStrictEqual([]);
+  });
 
   it("logs sets in the User's unit", async () => {
     const logged = await request(
@@ -328,7 +310,7 @@ describe("a Workout Session through the Public API against the local stack", () 
     expect(bodyweight.status).toBe(200);
   });
 
-  it("never reaches another User's Workout, Workout Session or set", async () => {
+  it("never reaches another User's Routine, Workout Session or set", async () => {
     const before = await request(
       intruder,
       "GET",
@@ -338,7 +320,7 @@ describe("a Workout Session through the Public API against the local stack", () 
     const planBefore = await rotation(intruder, intruderRun.planId);
 
     const started = await request(owner, "POST", "/v1/workout-sessions", {
-      workout_id: intruderRun.workoutIds[1],
+      routine_id: intruderRun.routineIds[1],
     });
 
     const logged = await request(
@@ -394,7 +376,7 @@ describe("a Workout Session through the Public API against the local stack", () 
   });
 
   it("finishes once, rotating the Workout to the end of the Plan, then answers already_finished", async () => {
-    const [dayA, dayB] = ownerRun.workoutIds;
+    const [dayA, dayB] = ownerRun.routineIds;
     await expect(rotation(owner, ownerRun.planId)).resolves.toStrictEqual([
       [dayA, 1],
       [dayB, 2],
@@ -483,18 +465,17 @@ describe("a Workout Session through the Public API against the local stack", () 
     });
   });
 
-  // Every other start in this suite goes under `workout_id`.
-  it("starts another Routine under `routine_id` with 201 once the open one is finished", async () => {
+  it("starts another Routine with 201 once the open one is finished", async () => {
     const started = await request(owner, "POST", "/v1/workout-sessions", {
-      routine_id: ownerRun.workoutIds[1],
+      routine_id: ownerRun.routineIds[1],
     });
 
     expect(started.status).toBe(201);
     expect(started.body.data.routine).toStrictEqual({
-      id: ownerRun.workoutIds[1],
+      id: ownerRun.routineIds[1],
       name: "Day B",
     });
-    expect(started.body.data.workout).toStrictEqual(started.body.data.routine);
+    expect(started.body.data).not.toHaveProperty("workout");
     const path = `/v1/workout-sessions/${started.body.data.id}`;
     const deleted = await request(owner, "DELETE", path);
     expect(deleted.status).toBe(204);
@@ -511,18 +492,15 @@ describe("a Workout Session through the Public API against the local stack", () 
     expect(missing.status).toBe(404);
   });
 
-  it.each(["routine_id", "workout_id"])(
-    "answers 404 under %s for a Routine nobody has",
-    async (name) => {
-      const started = await request(owner, "POST", "/v1/workout-sessions", {
-        [name]: "00000000-0000-4000-8000-000000000000",
-      });
+  it("answers 404 for a Routine nobody has", async () => {
+    const started = await request(owner, "POST", "/v1/workout-sessions", {
+      routine_id: "00000000-0000-4000-8000-000000000000",
+    });
 
-      expect(started.status).toBe(404);
-    }
-  );
+    expect(started.status).toBe(404);
+  });
 
-  it("answers 404 for a Workout of a deleted Plan", async () => {
+  it("answers 404 for a Routine of a deleted Plan", async () => {
     await withService((tx) =>
       tx
         .update(plans)
@@ -531,7 +509,7 @@ describe("a Workout Session through the Public API against the local stack", () 
     );
 
     const started = await request(owner, "POST", "/v1/workout-sessions", {
-      workout_id: ownerRun.workoutIds[1],
+      routine_id: ownerRun.routineIds[1],
     });
 
     expect(started.status).toBe(404);

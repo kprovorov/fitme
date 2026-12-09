@@ -441,7 +441,7 @@ describe("previous sets against the local stack", () => {
 
     const start = () =>
       requestAs(starter, "/v1/workout-sessions", {
-        body: JSON.stringify({ workout_id: seeded.starterRoutineId }),
+        body: JSON.stringify({ routine_id: seeded.starterRoutineId }),
         method: "POST",
       });
 

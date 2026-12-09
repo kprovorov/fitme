@@ -9,7 +9,7 @@ import type {
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
-const WORKOUT_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+const ROUTINE_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 
 const PLAN = { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" };
 
@@ -28,7 +28,7 @@ const summary: Summary = {
   started_at: "2026-10-01T10:00:00.123456+00:00",
   status: "in_progress",
   trained_exercises: [],
-  routine: { id: WORKOUT_ID, name: "Push" },
+  routine: { id: ROUTINE_ID, name: "Push" },
   volume: 644,
 };
 
@@ -54,15 +54,6 @@ const finishedSummary: Summary = {
     { exercise_slug: "Legacy_Squat", set_count: 2 },
   ],
 };
-
-/**
- * A summary as the API answers it: its Routine under `routine` and, until the
- * contract of ADR 0029, under `workout` too.
- */
-const shownSummary = (listed: Summary) => ({
-  ...listed,
-  workout: listed.routine,
-});
 
 type ListOptions = Parameters<UserServices["listWorkoutSessions"]>[0];
 
@@ -107,7 +98,7 @@ describe("gET /v1/workout-sessions", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
-      data: [shownSummary(summary), shownSummary(finishedSummary)],
+      data: [summary, finishedSummary],
       hasMore: false,
       total: 2,
       weight_unit: "kg",
@@ -116,7 +107,7 @@ describe("gET /v1/workout-sessions", () => {
     expect(servicesFor).toStrictEqual(["user_alice"]);
   });
 
-  it("answers each Workout Session's Routine under `routine` and `workout` alike, `null` in both once it's gone", async () => {
+  it("answers each Workout Session's Routine under `routine` alone, `null` once it's gone", async () => {
     const { services } = listing({
       sessions: [summary, finishedSummary],
       total: 2,
@@ -128,24 +119,13 @@ describe("gET /v1/workout-sessions", () => {
 
     const body = await response.json();
     expect(
-      body.data.map(
-        ({
-          routine,
-          workout,
-        }: {
-          routine: Summary["routine"];
-          workout: Summary["routine"];
-        }) => ({
-          routine,
-          workout,
-        })
-      )
+      body.data.map((shownSession: { routine: Summary["routine"] }) => ({
+        hasWorkout: "workout" in shownSession,
+        routine: shownSession.routine,
+      }))
     ).toStrictEqual([
-      {
-        routine: { id: WORKOUT_ID, name: "Push" },
-        workout: { id: WORKOUT_ID, name: "Push" },
-      },
-      { routine: null, workout: null },
+      { hasWorkout: false, routine: { id: ROUTINE_ID, name: "Push" } },
+      { hasWorkout: false, routine: null },
     ]);
   });
 
@@ -159,7 +139,7 @@ describe("gET /v1/workout-sessions", () => {
     );
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: [shownSummary(summary)],
+      data: [summary],
       hasMore: true,
       total: 3,
       weight_unit: "kg",
@@ -254,7 +234,7 @@ describe("gET /v1/workout-sessions", () => {
       ...summary,
       plan: { ...PLAN, deleted_at: null },
       trained_exercises: [{ ...PULL_UP, muscle_groups: ["lats"] }],
-      routine: { id: WORKOUT_ID, name: "Push", order: 1 },
+      routine: { id: ROUTINE_ID, name: "Push", order: 1 },
       user_id: "user_alice",
     };
 
@@ -268,7 +248,7 @@ describe("gET /v1/workout-sessions", () => {
     await expect(response.json()).resolves.toStrictEqual({
       data: [
         {
-          ...shownSummary(summary),
+          ...summary,
           trained_exercises: [PULL_UP],
         },
       ],
@@ -389,7 +369,6 @@ const shown = {
   exercises: [exercise],
   personal_records: [],
   weight_unit: "lbs",
-  workout: sessionFields.routine,
 };
 
 describe("gET /v1/workout-sessions/:id", () => {
@@ -448,7 +427,7 @@ describe("gET /v1/workout-sessions/:id", () => {
     });
   });
 
-  it("answers `null` under `routine` and `workout` once its Routine is gone", async () => {
+  it("answers `null` under `routine` once its Routine is gone", async () => {
     const { app } = testApp({
       services: fakeServices({
         getWorkoutSession: () =>
@@ -462,7 +441,7 @@ describe("gET /v1/workout-sessions/:id", () => {
     const response = await get(app, `/v1/workout-sessions/${SESSION_ID}`);
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: { ...shown, routine: null, workout: null },
+      data: { ...shown, routine: null },
     });
   });
 
@@ -507,7 +486,7 @@ describe("gET /v1/workout-sessions/:id", () => {
           },
         ],
         user_id: "user_alice",
-        workout_id: WORKOUT_ID,
+        workout_id: ROUTINE_ID,
       },
     };
 

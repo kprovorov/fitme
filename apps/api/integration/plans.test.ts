@@ -121,9 +121,7 @@ const get = async (path: string, userId: string) => {
 
 /**
  * The Plan as the contract shows it: Exercises by slug only, its Routines
- * under `routines` and, by their old name, `workouts` (ADR 0029), with
- * `changes` since it was created. Read off the services' answer itself, never a
- * spread copy, which leaves their `routines` twin behind.
+ * under `routines` (ADR 0029), with `changes` since it was created.
  */
 const expected = (
   plan: ServicesPlan,
@@ -145,7 +143,6 @@ const expected = (
     ...changes,
     routines,
     weight_unit: weightUnit,
-    workouts: routines,
   };
 };
 
@@ -201,7 +198,7 @@ describe("plans against the local stack", () => {
   });
 
   describe("gET /v1/plans against the local stack", () => {
-    it("lists the User's live Plans newest first with Routine summaries, under both names", async () => {
+    it("lists the User's live Plans newest first with Routine summaries", async () => {
       const { body, status } = await get("/v1/plans", metric);
 
       expect(status).toBe(200);
@@ -214,7 +211,7 @@ describe("plans against the local stack", () => {
         [active.id, true],
         [older.id, false],
       ]);
-      expect(body.data[0].workouts).toStrictEqual([
+      expect(body.data[0].routines).toStrictEqual([
         {
           cover: dayACover,
           exercise_count: 2,
@@ -230,7 +227,7 @@ describe("plans against the local stack", () => {
           order: 2,
         },
       ]);
-      expect(body.data[0].routines).toStrictEqual(body.data[0].workouts);
+      expect(body.data[0]).not.toHaveProperty("workouts");
     });
 
     it("answers an empty list for a User without Plans", async () => {
@@ -250,7 +247,7 @@ describe("plans against the local stack", () => {
         data: expected(older, "kg", { is_active: false }),
       });
       expect(
-        body.data.workouts[0].exercises.map(
+        body.data.routines[0].exercises.map(
           (exercise: { exercise_slug: string; sets: { order: number }[] }) => [
             exercise.exercise_slug,
             exercise.sets.map((set) => set.order),
@@ -261,8 +258,8 @@ describe("plans against the local stack", () => {
         ["barbell-deadlift", [1]],
       ]);
       expect(
-        body.data.workouts.map(
-          (workout: { cover: string | null }) => workout.cover
+        body.data.routines.map(
+          (routine: { cover: string | null }) => routine.cover
         )
       ).toStrictEqual([dayACover, null]);
       expect(JSON.stringify(body)).not.toMatch(LEGACY_OR_INTERNAL_FIELD);
@@ -274,7 +271,7 @@ describe("plans against the local stack", () => {
         data: expected(imperialPlan, "lbs"),
       });
       expect(
-        imperialRead.body.data.workouts[0].exercises[0].sets[0]
+        imperialRead.body.data.routines[0].exercises[0].sets[0]
           .weight_recommended
       ).toBe(80.5);
 
@@ -377,7 +374,7 @@ describe("plans against the local stack", () => {
       expect(status).toBe(200);
       expect(body.data.weight_unit).toBe("kg");
       expect(
-        body.data.workouts[0].exercises[0].sets.map(
+        body.data.routines[0].exercises[0].sets.map(
           (set: { weight_recommended: number }) => set.weight_recommended
         )
       ).toStrictEqual([36.51, 40.82]);

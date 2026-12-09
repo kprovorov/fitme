@@ -48,11 +48,8 @@ const plan: PlanInFull = {
   workout_duration: 60,
 };
 
-/**
- * The Plan in full as the contract shows it, without its `weight_unit`: its
- * Routines under both names.
- */
-const detail = { ...plan, workouts: plan.routines };
+/** The Plan in full as the contract shows it, without its `weight_unit`. */
+const detail = plan;
 
 /** `plan` as the facade answers it, with fields the contract never shows. */
 const weighed = (
@@ -69,7 +66,7 @@ const weighed = (
 });
 
 // Includes the extra fields sent to check rejection of unknown metadata and of
-// a Plan's days under their old name, which the services no longer take.
+// a Plan's days under their old name, which the API no longer takes.
 interface PlanPatchBody extends PlanChanges {
   owner?: string;
   workouts?: unknown;

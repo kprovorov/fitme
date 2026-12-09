@@ -42,12 +42,8 @@ const summaryRoutines = [
 /** A Plan summary as the facade answers it: its Routines under `routines`. */
 const listedPlan = { ...planColumns, routines: summaryRoutines };
 
-/** A Plan summary as the contract shows it: the same Routines under both names. */
-const summary = {
-  ...planColumns,
-  routines: summaryRoutines,
-  workouts: summaryRoutines,
-};
+/** A Plan summary as the contract shows it, the same as the facade answers it. */
+const summary = listedPlan;
 
 describe("gET /v1/plans", () => {
   it("answers the signed-in User's Plans as the services list them", async () => {
@@ -71,7 +67,7 @@ describe("gET /v1/plans", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
-      data: [summary, { ...older, routines: [], workouts: [] }],
+      data: [summary, { ...older, routines: [] }],
     });
     expect(servicesFor).toStrictEqual(["user_alice"]);
   });
@@ -157,15 +153,8 @@ const detailRoutines = [
   },
 ];
 
-/**
- * A Plan in full as the contract shows it, without its `weight_unit`: the
- * same Routines under both names.
- */
-const detail = {
-  ...planColumns,
-  routines: detailRoutines,
-  workouts: detailRoutines,
-};
+/** A Plan in full as the contract shows it, without its `weight_unit`. */
+const detail = { ...planColumns, routines: detailRoutines };
 
 /**
  * The Plan in full as the facade answers it: its Routines under `routines`
@@ -233,9 +222,6 @@ describe("gET /v1/plans/{id}", () => {
       expect(body.data.weight_unit).toBe(weightUnit);
       expect(
         body.data.routines[0].exercises[0].sets[0].weight_recommended
-      ).toBe(80.5);
-      expect(
-        body.data.workouts[0].exercises[0].sets[0].weight_recommended
       ).toBe(80.5);
     }
   );

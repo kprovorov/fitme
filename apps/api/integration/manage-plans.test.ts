@@ -67,7 +67,7 @@ const newPlan = (name: string): NewPlanWithRoutines => ({
 
 /**
  * A request body of the Plan routes: a Plan write's fields, its Routines
- * under `routines` or, by the old name the API still takes, `workouts`.
+ * under `routines`, or under `workouts`, the old name the API refuses.
  */
 type PlanBody = Partial<PlanMetadata> & {
   routines?: PlanRoutineInput[];

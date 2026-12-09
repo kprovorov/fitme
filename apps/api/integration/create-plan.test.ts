@@ -63,8 +63,7 @@ const testUserId = (label: string) =>
 const creator = testUserId("creator");
 const keeper = testUserId("keeper");
 const refused = testUserId("refused");
-const routinesCreator = testUserId("routines");
-const users = [creator, keeper, refused, routinesCreator];
+const users = [creator, keeper, refused];
 
 const newPlan = (name: string) => ({
   description: `${name} description`,
@@ -74,8 +73,7 @@ const newPlan = (name: string) => ({
   name,
   note: "Deload every fourth week",
   place: "gym",
-  workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Squats then deadlifts",
       exercises: [
@@ -124,24 +122,14 @@ const newPlan = (name: string) => ({
       name: "Day B",
     },
   ],
+  workout_duration: 60,
 });
 
-/** `newPlan(name)` with its Routines under `routines`, their new name (ADR 0029). */
-const newPlanUnderRoutines = (name: string) => {
-  const { workouts, ...rest } = newPlan(name);
-
-  return { ...rest, routines: workouts };
-};
-
-/** The fields of an answered Plan that differ between two creates of the same body. */
-interface AnsweredPlan {
-  created_at: string;
-  description: string;
-  id: string;
-  is_active: boolean;
-  name: string;
-  updated_at: string;
-}
+/** A Plan body with its Routines under `workouts`, their old name (ADR 0029). */
+const underOldName = ({ routines, ...rest }: ReturnType<typeof newPlan>) => ({
+  ...rest,
+  workouts: routines,
+});
 
 const post = async (userId: string, payload: unknown) => {
   const response = await app.request("/v1/plans", {
@@ -208,8 +196,8 @@ describe("pOST /v1/plans against the local stack", () => {
       status: 201,
     });
     expect(
-      body.data.workouts.map(
-        (workout: {
+      body.data.routines.map(
+        (routine: {
           exercises: {
             exercise_slug: string;
             order: number;
@@ -218,9 +206,9 @@ describe("pOST /v1/plans against the local stack", () => {
           name: string;
           order: number;
         }) => [
-          workout.order,
-          workout.name,
-          workout.exercises.map((exercise) => [
+          routine.order,
+          routine.name,
+          routine.exercises.map((exercise) => [
             exercise.order,
             exercise.exercise_slug,
             exercise.sets.map((set) => [set.order, set.weight_recommended]),
@@ -247,8 +235,8 @@ describe("pOST /v1/plans against the local stack", () => {
     ]);
     // Day A ties quadriceps and hamstrings, so its first-met group wins.
     expect(
-      body.data.workouts.map(
-        (workout: { cover: string | null }) => workout.cover
+      body.data.routines.map(
+        (routine: { cover: string | null }) => routine.cover
       )
     ).toStrictEqual([LEGS_COVER, HINGE_COVER]);
     expect({
@@ -263,7 +251,7 @@ describe("pOST /v1/plans against the local stack", () => {
 
   it("with activate: false, creates the Plan inactive and keeps the active Plan", async () => {
     const active = await asUser(keeper, (tx) =>
-      createPlan(tx, keeper, newPlanUnderRoutines("Active"))
+      createPlan(tx, keeper, newPlan("Active"))
     );
 
     const { body: created, status } = await post(keeper, {
@@ -283,7 +271,7 @@ describe("pOST /v1/plans against the local stack", () => {
 
   it("refuses unknown slugs with 400 unknown_exercises, writing nothing, unreported", async () => {
     const payload = newPlan("Unknown");
-    payload.workouts[1].exercises[0].exercise_slug = "made-up-press";
+    payload.routines[1].exercises[0].exercise_slug = "made-up-press";
 
     const { body: answer, status } = await post(refused, payload);
 
@@ -296,54 +284,30 @@ describe("pOST /v1/plans against the local stack", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("creates from a body under `routines` the Plan a body under `workouts` creates, its Routines under both names", async () => {
-    const underRoutines = await post(
-      routinesCreator,
-      newPlanUnderRoutines("Routines")
-    );
-
-    const { data } = underRoutines.body;
-    const readBack = await get(`/v1/plans/${data.id}`, routinesCreator);
-    const underWorkouts = await post(routinesCreator, newPlan("Workouts"));
-
-    expect(underRoutines.status).toBe(201);
-    expect(data.routines).toStrictEqual(data.workouts);
-    expect(readBack).toStrictEqual({ body: underRoutines.body, status: 200 });
-
-    // The same Plan but for its ids, timestamps, name, description and activation
-    const shapeOf = ({
-      created_at: _created,
-      description: _description,
-      id: _id,
-      is_active: _active,
-      name: _name,
-      updated_at: _updated,
-      ...rest
-    }: AnsweredPlan) =>
-      JSON.parse(JSON.stringify(rest).replaceAll(/"id":"[^"]+"/gu, '"id":"…"'));
-
-    expect(shapeOf(data)).toStrictEqual(shapeOf(underWorkouts.body.data));
-  });
-
   it.each([
     [
-      "both `routines` and `workouts`",
-      { ...newPlan("Both"), routines: newPlan("Both").workouts },
+      "its Routines under `workouts`, their old name",
+      underOldName(newPlan("Old name")),
+      "workouts",
     ],
     [
-      "neither `routines` nor `workouts`",
-      (({ workouts: _workouts, ...rest }) => rest)(newPlan("Neither")),
+      "both `routines` and `workouts`",
+      { ...newPlan("Both"), workouts: newPlan("Both").routines },
+      "workouts",
+    ],
+    [
+      "no Routines",
+      (({ routines: _routines, ...rest }) => rest)(newPlan("Neither")),
+      "routines",
     ],
   ])(
     "answers 400 invalid_request for a body with %s, writing nothing, unreported",
-    async (_case, payload) => {
+    async (_case, payload, field) => {
       const { body: answer, status } = await post(refused, payload);
 
       expect(status).toBe(400);
       expect(answer.error.code).toBe("invalid_request");
-      expect(answer.error.message).toContain(
-        "Send the Plan's Routines under `routines`"
-      );
+      expect(answer.error.message).toContain(field);
       await expect(plansOf(refused)).resolves.toStrictEqual([]);
       expect(reported).toStrictEqual([]);
     }

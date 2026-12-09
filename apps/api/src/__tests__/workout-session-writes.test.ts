@@ -11,7 +11,7 @@ import type { UserServices, WorkoutSessionInFull } from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
-const WORKOUT_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+const ROUTINE_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const SET_ID = "3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6a7b";
 
 const set: WorkoutSessionSet = {
@@ -43,7 +43,7 @@ const sessionFields = {
   finished_at: null,
   id: SESSION_ID,
   plan: { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" },
-  routine: { id: WORKOUT_ID, name: "Push" },
+  routine: { id: ROUTINE_ID, name: "Push" },
   started_at: "2026-10-01T10:00:00.123456+00:00",
   status: "in_progress",
 } as const;
@@ -56,13 +56,12 @@ const session: WorkoutSessionInFull & { user_id: string } = {
   user_id: "user_alice",
 };
 
-/** The same Workout Session as the API answers it, its Routine under both names. */
+/** The same Workout Session as the API answers it. */
 const shown = {
   ...sessionFields,
   exercises: [sessionExercise],
   personal_records: [],
   weight_unit: "lbs",
-  workout: sessionFields.routine,
 };
 
 /** The Personal records the finish awarded, in the answer's unit. */
@@ -132,172 +131,170 @@ const recording = <M extends keyof UserServices>(
   return { calls, services };
 };
 
-// Every start runs under the Routine's new name and its old one (ADR 0029):
-// the `workout_id` cases go with the contract.
-describe.each([["routine_id"], ["workout_id"]])(
-  "pOST /v1/workout-sessions with %s",
-  (name) => {
-    it("answers 201 with the new Workout Session in full, with no Personal records", async () => {
-      const { calls, services } = recording("startWorkoutSession", {
-        value: { resumed: false, session, status: "started" },
-        weightUnit: "lbs",
-      });
+describe("pOST /v1/workout-sessions", () => {
+  const name = "routine_id";
 
-      const { app, servicesFor } = testApp({ services });
-
-      const response = await send(app, "POST", "/v1/workout-sessions", {
-        [name]: WORKOUT_ID,
-      });
-
-      expect(response.status).toBe(201);
-      await expect(response.json()).resolves.toStrictEqual({ data: shown });
-      expect(calls).toStrictEqual([WORKOUT_ID]);
-      expect(servicesFor).toStrictEqual(["user_alice"]);
+  it("answers 201 with the new Workout Session in full, with no Personal records", async () => {
+    const { calls, services } = recording("startWorkoutSession", {
+      value: { resumed: false, session, status: "started" },
+      weightUnit: "lbs",
     });
 
-    it("answers 200 with the same body when it resumes the open Workout Session", async () => {
-      const { services } = recording("startWorkoutSession", {
-        value: { resumed: true, session, status: "started" },
-        weightUnit: "lbs",
-      });
+    const { app, servicesFor } = testApp({ services });
 
-      const { app } = testApp({ services });
-
-      const response = await send(app, "POST", "/v1/workout-sessions", {
-        [name]: WORKOUT_ID,
-      });
-
-      expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toStrictEqual({ data: shown });
+    const response = await send(app, "POST", "/v1/workout-sessions", {
+      [name]: ROUTINE_ID,
     });
 
-    it("answers kg for a User without a Profile", async () => {
-      const { services } = recording("startWorkoutSession", {
-        value: { resumed: false, session, status: "started" },
-        weightUnit: "kg",
-      });
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toStrictEqual({ data: shown });
+    expect(calls).toStrictEqual([ROUTINE_ID]);
+    expect(servicesFor).toStrictEqual(["user_alice"]);
+  });
 
-      const { app } = testApp({ services });
-
-      const response = await send(app, "POST", "/v1/workout-sessions", {
-        [name]: WORKOUT_ID,
-      });
-
-      const responseBody = await response.json();
-
-      expect(responseBody.data.weight_unit).toBe("kg");
+  it("answers 200 with the same body when it resumes the open Workout Session", async () => {
+    const { services } = recording("startWorkoutSession", {
+      value: { resumed: true, session, status: "started" },
+      weightUnit: "lbs",
     });
 
-    it("answers 409 session_in_progress naming the Routine in progress, unreported", async () => {
-      const { services } = recording("startWorkoutSession", {
-        value: {
-          sessionId: SESSION_ID,
-          status: "session_in_progress",
-          routineName: "Day A",
-        },
-        weightUnit: "kg",
-      });
+    const { app } = testApp({ services });
 
-      const { app, reported } = testApp({ services });
-
-      const response = await send(app, "POST", "/v1/workout-sessions", {
-        [name]: WORKOUT_ID,
-      });
-
-      expect(response.status).toBe(409);
-      await expect(response.json()).resolves.toStrictEqual({
-        error: {
-          code: "session_in_progress",
-          message: `Routine "Day A" is in progress (Workout Session ${SESSION_ID}); finish it before starting another`,
-        },
-      });
-      expect(reported).toStrictEqual([]);
+    const response = await send(app, "POST", "/v1/workout-sessions", {
+      [name]: ROUTINE_ID,
     });
 
-    it("answers 409 session_in_progress for an open Workout Session whose Routine is gone", async () => {
-      const { services } = recording("startWorkoutSession", {
-        value: {
-          sessionId: SESSION_ID,
-          status: "session_in_progress",
-          routineName: null,
-        },
-        weightUnit: "kg",
-      });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({ data: shown });
+  });
 
-      const { app } = testApp({ services });
-
-      const response = await send(app, "POST", "/v1/workout-sessions", {
-        [name]: WORKOUT_ID,
-      });
-
-      expect(response.status).toBe(409);
-      await expect(response.json()).resolves.toStrictEqual({
-        error: {
-          code: "session_in_progress",
-          message: `Workout Session ${SESSION_ID} is in progress; finish it before starting another`,
-        },
-      });
+  it("answers kg for a User without a Profile", async () => {
+    const { services } = recording("startWorkoutSession", {
+      value: { resumed: false, session, status: "started" },
+      weightUnit: "kg",
     });
 
-    it("answers 404 not_found for a Routine that's missing, another User's or of a deleted Plan, unreported", async () => {
-      const { services } = recording("startWorkoutSession", {
-        value: { status: "not_found" },
-        weightUnit: "kg",
-      });
+    const { app } = testApp({ services });
 
-      const { app, reported } = testApp({ services });
-
-      const response = await send(app, "POST", "/v1/workout-sessions", {
-        [name]: WORKOUT_ID,
-      });
-
-      expect(response.status).toBe(404);
-      await expect(response.json()).resolves.toStrictEqual({
-        error: { code: "not_found", message: "Routine not found" },
-      });
-      expect(reported).toStrictEqual([]);
+    const response = await send(app, "POST", "/v1/workout-sessions", {
+      [name]: ROUTINE_ID,
     });
 
-    it.each([
-      ["a malformed id", { [name]: "not-a-uuid" }, `${name}:`],
-      ["an unknown field", { [name]: WORKOUT_ID, user_id: "user_bob" }, ""],
-    ])(
-      "answers 400 invalid_request for %s, unreported",
-      async (_, body, field) => {
-        const { app, reported } = testApp();
+    const responseBody = await response.json();
 
-        const response = await send(app, "POST", "/v1/workout-sessions", body);
+    expect(responseBody.data.weight_unit).toBe("kg");
+  });
 
-        expect(response.status).toBe(400);
-        const { error } = await response.json();
-        expect(error.code).toBe("invalid_request");
-        expect(error.message).toContain(field);
-        expect(reported).toStrictEqual([]);
-      }
-    );
-
-    it("answers 401 without a token", async () => {
-      const { app } = testApp();
-
-      const response = await app.request("/v1/workout-sessions", {
-        body: JSON.stringify({ [name]: WORKOUT_ID }),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      });
-
-      expect(response.status).toBe(401);
+  it("answers 409 session_in_progress naming the Routine in progress, unreported", async () => {
+    const { services } = recording("startWorkoutSession", {
+      value: {
+        sessionId: SESSION_ID,
+        status: "session_in_progress",
+        routineName: "Day A",
+      },
+      weightUnit: "kg",
     });
-  }
-);
 
-describe("pOST /v1/workout-sessions under both names, or neither", () => {
+    const { app, reported } = testApp({ services });
+
+    const response = await send(app, "POST", "/v1/workout-sessions", {
+      [name]: ROUTINE_ID,
+    });
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: {
+        code: "session_in_progress",
+        message: `Routine "Day A" is in progress (Workout Session ${SESSION_ID}); finish it before starting another`,
+      },
+    });
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("answers 409 session_in_progress for an open Workout Session whose Routine is gone", async () => {
+    const { services } = recording("startWorkoutSession", {
+      value: {
+        sessionId: SESSION_ID,
+        status: "session_in_progress",
+        routineName: null,
+      },
+      weightUnit: "kg",
+    });
+
+    const { app } = testApp({ services });
+
+    const response = await send(app, "POST", "/v1/workout-sessions", {
+      [name]: ROUTINE_ID,
+    });
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: {
+        code: "session_in_progress",
+        message: `Workout Session ${SESSION_ID} is in progress; finish it before starting another`,
+      },
+    });
+  });
+
+  it("answers 404 not_found for a Routine that's missing, another User's or of a deleted Plan, unreported", async () => {
+    const { services } = recording("startWorkoutSession", {
+      value: { status: "not_found" },
+      weightUnit: "kg",
+    });
+
+    const { app, reported } = testApp({ services });
+
+    const response = await send(app, "POST", "/v1/workout-sessions", {
+      [name]: ROUTINE_ID,
+    });
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: { code: "not_found", message: "Routine not found" },
+    });
+    expect(reported).toStrictEqual([]);
+  });
+
   it.each([
+    ["a malformed id", { [name]: "not-a-uuid" }, `${name}:`],
+    ["an unknown field", { [name]: ROUTINE_ID, user_id: "user_bob" }, ""],
+  ])(
+    "answers 400 invalid_request for %s, unreported",
+    async (_, body, field) => {
+      const { app, reported } = testApp();
+
+      const response = await send(app, "POST", "/v1/workout-sessions", body);
+
+      expect(response.status).toBe(400);
+      const { error } = await response.json();
+      expect(error.code).toBe("invalid_request");
+      expect(error.message).toContain(field);
+      expect(reported).toStrictEqual([]);
+    }
+  );
+
+  it("answers 401 without a token", async () => {
+    const { app } = testApp();
+
+    const response = await app.request("/v1/workout-sessions", {
+      body: JSON.stringify({ [name]: ROUTINE_ID }),
+      headers: { "content-type": "application/json" },
+      method: "POST",
+    });
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("pOST /v1/workout-sessions without `routine_id`", () => {
+  it.each([
+    ["`workout_id`, its old name", { workout_id: ROUTINE_ID }, "workout_id"],
     [
       "both routine_id and workout_id",
-      { routine_id: WORKOUT_ID, workout_id: WORKOUT_ID },
-      "not both",
+      { routine_id: ROUTINE_ID, workout_id: ROUTINE_ID },
+      "workout_id",
     ],
-    ["neither routine_id nor workout_id", {}, "routine_id:"],
+    ["no routine_id", {}, "routine_id:"],
   ])(
     "answers 400 invalid_request for %s, with nothing written, unreported",
     async (_, body, text) => {
