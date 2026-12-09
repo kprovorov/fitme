@@ -58,7 +58,7 @@ const onePlan = {
   name: "Session edits",
   place: "gym",
   workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Legs",
       exercises: [
@@ -97,7 +97,7 @@ interface SessionSetBody {
 
 type SessionEditBody =
   | typeof onePlan
-  | { workout_id: string }
+  | { routine_id: string }
   | { exercise_slug: string }
   | { note: string }
   | SessionSetBody;
@@ -139,7 +139,7 @@ const startSession = async (userId: string) => {
   }
 
   const started = await request(userId, "POST", "/v1/workout-sessions", {
-    workout_id: created.body.data.workouts[0].id,
+    routine_id: created.body.data.routines[0].id,
   });
 
   if (started.status !== 201) {

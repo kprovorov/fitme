@@ -50,7 +50,6 @@ import type {
   PlanMetadata,
   PlanRow,
   PlanRoutine,
-  PlanRoutineInput,
   RoutineSummary,
   SavedPlanWithRoutines,
 } from "@fitme/services/plans";
@@ -137,12 +136,7 @@ export interface Weighed<T> {
   weightUnit: ProfileUnits["weight"];
 }
 
-/**
- * A Plan in full as the facade answers it: its Routines under `routines`
- * (ADR 0029). Until the services' contract their answer also carries the old
- * name, which this type leaves out and nothing here reads; the routes answer
- * it from `routines` where the contract still has it.
- */
+/** A Plan in full as the facade answers it: its Routines under `routines` (ADR 0029). */
 export type PlanInFull = PlanRow & { routines: PlanRoutine[] };
 
 /** A Plan summary as the facade answers it: its Routines under `routines`, as `PlanInFull`. */
@@ -176,9 +170,7 @@ const underRoutines = <P extends { routines?: unknown[] }>(
  * An answer naming a Workout Session's Routine (a Workout Session, its
  * summary, a Plan Update, an Exercise history entry) as the facade answers
  * it: its Routine under `routine` (ADR 0029). The type leaves out `workout`,
- * the old name, which the services answer beside it until their contract and
- * nothing here reads; the routes answer it from `routine` where the contract
- * still has it.
+ * the old name, which nothing here reads or answers.
  */
 export type UnderRoutine<T extends { routine?: unknown }> = Omit<
   T,
@@ -377,16 +369,6 @@ export interface UserServices {
   replaceProfile: (
     profile: WholeProfile
   ) => Promise<{ created: boolean; profile: ProfileWithUnits }>;
-  /**
-   * Replaces every Routine of a live Plan of the User, in rotation order (new
-   * ids; metadata and active state stay); the Plan in full, or `null` with
-   * nothing changed (missing, deleted, foreign). Its Exercise slugs are
-   * checked before, not here (ADR 0010).
-   */
-  replaceRoutines: (
-    planId: string,
-    routines: PlanRoutineInput[]
-  ) => Promise<Weighed<PlanInFull> | null>;
   /**
    * Saves a whole live Plan of the User, keeping the ids it's sent with
    * (ADR 0016): kept rows are updated in place, new ones created, left-out
@@ -632,11 +614,6 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       ),
     replaceProfile: (profile) =>
       asUser(userId, (tx) => replaceProfile(tx, userId, profile)),
-    replaceRoutines: (planId, replacement) =>
-      weighedPlan(
-        (tx) => updatePlan(tx, userId, planId, { routines: replacement }),
-        write
-      ),
     savePlan: async (planId, plan, options) => {
       const { value, weightUnit } = await inUnits(
         (tx) => savePlan(tx, userId, planId, plan, options),

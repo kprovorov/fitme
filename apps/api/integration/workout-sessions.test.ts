@@ -182,7 +182,6 @@ const openSummary = () => ({
   trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
   routine: { id: seeded.routineId, name: "Day A" },
   volume: 1084,
-  workout: { id: seeded.routineId, name: "Day A" },
 });
 
 const finishedSummary = () => ({
@@ -199,7 +198,6 @@ const finishedSummary = () => ({
   trained_exercises: [{ exercise_slug: benchSlug, set_count: 1 }],
   routine: { id: seeded.routineId, name: "Day A" },
   volume: 1040,
-  workout: { id: seeded.routineId, name: "Day A" },
 });
 
 describe("workout Session reads against the local stack", () => {
@@ -355,7 +353,6 @@ describe("workout Session reads against the local stack", () => {
           started_at: "2026-10-02T10:00:00.123456+00:00",
           status: "in_progress",
           weight_unit: "lbs",
-          workout: { id: seeded.routineId, name: "Day A" },
         },
       });
     });
@@ -369,7 +366,7 @@ describe("workout Session reads against the local stack", () => {
       expect(status).toBe(200);
       expect(body.data.weight_unit).toBe("kg");
       expect(body.data.plan).toBeNull();
-      expect(body.data.workout).toBeNull();
+      expect(body.data.routine).toBeNull();
     });
 
     it("answers 404 not_found for a missing id", async () => {

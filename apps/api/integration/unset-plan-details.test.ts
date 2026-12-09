@@ -96,7 +96,7 @@ describe("a Plan with unset details against the local stack", () => {
       description: "",
       frequency: 2,
       name: "Built by hand",
-      workouts: [
+      routines: [
         { ...workout("Workout A"), description: "" },
         { ...workout("Workout B"), description: "" },
       ],
@@ -133,7 +133,7 @@ describe("a Plan with unset details against the local stack", () => {
       name: "Every detail",
       place: "gym",
       workout_duration: 45,
-      workouts: [{ ...workout("Workout A"), description: "" }],
+      routines: [{ ...workout("Workout A"), description: "" }],
     });
 
     expect(created.status).toBe(201);
@@ -176,17 +176,17 @@ describe("a Plan with unset details against the local stack", () => {
       name: "Saved over",
       place: "home",
       workout_duration: 30,
-      workouts: [{ ...workout("Workout A"), description: "" }],
+      routines: [{ ...workout("Workout A"), description: "" }],
     });
 
     expect(created.status).toBe(201);
     const plan = created.body.data;
-    const [keptWorkout] = plan.workouts;
+    const [keptWorkout] = plan.routines;
 
     const saved = await send("PUT", `/v1/plans/${plan.id}`, editor, {
       frequency: 1,
       name: "Saved over",
-      workouts: [
+      routines: [
         {
           exercises: [
             {
@@ -211,7 +211,7 @@ describe("a Plan with unset details against the local stack", () => {
     expect(saved.status).toBe(200);
     expect(saved.body.data).toMatchObject(UNSET_DETAILS);
     // The kept Workout keeps its id, so its history stays linked.
-    expect(saved.body.data.workouts[0].id).toBe(keptWorkout.id);
+    expect(saved.body.data.routines[0].id).toBe(keptWorkout.id);
 
     const read = await get(`/v1/plans/${plan.id}`, editor);
 

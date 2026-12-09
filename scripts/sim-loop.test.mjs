@@ -226,22 +226,22 @@ void test("testEmail is a +clerk_test address per worktree", () => {
 });
 
 void describe("seedPlanBody", () => {
-  void test("splits the Exercises over two Workouts, three sets each", () => {
+  void test("splits the Exercises over two Routines, three sets each", () => {
     const body = seedPlanBody(["a", "b", "c"]);
 
     assert.equal(body.frequency, 2);
     assert.equal(body.activate, true);
     assert.deepEqual(
-      body.workouts.map((workout) =>
-        workout.exercises.map((exercise) => exercise.exercise_slug)
+      body.routines.map((routine) =>
+        routine.exercises.map((exercise) => exercise.exercise_slug)
       ),
       [["a", "b"], ["c"]]
     );
-    assert.equal(body.workouts[0]?.exercises[0]?.sets.length, 3);
+    assert.equal(body.routines[0]?.exercises[0]?.sets.length, 3);
   });
 
-  void test("one Exercise is one Workout, none is an error", () => {
-    assert.equal(seedPlanBody(["a"]).workouts.length, 1);
+  void test("one Exercise is one Routine, none is an error", () => {
+    assert.equal(seedPlanBody(["a"]).routines.length, 1);
     assert.throws(() => seedPlanBody([]), /no Exercise/u);
   });
 });
@@ -254,7 +254,7 @@ void describe("seedPlanBody", () => {
 const fakeApi = (start = {}) => {
   /** @type {string[]} */
   const calls = [];
-  const plan = { id: "plan", workouts: [{ id: "w1" }, { id: "w2" }] };
+  const plan = { id: "plan", routines: [{ id: "r1" }, { id: "r2" }] };
   let hasProfile = start.profile ?? false;
   let hasPlan = start.plan ?? false;
   let sessions = start.sessions ?? 0;
@@ -323,7 +323,7 @@ const fakeApi = (start = {}) => {
       }
 
       case "POST /v1/workout-sessions": {
-        assert.deepEqual(body, { workout_id: "w1" });
+        assert.deepEqual(body, { routine_id: "r1" });
 
         return {
           data: {
@@ -493,7 +493,7 @@ const fakeFetch = (options = {}) => {
     }
 
     if (url.endsWith("/v1/plans/active")) {
-      return json(200, { data: { workouts: [] } });
+      return json(200, { data: { routines: [] } });
     }
 
     if (url.endsWith("/v1/workout-sessions?status=finished&limit=1")) {

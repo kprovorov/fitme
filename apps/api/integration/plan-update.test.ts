@@ -59,7 +59,7 @@ const onePlan = {
   name: "Plan Update",
   place: "gym",
   workout_duration: 60,
-  workouts: [
+  routines: [
     {
       description: "Legs",
       exercises: [
@@ -105,7 +105,7 @@ const request = async (userId: string, method: string, path: string) => {
 
 type PlanUpdateSetupBody =
   | typeof onePlan
-  | { workout_id: string }
+  | { routine_id: string }
   | { reps_completed: number; weight_completed: number };
 
 const send = (
@@ -134,10 +134,10 @@ const sessionWithChanges = async () => {
   const created = await send(owner, "POST", "/v1/plans", onePlan);
   const createdBody = await created.json();
   const plan = createdBody.data;
-  const [workout] = plan.workouts;
+  const [workout] = plan.routines;
 
   const started = await send(owner, "POST", "/v1/workout-sessions", {
-    workout_id: workout.id,
+    routine_id: workout.id,
   });
 
   const startedBody = await started.json();
@@ -175,7 +175,7 @@ const finish = (sessionId: string) =>
 /** `onePlan` with three squat sets, told apart by their targets. */
 const threeSetPlan = {
   ...onePlan,
-  workouts: onePlan.workouts.map((workout) => ({
+  routines: onePlan.routines.map((workout) => ({
     ...workout,
     exercises: workout.exercises.map((exercise, index) =>
       index === 0
@@ -214,7 +214,7 @@ const sessionWithSetChangesOnly = async () => {
   const { data: plan } = await created.json();
 
   const started = await send(owner, "POST", "/v1/workout-sessions", {
-    workout_id: plan.workouts[0].id,
+    routine_id: plan.routines[0].id,
   });
 
   const { data: session } = await started.json();
@@ -249,7 +249,7 @@ const sessionWithSetChangesOnly = async () => {
 const workoutOf = async (planId: string) => {
   const { body } = await request(owner, "GET", `/v1/plans/${planId}`);
 
-  return body.data.workouts[0].exercises.map(
+  return body.data.routines[0].exercises.map(
     (exercise: {
       exercise_slug: string;
       order: number;
@@ -308,7 +308,6 @@ describe("the Plan Update", () => {
           routine: { cover: null, id: workoutId, name: "Day A" },
           set_removals: [],
           weight_unit: "kg",
-          workout: { cover: null, id: workoutId, name: "Day A" },
         },
       },
       status: 200,
@@ -329,7 +328,6 @@ describe("the Plan Update", () => {
           routine: { cover: null, id: workoutId, name: "Day A" },
           set_removals: [],
           weight_unit: "kg",
-          workout: { cover: null, id: workoutId, name: "Day A" },
         },
       },
       status: 200,
@@ -398,7 +396,7 @@ describe("the Plan Update", () => {
     const { data: plan } = await created.json();
 
     const started = await send(owner, "POST", "/v1/workout-sessions", {
-      workout_id: plan.workouts[0].id,
+      routine_id: plan.routines[0].id,
     });
 
     const { data: session } = await started.json();
@@ -467,7 +465,6 @@ describe("the Plan Update", () => {
       routine: null,
       set_removals: [],
       weight_unit: "kg",
-      workout: null,
     });
   });
 });

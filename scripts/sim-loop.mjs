@@ -381,11 +381,11 @@ const SEED_SET = {
 };
 
 /**
- * @param {string} name The Workout's name.
+ * @param {string} name The Routine's name.
  * @param {string[]} slugs Its Exercises.
- * @returns {object} A `POST /v1/plans` Workout.
+ * @returns {object} A `POST /v1/plans` Routine.
  */
-const seedWorkout = (name, slugs) => ({
+const seedRoutine = (name, slugs) => ({
   description: "",
   exercises: slugs.map((slug) => ({
     exercise_slug: slug,
@@ -396,7 +396,7 @@ const seedWorkout = (name, slugs) => ({
 
 /**
  * The `POST /v1/plans` body of the seeded Plan: the Exercises split over two
- * Workouts (one when there's a single Exercise), three sets each.
+ * Routines (one when there's a single Exercise), three sets each.
  *
  * @param {string[]} slugs Exercise slugs the Public API serves.
  * @returns {object} The body.
@@ -410,22 +410,22 @@ export const seedPlanBody = (slugs) => {
 
   const half = Math.ceil(slugs.length / 2);
   const second = slugs.slice(half);
-  const workouts = [seedWorkout("Workout A", slugs.slice(0, half))];
+  const routines = [seedRoutine("Routine A", slugs.slice(0, half))];
 
   if (second.length > 0) {
-    workouts.push(seedWorkout("Workout B", second));
+    routines.push(seedRoutine("Routine B", second));
   }
 
   return {
     activate: true,
     description: "Seeded by scripts/sim-loop.sh",
     experience_level: "intermediate",
-    frequency: workouts.length,
+    frequency: routines.length,
     goal: "muscle-gain",
     name: "Sim Loop Plan",
     place: "gym",
+    routines,
     workout_duration: 60,
-    workouts,
   };
 };
 
@@ -808,10 +808,10 @@ const openOrStartSession = async (call, plan) => {
     return field(await call("GET", `/v1/workout-sessions/${openId}`), "data");
   }
 
-  const workoutId = text(field(list(field(plan, "workouts")).at(0), "id"));
+  const routineId = text(field(list(field(plan, "routines")).at(0), "id"));
 
   return field(
-    await call("POST", "/v1/workout-sessions", { workout_id: workoutId }),
+    await call("POST", "/v1/workout-sessions", { routine_id: routineId }),
     "data"
   );
 };

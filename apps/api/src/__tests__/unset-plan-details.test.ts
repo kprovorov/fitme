@@ -89,8 +89,8 @@ const unsetListed: ListedPlan = {
   updated_at: unsetPlan.updated_at,
 };
 
-/** The summary as `GET /v1/plans` lists it: its Routines under both names. */
-const unsetSummary = { ...unsetListed, workouts: unsetListed.routines };
+/** The summary as `GET /v1/plans` lists it. */
+const unsetSummary = unsetListed;
 
 /** A Plan the services answer, with the internal fields the contract strips. */
 const fromServices = (weightUnit: "kg" | "lbs" = "kg") => ({
@@ -98,9 +98,9 @@ const fromServices = (weightUnit: "kg" | "lbs" = "kg") => ({
   weightUnit,
 });
 
-/** The Plan a read answers, as the contract shows it: its Routines under both names. */
+/** The Plan a read answers, as the contract shows it. */
 const answered = (weightUnit: "kg" | "lbs" = "kg") => ({
-  data: { ...unsetPlan, weight_unit: weightUnit, workouts: unsetPlan.routines },
+  data: { ...unsetPlan, weight_unit: weightUnit },
 });
 
 const sendJson = (method: string, body: unknown) => ({
@@ -109,11 +109,8 @@ const sendJson = (method: string, body: unknown) => ({
   method,
 });
 
-/**
- * The one Routine every write below sends, over a slug the test Library
- * knows, under `workouts`, its old name.
- */
-const workouts = [
+/** The one Routine every write below sends, over a slug the test Library knows. */
+const routines = [
   {
     exercises: [
       {
@@ -128,8 +125,8 @@ const workouts = [
 ];
 
 /** The same Routine for a create, whose Routine `description` is required. */
-const newWorkouts = workouts.map((workout) => ({
-  ...workout,
+const newRoutines = routines.map((routine) => ({
+  ...routine,
   description: "",
 }));
 
@@ -138,7 +135,7 @@ const createdByHand = {
   description: "",
   frequency: 3,
   name: "My plan",
-  workouts: newWorkouts,
+  routines: newRoutines,
 };
 
 describe("pOST /v1/plans without the four details", () => {
@@ -183,7 +180,7 @@ describe("pOST /v1/plans without the four details", () => {
         description: "",
         frequency: 3,
         name: "My plan",
-        routines: newWorkouts.map((routine) => ({ ...routine, cover: null })),
+        routines: newRoutines.map((routine) => ({ ...routine, cover: null })),
       },
     ]);
   });
@@ -262,7 +259,7 @@ describe("pATCH /v1/plans/{id} clearing a detail", () => {
 });
 
 describe("pUT /v1/plans/{id} leaving the four out", () => {
-  const savedBody = { frequency: 3, name: "My plan", workouts };
+  const savedBody = { frequency: 3, name: "My plan", routines };
 
   /** Services whose `savePlan` records the Plan the save sent on. */
   const recording = () => {
@@ -307,9 +304,7 @@ describe("pUT /v1/plans/{id} leaving the four out", () => {
 
     await app.request(`/v1/plans/${planId}`, sendJson("PUT", savedBody));
 
-    expect(saved).toStrictEqual([
-      { frequency: 3, name: "My plan", routines: workouts },
-    ]);
+    expect(saved).toStrictEqual([{ frequency: 3, name: "My plan", routines }]);
   });
 });
 

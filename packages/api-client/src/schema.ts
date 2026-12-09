@@ -633,7 +633,7 @@ export interface paths {
     put?: never;
     /**
      * Create a Plan
-     * @description Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines) is required. The Routines go under `routines`, or under `workouts`, their old name: one of the two, never both. Every Exercise slug is checked against the Library first. The server gives each Routine its `cover`, a Library Cover suiting the muscle group its Exercises train most, different for each Routine while the Library has enough (`null` when it has none); a request can't choose one. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.
+     * @description Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines, under `routines`) is required. Every Exercise slug is checked against the Library first. The server gives each Routine its `cover`, a Library Cover suiting the muscle group its Exercises train most, different for each Routine while the Library has enough (`null` when it has none); a request can't choose one. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.
      */
     post: {
       parameters: {
@@ -659,7 +659,7 @@ export interface paths {
             };
           };
         };
-        /** @description `invalid_request`: the Plan isn't valid (its Routines sent under both `routines` and `workouts`, or under neither, among them); `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was saved */
+        /** @description `invalid_request`: the Plan isn't valid; `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was saved */
         400: {
           headers: {
             [name: string]: unknown;
@@ -787,8 +787,6 @@ export interface paths {
                 /** @description The Plan's Routines in rotation order: the first is up next */
                 routines: components["schemas"]["PlanRoutine"][];
                 weight_unit: components["schemas"]["WeightUnit"];
-                /** @description The same list as `routines`, under its old name: read `routines` instead */
-                workouts: components["schemas"]["PlanWorkout"][];
               } | null;
             };
           };
@@ -895,7 +893,7 @@ export interface paths {
     };
     /**
      * Save a whole Plan
-     * @description Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine, Exercise and set the Plan should have, in order. The Routines go under `routines`, or under `workouts`, their old name: one of the two, never both. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running), and a kept Routine keeps its `cover`: only new Routines get one, picked as creating a Plan does, among the Covers the kept ones don't hold. An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.
+     * @description Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine (under `routines`), Exercise and set the Plan should have, in order. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running), and a kept Routine keeps its `cover`: only new Routines get one, picked as creating a Plan does, among the Covers the kept ones don't hold. An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.
      */
     put: {
       parameters: {
@@ -923,7 +921,7 @@ export interface paths {
             };
           };
         };
-        /** @description `invalid_request`: the id isn't a uuid, the Plan isn't valid (its Routines sent under both `routines` and `workouts`, or under neither, among them), or an `id` isn't one of this Plan's rows under the parent it's sent under (or is sent twice); `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was changed */
+        /** @description `invalid_request`: the id isn't a uuid, the Plan isn't valid, or an `id` isn't one of this Plan's rows under the parent it's sent under (or is sent twice); `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was changed */
         400: {
           headers: {
             [name: string]: unknown;
@@ -1048,7 +1046,7 @@ export interface paths {
     head?: never;
     /**
      * Change a Plan's details
-     * @description Changes only the given metadata fields. `null` clears the note, and the optional details `goal`, `place`, `experience_level` and `workout_duration` the same way; `name` and `frequency` can be changed but never cleared. The Plan's Routines, Exercises and sets, and their ids, are left as they are: a body with `routines` or `workouts` is refused. Doesn't change which Plan is active. A 404 changes nothing.
+     * @description Changes only the given metadata fields. `null` clears the note, and the optional details `goal`, `place`, `experience_level` and `workout_duration` the same way; `name` and `frequency` can be changed but never cleared. The Plan's Routines, Exercises and sets, and their ids, are left as they are: a body with `routines` is refused. Doesn't change which Plan is active. A 404 changes nothing.
      */
     patch: {
       parameters: {
@@ -1125,109 +1123,6 @@ export interface paths {
         };
       };
     };
-    trace?: never;
-  };
-  "/v1/plans/{id}/workouts": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * Replace a Plan's Routines
-     * @description Replaces every Routine of the Plan with the sent list (`workouts`), in one transaction: nothing changes unless all of it is saved. **Every Routine gets a new id**, the old ones are gone: past Workout Sessions keep their logged sets but lose the link to their old Routine. The Plan's details and whether it's active don't change (only its `updated_at` moves). Every Exercise slug is checked against the Library first. The server gives each new Routine a fresh `cover`, as creating a Plan does; a request can't choose one. `PUT /v1/plans/{id}` saves the whole Plan, keeping the Routines it's sent with.
-     */
-    put: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          id: string;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          "application/json": components["schemas"]["ReplacePlanWorkouts"];
-        };
-      };
-      responses: {
-        /** @description The Plan in full, with its new Routines */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": {
-              data: components["schemas"]["Plan"];
-            };
-          };
-        };
-        /** @description `invalid_request`: the id isn't a uuid or the Routines aren't valid; `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was changed */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["Error"];
-          };
-        };
-        /** @description No valid Clerk session token */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["Error"];
-          };
-        };
-        /** @description `not_found`: no such Plan, it was deleted, or it isn't the User's */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["Error"];
-          };
-        };
-        /** @description The body isn't `application/json` */
-        415: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["Error"];
-          };
-        };
-        /** @description Too many requests from this User; retry after `Retry-After` */
-        429: {
-          headers: {
-            /** @description Seconds until the limit resets */
-            "Retry-After": string;
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["Error"];
-          };
-        };
-        /** @description `library_unavailable`: the Exercise slugs couldn't be checked or the Covers couldn't be read; nothing was changed, try again */
-        503: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["Error"];
-          };
-        };
-      };
-    };
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
     trace?: never;
   };
   "/v1/plans/{id}/activate": {
@@ -2627,7 +2522,7 @@ export interface paths {
     put?: never;
     /**
      * Start or resume a Workout Session
-     * @description Starts a Workout Session for one of the User's Routines, copying its Exercises and sets in order. The Routine goes as `routine_id`, or as `workout_id`, its old name: one of the two, never both. A User has at most one open Workout Session: when this Routine's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Routine's is open (or one whose Routine is gone), the start is refused with 409 `session_in_progress`, the message naming that Routine, and nothing is written. Finish it first.
+     * @description Starts a Workout Session for one of the User's Routines, copying its Exercises and sets in order. A User has at most one open Workout Session: when this Routine's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Routine's is open (or one whose Routine is gone), the start is refused with 409 `session_in_progress`, the message naming that Routine, and nothing is written. Finish it first.
      */
     post: {
       parameters: {
@@ -2664,7 +2559,7 @@ export interface paths {
             };
           };
         };
-        /** @description `invalid_request`: the body isn't valid (the Routine sent as both `routine_id` and `workout_id`, or as neither, among them); nothing was written */
+        /** @description `invalid_request`: the body isn't valid; nothing was written */
         400: {
           headers: {
             [name: string]: unknown;
@@ -3343,29 +3238,8 @@ export interface components {
       workout_duration: number | null;
       /** @description The Plan's Routines in rotation order: the first is up next */
       routines: components["schemas"]["RoutineSummary"][];
-      /** @description The same list as `routines`, under its old name: read `routines` instead */
-      workouts: components["schemas"]["WorkoutSummary"][];
     };
     RoutineSummary: {
-      /**
-       * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
-       * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
-       */
-      cover: string | null;
-      /** @example 5 */
-      exercise_count: number;
-      /** Format: uuid */
-      id: string;
-      /** @example Day A */
-      name: string;
-      /**
-       * @description Position in the rotation: 1 is up next
-       * @example 1
-       */
-      order: number;
-    };
-    /** @description A `RoutineSummary` */
-    WorkoutSummary: {
       /**
        * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
        * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
@@ -3431,8 +3305,6 @@ export interface components {
       /** @description The Plan's Routines in rotation order: the first is up next */
       routines: components["schemas"]["PlanRoutine"][];
       weight_unit: components["schemas"]["WeightUnit"];
-      /** @description The same list as `routines`, under its old name: read `routines` instead */
-      workouts: components["schemas"]["PlanWorkout"][];
     };
     PlanRoutine: {
       /**
@@ -3490,27 +3362,6 @@ export interface components {
      * @enum {string}
      */
     WeightUnit: "kg" | "lbs";
-    /** @description A `PlanRoutine` */
-    PlanWorkout: {
-      /**
-       * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
-       * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
-       */
-      cover: string | null;
-      /** @example Legs and pulls */
-      description: string;
-      /** @description In order */
-      exercises: components["schemas"]["PlanExercise"][];
-      /** Format: uuid */
-      id: string;
-      /** @example Day A */
-      name: string;
-      /**
-       * @description Position in the rotation: 1 is up next
-       * @example 1
-       */
-      order: number;
-    };
     NewPlan: {
       /**
        * @description Make it the User's active Plan, every other Plan inactive. With `false` it's created inactive and the active Plan stays
@@ -3554,9 +3405,7 @@ export interface components {
        */
       workout_duration?: number | null;
       /** @description Every Routine of the Plan, in rotation order: the first is up next. Every `order` comes from the array positions */
-      routines?: components["schemas"]["NewPlanRoutine"][];
-      /** @description `routines` under its old name: send `routines` instead. A body sends one of the two, never both */
-      workouts?: components["schemas"]["NewPlanWorkout"][];
+      routines: components["schemas"]["NewPlanRoutine"][];
     };
     NewPlanRoutine: {
       /** @example Legs and pulls */
@@ -3588,19 +3437,6 @@ export interface components {
        * @example 80.5
        */
       weight_recommended: number;
-    };
-    /** @description A `NewPlanRoutine` */
-    NewPlanWorkout: {
-      /** @example Legs and pulls */
-      description: string;
-      /** @description In the order they are performed */
-      exercises: components["schemas"]["NewPlanExercise"][];
-      /** @example Day A */
-      name: string;
-    };
-    ReplacePlanWorkouts: {
-      /** @description Every Routine of the Plan, in rotation order: the first is up next. Every `order` comes from the array positions */
-      workouts: components["schemas"]["NewPlanWorkout"][];
     };
     SavedPlan: {
       /**
@@ -3644,9 +3480,7 @@ export interface components {
        */
       workout_duration?: number | null;
       /** @description Every Routine of the Plan, in rotation order: the first is up next. Every `order` comes from the array positions */
-      routines?: components["schemas"]["SavedPlanRoutine"][];
-      /** @description `routines` under its old name: send `routines` instead. A body sends one of the two, never both */
-      workouts?: components["schemas"]["SavedPlanWorkout"][];
+      routines: components["schemas"]["SavedPlanRoutine"][];
     };
     SavedPlanRoutine: {
       /**
@@ -3699,24 +3533,6 @@ export interface components {
        * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
        */
       id?: string;
-    };
-    /** @description A `SavedPlanRoutine` */
-    SavedPlanWorkout: {
-      /**
-       * @description Left out, the Routine has none
-       * @example Legs and pulls
-       */
-      description?: string;
-      /** @description In the order they are performed */
-      exercises: components["schemas"]["SavedPlanExercise"][];
-      /**
-       * Format: uuid
-       * @description The Routine's id as `GET /v1/plans/{id}` shows it, to keep the Routine; leave it out for a new one
-       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-       */
-      id?: string;
-      /** @example Day A */
-      name: string;
     };
     PlanChanges: {
       /** @example Three full-body days */
@@ -4020,15 +3836,6 @@ export interface components {
        * @enum {string}
        */
       status: "in_progress" | "finished";
-      /** @description The same as `routine`, under its old name: read `routine` instead */
-      workout: {
-        /**
-         * Format: uuid
-         * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-         */
-        id: string;
-        name: string;
-      } | null;
       /** @description In order */
       exercises: components["schemas"]["WorkoutSessionExerciseWithPreviousSets"][];
       /** @description The Personal records it earned when it was finished, one per Exercise at most, by Exercise slug, ordered by slug; the same ones the Workout Session's summary carries. Empty for none, and always empty while it's open. A finish answers the records that finish awarded, and a repeated finish the same ones */
@@ -4094,16 +3901,10 @@ export interface components {
     StartWorkoutSession: {
       /**
        * Format: uuid
-       * @description The Routine to start, from a Plan of the User. A body sends this or `workout_id`, never both
+       * @description The Routine to start, from a Plan of the User
        * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
        */
-      routine_id?: string;
-      /**
-       * Format: uuid
-       * @description `routine_id` under its old name: send `routine_id` instead. A body sends one of the two, never both
-       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-       */
-      workout_id?: string;
+      routine_id: string;
     };
     PlanUpdate: {
       /** @description In Routine order. None for a Workout Session still open, without a Routine, of a deleted Plan, whose Exercises can't be matched (a repeated `order`, over 50 Exercises or 100 sets of one), or whose Plan Update is already applied */
@@ -4134,20 +3935,6 @@ export interface components {
       /** @description Always empty: the Plan Update removes no set from an Exercise that stays */
       set_removals: components["schemas"]["PlanUpdateSetRemoval"][];
       weight_unit: components["schemas"]["WeightUnit"];
-      /** @description The same as `routine`, under its old name: read `routine` instead */
-      workout: {
-        /**
-         * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
-         * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
-         */
-        cover: string | null;
-        /**
-         * Format: uuid
-         * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-         */
-        id: string;
-        name: string;
-      } | null;
     };
     /** @description One change to the Routine's Exercises, by `kind`: `replace_exercise`, `add_exercise` or `remove_exercise` (`add_sets` is never answered). Exercises are Exercise slugs only: their names come from the Library */
     PlanUpdateChange:
@@ -4285,15 +4072,6 @@ export interface components {
        * @enum {string}
        */
       status: "in_progress" | "finished";
-      /** @description The same as `routine`, under its old name: read `routine` instead */
-      workout: {
-        /**
-         * Format: uuid
-         * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-         */
-        id: string;
-        name: string;
-      } | null;
       /**
        * @description Reps completed across its logged sets; above 0 once any set has reps
        * @example 64

@@ -32,7 +32,7 @@ import {
   WEIGHT_STEP,
   WeightUnit,
 } from "../schemas.js";
-import type { ListedPlan, PlanInFull, Weighed } from "../services.js";
+import type { PlanInFull, Weighed } from "../services.js";
 
 /**
  * What a write says about one of the four details a Plan may leave unset
@@ -42,13 +42,6 @@ import type { ListedPlan, PlanInFull, Weighed } from "../services.js";
  * says it.
  */
 const UNSET_DETAIL = "Optional: `null` is no detail at all";
-
-/**
- * What `workouts` says wherever it still sits beside `routines`: the same
- * list under its old name, until the contract of ADR 0029 removes it.
- */
-const OLD_ROUTINES =
-  "The same list as `routines`, under its old name: read `routines` instead";
 
 /** A Plan's own columns, shared by the summary and the Plan in full. */
 const planColumns = {
@@ -110,11 +103,6 @@ const routineSummaryFields = {
 
 const RoutineSummary = z.object(routineSummaryFields).openapi("RoutineSummary");
 
-/** `RoutineSummary` under its old name, the items of the old `workouts`. */
-const WorkoutSummary = z
-  .object(routineSummaryFields)
-  .openapi("WorkoutSummary", { description: "A `RoutineSummary`" });
-
 const PlanSummary = z
   .object({
     ...planColumns,
@@ -122,7 +110,6 @@ const PlanSummary = z
       description:
         "The Plan's Routines in rotation order: the first is up next",
     }),
-    workouts: z.array(WorkoutSummary).openapi({ description: OLD_ROUTINES }),
   })
   .openapi("PlanSummary");
 
@@ -189,11 +176,6 @@ const planRoutineFields = {
 
 const PlanRoutine = z.object(planRoutineFields).openapi("PlanRoutine");
 
-/** `PlanRoutine` under its old name, the items of the old `workouts`. */
-const PlanWorkout = z
-  .object(planRoutineFields)
-  .openapi("PlanWorkout", { description: "A `PlanRoutine`" });
-
 /** A Plan in full, with the unit its weights are in. */
 const planFields = {
   ...planColumns,
@@ -201,7 +183,6 @@ const planFields = {
     description: "The Plan's Routines in rotation order: the first is up next",
   }),
   weight_unit: WeightUnit,
-  workouts: z.array(PlanWorkout).openapi({ description: OLD_ROUTINES }),
 };
 
 const Plan = z.object(planFields).openapi("Plan");
@@ -216,20 +197,10 @@ const ActivePlanResponse = z.object({
   }),
 });
 
-/**
- * A Plan read in full, with the unit its weights are in: its Routines under
- * `routines` and, until the contract of ADR 0029, under `workouts` too.
- */
+/** A Plan read in full, with the unit its weights are in. */
 const planData = ({ value, weightUnit }: Weighed<PlanInFull>) => ({
   ...value,
   weight_unit: weightUnit,
-  workouts: value.routines,
-});
-
-/** A Plan summary, its Routines under both names as `planData` puts them. */
-const listedPlanData = (plan: ListedPlan) => ({
-  ...plan,
-  workouts: plan.routines,
 });
 
 const getActivePlan = createRoute({
@@ -334,83 +305,26 @@ const exercisesOf = <T extends z.ZodType>(exercise: T) =>
     .max(MAX_EXERCISES_PER_ROUTINE)
     .openapi({ description: "In the order they are performed" });
 
-/** A new Routine, as a create or a replacement sends it. */
-const newPlanRoutineFields = {
-  description: routineDescription,
-  exercises: exercisesOf(NewPlanExercise),
-  name: routineName,
-};
-
+/** A new Routine, as a create sends it. */
 const NewPlanRoutine = z
-  .strictObject(newPlanRoutineFields)
+  .strictObject({
+    description: routineDescription,
+    exercises: exercisesOf(NewPlanExercise),
+    name: routineName,
+  })
   .openapi("NewPlanRoutine");
-
-/** `NewPlanRoutine` under its old name, the items of the old `workouts`. */
-const NewPlanWorkout = z
-  .strictObject(newPlanRoutineFields)
-  .openapi("NewPlanWorkout", { description: "A `NewPlanRoutine`" });
 
 /** What a write's `routines` says: every Routine of the Plan, in order. */
 const ROUTINES_SENT =
   "Every Routine of the Plan, in rotation order: the first is up next. Every `order` comes from the array positions";
 
-/**
- * What a write's `workouts` says: `routines` under its old name, until the
- * contract of ADR 0029 removes it.
- */
-const OLD_ROUTINES_SENT =
-  "`routines` under its old name: send `routines` instead. A body sends one of the two, never both";
-
 /** Every Routine of a Plan, as a write sends them. */
-const routinesOf = <T extends z.ZodType>(routine: T, description: string) =>
-  z.array(routine).min(1).max(MAX_ROUTINES_PER_PLAN).openapi({ description });
-
-/**
- * A Plan write's Routines come under `routines` or, by their old name,
- * `workouts` (ADR 0029): exactly one of the two.
- */
-const routinesUnderOneName = <
-  S extends z.ZodType<{ routines?: unknown; workouts?: unknown }>,
->(
-  schema: S
-) =>
-  schema
-    .refine(
-      (body) => body.routines === undefined || body.workouts === undefined,
-      {
-        message:
-          "Send the Plan's Routines under `routines` or `workouts`, not both",
-        path: ["routines"],
-      }
-    )
-    .refine(
-      (body) => body.routines !== undefined || body.workouts !== undefined,
-      {
-        message:
-          "Send the Plan's Routines under `routines` (or `workouts`, their old name)",
-        path: ["routines"],
-      }
-    );
-
-/**
- * The Routines a write sent, whichever name it used: its schema lets exactly
- * one of the two through.
- */
-const sentRoutines = <R>({
-  routines,
-  workouts,
-}: {
-  routines?: R[] | undefined;
-  workouts?: R[] | undefined;
-}): R[] => {
-  const sent = routines ?? workouts;
-
-  if (sent === undefined) {
-    throw new Error("A Plan write's schema let it through without Routines");
-  }
-
-  return sent;
-};
+const routinesOf = <T extends z.ZodType>(routine: T) =>
+  z
+    .array(routine)
+    .min(1)
+    .max(MAX_ROUTINES_PER_PLAN)
+    .openapi({ description: ROUTINES_SENT });
 
 /**
  * A Plan's metadata as a write takes it (create, or change on its own). Only
@@ -455,21 +369,20 @@ const planMetadataFields = {
     .openapi({ description: `Minutes. ${UNSET_DETAIL}`, example: 60 }),
 };
 
-const NewPlanBody = routinesUnderOneName(
-  z.strictObject({
+const NewPlanBody = z
+  .strictObject({
     activate: z.boolean().default(true).openapi({
       description:
         "Make it the User's active Plan, every other Plan inactive. With `false` it's created inactive and the active Plan stays",
     }),
     ...planMetadataFields,
-    routines: routinesOf(NewPlanRoutine, ROUTINES_SENT).optional(),
-    workouts: routinesOf(NewPlanWorkout, OLD_ROUTINES_SENT).optional(),
+    routines: routinesOf(NewPlanRoutine),
   })
-).openapi("NewPlan");
+  .openapi("NewPlan");
 
 const createPlanRoute = createRoute({
   description:
-    "Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines) is required. The Routines go under `routines`, or under `workouts`, their old name: one of the two, never both. Every Exercise slug is checked against the Library first. The server gives each Routine its `cover`, a Library Cover suiting the muscle group its Exercises train most, different for each Routine while the Library has enough (`null` when it has none); a request can't choose one. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.",
+    "Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines, under `routines`) is required. Every Exercise slug is checked against the Library first. The server gives each Routine its `cover`, a Library Cover suiting the muscle group its Exercises train most, different for each Routine while the Library has enough (`null` when it has none); a request can't choose one. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.",
   method: "post",
   middleware: [requires("write")] as const,
   path: "/",
@@ -485,7 +398,7 @@ const createPlanRoute = createRoute({
       description: "The created Plan in full",
     },
     400: errorResponse(
-      "`invalid_request`: the Plan isn't valid (its Routines sent under both `routines` and `workouts`, or under neither, among them); `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was saved"
+      "`invalid_request`: the Plan isn't valid; `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was saved"
     ),
     401: unauthorizedResponse,
     415: errorResponse("The body isn't `application/json`"),
@@ -496,49 +409,6 @@ const createPlanRoute = createRoute({
   },
   security: bearerSecurity,
   summary: "Create a Plan",
-});
-
-// The route keeps its old field: it's removed, not renamed, at the contract
-// of ADR 0029, since the whole-Plan save does what it does.
-const ReplaceRoutinesBody = z
-  .strictObject({
-    workouts: routinesOf(NewPlanWorkout, ROUTINES_SENT),
-  })
-  .openapi("ReplacePlanWorkouts");
-
-const replaceRoutinesRoute = createRoute({
-  description:
-    "Replaces every Routine of the Plan with the sent list (`workouts`), in one transaction: nothing changes unless all of it is saved. **Every Routine gets a new id**, the old ones are gone: past Workout Sessions keep their logged sets but lose the link to their old Routine. The Plan's details and whether it's active don't change (only its `updated_at` moves). Every Exercise slug is checked against the Library first. The server gives each new Routine a fresh `cover`, as creating a Plan does; a request can't choose one. `PUT /v1/plans/{id}` saves the whole Plan, keeping the Routines it's sent with.",
-  method: "put",
-  middleware: [requires("write")] as const,
-  path: "/{id}/workouts",
-  request: {
-    body: {
-      content: { "application/json": { schema: ReplaceRoutinesBody } },
-      required: true,
-    },
-    params: z.object({
-      id: z.uuid().openapi({ param: { in: "path", name: "id" } }),
-    }),
-  },
-  responses: {
-    200: {
-      content: { "application/json": { schema: PlanResponse } },
-      description: "The Plan in full, with its new Routines",
-    },
-    400: errorResponse(
-      "`invalid_request`: the id isn't a uuid or the Routines aren't valid; `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was changed"
-    ),
-    401: unauthorizedResponse,
-    404: planNotFoundResponse,
-    415: errorResponse("The body isn't `application/json`"),
-    429: rateLimitedResponse,
-    503: errorResponse(
-      "`library_unavailable`: the Exercise slugs couldn't be checked or the Covers couldn't be read; nothing was changed, try again"
-    ),
-  },
-  security: bearerSecurity,
-  summary: "Replace a Plan's Routines",
 });
 
 /** The Plan a route addresses, by id. */
@@ -563,26 +433,19 @@ const SavedPlanExercise = z
   .openapi("SavedPlanExercise");
 
 /** A Routine as the whole-Plan save sends it. */
-const savedPlanRoutineFields = {
-  description: routineDescription.optional().openapi({
-    description: "Left out, the Routine has none",
-  }),
-  exercises: exercisesOf(SavedPlanExercise),
-  id: keptId("Routine"),
-  name: routineName,
-};
-
 const SavedPlanRoutine = z
-  .strictObject(savedPlanRoutineFields)
+  .strictObject({
+    description: routineDescription.optional().openapi({
+      description: "Left out, the Routine has none",
+    }),
+    exercises: exercisesOf(SavedPlanExercise),
+    id: keptId("Routine"),
+    name: routineName,
+  })
   .openapi("SavedPlanRoutine");
 
-/** `SavedPlanRoutine` under its old name, the items of the old `workouts`. */
-const SavedPlanWorkout = z
-  .strictObject(savedPlanRoutineFields)
-  .openapi("SavedPlanWorkout", { description: "A `SavedPlanRoutine`" });
-
-const SavedPlanBody = routinesUnderOneName(
-  z.strictObject({
+const SavedPlanBody = z
+  .strictObject({
     ...planMetadataFields,
     description: planMetadataFields.description.optional().openapi({
       description: "Left out, the Plan has none",
@@ -590,14 +453,13 @@ const SavedPlanBody = routinesUnderOneName(
     note: planMetadataFields.note.openapi({
       description: "Left out (or `null`), the Plan has none",
     }),
-    routines: routinesOf(SavedPlanRoutine, ROUTINES_SENT).optional(),
-    workouts: routinesOf(SavedPlanWorkout, OLD_ROUTINES_SENT).optional(),
+    routines: routinesOf(SavedPlanRoutine),
   })
-).openapi("SavedPlan");
+  .openapi("SavedPlan");
 
 const savePlanRoute = createRoute({
   description:
-    "Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine, Exercise and set the Plan should have, in order. The Routines go under `routines`, or under `workouts`, their old name: one of the two, never both. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running), and a kept Routine keeps its `cover`: only new Routines get one, picked as creating a Plan does, among the Covers the kept ones don't hold. An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.",
+    "Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine (under `routines`), Exercise and set the Plan should have, in order. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running), and a kept Routine keeps its `cover`: only new Routines get one, picked as creating a Plan does, among the Covers the kept ones don't hold. An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.",
   method: "put",
   middleware: [requires("write")] as const,
   path: "/{id}",
@@ -614,7 +476,7 @@ const savePlanRoute = createRoute({
       description: "The saved Plan in full",
     },
     400: errorResponse(
-      "`invalid_request`: the id isn't a uuid, the Plan isn't valid (its Routines sent under both `routines` and `workouts`, or under neither, among them), or an `id` isn't one of this Plan's rows under the parent it's sent under (or is sent twice); `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was changed"
+      "`invalid_request`: the id isn't a uuid, the Plan isn't valid, or an `id` isn't one of this Plan's rows under the parent it's sent under (or is sent twice); `unknown_exercises`: the Library has no Exercise for the slugs the message names. Nothing was changed"
     ),
     401: unauthorizedResponse,
     404: planNotFoundResponse,
@@ -629,8 +491,8 @@ const savePlanRoute = createRoute({
 });
 
 const PlanChangesBody = z
-  // Strict, so `routines`, `workouts` (and any other field) are refused: this
-  // route never touches Routines.
+  // Strict, so `routines` (and any other field) is refused: this route never
+  // touches Routines.
   .strictObject(planMetadataFields)
   .partial()
   // The refine answers the 400; minProperties says the same in the OpenAPI
@@ -642,7 +504,7 @@ const PlanChangesBody = z
 
 const updatePlanRoute = createRoute({
   description:
-    "Changes only the given metadata fields. `null` clears the note, and the optional details `goal`, `place`, `experience_level` and `workout_duration` the same way; `name` and `frequency` can be changed but never cleared. The Plan's Routines, Exercises and sets, and their ids, are left as they are: a body with `routines` or `workouts` is refused. Doesn't change which Plan is active. A 404 changes nothing.",
+    "Changes only the given metadata fields. `null` clears the note, and the optional details `goal`, `place`, `experience_level` and `workout_duration` the same way; `name` and `frequency` can be changed but never cleared. The Plan's Routines, Exercises and sets, and their ids, are left as they are: a body with `routines` is refused. Doesn't change which Plan is active. A 404 changes nothing.",
   method: "patch",
   middleware: [requires("write")] as const,
   path: "/{id}",
@@ -729,22 +591,10 @@ export const plans = new OpenAPIHono<ApiEnv>({
     const found = await c.var.getServices().listPlans();
 
     // Parsed through the contract, so fields beyond it never go out.
-    return c.json(
-      PlanListResponse.parse({ data: found.map(listedPlanData) }),
-      200
-    );
+    return c.json(PlanListResponse.parse({ data: found }), 200);
   })
   .openapi(createPlanRoute, async (c) => {
-    const body = c.req.valid("json");
-
-    const {
-      activate,
-      routines: _routines,
-      workouts: _workouts,
-      ...plan
-    } = body;
-
-    const routines = sentRoutines(body);
+    const { activate, routines, ...plan } = c.req.valid("json");
 
     const check = await checkSlugsAndPickCovers({
       index: c.var.libraryIndex,
@@ -785,40 +635,8 @@ export const plans = new OpenAPIHono<ApiEnv>({
 
     return c.json(PlanResponse.parse({ data: planData(found) }), 200);
   })
-  .openapi(replaceRoutinesRoute, async (c) => {
-    const { workouts: routines } = c.req.valid("json");
-
-    // Every Routine is replaced, so none of the Plan's Covers stays in use.
-    const check = await checkSlugsAndPickCovers({
-      index: c.var.libraryIndex,
-      library: c.var.exerciseLibrary,
-      routines,
-    });
-
-    if (check.status !== "known") {
-      const refusal = refusalOf(check);
-
-      return c.json(refusal.body, refusal.status);
-    }
-
-    const replaced = await c.var
-      .getServices()
-      .replaceRoutines(
-        c.req.valid("param").id,
-        withCovers(routines, check.covers)
-      );
-
-    if (!replaced) {
-      return c.json(PLAN_NOT_FOUND, 404);
-    }
-
-    return c.json(PlanResponse.parse({ data: planData(replaced) }), 200);
-  })
   .openapi(savePlanRoute, async (c) => {
-    const body = c.req.valid("json");
-
-    const { routines: _routines, workouts: _workouts, ...plan } = body;
-    const routines = sentRoutines(body);
+    const { routines, ...plan } = c.req.valid("json");
 
     const check = await checkSlugsForCovers({
       index: c.var.libraryIndex,

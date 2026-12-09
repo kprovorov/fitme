@@ -35,14 +35,10 @@ const planUpdate: PlanUpdateAnswer = {
   weight_unit: "lbs",
 };
 
-/**
- * What the routes answer for `update`: no set removals, ever, and its Routine
- * under `routine` and, until the contract of ADR 0029, `workout` too.
- */
+/** What the routes answer for `update`: no set removals, ever. */
 const withoutRemovals = (update: PlanUpdateAnswer) => ({
   ...update,
   set_removals: [],
-  workout: update.routine,
 });
 
 const noPlanUpdate: PlanUpdateAnswer = {
@@ -103,19 +99,16 @@ describe.each([
     it.each([
       ["its Routine", planUpdate, planUpdate.routine],
       ["`null`, its Routine gone", noPlanUpdate, null],
-    ])(
-      "answers %s under `routine` and `workout` alike",
-      async (_, answer, routine) => {
-        const { services } = answering(service, answer);
-        const { app } = testApp({ services });
+    ])("answers %s under `routine` alone", async (_, answer, routine) => {
+      const { services } = answering(service, answer);
+      const { app } = testApp({ services });
 
-        const response = await send(app, method);
-        const { data } = await response.json();
+      const response = await send(app, method);
+      const { data } = await response.json();
 
-        expect(data.routine).toStrictEqual(routine);
-        expect(data.workout).toStrictEqual(routine);
-      }
-    );
+      expect(data.routine).toStrictEqual(routine);
+      expect(data).not.toHaveProperty("workout");
+    });
 
     it("answers 200 with no changes for a Workout Session without a Plan Update", async () => {
       const { services } = answering(service, noPlanUpdate);

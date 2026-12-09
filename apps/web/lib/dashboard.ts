@@ -6,8 +6,8 @@ import type { PublicApiForOptions } from "~/lib/public-api";
 
 /**
  * A Plan as `GET /v1/plans` lists it: its Routines summarised under
- * `routines`. The old `workouts`, the same list the API still answers until
- * the contract of ADR 0029, is left out, so nothing here can read it.
+ * `routines`, the only name the API answers since the contract of ADR 0029.
+ * The `Omit` keeps the old `workouts` unreadable here whatever the types say.
  */
 export type DashboardPlan = Omit<
   components["schemas"]["PlanSummary"],

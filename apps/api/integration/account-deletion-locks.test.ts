@@ -136,7 +136,7 @@ describe("a write racing an account deletion against the local stack", () => {
     await withUserTablesLocked(async (tx) => {
       started = Promise.resolve(
         app.request("/v1/workout-sessions", {
-          body: JSON.stringify({ workout_id: workoutId }),
+          body: JSON.stringify({ routine_id: workoutId }),
           headers: { ...signedInAs(user), "content-type": "application/json" },
           method: "POST",
         })
