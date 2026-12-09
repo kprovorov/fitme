@@ -8,7 +8,7 @@ import { BENCH, appBuild, proposalStubs } from "./fixtures";
 const LIFTED_BENCH = new Set([70, 72.5]);
 
 const newPlanSchema = z.object({
-  workouts: z.array(
+  routines: z.array(
     z.object({
       exercises: z.array(
         z.object({
@@ -27,8 +27,8 @@ const newPlanSchema = z.object({
 
 type NewPlan = z.infer<typeof newPlanSchema>;
 
-const exercisesOf = ({ workouts }: NewPlan) =>
-  workouts.flatMap(({ exercises }) => exercises);
+const exercisesOf = ({ routines }: NewPlan) =>
+  routines.flatMap(({ exercises }) => exercises);
 
 const parsed = (input: unknown): NewPlan | null => {
   const result = newPlanSchema.safeParse(input);

@@ -11,6 +11,7 @@ import { isEvalRunnerTurn, isLocalEvalRun } from "../lib/eval-runner";
 import { ownerOfTurn, requireConversationOwner } from "../lib/owner";
 import {
   checkPlanProposal,
+  invalidProposalInput,
   isNewPlan,
   newPlanChanges,
   PLAN_CHANGED,
@@ -47,7 +48,7 @@ const createProposedPlan = async (
     throw new Error(picker.error);
   }
 
-  const covers = picker.pick(input.workouts ?? [], []);
+  const covers = picker.pick(input.routines ?? [], []);
 
   const created = await asUser(
     userId,
@@ -129,16 +130,27 @@ export const createProposePlan = () => {
       },
     },
     description:
-      "Propose a change to one of the user's plans, or a whole new plan. The user sees it as a card and it's saved only when they accept it; nothing changes before that. A plan's routines (its training days) go under workouts, and the ids of routines to remove under removed_workout_ids. For a change, read the plan first with get_plan or get_active_plan, pass its plan_id and plan_version, and send only what changes: each changed routine in full with every exercise and set it keeps (each row with the id it was read under, new rows without), the ids of routines to remove, and the changed plan details. For a new plan, leave out plan_id and plan_version and send its details (name and frequency required) and every routine with its exercises and sets, no ids; it becomes the user's active plan. Every set has whole-number reps, a rest in seconds and a weight in the user's unit (0 for bodyweight); in a new plan, leave the weight null when the user has no history of the exercise, never invent one. Make at most one proposal per response. A refused proposal says what to fix.",
+      "Propose a change to one of the user's plans, or a whole new plan. The user sees it as a card and it's saved only when they accept it; nothing changes before that. A plan's routines (its training days) go under routines, and the ids of routines to remove under removed_routine_ids. For a change, read the plan first with get_plan or get_active_plan, pass its plan_id and plan_version, and send only what changes: each changed routine in full with every exercise and set it keeps (each row with the id it was read under, new rows without), the ids of routines to remove, and the changed plan details. For a new plan, leave out plan_id and plan_version and send its details (name and frequency required) and every routine with its exercises and sets, no ids; it becomes the user's active plan. Every set has whole-number reps, a rest in seconds and a weight in the user's unit (0 for bodyweight); in a new plan, leave the weight null when the user has no history of the exercise, never invent one. Make at most one proposal per response. A refused proposal says what to fix.",
     async execute(input, ctx) {
       const userId = requireConversationOwner(ctx.session.auth);
+      const invalid = invalidProposalInput(input);
+
+      // eve rechecks the input and the policy before it runs an approved
+      // call, so this only guards against reading a proposal held under
+      // other names in part: nothing is written
+      if (invalid !== null) {
+        throw new Error(
+          `Nothing was saved, as the proposal isn't valid (${invalid}). Read the plan again and propose afresh.`
+        );
+      }
+
       const planId = input.plan_id;
 
       if (planId === undefined) {
         return await createProposedPlan(userId, input, ctx);
       }
 
-      const addsRoutines = (input.workouts ?? []).some(
+      const addsRoutines = (input.routines ?? []).some(
         (routine) => routine.id === undefined
       );
 

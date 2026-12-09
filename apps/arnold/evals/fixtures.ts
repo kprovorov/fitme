@@ -754,9 +754,9 @@ const savedProposal = {
     sets_added: 1,
     sets_changed: 0,
     sets_removed: 0,
-    workouts_added: 0,
-    workouts_changed: 1,
-    workouts_removed: 0,
+    routines_added: 0,
+    routines_changed: 1,
+    routines_removed: 0,
   },
   plan_id: PLAN_ID,
 };

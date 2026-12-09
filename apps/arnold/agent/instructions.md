@@ -16,7 +16,7 @@ About language:
 About the words:
 
 - A plan is made of routines: each routine is one of its training days, with its exercises and sets, and they're done in rotation. A workout is the training the user does: a workout session is one workout they started from a routine, logged and finished (or are doing now). Call a plan's day a routine, never a workout; "workout" only ever means the training they do.
-- The tools say the same: a plan's routines are its `routines`, and a workout session's `routine` is the routine it was started from. propose_plan takes routines under an older name (its `workouts` and `removed_workout_ids`): those are routines all the same.
+- The tools say the same: a plan's routines are its `routines`, and a workout session's `routine` is the routine it was started from. propose_plan takes them under `routines` too, and the ones to remove under `removed_routine_ids`.
 - Call a routine, in the user's language, by the word the app's screens use:
   - `en`: routine
   - `uk`: комплекс

@@ -174,11 +174,11 @@ const plan = planDetailAnswer({
 const VERSION = planVersion(plan);
 
 type ProposedSet = NonNullable<
-  PlanProposalInput["workouts"]
+  PlanProposalInput["routines"]
 >[number]["exercises"][number]["sets"][number];
 
 type ProposedExercise = NonNullable<
-  PlanProposalInput["workouts"]
+  PlanProposalInput["routines"]
 >[number]["exercises"][number];
 
 /** A bench set at 8 × 62.5 kg, resting 2 minutes, unless overridden. */
@@ -192,7 +192,7 @@ const benchSet = (overrides: Partial<ProposedSet> = {}): ProposedSet => ({
 /**
  * Push sent back with its bench press's `sets` (by default both kept sets
  * heavier and a third one added) and any `extra` Exercises: one changed
- * Workout.
+ * Routine.
  */
 const pushWith = ({
   extra = [],
@@ -201,22 +201,22 @@ const pushWith = ({
     benchSet({ id: BENCH_SET_2 }),
     benchSet(),
   ],
-  workoutId = PUSH_ID,
+  routineId = PUSH_ID,
 }: {
   extra?: ProposedExercise[];
   sets?: ProposedSet[];
-  workoutId?: string;
+  routineId?: string;
 } = {}): PlanProposalInput => ({
   plan_id: PLAN_ID,
   plan_version: VERSION,
-  workouts: [
+  routines: [
     {
       description: "",
       exercises: [
         { exercise_slug: "bench-press", id: BENCH_ID, sets },
         ...extra,
       ],
-      id: workoutId,
+      id: routineId,
       name: "Push",
     },
   ],
@@ -224,11 +224,11 @@ const pushWith = ({
 
 const heavierPush = () => pushWith();
 
-/** A new pull Workout appended to the rotation. */
+/** A new pull Routine appended to the rotation. */
 const newPull = (): PlanProposalInput => ({
   plan_id: PLAN_ID,
   plan_version: VERSION,
-  workouts: [
+  routines: [
     {
       description: "",
       exercises: [
@@ -253,7 +253,7 @@ const NEW_PLAN_ID = "8c3f2e1a-5d4b-4a0c-9e7f-7a6b5c4d3e2f";
 /** A whole new Plan: Push (bench press, no history yet) and Pull. */
 const newPlan = (): PlanProposalInput => ({
   details: { frequency: 2, goal: "strength-performance", name: "Upper split" },
-  workouts: [
+  routines: [
     {
       description: "",
       exercises: [
@@ -468,7 +468,7 @@ describe("propose_plan", () => {
         check({
           plan_id: PLAN_ID,
           plan_version: VERSION,
-          removed_workout_ids: [LEGS_ID],
+          removed_routine_ids: [LEGS_ID],
         })
       ).resolves.toBe("user-approval");
 
@@ -519,9 +519,9 @@ describe("propose_plan", () => {
       const kept = {
         ...input,
         plan_version: planVersion(stale),
-        workouts: input.workouts?.map((workout) => ({
-          ...workout,
-          exercises: workout.exercises.map((exercise) =>
+        routines: input.routines?.map((routine) => ({
+          ...routine,
+          exercises: routine.exercises.map((exercise) =>
             exercise.id === BENCH_ID
               ? { ...exercise, exercise_slug: "gone-press" }
               : exercise
@@ -533,11 +533,11 @@ describe("propose_plan", () => {
     });
 
     it("refuses a row id that isn't the Plan's under its parent, naming it", async () => {
-      const foreignWorkout = pushWith({
-        workoutId: "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+      const foreignRoutine = pushWith({
+        routineId: "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
       });
 
-      expect(denialReason(await check(foreignWorkout))).toContain(
+      expect(denialReason(await check(foreignRoutine))).toContain(
         "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a"
       );
 
@@ -556,7 +556,7 @@ describe("propose_plan", () => {
         await check({
           plan_id: PLAN_ID,
           plan_version: VERSION,
-          removed_workout_ids: [LEGS_ID, LEGS_ID],
+          removed_routine_ids: [LEGS_ID, LEGS_ID],
         })
       );
 
@@ -567,7 +567,7 @@ describe("propose_plan", () => {
       const noReps = pushWith({ sets: [benchSet({ reps_recommended: 0 })] });
 
       expect(denialReason(await check(noReps))).toContain(
-        "workouts.0.exercises.0.sets.0.reps_recommended"
+        "routines.0.exercises.0.sets.0.reps_recommended"
       );
 
       const tooPrecise = pushWith({
@@ -644,7 +644,7 @@ describe("propose_plan", () => {
           plan_version: planVersion(
             planDetailAnswer({ ...plan, routines: [PUSH] })
           ),
-          removed_workout_ids: [PUSH_ID],
+          removed_routine_ids: [PUSH_ID],
         })
       );
 
@@ -671,7 +671,7 @@ describe("propose_plan", () => {
             pushWith({ sets: [benchSet({ weight_recommended: null })] })
           )
         )
-      ).toContain("workouts.0.exercises.0.sets.0.weight_recommended");
+      ).toContain("routines.0.exercises.0.sets.0.weight_recommended");
 
       const { plan_version: _marker, ...unmarked } = heavierPush();
 
@@ -916,16 +916,16 @@ describe("propose_plan", () => {
 
     it("refuses an unknown Exercise slug, naming it", async () => {
       const input = newPlan();
-      const [push] = input.workouts ?? [];
+      const [push] = input.routines ?? [];
 
       if (push === undefined) {
-        throw new Error("Expected a Push workout");
+        throw new Error("Expected a Push routine");
       }
 
       const reason = denialReason(
         await check({
           ...input,
-          workouts: [
+          routines: [
             {
               ...push,
               exercises: [
@@ -946,9 +946,9 @@ describe("propose_plan", () => {
 
       const tooHeavy = {
         ...input,
-        workouts: input.workouts?.map((workout) => ({
-          ...workout,
-          exercises: workout.exercises.map((exercise) => ({
+        routines: input.routines?.map((routine) => ({
+          ...routine,
+          exercises: routine.exercises.map((exercise) => ({
             ...exercise,
             sets: exercise.sets.map((set) => ({
               ...set,
@@ -959,7 +959,7 @@ describe("propose_plan", () => {
       };
 
       expect(denialReason(await check(tooHeavy))).toContain(
-        "workouts.0.exercises.0.sets.0.weight_recommended"
+        "routines.0.exercises.0.sets.0.weight_recommended"
       );
 
       expect(
@@ -972,7 +972,7 @@ describe("propose_plan", () => {
     it("refuses a new Plan with no Routine, or a Routine with no Exercise", async () => {
       const input = newPlan();
 
-      expect(denialReason(await check({ ...input, workouts: [] }))).toContain(
+      expect(denialReason(await check({ ...input, routines: [] }))).toContain(
         "at least one routine"
       );
       expect(denialReason(await check({ details: input.details }))).toContain(
@@ -982,11 +982,11 @@ describe("propose_plan", () => {
       const empty = denialReason(
         await check({
           ...input,
-          workouts: [{ description: "", exercises: [], name: "Push" }],
+          routines: [{ description: "", exercises: [], name: "Push" }],
         })
       );
 
-      expect(empty).toContain("workouts.0.exercises");
+      expect(empty).toContain("routines.0.exercises");
     });
 
     it("refuses a new Plan without a name or a frequency", async () => {
@@ -1007,22 +1007,22 @@ describe("propose_plan", () => {
         denialReason(await check({ ...input, plan_version: VERSION }))
       ).toContain("plan_version");
 
-      const [push, pull] = input.workouts ?? [];
+      const [push, pull] = input.routines ?? [];
 
       if (push === undefined || pull === undefined) {
-        throw new Error("Expected two workouts");
+        throw new Error("Expected two routines");
       }
 
       expect(
         denialReason(
-          await check({ ...input, workouts: [{ ...push, id: PUSH_ID }, pull] })
+          await check({ ...input, routines: [{ ...push, id: PUSH_ID }, pull] })
         )
       ).toContain(PUSH_ID);
     });
 
     it("holds a new Plan sent with an empty removal list", async () => {
       await expect(
-        check({ ...newPlan(), removed_workout_ids: [] })
+        check({ ...newPlan(), removed_routine_ids: [] })
       ).resolves.toBe("user-approval");
     });
 
@@ -1052,9 +1052,9 @@ describe("propose_plan", () => {
           sets_added: 4,
           sets_changed: 0,
           sets_removed: 0,
-          workouts_added: 2,
-          workouts_changed: 0,
-          workouts_removed: 0,
+          routines_added: 2,
+          routines_changed: 0,
+          routines_removed: 0,
         },
         plan_id: NEW_PLAN_ID,
       });
@@ -1181,9 +1181,9 @@ describe("propose_plan", () => {
           sets_added: 1,
           sets_changed: 2,
           sets_removed: 0,
-          workouts_added: 0,
-          workouts_changed: 1,
-          workouts_removed: 0,
+          routines_added: 0,
+          routines_changed: 1,
+          routines_removed: 0,
         },
         plan_id: PLAN_ID,
       });
@@ -1200,7 +1200,7 @@ describe("propose_plan", () => {
           details: undefined,
           planVersion: VERSION,
           removedRoutineIds: undefined,
-          routines: input.workouts,
+          routines: input.routines,
         },
         { coverNewRoutines: expect.any(Function) }
       );
@@ -1300,66 +1300,141 @@ describe("propose_plan", () => {
       );
     });
 
-    it("takes no User id from its input", () => {
-      const parsed = inputSchemaOf(freshTool()).parse({
+    it("refuses a User id in its input rather than taking one", () => {
+      const parsed = inputSchemaOf(freshTool()).safeParse({
         ...heavierPush(),
         ...userIdFields,
       });
 
-      expect(parsed).toStrictEqual(heavierPush());
+      expect(parsed.success).toBeFalsy();
     });
   });
 
-  // The installed builds draw the Plan Proposal card from the call's input
-  // and its answer, so these names stay until the contract of ADR 0029.
   describe("field names", () => {
-    it("takes its Routines under workouts and removed_workout_ids", () => {
+    it("takes its Routines under routines and removed_routine_ids", () => {
       const parsed = inputSchemaOf(freshTool()).parse({
         ...newPull(),
-        removed_workout_ids: [LEGS_ID],
+        removed_routine_ids: [LEGS_ID],
       });
 
       expect(Object.keys(parsed).toSorted()).toStrictEqual([
         "plan_id",
         "plan_version",
-        "removed_workout_ids",
-        "workouts",
+        "removed_routine_ids",
+        "routines",
       ]);
-      expect(Object.keys(parsed.workouts?.[0] ?? {}).toSorted()).toStrictEqual([
+      expect(Object.keys(parsed.routines?.[0] ?? {}).toSorted()).toStrictEqual([
         "description",
         "exercises",
         "name",
       ]);
     });
 
-    it("doesn't take them under the Routine names", () => {
-      const { workouts, ...rest } = newPull();
+    it("refuses its Routines under the old workouts and removed_workout_ids", () => {
+      const { routines, ...rest } = newPull();
 
-      const parsed = inputSchemaOf(freshTool()).parse({
+      const parsed = inputSchemaOf(freshTool()).safeParse({
         ...rest,
-        removed_routine_ids: [LEGS_ID],
-        routines: workouts,
+        removed_workout_ids: [LEGS_ID],
+        workouts: routines,
       });
 
-      expect(parsed).toStrictEqual(rest);
+      expect(parsed.success).toBeFalsy();
+      expect(parsed.error?.issues).toStrictEqual([
+        expect.objectContaining({
+          code: "unrecognized_keys",
+          keys: ["removed_workout_ids", "workouts"],
+        }),
+      ]);
     });
 
-    it("answers the Routine counts under workouts_added, workouts_changed and workouts_removed", async () => {
+    it("answers the Routine counts under routines_added, routines_changed and routines_removed", async () => {
       const answer = await freshTool().execute(newPull(), alice);
 
       expect(answer).toStrictEqual({
         changes: {
           exercises_added: 0,
           exercises_removed: 0,
+          routines_added: 0,
+          routines_changed: 1,
+          routines_removed: 0,
           sets_added: 1,
           sets_changed: 2,
           sets_removed: 0,
-          workouts_added: 0,
-          workouts_changed: 1,
-          workouts_removed: 0,
         },
         plan_id: PLAN_ID,
       });
     });
+  });
+
+  // A proposal eve held under the old names before the rename keeps its input
+  // as it was held. On Accept, eve checks that input against the tool's schema
+  // again (its recheck), then runs the approval policy again, then `execute`,
+  // each with the input as held: a failure in any of them settles the call as
+  // a tool error, the card's not-saved state, and the turn goes on.
+  describe("a proposal held under the old names, accepted after the rename", () => {
+    const heldChange = () => {
+      const { routines, ...rest } = heavierPush();
+
+      return {
+        ...rest,
+        details: { name: "Push heavier" },
+        removed_workout_ids: [LEGS_ID],
+        workouts: routines,
+      };
+    };
+
+    const heldNewPlan = () => {
+      const { routines, ...rest } = newPlan();
+
+      return { ...rest, workouts: routines };
+    };
+
+    it.each([
+      ["a change", heldChange],
+      ["a new Plan", heldNewPlan],
+    ])("fails eve's recheck of %s's input", async (_kind, held) => {
+      const schema = inputSchemaOf(freshTool());
+
+      // eve's recheck validates through the schema's standard interface
+      const result = await schema["~standard"].validate(held());
+
+      expect(result.issues).toStrictEqual([
+        expect.objectContaining({
+          message: expect.stringContaining("workouts"),
+        }),
+      ]);
+    });
+
+    it.each([
+      ["a change", heldChange],
+      ["a new Plan", heldNewPlan],
+    ])(
+      "is refused by the policy's recheck, %s never saved in part",
+      async (_kind, held) => {
+        expect(denialReason(await check(held()))).toContain("workouts");
+        expect(proposals.savePlanProposal).not.toHaveBeenCalled();
+        expect(plans.createPlan).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ["a change", heldChange],
+      ["a new Plan", heldNewPlan],
+    ])(
+      "fails %s as a tool error in execute, writing nothing",
+      async (_kind, held) => {
+        const input: unknown = held();
+
+        await expect(
+          // The input as eve holds it, which the tool's types don't describe
+          freshTool().execute(input as PlanProposalInput, alice)
+        ).rejects.toThrow(/^Nothing was saved, .*workouts/u);
+
+        expect(db.asUser).not.toHaveBeenCalled();
+        expect(proposals.savePlanProposal).not.toHaveBeenCalled();
+        expect(plans.createPlan).not.toHaveBeenCalled();
+      }
+    );
   });
 });
