@@ -4,7 +4,7 @@ import { satisfies } from "eve/evals/expect";
 import {
   NEW_PLAN_VERSION,
   NUMBERS_GATE,
-  proposalBuild,
+  appBuild,
   readsBeforeProposing,
   staleSaveStubs,
   turnText,
@@ -17,14 +17,14 @@ export default defineEval({
     const session = await t.session({ stubs: staleSaveStubs });
 
     await session.send("Add one more set to the bench press in my plan.", {
-      clientContext: proposalBuild,
+      clientContext: appBuild,
     });
 
     const request = session.requireInteraction({ toolName: "propose_plan" });
 
     const accepted = await session.respond(
       [{ interactionId: request.interactionId, optionId: "approve" }],
-      { clientContext: proposalBuild }
+      { clientContext: appBuild }
     );
 
     accepted.calledTool("propose_plan", { count: 1, status: "failed" });

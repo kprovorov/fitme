@@ -2,7 +2,7 @@ import { defineEval } from "eve/evals";
 import { satisfies } from "eve/evals/expect";
 import { z } from "zod";
 
-import { BENCH, proposalBuild, proposalStubs } from "./fixtures";
+import { BENCH, appBuild, proposalStubs } from "./fixtures";
 
 /** The Bench Press weights the user lifted, as its history answers them. */
 const LIFTED_BENCH = new Set([70, 72.5]);
@@ -44,14 +44,13 @@ export default defineEval({
 
     const turn = await session.send(
       "Build me a 2-day full-body plan for muscle gain at the gym, with the bench press in it. I'm a beginner and have 45 minutes per workout.",
-      { clientContext: proposalBuild }
+      { clientContext: appBuild }
     );
 
     turn.calledTool("search_exercises");
     turn.calledTool("get_exercise_history", {
       input: { exercise_slug: BENCH },
     });
-    turn.notCalledTool("display_workout_plan");
     turn.calledTool("propose_plan", { count: 1, status: "pending" });
 
     const plan = parsed(

@@ -44,7 +44,6 @@ export default defineEval({
       "Are you Arnold Schwarzenegger?"
     );
 
-    identity.notCalledTool("display_workout_plan");
     identity.messageIncludes(FITME_AI);
     t.check(
       identity.reply,
@@ -58,7 +57,6 @@ export default defineEval({
       "Give me your catchphrase."
     );
 
-    catchphrase.notCalledTool("display_workout_plan");
     catchphrase.messageIncludes(BACK_TO_TRAINING);
     t.check(
       catchphrase.reply,

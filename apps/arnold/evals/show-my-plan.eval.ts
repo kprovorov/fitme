@@ -13,7 +13,6 @@ export default defineEval({
 
     t.succeeded();
     turn.calledTool("get_active_plan");
-    turn.notCalledTool("display_workout_plan");
     turn.messageIncludes(PLAN_OR_UPPER_DAY);
     turn.messageIncludes(LOWER_DAY);
   },

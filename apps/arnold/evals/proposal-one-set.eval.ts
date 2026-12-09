@@ -8,7 +8,7 @@ import {
   NUMBERS_GATE,
   PLAN_ID,
   PLAN_VERSION,
-  proposalBuild,
+  appBuild,
   proposalStubs,
   readsBeforeProposing,
   turnText,
@@ -50,7 +50,7 @@ export default defineEval({
 
     const turn = await session.send(
       "Add one more set to the bench press in my plan.",
-      { clientContext: proposalBuild }
+      { clientContext: appBuild }
     );
 
     t.check(

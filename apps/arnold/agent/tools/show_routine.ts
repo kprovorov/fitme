@@ -10,8 +10,8 @@ import { offeredForCard } from "../lib/tool-offer";
  * the Routine is in one of the User's live Plans and answers its id and its
  * Plan's id; the app reads and draws it, with Start or Continue. Writes
  * nothing. A refusal is a thrown tool error, never an `{ error }` result.
- * Offered to a build that announces `routine`; one that announces `workout`
- * keeps `show_workout`.
+ * Offered to a build that announces `routine`, as every supported build
+ * does.
  */
 export const tool = defineTool({
   description:

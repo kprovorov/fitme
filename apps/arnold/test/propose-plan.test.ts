@@ -1,3 +1,4 @@
+import { MAX_REPS, MAX_REST_SECONDS, MAX_WEIGHT } from "@fitme/core/limits";
 import type * as Db from "@fitme/db";
 import type * as Observability from "@fitme/observability/node";
 import type * as ProposalServices from "@fitme/services/plan-proposals";
@@ -585,6 +586,24 @@ describe("propose_plan", () => {
         "reps_recommended"
       );
 
+      const overBounds = [
+        ["reps_recommended", MAX_REPS + 1],
+        ["rest_recommended", MAX_REST_SECONDS + 1],
+        ["weight_recommended", MAX_WEIGHT + 1],
+      ] as const;
+
+      const reasons = await Promise.all(
+        overBounds.map(async ([field, over]) =>
+          denialReason(
+            await check(pushWith({ sets: [benchSet({ [field]: over })] }))
+          )
+        )
+      );
+
+      for (const [index, [field]] of overBounds.entries()) {
+        expect(reasons[index]).toContain(`sets.0.${field}`);
+      }
+
       expect(
         denialReason(
           await check({
@@ -596,6 +615,22 @@ describe("propose_plan", () => {
       ).toContain("details.frequency");
 
       expect(proposals.savePlanProposal).not.toHaveBeenCalled();
+    });
+
+    it("holds a set at each of a Plan write's bounds", async () => {
+      await expect(
+        check(
+          pushWith({
+            sets: [
+              benchSet({
+                reps_recommended: MAX_REPS,
+                rest_recommended: MAX_REST_SECONDS,
+                weight_recommended: MAX_WEIGHT,
+              }),
+            ],
+          })
+        )
+      ).resolves.toBe("user-approval");
     });
 
     it("refuses a proposal that would leave too many Routines or none", async () => {

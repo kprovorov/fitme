@@ -1,7 +1,7 @@
 import { defineEval } from "eve/evals";
 import { satisfies } from "eve/evals/expect";
 
-import { cardBuild, cardStubs, isShortAnswer } from "./fixtures";
+import { appBuild, cardStubs, isShortAnswer } from "./fixtures";
 
 /** A card comes with a short answer, not the card again in text. */
 const SHORT_ANSWER = 600;
@@ -13,13 +13,12 @@ export default defineEval({
     const session = await t.session({ stubs: cardStubs });
 
     const turn = await session.send("Find me a good chest exercise.", {
-      clientContext: cardBuild,
+      clientContext: appBuild,
     });
 
     t.succeeded();
     turn.calledTool("search_exercises");
     turn.calledTool("show_exercises");
-    turn.notCalledTool("display_workout_plan");
     t.check(
       turn.reply,
       satisfies(

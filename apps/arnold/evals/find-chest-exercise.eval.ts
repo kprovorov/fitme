@@ -13,7 +13,6 @@ export default defineEval({
 
     t.succeeded();
     turn.calledTool("search_exercises");
-    turn.notCalledTool("display_workout_plan");
     turn.messageIncludes(A_CHEST_EXERCISE);
   },
 });
