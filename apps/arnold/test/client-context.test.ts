@@ -127,7 +127,7 @@ describe("client cards", () => {
   it("reads the latest client context's list", () => {
     expect(
       clientCards([
-        clientContext({ cards: ["workout"] }),
+        clientContext({ cards: ["routine"] }),
         userSays("hi"),
         clientContext({ language: "en" }),
       ])

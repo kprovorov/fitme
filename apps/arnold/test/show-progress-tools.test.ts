@@ -199,13 +199,13 @@ describe.each([
 
   it("is offered to a build that can draw its card", async () => {
     await expect(
-      offeredTo(entryPoint, drawing(["workout", card]))
+      offeredTo(entryPoint, drawing(["routine", card]))
     ).resolves.toBe(tool);
   });
 
   it("isn't offered to a build without its card, nor to an old build", async () => {
     await expect(
-      offeredTo(entryPoint, drawing(["workout", "plan"]))
+      offeredTo(entryPoint, drawing(["routine", "plan"]))
     ).resolves.toBeNull();
     await expect(
       offeredTo(entryPoint, withClientContext(alice, { language: "en" }))

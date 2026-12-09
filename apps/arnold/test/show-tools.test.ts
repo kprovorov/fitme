@@ -338,7 +338,12 @@ describe("the Routine card", () => {
     );
   });
 
-  it.each([[["plan", "exercises", "workout"]], [[]], [undefined]])(
+  it.each([
+    [["plan", "exercises", "workout"]],
+    [["plan", "exercises"]],
+    [[]],
+    [undefined],
+  ])(
     "offers it to no build that doesn't announce routine (%j)",
     async (cards) => {
       await expect(offered(showRoutine.default, cards)).resolves.toBeNull();
