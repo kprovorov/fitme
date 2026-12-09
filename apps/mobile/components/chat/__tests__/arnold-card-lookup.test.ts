@@ -1,8 +1,8 @@
 /**
- * The real card registry, with `@fitme/core`'s lists as they'll be once the
- * old `workout` card and `show_workout` are dropped from them (ADR 0029): a
- * `show_workout` result a saved Conversation holds is still drawn as the
- * Routine card, and nothing announces `workout`.
+ * The real card registry over `@fitme/core`'s lists, which no longer name the
+ * old `workout` card or `show_workout` (ADR 0029): a `show_workout` result a
+ * saved Conversation holds is still drawn as the Routine card, and nothing
+ * announces `workout`.
  */
 import { describe, expect, it, jest } from "@jest/globals";
 
@@ -20,18 +20,6 @@ jest.mock(
       "~/test-utils/fake-clerk"
     ).clerkModule
 );
-
-jest.mock("@fitme/core", () => {
-  const core = jest.requireActual<typeof import("@fitme/core")>("@fitme/core");
-
-  return {
-    ...core,
-    arnoldCards: core.arnoldCards.filter(({ id }) => id !== "workout"),
-    arnoldToolNames: core.arnoldToolNames.filter(
-      (name) => name !== "show_workout"
-    ),
-  };
-});
 
 describe("the card registry", () => {
   it("draws a show_workout result as the Routine card without the shared lists naming it", () => {

@@ -107,9 +107,6 @@
       "working": "Arbeite…",
       "tools": {
         "activate_plan": "Speichere…",
-        "add_exercise_to_workout": "Speichere…",
-        "add_set_to_exercise": "Speichere…",
-        "display_workout_plan": "Arbeite…",
         "get_active_plan": "Lese deinen Plan…",
         "get_exercise_guide": "Suche Übungen…",
         "get_exercise_history": "Lese deinen Verlauf…",
@@ -122,10 +119,7 @@
         "get_workouts_history": "Lese deinen Verlauf…",
         "list_exercise_notes": "Arbeite…",
         "propose_plan": "Arbeite…",
-        "remove_exercise_from_workout": "Speichere…",
-        "remove_set_from_exercise": "Speichere…",
         "remove_set_from_workout_session": "Speichere…",
-        "replace_exercise_in_workout": "Speichere…",
         "search_exercises": "Suche Übungen…",
         "set_exercise_note": "Speichere…",
         "set_workout_session_set_note": "Speichere…",
@@ -136,9 +130,7 @@
         "show_profile": "Lese dein Profil…",
         "show_routine": "Lese deine Routine…",
         "show_weekly_goal": "Lese deinen Verlauf…",
-        "show_workout": "Lese deinen Plan…",
         "show_workout_session": "Lese deinen Verlauf…",
-        "update_set_recommendations": "Speichere…",
         "update_user_profile": "Speichere…"
       }
     },

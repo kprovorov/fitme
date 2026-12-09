@@ -110,9 +110,6 @@
       "working": "A trabalhar…",
       "tools": {
         "activate_plan": "A guardar…",
-        "add_exercise_to_workout": "A guardar…",
-        "add_set_to_exercise": "A guardar…",
-        "display_workout_plan": "A trabalhar…",
         "get_active_plan": "A ler o teu plano…",
         "get_exercise_guide": "A procurar exercícios…",
         "get_exercise_history": "A ler o teu histórico…",
@@ -125,10 +122,7 @@
         "get_workouts_history": "A ler o teu histórico…",
         "list_exercise_notes": "A trabalhar…",
         "propose_plan": "A trabalhar…",
-        "remove_exercise_from_workout": "A guardar…",
-        "remove_set_from_exercise": "A guardar…",
         "remove_set_from_workout_session": "A guardar…",
-        "replace_exercise_in_workout": "A guardar…",
         "search_exercises": "A procurar exercícios…",
         "set_exercise_note": "A guardar…",
         "set_workout_session_set_note": "A guardar…",
@@ -139,9 +133,7 @@
         "show_profile": "A ler o teu perfil…",
         "show_routine": "A ler a tua rotina…",
         "show_weekly_goal": "A ler o teu histórico…",
-        "show_workout": "A ler o teu plano…",
         "show_workout_session": "A ler o teu histórico…",
-        "update_set_recommendations": "A guardar…",
         "update_user_profile": "A guardar…"
       }
     },

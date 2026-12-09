@@ -104,9 +104,6 @@
       "working": "작업 중…",
       "tools": {
         "activate_plan": "저장하는 중…",
-        "add_exercise_to_workout": "저장하는 중…",
-        "add_set_to_exercise": "저장하는 중…",
-        "display_workout_plan": "작업 중…",
         "get_active_plan": "플랜을 읽는 중…",
         "get_exercise_guide": "운동을 검색하는 중…",
         "get_exercise_history": "기록을 읽는 중…",
@@ -119,10 +116,7 @@
         "get_workouts_history": "기록을 읽는 중…",
         "list_exercise_notes": "작업 중…",
         "propose_plan": "작업 중…",
-        "remove_exercise_from_workout": "저장하는 중…",
-        "remove_set_from_exercise": "저장하는 중…",
         "remove_set_from_workout_session": "저장하는 중…",
-        "replace_exercise_in_workout": "저장하는 중…",
         "search_exercises": "운동을 검색하는 중…",
         "set_exercise_note": "저장하는 중…",
         "set_workout_session_set_note": "저장하는 중…",
@@ -133,9 +127,7 @@
         "show_profile": "프로필을 읽는 중…",
         "show_routine": "루틴을 읽는 중…",
         "show_weekly_goal": "기록을 읽는 중…",
-        "show_workout": "플랜을 읽는 중…",
         "show_workout_session": "기록을 읽는 중…",
-        "update_set_recommendations": "저장하는 중…",
         "update_user_profile": "저장하는 중…"
       }
     },

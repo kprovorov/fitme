@@ -110,9 +110,6 @@
       "working": "Treballant…",
       "tools": {
         "activate_plan": "Desant…",
-        "add_exercise_to_workout": "Desant…",
-        "add_set_to_exercise": "Desant…",
-        "display_workout_plan": "Treballant…",
         "get_active_plan": "Llegint el teu pla…",
         "get_exercise_guide": "Cercant exercicis…",
         "get_exercise_history": "Llegint el teu historial…",
@@ -125,10 +122,7 @@
         "get_workouts_history": "Llegint el teu historial…",
         "list_exercise_notes": "Treballant…",
         "propose_plan": "Treballant…",
-        "remove_exercise_from_workout": "Desant…",
-        "remove_set_from_exercise": "Desant…",
         "remove_set_from_workout_session": "Desant…",
-        "replace_exercise_in_workout": "Desant…",
         "search_exercises": "Cercant exercicis…",
         "set_exercise_note": "Desant…",
         "set_workout_session_set_note": "Desant…",
@@ -139,9 +133,7 @@
         "show_profile": "Llegint el teu perfil…",
         "show_routine": "Llegint la teva rutina…",
         "show_weekly_goal": "Llegint el teu historial…",
-        "show_workout": "Llegint el teu pla…",
         "show_workout_session": "Llegint el teu historial…",
-        "update_set_recommendations": "Desant…",
         "update_user_profile": "Desant…"
       }
     },

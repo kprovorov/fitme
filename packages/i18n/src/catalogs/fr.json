@@ -110,9 +110,6 @@
       "working": "En cours…",
       "tools": {
         "activate_plan": "Enregistrement…",
-        "add_exercise_to_workout": "Enregistrement…",
-        "add_set_to_exercise": "Enregistrement…",
-        "display_workout_plan": "En cours…",
         "get_active_plan": "Lecture de ton plan…",
         "get_exercise_guide": "Recherche d'exercices…",
         "get_exercise_history": "Lecture de ton historique…",
@@ -125,10 +122,7 @@
         "get_workouts_history": "Lecture de ton historique…",
         "list_exercise_notes": "En cours…",
         "propose_plan": "En cours…",
-        "remove_exercise_from_workout": "Enregistrement…",
-        "remove_set_from_exercise": "Enregistrement…",
         "remove_set_from_workout_session": "Enregistrement…",
-        "replace_exercise_in_workout": "Enregistrement…",
         "search_exercises": "Recherche d'exercices…",
         "set_exercise_note": "Enregistrement…",
         "set_workout_session_set_note": "Enregistrement…",
@@ -139,9 +133,7 @@
         "show_profile": "Lecture de ton profil…",
         "show_routine": "Lecture de ta routine…",
         "show_weekly_goal": "Lecture de ton historique…",
-        "show_workout": "Lecture de ton plan…",
         "show_workout_session": "Lecture de ton historique…",
-        "update_set_recommendations": "Enregistrement…",
         "update_user_profile": "Enregistrement…"
       }
     },

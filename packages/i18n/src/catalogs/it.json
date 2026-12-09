@@ -110,9 +110,6 @@
       "working": "Al lavoro…",
       "tools": {
         "activate_plan": "Salvataggio…",
-        "add_exercise_to_workout": "Salvataggio…",
-        "add_set_to_exercise": "Salvataggio…",
-        "display_workout_plan": "Al lavoro…",
         "get_active_plan": "Leggo il tuo piano…",
         "get_exercise_guide": "Cerco esercizi…",
         "get_exercise_history": "Leggo il tuo storico…",
@@ -125,10 +122,7 @@
         "get_workouts_history": "Leggo il tuo storico…",
         "list_exercise_notes": "Al lavoro…",
         "propose_plan": "Al lavoro…",
-        "remove_exercise_from_workout": "Salvataggio…",
-        "remove_set_from_exercise": "Salvataggio…",
         "remove_set_from_workout_session": "Salvataggio…",
-        "replace_exercise_in_workout": "Salvataggio…",
         "search_exercises": "Cerco esercizi…",
         "set_exercise_note": "Salvataggio…",
         "set_workout_session_set_note": "Salvataggio…",
@@ -139,9 +133,7 @@
         "show_profile": "Leggo il tuo profilo…",
         "show_routine": "Leggo la tua scheda…",
         "show_weekly_goal": "Leggo il tuo storico…",
-        "show_workout": "Leggo il tuo piano…",
         "show_workout_session": "Leggo il tuo storico…",
-        "update_set_recommendations": "Salvataggio…",
         "update_user_profile": "Salvataggio…"
       }
     },

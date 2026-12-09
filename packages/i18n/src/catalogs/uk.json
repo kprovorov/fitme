@@ -113,9 +113,6 @@
       "working": "Працюю…",
       "tools": {
         "activate_plan": "Зберігаю…",
-        "add_exercise_to_workout": "Зберігаю…",
-        "add_set_to_exercise": "Зберігаю…",
-        "display_workout_plan": "Працюю…",
         "get_active_plan": "Читаю ваш план…",
         "get_exercise_guide": "Шукаю вправи…",
         "get_exercise_history": "Читаю вашу історію…",
@@ -128,10 +125,7 @@
         "get_workouts_history": "Читаю вашу історію…",
         "list_exercise_notes": "Працюю…",
         "propose_plan": "Працюю…",
-        "remove_exercise_from_workout": "Зберігаю…",
-        "remove_set_from_exercise": "Зберігаю…",
         "remove_set_from_workout_session": "Зберігаю…",
-        "replace_exercise_in_workout": "Зберігаю…",
         "search_exercises": "Шукаю вправи…",
         "set_exercise_note": "Зберігаю…",
         "set_workout_session_set_note": "Зберігаю…",
@@ -142,9 +136,7 @@
         "show_profile": "Читаю ваш профіль…",
         "show_routine": "Читаю ваш комплекс…",
         "show_weekly_goal": "Читаю вашу історію…",
-        "show_workout": "Читаю ваш план…",
         "show_workout_session": "Читаю вашу історію…",
-        "update_set_recommendations": "Зберігаю…",
         "update_user_profile": "Зберігаю…"
       }
     },
