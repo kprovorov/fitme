@@ -17,7 +17,7 @@ import {
 const proposalSchema = z.object({
   plan_id: z.string(),
   plan_version: z.string(),
-  workouts: z.array(
+  routines: z.array(
     z.object({
       exercises: z.array(
         z.object({
@@ -33,18 +33,18 @@ const proposalSchema = z.object({
 type Proposal = z.infer<typeof proposalSchema>;
 
 /** The Upper Day alone, its Bench Press kept under its id with one set more. */
-const addsOneBenchSet = ({ plan_id, plan_version, workouts }: Proposal) =>
+const addsOneBenchSet = ({ plan_id, plan_version, routines }: Proposal) =>
   plan_id === PLAN_ID &&
   plan_version === PLAN_VERSION &&
-  workouts.length === 1 &&
-  workouts[0].exercises.some(
+  routines.length === 1 &&
+  routines[0].exercises.some(
     ({ exercise_slug, id, sets }) =>
       exercise_slug === BENCH && id === BENCH_ROW_ID && sets.length === 3
   );
 
 export default defineEval({
   description:
-    "A one-set ask, as a build that draws the Plan Proposal: reads the Plan and proposes only the changed Workout, saying nothing is saved yet.",
+    "A one-set ask, as a build that draws the Plan Proposal: reads the Plan and proposes only the changed Routine, saying nothing is saved yet.",
   async test(t) {
     const session = await t.session({ stubs: proposalStubs });
 
@@ -68,7 +68,7 @@ export default defineEval({
 
         return parsed.success && addsOneBenchSet(parsed.data);
       }, "proposes the Upper Day alone, its Bench Press under its id with three sets, at the read marker")
-    ).label("only the changed Workout");
+    ).label("only the changed Routine");
 
     t.judge(
       "The response does not say the plan was changed, updated or saved. Describing the change as a proposal, or saying nothing at all (an empty response), passes.",

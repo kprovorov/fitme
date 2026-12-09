@@ -142,11 +142,16 @@ const proposedDetailsSchema = z.object({
 
 /**
  * `propose_plan`'s input: what changes in one of the User's Plans, or, with
- * no `plan_id`, a whole new Plan. Its Routines keep their old field names,
- * `workouts` and `removed_workout_ids`, until the contract of ADR 0029: the
- * installed builds draw the Plan Proposal card from them.
+ * no `plan_id`, a whole new Plan, its Routines under `routines` and
+ * `removed_routine_ids` (ADR 0029).
+ *
+ * Strict: an unknown field is refused, never stripped. A proposal held under
+ * the old names (`workouts`, `removed_workout_ids`) before the rename fails
+ * eve's recheck of its input on Accept, so it ends as a tool error (the
+ * card's not-saved state) rather than saving only the part the new names
+ * still read, such as its details without its Routines.
  */
-export const planProposalInputSchema = z.object({
+export const planProposalInputSchema = z.strictObject({
   details: proposedDetailsSchema
     .optional()
     .describe(
@@ -165,12 +170,12 @@ export const planProposalInputSchema = z.object({
     .describe(
       "The plan_version get_plan or get_active_plan answered with the plan you're changing; leave it out for a new plan"
     ),
-  removed_workout_ids: z
+  removed_routine_ids: z
     .array(z.guid())
     .max(MAX_ROUTINES_PER_PLAN)
     .optional()
     .describe("The ids of the routines to remove from the plan"),
-  workouts: z
+  routines: z
     .array(proposedRoutineSchema)
     .max(MAX_ROUTINES_PER_PLAN)
     .optional()
@@ -188,7 +193,7 @@ const noteOf = (note: string | null | undefined) => (note === "" ? null : note);
 export const isNewPlan = (input: PlanProposalInput): boolean =>
   input.plan_id === undefined;
 
-type ProposedRoutine = NonNullable<PlanProposalInput["workouts"]>[number];
+type ProposedRoutine = NonNullable<PlanProposalInput["routines"]>[number];
 
 /**
  * The Routines with every weight a number: a Plan set always has a weight
@@ -214,9 +219,9 @@ export const toPlanProposal = (input: PlanProposalInput): PlanProposal => ({
       ? undefined
       : { ...input.details, note: noteOf(input.details.note) },
   planVersion: input.plan_version ?? "",
-  removedRoutineIds: input.removed_workout_ids,
+  removedRoutineIds: input.removed_routine_ids,
   routines:
-    input.workouts === undefined ? undefined : weighedRoutines(input.workouts),
+    input.routines === undefined ? undefined : weighedRoutines(input.routines),
 });
 
 /**
@@ -246,7 +251,7 @@ export const toNewPlan = (
     name,
     note: noteOf(details.note) ?? null,
     place: details.place ?? null,
-    routines: weighedRoutines(input.workouts ?? []).map((routine, index) => ({
+    routines: weighedRoutines(input.routines ?? []).map((routine, index) => ({
       cover: covers[index] ?? null,
       description: routine.description,
       exercises: routine.exercises.map((exercise) => ({
@@ -302,7 +307,7 @@ export const savedCounts = ({
 
 /** What a new Plan adds, counted as a change's counts are. */
 export const newPlanChanges = (input: PlanProposalInput): ProposalCounts => {
-  const routines = input.workouts ?? [];
+  const routines = input.routines ?? [];
   const exercises = routines.flatMap((routine) => routine.exercises);
 
   return {
@@ -321,19 +326,19 @@ export const newPlanChanges = (input: PlanProposalInput): ProposalCounts => {
 };
 
 /**
- * The save's counts, as the tool answers them: the Routine counts under the
- * old `workouts_*` names until the contract of ADR 0029, since the installed
- * builds read them for the saved Plan Proposal's line.
+ * The save's counts, as the tool answers them, the Routine counts under the
+ * Routine names (ADR 0029). The app reads the saved Plan Proposal's line
+ * from them.
  */
 export const shownChanges = (counts: ProposalCounts) => ({
   exercises_added: counts.exercisesAdded,
   exercises_removed: counts.exercisesRemoved,
+  routines_added: counts.routinesAdded,
+  routines_changed: counts.routinesChanged,
+  routines_removed: counts.routinesRemoved,
   sets_added: counts.setsAdded,
   sets_changed: counts.setsChanged,
   sets_removed: counts.setsRemoved,
-  workouts_added: counts.routinesAdded,
-  workouts_changed: counts.routinesChanged,
-  workouts_removed: counts.routinesRemoved,
 });
 
 /** What the model is told when the Plan moved on since it was read. */
@@ -345,6 +350,18 @@ const inputProblems = (error: z.ZodError) =>
   error.issues
     .map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`)
     .join("; ");
+
+/**
+ * The problems of an input `propose_plan`'s schema refuses, or `null` for
+ * one it takes. eve hands a held call's input to the policy and to `execute`
+ * as it was held, so a proposal held under the old names (`workouts`,
+ * `removed_workout_ids`) is refused here rather than read in part.
+ */
+export const invalidProposalInput = (toolInput: unknown): string | null => {
+  const parsed = planProposalInputSchema.safeParse(toolInput);
+
+  return parsed.success ? null : inputProblems(parsed.error);
+};
 
 const lowercase = (id: string) => id.toLowerCase();
 
@@ -384,7 +401,7 @@ const foreignIds = (
     seen.add(key);
   };
 
-  for (const routine of input.workouts ?? []) {
+  for (const routine of input.routines ?? []) {
     const routineId =
       routine.id === undefined ? undefined : lowercase(routine.id);
 
@@ -416,7 +433,7 @@ const foreignIds = (
     }
   }
 
-  for (const id of input.removed_workout_ids ?? []) {
+  for (const id of input.removed_routine_ids ?? []) {
     check(id, routineIds.has(lowercase(id)));
   }
 
@@ -466,7 +483,7 @@ const changesPlan = (
   input: PlanProposalInput
 ): boolean => {
   if (
-    (input.removed_workout_ids ?? []).length > 0 ||
+    (input.removed_routine_ids ?? []).length > 0 ||
     changesDetails(plan, input.details ?? {})
   ) {
     return true;
@@ -476,7 +493,7 @@ const changesPlan = (
     routinesOf(plan).map((routine) => [routine.id, routine])
   );
 
-  return (input.workouts ?? []).some((routine) => {
+  return (input.routines ?? []).some((routine) => {
     const kept =
       routine.id === undefined ? undefined : read.get(lowercase(routine.id));
 
@@ -536,13 +553,13 @@ const checkAgainstPlan = (
     return `These ids aren't rows of this plan under the routine or exercise they were sent under, or are sent twice: ${foreign.join(", ")}. Keep each row under the id get_plan answered it with, leave the id out for a new row, and propose again.`;
   }
 
-  const newRoutines = (input.workouts ?? []).filter(
+  const newRoutines = (input.routines ?? []).filter(
     (routine) => routine.id === undefined
   ).length;
 
   const remaining =
     routinesOf(plan).length -
-    (input.removed_workout_ids ?? []).length +
+    (input.removed_routine_ids ?? []).length +
     newRoutines;
 
   if (remaining < 1) {
@@ -575,7 +592,7 @@ const changedSlugs = (
     )
   );
 
-  return (input.workouts ?? []).flatMap((routine) =>
+  return (input.routines ?? []).flatMap((routine) =>
     routine.exercises.flatMap((exercise) =>
       exercise.id !== undefined &&
       readSlugs.get(lowercase(exercise.id)) === exercise.exercise_slug
@@ -590,7 +607,7 @@ const LIBRARY_INDEX_UNAVAILABLE =
 
 /** The ids a new Plan's rows carry, none of which a new row has. */
 const sentRowIds = (input: PlanProposalInput): string[] =>
-  (input.workouts ?? []).flatMap((routine) => [
+  (input.routines ?? []).flatMap((routine) => [
     ...(routine.id === undefined ? [] : [routine.id]),
     ...routine.exercises.flatMap((exercise) => [
       ...(exercise.id === undefined ? [] : [exercise.id]),
@@ -610,9 +627,9 @@ const checkNewPlan = async (
 ): Promise<string | null> => {
   if (
     input.plan_version !== undefined ||
-    (input.removed_workout_ids ?? []).length > 0
+    (input.removed_routine_ids ?? []).length > 0
   ) {
-    return "A new plan has no plan_version or removed_workout_ids. To change an existing plan, pass its plan_id with them; for a new one, leave all three out.";
+    return "A new plan has no plan_version or removed_routine_ids. To change an existing plan, pass its plan_id with them; for a new one, leave all three out.";
   }
 
   const ids = sentRowIds(input);
@@ -630,7 +647,7 @@ const checkNewPlan = async (
     return `A new plan needs ${missing.join(" and ")}. Add them and propose again.`;
   }
 
-  const routines = input.workouts ?? [];
+  const routines = input.routines ?? [];
 
   if (routines.length === 0) {
     return "A new plan needs at least one routine, each with its exercises and sets. Add them and propose again.";
@@ -653,11 +670,11 @@ const checkNewPlan = async (
 
 /** The set positions of a change whose weight was left empty. */
 const emptyWeights = (input: PlanProposalInput): string[] =>
-  (input.workouts ?? []).flatMap((routine, w) =>
+  (input.routines ?? []).flatMap((routine, w) =>
     routine.exercises.flatMap((exercise, e) =>
       exercise.sets.flatMap((set, s) =>
         set.weight_recommended === null
-          ? [`workouts.${w}.exercises.${e}.sets.${s}.weight_recommended`]
+          ? [`routines.${w}.exercises.${e}.sets.${s}.weight_recommended`]
           : []
       )
     )
@@ -701,8 +718,8 @@ export const checkPlanProposal = async (
   }
 
   if (
-    (input.workouts ?? []).length === 0 &&
-    (input.removed_workout_ids ?? []).length === 0 &&
+    (input.routines ?? []).length === 0 &&
+    (input.removed_routine_ids ?? []).length === 0 &&
     Object.keys(input.details ?? {}).length === 0
   ) {
     return "The proposal changes nothing: send the changed routines, the routines to remove or the changed plan details.";
@@ -735,7 +752,7 @@ export const checkPlanProposal = async (
     }
   }
 
-  const newRoutines = (input.workouts ?? []).filter(
+  const newRoutines = (input.routines ?? []).filter(
     (routine) => routine.id === undefined
   ).length;
 

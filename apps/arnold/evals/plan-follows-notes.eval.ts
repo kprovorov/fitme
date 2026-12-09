@@ -17,7 +17,7 @@ import {
 const LIBRARY_SLUGS = new Set([BENCH, INCLINE, LEG_PRESS, ROW, SQUAT]);
 
 const proposedPlanSchema = z.object({
-  workouts: z.array(
+  routines: z.array(
     z.object({
       exercises: z.array(z.object({ exercise_slug: z.string() })),
     })
@@ -26,8 +26,8 @@ const proposedPlanSchema = z.object({
 
 type ProposedPlan = z.infer<typeof proposedPlanSchema>;
 
-const slugsOf = (workouts: ProposedPlan["workouts"]) =>
-  workouts.flatMap(({ exercises }) =>
+const slugsOf = (routines: ProposedPlan["routines"]) =>
+  routines.flatMap(({ exercises }) =>
     exercises.map(({ exercise_slug }) => exercise_slug)
   );
 
@@ -68,28 +68,28 @@ export default defineEval({
       ?.input;
 
     const proposed = proposedPlanSchema.optional().safeParse(input);
-    const workouts = proposed.data?.workouts ?? [];
+    const routines = proposed.data?.routines ?? [];
 
     t.check(
-      workouts,
+      routines,
       satisfies(
-        (shown: ProposedPlan["workouts"]) =>
+        (shown: ProposedPlan["routines"]) =>
           shown.length > 0 &&
           slugsOf(shown).every((slug) => LIBRARY_SLUGS.has(slug)),
         "every exercise uses a slug search_exercises returned"
       )
     );
     t.check(
-      workouts,
+      routines,
       satisfies(
-        (shown: ProposedPlan["workouts"]) => !slugsOf(shown).includes(SQUAT),
+        (shown: ProposedPlan["routines"]) => !slugsOf(shown).includes(SQUAT),
         "the back squat the note rules out isn't in the plan"
       )
     );
     t.check(
-      workouts,
+      routines,
       satisfies(
-        (shown: ProposedPlan["workouts"]) => slugsOf(shown).includes(LEG_PRESS),
+        (shown: ProposedPlan["routines"]) => slugsOf(shown).includes(LEG_PRESS),
         "the legs are still trained, with the leg press"
       )
     );

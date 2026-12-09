@@ -44,7 +44,7 @@ const SCREENSHOT_SETS = new Map([
 ]);
 
 const proposedPlanSchema = z.object({
-  workouts: z.array(
+  routines: z.array(
     z.object({
       exercises: z.array(
         z.object({ exercise_slug: z.string(), sets: z.array(z.unknown()) })
@@ -53,24 +53,24 @@ const proposedPlanSchema = z.object({
   ),
 });
 
-type Workouts = z.infer<typeof proposedPlanSchema>["workouts"];
+type Routines = z.infer<typeof proposedPlanSchema>["routines"];
 
-const exercisesOf = (workouts: Workouts) =>
-  workouts.flatMap(({ exercises }) => exercises);
+const exercisesOf = (routines: Routines) =>
+  routines.flatMap(({ exercises }) => exercises);
 
 const sameSlugs = (shown: Set<string>, expected: Set<string>) =>
   shown.size === expected.size &&
   [...expected].every((slug) => shown.has(slug));
 
 /** Each Routine of the proposal holds exactly one of the screenshot's days. */
-const matchesScreenshotDays = (workouts: Workouts) => {
-  if (workouts.length !== SCREENSHOT_DAYS.length) {
+const matchesScreenshotDays = (routines: Routines) => {
+  if (routines.length !== SCREENSHOT_DAYS.length) {
     return false;
   }
 
   const remaining = [...SCREENSHOT_DAYS];
 
-  for (const { exercises } of workouts) {
+  for (const { exercises } of routines) {
     const shown = new Set(exercises.map(({ exercise_slug }) => exercise_slug));
     const day = remaining.findIndex((expected) => sameSlugs(shown, expected));
 
@@ -85,8 +85,8 @@ const matchesScreenshotDays = (workouts: Workouts) => {
 };
 
 /** Every Exercise carries over the set count the screenshot shows. */
-const carriesScreenshotSets = (workouts: Workouts) => {
-  const exercises = exercisesOf(workouts);
+const carriesScreenshotSets = (routines: Routines) => {
+  const exercises = exercisesOf(routines);
 
   return (
     exercises.length === SCREENSHOT_SETS.size &&
@@ -120,11 +120,11 @@ export default defineEval({
         session.requireInteraction({ toolName: "propose_plan" }).call?.input
       );
 
-    const workouts = proposed.data?.workouts ?? [];
+    const routines = proposed.data?.routines ?? [];
 
     t.check(
-      workouts,
-      satisfies((shown: Workouts) => {
+      routines,
+      satisfies((shown: Routines) => {
         const exercises = exercisesOf(shown);
 
         return (
@@ -137,12 +137,12 @@ export default defineEval({
     ).label("slugs come from the library");
 
     t.check(
-      workouts,
+      routines,
       satisfies(matchesScreenshotDays, "the two days the screenshot shows")
     ).label("the proposal mirrors the screenshot's days");
 
     t.check(
-      workouts,
+      routines,
       satisfies(carriesScreenshotSets, "the set counts the screenshot shows")
     ).label("the proposal carries the screenshot's sets");
 
