@@ -390,11 +390,10 @@ const mergedDetails = (
  * Takes ROW EXCLUSIVE on every table the save writes, in `deleteUserData`'s
  * order, so it queues behind an account deletion before it holds a row the
  * deletion needs. Then locks the Plan row, its Routines, their Routine
- * Exercises and their sets
- * (`FOR NO KEY UPDATE`), in the order `savePlan` and Arnold's edits take
- * them, so the Plan read after them is the one the save writes over: an
- * Arnold edit, a finish or a Plan Update waits until this transaction ends. False for a
- * missing, soft-deleted or another User's Plan.
+ * Exercises and their sets (`FOR NO KEY UPDATE`), in the order `savePlan`
+ * takes them, so the Plan read after them is the one the save writes over: a
+ * Plan editor save, a finish or a Plan Update waits until this transaction
+ * ends. False for a missing, soft-deleted or another User's Plan.
  */
 const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
   // Table locks first, in deleteUserData's order: taken after a row lock, an
@@ -445,7 +444,7 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
     .orderBy(routineExercisesTable.id)
     .for("no key update");
 
-  // Arnold's set target edit locks only the set itself
+  // And the sets, so no write to one lands between the read and the save
   if (exerciseRows.length > 0) {
     await tx
       .select({ id: routineExerciseSetsTable.id })

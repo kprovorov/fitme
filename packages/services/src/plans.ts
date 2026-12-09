@@ -808,8 +808,7 @@ interface PlanTree {
 
 /**
  * Row-locks the Plan's Routines and Routine Exercises (`FOR NO KEY UPDATE`,
- * in that order, the order Arnold's edits lock them in) and reads every id of
- * the Plan with its parent's.
+ * in that order) and reads every id of the Plan with its parent's.
  */
 const lockPlanTree = async (
   tx: Transaction,
@@ -1159,8 +1158,8 @@ const saveSets = async (
  * fully or not at all; the last save wins, with no version check.
  *
  * The Plan row is locked first, then its Routines, then its Routine
- * Exercises: the order `updatePlan`, `finishWorkoutSession` and Arnold's edits
- * take theirs in. Exercise slugs aren't checked.
+ * Exercises: the order `updatePlan` and `finishWorkoutSession` take theirs
+ * in. Exercise slugs aren't checked.
  */
 export const savePlan = async (
   tx: Transaction,

@@ -22,12 +22,10 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
  * weekly_goal_changes (which the Plan writes and finishing a Workout Session
  * write last), then historical PR completion, then exercise_notes (whose
  * writes lock it alone, so last is the one place no other writer can take a
- * table after it). The
- * Plan edits in workout-edits.ts take their locks in this order too, so they
- * queue behind an account deletion instead of deadlocking. Every table that holds a
- * User's rows must be here: a schema change that adds one has to add it, and
- * the integration test catches a miss. Exported for integration cleanups,
- * which take the same locks without waiting.
+ * table after it). Every table that holds a User's rows must be here: a
+ * schema change that adds one has to add it, and the integration test
+ * catches a miss. Exported for integration cleanups, which take the same
+ * locks without waiting.
  */
 export const USER_DATA_TABLES = [
   profiles,
