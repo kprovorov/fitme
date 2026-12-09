@@ -1429,7 +1429,7 @@ describe("propose_plan", () => {
         await expect(
           // The input as eve holds it, which the tool's types don't describe
           freshTool().execute(input as PlanProposalInput, alice)
-        ).rejects.toThrow(/^Nothing was saved: .*workouts/u);
+        ).rejects.toThrow(/^Nothing was saved, .*workouts/u);
 
         expect(db.asUser).not.toHaveBeenCalled();
         expect(proposals.savePlanProposal).not.toHaveBeenCalled();

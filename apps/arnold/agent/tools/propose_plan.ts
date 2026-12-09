@@ -140,7 +140,7 @@ export const createProposePlan = () => {
       // other names in part: nothing is written
       if (invalid !== null) {
         throw new Error(
-          `Nothing was saved: the proposal isn't valid: ${invalid}. Read the plan again and propose afresh.`
+          `Nothing was saved, as the proposal isn't valid (${invalid}). Read the plan again and propose afresh.`
         );
       }
 

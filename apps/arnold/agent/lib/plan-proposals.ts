@@ -670,11 +670,11 @@ const checkNewPlan = async (
 
 /** The set positions of a change whose weight was left empty. */
 const emptyWeights = (input: PlanProposalInput): string[] =>
-  (input.routines ?? []).flatMap((routine, w) =>
+  (input.routines ?? []).flatMap((routine, r) =>
     routine.exercises.flatMap((exercise, e) =>
       exercise.sets.flatMap((set, s) =>
         set.weight_recommended === null
-          ? [`routines.${w}.exercises.${e}.sets.${s}.weight_recommended`]
+          ? [`routines.${r}.exercises.${e}.sets.${s}.weight_recommended`]
           : []
       )
     )
