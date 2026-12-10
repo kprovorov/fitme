@@ -17,6 +17,7 @@ const root = path.resolve(scripts, "../../../..");
 const migrations = "packages/supabase/supabase/migrations";
 const outputDirectory = /generated model\/configs: (.+)/u;
 const userKey = /Index key: user/u;
+const routineKey = /Index key: routine/u;
 
 const unreviewedMigration =
   /touches workout_sessions after the covered migration/u;
@@ -28,6 +29,8 @@ const editedMigrations = {
     "20261127120000_workout_sessions_user_started_at_index.sql",
   "edited-progress": "20261101100000_workout_session_progress.sql",
   "edited-records": "20261031130000_personal_records.sql",
+  "edited-routines-contract": "20261203120000_routines_contract.sql",
+  "edited-routines-expand": "20261202120000_routines_expand.sql",
 };
 
 for (const scenario of ["reviewed", ...Object.keys(editedMigrations), "new"]) {
@@ -78,6 +81,57 @@ for (const scenario of ["reviewed", ...Object.keys(editedMigrations), "new"]) {
         assert.equal(result.status, 1, result.stdout);
         assert.match(result.stderr, unreviewedMigration);
       }
+    } finally {
+      rmSync(scratch, { force: true, recursive: true });
+
+      if (out !== undefined && out !== "") {
+        rmSync(out, { force: true, recursive: true });
+      }
+    }
+  });
+}
+
+// The covered migration predates the Routine rename, so a Routine-keyed
+// declaration names workout_id there; routine_id is its name since.
+for (const column of ["workout_id", "routine_id"]) {
+  void test(`index keyed by ${column} is the Routine key`, () => {
+    const scratch = mkdtempSync(path.join(tmpdir(), "fitme-routine-key-"));
+    let out;
+
+    try {
+      const target = path.join(scratch, migrations);
+      cpSync(path.join(root, migrations), target, { recursive: true });
+
+      const file = path.join(
+        target,
+        "20261029120000_one_open_session_per_user.sql"
+      );
+
+      const original = readFileSync(file, "utf-8");
+
+      const keyed = original.replace(
+        "ON public.workout_sessions (user_id)",
+        `ON public.workout_sessions (${column})`
+      );
+
+      assert.notEqual(keyed, original);
+      writeFileSync(file, keyed);
+
+      const result = spawnSync(
+        process.execPath,
+        [
+          path.join(scripts, "verify.mjs"),
+          "--prepare-only",
+          "--source-root",
+          scratch,
+        ],
+        { encoding: "utf-8", timeout: 10_000 }
+      );
+
+      assert.ifError(result.error);
+      out = outputDirectory.exec(result.stdout)?.[1];
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, routineKey);
     } finally {
       rmSync(scratch, { force: true, recursive: true });
 
