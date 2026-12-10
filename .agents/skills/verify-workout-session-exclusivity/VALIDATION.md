@@ -1,4 +1,71 @@
-# Validation, 2026-11-29
+# Validation, 2026-12-10
+
+## Maintenance against current main
+
+**Outcome: updated after the Routine rename (ADR 0029, FIT-1066). A Plan's day is a Routine; `workout_sessions.routine_id` replaced `workout_id` with the same `ON DELETE SET NULL` foreign key, and the two migrations naming `workout_sessions` are reviewed and pinned. The model, scripts and coverage record now say Routine; states, property and bounds are unchanged; no current-code exclusivity violation found within the stated bounds.**
+
+Audited source: `f37ceb9688598c8c2e29f3f521b9a7876cc98fcb`, equal to `origin/main` after `git fetch` on 2026-12-10, and the commit the checks ran on. Previous sync: `f8155812a88fa323f3b5e76ccf569b2214ba3e9c` (144 commits). No product code or migration was changed.
+
+Tools: Node 26.15.0, OpenJDK 27.0.1, TLC 1.7.4 (downloaded by the runner, pinned SHA-256 unchanged), PostgreSQL 17.12 (Homebrew on Linux).
+
+### Baseline
+
+The unchanged runner failed closed before any edit: `20261202120000_routines_expand.sql touches workout_sessions after the covered migration`. Three migrations were added: `20261202120000_routines_expand.sql` and `20261203120000_routines_contract.sql` name `workout_sessions` outside comments; `20261202150000_routines_swap.sql` names it in comments only, so the guard passes it. No TLC or SQL result was produced, so the audit below is what decides whether the model still describes the code.
+
+### Correspondence audit
+
+Every Drizzle write to `workout_sessions` outside tests is still one of: the insert in `insertOrResume` (now keyed `ON CONFLICT (user_id) WHERE finished_at IS NULL` with `routineId`), `claimNow`, `claimForgotten`, `deleteWorkoutSession`, `discardForgottenWorkoutSession`, `deleteUserData` and the Plan Update's `plan_changes_applied_at` stamp. `apps/jobs` has no hunk in the range. `packages/db/src/index.ts` only renames its table imports.
+
+| Commit | Change and correspondence decision |
+| --- | --- |
+| `a3468996`: the previous resync, PR #844 | This skill only. No effect. |
+| `f05ed1f2`: FIT-994, PR #916 | `20261202120000_routines_expand.sql`: Routine views over the Plan tables; `workout_sessions.routine_id` (nullable, `REFERENCES workouts(id) ON DELETE SET NULL`), backfilled from `workout_id` by an update of that column alone, a nonunique index on it, and a `BEFORE INSERT OR UPDATE OF workout_id, routine_id` trigger keeping the two equal, refusing a write that sets them apart. No write to `user_id` or `finished_at`; the unique index is not named; a refused write rolls back (no relevant change). A Routine's deletion now clears both columns, which is `RemoveRoutine`. Reviewed; pinned. |
+| `2906277f`: FIT-995, PR #933 | `20261202150000_routines_swap.sql`: `workouts`, `workout_exercises` and `workout_exercise_sets` take the Routine names, old names as views. `workout_sessions` only in comments; its foreign keys and policy follow by oid. No effect; named in the no-effect migrations paragraph. |
+| `8517fd59`: FIT-997, PR #955 | `20261203120000_routines_contract.sql`: the `workout_sessions_all` check moves to `routine_id`; the trigger, `workout_id`, its index and foreign key, and the old-name views are dropped. RLS is excluded; no session row is written and the unique index is untouched. Reviewed; pinned. The covered migration's historical `workout_id` is no longer a column, so the extractor reads a Routine-keyed declaration on either `workout_id` or `routine_id` as `KeyMode = "routine"`. |
+| `f00af62f`, `98d6e381`, `c31d3372`, `4663e9cd`: FIT-998, FIT-1023, FIT-1065, FIT-1034 (PRs #936, #954, #983, #982) | The services answer and take the Routine names only: `startWorkoutSession(tx, routineId)`, `copyRoutineTemplate`, `rotateRoutine`, `JoinedRefs.routineId`. Renames; the claims still update only an open row of the User. No effect beyond the names in the sync table. |
+| `eed717ec`, `7c0e016d`, `7592d9a6`: FIT-1031, FIT-1029, FIT-1030 (PRs #979, #976, #980) | `workout-edits.ts`, Arnold's direct Plan edit tools and `show_workout` deleted; `propose_plan` takes `routines` and `removed_routine_ids`, saved through `savePlanProposal`'s `removedRoutineIds` and the unchanged `savePlan`. Same `RemoveRoutine` path as before. Named in the Plans row. |
+| `aed842ca`, `008d6ca9`, `90578ebb`: FIT-1007, FIT-1008 (PRs #930, #940, #952) | Arnold's `show_routine` (reads `listPlans`) and Routine wording. No effect; named in the read-only row. |
+| `3a6f08bb`, `0d9fee0e`, `9f5933fd`, `a1e1461e`, `03a9c86c`: FIT-1003, FIT-1004, FIT-1038, FIT-1027, FIT-1006 (PRs #939, #942, #951, #977, #938) | The Public API and MCP facades speak Routine; start and finish each stay one `asUser` transaction. No effect. |
+| `4bf9ec54`, `31c62fe4`: FIT-965 (PRs #888, #889) | `withPersonalRecords`, read in the API facade's start and finish transaction after `withPreviousSets` (`inFull`). Read-only, and skips an open session. A read failure rolls the start back or leaves the finish undone, as the facade row already says. |
+| `dfd642aa`: FIT-951, PR #876 | Summaries carry `trained_exercises`, a subquery over a session's Exercises and sets. Read-only. No effect. |
+| `4c584735`, `80ecfbf2`, `59eb6d0a`: FIT-974, FIT-975, FIT-978 (PRs #904, #907, #909) | The Plan Update offers Exercise changes only; its session write is still the `plan_changes_applied_at` stamp. No effect. |
+| `17295575`: PR #929 | A fix in the since-deleted `workout-edits.ts`. No effect. |
+| `a99f33ef`, `72670d17`, `77b21a2e`, `f37ceb96`: FIT-888, FIT-945, FIT-946, FIT-1070 (PRs #917, #922, #927, #989) | Exercise notes, dead code and eve bumps. No session write. No effect. |
+| `8e26f9a3`, `200eb255`, `64db7685`: docs (PRs #913, #874, #895) | ADR 0029, the Routine and Next Routine glossary entries, the Plan Update's Exercise-only scope. ADR 0013 gains one line saying its Workout is now a Routine; its decision is unchanged. No effect. |
+| The other 111 commits | None touches a covered file: the mobile app, i18n, the site and web, API routes and their schemas, Arnold's prompt, evals and channel, core, CI and tooling. The app reaches sessions only through the Public API. No effect. |
+
+The integration fixtures in `packages/services/integration`, `apps/api/integration` and `apps/mcp/integration` still insert sessions directly through Drizzle, now with `routineId` or none; they run under the real unique index and are not run by this checker.
+
+### What changed in the verification
+
+- `WorkoutSessions.tla`, `view.mjs`: the `workout` variable is `routine`, `Workouts` is `Routines` (`"routineA"` …), `RemoveWorkout` is `RemoveRoutine`, `KeyMode = "workout"` is `"routine"`. A rename only: the same states and transitions.
+- `scripts/verify.mjs`: pins `20261202120000_routines_expand.sql` and `20261203120000_routines_contract.sql`; reads a unique index on `workout_id` (the covered migration's name for the Routine column) or `routine_id` as `KeyMode = "routine"`, and passes that column to the replay.
+- `scripts/replay.mjs`: takes the Routine column's name (default `routine_id`) for its minimal table, so the extracted declaration still runs exactly as written; the rows say `routineA` …
+- `scripts/mutation-check.mjs`: the `per-workout-index` variant is `per-routine-index`; it still rewrites `(user_id)` to `(workout_id)` in a scratch copy of the historical migration, which is never edited.
+- `scripts/verify.test.mjs`: two more edited-migration scenarios (the expand and contract files) and two tests that a declaration keyed by `workout_id` or `routine_id` prepares as the Routine key.
+- `SKILL.md`: the sync commit, the renamed schema (`routine_id`, `workout_sessions_routine_id_fkey`, the `routines` tables) and services (`rotateRoutine`, `removedRoutineIds`, `show_routine`), the three Routine migrations, and Routine for a Plan's day throughout.
+
+### Results
+
+| Check | Outcome and result |
+| --- | --- |
+| One User, three insertion transactions, optional initial orphan | Updated: PASS, 2,360 distinct / 9,401 generated, queue exhausted |
+| Two Users, three insertion transactions, optional initial orphan | Updated: PASS, 2,770 distinct / 12,045 generated, queue exhausted |
+| Extracted actual index, isolated PostgreSQL replay | Updated: PASS |
+| Migration guard and Routine key regressions | 10 of 10 (8 guard scenarios, 2 Routine key) |
+| Replay isolation regressions | 3 of 3 (rerun: the replay now takes the Routine column) |
+| Scratch migration with `UNIQUE` removed | Expected failure, caught by TLC (34 distinct states in each config) and Postgres |
+| Scratch migration indexed by `workout_id` (the Routine column) | Expected failure, `KeyMode = "routine"`, caught by TLC (33 and 34 distinct) and Postgres |
+| Unmodified source after both mutations | PASS in both TLC configs and SQL |
+| `/statechart` | Not run: it isn't installed on this Linux agent box. The 2,360 and 2,770 states are over its 500-state chart budget, as before, so it would draw no chart. |
+
+The state counts equal the previous validation's, as a renamed model must give. The two index mutations show the renamed check can still fail.
+
+### Remaining limits
+
+As before. The rename's migrations are audited by reading them: the replay builds a minimal table, not the migrated schema, so the expand step's trigger and the contract step's policy are never executed here.
+
+## Previous validation, 2026-11-29
 
 ## Maintenance against current main
 

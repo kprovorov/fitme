@@ -18,7 +18,9 @@ const variants = {
       "CREATE UNIQUE INDEX workout_sessions_one_open_per_user_idx",
       "CREATE INDEX workout_sessions_one_open_per_user_idx"
     ),
-  "per-workout-index": (source) =>
+  // The covered migration predates the Routine rename: its Routine column is
+  // workout_id, and applied migrations are never edited.
+  "per-routine-index": (source) =>
     source.replace(
       "ON public.workout_sessions (user_id)",
       "ON public.workout_sessions (workout_id)"

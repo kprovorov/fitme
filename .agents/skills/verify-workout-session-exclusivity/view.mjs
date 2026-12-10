@@ -37,7 +37,7 @@ export const step = (action) => {
     Rollback: "an insertion rolls back",
     Finish: "a finish commits",
     Delete: "a deletion commits",
-    RemoveWorkout: "a Workout is deleted, leaving its Workout Session",
+    RemoveRoutine: "a Routine is deleted, leaving its Workout Session",
     Done: "all writers have returned",
   };
 

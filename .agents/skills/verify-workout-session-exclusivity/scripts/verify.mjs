@@ -26,8 +26,11 @@ const checksum =
 // Reviewed child tables, policies, and progress-cache triggers only read
 // sessions or follow their changes; they never write the parent or its index.
 // The Previous sets index (FIT-851) is a nonunique btree on the table: it
-// reserves no key and changes no row. Pin the complete file so an edit to
-// any of these migrations requires review again.
+// reserves no key and changes no row. The Routine expand and contract steps
+// (ADR 0029) add routine_id beside workout_id, kept equal by a trigger, then
+// drop workout_id: a nullable Routine reference, a nonunique index and a
+// policy, none of them the user_id key or finished_at. Pin the complete file
+// so an edit to any of these migrations requires review again.
 const reviewedMigrations = new Map([
   [
     "20261031130000_personal_records.sql",
@@ -44,6 +47,14 @@ const reviewedMigrations = new Map([
   [
     "20261127120000_workout_sessions_user_started_at_index.sql",
     "cc9cb64bb5c8f0552974e74dbe4ebb3470c5e05605e924dabc30e7d2de31f31d",
+  ],
+  [
+    "20261202120000_routines_expand.sql",
+    "f53ea5055b325ec41c81c5d310da65f4fc2bd07efef5bcec6949e641cf67218d",
+  ],
+  [
+    "20261203120000_routines_contract.sql",
+    "47c41dd22e42da4c35daec99c42cc63a75e586c72049b428b2a752bc886d9c43",
   ],
 ]);
 
@@ -65,8 +76,11 @@ const uncommented = source
   .replaceAll(/--[^\n]*/gu, "")
   .replaceAll(/\/\*[\s\S]*?\*\//gu, "");
 
+// The covered migration predates the Routine rename (ADR 0029): its name for
+// a session's Routine reference is workout_id, which the contract step
+// replaced with routine_id. Either column is the Routine key.
 const declaration =
-  /CREATE\s+(?<unique>UNIQUE\s+)?INDEX\s+workout_sessions_one_open_per_user_idx\s+ON\s+public\.workout_sessions\s*\(\s*(?<key>user_id|workout_id)\s*\)\s+WHERE\s+finished_at\s+IS\s+NULL\s*;/iu.exec(
+  /CREATE\s+(?<unique>UNIQUE\s+)?INDEX\s+workout_sessions_one_open_per_user_idx\s+ON\s+public\.workout_sessions\s*\(\s*(?<key>user_id|workout_id|routine_id)\s*\)\s+WHERE\s+finished_at\s+IS\s+NULL\s*;/iu.exec(
     uncommented
   );
 
@@ -116,11 +130,11 @@ for (const name of readdirSync(
   }
 }
 
+const key = declaration.groups.key.toLowerCase();
 let keyMode = "none";
 
 if (declaration.groups.unique) {
-  keyMode =
-    declaration.groups.key.toLowerCase() === "user_id" ? "user" : "workout";
+  keyMode = key === "user_id" ? "user" : "routine";
 }
 
 const out = mkdtempSync(path.join(tmpdir(), "fitme-session-proof-"));
@@ -235,7 +249,11 @@ for (const name of ["same-user", "two-users"]) {
 
 // Replay the same property with the actual index SQL in isolated Postgres.
 // A failure must be witnessed in SQL as well as in the model.
-const sqlFailure = replay(declaration[0], out);
+const sqlFailure = replay(
+  declaration[0],
+  out,
+  key === "user_id" ? undefined : key
+);
 
 if (sqlFailure !== failed) {
   throw new Error(
