@@ -1,7 +1,22 @@
 import { routeAuth } from "eve/channels/auth";
+import { eveChannel } from "eve/channels/eve";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { accountDeletionReset } from "../agent/lib/reset-auth";
+import {
+  accountDeletionReset,
+  accountDeletionSessionAccess,
+} from "../agent/lib/reset-auth";
+
+// eve keeps a channel's config to itself, so the real eveChannel is watched
+// here, for the check that Arnold's channel takes the reset's session access.
+vi.mock(import("eve/channels/eve"), async (importOriginal) => {
+  const actual = await importOriginal();
+
+  return {
+    ...actual,
+    eveChannel: vi.fn<typeof actual.eveChannel>(actual.eveChannel),
+  };
+});
 
 const SECRET = "reset-secret-0123456789abcdef0123456789abcdef";
 
@@ -85,6 +100,89 @@ describe("account deletion reset authentication", () => {
     );
 
     expect(result).toMatchObject({ status: 401 });
+  });
+});
+
+// Since eve 1.10 a session's routes serve only its members (whoever created
+// it), so the reset secret, which never creates a session, needs
+// `sessionAccess` to reach the reset route of a User's session; without it eve
+// answers 409 session_not_active, which apps/webhooks reads as already ended.
+describe("account deletion's access to a User's session", () => {
+  const resetCaller = {
+    attributes: {},
+    authenticator: "account-deletion",
+    principalId: "account-deletion",
+    principalType: "service",
+  } as const;
+
+  const accessTo = async (
+    caller: Parameters<typeof accountDeletionSessionAccess>[0],
+    path: string,
+    method = "POST"
+  ) =>
+    await accountDeletionSessionAccess(caller, {
+      request: request(`Bearer ${SECRET}`, path, method),
+      sessionId: "wrun_alice",
+    });
+
+  it("is admitted to a session it didn't create on the reset route", async () => {
+    const result = await routeAuth(
+      request(`Bearer ${SECRET}`, "/eve/v1/session/wrun_alice/reset"),
+      auth
+    );
+
+    expect(result).not.toBeInstanceOf(Response);
+
+    if (result instanceof Response) {
+      return;
+    }
+
+    await expect(
+      accessTo(result, "/eve/v1/session/wrun_alice/reset")
+    ).resolves.toBeTruthy();
+  });
+
+  it.each([
+    ["POST", "/eve/v1/session/wrun_alice"],
+    ["GET", "/eve/v1/session/wrun_alice/stream"],
+    ["POST", "/eve/v1/session/wrun_alice/clear"],
+    ["GET", "/eve/v1/session/wrun_alice/reset"],
+  ])("admits it nowhere else (%s %s)", async (method, path) => {
+    await expect(accessTo(resetCaller, path, method)).resolves.toBeFalsy();
+  });
+
+  it.each([
+    [
+      "a Clerk User",
+      {
+        attributes: {},
+        authenticator: "clerk",
+        principalId: "user_bob",
+        principalType: "user",
+      },
+    ],
+    [
+      "another service",
+      { ...resetCaller, authenticator: "oidc", principalId: "other" },
+    ],
+    [
+      "the reset id under another authenticator",
+      { ...resetCaller, authenticator: "clerk" },
+    ],
+  ] as const)("admits no other caller: %s", async (_name, caller) => {
+    await expect(
+      accessTo(caller, "/eve/v1/session/wrun_alice/reset")
+    ).resolves.toBeFalsy();
+  });
+
+  it("is the channel's session access", async () => {
+    await import("../agent/channels/eve");
+
+    expect(vi.mocked(eveChannel)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionAccess: accountDeletionSessionAccess,
+      })
+    );
   });
 });
 
