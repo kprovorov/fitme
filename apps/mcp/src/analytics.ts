@@ -34,11 +34,11 @@ const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The properties that may leave the server, as `@posthog/mcp` 1.10.0 names
+ * The properties that may leave the server, as `@posthog/mcp` 1.14.1 names
  * them. Everything else is removed, whatever a later release adds: argument
  * values (`$mcp_parameters`), the result (`$mcp_response`), the error message,
- * the tool's description, intent, model, conversation id, `$set`, `$set_once`
- * and groups among them.
+ * the tool's description, intent, model, conversation id, an `input_required`
+ * round's requests and answers, `$set`, `$set_once` and groups among them.
  */
 const ALLOWED_PROPERTIES: ReadonlySet<string> = new Set([
   "$mcp_source",
@@ -113,7 +113,7 @@ interface CreateAnalyticsOptions {
 }
 
 /**
- * What the SDK logs when nothing went wrong, as `@posthog/mcp` 1.10.0 words
+ * What the SDK logs when nothing went wrong, as `@posthog/mcp` 1.14.1 words
  * it: its logger has no levels, so these lines are told apart by their text.
  * It logs this one as it instruments each request's fresh server. Anything
  * else, a failed send among it, is a warning, so a line a later release adds
@@ -147,7 +147,12 @@ export const createAnalytics = ({
   // change a default
   const options: MCPAnalyticsOptions = {
     beforeSend: toAllowedEvent,
+    // The error's text, the argument values and the result: never built, so
+    // the allowlist isn't the only thing keeping them from PostHog
+    captureErrorMessages: false,
     captureModel: false,
+    captureParameters: false,
+    captureResponses: false,
     collectFeedback: false,
     context: false,
     enableConversationId: false,
