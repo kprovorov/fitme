@@ -279,6 +279,9 @@ const { EXPO_PUBLIC_API_URL } = process.env;
 
 let queryClient: QueryClient;
 
+/** What analytics hears of a message that reached Arnold: that it went, and nothing of it. */
+const MESSAGE_SENT = { name: "Arnold Message Sent", properties: undefined };
+
 /** Renders the screen; `settled: false` for one whose read is held. */
 const mount = async ({ settled = true } = {}) => {
   queryClient = createTestQueryClient();
@@ -375,6 +378,7 @@ describe.each([
 
       expect(mockPresentPaywall).not.toHaveBeenCalled();
       expect(fakeArnold.sent.map(({ text }) => text)).toEqual([copy.starter]);
+      expect(sentAnalytics.events()).toEqual([MESSAGE_SENT]);
       expect(composer().props.value).toBe("");
     });
 
@@ -420,6 +424,11 @@ describe.each([
 
       expect(mockPresentPaywall).toHaveBeenCalledTimes(1);
       expect(fakeArnold.sent.map(({ text }) => text)).toEqual([copy.starter]);
+      // The refused try sent nothing; the one that went out, one message.
+      expect(sentAnalytics.events()).toEqual([
+        { name: "Paywall Opened", properties: { source: "arnold_send" } },
+        MESSAGE_SENT,
+      ]);
       expect(composer().props.value).toBe("");
     });
 
@@ -446,6 +455,7 @@ describe.each([
 
       expect(mockPresentPaywall).not.toHaveBeenCalled();
       expect(fakeArnold.sent.map(({ text }) => text)).toEqual(["Hi"]);
+      expect(sentAnalytics.events()).toEqual([MESSAGE_SENT]);
       expect(composer().props.value).toBe("");
     });
 
@@ -463,6 +473,19 @@ describe.each([
   });
 
   describe("a planner's message", () => {
+    it("sends a Pro User's message", async () => {
+      fakeRevenueCat.setPro("renewing");
+      mockParams.current = { initialMessage: "Build me a plan" };
+      await mount();
+      await answered();
+
+      expect(mockPresentPaywall).not.toHaveBeenCalled();
+      expect(fakeArnold.sent.map(({ text }) => text)).toEqual([
+        "Build me a plan",
+      ]);
+      expect(sentAnalytics.events()).toEqual([MESSAGE_SENT]);
+    });
+
     it("shows a free User the paywall, the message kept in the composer", async () => {
       mockParams.current = { initialMessage: "Build me a plan" };
       await mount();

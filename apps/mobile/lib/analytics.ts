@@ -87,6 +87,11 @@ export type PaywallSource =
  */
 export interface AnalyticsEvents {
   "Arnold Attachment Sent": { count: number };
+  /**
+   * A message Arnold took (echoed): typed, a starter or the planner's.
+   * Never its text or its Attachments.
+   */
+  "Arnold Message Sent": undefined;
   "Exercise Added": { exercise_slug: string; session_id: string };
   "Exercise Deleted": { exercise_id: string; session_id: string };
   "Exercise Replaced": { exercise_slug: string; session_id: string };

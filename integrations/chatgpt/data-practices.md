@@ -75,6 +75,7 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Event | Properties | Sent from |
 | --- | --- | --- |
 | Arnold Attachment Sent | `count` | `apps/mobile/app/(tabs)/arnold/index.tsx` |
+| Arnold Message Sent | none (never the message's text or its photos) | `apps/mobile/app/(tabs)/arnold/index.tsx` (once Arnold has taken the message: typed, a starter prompt or the planner's) |
 | Exercise Added | `exercise_slug`, `session_id` | `apps/mobile/app/workout-sessions/[workoutSessionId]/exercise-picker.tsx` |
 | Exercise Deleted | `exercise_id`, `session_id` | `apps/mobile/components/views/workout-session-view.tsx` |
 | Exercise Replaced | `exercise_slug`, `session_id` | `apps/mobile/app/workout-sessions/[workoutSessionId]/exercise-picker.tsx` |
