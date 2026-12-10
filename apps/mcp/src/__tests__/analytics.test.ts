@@ -758,6 +758,8 @@ describe(toAllowedEvent, () => {
   it("drops an event that isn't listed whole", () => {
     expect(toAllowedEvent(event("$exception", {}))).toBeNull();
     expect(toAllowedEvent(event("$mcp_tools_list", {}))).toBeNull();
+    expect(toAllowedEvent(event("$mcp_input_required", {}))).toBeNull();
+    expect(toAllowedEvent(event("$mcp_unknown_tool", {}))).toBeNull();
     expect(toAllowedEvent(event("$mcp_something_new", {}))).toBeNull();
   });
 
@@ -765,7 +767,7 @@ describe(toAllowedEvent, () => {
     const listed = {
       $geoip_disable: true,
       $lib: "posthog-node-mcp",
-      $lib_version: "1.10.0",
+      $lib_version: "1.14.1",
       $mcp_client_name: "ChatGPT",
       $mcp_client_user_agent: "openai-mcp/1.0.0 (ChatGPT)",
       $mcp_client_version: "1.0.0",
@@ -792,9 +794,14 @@ describe(toAllowedEvent, () => {
           $groups: { team: "fitme" },
           $mcp_conversation_id: "conv_1",
           $mcp_error_message: SECRET_ERROR,
+          $mcp_error_status: 500,
+          $mcp_input_request_methods: ["elicitation/create"],
+          $mcp_input_requests: { confirm: { method: "elicitation/create" } },
+          $mcp_input_responses: { confirm: "accept" },
           $mcp_intent: "Logging a heavy set",
           $mcp_llm_model: "gpt-5.2",
           $mcp_parameters: LOG_SET_ARGS,
+          $mcp_resource_name: "log_set",
           $mcp_response: NOTE,
           $mcp_tool_description: "Records a set",
           $mcp_whatever_comes_next: "value",
