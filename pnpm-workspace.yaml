@@ -75,6 +75,18 @@ overrides:
   # @sentry/nextjs app gets it through @sentry/bundler-plugins 11.x. Drop the
   # line once `pnpm audit` stays clean without it.
   "minimatch@>=11.0.6 <11.0.10": ^11.0.10
+  # css-what 6 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff,
+  # fixed in 8.1.0; FIT-1067): mobile's react-native-svg (15.16.2, the latest,
+  # alike) asks for css-select ^5.1.0, which asks for css-what ^6. css-select 7
+  # is on css-what ^8 and keeps the API react-native-svg's css.tsx uses: the
+  # default export (selectAll) and every adapter method it calls (7 only dropped
+  # existsOne, findOne and findAll, which react-native-svg still passes and 7
+  # ignores). Only the `react-native-svg/css` entry reaches it, which nothing in
+  # the app imports, so neither Metro nor Jest loads it; one that starts to
+  # must add css-select 7's packages (ESM only) to mobile's Jest
+  # transformIgnorePatterns. Drop the line once react-native-svg asks for
+  # css-select ^7 or later and mobile is on it.
+  "react-native-svg>css-select": ^7.0.0
 
 # Every dependency with a build script, each one a decision: `true` runs it,
 # `false` skips it. pnpm 11+ fails the install on a build script missing here.
