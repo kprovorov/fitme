@@ -65,6 +65,9 @@ const openSettings = jest.spyOn(Linking, "openSettings");
 /** What the fake's refusals say: never shown to the User. */
 const SERVER_MESSAGE = /Arnold says no/u;
 
+/** What analytics hears of a message that reached Arnold: that it went, and nothing of it. */
+const MESSAGE_SENT = { name: "Arnold Message Sent", properties: undefined };
+
 /** The composer's placeholder and Send button, in either device language. */
 const COMPOSER = /Message Arnold|Повідомлення для Arnold/u;
 const SEND = /Send message|Надіслати повідомлення/u;
@@ -502,6 +505,84 @@ describe("arnold screen", () => {
         "Second",
       ]);
       expect(new Set(fakeArnold.sent.map((m) => m.sessionId)).size).toBe(1);
+    });
+
+    describe("analytics", () => {
+      it("hears of each message that reached Arnold, and nothing of it", async () => {
+        await renderArnold();
+        await send("First");
+        await waitFor(() => expect(fakeArnold.sent).toHaveLength(1));
+        await send("Second");
+
+        await waitFor(() =>
+          expect(sentAnalytics.events()).toEqual([MESSAGE_SENT, MESSAGE_SENT])
+        );
+      });
+
+      it("hears nothing of a send that never reached Arnold", async () => {
+        fakeArnold.failNextSend("network");
+        await renderArnold();
+        await send("How heavy should I squat?");
+
+        await waitFor(() =>
+          expect(
+            screen.getByText(
+              "Couldn't reach Arnold. Check your connection and try again."
+            )
+          ).toBeTruthy()
+        );
+        expect(sentAnalytics.events()).toEqual([]);
+      });
+
+      it("hears nothing of a send Arnold refused for want of Pro", async () => {
+        fakeArnold.failNextSend("pro-required");
+        await renderArnold();
+        await send("How heavy should I squat?");
+
+        await waitFor(() =>
+          expect(mockPresentPaywall).toHaveBeenCalledTimes(1)
+        );
+        expect(sentAnalytics.events()).toEqual([
+          {
+            name: "Paywall Opened",
+            properties: { source: "arnold_refused_turn" },
+          },
+        ]);
+      });
+
+      it("hears of a message Arnold took, even when its turn then fails", async () => {
+        fakeArnold.failNextTurn();
+        await renderArnold();
+        await send("How heavy should I squat?");
+
+        await waitFor(() =>
+          expect(
+            screen.getByText("Something went wrong. Try again.")
+          ).toBeTruthy()
+        );
+        expect(sentAnalytics.events()).toEqual([MESSAGE_SENT]);
+      });
+
+      it("never counts a reopened Conversation's messages again", async () => {
+        const { unmount } = await renderArnold();
+        await send("How heavy should I squat?");
+        await waitFor(() =>
+          expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy()
+        );
+        await waitFor(() =>
+          expect(
+            loadSavedArnoldConversation("user_arnold_screen").events
+          ).toBeTruthy()
+        );
+        await unmount();
+
+        await renderArnold();
+        await waitFor(() =>
+          expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy()
+        );
+
+        expect(sentAnalytics.events()).toEqual([MESSAGE_SENT]);
+      });
     });
   });
 
@@ -1315,18 +1396,22 @@ describe("arnold screen", () => {
       await pickPhotos();
       await send("What is this machine?");
 
-      await waitFor(() => expect(fakeArnold.sent).toHaveLength(1));
-      expect(sentAnalytics.events()).toEqual([
-        { name: "Arnold Attachment Sent", properties: { count: 2 } },
-      ]);
+      await waitFor(() =>
+        expect(sentAnalytics.events()).toEqual([
+          { name: "Arnold Attachment Sent", properties: { count: 2 } },
+          MESSAGE_SENT,
+        ])
+      );
     });
 
-    it("tells analytics nothing about a message sent without one", async () => {
+    it("counts no Attachment for a message sent without one", async () => {
       await renderArnold();
       await send("How heavy should I squat?");
 
-      await waitFor(() => expect(fakeArnold.sent).toHaveLength(1));
-      expect(sentAnalytics.events()).toEqual([]);
+      await waitFor(() =>
+        expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy()
+      );
+      expect(sentAnalytics.events()).toEqual([MESSAGE_SENT]);
     });
 
     it("gives a failed send's text and photos back to the composer", async () => {

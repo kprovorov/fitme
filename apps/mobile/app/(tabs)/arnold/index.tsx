@@ -220,6 +220,14 @@ const useArnoldChat = (userId: string, composer: Composer) => {
 
     if (lastSentRef.current && echoed > lastSentRef.current.echoedBefore) {
       lastSentRef.current = null;
+      // The message reached Arnold: typed, a starter or the planner's. One
+      // refused at the paywall, by the app or by Arnold, or one that never
+      // got there was never echoed, and a reopened Conversation's echoes
+      // replay with no send of this screen's waiting on them (so a message
+      // whose echo lands only after the app was closed goes uncounted, a
+      // rare undercount). That it went, and nothing of it: never its text
+      // or its photos.
+      void analytics.send("Arnold Message Sent");
     }
   }, [echoed]);
 
