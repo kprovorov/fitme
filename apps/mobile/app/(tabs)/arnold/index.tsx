@@ -27,7 +27,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert } from "react-native";
-import RevenueCatUI from "react-native-purchases-ui";
 
 import {
   ChatProvider,
@@ -87,6 +86,7 @@ import {
   sentAttachmentUri,
 } from "~/lib/arnold-sent-attachments";
 import { getClerk } from "~/lib/clerk";
+import { presentPaywall } from "~/lib/paywall";
 import { isProposalWaiting } from "~/lib/plan-proposal-state";
 
 const getArnoldToken = async () => (await getClerk().session?.getToken()) ?? "";
@@ -350,7 +350,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     }
 
     if (action === "paywall") {
-      void RevenueCatUI.presentPaywall();
+      presentPaywall("arnold_refused_turn");
     }
   }, [composer, eveError]);
 
@@ -741,7 +741,7 @@ const ArnoldChat = ({
 
     if (isPro === false) {
       chat.setInput(initialMessage);
-      void RevenueCatUI.presentPaywall();
+      presentPaywall("arnold_send");
 
       return;
     }
@@ -752,7 +752,7 @@ const ArnoldChat = ({
 
   const handleSend = useCallback(() => {
     if (isPro === false) {
-      void RevenueCatUI.presentPaywall();
+      presentPaywall("arnold_send");
 
       return;
     }
@@ -767,7 +767,7 @@ const ArnoldChat = ({
     (text: string) => {
       if (isPro === false) {
         chat.setInput(text);
-        void RevenueCatUI.presentPaywall();
+        presentPaywall("arnold_send");
 
         return;
       }

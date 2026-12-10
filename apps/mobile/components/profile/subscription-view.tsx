@@ -308,7 +308,7 @@ const SubscriptionView = () => {
     }
 
     if (subscription?.kind === "free") {
-      return <FreeCard />;
+      return <FreeCard source="subscription" />;
     }
 
     return isError ? (

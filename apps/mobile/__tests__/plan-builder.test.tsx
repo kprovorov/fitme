@@ -316,6 +316,9 @@ describe("the Create Plan choice", () => {
     await press("Ask Arnold");
 
     expect(mockPresentPaywall).toHaveBeenCalledTimes(1);
+    expect(sentAnalytics.events()).toEqual([
+      { name: "Paywall Opened", properties: { source: "create_plan" } },
+    ]);
     expect(pushedRoutes()).toEqual([]);
   });
 

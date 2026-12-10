@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-import RevenueCatUI from "react-native-purchases-ui";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { SymbolImage } from "~/components/symbol-image";
 import { Badge } from "~/components/ui/badge";
 import { Text } from "~/components/ui/text";
 import { useIsProQuery } from "~/hooks/revenueCat";
+import { presentPaywall } from "~/lib/paywall";
 
 /**
  * One way of getting a Plan: its name, what it does, and the Pro badge for a
@@ -84,7 +84,7 @@ export const CreatePlanChoices = ({
       return;
     }
 
-    void RevenueCatUI.presentPaywall();
+    presentPaywall("create_plan");
   }, [isPro, onOpenPlanner]);
 
   return (

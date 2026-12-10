@@ -2,14 +2,15 @@ import { formatDate } from "@fitme/i18n";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useWindowDimensions, View } from "react-native";
-import RevenueCatUI from "react-native-purchases-ui";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { useSubscriptionQuery } from "~/hooks/revenueCat";
+import type { PaywallSource } from "~/lib/analytics";
 import { openUrl } from "~/lib/external-links";
 import { useI18n } from "~/lib/i18n";
+import { presentPaywall } from "~/lib/paywall";
 import { nextEventOf } from "~/lib/subscription";
 import type { ProSubscription } from "~/lib/subscription";
 
@@ -33,10 +34,6 @@ const useRowClass = () => {
   return fontScale >= STACKED_FONT_SCALE
     ? `${CARD_CLASS} items-start`
     : `${CARD_CLASS} flex-row items-center`;
-};
-
-const presentPaywall = () => {
-  void RevenueCatUI.presentPaywall();
 };
 
 /**
@@ -94,7 +91,12 @@ export const SubscriptionError = ({
 };
 
 /** Free (Figma's Profile – Free, 1476:3301): what Pro adds and the upgrade. */
-export const FreeCard = () => {
+export const FreeCard = ({
+  source,
+}: {
+  /** The screen it's on, for the paywall's `Paywall Opened` event. */
+  source: Extract<PaywallSource, "profile" | "subscription">;
+}) => {
   const { t } = useTranslation();
 
   return (
@@ -109,7 +111,7 @@ export const FreeCard = () => {
       </View>
       <Button
         label={t("subscription.free.upgrade")}
-        onPress={presentPaywall}
+        onPress={() => presentPaywall(source)}
         size="lg"
       />
     </View>
@@ -189,7 +191,7 @@ const SubscriptionCard = () => {
   }
 
   if (subscription?.kind === "free") {
-    return <FreeCard />;
+    return <FreeCard source="profile" />;
   }
 
   return isError ? (
