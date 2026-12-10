@@ -1,4 +1,4 @@
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 /** Devices reuse an answer for an hour, then revalidate. */
 const CACHE_CONTROL = "private, max-age=3600";
@@ -23,7 +23,7 @@ const matches = (ifNoneMatch: string | undefined, etag: string) =>
 export const deviceCache = (libraryHash: string) => {
   const etag = `"${libraryHash}"`;
 
-  return createMiddleware((c, next) =>
+  return defineMiddleware((c, next) =>
     next().then(() => {
       if (c.res.status !== 200) {
         return c.res;

@@ -1,6 +1,6 @@
 import { verifyToken } from "@clerk/backend";
 import { TokenVerificationError } from "@clerk/backend/errors";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { z } from "zod";
 
 import type { ErrorResponse } from "./schemas";
@@ -64,7 +64,7 @@ export const requireCaller = ({ clerkJwtKeys }: AuthConfig) => {
     (key): key is string => Boolean(key)
   );
 
-  return createMiddleware<AuthEnv>(async (c, next) => {
+  return defineMiddleware<AuthEnv>(async (c, next) => {
     const token = c.req.header("authorization")?.match(BEARER)?.groups?.token;
 
     if (token) {
