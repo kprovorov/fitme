@@ -5,7 +5,7 @@ import {
   rateLimiterFromEnv as sharedRateLimiterFromEnv,
 } from "@fitme/rate-limit";
 import type { RateLimiter, RateLimiterOptions } from "@fitme/rate-limit";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import type { z } from "zod";
 
 import type { AuthEnv } from "./auth";
@@ -62,7 +62,7 @@ export const rateLimitUsers = ({
   reportError: (error: Error) => Promise<void>;
   timeoutMs?: number;
 }) =>
-  createMiddleware<AuthEnv>(async (c, next) => {
+  defineMiddleware<AuthEnv>(async (c, next) => {
     const result = await checkRateLimit({
       key: c.get("caller").userId,
       limiter,

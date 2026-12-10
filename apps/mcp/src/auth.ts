@@ -2,7 +2,7 @@ import { getAuth } from "@clerk/hono";
 import { generateProtectedResourceMetadata } from "@clerk/mcp-tools/hono";
 import type { Context } from "hono";
 import { env } from "hono/adapter";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import type { ClerkUser } from "./context.js";
 
@@ -118,7 +118,7 @@ const unauthorized = (c: Context, reason: "invalid" | "missing") => {
 };
 
 /** Fails closed (500) when the Clerk or database config is missing. */
-export const requireConfig = createMiddleware<{ Variables: AuthVariables }>(
+export const requireConfig = defineMiddleware<{ Variables: AuthVariables }>(
   async (c, next) => {
     const values = env<Record<string, string | undefined>>(c);
     const missing = REQUIRED_ENV.filter((name) => !values[name]);
@@ -142,7 +142,7 @@ export const requireConfig = createMiddleware<{ Variables: AuthVariables }>(
 const BEARER_TOKEN = /^Bearer\s+\S+\s*$/iu;
 
 /** 401 without `Authorization: Bearer <token>`, before asking Clerk. */
-export const requireBearerToken = createMiddleware<{
+export const requireBearerToken = defineMiddleware<{
   Variables: AuthVariables;
 }>(async (c, next) => {
   if (!BEARER_TOKEN.test(c.req.header("Authorization") ?? "")) {
@@ -156,7 +156,7 @@ export const requireBearerToken = createMiddleware<{
  * Admits only Clerk OAuth access tokens that `clerkMiddleware` verified.
  * The User id comes from Clerk, never from the request.
  */
-export const requireClerkUser = createMiddleware<{ Variables: AuthVariables }>(
+export const requireClerkUser = defineMiddleware<{ Variables: AuthVariables }>(
   async (c, next) => {
     const auth = getAuth(c, { acceptsToken: "oauth_token" });
 

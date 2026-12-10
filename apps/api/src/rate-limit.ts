@@ -5,7 +5,7 @@ import {
 } from "@fitme/rate-limit";
 import type { RateLimit, RateLimiter } from "@fitme/rate-limit";
 import type { z } from "@hono/zod-openapi";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import type { ApiEnv, Caller } from "./auth.js";
 import type { ErrorResponse } from "./schemas.js";
@@ -93,7 +93,7 @@ export const rateLimitCallers = ({
   Parameters<typeof checkRateLimit>[0],
   "limiter" | "reportError" | "timeoutMs"
 >) =>
-  createMiddleware<ApiEnv>(async (c, next) => {
+  defineMiddleware<ApiEnv>(async (c, next) => {
     const result = await checkRateLimit({
       key: bucketKey(c.var.caller),
       limiter,

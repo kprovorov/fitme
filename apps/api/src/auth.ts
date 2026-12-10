@@ -2,7 +2,7 @@ import { verifyToken } from "@clerk/backend";
 import { TokenVerificationError } from "@clerk/backend/errors";
 import type { reportError } from "@fitme/observability/node";
 import { z } from "@hono/zod-openapi";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 
 import type { LibraryV2 } from "./exercise-library.js";
 import type { LibraryIndex } from "./library.js";
@@ -96,7 +96,7 @@ export const requireCaller = ({
   clerkJwtKey: string | undefined;
   createServices: ServicesFactory;
 }) =>
-  createMiddleware<ApiEnv>(async (c, next) => {
+  defineMiddleware<ApiEnv>(async (c, next) => {
     if (!clerkJwtKey) {
       throw new Error("Missing CLERK_JWT_KEY environment variable");
     }
@@ -146,7 +146,7 @@ const allows = (caller: Caller, _permission: Permission) =>
  * credentials bring a documented answer for it.
  */
 export const requires = (permission: Permission) =>
-  createMiddleware<ApiEnv>(async (c, next) => {
+  defineMiddleware<ApiEnv>(async (c, next) => {
     if (!allows(c.get("caller"), permission)) {
       throw new Error(`Caller lacks the ${permission} permission`);
     }
