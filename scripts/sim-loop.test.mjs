@@ -1011,6 +1011,28 @@ const runDry = (repo, args) =>
     },
   });
 
+void describe("sim-loop.sh agent-device pin", () => {
+  // @latest let agent-device 0.22 break the loop (it dropped a flag), so the
+  // session's daemon and the client that drives it run one exact version.
+  const script = fs.readFileSync(
+    fileURLToPath(new URL("sim-loop.sh", import.meta.url)),
+    "utf-8"
+  );
+
+  void test("names one exact version", () => {
+    assert.match(script, /^readonly AGENT_DEVICE_VERSION=\d+\.\d+\.\d+$/mu);
+  });
+
+  void test("every agent-device run and session goes through it", () => {
+    assert.doesNotMatch(
+      script,
+      /agent-device@(?!\$AGENT_DEVICE_VERSION\b|\$\{AGENT_DEVICE_VERSION\})/u
+    );
+    assert.doesNotMatch(script, /npx (?:--yes )?agent-device(?!@)/u);
+    assert.match(script, /--package-version "\$AGENT_DEVICE_VERSION"/u);
+  });
+});
+
 void describe("sim-loop.sh dry run", () => {
   void test("up prints the whole loop and runs none of it", () => {
     const repo = dryRunRepo();
@@ -1070,7 +1092,7 @@ void describe("sim-loop.sh dry run", () => {
     );
     assert.match(
       output,
-      /eas_cli simulator:start --platform ios --type agent-device --build-id <build id> .*--open-url fitme:\/\/expo-development-client\/\?url=https%3A%2F%2F%3Ctunnel%3E\.on\.expo\.app .*--max-idle-time-minutes 30/u
+      /eas_cli simulator:start --platform ios --type agent-device --package-version \d+\.\d+\.\d+ --build-id <build id> .*--open-url fitme:\/\/expo-development-client\/\?url=https%3A%2F%2F%3Ctunnel%3E\.on\.expo\.app .*--max-idle-time-minutes 30/u
     );
     assert.match(output, /with-dev-env\.sh Mcp -- node .*sim-loop\.mjs seed/u);
 
@@ -1081,8 +1103,8 @@ void describe("sim-loop.sh dry run", () => {
       /sim-loop\.mjs prewarm \d+ \d+/u,
       /sim-loop\.mjs seed /u,
       /eas_cli simulator:start /u,
-      /\+ ad open com\.apple\.Preferences --foreground --platform ios/u,
-      /\+ ad open com\.fitmeproject\.ios --foreground --platform ios/u,
+      /\+ ad open com\.apple\.Preferences --platform ios/u,
+      /\+ ad open com\.fitmeproject\.ios --platform ios/u,
       /\+ ad press id="login-here-link"/u,
       /\+ ad fill id="login-email-input" .*--platform ios/u,
       /\+ ad fill id="login-password-input" --text-stdin --platform ios/u,
@@ -1101,6 +1123,9 @@ void describe("sim-loop.sh dry run", () => {
     );
     // Taps by test id, never by text.
     assert.doesNotMatch(output, /\+ ad press label="Log In"/u);
+    // agent-device 0.22 refuses `open --foreground`: an open of an app makes
+    // it the foreground target by itself.
+    assert.doesNotMatch(output, /--foreground/u);
     assert.doesNotMatch(output, /xcrun|xcodebuild/u);
     assert.doesNotMatch(output, /PORT=3003|localhost:3003/u);
     assert.equal(

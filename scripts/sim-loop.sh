@@ -78,6 +78,10 @@ readonly SESSION_START_POLLS=64
 readonly SESSION_POLL_SECONDS=15
 # A session nobody drives stops itself, so a forgotten one doesn't bill on.
 readonly SESSION_IDLE_MINUTES=30
+# agent-device on the cloud simulator, the session's daemon and the client
+# driving it alike, pinned exactly: a new release can drop a flag the loop
+# passes (0.22 refused `open --foreground`).
+readonly AGENT_DEVICE_VERSION=0.22.0
 # The dev client opens straight on the app: no onboarding, menu or floating
 # button over it. Passed again whenever the loop relaunches it.
 DEV_MENU_ARGS=(-EXDevMenuIsOnboardingFinished 1 -EXDevMenuShowsAtLaunch 0
@@ -525,7 +529,7 @@ ensure_cloud_session() {
   [[ -n "$dry_run" ]] || printf '# managed by eas-cli\n' >"$mobile/.env.eas-simulator"
   # Metro first: the session opens the link once, while it starts.
   start_args=(simulator:start --platform ios --type agent-device
-    --build-id "$dev_build_id")
+    --package-version "$AGENT_DEVICE_VERSION" --build-id "$dev_build_id")
   for arg in "${DEV_MENU_ARGS[@]}"; do
     start_args+=(--launch-arg "$arg")
   done
@@ -571,7 +575,7 @@ ad() {
     echo "+ ad $* --platform ios"
     return 0
   fi
-  eas_cli simulator:exec npx --yes agent-device@latest "$@" --platform ios
+  eas_cli simulator:exec npx --yes "agent-device@$AGENT_DEVICE_VERSION" "$@" --platform ios
 }
 
 ad_quiet() {
@@ -601,7 +605,7 @@ autofill_switch() {
 disable_autofill() {
   local target
   say "turning off password AutoFill on the cloud simulator"
-  ad_quiet open com.apple.Preferences --foreground ||
+  ad_quiet open com.apple.Preferences ||
     {
       say "couldn't open Settings (see $cache/device.log): leaving AutoFill on"
       return 0
@@ -632,7 +636,7 @@ sign_in_cloud() {
   user_pw="$(get password)"
   [[ -n "$dry_run" || -n "$email" ]] || die "no test User to sign in: see the seed step above"
   say "signing $email in on the cloud simulator, unless it already is (output in $cache/device.log)"
-  ad_quiet open "$BUNDLE_ID" --foreground ||
+  ad_quiet open "$BUNDLE_ID" ||
     die "couldn't open the app on the cloud simulator: see $cache/device.log"
   # Welcome once the bundle has loaded, the Workout tab when still signed in,
   # or the login form a run that stopped part-way left on screen. A reused
@@ -754,7 +758,7 @@ Test User        ${email:-none yet}
 \`up --cloud\` leaves the app open on this Metro with the test User signed in,
 on the Workout tab (password $user_pw, should you sign in again).
 Drive it from $mobile with agent-device through the session (\$ad below
-is \`npx --yes eas-cli@latest simulator:exec npx --yes agent-device@latest\`,
+is \`npx --yes eas-cli@latest simulator:exec npx --yes agent-device@$AGENT_DEVICE_VERSION\`,
 each command with --platform ios):
   \$ad snapshot -i                       what's on screen, with refs
   \$ad press 'id="<testID>"'             tap by test id (or a ref)
