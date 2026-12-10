@@ -11,9 +11,15 @@ strictPeerDependencies: false
 # typescript peer, but its output on 6.0.3 is byte-identical to 5.9.3's
 # (docs/research/typescript-7.md). Drop the line once a release accepts 6, or
 # once openapi-typescript is replaced (step 5 of that migration).
+#
+# @clerk/mcp-tools 1.0.0 (MCP's OAuth metadata) declares a `^4.0.0` hono peer,
+# but its `@clerk/mcp-tools/hono` entry only imports `env` from `hono/adapter`,
+# which hono 5 keeps as it was (FIT-1072). Drop the line once a release
+# accepts hono 5.
 peerDependencyRules:
   allowedVersions:
     openapi-typescript>typescript: "6"
+    "@clerk/mcp-tools>hono": "5"
 
 # One react for the whole workspace: the version React Native in Expo SDK 58
 # expects. Without this, auto-installed peers (Clerk, Next in the backend apps)
@@ -33,6 +39,12 @@ overrides:
   # (mobile's expo-mcp, @expo/cli) still resolves zod 3: that stays until Expo
   # moves to zod 4. Drop the line once the SDK no longer depends on it.
   "zod-to-json-schema>zod": 4.6.7
+  # One hono 5 for the workspace (FIT-1072): MCP's @modelcontextprotocol/sdk
+  # 1.32 depends on hono ^4.11.4, which would leave a second copy nested under
+  # it. The SDK imports hono only in its examples (dist/*/examples); its
+  # @hono/node-server takes hono ^4 || ^5. Drop the line once the SDK accepts
+  # hono 5.
+  "@modelcontextprotocol/sdk>hono": ^5.0.0
   # Arnold's undici (FIT-328): guarded-fetch (under just-bash) pins undici
   # 7.29.0 / 7.30.0, open to the GHSA-xjj6-f33q-929c / GHSA-w293-vg96-wgc3
   # advisories. Drop the line once a release of guarded-fetch pins a fixed
