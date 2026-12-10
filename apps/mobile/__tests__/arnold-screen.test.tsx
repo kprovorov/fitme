@@ -560,6 +560,12 @@ describe("arnold screen", () => {
       await send("Привіт");
 
       await waitFor(() => expect(mockPresentPaywall).toHaveBeenCalledTimes(1));
+      expect(sentAnalytics.events()).toEqual([
+        {
+          name: "Paywall Opened",
+          properties: { source: "arnold_refused_turn" },
+        },
+      ]);
       expect(screen.queryByText(SERVER_MESSAGE)).toBeNull();
       expect(
         screen.queryByText("Щось пішло не так. Спробуйте ще раз.")

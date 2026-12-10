@@ -34,6 +34,7 @@ import {
 } from "~/hooks/arnold-attachments";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
+import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
 import {
   FAKE_PUBLIC_API_URL,
@@ -214,6 +215,9 @@ interface HeaderItem {
  * one, else its plain title, and every header item as a button named by its
  * spoken label (testID `header-items` holding them).
  */
+/** The Arnold route's params: the planner hands its message over here. */
+const mockParams: { current: { initialMessage?: string } } = { current: {} };
+
 jest.mock("expo-router", () => {
   const {
     Pressable,
@@ -263,7 +267,7 @@ jest.mock("expo-router", () => {
       ),
     },
     usePreventRemove: () => undefined,
-    useLocalSearchParams: () => stub.useStubParams({}),
+    useLocalSearchParams: () => stub.useStubParams(mockParams.current),
     useRouter: () => ({ ...stub.stubRouter, setParams: jest.fn() }),
   };
 });
@@ -302,6 +306,7 @@ beforeEach(() => {
   clearArnoldAttachments();
   setConversationAttachmentCount(0);
   mockPresentPaywall.mockClear();
+  mockParams.current = {};
 });
 
 afterEach(() => {
@@ -391,6 +396,9 @@ describe.each([
       await tapStarter();
 
       expect(mockPresentPaywall).toHaveBeenCalledTimes(1);
+      expect(sentAnalytics.events()).toEqual([
+        { name: "Paywall Opened", properties: { source: "arnold_send" } },
+      ]);
       expect(composer().props.value).toBe(copy.starter);
       expect(fakeArnold.sent).toEqual([]);
     });
@@ -446,7 +454,24 @@ describe.each([
       await typeAndSend("Hi");
 
       expect(mockPresentPaywall).toHaveBeenCalledTimes(1);
+      expect(sentAnalytics.events()).toEqual([
+        { name: "Paywall Opened", properties: { source: "arnold_send" } },
+      ]);
       expect(composer().props.value).toBe("Hi");
+      expect(fakeArnold.sent).toEqual([]);
+    });
+  });
+
+  describe("a planner's message", () => {
+    it("shows a free User the paywall, the message kept in the composer", async () => {
+      mockParams.current = { initialMessage: "Build me a plan" };
+      await mount();
+
+      expect(mockPresentPaywall).toHaveBeenCalledTimes(1);
+      expect(sentAnalytics.events()).toEqual([
+        { name: "Paywall Opened", properties: { source: "arnold_send" } },
+      ]);
+      expect(composer().props.value).toBe("Build me a plan");
       expect(fakeArnold.sent).toEqual([]);
     });
   });

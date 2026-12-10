@@ -17,6 +17,7 @@ import ProfileScreen from "~/app/profile";
 import SubscriptionScreen from "~/app/subscription";
 import { Toaster } from "~/components/ui/toast";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
+import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeClerk } from "~/test-utils/fake-clerk";
 import { backend } from "~/test-utils/fake-public-api";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
@@ -277,6 +278,9 @@ describe.each([
     await fireEvent.press(screen.getByText(copy.upgrade));
 
     expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    expect(sentAnalytics.events()).toEqual([
+      { name: "Paywall Opened", properties: { source: "subscription" } },
+    ]);
   });
 
   it.each(["free", "pro"] as const)(

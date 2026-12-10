@@ -65,6 +65,18 @@ export interface PlanProposalProperties {
 type NoteTarget = "exercise" | "set";
 
 /**
+ * Where the paywall was opened from (`~/lib/paywall`): Profile's or the
+ * Subscription screen's upgrade, Create Plan's Ask Arnold, Arnold's send
+ * gate (a message, a starter or the planner's), or a turn Arnold refused.
+ */
+export type PaywallSource =
+  | "arnold_refused_turn"
+  | "arnold_send"
+  | "create_plan"
+  | "profile"
+  | "subscription";
+
+/**
  * Every event the app sends, with its properties (`undefined` for none).
  * The names and property names are the ones already in the history, kept
  * exactly as they are (ADR 0026): `exercise_id` holds a Workout Session
@@ -80,6 +92,8 @@ export interface AnalyticsEvents {
   "Exercise Replaced": { exercise_slug: string; session_id: string };
   "Note Cleared": { target: NoteTarget };
   "Note Saved": { target: NoteTarget };
+  /** The paywall shown, and the screen that sent the User to it. */
+  "Paywall Opened": { source: PaywallSource };
   "Plan Activated": { plan_id: string };
   "Plan Deleted": { plan_id: string };
   "Plan Edited": { plan_id: string };

@@ -80,6 +80,7 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Exercise Replaced | `exercise_slug`, `session_id` | `apps/mobile/app/workout-sessions/[workoutSessionId]/exercise-picker.tsx` |
 | Note Cleared | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-session-set-notes.ts` |
 | Note Saved | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-session-set-notes.ts` |
+| Paywall Opened | `source` (`profile`, `subscription`, `create_plan`, `arnold_send` or `arnold_refused_turn`) | `apps/mobile/lib/paywall.ts` (each time the app presents the paywall, from those screens) |
 | Plan Activated | `plan_id` | `apps/mobile/hooks/queries/plans.ts` (activating a Plan, and saving a new one) |
 | Plan Deleted | `plan_id` | `apps/mobile/hooks/queries/plans.ts` |
 | Plan Edited | `plan_id` | `apps/mobile/hooks/mutations/plans.ts` |
