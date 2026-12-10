@@ -759,6 +759,7 @@ describe(toAllowedEvent, () => {
     expect(toAllowedEvent(event("$exception", {}))).toBeNull();
     expect(toAllowedEvent(event("$mcp_tools_list", {}))).toBeNull();
     expect(toAllowedEvent(event("$mcp_input_required", {}))).toBeNull();
+    expect(toAllowedEvent(event("$mcp_unknown_tool", {}))).toBeNull();
     expect(toAllowedEvent(event("$mcp_something_new", {}))).toBeNull();
   });
 

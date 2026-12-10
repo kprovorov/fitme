@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAnalytics } from "../analytics.js";
 import { createApp } from "../create-app.js";
 import { SET_ID, fakeServices, recordingReporter } from "./harness.js";
-import { callTool, clerkToken, signInAs, stubAppEnv } from "./http-harness.js";
+import {
+  callTool,
+  clerkToken,
+  readMessage,
+  signInAs,
+  stubAppEnv,
+} from "./http-harness.js";
 import { RecordingPostHog } from "./recording-posthog.js";
 
 type CaptureEvent = Parameters<BeforeSendFn>[0];
@@ -37,7 +43,6 @@ vi.mock(import("@posthog/mcp"), async (importActual) => {
 });
 
 const WEIGHT = 187.25;
-const SECRET_ERROR = "pool exhausted on host db-7f3a9";
 
 const LOG_SET_ARGS = {
   repsCompleted: 7,
@@ -49,6 +54,20 @@ const TOKEN = clerkToken("user_alice");
 
 /** What the options set off would have the SDK build. */
 const CONTENT_PROPERTIES = new Set(["$mcp_parameters", "$mcp_response"]);
+
+/** Recognisable values of the call and its result: none may be built. */
+const VALUES = [SET_ID, String(WEIGHT)];
+
+const valuesIn = (value: unknown) => {
+  const text = JSON.stringify(value);
+
+  return VALUES.filter((candidate) => text.includes(candidate));
+};
+
+const contentPropertiesOf = (event: CaptureEvent | undefined) =>
+  Object.keys(event?.properties ?? {}).filter((name) =>
+    CONTENT_PROPERTIES.has(name)
+  );
 
 const LOGGED_SET = {
   id: SET_ID,
@@ -118,32 +137,44 @@ describe("the MCP analytics SDK's options", () => {
     });
   });
 
-  it("has the SDK build no argument value, result or error text at all", async () => {
+  it("has the SDK build no argument value or result for a logged set", async () => {
     const { app, client } = appWith(() =>
-      Promise.reject(new Error(SECRET_ERROR))
+      Promise.resolve({ set: LOGGED_SET, status: "logged" })
     );
 
-    await callTool(app, "log_set", TOKEN, LOG_SET_ARGS);
+    const answer = await readMessage(
+      await callTool(app, "log_set", TOKEN, LOG_SET_ARGS)
+    );
+
     await client.flushed();
 
+    // Each value is in the result the Third-party app got back...
+    expect(valuesIn(answer)).toStrictEqual(VALUES);
     expect(built).toHaveLength(1);
-    // The error's text is replaced by one naming only the tool
+    expect(contentPropertiesOf(built[0])).toStrictEqual([]);
+    // ...and none in what the SDK built
+    expect(valuesIn(built)).toStrictEqual([]);
+  });
+
+  it("has the SDK build no error text, which here names the set", async () => {
+    const { app, client } = appWith(() =>
+      Promise.resolve({ status: "not_found" })
+    );
+
+    const answer = await readMessage(
+      await callTool(app, "log_set", TOKEN, LOG_SET_ARGS)
+    );
+
+    await client.flushed();
+
+    // The refusal the Third-party app got back names the set id...
+    expect(valuesIn(answer)).toContain(SET_ID);
+    // ...while the event's error text names only the tool
     expect(built[0]?.properties).toMatchObject({
       $mcp_error_message: "Tool log_set returned an error",
       $mcp_is_error: true,
     });
-    expect(
-      Object.keys(built[0]?.properties ?? {}).filter((name) =>
-        CONTENT_PROPERTIES.has(name)
-      )
-    ).toStrictEqual([]);
-
-    const sent = JSON.stringify(built);
-
-    expect(
-      [SET_ID, String(WEIGHT), "db-7f3a9"].filter((value) =>
-        sent.includes(value)
-      )
-    ).toStrictEqual([]);
+    expect(contentPropertiesOf(built[0])).toStrictEqual([]);
+    expect(valuesIn(built)).toStrictEqual([]);
   });
 });
