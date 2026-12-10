@@ -58,10 +58,12 @@ const SESSION_ROUTE = /\/eve\/v1\/session\/(?<sessionId>[^/]+)/u;
  * answers 500): the channel never serves without auth. eve only logs what a
  * channel throws, so the first request to find the key missing reports it.
  *
- * EVE's route auth has no session ownership, so every route addressing a
- * session claims it: the first caller to address an unrecorded session (its
- * creator: the id has only gone to them) is recorded as its owner, and any
- * other caller gets a 403. EVE gives the channel no session id at creation,
+ * EVE's route auth knows nothing of Fitme's owners (since 1.10 it only limits
+ * a session to the caller who created it, and to the reset secret through the
+ * channel's `sessionAccess`), so every route addressing a session claims it in
+ * arnold_sessions, the list account deletion resets: the first caller to
+ * address an unrecorded session (its creator: the id has only gone to them)
+ * is recorded as its owner, and any other caller gets a 403. EVE gives the channel no session id at creation,
  * so this is the earliest point to record it. If the owner can't be
  * recorded, the route fails rather than let anyone in.
  *

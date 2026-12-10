@@ -3,7 +3,6 @@ import type {
   MessageFilePart,
   RouteHandlerArgs,
 } from "eve/channels";
-import { none } from "eve/channels/auth";
 import { eveChannel } from "eve/channels/eve";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -17,9 +16,18 @@ const MAX_BYTES = 3 * 1024 * 1024;
 // The real policy on a channel of our own, so the request runs through eve's
 // own route handler without Clerk, RevenueCat or a database.
 const channel = eveChannel({
-  // eve's own anonymous authenticator: this file is about the upload policy,
-  // not auth, which clerk-auth.test.ts and reset-auth.test.ts cover.
-  auth: [none()],
+  // eve's local-dev operator, which uses every session (eve 1.10+ serves a
+  // session only to its members, and this one was never created): this file
+  // is about the upload policy, not auth, which clerk-auth.test.ts and
+  // reset-auth.test.ts cover.
+  auth: [
+    () => ({
+      attributes: {},
+      authenticator: "local-dev",
+      principalId: "local-dev",
+      principalType: "local-dev",
+    }),
+  ],
   uploadPolicy: attachmentUploadPolicy,
 });
 

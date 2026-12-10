@@ -6,6 +6,7 @@ import {
   withAuthChallenges,
 } from "eve/channels/auth";
 import type { AuthFn } from "eve/channels/auth";
+import type { EveSessionAccess } from "eve/channels/eve";
 
 interface AccountDeletionResetOptions {
   /**
@@ -20,6 +21,17 @@ const MIN_SECRET_LENGTH = 32;
 const RESET_ROUTE = /^\/eve\/v1\/session\/[^/]+\/reset$/u;
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
+
+const isResetRequest = (request: Request) =>
+  request.method === "POST" && RESET_ROUTE.test(new URL(request.url).pathname);
+
+/** The principal the reset secret authenticates as. */
+const ACCOUNT_DELETION = {
+  attributes: {},
+  authenticator: "account-deletion",
+  principalId: "account-deletion",
+  principalType: "service",
+} as const;
 
 /**
  * Route auth for account deletion: apps/webhooks resets a deleted User's
@@ -51,20 +63,31 @@ export const accountDeletionReset = ({
         return null;
       }
 
-      const { pathname } = new URL(request.url);
-
-      if (request.method !== "POST" || !RESET_ROUTE.test(pathname)) {
+      if (!isResetRequest(request)) {
         throw new ForbiddenError({
           message: "This credential only resets sessions.",
         });
       }
 
-      return {
-        attributes: {},
-        authenticator: "account-deletion",
-        principalId: "account-deletion",
-        principalType: "service",
-      };
+      return ACCOUNT_DELETION;
     },
     [{ scheme: "Bearer" }]
   );
+
+/**
+ * The channel's `sessionAccess`: since eve 1.10 a session's routes serve only
+ * its members, the principals recorded when it was created (the User), and
+ * answer anyone else as if the session didn't exist. The reset secret never
+ * creates a session, so this admits it, on the reset route only, to the
+ * sessions apps/webhooks resets for account deletion. Without it the reset
+ * answers 409 session_not_active, which apps/webhooks reads as already ended,
+ * and the Conversation would stay resumable. Nobody else is admitted.
+ */
+export const accountDeletionSessionAccess: EveSessionAccess = (
+  caller,
+  { request }
+) =>
+  caller.authenticator === ACCOUNT_DELETION.authenticator &&
+  caller.principalId === ACCOUNT_DELETION.principalId &&
+  caller.principalType === ACCOUNT_DELETION.principalType &&
+  isResetRequest(request);
