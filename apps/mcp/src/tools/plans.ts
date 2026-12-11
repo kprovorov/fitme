@@ -15,8 +15,8 @@ import {
   EXERCISE_NOTE_NOTE,
   namedPlan,
   requireKnownSlugs,
-  withCovers,
   routineSlugs,
+  showSummary,
 } from "./library.js";
 import * as planSchemas from "./plan-schemas.js";
 import { planNoteSchema, routinesSchema } from "./plan-schemas.js";
@@ -24,10 +24,6 @@ import { planNoteSchema, routinesSchema } from "./plan-schemas.js";
 const planMetadata = planSchemas.planMetadataShape;
 
 const planIdSchema = z.guid().describe("Plan id (plans.id).");
-
-/** What a Routine's `cover` is, for every tool showing Routines. */
-const COVER_NOTE =
-  "Each routine's `cover` is the id of its Library Cover photo, or null while it has none; it's set by Fitme, never by tool input.";
 
 /**
  * A plan's training days are its `routines` (ADR 0029); a workout is what the
@@ -44,14 +40,14 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     "list_plans",
     {
       annotations: READ_ONLY,
-      description: `Lists the authenticated user's training plans, newest first, with a summary of each plan's routines (id, name, order, exercise count, cover). Routines are in rotation order: the first one is up next. \`is_active\` marks the plan the app is following. Use get_plan for exercises and sets. ${ROUTINE_NOTE} ${COVER_NOTE}`,
+      description: `Lists the authenticated user's training plans, newest first, with a summary of each plan's routines (id, name, order, exercise count). Routines are in rotation order: the first one is up next. \`is_active\` marks the plan the app is following. Use get_plan for exercises and sets. ${ROUTINE_NOTE}`,
       inputSchema: {},
       title: "List plans",
     },
     withServices(ctx, async (_args, services) => {
       const plans = await services.listPlans();
 
-      return asJson(plans);
+      return asJson(plans.map(showSummary));
     })
   );
 
@@ -59,7 +55,7 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     "get_plan",
     {
       annotations: READ_ONLY,
-      description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout_session needs. ${ROUTINE_NOTE} ${EXERCISE_NOTE_NOTE} ${COVER_NOTE} ${WEIGHT_UNIT_NOTE}`,
+      description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout_session needs. ${ROUTINE_NOTE} ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
       inputSchema: { planId: planIdSchema },
       title: "Get plan",
     },
@@ -97,14 +93,9 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
       title: "Create plan",
     },
     withServices(ctx, async (plan, services) => {
-      const checked = await requireKnownSlugs(ctx, routineSlugs(plan.routines));
+      await requireKnownSlugs(ctx, routineSlugs(plan.routines));
 
-      const routines = withCovers(plan.routines, checked);
-
-      const { exerciseNotes, value } = await services.createPlan({
-        ...plan,
-        routines,
-      });
+      const { exerciseNotes, value } = await services.createPlan(plan);
 
       // Named after the transaction, like any read: never fails the write
       return asJson(await namedPlan(ctx, value, exerciseNotes));
@@ -149,19 +140,13 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
         );
       }
 
-      const checked = routines
-        ? await requireKnownSlugs(ctx, routineSlugs(routines))
-        : undefined;
-
-      // without routines, the Routines and their Covers stay as they are
-      const changes =
-        routines && checked
-          ? { ...metadata, routines: withCovers(routines, checked) }
-          : metadata;
+      if (routines) {
+        await requireKnownSlugs(ctx, routineSlugs(routines));
+      }
 
       const { exerciseNotes, value } = await services.updatePlan(
         planId,
-        changes
+        routines ? { ...metadata, routines } : metadata
       );
 
       const updated = requireFound(value, planNotFound(planId));
@@ -209,9 +194,11 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
     withServices(ctx, async ({ planId }, services) =>
       asJson({
         activated: true,
-        plan: requireFound(
-          await services.activatePlan(planId),
-          planNotFound(planId)
+        plan: showSummary(
+          requireFound(
+            await services.activatePlan(planId),
+            planNotFound(planId)
+          )
         ),
       })
     )

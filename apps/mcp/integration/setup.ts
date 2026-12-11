@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 
-import type { Cover } from "@fitme/library-sdk";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { JSONType } from "zod";
 
@@ -10,7 +9,6 @@ import {
   connect,
   contextFor,
   ignoreReports,
-  testIndex,
   testLibrary,
 } from "../src/__tests__/harness.js";
 import { createServicesFromEnv } from "../src/services.js";
@@ -22,9 +20,8 @@ import { createServicesFromEnv } from "../src/services.js";
  * Supavisor pooler (`FITME_DATABASE_URL`, set by the vitest config), the way
  * the server does once Clerk has verified a token (ADR 0003). Every query goes
  * through the same RLS policies as in production. The Library is the
- * in-memory one over a v2 bundle of INTEGRATION_EXERCISES, and the Plan writes check
- * against a Library index over the same Exercises and Covers, never the
- * network or Blob.
+ * in-memory one over a v2 bundle of INTEGRATION_EXERCISES, which the Plan
+ * writes check their slugs against too, never the network or Blob.
  */
 
 /**
@@ -40,36 +37,9 @@ export const INTEGRATION_EXERCISES = [
   }),
 ];
 
-const cover = (id: string, muscleGroups: Cover["muscle_groups"]): Cover => ({
-  id,
-  image_url: `https://media.test/covers/${id}.jpg`,
-  muscle_groups: muscleGroups,
-});
-
-/**
- * The Covers the Library index has: one per most-trained muscle group of
- * planInput's Routines (the squat's quadriceps, the deadlift's back), and
- * one neither trains, so each Routine's Cover is known in advance.
- */
-export const INTEGRATION_COVERS = {
-  back: cover("1a6f0c2e-3b8d-4e51-9c47-0d2b6e8f1a01", ["back", "hamstrings"]),
-  chest: cover("1a6f0c2e-3b8d-4e51-9c47-0d2b6e8f1a02", ["chest"]),
-  quadriceps: cover("1a6f0c2e-3b8d-4e51-9c47-0d2b6e8f1a03", [
-    "quadriceps",
-    "glutes",
-  ]),
-};
-
 /** A fresh Library over a v2 bundle of INTEGRATION_EXERCISES. */
 export const integrationLibrary = () =>
   testLibrary({ exercises: INTEGRATION_EXERCISES });
-
-/** A Library index over INTEGRATION_EXERCISES and INTEGRATION_COVERS. */
-export const integrationIndex = () =>
-  testIndex({
-    covers: Object.values(INTEGRATION_COVERS),
-    exercises: INTEGRATION_EXERCISES,
-  });
 
 /** A made-up id in Clerk's `user_…` format, unique per run. */
 const clerkStyleUserId = (label: string) =>
@@ -92,14 +62,7 @@ export const connectAs = (user: TestUser) => {
     throw new Error("FITME_DATABASE_URL must point at the stack's pooler.");
   }
 
-  return connect(
-    contextFor(
-      services,
-      ignoreReports,
-      integrationLibrary(),
-      integrationIndex()
-    )
-  );
+  return connect(contextFor(services, ignoreReports, integrationLibrary()));
 };
 
 /** Calls a tool and returns its JSON payload, failing on `isError`. */
@@ -170,7 +133,6 @@ export interface PlanSet {
 }
 
 export interface PlanRoutine {
-  cover: string | null;
   exercises: {
     exercise_note: string | null;
     exercise_slug: string;

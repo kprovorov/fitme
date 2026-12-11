@@ -1,5 +1,3 @@
-import type { Cover } from "@fitme/library-sdk";
-import type { NewPlanWithRoutines } from "@fitme/services/plans";
 import { describe, expect, it, vi } from "vitest";
 
 import type { UserServices } from "../services.js";
@@ -9,14 +7,12 @@ import {
   connectWithServices,
   exerciseNote,
   ignoreReports,
-  INDEX_OUTAGE,
   LIBRARY_OUTAGE,
   noted,
   PLAN_ID,
   recordingReporter,
   servicesPlan,
   SQUAT,
-  testIndex,
   testLibrary,
 } from "./harness.js";
 
@@ -65,10 +61,6 @@ const routinesInput = [
   },
 ];
 
-/** The Routines as the tools pass them on: with no Covers, each `cover: null`. */
-const uncovered = <W extends object>(routines: W[]) =>
-  routines.map((routine) => ({ ...routine, cover: null }));
-
 const planSummary = {
   ...metadata,
   created_at: "2026-10-01T10:00:00+00:00",
@@ -76,8 +68,8 @@ const planSummary = {
   is_active: true,
   updated_at: "2026-10-02T10:00:00+00:00",
   routines: [
-    { cover: null, exercise_count: 2, id: "w1", name: "Day A", order: 1 },
-    { cover: null, exercise_count: 0, id: "w2", name: "Day B", order: 2 },
+    { exercise_count: 2, id: "w1", name: "Day A", order: 1 },
+    { exercise_count: 0, id: "w2", name: "Day B", order: 2 },
   ],
 };
 
@@ -94,7 +86,6 @@ const routinePlanWith = (slug: string) => ({
   ...planSummary,
   routines: [
     {
-      cover: null,
       description: "Chest",
       exercises: [
         {
@@ -124,7 +115,6 @@ const toolPlanWith = (exercise: {
   ...planSummary,
   routines: [
     {
-      cover: null,
       description: "Chest",
       exercises: [
         {
@@ -178,15 +168,6 @@ const failedQuery = (message: string) =>
   new Error('Failed query: select "id" from "plans"\nparams: user_1', {
     cause: Object.assign(new Error(message), { code: "57014" }),
   });
-
-const cover = (id: string, muscleGroups: Cover["muscle_groups"]): Cover => ({
-  id,
-  image_url: `https://media.test/covers/${id}.jpg`,
-  muscle_groups: muscleGroups,
-});
-
-/** A Library index over BENCH and SQUAT with `covers`. */
-const indexWith = (covers: Cover[]) => testIndex({ covers });
 
 describe("list_plans", () => {
   it("returns the User's plans from the service", async () => {
@@ -455,7 +436,7 @@ describe("create_plan", () => {
     expect(result.json).toStrictEqual(toolPlan);
     expect(createPlan).toHaveBeenCalledWith({
       ...plan,
-      routines: uncovered(routinesInput),
+      routines: routinesInput,
     });
   });
 
@@ -486,7 +467,7 @@ describe("create_plan", () => {
     expect(result.isError).toBeFalsy();
     expect(createPlan).toHaveBeenCalledWith({
       ...plan,
-      routines: uncovered(routinesInput),
+      routines: routinesInput,
     });
     // the answer shows the note the User has, never the one sent
     expect(result.json).toStrictEqual(
@@ -538,8 +519,7 @@ describe("create_plan", () => {
     const client = await connectWithServices(
       { createPlan },
       ignoreReports,
-      testLibrary({ replacedSlugs: { "flat-bench-press": BENCH.slug } }),
-      testIndex({ exercises: [] })
+      testLibrary({ replacedSlugs: { "flat-bench-press": BENCH.slug } })
     );
 
     const [routine] = routinesInput;
@@ -557,7 +537,7 @@ describe("create_plan", () => {
     expect(result.isError).toBeFalsy();
     expect(createPlan).toHaveBeenCalledWith({
       ...plan,
-      routines: uncovered([{ ...routine, exercises: [oldBench] }]),
+      routines: [{ ...routine, exercises: [oldBench] }],
     });
     expect(result.json).toStrictEqual(
       toolPlanWith({
@@ -566,27 +546,6 @@ describe("create_plan", () => {
         name: BENCH.locales.en.name,
       })
     );
-  });
-
-  it("accepts a slug only the new Library knows", async () => {
-    const createPlan = vi.fn<UserServices["createPlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const client = await connectWithServices(
-      { createPlan },
-      ignoreReports,
-      testLibrary(),
-      testIndex({ exercises: [] })
-    );
-
-    const result = await call(client, "create_plan", plan);
-
-    expect(result.isError).toBeFalsy();
-    expect(createPlan).toHaveBeenCalledWith({
-      ...plan,
-      routines: uncovered(routinesInput),
-    });
   });
 
   it("fails when the Library can't load, reports it and writes nothing", async () => {
@@ -608,28 +567,6 @@ describe("create_plan", () => {
     expect(result.text).toBe(UNAVAILABLE);
     expect(createPlan).not.toHaveBeenCalled();
     expect(reported).toStrictEqual([LIBRARY_OUTAGE]);
-  });
-
-  it("fails when the Library index can't load, reports it and writes nothing", async () => {
-    const createPlan = vi.fn<UserServices["createPlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const { reportError, reported } = recordingReporter();
-
-    const client = await connectWithServices(
-      { createPlan },
-      reportError,
-      testLibrary(),
-      testIndex({ loads: "fail", reportError })
-    );
-
-    const result = await call(client, "create_plan", plan);
-
-    expect(result.isError).toBeTruthy();
-    expect(result.text).toBe(UNAVAILABLE);
-    expect(createPlan).not.toHaveBeenCalled();
-    expect(reported).toStrictEqual([INDEX_OUTAGE]);
   });
 
   it("rejects an exercise_id instead of an exercise_slug", async () => {
@@ -770,7 +707,7 @@ describe("update_plan", () => {
     });
 
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      routines: uncovered(routinesInput),
+      routines: routinesInput,
     });
     expect(result.json).toStrictEqual(
       toolPlanWith({
@@ -822,7 +759,7 @@ describe("update_plan", () => {
     expect(result.json).toStrictEqual(toolPlan);
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
       frequency: 4,
-      routines: uncovered(routinesInput),
+      routines: routinesInput,
     });
   });
 
@@ -879,33 +816,8 @@ describe("update_plan", () => {
 
     expect(result.isError).toBeFalsy();
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      routines: uncovered(routines),
+      routines,
     });
-  });
-
-  it("fails replacing routines when the Library index can't load, writing nothing", async () => {
-    const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const { reportError, reported } = recordingReporter();
-
-    const client = await connectWithServices(
-      { updatePlan },
-      reportError,
-      testLibrary(),
-      testIndex({ loads: "fail", reportError })
-    );
-
-    const result = await call(client, "update_plan", {
-      planId: PLAN_ID,
-      routines: routinesInput,
-    });
-
-    expect(result.isError).toBeTruthy();
-    expect(result.text).toBe(UNAVAILABLE);
-    expect(updatePlan).not.toHaveBeenCalled();
-    expect(reported).toStrictEqual([INDEX_OUTAGE]);
   });
 
   it("errors for a missing, deleted or foreign plan", async () => {
@@ -932,8 +844,7 @@ describe("update_plan", () => {
     const client = await connectWithServices(
       { updatePlan },
       ignoreReports,
-      testLibrary({ exercises: [BENCH] }),
-      testIndex()
+      testLibrary({ exercises: [BENCH] })
     );
 
     const result = await call(client, "update_plan", {
@@ -1118,31 +1029,32 @@ describe("activate_plan", () => {
   });
 });
 
-describe("routine covers", () => {
+describe("no cover (ADR 0030)", () => {
   const COVER = "0b3c9a52-6e4f-4f1d-9a7e-2c8d5b1e7f40";
 
-  /** One Routine with a Cover, the other still without one. */
-  const coveredSummary = {
+  /** The services still answer a Routine's cover: one set, one null. */
+  const coveredSummary = servicesPlan({
     ...planSummary,
     routines: [
       { ...planSummary.routines[0], cover: COVER },
       planSummary.routines[1],
     ],
-  };
+  });
 
   const coveredServicePlan = servicesPlan({
     ...routinePlanWith(BENCH.slug),
     routines: [
-      { ...servicePlan.routines[0], cover: COVER },
-      { ...servicePlan.routines[0], cover: null, id: "w2", order: 2 },
+      { ...routinePlanWith(BENCH.slug).routines[0], cover: COVER },
+      { ...routinePlanWith(BENCH.slug).routines[0], id: "w2", order: 2 },
     ],
   });
 
-  const coveredToolPlan = {
+  /** The same Plan as the tools show it: no Routine carries a cover. */
+  const uncoveredToolPlan = {
     ...toolPlan,
     routines: [
-      { ...toolPlan.routines[0], cover: COVER },
-      { ...toolPlan.routines[0], cover: null, id: "w2", order: 2 },
+      toolPlan.routines[0],
+      { ...toolPlan.routines[0], id: "w2", order: 2 },
     ],
   };
 
@@ -1152,27 +1064,27 @@ describe("routine covers", () => {
     cover: COVER,
   }));
 
-  it("list_plans shows each Routine's cover, set or null", async () => {
+  it("list_plans never shows a Routine's cover", async () => {
     const client = await connectWithServices({
-      listPlans: () => Promise.resolve([servicesPlan(coveredSummary)]),
+      listPlans: () => Promise.resolve([coveredSummary]),
     });
 
     const result = await call(client, "list_plans");
 
-    expect(JSON.parse(result.text)).toStrictEqual([coveredSummary]);
+    expect(JSON.parse(result.text)).toStrictEqual([planSummary]);
   });
 
-  it("get_plan shows each Routine's cover, set or null", async () => {
+  it("get_plan never shows a Routine's cover", async () => {
     const client = await connectWithServices({
       getPlan: () => Promise.resolve(noted(coveredServicePlan)),
     });
 
     const result = await call(client, "get_plan", { planId: PLAN_ID });
 
-    expect(result.json).toStrictEqual(coveredToolPlan);
+    expect(result.json).toStrictEqual(uncoveredToolPlan);
   });
 
-  it("create_plan shows each Routine's cover and never passes one on from the input", async () => {
+  it("create_plan shows no cover and passes none on from the input", async () => {
     const createPlan = vi.fn<UserServices["createPlan"]>(() =>
       Promise.resolve(noted(coveredServicePlan))
     );
@@ -1185,14 +1097,14 @@ describe("routine covers", () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(result.json).toStrictEqual(coveredToolPlan);
+    expect(result.json).toStrictEqual(uncoveredToolPlan);
     expect(createPlan).toHaveBeenCalledWith({
       ...metadata,
-      routines: uncovered(routinesInput),
+      routines: routinesInput,
     });
   });
 
-  it("update_plan shows each Routine's cover and never passes one on from the input", async () => {
+  it("update_plan shows no cover and passes none on from the input", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(coveredServicePlan))
     );
@@ -1205,197 +1117,22 @@ describe("routine covers", () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(result.json).toStrictEqual(coveredToolPlan);
+    expect(result.json).toStrictEqual(uncoveredToolPlan);
     expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      routines: uncovered(routinesInput),
+      routines: routinesInput,
     });
   });
 
-  it("activate_plan shows each Routine's cover, set or null", async () => {
+  it("activate_plan never shows a Routine's cover", async () => {
     const client = await connectWithServices({
-      activatePlan: () => Promise.resolve(servicesPlan(coveredSummary)),
+      activatePlan: () => Promise.resolve(coveredSummary),
     });
 
     const result = await call(client, "activate_plan", { planId: PLAN_ID });
 
     expect(result.json).toStrictEqual({
       activated: true,
-      plan: coveredSummary,
-    });
-  });
-});
-
-describe("cover assignment", () => {
-  const CHEST_A = cover("c0000000-0000-4000-8000-00000000000a", ["chest"]);
-  const CHEST_B = cover("c0000000-0000-4000-8000-00000000000b", ["chest"]);
-
-  const LEGS = cover("c0000000-0000-4000-8000-00000000000c", [
-    "quadriceps",
-    "glutes",
-  ]);
-
-  const [dayA] = routinesInput;
-  const [benchEntry, squatEntry] = dayA.exercises;
-  const chestDay = { ...dayA, exercises: [benchEntry], name: "Chest day" };
-  const legDay = { ...dayA, exercises: [squatEntry], name: "Leg day" };
-
-  it("create_plan gives each Routine a Cover of its most-trained muscle group", async () => {
-    const createPlan = vi.fn<UserServices["createPlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const client = await connectWithServices(
-      { createPlan },
-      ignoreReports,
-      testLibrary(),
-      indexWith([LEGS, CHEST_A])
-    );
-
-    const result = await call(client, "create_plan", {
-      ...metadata,
-      routines: [chestDay, legDay],
-    });
-
-    expect(result.isError).toBeFalsy();
-    expect(createPlan).toHaveBeenCalledWith({
-      ...metadata,
-      routines: [
-        { ...chestDay, cover: CHEST_A.id },
-        { ...legDay, cover: LEGS.id },
-      ],
-    });
-  });
-
-  it("create_plan keeps the Covers distinct within the Plan", async () => {
-    const passed: NewPlanWithRoutines["routines"][number]["cover"][] = [];
-
-    const createPlan = vi.fn<UserServices["createPlan"]>(
-      (plan: NewPlanWithRoutines) => {
-        passed.push(...plan.routines.map((routine) => routine.cover));
-
-        return Promise.resolve(noted(servicePlan));
-      }
-    );
-
-    const client = await connectWithServices(
-      { createPlan },
-      ignoreReports,
-      testLibrary(),
-      indexWith([CHEST_A, CHEST_B, LEGS])
-    );
-
-    await call(client, "create_plan", {
-      ...metadata,
-      routines: [chestDay, chestDay],
-    });
-
-    expect(
-      passed.toSorted((a, b) => (a ?? "").localeCompare(b ?? ""))
-    ).toStrictEqual([CHEST_A.id, CHEST_B.id].toSorted());
-  });
-
-  it("update_plan with routines gives each new Routine a Cover", async () => {
-    const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const client = await connectWithServices(
-      { updatePlan },
-      ignoreReports,
-      testLibrary(),
-      indexWith([CHEST_A, LEGS])
-    );
-
-    const result = await call(client, "update_plan", {
-      planId: PLAN_ID,
-      routines: [legDay, chestDay],
-    });
-
-    expect(result.isError).toBeFalsy();
-    expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      routines: [
-        { ...legDay, cover: LEGS.id },
-        { ...chestDay, cover: CHEST_A.id },
-      ],
-    });
-  });
-
-  it("a metadata-only update_plan leaves the Covers alone", async () => {
-    const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const index = indexWith([CHEST_A]);
-    const lookup = vi.spyOn(index, "lookup");
-
-    const client = await connectWithServices(
-      { updatePlan },
-      ignoreReports,
-      testLibrary(),
-      index
-    );
-
-    await call(client, "update_plan", { name: "Renamed", planId: PLAN_ID });
-
-    expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, { name: "Renamed" });
-    expect(lookup).not.toHaveBeenCalled();
-  });
-
-  it("picks Covers by the new Library's muscle groups, from the legacy index's Covers", async () => {
-    const createPlan = vi.fn<UserServices["createPlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const client = await connectWithServices(
-      { createPlan },
-      ignoreReports,
-      testLibrary({
-        exercises: [BENCH, { ...SQUAT, muscle_groups: ["chest"] }],
-        replacedSlugs: { "old-squat": SQUAT.slug },
-      }),
-      // the legacy index knows neither slug, only the Covers
-      testIndex({ covers: [LEGS, CHEST_A], exercises: [] })
-    );
-
-    const oldSquatDay = {
-      ...legDay,
-      exercises: [{ ...squatEntry, exercise_slug: "old-squat" }],
-    };
-
-    await call(client, "create_plan", {
-      ...metadata,
-      routines: [oldSquatDay],
-    });
-
-    expect(createPlan).toHaveBeenCalledWith({
-      ...metadata,
-      routines: [{ ...oldSquatDay, cover: CHEST_A.id }],
-    });
-  });
-
-  it("an index without Covers gives every Routine no Cover", async () => {
-    const createPlan = vi.fn<UserServices["createPlan"]>(() =>
-      Promise.resolve(noted(servicePlan))
-    );
-
-    const client = await connectWithServices(
-      { createPlan },
-      ignoreReports,
-      testLibrary(),
-      indexWith([])
-    );
-
-    await call(client, "create_plan", {
-      ...metadata,
-      routines: [chestDay, legDay],
-    });
-
-    expect(createPlan).toHaveBeenCalledWith({
-      ...metadata,
-      routines: [
-        { ...chestDay, cover: null },
-        { ...legDay, cover: null },
-      ],
+      plan: planSummary,
     });
   });
 });

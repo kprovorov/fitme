@@ -18,7 +18,6 @@
     "@fitme/core": "workspace:*",
     "@fitme/db": "workspace:*",
     "@fitme/library-bundle": "workspace:*",
-    "@fitme/library-sdk": "workspace:*",
     "@fitme/observability": "workspace:*",
     "@fitme/services": "workspace:*",
     "@hono/node-server": "^2.1.8",

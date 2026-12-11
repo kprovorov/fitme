@@ -1,12 +1,9 @@
-import { createLibraryIndex } from "@fitme/library-bundle/library-index";
-import type { LibraryIndex } from "@fitme/library-bundle/library-index";
 import type {
   BundleV2Exercise,
   LibraryBundleV2,
 } from "@fitme/library-bundle/v2";
 import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
 import type { LibraryV2 } from "@fitme/library-bundle/v2/library";
-import type { Cover } from "@fitme/library-sdk";
 import type { ExerciseNote } from "@fitme/services/exercise-notes";
 import type { ExerciseHistoryEntry } from "@fitme/services/exercises";
 import type {
@@ -124,44 +121,6 @@ export const testLibrary = ({
 export const ignoreReports: ToolContext["reportError"] = () =>
   Promise.resolve();
 
-/** The error a failing test index load rejects with. */
-export const INDEX_OUTAGE = new Error("Blob is unavailable");
-
-/**
- * A Library index (ADR 0018) over `exercises` and `covers` in memory, as the
- * bundle would list them: by default BENCH and SQUAT, as the fake Library,
- * and no Covers. With `loads: "fail"` every load rejects with INDEX_OUTAGE,
- * which the index reports through `reportError`: an instance with no index.
- */
-export const testIndex = ({
-  covers = [],
-  exercises = [BENCH, SQUAT],
-  loads = "ok",
-  reportError = ignoreReports,
-}: {
-  covers?: readonly Pick<Cover, "id" | "muscle_groups">[];
-  exercises?: readonly { muscle_groups: readonly string[]; slug: string }[];
-  loads?: "fail" | "ok";
-  reportError?: ToolContext["reportError"];
-} = {}): LibraryIndex =>
-  createLibraryIndex({
-    load: () =>
-      loads === "fail"
-        ? Promise.reject(INDEX_OUTAGE)
-        : Promise.resolve({
-            covers: covers.map(({ id, muscle_groups }) => ({
-              id,
-              muscle_groups,
-            })),
-            exercises: exercises.map(({ muscle_groups, slug }) => ({
-              muscle_groups,
-              slug,
-            })),
-            version: 1,
-          }),
-    reportError,
-  });
-
 /** A faked read's answer with the User's Exercise notes (none by default). */
 export const noted = <T>(
   value: T,
@@ -176,20 +135,24 @@ export const noted = <T>(
 type AnsweredAs<Answer, Target> = Answer & Omit<Target, keyof Answer>;
 
 /** A Plan (in full or a summary) as the services answer it. */
-type PlanAnswer<P extends { routines: unknown[] }> =
+type PlanAnswer<P extends { routines: object[] }> =
   P["routines"][number] extends { exercises: unknown }
     ? PlanDetailWithRoutines
     : PlanSummaryWithRoutines;
 
 /**
  * A Plan (in full or a summary) as the services answer it: its Routines under
- * `routines` (ADR 0029).
+ * `routines` (ADR 0029), each with its `cover` (`null` unless the fake gives
+ * one), which the services still answer and the tools never show (ADR 0030).
  */
-export const servicesPlan = <P extends { routines: unknown[] }>(
+export const servicesPlan = <P extends { routines: object[] }>(
   plan: P
 ): AnsweredAs<P, PlanAnswer<P>> =>
   // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
-  plan as AnsweredAs<P, PlanAnswer<P>>;
+  ({
+    ...plan,
+    routines: plan.routines.map((routine) => ({ cover: null, ...routine })),
+  }) as AnsweredAs<P, PlanAnswer<P>>;
 
 /** A Workout Session as the services answer it, in full, a summary or an Exercise history entry. */
 type SessionAnswer<S> = S extends { exercises: unknown }
@@ -281,19 +244,16 @@ export const recordingReporter = () => {
 };
 
 /**
- * A context whose user tools run on `services`, whose reads and searches run
- * on `library` and whose Plan writes check slugs and pick Covers against
- * `libraryIndex` (default: both over BENCH and SQUAT, no Covers).
+ * A context whose user tools run on `services` and whose reads, searches and
+ * Plan writes' slug checks run on `library` (default: over BENCH and SQUAT).
  */
 export const contextFor = (
   services: UserServices,
   reportError: ToolContext["reportError"] = ignoreReports,
-  library: LibraryV2 = testLibrary({ reportError }),
-  libraryIndex: LibraryIndex = testIndex({ reportError })
+  library: LibraryV2 = testLibrary({ reportError })
 ): ToolContext => ({
   getServices: () => services,
   library,
-  libraryIndex,
   reportError,
 });
 
@@ -304,9 +264,6 @@ const NO_USER: ToolContext = {
   },
   library: {
     get: () => Promise.reject(new Error("No Library in this test.")),
-  },
-  libraryIndex: {
-    lookup: () => Promise.reject(new Error("No Library index in this test.")),
   },
   reportError: ignoreReports,
 };
@@ -327,17 +284,15 @@ export const connect = async (context: ToolContext = NO_USER) => {
 };
 
 /**
- * Connects a client whose service-backed tools run on `faked` services, whose
- * Exercise tools run on `library` and whose Plan writes check against
- * `libraryIndex` (default: both over BENCH and SQUAT).
+ * Connects a client whose service-backed tools run on `faked` services and
+ * whose Exercise tools and Plan writes' slug checks run on `library`
+ * (default: over BENCH and SQUAT).
  */
 export const connectWithServices = (
   faked: Partial<UserServices>,
   reportError?: ToolContext["reportError"],
-  library?: LibraryV2,
-  libraryIndex?: LibraryIndex
-) =>
-  connect(contextFor(fakeServices(faked), reportError, library, libraryIndex));
+  library?: LibraryV2
+) => connect(contextFor(fakeServices(faked), reportError, library));
 
 export interface ToolOutcome {
   isError: boolean;

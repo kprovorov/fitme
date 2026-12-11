@@ -1,12 +1,9 @@
-import { pickCovers } from "@fitme/core/covers";
 import { MAX_EXERCISE_SLUG_LENGTH } from "@fitme/core/limits";
-import type { LegacyMuscleGroup } from "@fitme/core/models";
+import { exerciseNameFromSlug } from "@fitme/core/names";
 import type {
   InMemoryLibrary,
   LibraryExerciseSummary,
 } from "@fitme/library-bundle/in-memory-library";
-import type { IndexCover } from "@fitme/library-bundle/library-index";
-import { exerciseNameFromSlug } from "@fitme/library-sdk";
 import type { ExerciseNote } from "@fitme/services/exercise-notes";
 import type { PlanDetailWithRoutines } from "@fitme/services/plans";
 import type { WorkoutSessionDetail } from "@fitme/services/workout-sessions";
@@ -51,83 +48,40 @@ export const requireLibrary = async (
 };
 
 /**
- * What a write's slugs answered once every one is known: their muscle
- * groups, from the new Library, and the Covers to pick from, from the Legacy
- * Library's index (ADR 0022).
- */
-export interface CheckedSlugs {
-  covers: IndexCover[];
-  /** Each known slug's primary muscle groups, keyed by the slug the write sent. */
-  muscleGroups: ReadonlyMap<string, readonly string[]>;
-}
-
-/**
  * Checks every slug a write carries against the new Library (ADR 0022), its
  * `replaced_slugs` included, before the services open their transaction
- * (ADR 0010), then reads the Covers from the Legacy Library's index: an
- * unknown slug is a `ToolError` naming it, unreported, and a bundle or index
- * that can't load (reported by itself) is the Library tool error. Nothing is
- * written either way. A slug is stored as sent: an old one is rewritten later
- * with every other stored slug.
+ * (ADR 0010): an unknown slug is a `ToolError` naming it, unreported, and a
+ * bundle that can't load (reported by the Library itself) is the Library tool
+ * error. Nothing is written either way. A slug is stored as sent: an old one
+ * is rewritten later with every other stored slug.
  */
 export const requireKnownSlugs = async (
   ctx: ToolContext,
   slugs: string[]
-): Promise<CheckedSlugs> => {
+): Promise<void> => {
   const library = await requireLibrary(ctx);
-  const { known, unknown } = library.checkSlugs(slugs);
+  const { unknown } = library.checkSlugs(slugs);
 
   if (unknown.length > 0) {
     throw new ToolError(
       `Unknown exercise_slug(s): ${unknown.join(", ")}. Use list_exercises to look up valid Exercise slugs.`
     );
   }
-
-  // Covers only: the index has no say in which slugs are known
-  const index = await ctx.libraryIndex.lookup([]);
-
-  if (index.status === "unavailable") {
-    throw new ToolError(LIBRARY_UNAVAILABLE_MESSAGE);
-  }
-
-  return {
-    covers: index.covers,
-    muscleGroups: new Map(
-      known.map((exercise) => [exercise.requested_slug, exercise.muscle_groups])
-    ),
-  };
 };
 
 /**
- * Gives each Routine a write creates its Cover (ADR 0014), from the Covers
- * and muscle groups the write's slug check (`checked`) answered, distinct
- * within the Plan while there are enough; no Covers gives every Routine
- * `null`.
+ * A Routine as the tools show it: never its `cover`, which the services may
+ * still answer (ADR 0030).
  */
-export const withCovers = <R extends { exercises: WithSlug[] }>(
-  routines: R[],
-  checked: CheckedSlugs
-): (R & { cover: string | null })[] => {
-  const picked = pickCovers({
-    covers: checked.covers.map((cover) => ({
-      id: cover.id,
-      // SAFETY: pickCovers only compares muscle groups for equality, so one this build's MuscleGroup doesn't list is matched like any other.
-      muscleGroups: cover.muscle_groups as LegacyMuscleGroup[],
-    })),
-    routines: routines.map((routine) => ({
-      exercises: routine.exercises.map((exercise) => ({
-        // SAFETY: as above, pickCovers only compares the groups for equality.
-        muscleGroups: (checked.muscleGroups.get(exercise.exercise_slug) ??
-          []) as LegacyMuscleGroup[],
-      })),
-    })),
-  });
+const uncovered = <R extends { cover?: unknown }>({
+  cover: _cover,
+  ...routine
+}: R): Omit<R, "cover"> => routine;
 
-  return routines.map((routine, index) => ({
-    ...routine,
-    cover: picked[index] ?? null,
-  }));
-};
+/** A Plan summary as the tools show it: no Routine carries a `cover`. */
+export const showSummary = <P extends { routines: { cover?: unknown }[] }>(
+  plan: P
+) => ({ ...plan, routines: plan.routines.map(uncovered) });
 
 /**
  * The Exercises a read shows, looked up in the Library after its
@@ -218,7 +172,10 @@ const namedWithNote = <T extends WithSlug>(
   exercise_note: exerciseNoteFor(exercise.exercise_slug, known, notes),
 });
 
-/** A Plan in full as the tools show it: its Routines under `routines`. */
+/**
+ * A Plan in full as the tools show it: its Routines under `routines`, none
+ * with a `cover` (ADR 0030).
+ */
 export const namePlan = (
   plan: PlanDetailWithRoutines,
   known: KnownExercises,
@@ -226,7 +183,7 @@ export const namePlan = (
 ) => ({
   ...plan,
   routines: plan.routines.map((routine) => ({
-    ...routine,
+    ...uncovered(routine),
     exercises: routine.exercises.map((exercise) =>
       namedWithNote(exercise, known, notes)
     ),
