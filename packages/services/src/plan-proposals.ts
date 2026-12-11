@@ -30,8 +30,8 @@ import type {
  * Plan Update, a finished Workout Session's Routine moving to the end of the
  * rotation.
  * Activation and the timestamps don't count, since they change no row of the
- * Plan a proposal is merged into, and neither do the Routines' Covers, which
- * are on their way out (ADR 0030).
+ * Plan a proposal is merged into, and neither do the Routines' Covers
+ * (ADR 0030).
  */
 export const planVersion = (plan: PlanDetail): string =>
   createHash("sha256")
