@@ -213,14 +213,6 @@ jest.mock("expo-router", () => {
 // Backend and native edges.
 // ---------------------------------------------------------------------------
 
-jest.mock(
-  "~/lib/library",
-  () =>
-    jest.requireActual<typeof import("~/test-utils/fake-library")>(
-      "~/test-utils/fake-library"
-    ).libraryModule
-);
-
 jest.mock("~/hooks/queries/profiles", () => ({
   useProfileQuery: () => ({ data: { measurement_system: "metric" } }),
 }));

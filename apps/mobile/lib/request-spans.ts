@@ -3,14 +3,22 @@ import type { TransactionEvent } from "@sentry/react-native";
 import { z } from "zod";
 
 /**
+ * The Library API, which the app no longer calls (ADR 0030): it gets no span,
+ * though `@fitme/observability` still lists it among the trace header targets
+ * until FIT-1083 takes it off.
+ */
+const LIBRARY_API = /^https:\/\/library\.fitmeproject\.com(?:[/?#]|$)/u;
+
+/**
  * Whether Sentry should record an `http.client` span for `url`: every host we
- * send trace headers to, and only those. Keeping the two sets equal is what
- * makes a span and its request share a trace — the SDK gives a propagated
- * request without a span a `sentry-trace` for a trace that never existed.
- * Clerk, RevenueCat, Supabase and PostHog are on neither list, so they get no
- * span and no header.
+ * send trace headers to, and only those (the Library API aside, which no
+ * request goes to). Keeping the two sets equal is what makes a span and its
+ * request share a trace — the SDK gives a propagated request without a span a
+ * `sentry-trace` for a trace that never existed. Clerk, RevenueCat, Supabase
+ * and PostHog are on neither list, so they get no span and no header.
  */
 export const isTracedRequestUrl = (url: string): boolean =>
+  !LIBRARY_API.test(url) &&
   tracePropagationTargets.some((target) => target.test(url));
 
 /** The op Sentry gives an outgoing HTTP request. */
@@ -21,9 +29,9 @@ const ROW_ID =
   /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/giu;
 
 /**
- * The Library's `GET /exercises/<slug>`: the one variable segment that isn't a
- * row id. `workout-session-exercises/…` has no slash before `exercises`, so
- * the Public API's routes never match.
+ * The Public API's `GET /v1/exercises/<slug>`: the one variable segment that
+ * isn't a row id. `workout-session-exercises/…` has no slash before
+ * `exercises`, so the other Public API routes never match.
  */
 const EXERCISE_SLUG = /\/exercises\/[^/?#\s]+/gu;
 
@@ -36,7 +44,7 @@ const urlAttributeSchema = z.string();
 
 /**
  * The attributes that are only a query string or a fragment: dropped whole,
- * since the Library's `?search=` is what the User typed.
+ * since `/v1/exercises?search=` is what the User typed.
  */
 const QUERY_ATTRIBUTES = new Set([
   "http.fragment",
@@ -100,7 +108,7 @@ const templateRequestSpan = (span: RequestSpan) => {
  * named after its route (`/v1/plans/{id}`), not the row it asked for, so
  * Sentry groups a route's requests together and p50/p95 per route can be read
  * off `span.description`. Query strings and fragments are dropped from the
- * span, since the Library's `?search=` is what the User typed. Returns a copy;
+ * span, since `/v1/exercises?search=` is what the User typed. Returns a copy;
  * a transaction with no spans comes back as it was.
  */
 export const templateRequestSpans = <T extends SpannedEvent>(event: T): T =>

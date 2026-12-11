@@ -7,11 +7,16 @@ describe("isTracedRequestUrl", () => {
   it("records a span for every service we send trace headers to", () => {
     for (const url of [
       "https://api.fitmeproject.com/v1/plans/active",
-      "https://library.fitmeproject.com/exercises?limit=20",
       "https://arnold.fitmeproject.com/eve/v1/session",
     ]) {
       expect(isTracedRequestUrl(url)).toBe(true);
     }
+  });
+
+  it("records none for the Library API, which the app no longer calls", () => {
+    expect(
+      isTracedRequestUrl("https://library.fitmeproject.com/exercises?limit=20")
+    ).toBe(false);
   });
 
   it("records none for a third party, which gets no trace header either", () => {
@@ -56,14 +61,14 @@ describe("templateRequestSpans", () => {
     const [span] = templateRequestSpans({
       spans: [
         requestSpan(
-          "GET https://library.fitmeproject.com/exercises/barbell-back-squat",
+          "GET https://api.fitmeproject.com/v1/exercises/barbell-back-squat",
           {}
         ),
       ],
     }).spans;
 
     expect(span.description).toBe(
-      "GET https://library.fitmeproject.com/exercises/{slug}"
+      "GET https://api.fitmeproject.com/v1/exercises/{slug}"
     );
   });
 
@@ -104,24 +109,24 @@ describe("templateRequestSpans", () => {
   it("drops the query string, which can carry what the User typed", () => {
     const [span] = templateRequestSpans({
       spans: [
-        requestSpan("GET https://library.fitmeproject.com/exercises", {
+        requestSpan("GET https://api.fitmeproject.com/v1/exercises", {
           "http.fragment": "#top",
           "http.method": "GET",
           "http.query": "?search=bench%20press&limit=20",
           "http.url":
-            "https://library.fitmeproject.com/exercises?search=bench%20press",
-          url: "https://library.fitmeproject.com/exercises?search=bench%20press",
+            "https://api.fitmeproject.com/v1/exercises?search=bench%20press",
+          url: "https://api.fitmeproject.com/v1/exercises?search=bench%20press",
           "url.full":
-            "https://library.fitmeproject.com/exercises?search=bench%20press",
+            "https://api.fitmeproject.com/v1/exercises?search=bench%20press",
         }),
       ],
     }).spans;
 
     expect(JSON.stringify(span.data)).not.toContain("search");
     expect(span.data["http.method"]).toBe("GET");
-    expect(span.data.url).toBe("https://library.fitmeproject.com/exercises");
+    expect(span.data.url).toBe("https://api.fitmeproject.com/v1/exercises");
     expect(span.data["url.full"]).toBe(
-      "https://library.fitmeproject.com/exercises"
+      "https://api.fitmeproject.com/v1/exercises"
     );
   });
 

@@ -29,7 +29,6 @@
     "@fitme/core": "workspace:*",
     "@fitme/design-tokens": "workspace:*",
     "@fitme/i18n": "workspace:*",
-    "@fitme/library-sdk": "workspace:*",
     "@fitme/observability": "workspace:*",
     "@formatjs/intl-pluralrules": "7.0.4",
     "@hookform/resolvers": "7.0.6",

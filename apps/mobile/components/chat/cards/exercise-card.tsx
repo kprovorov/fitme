@@ -1,4 +1,4 @@
-import { exerciseNameFromSlug } from "@fitme/library-sdk";
+import { exerciseNameFromSlug } from "@fitme/core/names";
 import { useRouter } from "expo-router";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";

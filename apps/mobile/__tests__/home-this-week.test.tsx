@@ -224,7 +224,7 @@ const sessionAt = (local: string, exercises: [string, number][]) => {
  * a deadlift (hamstrings); the old `bench-press` replaced by
  * `barbell-bench-press`.
  */
-const serveLibrary = () =>
+const serveTestExercises = () =>
   serveExercises(
     [
       fakeExercise("squat", {
@@ -603,7 +603,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("counts this week's primary Muscle groups and names the first three by sets", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     seedMuscles();
     await mount();
 
@@ -620,7 +620,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("reads the card, and the map as the Muscle groups trained", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     seedMuscles();
     await mount();
 
@@ -635,7 +635,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("counts an old slug as the Exercise replacing it", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-24T19:00", [["bench-press", 3]]);
     await mount();
 
@@ -646,7 +646,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("counts an Exercise the Library doesn't know toward no Muscle group", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-24T19:00", [
       ["mystery-move", 8],
       ["calf-raise", 2],
@@ -660,7 +660,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("lights the trained Muscle groups on the map", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-24T19:00", [["calf-raise", 2]]);
     await mount();
 
@@ -671,7 +671,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("counts and names adductors but lights nothing for them", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-24T19:00", [["hip-adduction", 3]]);
     await mount();
 
@@ -686,7 +686,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("says nothing is trained yet over a grey map in an empty week", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-18T08:00", [["deadlift", 6]]);
     await mount();
 
@@ -706,7 +706,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("shows — rather than an empty week while the Exercises load", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-24T19:00", [["seated-calf-raise", 2]]);
     const release = fakePublicApi.pause("GET /v1/exercises");
     queryClient = createTestQueryClient();
@@ -731,7 +731,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("shows — rather than a partial count when one Exercise can't be read", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     // The squat is read (and kept) first; the row's first read then fails
     sessionAt("2026-11-23T08:00", [["squat", 3]]);
     await mount();
@@ -750,7 +750,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("shows — when the Exercises can't be read, never an empty week", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-24T19:00", [["donkey-calf-raise", 2]]);
     failExercises(EXERCISES_UNAVAILABLE);
     await mount();
@@ -764,7 +764,7 @@ describe("Muscles Trained on the Workout tab", () => {
   it("shows — when History's read fails with nothing read", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     seedMuscles();
     fakePublicApi.failNext(
       "GET /v1/workout-sessions",
@@ -894,7 +894,7 @@ describe("This Week in Ukrainian", () => {
   it("shows and reads Muscles Trained in Ukrainian", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     seedMuscles();
     await mount();
 
@@ -911,7 +911,7 @@ describe("This Week in Ukrainian", () => {
   it("counts adductors, an old slug and an unknown Exercise in Ukrainian", async () => {
     seedActivePlan();
     goalOf(4);
-    serveLibrary();
+    serveTestExercises();
     sessionAt("2026-11-24T19:00", [
       ["bench-press", 3],
       ["hip-adduction", 2],

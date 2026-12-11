@@ -1,6 +1,5 @@
 import { appLanguages } from "@fitme/core";
 import type { AppLanguage } from "@fitme/core";
-import type { Cover } from "@fitme/library-sdk";
 import { z } from "zod";
 
 import type { Exercise, ExerciseSummary } from "~/lib/exercises";
@@ -13,17 +12,13 @@ import { storage } from "~/lib/mmkv";
 // so each language shows its own copy. Each entry is kept under the slug it
 // was asked for, which for a replaced slug (ADR 0022) holds the Exercise
 // replacing it. Each entry carries when it was saved, so a query starting
-// from it knows whether it's stale. The Covers are one list under one key
-// (`library.covers`): they still come from the Library API, and have no text,
-// so no language.
+// from it knows whether it's stale.
 
 const summaryStorageKey = (language: AppLanguage, slug: string) =>
   `exercises.${language}.summary.${slug}`;
 
 const exerciseStorageKey = (language: AppLanguage, slug: string) =>
   `exercises.${language}.detail.${slug}`;
-
-const COVERS_STORAGE_KEY = "library.covers";
 
 export interface CachedEntry<T> {
   savedAt: number;
@@ -52,20 +47,11 @@ const exerciseSchema = summarySchema.extend({
   steps: z.array(z.string()),
 });
 
-const coverSchema = z.object({
-  id: z.string(),
-  image_url: z.string(),
-  muscle_groups: z.array(z.string()),
-});
-
 const isSummary = (value: unknown): value is ExerciseSummary =>
   summarySchema.safeParse(value).success;
 
 const isExercise = (value: unknown): value is Exercise =>
   exerciseSchema.safeParse(value).success;
-
-const isCoverList = (value: unknown): value is Cover[] =>
-  z.array(coverSchema).safeParse(value).success;
 
 const savedAtSchema = z.union([
   z.number(),
@@ -193,19 +179,3 @@ export const removeCachedExercise = (slug: string) => {
     storage.remove(exerciseStorageKey(language, slug));
   }
 };
-
-export const readCachedCovers = () => read(COVERS_STORAGE_KEY, isCoverList);
-
-export const writeCachedCovers = (
-  covers: readonly Cover[],
-  savedAt = Date.now()
-) =>
-  write(
-    COVERS_STORAGE_KEY,
-    covers.map(({ id, image_url, muscle_groups }) => ({
-      id,
-      image_url,
-      muscle_groups,
-    })),
-    savedAt
-  );

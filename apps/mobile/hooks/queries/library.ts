@@ -2,13 +2,7 @@ import { ApiError, rateLimitedFor } from "@fitme/api-client";
 import type { paths } from "@fitme/api-client";
 import { defaultAppLanguage, MAX_EXERCISE_SLUG_LENGTH } from "@fitme/core";
 import type { AppLanguage, Equipment, MuscleGroup } from "@fitme/core";
-import {
-  exerciseNameFromSlug,
-  LibraryInvalidRequestError,
-  LibraryRateLimitedError,
-  LibraryUnauthorizedError,
-} from "@fitme/library-sdk";
-import type { Cover } from "@fitme/library-sdk";
+import { exerciseNameFromSlug } from "@fitme/core/names";
 import {
   keepPreviousData,
   queryOptions,
@@ -23,13 +17,10 @@ import { equipmentInCoreOrder } from "~/hooks/equipment-choice";
 import { inCoreOrder } from "~/hooks/muscle-choice";
 import type { Exercise, ExercisePage, ExerciseSummary } from "~/lib/exercises";
 import { useAppLanguage } from "~/lib/i18n";
-import { getLibrary } from "~/lib/library";
 import {
-  readCachedCovers,
   readCachedExercise,
   readCachedSummary,
   removeCachedExercise,
-  writeCachedCovers,
   writeCachedExercise,
   writeCachedSummary,
 } from "~/lib/library-cache";
@@ -203,15 +194,6 @@ const NO_RETRY_STATUSES = new Set([400, 401, 429]);
 const retryOnce = (failureCount: number, error: Error) =>
   failureCount < 1 &&
   !(error instanceof ApiError && NO_RETRY_STATUSES.has(error.status ?? 0));
-
-/** The Covers' retry, over the Library API's errors. */
-const retryCoversOnce = (failureCount: number, error: Error) =>
-  failureCount < 1 &&
-  !(
-    error instanceof LibraryRateLimitedError ||
-    error instanceof LibraryUnauthorizedError ||
-    error instanceof LibraryInvalidRequestError
-  );
 
 /**
  * Every Exercise query is keyed by the App language too, so a new language
@@ -423,37 +405,6 @@ export const useExerciseDetailQuery = (slug: string) => {
     retry: retryOnce,
     staleTime: EXERCISE_STALE_TIME_MS,
   });
-};
-
-const NO_COVERS: ReadonlyMap<string, Cover> = new Map();
-
-const coversById = (covers: Cover[]): ReadonlyMap<string, Cover> =>
-  new Map(covers.map((cover) => [cover.id, cover]));
-
-/**
- * The Library's Covers, by id: every Cover a Routine card can show, still
- * from the Library API (ADR 0022). Starts from the copy kept in MMKV
- * (offline too, and right after a restart) and is refreshed once stale.
- * Never waits: until the list arrives, and when it never does, no Cover is
- * known. A failed refresh (a 429 included) keeps the last list.
- */
-export const useCovers = (): ReadonlyMap<string, Cover> => {
-  const { data } = useQuery({
-    initialData: () => readCachedCovers()?.value,
-    initialDataUpdatedAt: () => readCachedCovers()?.savedAt,
-    queryFn: async (): Promise<Cover[]> => {
-      const covers = await getLibrary().covers();
-      writeCachedCovers(covers);
-
-      return covers;
-    },
-    queryKey: ["covers"],
-    retry: retryCoversOnce,
-    select: coversById,
-    staleTime: EXERCISE_STALE_TIME_MS,
-  });
-
-  return data ?? NO_COVERS;
 };
 
 /** Results per page of the Library tab and the Exercise picker. */

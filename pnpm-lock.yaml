@@ -610,9 +610,6 @@ importers:
       '@fitme/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@fitme/library-sdk':
-        specifier: workspace:*
-        version: link:../../packages/library-sdk
       '@fitme/observability':
         specifier: workspace:*
         version: link:../../packages/observability

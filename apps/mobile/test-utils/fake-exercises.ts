@@ -8,8 +8,7 @@
  * do. `failExercises` fails both routes until it's given `null`, and the fake
  * Public API's slug-checking writes check against the served Exercises
  * (`checkServedSlugs`), as the Public API does (FIT-747).
- * `fakePublicApi.reset()` empties it after each test. Covers stay the Library
- * fake's (`serveLibrary(covers)`).
+ * `fakePublicApi.reset()` empties it after each test.
  */
 
 import type { components } from "@fitme/api-client";
@@ -20,6 +19,7 @@ import {
   MAX_EXERCISE_SLUG_LENGTH,
   muscleGroups,
 } from "@fitme/core";
+import { exerciseNameFromSlug } from "@fitme/core/names";
 import { createInMemoryLibrary } from "@fitme/library-bundle/in-memory-library";
 import type { InMemoryLibrary } from "@fitme/library-bundle/in-memory-library";
 import type {
@@ -27,7 +27,6 @@ import type {
   BundleV2ExerciseText,
   LibraryBundleV2,
 } from "@fitme/library-bundle/v2";
-import { exerciseNameFromSlug } from "@fitme/library-sdk";
 import { z } from "zod";
 
 /** The Supabase origin the served media URLs are on. */
