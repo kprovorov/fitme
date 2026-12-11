@@ -675,61 +675,61 @@ describe("Plan Proposal save", () => {
     ).resolves.toStrictEqual({ status: "not_found" });
     await expect(read(owner, before.id)).resolves.toStrictEqual(before);
   });
-});
 
-describe("saves without a Cover picker", () => {
-  const pull: SavedPlanRoutine = {
-    description: "Back",
-    exercises: [{ exercise_slug: rowSlug, sets: [set(10, 40)] }],
-    name: "Pull",
-  };
+  describe("saves without a Cover picker", () => {
+    const pull: SavedPlanRoutine = {
+      description: "Back",
+      exercises: [{ exercise_slug: rowSlug, sets: [set(10, 40)] }],
+      name: "Pull",
+    };
 
-  const coversOf = (plan: PlanDetail) =>
-    plan.routines.map((routine) => [routine.name, routine.cover]);
+    const coversOf = (plan: PlanDetail) =>
+      plan.routines.map((routine) => [routine.name, routine.cover]);
 
-  it("a Plan Proposal adds a Routine with no Cover and keeps the others'", async () => {
-    const owner = newUser("ProposalNoPicker");
-    const before = await seed(owner);
+    it("a Plan Proposal adds a Routine with no Cover and keeps the others'", async () => {
+      const owner = newUser("ProposalNoPicker");
+      const before = await seed(owner);
 
-    const result = await asUser(
-      owner,
-      async (tx) =>
-        await savePlanProposal(tx, owner, before.id, {
-          planVersion: planVersion(before),
-          routines: [pull],
-        })
-    );
+      const result = await asUser(
+        owner,
+        async (tx) =>
+          await savePlanProposal(tx, owner, before.id, {
+            planVersion: planVersion(before),
+            routines: [pull],
+          })
+      );
 
-    expect(result).toMatchObject({ status: "saved" });
+      expect(result).toMatchObject({ status: "saved" });
 
-    const after = await read(owner, before.id);
+      const after = await read(owner, before.id);
 
-    expect(coversOf(after)).toStrictEqual([
-      ["Push", pushCover],
-      ["Legs", legsCover],
-      ["Pull", null],
-    ]);
-    expect(after.routines.slice(0, 2)).toStrictEqual(before.routines);
-  });
+      expect(coversOf(after)).toStrictEqual([
+        ["Push", pushCover],
+        ["Legs", legsCover],
+        ["Pull", null],
+      ]);
+      expect(after.routines.slice(0, 2)).toStrictEqual(before.routines);
+    });
 
-  it("the whole-Plan save adds a Routine with no Cover and keeps the others'", async () => {
-    const owner = newUser("SaveNoPicker");
-    const before = await seed(owner);
+    it("the whole-Plan save adds a Routine with no Cover and keeps the others'", async () => {
+      const owner = newUser("SaveNoPicker");
+      const before = await seed(owner);
 
-    const result = await asUser(
-      owner,
-      async (tx) =>
-        await savePlan(tx, owner, before.id, {
-          ...twoRoutines,
-          routines: [sent(before, "Push"), pull, sent(before, "Legs")],
-        })
-    );
+      const result = await asUser(
+        owner,
+        async (tx) =>
+          await savePlan(tx, owner, before.id, {
+            ...twoRoutines,
+            routines: [sent(before, "Push"), pull, sent(before, "Legs")],
+          })
+      );
 
-    expect(result).toMatchObject({ status: "saved" });
-    expect(coversOf(await read(owner, before.id))).toStrictEqual([
-      ["Push", pushCover],
-      ["Pull", null],
-      ["Legs", legsCover],
-    ]);
+      expect(result).toMatchObject({ status: "saved" });
+      expect(coversOf(await read(owner, before.id))).toStrictEqual([
+        ["Push", pushCover],
+        ["Pull", null],
+        ["Legs", legsCover],
+      ]);
+    });
   });
 });
