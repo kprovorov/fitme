@@ -23,7 +23,7 @@ import {
  */
 const reported: unknown[] = [];
 
-/** Records what the app and its Library index report. */
+/** Records what the app and its Library report. */
 const report = (error: unknown) => {
   reported.push(error);
 

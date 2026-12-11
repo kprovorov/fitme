@@ -17,8 +17,7 @@ type RefusedCheck = Exclude<SlugCheck, { status: "known" }>;
  * its `replaced_slugs` map still resolves, is known, and the slug as sent is
  * what gets stored. With no Library (its load failed, which it reported) the
  * answer is `unavailable`, so the write never goes ahead with unchecked
- * Exercises. Known slugs answer what they stand for, with the Exercise's
- * primary muscle groups.
+ * Exercises. Known slugs answer the Exercise each stands for.
  */
 export const checkExerciseSlugs = async ({
   library,
