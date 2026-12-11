@@ -37,10 +37,7 @@ const noPlans = testUserId("noplans");
 const converting = testUserId("converting");
 const users = [metric, imperial, noProfile, noPlans, converting];
 
-/** Day A's Cover, which the services still store but /v1 never answers (ADR 0030). */
-const dayACover = randomUUID();
-
-/** A Plan of two Routines: Day A with a stored Cover, Day B without. */
+/** A Plan of two Routines. */
 const newPlan = (name: string): NewPlanWithRoutines => ({
   description: `${name} description`,
   experience_level: "intermediate",
@@ -50,7 +47,6 @@ const newPlan = (name: string): NewPlanWithRoutines => ({
   place: "gym",
   routines: [
     {
-      cover: dayACover,
       description: "Squats then deadlifts",
       exercises: [
         {
@@ -120,15 +116,14 @@ const get = async (path: string, userId: string) => {
 
 /**
  * The Plan as the contract shows it: Exercises by slug only, its Routines
- * under `routines` (ADR 0029) and without their `cover` (ADR 0030), with
- * `changes` since it was created.
+ * under `routines` (ADR 0029), with `changes` since it was created.
  */
 const expected = (
   plan: ServicesPlan,
   weightUnit: "kg" | "lbs",
   changes: Partial<ServicesPlan> = {}
 ) => {
-  const routines = plan.routines.map(({ cover: _cover, ...routine }) => ({
+  const routines = plan.routines.map((routine) => ({
     ...routine,
     exercises: routine.exercises.map(({ exercise_slug, id, order, sets }) => ({
       exercise_slug,

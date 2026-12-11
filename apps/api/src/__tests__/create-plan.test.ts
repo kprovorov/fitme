@@ -8,7 +8,7 @@ import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const planId = "6f0c1d7e-3b1a-4d7e-9a43-2f6b0c1e5a10";
 
-/** A Cover the services still answer for a Routine (ADR 0030): never shown. */
+/** A stale Cover a fake hands in for a Routine (ADR 0030): never shown. */
 const STORED_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
 
 /** A field of the services' answer the contract never shows. */

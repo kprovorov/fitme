@@ -50,7 +50,7 @@ const plan: PlanInFull = {
 /** The Plan in full as the contract shows it, without its `weight_unit`. */
 const detail = plan;
 
-/** A Cover the services still answer for a Routine (ADR 0030): never shown. */
+/** A stale Cover a fake hands in for a Routine (ADR 0030): never shown. */
 const STORED_COVER = "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90";
 
 /** `plan` as the facade answers it, with fields the contract never shows. */

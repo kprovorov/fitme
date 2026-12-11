@@ -40,17 +40,8 @@ export interface PlanRow {
   workout_duration: number | null;
 }
 
-/**
- * A Routine's Cover: the id of a Library photo (ADR 0014), `null` until one
- * is assigned. Stored as given, never checked. The services still answer it,
- * but it's optional in their answer types: the expand step of removing Covers
- * (ADR 0030), which lets each caller stop relying on it before it goes.
- */
-type Cover = string | null;
-
 /** A Routine in a Plan summary: its Exercises are only counted. */
 export interface RoutineSummary {
-  cover?: Cover;
   exercise_count: number;
   id: string;
   name: string;
@@ -88,7 +79,6 @@ export interface PlanExercise {
 }
 
 export interface PlanRoutine {
-  cover?: Cover;
   description: string;
   exercises: PlanExercise[];
   id: string;
@@ -178,7 +168,7 @@ const findPlanSummaries = async (
         : livePlansOf(userId),
     with: {
       routines: {
-        columns: { cover: true, id: true, name: true, order: true },
+        columns: { id: true, name: true, order: true },
         orderBy: (routine, { asc }) => [asc(routine.order), asc(routine.id)],
         with: { routineExercises: { columns: { id: true } } },
       },
@@ -216,7 +206,6 @@ const findPlanDetail = async (
     with: {
       routines: {
         columns: {
-          cover: true,
           description: true,
           id: true,
           name: true,
@@ -428,11 +417,6 @@ export interface PlanExerciseInput {
 }
 
 export interface PlanRoutineInput {
-  /**
-   * The Routine's Cover id, chosen by the caller (services never choose one);
-   * none stores `null`.
-   */
-  cover?: string | null;
   description: string;
   /** In the order they are performed. */
   exercises: PlanExerciseInput[];
@@ -529,7 +513,6 @@ const insertRoutines = async (
     .insert(routinesTable)
     .values(
       planRoutines.map((routine, index) => ({
-        cover: routine.cover ?? null,
         description: routine.description,
         name: routine.name,
         order: index + 1,
@@ -774,24 +757,6 @@ export interface SavedPlan extends Omit<PlanMetadata, "description"> {
 /** `SavedPlan` under the name its callers import it by. */
 export type SavedPlanWithRoutines = SavedPlan;
 
-/**
- * Picks the Covers of the Routines a save creates: given them, in the order
- * they're sent, and the Cover ids the kept Routines hold (read in the save's
- * own transaction), it answers one per new Routine, in that order.
- */
-export type CoverNewRoutines = (
-  newRoutines: SavedPlanRoutine[],
-  usedCoverIds: string[]
-) => (string | null)[];
-
-export interface SavePlanOptions {
-  /**
-   * Picks the new Routines' Covers. Services never choose one (ADR 0014);
-   * without it the new Routines get none.
-   */
-  coverNewRoutines?: CoverNewRoutines;
-}
-
 export type SavePlanResult =
   | { plan: PlanDetail; status: "saved" }
   /**
@@ -804,7 +769,7 @@ export type SavePlanResult =
 /** The ids a Plan has, each with its parent's. */
 interface PlanTree {
   exerciseRoutine: Map<string, string>;
-  routineCover: Map<string, string | null>;
+  routines: Set<string>;
   setExercise: Map<string, string>;
 }
 
@@ -817,7 +782,7 @@ const lockPlanTree = async (
   planId: string
 ): Promise<PlanTree> => {
   const routineRows = await tx
-    .select({ cover: routinesTable.cover, id: routinesTable.id })
+    .select({ id: routinesTable.id })
     .from(routinesTable)
     .where(eq(routinesTable.planId, planId))
     .orderBy(routinesTable.id)
@@ -857,9 +822,7 @@ const lockPlanTree = async (
     exerciseRoutine: new Map(
       exerciseRows.map((exercise) => [exercise.id, exercise.routineId])
     ),
-    routineCover: new Map(
-      routineRows.map((routine) => [routine.id, routine.cover])
-    ),
+    routines: new Set(routineIds),
     setExercise: new Map(setRows.map((set) => [set.id, set.routineExerciseId])),
   };
 };
@@ -884,7 +847,7 @@ const invalidIds = (tree: PlanTree, routines: SavedPlanRoutine[]) => {
 
   for (const routine of routines) {
     if (routine.id !== undefined) {
-      check(routine.id, tree.routineCover.has(routine.id));
+      check(routine.id, tree.routines.has(routine.id));
     }
 
     for (const exercise of routine.exercises) {
@@ -975,15 +938,13 @@ const deleteLeftOut = async (
 const valuesList = (rows: SQL[]) => sql.join(rows, sql`, `);
 
 /**
- * Updates the kept Routines in place (never their Cover) and inserts the new
- * ones with the Cover picked for each; answers every Routine's id, in the
- * order sent.
+ * Updates the kept Routines in place and inserts the new ones; answers every
+ * Routine's id, in the order sent.
  */
 const saveRoutines = async (
   tx: Transaction,
   planId: string,
-  savedRoutines: SavedPlanRoutine[],
-  newCovers: Map<SavedPlanRoutine, string | null>
+  savedRoutines: SavedPlanRoutine[]
 ): Promise<string[]> => {
   const kept = savedRoutines.flatMap((routine, index) =>
     routine.id === undefined
@@ -1006,7 +967,6 @@ const saveRoutines = async (
     routine.id === undefined
       ? [
           {
-            cover: newCovers.get(routine) ?? null,
             description: routine.description ?? "",
             name: routine.name,
             order: index + 1,
@@ -1147,10 +1107,9 @@ const saveSets = async (
 /**
  * Saves a whole Plan of the User (ADR 0016): its details, then each Routine,
  * Routine Exercise and set in the order sent. A row sent with its id is
- * updated in place (a Routine keeps its Cover), one sent without is created
- * (a Routine with the Cover `coverNewRoutines` picks, or none without it),
- * and a row of the Plan the body leaves out is deleted, its Workout Sessions
- * keeping their logged sets but losing the link to a deleted Routine. Every
+ * updated in place, one sent without is created, and a row of the Plan the
+ * body leaves out is deleted, its Workout Sessions keeping their logged sets
+ * but losing the link to a deleted Routine. Every
  * `order` comes from the array positions (1-based). An optional detail left
  * out is cleared. Doesn't change which Plan is active, and records the Weekly
  * goal (a change only when the active Plan's frequency changed). Returns the
@@ -1168,8 +1127,7 @@ export const savePlan = async (
   tx: Transaction,
   userId: string,
   planId: string,
-  { routines: sentRoutines, ...plan }: SavedPlan,
-  { coverNewRoutines }: SavePlanOptions = {}
+  { routines: sentRoutines, ...plan }: SavedPlan
 ): Promise<SavePlanResult> => {
   const [locked] = await tx
     .select({ id: plans.id })
@@ -1204,29 +1162,9 @@ export const savePlan = async (
     })
     .where(eq(plans.id, planId));
 
-  const keptRoutineIds = keptIds(savedRoutines);
   await deleteLeftOut(tx, planId, savedRoutines);
 
-  const newRoutines = savedRoutines.filter((r) => r.id === undefined);
-
-  const covers =
-    coverNewRoutines?.(
-      newRoutines,
-      keptRoutineIds.flatMap((id) => {
-        const cover = tree.routineCover.get(id);
-
-        return cover !== undefined && cover !== null && cover !== ""
-          ? [cover]
-          : [];
-      })
-    ) ?? [];
-
-  const routineIds = await saveRoutines(
-    tx,
-    planId,
-    savedRoutines,
-    new Map(newRoutines.map((routine, i) => [routine, covers[i] ?? null]))
-  );
+  const routineIds = await saveRoutines(tx, planId, savedRoutines);
 
   const exerciseIds = await saveExercises(tx, savedRoutines, routineIds);
   await saveSets(

@@ -44,13 +44,8 @@ interface NamedRef {
   name: string | null;
 }
 
-/**
- * The Routine a Plan Update changes, with its Cover id (ADR 0014). Still
- * answered, but optional, as on `PlanRoutine` (ADR 0030's expand step).
- */
-export interface PlanUpdateRoutine extends NamedRef {
-  cover?: string | null;
-}
+/** The Routine a Plan Update changes. */
+export type PlanUpdateRoutine = NamedRef;
 
 /** A set the Plan gets, its targets taken from what the User logged. */
 export interface PlanUpdateSet {
@@ -572,7 +567,6 @@ const planUpdate = async (
 
   let routine:
     | {
-        cover: string | null;
         id: string;
         name: string;
         planId: string;
@@ -599,7 +593,6 @@ const planUpdate = async (
       .for("no key update");
     [routine] = await tx
       .select({
-        cover: routines.cover,
         id: routines.id,
         name: routines.name,
         planId: plans.id,
@@ -664,7 +657,7 @@ const planUpdate = async (
   return {
     changes: changes.map(toAnswer),
     plan: { id: routine.planId, name: routine.planName },
-    routine: { cover: routine.cover, id: routine.id, name: routine.name },
+    routine: { id: routine.id, name: routine.name },
     weight_unit: weightUnit,
   };
 };

@@ -562,7 +562,7 @@ describe("plan Update", () => {
       changes: mainChanges,
       plan: { id: seeded.planId, name: "PPL" },
       weight_unit: "lbs",
-      routine: { cover: null, id: seeded.routineId, name: "Push Day" },
+      routine: { id: seeded.routineId, name: "Push Day" },
     });
     expect(rows).toStrictEqual([
       before,
