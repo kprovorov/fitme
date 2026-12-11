@@ -25,7 +25,7 @@ The Local `.env` column is what setup writes: only the database URL of the check
 
 `prod` root holds the shared values: the Clerk production keys (`CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_JWT_KEY`) and the development instance's `CLERK_JWT_KEY_DEVELOPMENT`, `FITME_DATABASE_URL_BASE` (the `fitme` login's pooler URL without `application_name`) and `ARNOLD_RESET_SECRET`.
 
-The Library API is gone (ADR 0030), and with it `/Library`, `library-sync` and the `fitme-library` Vercel project: nothing reads `LIBRARY_URL`, `LIBRARY_ARNOLD_SECRET`, `LIBRARY_MCP_SECRET` or `LIBRARY_PUBLIC_API_SECRET` any more (ADR 0022: the Public API, MCP and Arnold read the in-memory Library). They are gone from every Vercel project; remove any left in Infisical, and never bring them back. The pre-rename `EXERCISES_*` names are gone from Infisical, Vercel and EAS; don't bring them back.
+The Library API is gone (ADR 0030), with its `fitme-library` Vercel project, so `/Library` and its `library-sync` serve no app: nothing reads `LIBRARY_URL`, `LIBRARY_ARNOLD_SECRET`, `LIBRARY_MCP_SECRET` or `LIBRARY_PUBLIC_API_SECRET` any more (ADR 0022: the Public API, MCP and Arnold read the in-memory Library). They are gone from every Vercel project; remove any left in Infisical, and never bring them back. The pre-rename `EXERCISES_*` names are gone from Infisical, Vercel and EAS; don't bring them back.
 
 ## Vercel syncs
 
