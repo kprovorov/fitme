@@ -7,7 +7,7 @@ import { Text } from "~/components/ui/text";
 
 /**
  * A titled group of rows on Profile (Figma's `Group · …`): its header in
- * Footnote Emphasized, then the rows on a bordered `card` surface.
+ * Footnote Emphasized, then the rows on a `card` surface.
  */
 export const ProfileListSection = ({
   children,
@@ -23,7 +23,7 @@ export const ProfileListSection = ({
     >
       {title}
     </Text>
-    <View className="rounded-card border-border bg-card w-full overflow-hidden border">
+    <View className="rounded-card border-continuous bg-card w-full overflow-hidden">
       {children}
     </View>
   </View>

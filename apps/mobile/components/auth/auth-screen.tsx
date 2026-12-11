@@ -91,7 +91,7 @@ export const AuthScreen = ({
     setStickyHeight(Math.ceil(event.nativeEvent.layout.height));
 
   return (
-    <View className="bg-background flex-1">
+    <View className="flex-1">
       <KeyboardAwareScrollView
         // The focused field scrolls to sit above the sticky action with the
         // next field fully visible between them, not under it.
@@ -130,7 +130,7 @@ export const AuthScreen = ({
       {sticky ? (
         <KeyboardStickyView className="absolute inset-x-0 bottom-0">
           <View
-            className="bg-background px-sm py-sm"
+            className="bg-background-gradient-to px-sm py-sm"
             onLayout={handleStickyLayout}
           >
             {action}

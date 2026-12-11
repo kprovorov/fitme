@@ -7,7 +7,7 @@ import { TextClassContext } from "~/components/ui/text";
 import { cn } from "~/lib/utils";
 
 const cardVariants = {
-  default: "border border-border bg-card",
+  default: "border-0 bg-card",
   ghost: "border border-border bg-transparent",
   highlighted: "border border-primary bg-card",
   primary: "border-0 bg-primary",
@@ -61,15 +61,16 @@ type CardProps = Omit<ViewProps, "style"> & {
 
 /**
  * The surface every card in the app sits on, after Figma's Card: the `card`
- * radius and, by default, `sm` padding, with no glass or shadow. `default` is
- * the `card` fill with a 1 px `border` stroke, `ghost` the same stroke with no
- * fill (grouped content that shouldn't read as a surface), `highlighted` the
- * `card` fill with a lime stroke (a goal reached), `primary` the lime
- * fill with no stroke. `padding="none"` drops the padding, for content that
- * runs to the edges. `background` sits behind the content, clipped to the
- * radius. Card owns its look: `className` only lays it out (flex, gap). Card's
- * own classes are merged after it, so a caller's background, border, radius
- * or padding is dropped, and there's no `style` to get around that.
+ * radius with continuous (iOS) corners and, by default, `sm` padding, with no
+ * glass or shadow. `default` is the `card` fill with no stroke, `ghost` a 1 px
+ * `border` stroke with no fill (grouped content that shouldn't read as a
+ * surface), `highlighted` the `card` fill with a lime stroke (a goal reached),
+ * `primary` the lime fill with no stroke. `padding="none"` drops the padding,
+ * for content that runs to the edges. `background` sits behind the content,
+ * clipped to the radius. Card owns its look: `className` only lays it out
+ * (flex, gap). Card's own classes are merged after it, so a caller's
+ * background, border, radius or padding is dropped, and there's no `style` to
+ * get around that.
  */
 const Card = ({
   background,

@@ -9,21 +9,25 @@
  */
 
 @theme {
-  /* Mobile's shipped palette, except input, ring and destructive-foreground,
-     raised for WCAG contrast (docs/agents/ui.md, Color) */
-  --color-background: #1f1d20;
+  /* Fitme's palette, with input, ring and destructive-foreground raised for
+     WCAG contrast (docs/agents/ui.md, Color) */
+  --color-background: #141414;
+  /* The Screen background on mobile: a vertical gradient, top to bottom, over
+     the solid `background` (which is its top) */
+  --color-background-gradient-from: #141414;
+  --color-background-gradient-to: #1e1e1e;
   --color-foreground: #fafafa;
-  --color-card: #171717;
+  --color-card: #272727;
   --color-card-foreground: #fafafa;
   --color-popover: #171717;
   --color-popover-foreground: #fafafa;
   --color-primary: #c0ff38;
   --color-primary-foreground: #0a0a0a;
-  --color-secondary: #27272a;
+  --color-secondary: #303033;
   --color-secondary-foreground: #fafafa;
-  --color-muted: #262626;
+  --color-muted: #303033;
   --color-muted-foreground: #a1a1a1;
-  --color-accent: #262626;
+  --color-accent: #303033;
   --color-accent-foreground: #fafafa;
   --color-destructive: #ff6467;
   --color-destructive-foreground: #0a0a0a;

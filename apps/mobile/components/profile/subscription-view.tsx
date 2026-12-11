@@ -157,7 +157,7 @@ const ProDetails = ({ subscription }: { subscription: ProSubscription }) => {
       >
         {t("subscription.heading")}
       </Text>
-      <View className="rounded-card border-border bg-card w-full overflow-hidden border">
+      <View className="rounded-card border-continuous bg-card w-full overflow-hidden">
         <DetailRow
           first
           label={t("subscription.rows.subscription")}

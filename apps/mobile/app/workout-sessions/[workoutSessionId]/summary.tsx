@@ -78,7 +78,7 @@ const ContinueBar = ({
       }}
     >
       <View
-        className="bg-background px-sm pt-sm absolute inset-x-0 bottom-0 pb-(--summary-bar-bottom)"
+        className="bg-background-gradient-to px-sm pt-sm absolute inset-x-0 bottom-0 pb-(--summary-bar-bottom)"
         onLayout={onLayout}
       >
         <Button
@@ -201,7 +201,7 @@ const WorkoutSessionSummaryScreen = () => {
         }}
       />
       <ScrollView
-        className="bg-background flex-1"
+        className="flex-1"
         contentContainerClassName="grow"
         contentContainerStyle={{
           paddingBottom: showsContinue

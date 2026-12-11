@@ -16,10 +16,9 @@ import type { ProSubscription } from "~/lib/subscription";
 
 /**
  * The card's surface (the Figma component still named `PlanCard`): `card`
- * fill, border, `sm` padding.
+ * fill, `sm` padding, no stroke.
  */
-const CARD_CLASS =
-  "gap-sm rounded-card border-border bg-card p-sm w-full border";
+const CARD_CLASS = "gap-sm rounded-card border-continuous bg-card p-sm w-full";
 
 /**
  * The text scale from which a row's button goes under its text: at the

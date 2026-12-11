@@ -130,7 +130,7 @@ const RoutineAction = ({
           "px-sm absolute inset-x-0 bottom-0 pb-(--routine-action-bottom)",
           blockedBy &&
             !ownOpenSession &&
-            "border-border border-hairline bg-background pt-sm border-t"
+            "border-border border-hairline bg-background-gradient-to pt-sm border-t"
         )}
         onLayout={onLayout}
         pointerEvents="box-none"

@@ -10,7 +10,7 @@ import { Text } from "~/components/ui/text";
 /**
  * A group of `ListRow`s (Figma's `Group` in Profile and its pushed screens):
  * an optional section header in `footnote-emphasized`, then the rows on a
- * bordered `MenuList`.
+ * `MenuList`.
  */
 export const ListSection = ({
   children,
@@ -28,7 +28,7 @@ export const ListSection = ({
         {title}
       </Text>
     ) : null}
-    <MenuList bordered>{children}</MenuList>
+    <MenuList>{children}</MenuList>
   </View>
 );
 

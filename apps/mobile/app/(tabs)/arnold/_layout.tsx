@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useCSSVariable } from "uniwind";
 
+import { useScreenBackground } from "~/hooks/screen-background";
 import { SCROLL_EDGE_EFFECTS } from "~/lib/constants";
 
 const GLASS = isLiquidGlassAvailable();
@@ -14,10 +15,12 @@ const StackLayout = () => {
   const appForeground = useCSSVariable("--color-foreground") as string;
   // SAFETY: The imported design tokens define --color-background as a hex color string.
   const appBackground = useCSSVariable("--color-background") as string;
+  const screenBackground = useScreenBackground();
 
   return (
     <Stack
       screenOptions={{
+        contentStyle: screenBackground,
         headerBackButtonDisplayMode: GLASS ? "minimal" : "default",
         headerShadowVisible: IS_ANDROID ? false : undefined,
         headerStyle: IS_ANDROID
