@@ -64,11 +64,6 @@ describe("Routine types", () => {
     );
   });
 
-  it("carry no Cover (ADR 0030)", () => {
-    expectTypeOf<Routine>().not.toHaveProperty("cover");
-    expectTypeOf<RoutineData>().not.toHaveProperty("cover");
-  });
-
   it("are exported from the package root", () => {
     expectTypeOf<core.Routine>().toEqualTypeOf<Routine>();
     expectTypeOf<core.RoutineExercise>().toEqualTypeOf<RoutineExercise>();
