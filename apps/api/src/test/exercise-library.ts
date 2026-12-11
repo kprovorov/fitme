@@ -1,6 +1,6 @@
 import type { MuscleGroup } from "@fitme/core/models";
-import type { LibraryBundleV2 } from "@fitme/library-bundle/v2";
-import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
+import type { LibraryBundle } from "@fitme/library-bundle";
+import { createLibrary } from "@fitme/library-bundle/library";
 
 import { withRetryInterval } from "../exercise-library.js";
 
@@ -27,9 +27,9 @@ const media = {
 
 /**
  * Three made-up Exercises: a bench press and a squat in English and
- * Ukrainian, a plank in English only, and one replaced slug.
+ * Ukrainian, and a plank in English only.
  */
-export const TEST_EXERCISE_BUNDLE: LibraryBundleV2 = {
+export const TEST_EXERCISE_BUNDLE: LibraryBundle = {
   exercises: [
     {
       aliases: ["Flat press"],
@@ -71,7 +71,6 @@ export const TEST_EXERCISE_BUNDLE: LibraryBundleV2 = {
       ...media,
     },
   ],
-  replaced_slugs: { "bench-press": "barbell-bench-press" },
   version: 2,
 };
 
@@ -79,7 +78,7 @@ export const TEST_EXERCISE_BUNDLE: LibraryBundleV2 = {
 export const bundleExercise = (
   slug: string,
   muscleGroups: readonly MuscleGroup[] = ["quadriceps"]
-): LibraryBundleV2["exercises"][number] => ({
+): LibraryBundle["exercises"][number] => ({
   aliases: [],
   difficulty: "beginner",
   equipment: ["bodyweight"],
@@ -93,12 +92,12 @@ export const bundleExercise = (
 
 /**
  * `TEST_EXERCISE_BUNDLE` with `exercises` added (one with a slug already in
- * it replaces the fixture's), and its replaced slug: the bundle a write
- * test's slugs are checked against.
+ * it replaces the fixture's): the bundle a write test's slugs are checked
+ * against.
  */
 export const bundleWith = (
-  exercises: readonly LibraryBundleV2["exercises"][number][]
-): LibraryBundleV2 => {
+  exercises: readonly LibraryBundle["exercises"][number][]
+): LibraryBundle => {
   const given = new Set(exercises.map((exercise) => exercise.slug));
 
   return {
@@ -116,8 +115,7 @@ export const bundleWith = (
 export type ExerciseLibraryLoads = "ok" | "fail";
 
 /** The error a failing test bundle load rejects with. */
-export const exerciseLibraryOutage = () =>
-  new Error("Blob is unavailable (v2)");
+export const exerciseLibraryOutage = () => new Error("Blob is unavailable");
 
 /**
  * The new Library over `bundle` as the app wraps it (a failed load waits a
@@ -129,14 +127,14 @@ export const testExerciseLibrary = ({
   loading = "ok",
   reportError,
 }: {
-  bundle?: LibraryBundleV2;
+  bundle?: LibraryBundle;
   loading?: ExerciseLibraryLoads;
   reportError: (error: Error) => Promise<void>;
 }) => {
   const clock = { now: 0 };
   const state = { loads: 0, outage: exerciseLibraryOutage() };
 
-  const loaded = createLibraryV2({
+  const loaded = createLibrary({
     load: () => {
       state.loads += 1;
 

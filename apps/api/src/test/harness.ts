@@ -1,10 +1,10 @@
 import type { MuscleGroup } from "@fitme/core/models";
-import type { LibraryBundleV2 } from "@fitme/library-bundle/v2";
+import type { LibraryBundle } from "@fitme/library-bundle";
 import { memoryRateLimiter } from "@fitme/rate-limit";
 
 import { createApp } from "../create-app.js";
 import type { AppDeps } from "../create-app.js";
-import type { LibraryV2 } from "../exercise-library.js";
+import type { Library } from "../exercise-library.js";
 import type { RateLimiter } from "../rate-limit.js";
 import type { UserServices } from "../services.js";
 import { clerkInstance, clerkToken } from "./clerk.js";
@@ -59,11 +59,11 @@ export const libraryExercise = (
 
 /**
  * The new Library's test bundle carrying `exercises` (with their muscle
- * groups) beside `TEST_EXERCISE_BUNDLE`'s own, its replaced slug included.
+ * groups) beside `TEST_EXERCISE_BUNDLE`'s own.
  */
 export const exerciseBundleOf = (
   exercises: readonly TestExercise[]
-): LibraryBundleV2 =>
+): LibraryBundle =>
   bundleWith(
     exercises.map((exercise) =>
       bundleExercise(exercise.slug, exercise.muscle_groups)
@@ -87,7 +87,7 @@ export const switchableLibrary = (
   const warm = testExerciseLibrary({ bundle, reportError }).library;
   let current = warm;
 
-  const exerciseLibrary: LibraryV2 = { get: () => current.get() };
+  const exerciseLibrary: Library = { get: () => current.get() };
 
   return {
     exerciseLibrary,
@@ -120,7 +120,7 @@ export const testApp = (
     /** Explicitly `undefined` for an API without CLERK_JWT_KEY. */
     clerkJwtKey?: string;
     /** The new Library's bundle (ADR 0022); `exerciseBundleOf(exercises)` by default. */
-    exerciseBundle?: LibraryBundleV2;
+    exerciseBundle?: LibraryBundle;
     /** How the new Library's loads go (ADR 0022); every one succeeds by default. */
     exerciseLibraryLoads?: ExerciseLibraryLoads;
     /** The new Library's Exercises; `KNOWN_SLUGS` by default. */

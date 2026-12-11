@@ -131,12 +131,12 @@ describe("GET /v1/exercises", () => {
     });
   });
 
-  it("looks a batch up by slug in asked order, an old slug resolving to its replacement", async () => {
+  it("looks a batch up by slug in asked order, each entry's requested_slug its own slug", async () => {
     const { app } = exercisesApp();
 
     const response = await get(
       app,
-      "/v1/exercises?slugs=plank,nope,bench-press,plank&language=uk"
+      "/v1/exercises?slugs=plank,nope,barbell-bench-press,plank&language=uk"
     );
 
     expect(response.status).toBe(200);
@@ -146,21 +146,33 @@ describe("GET /v1/exercises", () => {
       missing: string[];
     };
 
-    expect(
-      body.data.map(({ name, requested_slug, slug }) => ({
-        name,
-        requested_slug,
-        slug,
-      }))
-    ).toStrictEqual([
-      { name: "Plank", requested_slug: "plank", slug: "plank" },
-      {
-        name: "Жим лежачи",
-        requested_slug: "bench-press",
-        slug: "barbell-bench-press",
-      },
+    expect(body.data.map(({ name, slug }) => ({ name, slug }))).toStrictEqual([
+      { name: "Plank", slug: "plank" },
+      { name: "Жим лежачи", slug: "barbell-bench-press" },
     ]);
+
+    for (const entry of body.data) {
+      expect(entry.requested_slug).toBe(entry.slug);
+    }
+
     expect(body.missing).toStrictEqual(["nope"]);
+  });
+
+  it("answers a slug the Library replaced as missing", async () => {
+    const { app } = exercisesApp();
+
+    const response = await get(
+      app,
+      "/v1/exercises?slugs=bench-press,barbell-bench-press"
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      data: [
+        { requested_slug: "barbell-bench-press", slug: "barbell-bench-press" },
+      ],
+      missing: ["bench-press"],
+    });
   });
 
   it.each([
@@ -224,14 +236,14 @@ describe("GET /v1/exercises/{slug}", () => {
     });
   });
 
-  it("answers an old slug with the Exercise replacing it", async () => {
+  it("answers a slug the Library replaced 404 not_found", async () => {
     const { app } = exercisesApp();
 
     const response = await get(app, "/v1/exercises/bench-press");
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(404);
     await expect(response.json()).resolves.toMatchObject({
-      data: { name: "Bench press", slug: "barbell-bench-press" },
+      error: { code: "not_found" },
     });
   });
 

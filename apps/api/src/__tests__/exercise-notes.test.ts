@@ -213,18 +213,21 @@ describe("pUT /v1/exercise-notes/:slug", () => {
     expect(reported).toStrictEqual([exerciseLibrary.state.outage]);
   });
 
-  it("saves a note on an old slug under the Exercise replacing it", async () => {
-    const { calls, services } = savingNotes();
-    const { app } = testApp({ services });
+  it("refuses a note on a slug the Library replaced as unknown_exercises, saving nothing", async () => {
+    // setExerciseNote isn't faked: calling it would fail the request with a 500
+    const { app, reported } = testApp({ services: fakeServices({}) });
 
+    // bench-press was barbell-bench-press's slug before the Library replaced it
     const response = await put(app, "bench-press", { note: "Arch" });
 
-    expect(response.status).toBe(200);
-    const { data } = await response.json();
-    expect(data.exercise_slug).toBe("barbell-bench-press");
-    expect(calls).toStrictEqual([
-      { exerciseSlug: "barbell-bench-press", note: "Arch" },
-    ]);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: {
+        code: "unknown_exercises",
+        message: "Unknown exercise_slug(s): bench-press",
+      },
+    });
+    expect(reported).toStrictEqual([]);
   });
 
   it("takes a note at the limit, counted once trimmed and by code point", async () => {

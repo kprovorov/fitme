@@ -1,14 +1,3 @@
 # Deliberate breaking API changes CI allows, one per line, copied from the
 # oasdiff error or warning (see "apps/api" in AGENTS.md). Empty unless a
 # removal is under review.
-# FIT-1078: a Routine's `cover` leaves /v1 (ADR 0030), safe since the minimum app
-# version 2.11.0 (ios, android and web) cut off every build that showed a Cover.
-GET /v1/plans removed the required property `data/items/routines/items/cover` from the response with the `200` status
-POST /v1/plans removed the required property `data/routines/items/cover` from the response with the `201` status
-GET /v1/plans/active removed the required property `data/routines/items/cover` from the response with the `200` status
-GET /v1/plans/{id} removed the required property `data/routines/items/cover` from the response with the `200` status
-PATCH /v1/plans/{id} removed the required property `data/routines/items/cover` from the response with the `200` status
-PUT /v1/plans/{id} removed the required property `data/routines/items/cover` from the response with the `200` status
-POST /v1/plans/{id}/activate removed the required property `data/routines/items/cover` from the response with the `200` status
-GET /v1/workout-sessions/{id}/plan-update removed the required property `data/routine/cover` from the response with the `200` status
-POST /v1/workout-sessions/{id}/plan-update removed the required property `data/routine/cover` from the response with the `200` status

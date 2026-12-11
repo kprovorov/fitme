@@ -85,8 +85,8 @@ const Exercise = ExerciseSummary.extend({
 const ExerciseLookupEntry = ExerciseSummary.extend({
   requested_slug: z.string().openapi({
     description:
-      "The slug it was asked for: `slug` itself, or a replaced one that resolves to this Exercise",
-    example: "bench-press",
+      "The slug it was asked for, always equal to `slug`. Kept for clients that match lookup answers by it; match by `slug` instead",
+    example: "barbell-bench-press",
   }),
 }).openapi("ExerciseLookupEntry");
 
@@ -156,7 +156,7 @@ const libraryUnavailableResponse = errorResponse(
 
 const listExercisesRoute = createRoute({
   description:
-    "Lists and searches the Library's Exercises, alphabetical by name in `language`, or, with `slugs`, looks a batch of them up. A slug the Library replaced answers the Exercise replacing it. Every answer may be cached for an hour and revalidated with its `ETag`.",
+    "Lists and searches the Library's Exercises, alphabetical by name in `language`, or, with `slugs`, looks a batch of them up. Every answer may be cached for an hour and revalidated with its `ETag`.",
   method: "get",
   middleware: [requires("read")] as const,
   path: "/",
@@ -261,7 +261,7 @@ const listExercisesRoute = createRoute({
 
 const getExerciseRoute = createRoute({
   description:
-    "One Exercise in full. A slug the Library replaced answers the Exercise replacing it (its own `slug`). May be cached for an hour and revalidated with its `ETag`.",
+    "One Exercise in full; a slug the Library doesn't have is 404 `not_found`. May be cached for an hour and revalidated with its `ETag`.",
   method: "get",
   middleware: [requires("read")] as const,
   path: "/{slug}",

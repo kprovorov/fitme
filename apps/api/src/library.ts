@@ -1,6 +1,6 @@
 import type { KnownSlug } from "@fitme/library-bundle/in-memory-library";
 
-import type { LibraryV2 } from "./exercise-library.js";
+import type { Library } from "./exercise-library.js";
 
 /** What the new Library says about a write's Exercise slugs. */
 export type SlugCheck =
@@ -13,9 +13,8 @@ type RefusedCheck = Exclude<SlugCheck, { status: "known" }>;
 
 /**
  * Checks every slug a write carries against the new Library (ADR 0022),
- * before the services open their transaction: a slug it has, or an old one
- * its `replaced_slugs` map still resolves, is known, and the slug as sent is
- * what gets stored. With no Library (its load failed, which it reported) the
+ * before the services open their transaction: a slug it has is known, and
+ * is what gets stored; any other is unknown. With no Library (its load failed, which it reported) the
  * answer is `unavailable`, so the write never goes ahead with unchecked
  * Exercises. Known slugs answer the Exercise each stands for.
  */
@@ -23,7 +22,7 @@ export const checkExerciseSlugs = async ({
   library,
   slugs,
 }: {
-  library: LibraryV2;
+  library: Library;
   slugs: readonly string[];
 }): Promise<SlugCheck> => {
   const answer = await library.get();
