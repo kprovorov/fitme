@@ -3,7 +3,6 @@ import type { z } from "zod";
 
 import type { BundleV2Exercise } from "../schema-v2";
 import { LIBRARY_V2_BLOB, LibraryBundleV2 } from "../schema-v2";
-import { LIBRARY_BLOB } from "../source";
 
 const OID = "a".repeat(64);
 
@@ -75,7 +74,7 @@ const withExercise = (overrides: ExerciseFields) =>
 describe("the v2 bundle", () => {
   it("is published under its own blob name, beside library.json", () => {
     expect(LIBRARY_V2_BLOB).toBe("exercises.json");
-    expect(LIBRARY_V2_BLOB).not.toBe(LIBRARY_BLOB);
+    expect(LIBRARY_V2_BLOB).not.toBe("library.json");
   });
 
   it("accepts a bundle with every field, a translation and a slug map", () => {
