@@ -42,13 +42,15 @@ export interface PlanRow {
 
 /**
  * A Routine's Cover: the id of a Library photo (ADR 0014), `null` until one
- * is assigned. Stored as given, never checked.
+ * is assigned. Stored as given, never checked. The services still answer it,
+ * but it's optional in their answer types so a caller's fakes can leave it
+ * out, since Covers are going away (ADR 0030).
  */
 type Cover = string | null;
 
 /** A Routine in a Plan summary: its Exercises are only counted. */
 export interface RoutineSummary {
-  cover: Cover;
+  cover?: Cover;
   exercise_count: number;
   id: string;
   name: string;
@@ -86,7 +88,7 @@ export interface PlanExercise {
 }
 
 export interface PlanRoutine {
-  cover: Cover;
+  cover?: Cover;
   description: string;
   exercises: PlanExercise[];
   id: string;
@@ -1146,10 +1148,10 @@ const saveSets = async (
  * Saves a whole Plan of the User (ADR 0016): its details, then each Routine,
  * Routine Exercise and set in the order sent. A row sent with its id is
  * updated in place (a Routine keeps its Cover), one sent without is created
- * (a Routine with the Cover `coverNewRoutines` picks), and a row of the Plan
- * the body leaves out is deleted, its Workout Sessions keeping their logged
- * sets but losing the link to a deleted Routine. Every `order` comes from the
- * array positions (1-based). An optional detail left out is cleared. Doesn't
+ * (a Routine with the Cover `coverNewRoutines` picks, or none without it),
+ * and a row of the Plan the body leaves out is deleted, its Workout Sessions
+ * keeping their logged sets but losing the link to a deleted Routine. Every
+ * `order` comes from the array positions (1-based). An optional detail left out is cleared. Doesn't
  * change which Plan is active, and records the Weekly goal (a change only when
  * the active Plan's frequency changed). Returns the Plan in full.
  *
