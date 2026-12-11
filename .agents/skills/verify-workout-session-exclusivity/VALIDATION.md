@@ -211,7 +211,7 @@ The unchanged runner passed before any edit: same-user 2,360 distinct / 9,401 ge
 | `9a714949` — FIT-826, PR #770 | `GET` / `PUT /v1/exercise-notes` over `exercise-notes.ts`. No effect. |
 | `4491170f` — FIT-792, PR #762 | Removes `rewrite-exercise-slugs.ts` (which locked but never wrote session rows) and its row in this skill. No effect. |
 | `a8dccd7c` — PR #772 | TypeScript 6.0.3 in every manifest; no source change under `packages/services`, `packages/db` or `apps/jobs`. No effect. |
-| `7ac3b6a4`, `91622cc0` — FIT-787, FIT-789 (PRs #752, #767) | Library API auth and `@fitme/library-sdk`. No database access. No effect. |
+| `7ac3b6a4`, `91622cc0` — FIT-787, FIT-789 (PRs #752, #767) | The Library API's auth and its client. No database access. No effect. |
 | `63fee68a` — FIT-791, PR #763 | Arnold's build. No effect. |
 | `624586eb`, `ad72206c`, `cf420200`, `fa6e63e8`, `cbb40faa`, `2f6e4609`, `0450b8fa`, `f4f432d3`, `b3b66396`, `f11f5da5`, `cf3c12e5`, `952b29d0`, `68df7646` — mobile and tooling (PRs #745–#751, #759–#761, #764, #774, #778) | App code, the fake Public API, scripts and tests. No effect. |
 | `597e30b6`, `de6324a6` — PRs #765, #766 | i18n catalogs. No effect. |
