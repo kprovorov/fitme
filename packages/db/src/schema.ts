@@ -349,7 +349,6 @@ export const routineExercises = pgTable(
 export const routines = pgTable(
   "routines",
   {
-    cover: text(),
     createdAt: timestamp("created_at", {
       mode: "string",
       withTimezone: true,

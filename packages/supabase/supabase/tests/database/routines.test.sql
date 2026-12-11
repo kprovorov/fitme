@@ -9,7 +9,7 @@
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(36);
+select plan(37);
 
 -- ------------------------------------------------------------
 -- The tables under their new names
@@ -19,8 +19,10 @@ select has_table('public', 'routine_exercises', 'routine_exercises is a table');
 select has_table('public', 'routine_exercise_sets', 'routine_exercise_sets is a table');
 
 select columns_are('public', 'routines',
-  array['id', 'plan_id', 'name', 'description', 'order', 'cover', 'created_at', 'updated_at'],
+  array['id', 'plan_id', 'name', 'description', 'order', 'created_at', 'updated_at'],
   'routines has its columns');
+select hasnt_column('public', 'routines', 'cover',
+  'routines has no cover: a Routine has no Cover (ADR 0030)');
 select columns_are('public', 'routine_exercises',
   array['id', 'routine_id', 'exercise_slug', 'order', 'request_key', 'created_at', 'updated_at'],
   'routine_exercises has its columns, routine_id among them');

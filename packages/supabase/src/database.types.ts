@@ -286,7 +286,6 @@ export type Database = {
       };
       routines: {
         Row: {
-          cover: string | null;
           created_at: string | null;
           description: string;
           id: string;
@@ -297,7 +296,6 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          cover?: string | null;
           created_at?: string | null;
           description: string;
           id?: string;
@@ -307,7 +305,6 @@ export type Database = {
           updated_at?: string | null;
         };
         Update: {
-          cover?: string | null;
           created_at?: string | null;
           description?: string;
           id?: string;
