@@ -21,17 +21,18 @@ const planColumns = {
   workout_duration: 60,
 };
 
-/** A Plan summary's Routines, as the facade answers them under `routines`. */
+/** A Cover the services still answer for a Routine (ADR 0030): never shown. */
+const STORED_COVER = "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90";
+
+/** A Plan summary's Routines, as the contract shows them under `routines`. */
 const summaryRoutines = [
   {
-    cover: "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90",
     exercise_count: 2,
     id: "a1d6c0b2-7e3f-4f0a-9c1d-3b5e7a9c1d20",
     name: "Day B",
     order: 1,
   },
   {
-    cover: null,
     exercise_count: 1,
     id: "b2e7d1c3-8f40-4a1b-8d2e-4c6f8b0d2e30",
     name: "Day A",
@@ -39,11 +40,20 @@ const summaryRoutines = [
   },
 ];
 
-/** A Plan summary as the facade answers it: its Routines under `routines`. */
-const listedPlan = { ...planColumns, routines: summaryRoutines };
+/**
+ * A Plan summary as the facade answers it: its Routines under `routines`, each
+ * with the Cover the services still hold.
+ */
+const listedPlan = {
+  ...planColumns,
+  routines: summaryRoutines.map((routine) => ({
+    ...routine,
+    cover: STORED_COVER,
+  })),
+};
 
-/** A Plan summary as the contract shows it, the same as the facade answers it. */
-const summary = listedPlan;
+/** A Plan summary as the contract shows it: no Routine's `cover`. */
+const summary = { ...planColumns, routines: summaryRoutines };
 
 describe("gET /v1/plans", () => {
   it("answers the signed-in User's Plans as the services list them", async () => {
@@ -93,7 +103,7 @@ describe("gET /v1/plans", () => {
             {
               ...listedPlan,
               deleted_at: null,
-              routines: summaryRoutines.map((routine) => ({
+              routines: listedPlan.routines.map((routine) => ({
                 ...routine,
                 plan_id: planId,
               })),
@@ -122,7 +132,6 @@ describe("gET /v1/plans", () => {
 /** A Plan's Routines in full. */
 const detailRoutines = [
   {
-    cover: "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90",
     description: "Legs and pulls",
     exercises: [
       {
@@ -158,13 +167,14 @@ const detail = { ...planColumns, routines: detailRoutines };
 
 /**
  * The Plan in full as the facade answers it: its Routines under `routines`
- * alone, with the services' internal fields.
+ * alone, with the services' internal fields and each Routine's Cover.
  */
 const servicesDetail = {
   ...planColumns,
   deleted_at: null,
   routines: detailRoutines.map((routine) => ({
     ...routine,
+    cover: STORED_COVER,
     exercises: routine.exercises.map((exercise) => ({
       ...exercise,
       request_key: "abc",

@@ -43,7 +43,6 @@ import {
   updatePlan,
 } from "@fitme/services/plans";
 import type {
-  CoverNewRoutines,
   CreatePlanOptions,
   DeletedPlan,
   NewPlanWithRoutines,
@@ -326,12 +325,11 @@ export interface UserServices {
    * (ADR 0016): kept rows are updated in place, new ones created, left-out
    * ones deleted; the Plan in full, or `not_found` / `invalid_ids` with
    * nothing changed. Its Exercise slugs are checked before, not here
-   * (ADR 0010); `coverNewRoutines` picks the new Routines' Covers.
+   * (ADR 0010).
    */
   savePlan: (
     planId: string,
-    plan: SavedPlanWithRoutines,
-    options: { coverNewRoutines: CoverNewRoutines }
+    plan: SavedPlanWithRoutines
   ) => Promise<Weighed<SavedPlanAnswer>>;
   /**
    * Sets the User's note on one Exercise, cleaned (blank clears it); the last
@@ -516,8 +514,8 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       ),
     replaceProfile: (profile) =>
       asUser(userId, (tx) => replaceProfile(tx, userId, profile)),
-    savePlan: (planId, plan, options) =>
-      inUnits((tx) => savePlan(tx, userId, planId, plan, options), write),
+    savePlan: (planId, plan) =>
+      inUnits((tx) => savePlan(tx, userId, planId, plan), write),
     // The service takes its own lock: exercise_notes, the last table of
     // deleteUserData's order and the only one it touches, so it never waits
     // on a table an account deletion took after it.

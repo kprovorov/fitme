@@ -32,7 +32,6 @@ const PLAN_READ = {
   workout_duration: 60,
   routines: [
     {
-      cover: null,
       description: "",
       exercises: [
         {
@@ -53,7 +52,6 @@ const PLAN_READ = {
       order: 1,
     },
     {
-      cover: null,
       description: "",
       exercises: [
         {
@@ -68,7 +66,6 @@ const PLAN_READ = {
       order: 2,
     },
     {
-      cover: null,
       description: "",
       exercises: [
         {
@@ -417,7 +414,6 @@ describe("comparePlanProposal", () => {
       ...PLAN,
       routines: [
         {
-          cover: null,
           description: "",
           exercises: [
             {

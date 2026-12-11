@@ -12,7 +12,7 @@ import {
   clerk,
   libraryExercise,
   signedInAs,
-  switchableLibraryIndex,
+  switchableLibrary,
 } from "../src/test/harness.js";
 
 /**
@@ -23,7 +23,7 @@ import {
 /** Nothing these tests check is reported. */
 const report = () => Promise.resolve();
 
-const library = switchableLibraryIndex(
+const library = switchableLibrary(
   ["barbell-back-squat", "barbell-deadlift"].map((slug) =>
     libraryExercise(slug)
   ),
@@ -35,7 +35,6 @@ const app = createApp({
   createServices: createServicesFromEnv,
   exerciseLibrary: library.exerciseLibrary,
   identifyUser: () => {},
-  libraryIndex: library.index,
   reportError: report,
 });
 
@@ -305,7 +304,7 @@ describe("the Plan Update", () => {
         data: {
           changes: [],
           plan: { id: planId, name: "Plan Update" },
-          routine: { cover: null, id: routineId, name: "Day A" },
+          routine: { id: routineId, name: "Day A" },
           set_removals: [],
           weight_unit: "kg",
         },
@@ -325,7 +324,7 @@ describe("the Plan Update", () => {
         data: {
           changes: expectedChanges,
           plan: { id: planId, name: "Plan Update" },
-          routine: { cover: null, id: routineId, name: "Day A" },
+          routine: { id: routineId, name: "Day A" },
           set_removals: [],
           weight_unit: "kg",
         },

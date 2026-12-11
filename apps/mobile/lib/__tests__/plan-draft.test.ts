@@ -41,7 +41,6 @@ const plan = (overrides: Partial<FullPlan> = {}): FullPlan => ({
   workout_duration: 60,
   routines: [
     {
-      cover: "cover-1",
       description: "Legs and pulls",
       exercises: [
         {
@@ -64,7 +63,6 @@ const plan = (overrides: Partial<FullPlan> = {}): FullPlan => ({
       order: 1,
     },
     {
-      cover: null,
       description: "",
       exercises: [
         {

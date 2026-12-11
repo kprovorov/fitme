@@ -1,5 +1,4 @@
 import type {
-  CoverNewRoutines,
   NewPlanWithRoutines,
   PlanChanges,
   SavedPlanWithRoutines,
@@ -41,7 +40,6 @@ const unsetPlan: PlanInFull = {
   note: null,
   routines: [
     {
-      cover: null,
       description: "",
       exercises: [
         {
@@ -79,7 +77,6 @@ const unsetListed: ListedPlan = {
   note: null,
   routines: [
     {
-      cover: null,
       exercise_count: 1,
       id: routineId,
       name: "Workout A",
@@ -174,14 +171,8 @@ describe("pOST /v1/plans without the four details", () => {
 
     await app.request("/v1/plans", sendJson("POST", createdByHand));
 
-    // The Library here has no Covers, so each Routine goes on with `cover: null`.
     expect(created).toStrictEqual([
-      {
-        description: "",
-        frequency: 3,
-        name: "My plan",
-        routines: newRoutines.map((routine) => ({ ...routine, cover: null })),
-      },
+      { description: "", frequency: 3, name: "My plan", routines: newRoutines },
     ]);
   });
 
@@ -268,12 +259,7 @@ describe("pUT /v1/plans/{id} leaving the four out", () => {
     return {
       saved,
       services: fakeServices({
-        savePlan: (
-          _id: string,
-          plan: SavedPlanWithRoutines,
-          { coverNewRoutines }: { coverNewRoutines: CoverNewRoutines }
-        ) => {
-          coverNewRoutines(plan.routines, []);
+        savePlan: (_id: string, plan: SavedPlanWithRoutines) => {
           saved.push(plan);
 
           return Promise.resolve({

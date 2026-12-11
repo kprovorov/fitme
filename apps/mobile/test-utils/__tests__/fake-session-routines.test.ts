@@ -102,7 +102,7 @@ describe("the fake's Workout Sessions under the Routine name", () => {
     }
 
     for (const answered of [preview.data?.data, applied.data?.data]) {
-      expect(answered?.routine).toEqual({ cover: null, ...DAY_A });
+      expect(answered?.routine).toEqual(DAY_A);
       expect(answered).not.toHaveProperty("workout");
     }
   });

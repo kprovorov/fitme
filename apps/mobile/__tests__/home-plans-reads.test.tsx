@@ -98,8 +98,6 @@ const STRENGTH: SeedPlan = {
   name: "Strength",
   routines: [
     {
-      // Assigned by the backend (ADR 0014), never shown on the card.
-      cover: "3f2b8a4e-6c1d-4e5f-9a7b-1c2d3e4f5a6b",
       exercises: [
         { sets: 3, slug: "squat" },
         { sets: 3, slug: "lunge" },

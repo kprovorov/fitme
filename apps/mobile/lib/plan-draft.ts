@@ -432,8 +432,8 @@ export const createPlanBody = (draft: SavablePlanDraft): NewPlanBody => ({
 
 /**
  * The body `PUT /v1/plans/{id}` takes, field by field: the write's schema is
- * strict, so nothing the read carries along (`order`, `cover`, `plan_id`,
- * the timestamps) and nothing the draft holds for itself (`key`) may go
+ * strict, so nothing the read carries along (`order`, `plan_id`, the
+ * timestamps) and nothing the draft holds for itself (`key`) may go
  * back. Every row sent with its id keeps it, and an empty description — or a
  * detail the User cleared — is left out, which clears it.
  */
@@ -538,7 +538,7 @@ const withSavedId = <TRow extends { id?: string; key: string }>(
  * The draft with the ids the save gave the rows it created, so the next Save
  * updates those rows in place instead of sending them with no id again —
  * which the whole-Plan save reads as "deleted, and a new one added",
- * replacing a Routine's Cover and cutting its Workout Sessions loose.
+ * cutting its Workout Sessions loose.
  *
  * It matches by the draft's own `key`, not by position, so edits made while
  * the save was in flight (a reorder, a removal, another new row) keep what

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import type { SavedPlanAnswer } from "../services.js";
 import {
   fakeServices,
-  libraryCover,
   libraryExercise,
   signedInAs,
   testApp,
@@ -21,13 +20,12 @@ const exercises = [
   libraryExercise("barbell-deadlift", ["hamstrings"]),
 ];
 
-const LEGS_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
-const HINGE_COVER = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
-const CHEST_COVER = "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
+/** A Cover the services still answer for a Routine (ADR 0030): never shown. */
+const STORED_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
 
 /** A field of the services' answer the contract never shows. */
 const LEGACY_OR_INTERNAL_FIELD =
-  /"(?<field>exercise_id|exercise|deleted_at|request_key|user_id)"/u;
+  /"(?<field>cover|exercise_id|exercise|deleted_at|request_key|user_id)"/u;
 
 /** A valid body: a kept Routine (with a kept Exercise and set) and a new one. */
 const body = () => ({
@@ -99,7 +97,6 @@ const savedColumns = {
 /** The saved Plan's Routines. */
 const savedRoutines = [
   {
-    cover: LEGS_COVER,
     description: "",
     exercises: [
       {
@@ -126,12 +123,16 @@ const savedRoutines = [
 /** The saved Plan, as the contract shows it, without its `weight_unit`. */
 const saved = { ...savedColumns, routines: savedRoutines };
 
-/** The saved Plan as the facade answers it: `routines` alone, with internal fields. */
+/**
+ * The saved Plan as the facade answers it: `routines` alone, with internal
+ * fields and the Cover the services still hold.
+ */
 const servicesSaved = {
   ...savedColumns,
   deleted_at: null,
   routines: savedRoutines.map((routine) => ({
     ...routine,
+    cover: STORED_COVER,
     exercises: routine.exercises.map((exercise) => ({
       ...exercise,
       request_key: null,
@@ -141,34 +142,25 @@ const servicesSaved = {
 };
 
 /**
- * Services whose `savePlan` records what it was asked, the Covers its
- * `coverNewRoutines` picks given `usedCoverIds`, and answers `result`.
+ * Services whose `savePlan` records what it was asked (every argument, so a
+ * Cover picker would show) and answers `result`.
  */
 const recordingServices = ({
   result = { plan: servicesSaved, status: "saved" },
-  usedCoverIds = [],
   weightUnit = "kg",
 }: {
   result?: SavedPlanAnswer;
-  usedCoverIds?: string[];
   weightUnit?: "kg" | "lbs";
 } = {}) => {
   const calls: {
-    covers: (string | null)[] | undefined;
+    args: unknown[];
     plan: SavedPlanWithRoutines;
     planId: string;
   }[] = [];
 
   const services = fakeServices({
-    savePlan: (id, plan, { coverNewRoutines }) => {
-      calls.push({
-        covers: coverNewRoutines(
-          plan.routines.filter((routine) => routine.id === undefined),
-          usedCoverIds
-        ),
-        plan,
-        planId: id,
-      });
+    savePlan: (id, plan, ...rest: unknown[]) => {
+      calls.push({ args: rest, plan, planId: id });
 
       return Promise.resolve({ value: result, weightUnit });
     },
@@ -212,30 +204,10 @@ describe("pUT /v1/plans/{id}", () => {
     await expect(response.json()).resolves.toStrictEqual({
       data: { ...saved, weight_unit: "kg" },
     });
-    expect(calls).toStrictEqual([{ covers: [null], plan: body(), planId }]);
+    // No Cover picker: the save takes the Plan alone.
+    expect(calls).toStrictEqual([{ args: [], plan: body(), planId }]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
     expect(reported).toStrictEqual([]);
-  });
-
-  it("picks the new Routines' Covers among the ones the kept Routines don't hold", async () => {
-    const { calls, services } = recordingServices({
-      usedCoverIds: [HINGE_COVER],
-    });
-
-    const { app } = testApp({
-      covers: [
-        libraryCover(HINGE_COVER, ["hamstrings"]),
-        libraryCover(LEGS_COVER, ["quadriceps"]),
-      ],
-      exercises,
-      services,
-    });
-
-    const response = await put(app, body());
-
-    // Day B trains hamstrings, but a kept Routine holds the hinge Cover
-    expect(response.status).toBe(200);
-    expect(calls[0].covers).toStrictEqual([LEGS_COVER]);
   });
 
   it("answers the weight unit of the User's Profile", async () => {
@@ -306,9 +278,9 @@ describe("pUT /v1/plans/{id}", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("answers a reported 503 library_unavailable when the Legacy Library's index, which holds the Covers, can't load, writing nothing", async () => {
-    const { app, libraryIndex, reported } = testApp({
-      indexLoads: "fail",
+  it("answers a reported 503 library_unavailable when the new Library can't load, writing nothing", async () => {
+    const { app, exerciseLibrary, reported } = testApp({
+      exerciseLibraryLoads: "fail",
       exercises,
       services: fakeServices({}),
     });
@@ -323,39 +295,15 @@ describe("pUT /v1/plans/{id}", () => {
           "The Library is unavailable, so the Exercises couldn't be checked; try again",
       },
     });
-    expect(reported).toStrictEqual([libraryIndex.state.outage]);
-  });
-
-  it("answers a reported 503 library_unavailable when the new Library can't load, writing nothing", async () => {
-    const { app, exerciseLibrary, libraryIndex, reported } = testApp({
-      exerciseLibraryLoads: "fail",
-      exercises,
-      services: fakeServices({}),
-    });
-
-    const response = await put(app, body());
-
-    expect(response.status).toBe(503);
-    const answer = await response.json();
-    expect(answer.error.code).toBe("library_unavailable");
-    expect(libraryIndex.state.loads).toBe(0);
     expect(reported).toStrictEqual([exerciseLibrary.state.outage]);
   });
 
-  it("saves an old slug the new Library's map still resolves as sent, a new Routine's Cover picked from the replacement's muscle groups", async () => {
+  it("saves an old slug the new Library's map still resolves as sent", async () => {
     const { calls, services } = recordingServices();
-
-    const { app, reported } = testApp({
-      covers: [
-        libraryCover(LEGS_COVER, ["quadriceps"]),
-        libraryCover(CHEST_COVER, ["chest"]),
-      ],
-      exercises,
-      services,
-    });
+    const { app, reported } = testApp({ exercises, services });
 
     const payload = body();
-    // Day B is new; bench-press is barbell-bench-press's old slug, a chest Exercise
+    // bench-press is barbell-bench-press's old slug
     payload.routines[1].exercises[0].exercise_slug = "bench-press";
 
     const response = await put(app, payload);
@@ -364,7 +312,6 @@ describe("pUT /v1/plans/{id}", () => {
     expect(calls[0].plan.routines[1].exercises[0].exercise_slug).toBe(
       "bench-press"
     );
-    expect(calls[0].covers).toStrictEqual([CHEST_COVER]);
     expect(reported).toStrictEqual([]);
   });
 
@@ -449,9 +396,9 @@ describe("pUT /v1/plans/{id}", () => {
       }),
     ],
     [
-      "a Routine's cover (the server assigns it)",
+      "a Routine's cover, which /v1 no longer has",
       invalid((payload) => {
-        Object.assign(payload.routines[0], { cover: LEGS_COVER });
+        Object.assign(payload.routines[0], { cover: STORED_COVER });
       }),
     ],
     [

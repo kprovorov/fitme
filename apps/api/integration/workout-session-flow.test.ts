@@ -11,7 +11,7 @@ import {
   clerk,
   libraryExercise,
   signedInAs,
-  switchableLibraryIndex,
+  switchableLibrary,
 } from "../src/test/harness.js";
 
 /**
@@ -30,7 +30,7 @@ const report = (error: unknown) => {
   return Promise.resolve();
 };
 
-const library = switchableLibraryIndex(
+const library = switchableLibrary(
   ["barbell-back-squat", "barbell-deadlift"].map((slug) =>
     libraryExercise(slug)
   ),
@@ -42,7 +42,6 @@ const app = createApp({
   createServices: createServicesFromEnv,
   exerciseLibrary: library.exerciseLibrary,
   identifyUser: () => {},
-  libraryIndex: library.index,
   reportError: report,
 });
 

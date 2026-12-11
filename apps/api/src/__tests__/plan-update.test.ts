@@ -35,9 +35,16 @@ const planUpdate: PlanUpdateAnswer = {
   weight_unit: "lbs",
 };
 
-/** What the routes answer for `update`: no set removals, ever. */
+/**
+ * What the routes answer for `update`: no set removals, ever, and no Cover on
+ * its Routine (ADR 0030), though the services still answer one.
+ */
 const withoutRemovals = (update: PlanUpdateAnswer) => ({
   ...update,
+  routine: update.routine && {
+    id: update.routine.id,
+    name: update.routine.name,
+  },
   set_removals: [],
 });
 
@@ -97,7 +104,11 @@ describe.each([
     });
 
     it.each([
-      ["its Routine", planUpdate, planUpdate.routine],
+      [
+        "its Routine, without its Cover",
+        planUpdate,
+        { id: planUpdate.routine?.id, name: planUpdate.routine?.name },
+      ],
       ["`null`, its Routine gone", noPlanUpdate, null],
     ])("answers %s under `routine` alone", async (_, answer, routine) => {
       const { services } = answering(service, answer);
