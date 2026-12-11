@@ -37,10 +37,10 @@ const noPlans = testUserId("noplans");
 const converting = testUserId("converting");
 const users = [metric, imperial, noProfile, noPlans, converting];
 
-/** Day A's Cover, as the Public API's create will assign one (ADR 0014). */
+/** Day A's Cover, which the services still store but /v1 never answers (ADR 0030). */
 const dayACover = randomUUID();
 
-/** A Plan of two Routines: Day A with a Cover, Day B without. */
+/** A Plan of two Routines: Day A with a stored Cover, Day B without. */
 const newPlan = (name: string): NewPlanWithRoutines => ({
   description: `${name} description`,
   experience_level: "intermediate",
@@ -109,7 +109,7 @@ const CONVERSION_HOLD_MS = 1000;
 
 /** A field of the services' answer the contract never shows. */
 const LEGACY_OR_INTERNAL_FIELD =
-  /"(?:exercise_id|exercise|deleted_at|request_key|user_id)"/u;
+  /"(?:cover|exercise_id|exercise|deleted_at|request_key|user_id)"/u;
 
 /** The status and body of a GET as `userId`. */
 const get = async (path: string, userId: string) => {
@@ -120,14 +120,15 @@ const get = async (path: string, userId: string) => {
 
 /**
  * The Plan as the contract shows it: Exercises by slug only, its Routines
- * under `routines` (ADR 0029), with `changes` since it was created.
+ * under `routines` (ADR 0029) and without their `cover` (ADR 0030), with
+ * `changes` since it was created.
  */
 const expected = (
   plan: ServicesPlan,
   weightUnit: "kg" | "lbs",
   changes: Partial<ServicesPlan> = {}
 ) => {
-  const routines = plan.routines.map((routine) => ({
+  const routines = plan.routines.map(({ cover: _cover, ...routine }) => ({
     ...routine,
     exercises: routine.exercises.map(({ exercise_slug, id, order, sets }) => ({
       exercise_slug,
@@ -212,14 +213,12 @@ describe("plans against the local stack", () => {
       ]);
       expect(body.data[0].routines).toStrictEqual([
         {
-          cover: dayACover,
           exercise_count: 2,
           id: active.routines[0]?.id,
           name: "Day A",
           order: 1,
         },
         {
-          cover: null,
           exercise_count: 1,
           id: active.routines[1]?.id,
           name: "Day B",
@@ -256,11 +255,6 @@ describe("plans against the local stack", () => {
         ["barbell-back-squat", [1, 2]],
         ["barbell-deadlift", [1]],
       ]);
-      expect(
-        body.data.routines.map(
-          (routine: { cover: string | null }) => routine.cover
-        )
-      ).toStrictEqual([dayACover, null]);
       expect(JSON.stringify(body)).not.toMatch(LEGACY_OR_INTERNAL_FIELD);
     });
 

@@ -1039,33 +1039,6 @@ describe("pOST /v1/workout-sessions/:id/exercises", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("never asks the Legacy Library's index, so its outage changes nothing", async () => {
-    const { calls, services } = recording("addExerciseToWorkoutSession", {
-      value: {
-        exercise: {
-          ...added,
-          exercise_slug: "bench-press",
-        },
-        status: "added",
-      },
-      weightUnit: "lbs",
-    });
-
-    const { app, libraryIndex, reported } = testApp({
-      indexLoads: "fail",
-      services,
-    });
-
-    const response = await send(app, "POST", path, {
-      exercise_slug: "bench-press",
-    });
-
-    expect(response.status).toBe(201);
-    expect(calls).toHaveLength(1);
-    expect(libraryIndex.state.loads).toBe(0);
-    expect(reported).toStrictEqual([]);
-  });
-
   it.each([
     ["no slug", {}],
     ["a slug that isn't one", { exercise_slug: "Bench Press" }],
@@ -1320,30 +1293,6 @@ describe("pUT /v1/workout-session-exercises/:id", () => {
     expect(calls).toStrictEqual([
       { exerciseSlug: "bench-press", sessionExerciseId: SESSION_EXERCISE_ID },
     ]);
-    expect(reported).toStrictEqual([]);
-  });
-
-  it("never asks the Legacy Library's index, so its outage changes nothing", async () => {
-    const { calls, services } = recording("replaceExerciseInWorkoutSession", {
-      value: {
-        exercise: { ...replaced, exercise_slug: "bench-press" },
-        status: "replaced",
-      },
-      weightUnit: "lbs",
-    });
-
-    const { app, libraryIndex, reported } = testApp({
-      indexLoads: "fail",
-      services,
-    });
-
-    const response = await send(app, "PUT", path, {
-      exercise_slug: "bench-press",
-    });
-
-    expect(response.status).toBe(200);
-    expect(calls).toHaveLength(1);
-    expect(libraryIndex.state.loads).toBe(0);
     expect(reported).toStrictEqual([]);
   });
 

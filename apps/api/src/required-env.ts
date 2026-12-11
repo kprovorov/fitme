@@ -8,7 +8,7 @@ import type { RequiredEnv } from "@fitme/observability/node";
 export const REQUIRED_ENV: readonly RequiredEnv[] = [
   "CLERK_JWT_KEY",
   "FITME_DATABASE_URL",
-  // The Library index's Blob store (ADR 0018): without it every write
+  // The new Library's Blob store (ADR 0022): without it every write
   // carrying an Exercise slug answers 503.
   "BLOB_STORE_ID",
   // The new Library's media origin (ADR 0022): without it every Exercise's

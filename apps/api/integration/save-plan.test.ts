@@ -14,44 +14,35 @@ import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import {
   clerk,
-  libraryCover,
   libraryExercise,
   signedInAs,
-  switchableLibraryIndex,
+  switchableLibrary,
 } from "../src/test/harness.js";
 import type { ServicesPlan } from "./routines.js";
 
-const LEGS_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
-const HINGE_COVER = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
-const CHEST_COVER = "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
+/** A Cover the services still store for a Routine (ADR 0030), never answered. */
+const STORED_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
 
 /**
  * PUT /v1/plans/{id} with the real services facade, through `asUser` on the
- * local stack's pooler, and a Library index in memory.
+ * local stack's pooler, and the new Library in memory.
  */
 const reported: unknown[] = [];
 
-/** Records what the app and its Library index report. */
+/** Records what the app and its Library report. */
 const report = (error: unknown) => {
   reported.push(error);
 
   return Promise.resolve();
 };
 
-const library = switchableLibraryIndex(
+const library = switchableLibrary(
   [
     libraryExercise("barbell-back-squat", ["quadriceps"]),
     libraryExercise("barbell-deadlift", ["hamstrings"]),
     libraryExercise("barbell-bench-press", ["chest"]),
   ],
-  {
-    covers: [
-      libraryCover(LEGS_COVER, ["quadriceps"]),
-      libraryCover(HINGE_COVER, ["hamstrings"]),
-      libraryCover(CHEST_COVER, ["chest"]),
-    ],
-    reportError: report,
-  }
+  { reportError: report }
 );
 
 const app = createApp({
@@ -59,7 +50,6 @@ const app = createApp({
   createServices: createServicesFromEnv,
   exerciseLibrary: library.exerciseLibrary,
   identifyUser: () => {},
-  libraryIndex: library.index,
   reportError: report,
 });
 
@@ -358,7 +348,8 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect(status).toBe(200);
     expect({ ...body.data, updated_at: plan.updated_at }).toStrictEqual({
       ...plan,
-      routines: plan.routines,
+      // The services still read each Routine's Cover; /v1 never answers it.
+      routines: plan.routines.map(({ cover: _cover, ...routine }) => routine),
       weight_unit: "kg",
     });
   });
@@ -435,9 +426,9 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect(finished.body.data.status).toBe("finished");
   });
 
-  it("keeps the kept Routines' Covers and gives a new Routine one the Plan doesn't hold yet", async () => {
+  it("answers no Routine's cover, leaves a kept Routine's stored Cover alone and gives a new Routine none", async () => {
     const plan = await created(owner, "Covered", {
-      covers: [LEGS_COVER, null],
+      covers: [STORED_COVER, null],
     });
 
     const saved = unchanged(plan);
@@ -447,7 +438,6 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
       routines: [
         saved.routines[0],
         {
-          // Trains quadriceps, whose Cover Day A already holds
           exercises: [{ exercise_slug: "barbell-back-squat", sets: [set(70)] }],
           name: "Day C",
         },
@@ -455,12 +445,19 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     });
 
     expect(status).toBe(200);
-    const [dayA, dayC] = body.data.routines;
-    expect(dayA).toMatchObject({
-      cover: LEGS_COVER,
-      id: plan.routines[0].id,
-    });
-    expect([HINGE_COVER, CHEST_COVER]).toContain(dayC.cover);
+
+    for (const routine of body.data.routines) {
+      expect(routine).not.toHaveProperty("cover");
+    }
+
+    const stored = await planOf(owner, plan.id);
+
+    expect(
+      stored?.routines.map((routine) => [routine.id, routine.cover])
+    ).toStrictEqual([
+      [plan.routines[0].id, STORED_COVER],
+      [body.data.routines[1].id, null],
+    ]);
   });
 
   it("records a Weekly goal change when the active Plan's frequency changes", async () => {

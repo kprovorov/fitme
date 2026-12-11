@@ -16,7 +16,7 @@ export const LIBRARY_RETRY_INTERVAL_MS = 60_000;
 /**
  * `library`, answering `unavailable` at once for `retryIntervalMs` after a
  * failed load, so an outage costs each request nothing (no 10 s wait, no
- * report) and Blob gets one retry a minute, like the Library index's reloads.
+ * report) and Blob gets one retry a minute.
  */
 export const withRetryInterval = (
   library: LibraryV2,

@@ -13,8 +13,6 @@ import { publicApi } from "~/lib/public-api";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import { backend, fakePublicApi } from "~/test-utils/fake-public-api";
 
-const COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
-
 const set = (weight: number) => ({
   reps_recommended: 8,
   rest_recommended: 90,
@@ -38,7 +36,6 @@ beforeEach(() => {
     name: "Full body",
     routines: [
       {
-        cover: COVER,
         exercises: [
           { sets: [set(60), set(65)], slug: "squat" },
           { sets: 1, slug: "bench-press" },
@@ -97,7 +94,8 @@ describe("the fake's PUT /v1/plans/{id}", () => {
       is_active: true,
     });
     const [legs, dayC] = data.routines;
-    expect(legs).toMatchObject({ cover: COVER, id: "routine-a", name: "Legs" });
+    expect(legs).toMatchObject({ id: "routine-a", name: "Legs" });
+    expect(legs).not.toHaveProperty("cover");
     expect(legs.exercises).toHaveLength(1);
     expect(
       legs.exercises[0].sets.map((s) => [s.id, s.weight_recommended])
@@ -105,7 +103,7 @@ describe("the fake's PUT /v1/plans/{id}", () => {
       ["routine-a-e1-s2", 70],
       [expect.any(String), 75],
     ]);
-    expect(dayC).toMatchObject({ cover: null, name: "Day C", order: 2 });
+    expect(dayC).toMatchObject({ name: "Day C", order: 2 });
     expect(data.routines.map((w) => w.id)).not.toContain("routine-b");
 
     const read = await publicApi().GET("/v1/plans/{id}", {

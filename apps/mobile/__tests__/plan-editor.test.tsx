@@ -109,7 +109,6 @@ const PLAN: SeedPlan = {
   name: "Full body",
   routines: [
     {
-      cover: "cover-1",
       exercises: [{ sets: 3, slug: "barbell-back-squat" }],
       id: "routine-1",
       name: "Day A",
@@ -314,8 +313,6 @@ describe("saving", () => {
       "routine-1-e1-s2",
       "routine-1-e1-s3",
     ]);
-    // Only a new Routine takes a Cover, so a kept one keeps its own.
-    expect(savedPlan().routines[0].cover).toBe("cover-1");
     expect(savedPlan().name).toBe("Full body");
   });
 

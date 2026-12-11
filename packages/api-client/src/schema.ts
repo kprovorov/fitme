@@ -633,7 +633,7 @@ export interface paths {
     put?: never;
     /**
      * Create a Plan
-     * @description Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines, under `routines`) is required. Every Exercise slug is checked against the Library first. The server gives each Routine its `cover`, a Library Cover suiting the muscle group its Exercises train most, different for each Routine while the Library has enough (`null` when it has none); a request can't choose one. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.
+     * @description Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines, under `routines`) is required. Every Exercise slug is checked against the Library first. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.
      */
     post: {
       parameters: {
@@ -697,7 +697,7 @@ export interface paths {
             "application/json": components["schemas"]["Error"];
           };
         };
-        /** @description `library_unavailable`: the Exercise slugs couldn't be checked or the Covers couldn't be read; nothing was saved, try again */
+        /** @description `library_unavailable`: the Exercise slugs couldn't be checked; nothing was saved, try again */
         503: {
           headers: {
             [name: string]: unknown;
@@ -893,7 +893,7 @@ export interface paths {
     };
     /**
      * Save a whole Plan
-     * @description Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine (under `routines`), Exercise and set the Plan should have, in order. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running), and a kept Routine keeps its `cover`: only new Routines get one, picked as creating a Plan does, among the Covers the kept ones don't hold. An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.
+     * @description Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine (under `routines`), Exercise and set the Plan should have, in order. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running). An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.
      */
     put: {
       parameters: {
@@ -968,7 +968,7 @@ export interface paths {
             "application/json": components["schemas"]["Error"];
           };
         };
-        /** @description `library_unavailable`: the Exercise slugs couldn't be checked or the Covers couldn't be read; nothing was changed, try again */
+        /** @description `library_unavailable`: the Exercise slugs couldn't be checked; nothing was changed, try again */
         503: {
           headers: {
             [name: string]: unknown;
@@ -3240,11 +3240,6 @@ export interface components {
       routines: components["schemas"]["RoutineSummary"][];
     };
     RoutineSummary: {
-      /**
-       * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
-       * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
-       */
-      cover: string | null;
       /** @example 5 */
       exercise_count: number;
       /** Format: uuid */
@@ -3307,11 +3302,6 @@ export interface components {
       weight_unit: components["schemas"]["WeightUnit"];
     };
     PlanRoutine: {
-      /**
-       * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
-       * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
-       */
-      cover: string | null;
       /** @example Legs and pulls */
       description: string;
       /** @description In order */
@@ -3920,11 +3910,6 @@ export interface components {
       } | null;
       /** @description The Routine it updates, `null` when it's gone or its Plan deleted */
       routine: {
-        /**
-         * @description The id of the Routine's Cover, a photo from the Library API; `null` until one is assigned
-         * @example 0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90
-         */
-        cover: string | null;
         /**
          * Format: uuid
          * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11

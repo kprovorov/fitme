@@ -47,23 +47,23 @@ Responses are JSON. Successful responses wrap the payload in `data`; failures re
 
 - `src/index.ts` — Node entrypoint, `PORT` env (default 3003)
 - `src/app.ts` — Vercel entry: starts `@fitme/observability`, then default-exports `createApp()`
-- `src/create-app.ts` — `createApp({ clerkJwtKey, createServices, exerciseLibrary, identifyUser, libraryIndex, rateLimiter, reportError })` (each defaults to the real one): request spans, global middleware, the public routes, then auth, the User-data routes and the error/not-found handlers (unhandled errors are reported before the 500; 4xx aren't)
+- `src/create-app.ts` — `createApp({ clerkJwtKey, createServices, exerciseLibrary, identifyUser, rateLimiter, reportError })` (each defaults to the real one): request spans, global middleware, the public routes, then auth, the User-data routes and the error/not-found handlers (unhandled errors are reported before the 500; 4xx aren't)
 - `src/auth.ts` — `requireCaller` (the verified caller, `{ userId, kind: "session" }`, and their services) and `requires(permission)`, each User-data route's declared `read` / `write`
 - `src/services.ts` — `UserServices`, the per-User facade: each method runs one `@fitme/services` function inside `asUser` for the verified User id (a read carrying weights first share-locks the Profile and reads its weight unit in the same transaction, so a conversion can't commit in between); routes never pass a User id
 - `src/routes/v1.ts` — versioned routers mounting resource routers from `src/routes/`: `publicV1` (no caller) and `userV1` (after auth)
 - `src/exercise-library.ts` — the new Library (ADR 0022: `exerciseLibraryFromEnv`, the v2 bundle from production's Blob store, `LIBRARY_V2_BUNDLE` or the committed fixture, loaded on the first Exercise read and kept, media on `SUPABASE_URL`), which `src/routes/exercises.ts` serves
-- `src/library.ts` — the slug checks a write runs before its transaction, against the new Library (`checkExerciseSlugs` for a Workout Session Exercise, `checkSlugsForCovers` / `checkSlugsAndPickCovers` for a Plan write, `slugRefusal` / `refusalOf` mapping a refusal to its 400 or 503), and the Library index (ADR 0018: `libraryIndexFromEnv`, over production's Blob store, `LIBRARY_BUNDLE` or the committed fixture), which only answers the Covers the Plan writes pick from; the Public API has no Library API client
+- `src/library.ts` — the slug check every write carrying an Exercise slug runs before its transaction, against the new Library (`checkExerciseSlugs`, with `slugRefusal` mapping a refusal to its 400 or 503); the Public API has no Library API client and reads no Legacy Library index (ADR 0030)
 - `src/schemas.ts` — shared schemas (`ErrorResponse`, `Id`, `MuscleGroup`, `WeightUnit`, the documented 400 and 401 responses) and `invalidRequest`, every router's validation hook
 - `src/openapi.ts` — writes `openapi.json` (`pnpm api openapi`)
 - `src/merge-identities.ts` / `scripts/merge-identities.ts` — the one-off identity merge in PostHog and its command (see Identity merge)
 
 ## Tests
 
-`src/__tests__/` drives `createApp` through `app.request` with Clerk session tokens signed by a test RSA key, fake services (`src/test/harness.ts`: an unfaked method fails the request) and a Library index in memory (`testLibraryIndex`), with a recording reporter and Sentry user.
+`src/__tests__/` drives `createApp` through `app.request` with Clerk session tokens signed by a test RSA key, fake services (`src/test/harness.ts`: an unfaked method fails the request) and the new Library in memory (`testExerciseLibrary`), with a recording reporter and Sentry user.
 
 ## Integration tests
 
-`integration/` runs the same seam against a real Supabase stack (`pnpm db start`): the real services facade through `asUser` on the stack's Supavisor pooler (the vitest config reads its URL from `supabase status`; `FITME_DATABASE_URL` overrides it), as made-up Clerk-style `user_…` ids with test-signed tokens, and a Library index in memory. CI runs it in `.github/workflows/integration-tests.yml`.
+`integration/` runs the same seam against a real Supabase stack (`pnpm db start`): the real services facade through `asUser` on the stack's Supavisor pooler (the vitest config reads its URL from `supabase status`; `FITME_DATABASE_URL` overrides it), as made-up Clerk-style `user_…` ids with test-signed tokens, and the new Library in memory (`switchableLibrary`). CI runs it in `.github/workflows/integration-tests.yml`.
 
 `integration/merge-identities.test.ts` reads the identity map there, from rows it inserts and rolls back in the same transaction (a retired id can't be deleted), asserting only on its own rows.
 

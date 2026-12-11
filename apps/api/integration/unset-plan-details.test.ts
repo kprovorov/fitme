@@ -9,7 +9,7 @@ import {
   clerk,
   libraryExercise,
   signedInAs,
-  switchableLibraryIndex,
+  switchableLibrary,
 } from "../src/test/harness.js";
 
 /**
@@ -23,7 +23,7 @@ import {
 /** Nothing these tests check is reported. */
 const report = () => Promise.resolve();
 
-const library = switchableLibraryIndex(
+const library = switchableLibrary(
   [libraryExercise("barbell-back-squat", ["quadriceps"])],
   { reportError: report }
 );
@@ -33,7 +33,6 @@ const app = createApp({
   createServices: createServicesFromEnv,
   exerciseLibrary: library.exerciseLibrary,
   identifyUser: () => {},
-  libraryIndex: library.index,
   reportError: report,
 });
 

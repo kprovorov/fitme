@@ -136,7 +136,6 @@ const PLAN: SeedPlan = {
   name: "Full body",
   routines: [
     {
-      cover: "cover-1",
       exercises: [
         {
           sets: [
@@ -731,8 +730,6 @@ describe("adding a Routine", () => {
     ]);
     expect(savedRoutine(3).id).not.toBe("");
     expect(savedExercises(3)).toEqual(["overhead-press"]);
-    // Only a new Routine takes a Cover; a kept one keeps its own.
-    expect(savedRoutine(0).cover).toBe("cover-1");
   });
 
   it("skips a letter a Routine already uses", async () => {
@@ -830,7 +827,7 @@ describe("saving twice with the editor still open", () => {
 
     expect(setIds).toHaveLength(NEW_EXERCISE_SET_COUNT);
 
-    // A second Save must keep that Routine, its Cover and its ids: sending
+    // A second Save must keep that Routine and its ids: sending
     // it with no id again would delete and recreate it.
     await typeSet("draft-set-reps-1", "12");
     await save();
@@ -838,7 +835,6 @@ describe("saving twice with the editor still open", () => {
     expect(fakePublicApi.count(SAVE)).toBe(2);
     expect(savedPlan().routines).toHaveLength(4);
     expect(savedRoutine(3).id).toBe(added.id);
-    expect(savedRoutine(3).cover).toBe(added.cover);
     expect(savedRoutine(3).exercises[0].id).toBe(added.exercises[0].id);
     expect(savedSets(3, 0).map((set) => set.id)).toEqual(setIds);
     expect(savedSets(3, 0)[0].reps_recommended).toBe(12);

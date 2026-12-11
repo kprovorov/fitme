@@ -16,7 +16,6 @@ import {
   timestamp,
   unauthorizedResponse,
   WeightUnit,
-  RoutineCover,
   WorkoutSessionExercise,
   WorkoutSessionExerciseResponse,
 } from "../schemas.js";
@@ -523,9 +522,8 @@ const PlanUpdateSetRemoval = z
       "The sets an Exercise of the Routine would lose. Never answered: `set_removals` is always empty",
   });
 
-/** The Routine a Plan Update changes, with its Cover. */
+/** The Routine a Plan Update changes. */
 const planUpdateRoutine = z.object({
-  cover: RoutineCover,
   id: Id,
   name: z.string(),
 });

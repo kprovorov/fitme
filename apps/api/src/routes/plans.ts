@@ -16,11 +16,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 import { bearerSecurity, requires } from "../auth.js";
 import type { ApiEnv } from "../auth.js";
-import {
-  checkSlugsAndPickCovers,
-  checkSlugsForCovers,
-  refusalOf,
-} from "../library.js";
+import { checkExerciseSlugs, slugRefusal } from "../library.js";
 import {
   ExerciseSlug,
   errorResponse,
@@ -28,7 +24,6 @@ import {
   invalidRequest,
   rateLimitedResponse,
   unauthorizedResponse,
-  RoutineCover,
   WEIGHT_STEP,
   WeightUnit,
 } from "../schemas.js";
@@ -94,7 +89,6 @@ const rotationOrder = z.number().int().openapi({
 
 /** A Routine in a Plan summary: its Exercises are only counted. */
 const routineSummaryFields = {
-  cover: RoutineCover,
   exercise_count: z.number().int().openapi({ example: 5 }),
   id: z.uuid(),
   name: z.string().openapi({ example: "Day A" }),
@@ -166,7 +160,6 @@ const PlanExercise = z
 
 /** A Routine of a Plan in full, with its Exercises and sets. */
 const planRoutineFields = {
-  cover: RoutineCover,
   description: z.string().openapi({ example: "Legs and pulls" }),
   exercises: z.array(PlanExercise).openapi({ description: "In order" }),
   id: z.uuid(),
@@ -382,7 +375,7 @@ const NewPlanBody = z
 
 const createPlanRoute = createRoute({
   description:
-    "Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines, under `routines`) is required. Every Exercise slug is checked against the Library first. The server gives each Routine its `cover`, a Library Cover suiting the muscle group its Exercises train most, different for each Routine while the Library has enough (`null` when it has none); a request can't choose one. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.",
+    "Creates the Plan with its Routines, Exercises and sets in one transaction: nothing is saved unless all of it is. `goal`, `place`, `experience_level` and `workout_duration` are optional: one left out (or sent as `null`) is unset on the Plan, which answers it as `null` ever after. Everything else (`name`, `frequency`, `description` and the Routines, under `routines`) is required. Every Exercise slug is checked against the Library first. By default the new Plan becomes the User's active one and every other Plan goes inactive. Not idempotent: a retried request can create a second Plan.",
   method: "post",
   middleware: [requires("write")] as const,
   path: "/",
@@ -404,7 +397,7 @@ const createPlanRoute = createRoute({
     415: errorResponse("The body isn't `application/json`"),
     429: rateLimitedResponse,
     503: errorResponse(
-      "`library_unavailable`: the Exercise slugs couldn't be checked or the Covers couldn't be read; nothing was saved, try again"
+      "`library_unavailable`: the Exercise slugs couldn't be checked; nothing was saved, try again"
     ),
   },
   security: bearerSecurity,
@@ -459,7 +452,7 @@ const SavedPlanBody = z
 
 const savePlanRoute = createRoute({
   description:
-    "Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine (under `routines`), Exercise and set the Plan should have, in order. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running), and a kept Routine keeps its `cover`: only new Routines get one, picked as creating a Plan does, among the Covers the kept ones don't hold. An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.",
+    "Saves the whole Plan in one transaction: nothing changes unless all of it is saved. Send every detail and every Routine (under `routines`), Exercise and set the Plan should have, in order. **A row sent with its `id` keeps it** and is updated in place, a row sent without one is created, and a row of the Plan the body leaves out is deleted; an optional field left out is cleared, the optional details `goal`, `place`, `experience_level` and `workout_duration` among them (`name` and `frequency` are always required). So past Workout Sessions stay linked to the Routines kept (a deleted Routine's Workout Sessions keep their logged sets but lose the link, and an open one keeps running). An `id` must be one of this Plan's rows, under the same parent it was read under: a row can't move to another Routine or Exercise. Every Exercise slug is checked against the Library first. Whether the Plan is active doesn't change. The last save wins: there's no version check, so a change made since the Plan was read is overwritten. A repeat is harmless.",
   method: "put",
   middleware: [requires("write")] as const,
   path: "/{id}",
@@ -483,7 +476,7 @@ const savePlanRoute = createRoute({
     415: errorResponse("The body isn't `application/json`"),
     429: rateLimitedResponse,
     503: errorResponse(
-      "`library_unavailable`: the Exercise slugs couldn't be checked or the Covers couldn't be read; nothing was changed, try again"
+      "`library_unavailable`: the Exercise slugs couldn't be checked; nothing was changed, try again"
     ),
   },
   security: bearerSecurity,
@@ -578,11 +571,16 @@ const deletePlanRoute = createRoute({
   summary: "Delete a Plan",
 });
 
-/** The sent Routines, each with the Cover picked for it (same order). */
-const withCovers = (
-  routines: z.infer<typeof NewPlanRoutine>[],
-  covers: (string | null)[]
-) => routines.map((routine, index) => ({ ...routine, cover: covers[index] }));
+/** Every Exercise slug a write's Routines carry, each once. */
+const slugsOf = (
+  routines: readonly { exercises: readonly { exercise_slug: string }[] }[]
+) => [
+  ...new Set(
+    routines.flatMap((routine) =>
+      routine.exercises.map((exercise) => exercise.exercise_slug)
+    )
+  ),
+];
 
 export const plans = new OpenAPIHono<ApiEnv>({
   defaultHook: invalidRequest,
@@ -596,24 +594,20 @@ export const plans = new OpenAPIHono<ApiEnv>({
   .openapi(createPlanRoute, async (c) => {
     const { activate, routines, ...plan } = c.req.valid("json");
 
-    const check = await checkSlugsAndPickCovers({
-      index: c.var.libraryIndex,
-      library: c.var.exerciseLibrary,
-      routines,
-    });
+    const refusal = slugRefusal(
+      await checkExerciseSlugs({
+        library: c.var.exerciseLibrary,
+        slugs: slugsOf(routines),
+      })
+    );
 
-    if (check.status !== "known") {
-      const refusal = refusalOf(check);
-
+    if (refusal) {
       return c.json(refusal.body, refusal.status);
     }
 
     const created = await c.var
       .getServices()
-      .createPlan(
-        { ...plan, routines: withCovers(routines, check.covers) },
-        { activate }
-      );
+      .createPlan({ ...plan, routines }, { activate });
 
     return c.json(PlanResponse.parse({ data: planData(created) }), 201);
   })
@@ -638,24 +632,20 @@ export const plans = new OpenAPIHono<ApiEnv>({
   .openapi(savePlanRoute, async (c) => {
     const { routines, ...plan } = c.req.valid("json");
 
-    const check = await checkSlugsForCovers({
-      index: c.var.libraryIndex,
-      library: c.var.exerciseLibrary,
-      routines,
-    });
+    const refusal = slugRefusal(
+      await checkExerciseSlugs({
+        library: c.var.exerciseLibrary,
+        slugs: slugsOf(routines),
+      })
+    );
 
-    if (check.status !== "known") {
-      const refusal = refusalOf(check);
-
+    if (refusal) {
       return c.json(refusal.body, refusal.status);
     }
 
-    const { value, weightUnit } = await c.var.getServices().savePlan(
-      c.req.valid("param").id,
-      { ...plan, routines },
-      // In the save's transaction, given the Covers the kept Routines hold
-      { coverNewRoutines: check.pickCovers }
-    );
+    const { value, weightUnit } = await c.var
+      .getServices()
+      .savePlan(c.req.valid("param").id, { ...plan, routines });
 
     switch (value.status) {
       case "not_found": {

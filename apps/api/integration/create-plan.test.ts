@@ -10,41 +10,30 @@ import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import {
   clerk,
-  libraryCover,
   libraryExercise,
   signedInAs,
-  switchableLibraryIndex,
+  switchableLibrary,
 } from "../src/test/harness.js";
-
-/** A Cover for leg days and one for hinge days, so each Routine's pick is certain. */
-const LEGS_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
-const HINGE_COVER = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
 
 /**
  * POST /v1/plans with the real services facade, through `asUser` on the local
- * stack's pooler, and a Library index in memory.
+ * stack's pooler, and the new Library in memory.
  */
 const reported: unknown[] = [];
 
-/** Records what the app and its Library index report. */
+/** Records what the app and its Library report. */
 const report = (error: unknown) => {
   reported.push(error);
 
   return Promise.resolve();
 };
 
-const library = switchableLibraryIndex(
+const library = switchableLibrary(
   [
     libraryExercise("barbell-back-squat", ["quadriceps"]),
     libraryExercise("barbell-deadlift", ["hamstrings"]),
   ],
-  {
-    covers: [
-      libraryCover(LEGS_COVER, ["quadriceps"]),
-      libraryCover(HINGE_COVER, ["hamstrings"]),
-    ],
-    reportError: report,
-  }
+  { reportError: report }
 );
 
 const app = createApp({
@@ -52,7 +41,6 @@ const app = createApp({
   createServices: createServicesFromEnv,
   exerciseLibrary: library.exerciseLibrary,
   identifyUser: () => {},
-  libraryIndex: library.index,
   reportError: report,
 });
 
@@ -180,7 +168,7 @@ describe("pOST /v1/plans against the local stack", () => {
     await deleteTestUsers(users);
   });
 
-  it("creates the Plan in full, active, in the User's weight unit, with a Cover per Routine, and reads it back the same", async () => {
+  it("creates the Plan in full, active, in the User's weight unit, with no Routine's cover, and reads it back the same", async () => {
     const { body, status } = await post(creator, newPlan("Created"));
 
     expect({ body, status }).toMatchObject({
@@ -233,12 +221,11 @@ describe("pOST /v1/plans against the local stack", () => {
       ],
       [2, "Day B", [[1, "barbell-deadlift", [[1, 0]]]]],
     ]);
-    // Day A ties quadriceps and hamstrings, so its first-met group wins.
-    expect(
-      body.data.routines.map(
-        (routine: { cover: string | null }) => routine.cover
-      )
-    ).toStrictEqual([LEGS_COVER, HINGE_COVER]);
+
+    for (const routine of body.data.routines) {
+      expect(routine).not.toHaveProperty("cover");
+    }
+
     expect({
       byId: await get(`/v1/plans/${body.data.id}`, creator),
       active: await get("/v1/plans/active", creator),

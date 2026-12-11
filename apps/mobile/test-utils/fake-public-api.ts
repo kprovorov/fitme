@@ -204,8 +204,6 @@ export interface SeedPlan {
   /** Its Workout duration in minutes; 60 unless given, `null` for unset. */
   workout_duration?: number | null;
   routines: {
-    /** Its Library Cover's id; `null` (the default) without one. */
-    cover?: string | null;
     /** A number of sets at 10 reps, 90 s rest and no weight, or each set. */
     exercises: {
       /** Its id; `<routine>-e<n>` from its position unless given. */
@@ -281,7 +279,6 @@ const nestedPlan = ({
   place,
   workout_duration,
   routines: routines.map((routine, routineIndex) => ({
-    cover: routine.cover ?? null,
     exercises: routine.exercises
       .map((exercise, exerciseIndex) => {
         const exerciseId = exercise.id ?? `${routine.id}-e${exerciseIndex + 1}`;
@@ -1017,7 +1014,7 @@ const weightUnit = () =>
 
 /**
  * A Plan in full, as `GET /v1/plans/{id}` answers it: Routines in rotation
- * order, each with its Cover id, Exercises and sets in order, and the User's
+ * order, each with its Exercises and sets in order, and the User's
  * `weight_unit` (weights as stored). A detail the seed left unset (ADR 0017)
  * is answered as `null`.
  */
@@ -1052,8 +1049,7 @@ const planSummaryBody = (plan: SeedPlan) => {
 
   return {
     ...fields,
-    routines: routines.map(({ cover, exercises, id, name, order }) => ({
-      cover,
+    routines: routines.map(({ exercises, id, name, order }) => ({
       exercise_count: exercises.length,
       id,
       name,
@@ -1210,9 +1206,8 @@ const invalidPlanIds = (plan: SeedPlan, routines: SavedPlanRoutine[]) => {
 /**
  * Checks every slug against the served Exercises like `createPlan`, then saves
  * the whole Plan over its rows as the services do (ADR 0016): a row sent with
- * its id keeps it (a Routine its Cover), one sent without gets a new one, and
- * one left out is gone. New Routines get no Cover, as the fake's creates
- * don't; whether it's active doesn't change.
+ * its id keeps it, one sent without gets a new one, and one left out is
+ * gone; whether it's active doesn't change.
  */
 const savePlan = (body: RequestBody, planId: string): Response => {
   if (!isSavedPlan(body)) {
@@ -1259,10 +1254,6 @@ const savePlan = (body: RequestBody, planId: string): Response => {
     );
   }
 
-  const covers = new Map(
-    plan.routines.map((routine) => [routine.id, routine.cover ?? null])
-  );
-
   Object.assign(plan, {
     ...planDetailsOf(body),
     description: body.description ?? null,
@@ -1272,7 +1263,6 @@ const savePlan = (body: RequestBody, planId: string): Response => {
       const routineId = routine.id ?? backend.id("routine");
 
       return {
-        cover: covers.get(routineId) ?? null,
         exercises: routine.exercises.map((exercise) => ({
           id: exercise.id ?? backend.id("routine-exercise"),
           sets: exercise.sets.map((set) => ({
@@ -2388,11 +2378,7 @@ const planUpdate =
         ),
         plan: { id: plan.id, name: plan.name },
         // Under `routine` alone, as `sessionBody` answers it.
-        routine: {
-          cover: routine.cover ?? null,
-          id: routine.id,
-          name: routine.name,
-        },
+        routine: { id: routine.id, name: routine.name },
         set_removals: [],
         weight_unit: weightUnit(),
       },

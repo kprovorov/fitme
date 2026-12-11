@@ -4,29 +4,16 @@ import type {
 } from "@fitme/services/plans";
 import { describe, expect, it } from "vitest";
 
-import {
-  fakeServices,
-  libraryCover,
-  libraryExercise,
-  signedInAs,
-  testApp,
-} from "../test/harness.js";
+import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
 const planId = "6f0c1d7e-3b1a-4d7e-9a43-2f6b0c1e5a10";
 
-/** The test Library's Exercises, a squat and a hinge. */
-const exercises = [
-  libraryExercise("barbell-back-squat", ["quadriceps"]),
-  libraryExercise("barbell-deadlift", ["hamstrings"]),
-];
-
-const LEGS_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
-const HINGE_COVER = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
-const CHEST_COVER = "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
+/** A Cover the services still answer for a Routine (ADR 0030): never shown. */
+const STORED_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
 
 /** A field of the services' answer the contract never shows. */
 const LEGACY_OR_INTERNAL_FIELD =
-  /"(?<field>exercise_id|exercise|deleted_at|request_key|user_id)"/u;
+  /"(?<field>cover|exercise_id|exercise|deleted_at|request_key|user_id)"/u;
 
 /** A valid body: two Routines over the Exercises the test library knows. */
 const body = () => ({
@@ -102,7 +89,6 @@ const createdColumns = {
 /** The created Plan's Routines. */
 const createdRoutines = [
   {
-    cover: null,
     description: "Squats then deadlifts",
     exercises: [
       {
@@ -129,12 +115,16 @@ const createdRoutines = [
 /** The created Plan as the contract shows it, without its `weight_unit`. */
 const created = { ...createdColumns, routines: createdRoutines };
 
-/** The created Plan as the facade answers it: `routines` alone, with internal fields. */
+/**
+ * The created Plan as the facade answers it: `routines` alone, with internal
+ * fields and the Cover the services still hold.
+ */
 const servicesCreated = {
   ...createdColumns,
   deleted_at: null,
   routines: createdRoutines.map((routine) => ({
     ...routine,
+    cover: STORED_COVER,
     exercises: routine.exercises.map((exercise) => ({
       ...exercise,
       request_key: null,
@@ -175,7 +165,7 @@ const post = (
   });
 
 describe("pOST /v1/plans", () => {
-  it("creates the Plan, active by default, with no Covers from a Library without any, and answers it in full with its weight unit", async () => {
+  it("creates the Plan, active by default, and answers it in full with its weight unit", async () => {
     const { calls, services } = recordingServices();
     const { app, reported, servicesFor } = testApp({ services });
 
@@ -187,63 +177,10 @@ describe("pOST /v1/plans", () => {
     });
     const { routines, ...metadata } = body();
     expect(calls).toStrictEqual([
-      {
-        options: { activate: true },
-        // The Library has no Covers, so no Routine gets one.
-        plan: {
-          ...metadata,
-          routines: routines.map((routine) => ({ ...routine, cover: null })),
-        },
-      },
+      { options: { activate: true }, plan: { ...metadata, routines } },
     ]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
     expect(reported).toStrictEqual([]);
-  });
-
-  it("gives each Routine the Cover of the muscle group it trains most", async () => {
-    const { calls, services } = recordingServices();
-
-    const { app, reported } = testApp({
-      covers: [
-        libraryCover(CHEST_COVER, ["chest"]),
-        libraryCover(HINGE_COVER, ["hamstrings"]),
-        libraryCover(LEGS_COVER, ["quadriceps"]),
-      ],
-      exercises,
-      services,
-    });
-
-    const response = await post(app, body());
-
-    expect(response.status).toBe(201);
-    // Day A ties quadriceps and hamstrings, so its first-met group wins.
-    expect(
-      calls[0].plan.routines.map((routine) => routine.cover)
-    ).toStrictEqual([LEGS_COVER, HINGE_COVER]);
-    expect(reported).toStrictEqual([]);
-  });
-
-  it("gives no two Routines the same Cover while the Library has enough", async () => {
-    const { calls, services } = recordingServices();
-
-    const { app } = testApp({
-      covers: [
-        libraryCover(LEGS_COVER, ["quadriceps"]),
-        libraryCover(CHEST_COVER, ["chest"]),
-      ],
-      exercises,
-      services,
-    });
-
-    const payload = body();
-    // Both Routines train quadriceps most, and only one Cover suits them.
-    payload.routines[1].exercises[0].exercise_slug = "barbell-back-squat";
-
-    await post(app, payload);
-
-    expect(
-      calls[0].plan.routines.map((routine) => routine.cover)
-    ).toStrictEqual([LEGS_COVER, CHEST_COVER]);
   });
 
   it("passes activate: false on, to keep the active Plan", async () => {
@@ -313,9 +250,9 @@ describe("pOST /v1/plans", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("answers a reported 503 library_unavailable when the Legacy Library's index, which holds the Covers, can't load, writing nothing", async () => {
-    const { app, libraryIndex, reported } = testApp({
-      indexLoads: "fail",
+  it("answers a reported 503 library_unavailable when the new Library can't load, writing nothing", async () => {
+    const { app, exerciseLibrary, reported } = testApp({
+      exerciseLibraryLoads: "fail",
       services: fakeServices({}),
     });
 
@@ -329,72 +266,12 @@ describe("pOST /v1/plans", () => {
           "The Library is unavailable, so the Exercises couldn't be checked; try again",
       },
     });
-    expect(reported).toStrictEqual([libraryIndex.state.outage]);
-  });
-
-  it("loads the Library index once, on the first write, so a warm instance checks with no call", async () => {
-    const { services } = recordingServices();
-    const { app, libraryIndex } = testApp({ services });
-
-    expect(libraryIndex.state.loads).toBe(0);
-
-    await post(app, body());
-    await post(app, body());
-
-    expect(libraryIndex.state.loads).toBe(1);
-  });
-
-  it("tries the load again on the next write after a failed first load", async () => {
-    const { services } = recordingServices();
-    const { app, libraryIndex } = testApp({ indexLoads: "fail", services });
-
-    await post(app, body());
-    await post(app, body());
-
-    expect(libraryIndex.state.loads).toBe(2);
-  });
-
-  it("checks slugs against the new Library alone: an unknown one never loads the index", async () => {
-    const { app, libraryIndex, reported } = testApp({
-      services: fakeServices({}),
-    });
-
-    const payload = body();
-    payload.routines[0].exercises[0].exercise_slug = "made-up-press";
-
-    const response = await post(app, payload);
-
-    expect(response.status).toBe(400);
-    expect(libraryIndex.state.loads).toBe(0);
-    expect(reported).toStrictEqual([]);
-  });
-
-  it("answers a reported 503 library_unavailable when the new Library can't load, writing nothing", async () => {
-    const { app, exerciseLibrary, libraryIndex, reported } = testApp({
-      exerciseLibraryLoads: "fail",
-      services: fakeServices({}),
-    });
-
-    const response = await post(app, body());
-
-    expect(response.status).toBe(503);
-    const answer = await response.json();
-    expect(answer.error.code).toBe("library_unavailable");
-    expect(libraryIndex.state.loads).toBe(0);
     expect(reported).toStrictEqual([exerciseLibrary.state.outage]);
   });
 
-  it("stores an old slug the new Library's map still resolves as sent, its Cover picked from the replacement's muscle groups", async () => {
+  it("stores an old slug the new Library's map still resolves as sent", async () => {
     const { calls, services } = recordingServices();
-
-    const { app, reported } = testApp({
-      covers: [
-        libraryCover(LEGS_COVER, ["quadriceps"]),
-        libraryCover(CHEST_COVER, ["chest"]),
-      ],
-      exercises,
-      services,
-    });
+    const { app, reported } = testApp({ services });
 
     const payload = body();
     // bench-press is barbell-bench-press's old slug, a chest Exercise
@@ -408,37 +285,7 @@ describe("pOST /v1/plans", () => {
         (exercise) => exercise.exercise_slug
       )
     ).toStrictEqual(["bench-press"]);
-    expect(
-      calls[0].plan.routines.map((routine) => routine.cover)
-    ).toStrictEqual([LEGS_COVER, CHEST_COVER]);
     expect(reported).toStrictEqual([]);
-  });
-
-  it("falls back to any Cover for a muscle group the legacy list doesn't share", async () => {
-    const { calls, services } = recordingServices();
-
-    // The plank trains core, which no legacy Cover is tagged with.
-    const { app } = testApp({
-      covers: [libraryCover(CHEST_COVER, ["chest"])],
-      services,
-    });
-
-    const payload = body();
-    payload.routines = [
-      {
-        ...payload.routines[0],
-        exercises: [
-          { ...payload.routines[0].exercises[0], exercise_slug: "plank" },
-        ],
-      },
-    ];
-
-    const response = await post(app, payload);
-
-    expect(response.status).toBe(201);
-    expect(
-      calls[0].plan.routines.map((routine) => routine.cover)
-    ).toStrictEqual([CHEST_COVER]);
   });
 
   it("never shows fields beyond the contract", async () => {
@@ -550,7 +397,7 @@ describe("pOST /v1/plans", () => {
       }),
     ],
     [
-      "a Routine's cover (the server assigns it)",
+      "a Routine's cover, which /v1 no longer has",
       invalid((payload) => {
         Object.assign(payload.routines[0], {
           cover: "0b6f2a54-3c1d-4e8f-9a7b-2d5c6e1f8a90",

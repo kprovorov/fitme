@@ -436,7 +436,7 @@ describe("the fake's Plan Update", () => {
     expect(preview).toStrictEqual({
       changes: mainChanges,
       plan: { id: "plan-1", name: "PPL" },
-      routine: { cover: null, id: "routine-1", name: "Push Day" },
+      routine: { id: "routine-1", name: "Push Day" },
       set_removals: [],
       weight_unit: "lbs",
     });
