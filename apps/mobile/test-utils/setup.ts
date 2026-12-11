@@ -1,19 +1,13 @@
 /**
  * Runs before every test file (`jest.setupFiles` in package.json).
  *
- * Every test reads the Library API (now only its Covers) through the
- * in-memory fake, never the network: a component that calls `useCovers` in a
- * test that forgot to mock `~/lib/library` would otherwise send real requests
- * and keep Jest from exiting. A test points the fake at its Covers with
- * `serveLibrary(covers)`; Exercises come from the fake Public API
- * (`serveExercises` in `fake-exercises.ts`).
- *
  * The Public API clients (`~/lib/public-api`: `publicApi`, and `globalApi`,
  * sending no bearer) are the real one (`@fitme/api-client`, without the
  * Clerk token getter), their `fetch` the fake Public API
  * (`fake-public-api.ts`), which answers over its own in-memory rows and fails
- * any route it doesn't implement, so no read or write reaches the network
- * either. Its base URL is the fake's `baseUrl`.
+ * any route it doesn't implement, so no read or write reaches the network.
+ * Its base URL is the fake's `baseUrl`. Exercises are its too: a test serves
+ * them with `serveExercises` (`fake-exercises.ts`).
  *
  * `@sentry/react-native` is a stand-in too: importing the real SDK starts a
  * cleanup `setInterval` (`AsyncExpiringMap` in `timeToDisplayFallback`) that
@@ -59,7 +53,6 @@ import { overrideAnalyticsDecision } from "~/lib/analytics-decision";
 import type * as DeviceLocales from "~/test-utils/device-locales";
 import type * as FakeAnalytics from "~/test-utils/fake-analytics";
 import { TEST_POSTHOG_KEY } from "~/test-utils/fake-analytics";
-import type * as FakeLibrary from "~/test-utils/fake-library";
 import type * as FakePublicApi from "~/test-utils/fake-public-api";
 import type * as HapticsStub from "~/test-utils/haptics-stub";
 import type * as SwipeableRowStub from "~/test-utils/swipeable-row-stub";
@@ -76,13 +69,6 @@ jest.mock(
   () =>
     jest.requireActual<typeof FakeAnalytics>("~/test-utils/fake-analytics")
       .analyticsSdkModule
-);
-
-jest.mock(
-  "~/lib/library",
-  () =>
-    jest.requireActual<typeof FakeLibrary>("~/test-utils/fake-library")
-      .libraryModule
 );
 
 jest.mock("~/lib/public-api", () => {

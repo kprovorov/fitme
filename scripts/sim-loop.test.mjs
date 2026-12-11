@@ -737,7 +737,6 @@ void describe("the cloud loop", () => {
         {
           EXPO_PUBLIC_API_URL: "http://localhost:3003",
           EXPO_PUBLIC_ARNOLD_URL: "http://localhost:3005",
-          EXPO_PUBLIC_LIBRARY_URL: "https://library.fitmeproject.com",
         },
         "52811"
       ),
@@ -750,22 +749,31 @@ void describe("the cloud loop", () => {
     );
   });
 
-  void test("keeps a backend's path, and skips one that's unset or not a URL", () => {
+  void test("keeps a backend's path", () => {
     assert.deepEqual(
       cloudBackendEnv(
-        {
-          EXPO_PUBLIC_ARNOLD_URL: "not a url",
-          EXPO_PUBLIC_LIBRARY_URL: "http://127.0.0.1:3006/v1/",
-        },
+        { EXPO_PUBLIC_ARNOLD_URL: "http://127.0.0.1:3005/v1/" },
         "4000"
       ),
       {
         EXPO_PUBLIC_API_URL: "/__backend/api",
-        EXPO_PUBLIC_LIBRARY_URL: "/__backend/library/v1",
+        EXPO_PUBLIC_ARNOLD_URL: "/__backend/arnold/v1",
         FITME_BACKEND_PROXY:
-          "api=http://127.0.0.1:4000,library=http://127.0.0.1:3006",
+          "api=http://127.0.0.1:4000,arnold=http://127.0.0.1:3005",
       }
     );
+  });
+
+  void test("skips a backend that's not a URL, or not on this machine", () => {
+    for (const url of ["not a url", "https://arnold.fitmeproject.com"]) {
+      assert.deepEqual(
+        cloudBackendEnv({ EXPO_PUBLIC_ARNOLD_URL: url }, "4000"),
+        {
+          EXPO_PUBLIC_API_URL: "/__backend/api",
+          FITME_BACKEND_PROXY: "api=http://127.0.0.1:4000",
+        }
+      );
+    }
   });
 
   void test("reads the tunnel's origin off the manifest, never a LAN URL", () => {

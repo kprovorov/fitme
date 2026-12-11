@@ -953,10 +953,7 @@ export const waitForHttp = async (url, deadline, pid) => {
 const BACKEND_PREFIX = "/__backend";
 
 /** The backends besides the API, each with the variable the app reads it from. */
-const PROXIED_BACKENDS = [
-  ["arnold", "EXPO_PUBLIC_ARNOLD_URL"],
-  ["library", "EXPO_PUBLIC_LIBRARY_URL"],
-];
+const PROXIED_BACKENDS = [["arnold", "EXPO_PUBLIC_ARNOLD_URL"]];
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
 
@@ -973,10 +970,10 @@ const loopbackUrl = (value) => {
 /**
  * What Metro's environment needs for the app on a cloud simulator to reach
  * this machine's backends through the tunnel: each backend on this machine
- * (the API at its port, and Arnold and the Library when their `EXPO_PUBLIC_*`
- * value is a loopback URL) goes in `FITME_BACKEND_PROXY`, and the app's
+ * (the API at its port, and Arnold when its `EXPO_PUBLIC_ARNOLD_URL` is a
+ * loopback URL) goes in `FITME_BACKEND_PROXY`, and the app's
  * variable becomes the proxy's path for it. A backend elsewhere (the deployed
- * Library) is left as it is: the simulator reaches it on its own.
+ * Arnold) is left as it is: the simulator reaches it on its own.
  *
  * @param {NodeJS.ProcessEnv} env The environment Metro would start with.
  * @param {string} apiPort This worktree's Public API port.

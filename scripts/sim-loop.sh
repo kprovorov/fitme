@@ -31,7 +31,7 @@
 # under /__backend/ (apps/mobile/metro/backend-proxy.mjs): the app's
 # EXPO_PUBLIC_API_URL becomes /__backend/api, which it resolves against the
 # tunnel it loaded its bundle from (apps/mobile/lib/backend-url.ts), and Arnold
-# and the Library go the same way when Infisical points them at localhost. The
+# goes the same way when Infisical points it at localhost. The
 # dev client is an EAS build of the development-simulator profile matching the
 # project's native fingerprint; with none, --build starts one (~20 min, and it
 # counts towards the EAS build quota the releases use too). The session bills
@@ -418,7 +418,7 @@ ensure_cloud_metro() {
     port="$(node "$helper" free-port)"
     say "Metro on :$port behind Expo's tunnel, proxying the API on :$api_port (attempt $attempt)"
     # with-backend-env inside with-dev-env.sh, so it sees Infisical's Arnold
-    # and Library URLs and proxies the ones on localhost.
+    # URL and proxies it when it's on localhost.
     pid="$(start_detached metro "$worktree/scripts/with-dev-env.sh" Mobile -- \
       node "$helper" with-backend-env "$api_port" \
       env EXPO_UNSTABLE_TUNNEL_V2=1 \
@@ -752,7 +752,7 @@ report_cloud() {
 Cloud simulator  session $id (bills until stopped, or 30 idle minutes)
 Public API       http://localhost:$api   log: $cache/api.log
 Metro            :$metro behind $tunnel   log: $cache/metro.log
-Backends         the app reaches them at $tunnel/__backend/<api|arnold|library>
+Backends         the app reaches them at $tunnel/__backend/<api|arnold>
 Test User        ${email:-none yet}
 
 \`up --cloud\` leaves the app open on this Metro with the test User signed in,

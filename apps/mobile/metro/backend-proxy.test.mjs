@@ -197,7 +197,7 @@ void describe("the proxy", () => {
   });
 
   void it("answers 404 for a backend it doesn't know", async () => {
-    const answer = await fetch(`${front.origin}/__backend/library/covers`);
+    const answer = await fetch(`${front.origin}/__backend/unknown/health`);
     assert.equal(answer.status, 404);
     const body = await answer.json();
     assert.equal(body.error.code, "backend_proxy");
