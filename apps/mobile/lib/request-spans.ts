@@ -3,22 +3,13 @@ import type { TransactionEvent } from "@sentry/react-native";
 import { z } from "zod";
 
 /**
- * The Library API, which the app no longer calls (ADR 0030): it gets no span,
- * though `@fitme/observability` still lists it among the trace header targets
- * until FIT-1083 takes it off.
- */
-const LIBRARY_API = /^https:\/\/library\.fitmeproject\.com(?:[/?#]|$)/u;
-
-/**
  * Whether Sentry should record an `http.client` span for `url`: every host we
- * send trace headers to, and only those (the Library API aside, which no
- * request goes to). Keeping the two sets equal is what makes a span and its
+ * send trace headers to, and only those. Keeping the two sets equal is what makes a span and its
  * request share a trace — the SDK gives a propagated request without a span a
  * `sentry-trace` for a trace that never existed. Clerk, RevenueCat, Supabase
  * and PostHog are on neither list, so they get no span and no header.
  */
 export const isTracedRequestUrl = (url: string): boolean =>
-  !LIBRARY_API.test(url) &&
   tracePropagationTargets.some((target) => target.test(url));
 
 /** The op Sentry gives an outgoing HTTP request. */

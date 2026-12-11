@@ -11,7 +11,6 @@ describe("trace header propagation", () => {
     "https://api.fitmeproject.com/v1/client-config",
     "https://app.fitmeproject.com/dashboard",
     "https://arnold.fitmeproject.com/eve/v1/session",
-    "https://library.fitmeproject.com/exercises?slugs=bench-press",
     "https://mcp.fitmeproject.com/",
     "https://webhooks.fitmeproject.com/clerk",
     "http://localhost:3003/v1/arnold/models",
@@ -27,6 +26,8 @@ describe("trace header propagation", () => {
     "https://coach.fitmeproject.com/eve/v1/session",
     // The Library API's pre-rename domain, retired once old builds were cut off
     "https://exercises.fitmeproject.com/exercises?limit=20",
+    // The Library API, gone with the Legacy Library (ADR 0030)
+    "https://library.fitmeproject.com/exercises?slugs=bench-press",
     "https://accounts.fitmeproject.com/sign-in",
     "https://fitmeproject.com/",
     "https://api.clerk.com/v1/users",
