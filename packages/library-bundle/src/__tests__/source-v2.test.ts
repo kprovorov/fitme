@@ -3,8 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { LibraryBundleV2 } from "../schema-v2";
-import type { BlobGet } from "../source";
 import { libraryV2BundleSource } from "../source-v2";
+import type { BlobGet } from "../source-v2";
 
 const BUNDLE = { exercises: [], version: 2 };
 
