@@ -299,8 +299,6 @@ export type Routine = Model & {
   name: string;
   description: string;
   order: number;
-  /** Its Library Cover's id (ADR 0014), `null` until one is assigned. */
-  cover: string | null;
   exercises: RoutineExercise[];
 };
 

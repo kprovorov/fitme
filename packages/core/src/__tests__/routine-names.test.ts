@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { CoverRoutine } from "../covers";
 import * as core from "../index";
 import {
   MAX_EXERCISES_PER_ROUTINE,
@@ -68,7 +67,6 @@ describe("Routine types", () => {
   it("are exported from the package root", () => {
     expectTypeOf<core.Routine>().toEqualTypeOf<Routine>();
     expectTypeOf<core.RoutineExercise>().toEqualTypeOf<RoutineExercise>();
-    expectTypeOf<core.CoverRoutine>().toEqualTypeOf<CoverRoutine>();
   });
 
   it("have no Workout-named twin left", () => {
@@ -88,7 +86,5 @@ describe("Routine types", () => {
     expectTypeOf<core.WorkoutExerciseInput>().not.toBeNever();
     // @ts-expect-error: the old name of `RoutineExerciseSetInput` is gone
     expectTypeOf<core.WorkoutExerciseSetInput>().not.toBeNever();
-    // @ts-expect-error: the old name of `CoverRoutine` is gone
-    expectTypeOf<core.CoverWorkout>().not.toBeNever();
   });
 });
