@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createInMemoryLibrary } from "../in-memory-library";
-import type { BundleV2Exercise, LibraryBundleV2 } from "../schema-v2";
+import type { BundleExercise, LibraryBundle } from "../schema";
 
 const SUPABASE_URL = "https://project.supabase.co/";
 const THUMBNAIL_OID = "a".repeat(64);
@@ -21,8 +21,8 @@ const text = (name: string) => ({
 const exercise = (
   slug: string,
   name: string,
-  overrides: Partial<BundleV2Exercise> = {}
-): BundleV2Exercise => ({
+  overrides: Partial<BundleExercise> = {}
+): BundleExercise => ({
   aliases: [],
   difficulty: "beginner",
   equipment: ["bodyweight"],
@@ -69,7 +69,7 @@ const pushUp = exercise("push-up", "Push-up", {
 const zebraB = exercise("zebra-b", "Zebra");
 const zebraA = exercise("zebra-a", "Zebra");
 
-const bundle: LibraryBundleV2 = {
+const bundle: LibraryBundle = {
   exercises: [pushUp, zebraB, romanianDeadlift, benchPress, pullUp, zebraA],
   replaced_slugs: {
     "barbell-bench-press": "bench-press",

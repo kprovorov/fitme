@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
-import type { BundleV2Exercise } from "../schema-v2";
-import { LIBRARY_V2_BLOB, LibraryBundleV2 } from "../schema-v2";
+import type { BundleExercise } from "../schema";
+import { LIBRARY_BLOB, LibraryBundle } from "../schema";
 
 const OID = "a".repeat(64);
 
@@ -15,9 +15,9 @@ type Loose<Schema extends z.ZodType> = {
   [Key in keyof z.input<Schema>]?: unknown;
 } & { stray?: unknown };
 
-type ExerciseFields = Loose<typeof BundleV2Exercise>;
+type ExerciseFields = Loose<typeof BundleExercise>;
 
-type BundleFields = Loose<typeof LibraryBundleV2>;
+type BundleFields = Loose<typeof LibraryBundle>;
 
 /** `object` without `field`. */
 const without = <Fields extends object>(object: Fields, field: keyof Fields) =>
@@ -56,7 +56,7 @@ const bundle = (overrides: BundleFields = {}) => ({
 
 /** Each issue as `path: message`, so a test names the field that failed. */
 const issues = (input: unknown) => {
-  const result = LibraryBundleV2.safeParse(input);
+  const result = LibraryBundle.safeParse(input);
 
   return result.success
     ? []
@@ -71,10 +71,10 @@ const withExercise = (overrides: ExerciseFields) =>
     exercises: [exercise("bench-press", overrides), exercise("push-up")],
   });
 
-describe("the v2 bundle", () => {
+describe("the bundle", () => {
   it("is published under its own blob name, beside library.json", () => {
-    expect(LIBRARY_V2_BLOB).toBe("exercises.json");
-    expect(LIBRARY_V2_BLOB).not.toBe("library.json");
+    expect(LIBRARY_BLOB).toBe("exercises.json");
+    expect(LIBRARY_BLOB).not.toBe("library.json");
   });
 
   it("accepts a bundle with every field, a translation and a slug map", () => {
@@ -95,7 +95,7 @@ describe("the v2 bundle", () => {
     });
 
     expect(issues(input)).toStrictEqual([]);
-    expect(LibraryBundleV2.parse(input)).toStrictEqual(input);
+    expect(LibraryBundle.parse(input)).toStrictEqual(input);
   });
 
   it("accepts empty lists where nothing is required", () => {

@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import fixture from "../../fixtures/library-v2.json" with { type: "json" };
-import { LibraryBundleV2 } from "../schema-v2";
-import type { BundleV2Exercise } from "../schema-v2";
+import { LibraryBundle } from "../schema";
+import type { BundleExercise } from "../schema";
 
-const bundle = LibraryBundleV2.parse(fixture);
+const bundle = LibraryBundle.parse(fixture);
 
-const some = (test: (exercise: BundleV2Exercise) => boolean) =>
+const some = (test: (exercise: BundleExercise) => boolean) =>
   bundle.exercises.some(test);
 
-describe("the committed v2 fixture", () => {
-  it("passes the v2 schema", () => {
-    expect(LibraryBundleV2.safeParse(fixture).error).toBeUndefined();
+describe("the committed fixture", () => {
+  it("passes the bundle schema", () => {
+    expect(LibraryBundle.safeParse(fixture).error).toBeUndefined();
   });
 
   it("holds made-up Exercises only: every slug and English name says it's an example", () => {

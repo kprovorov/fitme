@@ -13,11 +13,7 @@ import type {
   MuscleGroup,
 } from "@fitme/core/models";
 
-import type {
-  BundleV2Exercise,
-  BundleV2Media,
-  LibraryBundleV2,
-} from "./schema-v2";
+import type { BundleExercise, BundleMedia, LibraryBundle } from "./schema";
 
 /** The public Supabase Storage bucket the new Library's media is uploaded to. */
 export const LIBRARY_MEDIA_BUCKET = "library";
@@ -98,7 +94,7 @@ interface LanguageOption {
   language?: AppLanguage;
 }
 
-/** The new Library's answers over one v2 bundle (ADR 0022). */
+/** The new Library's answers over one bundle (ADR 0022). */
 export interface InMemoryLibrary {
   /** Each slug once, in asked order: known (an old one through the map) or unknown. */
   checkSlugs: (slugs: readonly string[]) => {
@@ -133,7 +129,7 @@ interface ServedLanguage {
   sorted: ServedExercise[];
 }
 
-const mediaPath = (slug: string, media: BundleV2Media) =>
+const mediaPath = (slug: string, media: BundleMedia) =>
   `${LIBRARY_MEDIA_BUCKET}/${slug}/${media.oid}.${media.extension}`;
 
 const inCoreOrder = (needed: readonly Equipment[]) => {
@@ -153,20 +149,20 @@ const frozen = <Value>(values: readonly Value[]): Value[] =>
   Object.freeze([...values]) as Value[];
 
 /**
- * Builds the new Library from a validated v2 bundle, every language's answers
+ * Builds the new Library from a validated bundle, every language's answers
  * worked out once. Media URLs are on the Supabase project at `supabaseUrl`:
  * thumbnails through the image render endpoint, videos at their public object
  * URL, both in the `library` bucket.
  */
 export const createInMemoryLibrary = (
-  bundle: LibraryBundleV2,
+  bundle: LibraryBundle,
   { supabaseUrl }: { supabaseUrl: string }
 ): InMemoryLibrary => {
   const storage = `${withoutTrailingSlashes(supabaseUrl)}/storage/v1`;
   const replacedSlugs = new Map(Object.entries(bundle.replaced_slugs ?? {}));
 
   const serve = (
-    exercise: BundleV2Exercise,
+    exercise: BundleExercise,
     language: AppLanguage
   ): ServedExercise => {
     const english = exercise.locales.en;
