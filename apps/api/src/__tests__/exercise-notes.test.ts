@@ -217,7 +217,7 @@ describe("pUT /v1/exercise-notes/:slug", () => {
     // setExerciseNote isn't faked: calling it would fail the request with a 500
     const { app, reported } = testApp({ services: fakeServices({}) });
 
-    // bench-press was barbell-bench-press's slug before the Library replaced it
+    // bench-press is an old slug the test Library doesn't have
     const response = await put(app, "bench-press", { note: "Arch" });
 
     expect(response.status).toBe(400);

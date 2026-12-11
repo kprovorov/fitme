@@ -306,7 +306,7 @@ describe("pUT /v1/plans/{id}", () => {
     });
 
     const payload = body();
-    // bench-press was barbell-bench-press's slug before the Library replaced it
+    // bench-press is an old slug the test Library doesn't have
     payload.routines[1].exercises[0].exercise_slug = "bench-press";
 
     const response = await put(app, payload);

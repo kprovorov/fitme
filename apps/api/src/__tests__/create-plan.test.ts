@@ -274,7 +274,7 @@ describe("pOST /v1/plans", () => {
     const { app, reported } = testApp({ services: fakeServices({}) });
 
     const payload = body();
-    // bench-press was barbell-bench-press's slug before the Library replaced it
+    // bench-press is an old slug the test Library doesn't have
     payload.routines[1].exercises[0].exercise_slug = "bench-press";
 
     const response = await post(app, payload);

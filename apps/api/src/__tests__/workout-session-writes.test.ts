@@ -1018,7 +1018,7 @@ describe("pOST /v1/workout-sessions/:id/exercises", () => {
     // addExerciseToWorkoutSession isn't faked: calling it would fail the request with a 500
     const { app, reported } = testApp({ services: fakeServices({}) });
 
-    // bench-press was barbell-bench-press's slug before the Library replaced it
+    // bench-press is an old slug the test Library doesn't have
     const response = await send(app, "POST", path, {
       exercise_slug: "bench-press",
     });
@@ -1272,7 +1272,7 @@ describe("pUT /v1/workout-session-exercises/:id", () => {
     // replaceExerciseInWorkoutSession isn't faked: calling it would fail the request with a 500
     const { app, reported } = testApp({ services: fakeServices({}) });
 
-    // bench-press was barbell-bench-press's slug before the Library replaced it
+    // bench-press is an old slug the test Library doesn't have
     const response = await send(app, "PUT", path, {
       exercise_slug: "bench-press",
     });
