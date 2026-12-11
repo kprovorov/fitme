@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # Fails on a breaking change (removed or renamed route, field or parameter,
 # narrowed type) between the base branch's copy of an OpenAPI document and
-# this one. Both APIs that commit one are additive only: apps/library has no
-# version prefix, and apps/api's breaking change means /v2. Needs oasdiff and
-# jq on PATH. Deliberate removals go in
-# .github/oasdiff/allowed-breaking-changes.txt (see "apps/library" in
-# AGENTS.md).
+# this one. The Public API (apps/api) is additive only: a breaking change means
+# /v2. Needs oasdiff and jq on PATH. Deliberate removals go in
+# .github/oasdiff/allowed-breaking-changes.txt (see "apps/api" in AGENTS.md).
 #
 # Usage: .github/oasdiff/check-api-breaking.sh <openapi.json> [base-ref]  (default: origin/main)
 set -euo pipefail
@@ -46,11 +44,10 @@ oasdiff breaking "$tmp/base.json" "$spec" \
 # Equipment, each a new enum value of a response property that is one of them.
 # Clients must tolerate a muscle group or an Equipment they don't know; any
 # other response enum stays closed. The property path is backticked in the
-# message. apps/library: `muscle_groups/items/` and `equipment/items/` on the
-# single lookup, prefixed with the union branch on the list
-# (`anyOf[…]/data/items/muscle_groups/items/`). apps/api: the muscle group's
-# `id` on /v1/muscle-groups (`data/items/id`) and /v1/muscle-groups/{…}
-# (`data/id`); it serves no Equipment.
+# message: `muscle_groups/items/` and `equipment/items/` on an Exercise
+# (/v1/exercises), possibly prefixed with a union branch, and the muscle
+# group's `id` on /v1/muscle-groups (`data/items/id`) and
+# /v1/muscle-groups/{…} (`data/id`).
 jq -r '
   def growing_core_list:
     .id == "response-property-enum-value-added"
@@ -66,7 +63,7 @@ jq -r '
 if [[ -s $tmp/breaking.txt ]]; then
   echo "breaking API changes in $spec against the base branch (the API is additive only):"
   sed 's/^/  /' "$tmp/breaking.txt"
-  echo "A deliberate removal needs its line (without the [check id]) in .github/oasdiff/allowed-breaking-changes.txt: see apps/library in AGENTS.md."
+  echo "A deliberate removal needs its line (without the [check id]) in .github/oasdiff/allowed-breaking-changes.txt: see apps/api in AGENTS.md."
   exit 1
 fi
 echo "no breaking API changes in $spec against the base branch"

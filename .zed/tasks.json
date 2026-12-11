@@ -75,12 +75,6 @@
     "reveal": "no_focus"
   },
   {
-    "label": "Run library",
-    "command": "./scripts/with-dev-env.sh",
-    "args": ["Library", "--", "pnpm", "dev:library"],
-    "reveal": "no_focus"
-  },
-  {
     "label": "Start Supabase",
     "command": "pnpm",
     "args": ["db", "start"],

@@ -23,7 +23,7 @@ export const Id = z.guid().openapi({
   format: "uuid",
 });
 
-/** Lowercase letters and digits, words joined by single hyphens (apps/library's rule). */
+/** Lowercase letters and digits, words joined by single hyphens (the Library's slug rule). */
 const EXERCISE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 /** An Exercise slug a write carries, checked against the Library before anything is written. */

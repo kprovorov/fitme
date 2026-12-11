@@ -5,11 +5,11 @@
 # Usage: scripts/with-dev-env.sh [Folder ...] -- <command> [args ...]
 #
 #   scripts/with-dev-env.sh Api -- pnpm dev:api
-#   scripts/with-dev-env.sh Api Library -- pnpm --filter @fitme/api clerk:check
-#   scripts/with-dev-env.sh -- pnpm dev          # all eight app folders
+#   scripts/with-dev-env.sh Api Mcp -- pnpm --filter @fitme/api clerk:check
+#   scripts/with-dev-env.sh -- pnpm dev          # all seven app folders
 #
 # Folders are the app folders of the Infisical project in the repo's
-# .infisical.json; with none it injects all eight. It names them one by one and
+# .infisical.json; with none it injects all seven. It names them one by one and
 # never fetches recursively: `dev` also holds /GitHub, CI's credentials (one of
 # them production-strength), which must never reach an app. It reads `dev` only:
 # nothing selects another environment.
@@ -26,7 +26,7 @@ set -euo pipefail
 
 # The only environment this script reads. Never parameterise it.
 readonly INFISICAL_ENV=dev
-app_folders=(Api Arnold Library Mcp Mobile Site Web Webhooks)
+app_folders=(Api Arnold Mcp Mobile Site Web Webhooks)
 
 usage() {
   echo "Usage: $0 [Folder ...] -- <command> [args ...]" >&2

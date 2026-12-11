@@ -77,11 +77,6 @@
       "icon": "play"
     },
     {
-      "name": "Run library",
-      "command": "./scripts/with-dev-env.sh Library -- pnpm dev:library",
-      "icon": "play"
-    },
-    {
       "name": "Start Supabase",
       "command": "pnpm db start",
       "icon": "play"

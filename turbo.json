@@ -13,7 +13,7 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**", ".output/**"],
-      "env": ["NEXT_PUBLIC_*", "EXPO_PUBLIC_*", "SUPABASE_*", "LIBRARY_BUNDLE"],
+      "env": ["NEXT_PUBLIC_*", "EXPO_PUBLIC_*", "SUPABASE_*"],
       // Every variable set on a Vercel project goes here, or its build warns
       // it is "missing from turbo.json" (FIT-137, regressed as FIT-566).
       // Pass-through, never `env`, so the cache keys don't change.

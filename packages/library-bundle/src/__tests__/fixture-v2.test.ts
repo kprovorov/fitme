@@ -85,8 +85,8 @@ describe("the committed v2 fixture", () => {
   });
 
   it("replaces the Legacy Library fixture's slugs", () => {
-    // The made-up slugs of the Legacy Library's fixture (apps/library's
-    // fixtures/library.json), which tests store as old slugs.
+    // The made-up slugs of the Legacy Library's fixture (the deleted
+    // Library API's fixtures/library.json), which tests store as old slugs.
     expect(Object.keys(bundle.replaced_slugs ?? {}).toSorted()).toStrictEqual([
       "example-press",
       "example-row",
