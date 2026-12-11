@@ -35,10 +35,6 @@ const newUser = (name: string) => {
 
 const intruder = newUser("Intruder");
 
-const pushCover = randomUUID();
-const legsCover = randomUUID();
-const newCover = randomUUID();
-
 const benchSlug = `test-bench-${runId}`;
 const squatSlug = `test-squat-${runId}`;
 const rowSlug = `test-row-${runId}`;
@@ -60,7 +56,6 @@ const twoRoutines: NewPlan = {
   workout_duration: 45,
   routines: [
     {
-      cover: pushCover,
       description: "Chest first",
       exercises: [
         { exercise_slug: benchSlug, sets: [set(8, 60), set(6, 62.5)] },
@@ -69,7 +64,6 @@ const twoRoutines: NewPlan = {
       name: "Push",
     },
     {
-      cover: legsCover,
       description: "Legs only",
       exercises: [{ exercise_slug: squatSlug, sets: [set(10, 80)] }],
       name: "Legs",
@@ -93,8 +87,6 @@ const read = async (userId: string, planId: string) => {
   return plan;
 };
 
-const usedCoverIdsSeen: string[][] = [];
-
 const propose = async (
   userId: string,
   planId: string,
@@ -102,14 +94,7 @@ const propose = async (
 ) =>
   await asUser(
     userId,
-    async (tx) =>
-      await savePlanProposal(tx, userId, planId, proposal, {
-        coverNewRoutines: (newRoutines, usedCoverIds) => {
-          usedCoverIdsSeen.push(usedCoverIds);
-
-          return newRoutines.map(() => newCover);
-        },
-      })
+    async (tx) => await savePlanProposal(tx, userId, planId, proposal)
   );
 
 /** A Routine as read, as a proposal sends it back. */
@@ -219,25 +204,7 @@ describe("Plan Proposal save", () => {
     expect(planVersion(await read(owner, plan.id))).toBe(planVersion(plan));
   });
 
-  it("answers the same marker for Plans that differ only in their Covers", async () => {
-    const owner = newUser("MarkerCovers");
-    const plan = await seed(owner);
-
-    const otherCovers = structuredClone(plan);
-    otherCovers.routines[0].cover = randomUUID();
-    otherCovers.routines[1].cover = null;
-
-    const noCovers = structuredClone(plan);
-
-    for (const routine of noCovers.routines) {
-      delete routine.cover;
-    }
-
-    expect(planVersion(otherCovers)).toBe(planVersion(plan));
-    expect(planVersion(noCovers)).toBe(planVersion(plan));
-  });
-
-  it("changes the marker for any change but a Cover", async () => {
+  it("changes the marker for any change", async () => {
     const owner = newUser("MarkerChanges");
     const plan = await seed(owner);
 
@@ -320,7 +287,7 @@ describe("Plan Proposal save", () => {
     expect(unnoticed).toStrictEqual([]);
   });
 
-  it("changes one set and keeps every other row, Cover and session link", async () => {
+  it("changes one set and keeps every other row and session link", async () => {
     const owner = newUser("OneSet");
     const created = await seed(owner);
     const sessionId = await train(owner, routineId(created, "Push"));
@@ -355,12 +322,11 @@ describe("Plan Proposal save", () => {
     );
   });
 
-  it("gives a new Routine a Cover and cuts a removed one's sessions loose", async () => {
+  it("adds a new Routine and cuts a removed one's sessions loose", async () => {
     const owner = newUser("AddRemove");
     const created = await seed(owner);
     const legsSession = await train(owner, routineId(created, "Legs"));
     const before = await read(owner, created.id);
-    usedCoverIdsSeen.length = 0;
 
     const result = await propose(owner, created.id, {
       planVersion: planVersion(before),
@@ -392,14 +358,10 @@ describe("Plan Proposal save", () => {
 
     const after = await read(owner, created.id);
 
-    expect(after.routines.map((w) => [w.name, w.cover])).toStrictEqual([
-      ["Push", pushCover],
-      ["Pull", newCover],
-    ]);
+    expect(after.routines.map((w) => w.name)).toStrictEqual(["Push", "Pull"]);
     expect(after.routines[0]).toStrictEqual(
       before.routines.find((w) => w.name === "Push")
     );
-    expect(usedCoverIdsSeen).toStrictEqual([[pushCover]]);
     await expect(sessionRoutine(legsSession)).resolves.toBeNull();
   });
 
@@ -676,60 +638,38 @@ describe("Plan Proposal save", () => {
     await expect(read(owner, before.id)).resolves.toStrictEqual(before);
   });
 
-  describe("saves without a Cover picker", () => {
+  it("the whole-Plan save adds a Routine between kept ones and keeps their rows", async () => {
+    const owner = newUser("SaveBetween");
+    const before = await seed(owner);
+
     const pull: SavedPlanRoutine = {
       description: "Back",
       exercises: [{ exercise_slug: rowSlug, sets: [set(10, 40)] }],
       name: "Pull",
     };
 
-    const coversOf = (plan: PlanDetail) =>
-      plan.routines.map((routine) => [routine.name, routine.cover]);
+    const result = await asUser(
+      owner,
+      async (tx) =>
+        await savePlan(tx, owner, before.id, {
+          ...twoRoutines,
+          routines: [sent(before, "Push"), pull, sent(before, "Legs")],
+        })
+    );
 
-    it("a Plan Proposal adds a Routine with no Cover and keeps the others'", async () => {
-      const owner = newUser("ProposalNoPicker");
-      const before = await seed(owner);
+    expect(result).toMatchObject({ status: "saved" });
 
-      const result = await asUser(
-        owner,
-        async (tx) =>
-          await savePlanProposal(tx, owner, before.id, {
-            planVersion: planVersion(before),
-            routines: [pull],
-          })
-      );
+    const after = await read(owner, before.id);
 
-      expect(result).toMatchObject({ status: "saved" });
-
-      const after = await read(owner, before.id);
-
-      expect(coversOf(after)).toStrictEqual([
-        ["Push", pushCover],
-        ["Legs", legsCover],
-        ["Pull", null],
-      ]);
-      expect(after.routines.slice(0, 2)).toStrictEqual(before.routines);
-    });
-
-    it("the whole-Plan save adds a Routine with no Cover and keeps the others'", async () => {
-      const owner = newUser("SaveNoPicker");
-      const before = await seed(owner);
-
-      const result = await asUser(
-        owner,
-        async (tx) =>
-          await savePlan(tx, owner, before.id, {
-            ...twoRoutines,
-            routines: [sent(before, "Push"), pull, sent(before, "Legs")],
-          })
-      );
-
-      expect(result).toMatchObject({ status: "saved" });
-      expect(coversOf(await read(owner, before.id))).toStrictEqual([
-        ["Push", pushCover],
-        ["Pull", null],
-        ["Legs", legsCover],
-      ]);
+    expect(after.routines.map((routine) => routine.name)).toStrictEqual([
+      "Push",
+      "Pull",
+      "Legs",
+    ]);
+    expect(after.routines[0]).toStrictEqual(before.routines[0]);
+    expect(after.routines[2]).toStrictEqual({
+      ...before.routines[1],
+      order: 3,
     });
   });
 });

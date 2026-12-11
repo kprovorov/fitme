@@ -52,10 +52,6 @@ const JSON_TIMESTAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?\+00:00$/u;
 const jsonTimestamp: unknown = expect.stringMatching(JSON_TIMESTAMP);
 const anyString: unknown = expect.any(String);
 
-// A Cover is the id of a Library photo (ADR 0014); any string is stored
-const dayACover = randomUUID();
-const pushCover = randomUUID();
-
 const benchSlug = `test-bench-${runId}`;
 const squatSlug = `test-squat-${runId}`;
 
@@ -91,7 +87,6 @@ const seedPlan = async (
       .values([
         { description: "Rest-ish", name: "Day B", order: 2, planId: plan.id },
         {
-          cover: dayACover,
           description: "Legs",
           name: "Day A",
           order: 1,
@@ -184,7 +179,6 @@ const newPlan = (name: string): NewPlan => ({
   workout_duration: 45,
   routines: [
     {
-      cover: pushCover,
       description: "Chest first",
       exercises: [
         {
@@ -292,7 +286,6 @@ describe("plan services", () => {
         workout_duration: null,
         routines: [
           {
-            cover: dayACover,
             description: "Legs",
             exercises: [
               {
@@ -336,7 +329,6 @@ describe("plan services", () => {
             order: 1,
           },
           {
-            cover: null,
             description: "Rest-ish",
             exercises: [],
             id: older.dayB,
@@ -378,14 +370,12 @@ describe("plan services", () => {
         name: "Older plan",
         routines: [
           {
-            cover: dayACover,
             exercise_count: 2,
             id: older.dayA,
             name: "Day A",
             order: 1,
           },
           {
-            cover: null,
             exercise_count: 0,
             id: older.dayB,
             name: "Day B",
@@ -577,14 +567,12 @@ describe("plan services", () => {
         workout_duration: null,
         routines: [
           {
-            cover: dayACover,
             exercise_count: 2,
             id: second.dayA,
             name: "Day A",
             order: 1,
           },
           {
-            cover: null,
             exercise_count: 0,
             id: second.dayB,
             name: "Day B",
@@ -709,7 +697,6 @@ describe("plan services", () => {
         workout_duration: 45,
         routines: [
           {
-            cover: pushCover,
             description: "Chest first",
             exercises: [
               {
@@ -753,7 +740,6 @@ describe("plan services", () => {
             order: 1,
           },
           {
-            cover: null,
             description: "Legs only",
             exercises: [
               {
@@ -952,7 +938,6 @@ describe("plan services", () => {
         updated?.routines.map((routine) => [
           routine.order,
           routine.name,
-          routine.cover,
           routine.exercises.map((exercise) => [
             exercise.order,
             exercise.exercise_slug,
@@ -960,11 +945,10 @@ describe("plan services", () => {
           ]),
         ])
       ).toStrictEqual([
-        [1, "Legs", null, [[1, squatSlug, [[1, 10]]]]],
+        [1, "Legs", [[1, squatSlug, [[1, 10]]]]],
         [
           2,
           "Push",
-          pushCover,
           [
             [
               1,

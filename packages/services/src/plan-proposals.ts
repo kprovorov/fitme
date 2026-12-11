@@ -19,7 +19,6 @@ import type {
   SavedPlanRoutine,
   SavedPlanSet,
   SavedPlanWithRoutines,
-  SavePlanOptions,
 } from "./plans";
 
 /**
@@ -30,8 +29,7 @@ import type {
  * Plan Update, a finished Workout Session's Routine moving to the end of the
  * rotation.
  * Activation and the timestamps don't count, since they change no row of the
- * Plan a proposal is merged into, and neither do the Routines' Covers
- * (ADR 0030).
+ * Plan a proposal is merged into.
  */
 export const planVersion = (plan: PlanDetail): string =>
   createHash("sha256")
@@ -467,8 +465,7 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
  * does; when the Plan's marker isn't the one the proposal was made from, it
  * answers `plan_changed` and writes nothing. Otherwise it merges the
  * proposal into the Plan and saves the result through `savePlan` in the same
- * transaction, so kept rows keep their ids, Covers and Workout Sessions, and
- * new Routines get theirs from `coverNewRoutines`, or none without it. A
+ * transaction, so kept rows keep their ids and Workout Sessions. A
  * missing, soft-deleted or another User's Plan is `not_found`; an id that
  * isn't the Plan's is `invalid_ids`, as `savePlan` answers them.
  *
@@ -484,8 +481,7 @@ export const savePlanProposal = async (
     planVersion: readVersion,
     removedRoutineIds: removedIds = [],
     routines: sentRoutines = [],
-  }: PlanProposal,
-  options: SavePlanOptions = {}
+  }: PlanProposal
 ): Promise<SavePlanProposalResult> => {
   if (!(await lockPlan(tx, userId, planId))) {
     return { status: "not_found" };
@@ -511,13 +507,10 @@ export const savePlanProposal = async (
     return { status: "no_routines" };
   }
 
-  const saved = await savePlan(
-    tx,
-    userId,
-    planId,
-    { ...mergedDetails(plan, details), routines: merged.routines },
-    options
-  );
+  const saved = await savePlan(tx, userId, planId, {
+    ...mergedDetails(plan, details),
+    routines: merged.routines,
+  });
 
   if (saved.status !== "saved") {
     return saved;

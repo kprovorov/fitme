@@ -20,9 +20,6 @@ import {
 } from "../src/test/harness.js";
 import type { ServicesPlan } from "./routines.js";
 
-/** A Cover the services still store for a Routine (ADR 0030), never answered. */
-const STORED_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
-
 /**
  * PUT /v1/plans/{id} with the real services facade, through `asUser` on the
  * local stack's pooler, and the new Library in memory.
@@ -68,7 +65,7 @@ const set = (weight: number, reps = 8) => ({
 });
 
 /** A Plan with two Routines, the first with two Exercises, as the services create it. */
-const newPlan = (name: string, covers: (string | null)[] = [null, null]) => ({
+const newPlan = (name: string) => ({
   description: `${name} description`,
   experience_level: "intermediate",
   frequency: 3,
@@ -78,7 +75,6 @@ const newPlan = (name: string, covers: (string | null)[] = [null, null]) => ({
   place: "gym",
   routines: [
     {
-      cover: covers[0],
       description: "Squats and presses",
       exercises: [
         { exercise_slug: "barbell-back-squat", sets: [set(80), set(85)] },
@@ -87,7 +83,6 @@ const newPlan = (name: string, covers: (string | null)[] = [null, null]) => ({
       name: "Day A",
     },
     {
-      cover: covers[1],
       description: "Deadlifts",
       exercises: [{ exercise_slug: "barbell-deadlift", sets: [set(120)] }],
       name: "Day B",
@@ -162,14 +157,9 @@ const planOf = (userId: string, planId: string) =>
 const created = (
   userId: string,
   name: string,
-  {
-    activate = false,
-    covers,
-  }: { activate?: boolean; covers?: (string | null)[] } = {}
+  { activate = false }: { activate?: boolean } = {}
 ) =>
-  asUser(userId, (tx) =>
-    createPlan(tx, userId, newPlan(name, covers), { activate })
-  );
+  asUser(userId, (tx) => createPlan(tx, userId, newPlan(name), { activate }));
 
 /** Starts a Workout Session of `routineId` and logs its first set, finishing it unless `open`. */
 const sessionOf = (routineId: string, { open = false } = {}) =>
@@ -348,8 +338,6 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect(status).toBe(200);
     expect({ ...body.data, updated_at: plan.updated_at }).toStrictEqual({
       ...plan,
-      // The services still read each Routine's Cover; /v1 never answers it.
-      routines: plan.routines.map(({ cover: _cover, ...routine }) => routine),
       weight_unit: "kg",
     });
   });
@@ -426,10 +414,8 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect(finished.body.data.status).toBe("finished");
   });
 
-  it("answers no Routine's cover, leaves a kept Routine's stored Cover alone and gives a new Routine none", async () => {
-    const plan = await created(owner, "Covered", {
-      covers: [STORED_COVER, null],
-    });
+  it("answers no Routine's cover, for a kept Routine or a new one", async () => {
+    const plan = await created(owner, "Covered");
 
     const saved = unchanged(plan);
 
@@ -446,18 +432,11 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
     expect(status).toBe(200);
 
+    expect(body.data.routines).toHaveLength(2);
+
     for (const routine of body.data.routines) {
       expect(routine).not.toHaveProperty("cover");
     }
-
-    const stored = await planOf(owner, plan.id);
-
-    expect(
-      stored?.routines.map((routine) => [routine.id, routine.cover])
-    ).toStrictEqual([
-      [plan.routines[0].id, STORED_COVER],
-      [body.data.routines[1].id, null],
-    ]);
   });
 
   it("records a Weekly goal change when the active Plan's frequency changes", async () => {

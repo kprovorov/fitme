@@ -6,18 +6,19 @@ import type { PlanDetailWithRoutines } from "@fitme/services/plans";
 import { withExerciseDetails } from "./exercises";
 
 /**
- * A Routine as Arnold's tools show it: never its `cover`, which the services
- * may still answer (ADR 0030).
+ * A Routine as Arnold's tools show it: never a `cover` (ADR 0030), which the
+ * services no longer answer but a stale caller could still hand in.
  */
-const uncovered = <R extends { cover?: unknown }>({
-  cover: _cover,
-  ...routine
-}: R): Omit<R, "cover"> => routine;
+const uncovered = <R extends object>(
+  routine: R & { cover?: unknown }
+): Omit<R, "cover"> => {
+  const { cover: _cover, ...rest } = routine;
+
+  return rest;
+};
 
 /** A Plan as Arnold's tools show it: no Routine carries a `cover`. */
-export const planWithoutCovers = <
-  P extends { routines: readonly { cover?: unknown }[] },
->(
+export const planWithoutCovers = <P extends { routines: readonly object[] }>(
   plan: P
 ) => ({ ...plan, routines: plan.routines.map(uncovered) });
 

@@ -70,18 +70,19 @@ export const requireKnownSlugs = async (
 };
 
 /**
- * A Routine as the tools show it: never its `cover`, which the services may
- * still answer (ADR 0030).
+ * A Routine as the tools show it: never a `cover` (ADR 0030), which the
+ * services no longer answer but a stale caller could still hand in.
  */
-const uncovered = <R extends { cover?: unknown }>({
-  cover: _cover,
-  ...routine
-}: R): Omit<R, "cover"> => routine;
+const uncovered = <R extends object>(
+  routine: R & { cover?: unknown }
+): Omit<R, "cover"> => {
+  const { cover: _cover, ...rest } = routine;
+
+  return rest;
+};
 
 /** A Plan summary as the tools show it: no Routine carries a `cover`. */
-export const summaryWithoutCovers = <
-  P extends { routines: { cover?: unknown }[] },
->(
+export const summaryWithoutCovers = <P extends { routines: object[] }>(
   plan: P
 ) => ({ ...plan, routines: plan.routines.map(uncovered) });
 
