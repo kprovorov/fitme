@@ -1107,8 +1107,9 @@ const saveSets = async (
 /**
  * Saves a whole Plan of the User (ADR 0016): its details, then each Routine,
  * Routine Exercise and set in the order sent. A row sent with its id is
- * updated in place, one sent without is created, and a row of the Plan the body leaves out is deleted, its Workout Sessions
- * keeping their logged sets but losing the link to a deleted Routine. Every
+ * updated in place, one sent without is created, and a row of the Plan the
+ * body leaves out is deleted, its Workout Sessions keeping their logged sets
+ * but losing the link to a deleted Routine. Every
  * `order` comes from the array positions (1-based). An optional detail left
  * out is cleared. Doesn't change which Plan is active, and records the Weekly
  * goal (a change only when the active Plan's frequency changed). Returns the

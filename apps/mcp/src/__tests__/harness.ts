@@ -142,8 +142,9 @@ type PlanAnswer<P extends { routines: object[] }> =
 
 /**
  * A Plan (in full or a summary) as the services answer it: its Routines under
- * `routines` (ADR 0029), each with its `cover` (`null` unless the fake gives
- * one), which the services still answer and the tools never show (ADR 0030).
+ * `routines` (ADR 0029), each with a stale `cover` (`null` unless the fake
+ * gives one), which the services no longer answer and the tools never show
+ * (ADR 0030).
  */
 export const servicesPlan = <P extends { routines: object[] }>(
   plan: P

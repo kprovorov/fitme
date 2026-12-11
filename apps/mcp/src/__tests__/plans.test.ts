@@ -1032,7 +1032,7 @@ describe("activate_plan", () => {
 describe("no cover (ADR 0030)", () => {
   const COVER = "0b3c9a52-6e4f-4f1d-9a7e-2c8d5b1e7f40";
 
-  /** The services still answer a Routine's cover: one set, one null. */
+  /** A stale answer with a Routine's cover: one set, one null. */
   const coveredSummary = servicesPlan({
     ...planSummary,
     routines: [

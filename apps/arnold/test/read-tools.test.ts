@@ -183,7 +183,7 @@ const unsetDetailsPlan = {
 };
 
 /**
- * The Plan as the services may still answer it, each Routine with its Cover
+ * The Plan as a stale answer might carry it, each Routine with a Cover
  * (ADR 0030), which no tool shows.
  */
 const coveredPlan = {
@@ -599,7 +599,7 @@ describe("get_active_plan", () => {
     expect(notes.listExerciseNotes).not.toHaveBeenCalled();
   });
 
-  it("shows no Routine's cover, even while the services answer one", async () => {
+  it("shows no Routine's cover, even from a stale answer carrying one", async () => {
     plans.getActivePlan.mockResolvedValue(planAnswer(coveredPlan));
 
     const answer = shownRoutinesSchema.parse(
@@ -768,7 +768,7 @@ describe("get_plan", () => {
     expect(answer.routines[0].exercises[0].name).toBe("Жим лежачи");
   });
 
-  it("shows no Routine's cover, even while the services answer one", async () => {
+  it("shows no Routine's cover, even from a stale answer carrying one", async () => {
     plans.getPlan.mockResolvedValue(planAnswer(coveredPlan));
 
     const answer = shownRoutinesSchema.parse(
@@ -821,7 +821,7 @@ describe("get_plans", () => {
     expect(listed).not.toHaveProperty("workouts");
   });
 
-  it("lists no Routine's cover, even while the services answer one", async () => {
+  it("lists no Routine's cover, even from a stale answer carrying one", async () => {
     plans.listPlans.mockResolvedValue([planAnswer(coveredPlan)]);
 
     await expect(getPlans.execute({}, alice)).resolves.toStrictEqual([plan]);

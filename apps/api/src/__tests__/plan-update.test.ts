@@ -103,7 +103,7 @@ describe.each([
 
     it.each([
       [
-        "its Routine, without its Cover",
+        "its Routine",
         planUpdate,
         { id: planUpdate.routine?.id, name: planUpdate.routine?.name },
       ],

@@ -20,7 +20,7 @@ const exercises = [
   libraryExercise("barbell-deadlift", ["hamstrings"]),
 ];
 
-/** A Cover the services still answer for a Routine (ADR 0030): never shown. */
+/** A stale Cover a fake hands in for a Routine (ADR 0030): never shown. */
 const STORED_COVER = "5b1e7c2a-8d4f-4a6b-9c3e-1f2a3b4c5d6e";
 
 /** A field of the services' answer the contract never shows. */
