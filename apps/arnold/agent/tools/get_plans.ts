@@ -4,6 +4,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 
 import { requireConversationOwner } from "../lib/owner";
+import { planWithoutCovers } from "../lib/plans";
 
 export default defineTool({
   description:
@@ -16,7 +17,8 @@ export default defineTool({
       async (tx) => await listPlans(tx, userId)
     );
 
-    return plans;
+    // No Routine's cover, which the services may still answer (ADR 0030)
+    return plans.map(planWithoutCovers);
   },
   inputSchema: z.object({}),
 });

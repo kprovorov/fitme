@@ -27,7 +27,6 @@ import type {
 import { z } from "zod";
 
 import { checkExerciseSlugs, exerciseSlugSchema } from "./exercises";
-import { getLibraryIndex } from "./library-index";
 
 const WEIGHT_SCALE = 10 ** MAX_WEIGHT_DECIMALS;
 
@@ -223,14 +222,11 @@ export const toPlanProposal = (input: PlanProposalInput): PlanProposal => ({
 });
 
 /**
- * A new Plan's input as `createPlan` takes it, each Routine with the Cover
- * picked for it. Throws without a name or a frequency, which the check
+ * A new Plan's input as `createPlan` takes it, no Routine with a Cover
+ * (ADR 0030). Throws without a name or a frequency, which the check
  * refuses first.
  */
-export const toNewPlan = (
-  input: PlanProposalInput,
-  covers: readonly (string | null)[]
-): NewPlanWithRoutines => {
+export const toNewPlan = (input: PlanProposalInput): NewPlanWithRoutines => {
   const details = input.details ?? {};
   const { frequency, name } = details;
 
@@ -249,8 +245,7 @@ export const toNewPlan = (
     name,
     note: noteOf(details.note) ?? null,
     place: details.place ?? null,
-    routines: weighedRoutines(input.routines ?? []).map((routine, index) => ({
-      cover: covers[index] ?? null,
+    routines: weighedRoutines(input.routines ?? []).map((routine) => ({
       description: routine.description,
       exercises: routine.exercises.map((exercise) => ({
         exercise_slug: exercise.exercise_slug,
@@ -597,9 +592,6 @@ const changedSlugs = (
   );
 };
 
-const LIBRARY_INDEX_UNAVAILABLE =
-  "The exercise library is unavailable right now, so the proposal wasn't shown. Try again in a moment.";
-
 /** The ids a new Plan's rows carry, none of which a new row has. */
 const sentRowIds = (input: PlanProposalInput): string[] =>
   (input.routines ?? []).flatMap((routine) => [
@@ -614,8 +606,7 @@ const sentRowIds = (input: PlanProposalInput): string[] =>
  * Checks a proposal of a whole new Plan: no marker, removal or row id (there
  * is no Plan to have them), a name, a frequency and at least one Routine
  * (the schema already holds each Routine to an Exercise and each Exercise to
- * a set), every slug against the new Library, and that the Library index can
- * load for the Routines' Covers.
+ * a set) and every slug against the new Library.
  */
 const checkNewPlan = async (
   input: PlanProposalInput
@@ -654,13 +645,7 @@ const checkNewPlan = async (
     )
   );
 
-  if (unknown) {
-    return unknown.error;
-  }
-
-  const index = await getLibraryIndex().lookup([]);
-
-  return index.status === "unavailable" ? LIBRARY_INDEX_UNAVAILABLE : null;
+  return unknown ? unknown.error : null;
 };
 
 /** The set positions of a change whose weight was left empty. */
@@ -680,9 +665,8 @@ const emptyWeights = (input: PlanProposalInput): string[] =>
  * it (ADR 0027): its shape and every Plan bound, every Exercise slug against
  * the new Library, that the Plan is the User's and still the one Arnold read
  * (its version marker), every row id against the Plan under the parent it
- * was read under, the Routines the Plan would be left with, that it changes
- * something, and that the Library index can load when it adds a Routine (for
- * its Cover). Without a `plan_id` it's a new Plan, checked by
+ * was read under, the Routines the Plan would be left with, and that it
+ * changes something. Without a `plan_id` it's a new Plan, checked by
  * `checkNewPlan`. Answers `null` when it passes, else the reason for the
  * model, naming what to fix. Reads only; nothing is written.
  */
@@ -739,25 +723,11 @@ export const checkPlanProposal = async (
 
   const slugs = changedSlugs(plan, input);
 
-  if (slugs.length > 0) {
-    const unknown = await checkExerciseSlugs(slugs);
-
-    if (unknown) {
-      return unknown.error;
-    }
+  if (slugs.length === 0) {
+    return null;
   }
 
-  const newRoutines = (input.routines ?? []).filter(
-    (routine) => routine.id === undefined
-  ).length;
+  const unknown = await checkExerciseSlugs(slugs);
 
-  if (newRoutines > 0) {
-    const index = await getLibraryIndex().lookup([]);
-
-    if (index.status === "unavailable") {
-      return LIBRARY_INDEX_UNAVAILABLE;
-    }
-  }
-
-  return null;
+  return unknown ? unknown.error : null;
 };

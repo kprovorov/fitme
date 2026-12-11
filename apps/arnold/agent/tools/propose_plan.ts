@@ -5,8 +5,6 @@ import { defineTool } from "eve/tools";
 import type { ToolContext } from "eve/tools";
 import type { ApprovalContext } from "eve/tools/approval";
 
-import { loadCoverPicker } from "../lib/covers";
-import type { CoverPicker } from "../lib/covers";
 import { isEvalRunnerTurn, isLocalEvalRun } from "../lib/eval-runner";
 import { ownerOfTurn, requireConversationOwner } from "../lib/owner";
 import {
@@ -25,35 +23,25 @@ import type { PlanProposalInput } from "../lib/plan-proposals";
 import { heldCallKey } from "../lib/request-key";
 import { offeredForCardPerModelCall } from "../lib/tool-offer";
 
-/** The picker of a save that adds no Routine, so has no Cover to pick. */
-const NO_COVERS = { pick: (() => []) satisfies CoverPicker };
-
 /** What the model is told about a second proposal in one response. */
 export const ONE_PROPOSAL_PER_STEP =
   "Only one plan proposal can wait for the user at a time, and this response already made one. Put every change in that one proposal; this one wasn't shown.";
 
 /**
  * Creates the new Plan a proposal holds, as the owner, and makes it the
- * active Plan, each Routine with a Cover. The request key is the held call's
- * own, so a re-run of this call answers the Plan its first run made.
+ * active Plan, no Routine with a Cover (ADR 0030). The request key is the
+ * held call's own, so a re-run of this call answers the Plan its first run
+ * made.
  */
 const createProposedPlan = async (
   userId: string,
   input: PlanProposalInput,
   ctx: ToolContext
 ) => {
-  const picker = await loadCoverPicker();
-
-  if ("error" in picker) {
-    throw new Error(picker.error);
-  }
-
-  const covers = picker.pick(input.routines ?? [], []);
-
   const created = await asUser(
     userId,
     async (tx) =>
-      await createPlan(tx, userId, toNewPlan(input, covers), {
+      await createPlan(tx, userId, toNewPlan(input), {
         activate: true,
         requestKey: heldCallKey(ctx),
       })
@@ -150,25 +138,12 @@ export const createProposePlan = () => {
         return await createProposedPlan(userId, input, ctx);
       }
 
-      const addsRoutines = (input.routines ?? []).some(
-        (routine) => routine.id === undefined
-      );
-
-      // Only a new Routine needs a Cover, so only then the Library and index
-      const picker = addsRoutines ? await loadCoverPicker() : NO_COVERS;
-
-      // A tool error, never an `{ error }` result: the app draws the card's
-      // outcome from the call
-      if ("error" in picker) {
-        throw new Error(picker.error);
-      }
-
+      // Every refusal below is a tool error, never an `{ error }` result: the
+      // app draws the card's outcome from the call
       const saved = await asUser(
         userId,
         async (tx) =>
-          await savePlanProposal(tx, userId, planId, toPlanProposal(input), {
-            coverNewRoutines: picker.pick,
-          })
+          await savePlanProposal(tx, userId, planId, toPlanProposal(input))
       );
 
       switch (saved.status) {

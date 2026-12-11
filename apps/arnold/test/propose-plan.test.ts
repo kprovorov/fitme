@@ -12,16 +12,9 @@ import type { ApprovalContext, ApprovalStatus } from "eve/tools/approval";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LibraryModule from "../agent/lib/library";
-import type * as LibraryIndexModule from "../agent/lib/library-index";
 import { PLAN_CHANGED } from "../agent/lib/plan-proposals";
 import type { PlanProposalInput } from "../agent/lib/plan-proposals";
 import { testLibrary } from "./library";
-import {
-  BACK_COVER,
-  CHEST_COVERS,
-  LEGS_COVER,
-  testLibraryIndex,
-} from "./library-index";
 import { changesAnswer, planDetailAnswer } from "./routine-names";
 import {
   contextFor,
@@ -77,15 +70,6 @@ vi.mock<typeof LibraryModule>(import("../agent/lib/library"), async () => {
   return { getLibrary: () => library.get() };
 });
 
-vi.mock<typeof LibraryIndexModule>(
-  import("../agent/lib/library-index"),
-  async () => {
-    const { testLibraryIndex: index } = await import("./library-index");
-
-    return { getLibraryIndex: () => index.get() };
-  }
-);
-
 const proposePlan = await import("../agent/tools/propose_plan");
 const { planVersion } = await import("@fitme/services/plan-proposals");
 
@@ -101,7 +85,6 @@ const BENCH_SET_2 = "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a";
 const SQUAT_SET = "5e6f7a8b-9c0d-4e1f-8a3b-4c5d6e7f8a9b";
 
 const PUSH: PlanRoutine = {
-  cover: CHEST_COVERS[0],
   description: "",
   exercises: [
     {
@@ -132,7 +115,6 @@ const PUSH: PlanRoutine = {
 };
 
 const LEGS: PlanRoutine = {
-  cover: null,
   description: "",
   exercises: [
     {
@@ -419,7 +401,6 @@ describe("propose_plan", () => {
     observability.reportError.mockReset();
     observability.reportError.mockResolvedValue(undefined);
     testLibrary.reset();
-    testLibraryIndex.reset();
   });
 
   describe("offer", () => {
@@ -873,17 +854,6 @@ describe("propose_plan", () => {
       await expect(check(heavierPush())).resolves.toBe("user-approval");
       expect(proposals.savePlanProposal).not.toHaveBeenCalled();
     });
-
-    it("refuses a new Routine with a retry reason when the index can't load", async () => {
-      testLibraryIndex.reset({ loads: "fail" });
-
-      expect(denialReason(await check(newPull()))).toContain(
-        "Try again in a moment"
-      );
-
-      // A change to kept Routines needs no Cover
-      await expect(check(heavierPush())).resolves.toBe("user-approval");
-    });
   });
 
   describe("a new Plan", () => {
@@ -1034,14 +1004,6 @@ describe("propose_plan", () => {
       expect(plans.createPlan).not.toHaveBeenCalled();
     });
 
-    it("refuses with a retry reason when the index can't load", async () => {
-      testLibraryIndex.reset({ loads: "fail" });
-
-      expect(denialReason(await check(newPlan()))).toContain(
-        "Try again in a moment"
-      );
-    });
-
     it("creates the Plan once, active, as the owner, answering its id and counts", async () => {
       await expect(
         freshTool().execute(newPlan(), alice)
@@ -1081,14 +1043,13 @@ describe("propose_plan", () => {
       expect(proposals.savePlanProposal).not.toHaveBeenCalled();
     });
 
-    it("saves a set with no weight as a set with no weight, and gives each Routine a Cover", async () => {
+    it("saves a set with no weight as a set with no weight, and no Routine with a Cover", async () => {
       await freshTool().execute(newPlan(), alice);
 
       const created = plans.createPlan.mock.calls[0]?.[2];
 
       expect(created?.routines).toStrictEqual([
         {
-          cover: expect.toBeOneOf([...CHEST_COVERS]),
           description: "",
           exercises: [
             {
@@ -1110,7 +1071,6 @@ describe("propose_plan", () => {
           name: "Push",
         },
         {
-          cover: expect.toBeOneOf([BACK_COVER, LEGS_COVER]),
           description: "Back day",
           exercises: [
             {
@@ -1157,17 +1117,6 @@ describe("propose_plan", () => {
 
       expect(createdPlans.size).toBe(2);
     });
-
-    it("fails with a retry reason, writing nothing, when the index can't load", async () => {
-      testLibraryIndex.reset({ loads: "fail" });
-
-      await expect(freshTool().execute(newPlan(), alice)).rejects.toThrow(
-        "Try again in a moment"
-      );
-
-      expect(db.asUser).not.toHaveBeenCalled();
-      expect(plans.createPlan).not.toHaveBeenCalled();
-    });
   });
 
   describe("execute", () => {
@@ -1201,39 +1150,22 @@ describe("propose_plan", () => {
           planVersion: VERSION,
           removedRoutineIds: undefined,
           routines: input.routines,
-        },
-        { coverNewRoutines: expect.any(Function) }
+        }
       );
     });
 
-    it("gives new Routines Covers, counting the kept ones' as used", async () => {
-      await freshTool().execute(newPull(), alice);
+    it("saves a new Routine with no Cover picker", async () => {
+      await expect(
+        freshTool().execute(newPull(), alice)
+      ).resolves.toMatchObject({ plan_id: PLAN_ID });
 
-      const pick =
-        proposals.savePlanProposal.mock.calls[0]?.[4]?.coverNewRoutines;
-
-      if (pick === undefined) {
-        throw new Error("Expected the save to pick new Routines' Covers");
-      }
-
-      const [cover] = pick(
-        [
-          {
-            description: "",
-            exercises: [{ exercise_slug: "bench-press", sets: [] }],
-            name: "Pull",
-          },
-        ],
-        [CHEST_COVERS[0]]
-      );
-
-      // The other chest Cover, since the kept Push holds the first
-      expect(cover).toBe(CHEST_COVERS[1]);
+      expect(proposals.savePlanProposal).toHaveBeenCalledOnce();
+      // The services take no options: no Cover is picked for the new Pull
+      expect(proposals.savePlanProposal.mock.calls[0]).toHaveLength(4);
     });
 
-    it("saves a change adding no Routine while the Library and index can't load", async () => {
+    it("saves a change bringing in no slug while the Library can't load", async () => {
       testLibrary.reset({ loads: "fail" });
-      testLibraryIndex.reset({ loads: "fail" });
 
       await expect(
         freshTool().execute(
@@ -1268,17 +1200,6 @@ describe("propose_plan", () => {
       await expect(freshTool().execute(heavierPush(), alice)).rejects.toThrow(
         PLAN_CHANGED
       );
-    });
-
-    it("fails with a retry reason, writing nothing, when the index can't load", async () => {
-      testLibraryIndex.reset({ loads: "fail" });
-
-      await expect(freshTool().execute(newPull(), alice)).rejects.toThrow(
-        "Try again in a moment"
-      );
-
-      expect(db.asUser).not.toHaveBeenCalled();
-      expect(proposals.savePlanProposal).not.toHaveBeenCalled();
     });
 
     it("fails, naming them, when the save finds ids that aren't the Plan's", async () => {
