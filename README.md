@@ -12,7 +12,6 @@ Users sign in with [Clerk](https://clerk.com). Data lives in Supabase Postgres, 
 | `apps/arnold` | `@fitme/arnold` | Arnold, Fitme's AI: an [EVE](https://www.npmjs.com/package/eve) agent, models through Vercel AI Gateway |
 | `apps/api` | `@fitme/api` | Hono REST API (client config, Arnold model list) |
 | `apps/jobs` | `@fitme/jobs` | Scheduled jobs: private functions on Vercel Schedules |
-| `apps/library` | `@fitme/library` | Library API: Hono + zod-openapi over a baked-in `library.json` |
 | `apps/mcp` | `@fitme/mcp` | MCP server (Streamable HTTP, Clerk OAuth) for ChatGPT and other MCP clients |
 | `apps/webhooks` | `@fitme/webhooks` | Hono app receiving third-party webhooks (Clerk account deletion) |
 | `apps/web` | `@fitme/web` | Next.js web app (account area) |
@@ -46,7 +45,6 @@ pnpm dev:mcp             # :3002
 pnpm dev:api             # :3003
 pnpm dev:webhooks        # :3004
 pnpm dev:arnold          # :3005
-pnpm dev:library         # :3006, serving the made-up fixture library
 pnpm jobs job:forgotten-workout-sessions # one run of the scheduled job, against the local stack
 ```
 

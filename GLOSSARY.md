@@ -66,7 +66,7 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Legacy Library**: The Library the current one replaced: the private `fitme-exercises` repository's Exercises and the Covers, served by the Library API. No supported build reads it, and it's being deleted. _Avoid_: Old library, v1 library
 
-**Library API**: The deprecated service (`apps/library`) that served the Legacy Library. No supported build calls it, and it's being removed. _Avoid_: Exercise API, Exercise Library API, exercises service
+**Library API**: The deleted service that served the Legacy Library (ADR 0030). _Avoid_: Exercise API, Exercise Library API, exercises service
 
 ### Arnold
 

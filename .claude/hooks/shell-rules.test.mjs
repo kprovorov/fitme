@@ -687,7 +687,7 @@ void describe("printing env file values", () => {
     "tail apps/mcp/.env",
     "grep SECRET apps/api/.env",
     "less apps/webhooks/.env",
-    "sed 's/\\(SECRET\\|KEY\\)=.*/x/' apps/library/.env",
+    "sed 's/\\(SECRET\\|KEY\\)=.*/x/' apps/webhooks/.env",
     "sed -n 1,5p apps/api/.env",
     "cut -d= -f2 apps/api/.env",
     "awk -F= '{print $2}' apps/api/.env",

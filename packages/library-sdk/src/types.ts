@@ -1,7 +1,7 @@
 import type { LegacyMuscleGroup } from "@fitme/core/models";
 
-// The Library API's `GET /covers` answer, mirroring `apps/library`'s zod
-// schemas (src/schemas.ts): change both together.
+// The deleted Library API's `GET /covers` answer, as its zod schemas
+// described it.
 
 /**
  * A Cover (`GET /covers`): a photo a Routine's card shows, tagged with the

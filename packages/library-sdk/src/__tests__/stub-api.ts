@@ -16,7 +16,7 @@ export interface StubRequest {
 }
 
 /**
- * A stubbed `fetch` answering `GET /covers` the way `apps/library` does
+ * A stubbed `fetch` answering `GET /covers` the way the Library API did
  * (every Cover, in the order given), recording every request. `respond`
  * replaces the answer, to stub failures.
  */

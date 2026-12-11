@@ -63,9 +63,6 @@ jobs:
       - name: Write the declaration files Metro generates
         run: node scripts/mobile-types.mjs
 
-      - name: Generate the Library bundle
-        run: pnpm library generate
-
       - name: Lint and format (ultracite)
         run: pnpm check
 

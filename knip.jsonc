@@ -56,15 +56,6 @@
         "@vercel/blob",
       ],
     },
-    "apps/library": {
-      "ignoreDependencies": [
-        // Runtime deps of @fitme/rate-limit, which tsdown keeps external:
-        // AGENTS.md requires them in the app's dependencies.
-        "@upstash/ratelimit",
-        "@upstash/redis",
-        "@vercel/functions",
-      ],
-    },
     "apps/jobs": {
       "entry": [
         // The functions Vercel builds, one per job.

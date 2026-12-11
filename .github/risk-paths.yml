@@ -65,8 +65,6 @@ high:
 medium:
   # Demoted from high
   - apps/arnold/agent/lib/models.ts
-  - apps/library/src/auth.ts
-  - apps/library/src/create-app.ts
   - apps/web/proxy.ts
   - apps/web/lib/routes.ts
   - packages/supabase/scripts/**
@@ -81,8 +79,6 @@ medium:
   - apps/mcp/src/**
   - apps/api/src/**
   - apps/webhooks/src/**
-  - apps/library/src/**
-  - apps/library/openapi.json
   - apps/api/openapi.json
   # Mobile data layer (no OTA updates)
   - apps/mobile/hooks/**
