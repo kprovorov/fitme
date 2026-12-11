@@ -1,6 +1,6 @@
 import type { reportError as observabilityReportError } from "@fitme/observability/node";
 
-import type { LibraryIndex, LibraryV2 } from "./library.js";
+import type { LibraryV2 } from "./library.js";
 import { createServicesFromEnv } from "./services.js";
 import type { ServicesFactory, UserServices } from "./services.js";
 import { ToolError } from "./tools/helpers.js";
@@ -16,13 +16,9 @@ export interface ToolContext {
    */
   getServices: () => UserServices;
   /**
-   * The instance's Library index (ADR 0018), shared by every request: the
-   * Plan writes check Exercise slugs and pick Covers against it.
-   */
-  libraryIndex: LibraryIndex;
-  /**
    * The instance's Library (ADR 0022), shared by every request: searches,
-   * `get_exercise` and the reads' Exercise names.
+   * `get_exercise`, the reads' Exercise names and the Plan writes' slug
+   * check.
    */
   library: LibraryV2;
   /** Reports a tool's unexpected failure; expected ones never reach it. */
@@ -36,8 +32,6 @@ export interface ClerkUser {
 
 export interface ToolContextOptions {
   createServices?: ServicesFactory;
-  /** The instance's Library index, built once per app, never per request. */
-  libraryIndex: LibraryIndex;
   /** The instance's Library, built once per app, never per request. */
   library: LibraryV2;
   reportError: ReportError;
@@ -50,13 +44,12 @@ const NOT_CONFIGURED_MESSAGE =
 
 /**
  * Tool context for a verified Clerk User: their tools run on services bound to
- * that User id through `asUser`, so RLS sees them as the caller, on the
- * instance's Library (searches, names) and on the Library index (Plan writes).
+ * that User id through `asUser`, so RLS sees them as the caller, and on the
+ * instance's Library (searches, names, the Plan writes' slug check).
  */
 export const createToolContext = ({
   createServices = createServicesFromEnv,
   library,
-  libraryIndex,
   reportError,
   user,
 }: ToolContextOptions): ToolContext => {
@@ -73,7 +66,6 @@ export const createToolContext = ({
       return services;
     },
     library,
-    libraryIndex,
     reportError,
   };
 };

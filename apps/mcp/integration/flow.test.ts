@@ -14,7 +14,6 @@ import {
   callOk,
   connectAs,
   createTestUser,
-  INTEGRATION_COVERS,
   pickExercises,
   planInput,
 } from "./setup.js";
@@ -162,17 +161,23 @@ describe("plan and routine flow against the local stack", () => {
     ).toStrictEqual([8, 6]);
   });
 
-  it("stores a Cover for each Routine, by its most-trained muscle group", async () => {
+  it("shows no Routine's cover (ADR 0030)", async () => {
     const stored = await callOk<PlanDetail>(client, "get_plan", {
       planId: plan.id,
     });
 
-    expect(
-      stored.routines.map(({ cover, name }) => ({ cover, name }))
-    ).toStrictEqual([
-      { cover: INTEGRATION_COVERS.quadriceps.id, name: "Day A" },
-      { cover: INTEGRATION_COVERS.back.id, name: "Day B" },
-    ]);
+    for (const routine of stored.routines) {
+      expect(routine).not.toHaveProperty("cover");
+    }
+
+    const plans = await callOk<PlanSummary[]>(client, "list_plans");
+    const listed = plans.find((summary) => summary.id === plan.id);
+
+    expect(listed?.routines).toHaveLength(2);
+
+    for (const routine of listed?.routines ?? []) {
+      expect(routine).not.toHaveProperty("cover");
+    }
   });
 
   it("rejects unknown Exercise slugs without creating a plan", async () => {
@@ -518,11 +523,9 @@ describe("plan and routine flow against the local stack", () => {
       planId: plan.id,
     });
 
-    expect(
-      stored.routines.map(({ cover, name }) => ({ cover, name }))
-    ).toStrictEqual([
-      { cover: INTEGRATION_COVERS.back.id, name: "Day B" },
-      { cover: INTEGRATION_COVERS.quadriceps.id, name: "Day A" },
+    expect(stored.routines.map((routine) => routine.name)).toStrictEqual([
+      "Day B",
+      "Day A",
     ]);
     plan = replaced;
 

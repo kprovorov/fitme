@@ -1,11 +1,6 @@
-import { createLibraryIndex } from "@fitme/library-bundle/library-index";
-import type { LibraryIndex } from "@fitme/library-bundle/library-index";
-import { libraryBundleSource } from "@fitme/library-bundle/source";
 import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
 import type { LibraryV2 } from "@fitme/library-bundle/v2/library";
 import { libraryV2BundleSource } from "@fitme/library-bundle/v2/source";
-
-export type { LibraryIndex } from "@fitme/library-bundle/library-index";
 
 export type { LibraryV2 } from "@fitme/library-bundle/v2/library";
 
@@ -36,7 +31,8 @@ const supabaseUrlFromEnv = () => {
 
 /**
  * The instance's Library (ADR 0022), which `list_exercises`, `get_exercise`
- * and the reads' Exercise names come from, in process: production's
+ * the reads' Exercise names and the Plan writes' slug check come from, in
+ * process: production's
  * `exercises.json` from the private Blob store over Vercel OIDC
  * (`BLOB_STORE_ID`), `LIBRARY_V2_BUNDLE` or the committed made-up fixture
  * anywhere else. Loaded on first use and kept for the life of the instance;
@@ -69,24 +65,3 @@ export const libraryFromEnv = (
     supabaseUrl: supabaseUrl ?? PLACEHOLDER_SUPABASE_URL,
   });
 };
-
-/**
- * The instance's Library index (ADR 0018), which the Plan writes check
- * Exercise slugs and pick Covers against: over production's Blob store,
- * `LIBRARY_BUNDLE` or the committed fixture anywhere else. Loaded on the
- * first write that asks and kept for the life of the instance; every failed
- * load is reported through `reportError`.
- */
-export const libraryIndexFromEnv = (
-  reportError: (error: Error) => Promise<void>
-): LibraryIndex =>
-  createLibraryIndex({
-    load: libraryBundleSource({
-      env: {
-        BLOB_STORE_ID: process.env.BLOB_STORE_ID,
-        LIBRARY_BUNDLE: process.env.LIBRARY_BUNDLE,
-        VERCEL_ENV: process.env.VERCEL_ENV,
-      },
-    }).load,
-    reportError,
-  });

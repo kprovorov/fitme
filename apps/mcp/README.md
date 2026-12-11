@@ -40,9 +40,8 @@ See `.env.example`. The variables are read from the process environment (Vercel 
 | `CLERK_PUBLISHABLE_KEY` | Its publishable key; names the instance in the OAuth metadata. |
 | `FITME_DATABASE_URL` | The `fitme` login's Supavisor transaction-pooler URL with `?application_name=mcp`; the user tools run through it (`asUser`). Service-role strength. |
 | `MCP_PUBLIC_URL` | Public URL advertised as the OAuth resource; set it in production. |
-| `BLOB_STORE_ID` | Production: the private Blob store holding both bundles (`exercises.json` for the Library, `library.json` for the Plan writes' Library index), read over Vercel OIDC. |
+| `BLOB_STORE_ID` | Production: the private Blob store holding the Library's bundle (`exercises.json`), read over Vercel OIDC. |
 | `LIBRARY_V2_BUNDLE` | Outside production: the v2 bundle the Library is loaded from; unset, the committed made-up fixture. |
-| `LIBRARY_BUNDLE` | Outside production: the v1 bundle the Plan writes' Library index is built from; unset, the committed fixture. |
 | `SUPABASE_URL` | The Supabase project the Library's media (thumbnails, videos) is on; unset outside production, a placeholder project. |
 
 The MCP endpoint fails closed: without `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` or `FITME_DATABASE_URL` it answers **HTTP 500** to every request instead of serving without auth. Production uses the production Clerk instance; every other environment uses the development instance.
@@ -62,7 +61,7 @@ Inside a request that passed the check:
 - Database errors are returned as `isError: true` results carrying the Postgres message (never the SQL); any other failure is returned as "The database request failed." Both are reported to Sentry (`fitme-mcp`); expected outcomes (not found, invalid input, 401) aren't.
 - Every write runs in one transaction with its read-back, so it either returns its result or fails without changing anything.
 - Paginated tools (`list_exercises`, `list_workout_sessions`) return an empty page with the `total` when the offset is past the end.
-- Exercises are referred to by their Exercise slug (`exercise_slug`), never a uuid, and come from the Library ([ADR 0022](../../docs/adr/)), loaded from its v2 bundle into the server's own memory once per instance: no Library API call. A write carrying slugs (`create_plan`, `update_plan` with `routines`) checks them against the Library index before its transaction: unknown slugs are an error naming them, and nothing is written. Plan and Workout Session reads add each Exercise's `name` and primary `muscle_groups` after their transaction (an old slug named after the Exercise replacing it); a slug the Library doesn't know, or a bundle that can't load, gets a name derived from the slug, and the read still answers. A bundle that can't load fails searches and `get_exercise` (and an index that can't load fails writes) with "Library unavailable, try again." (reported to Sentry).
+- Exercises are referred to by their Exercise slug (`exercise_slug`), never a uuid, and come from the Library ([ADR 0022](../../docs/adr/)), loaded from its v2 bundle into the server's own memory once per instance: no Library API call. A write carrying slugs (`create_plan`, `update_plan` with `routines`) checks them against the Library before its transaction: unknown slugs are an error naming them, and nothing is written. Plan and Workout Session reads add each Exercise's `name` and primary `muscle_groups` after their transaction (an old slug named after the Exercise replacing it); a slug the Library doesn't know, or a bundle that can't load, gets a name derived from the slug, and the read still answers. A bundle that can't load fails searches, `get_exercise` and those writes with "Library unavailable, try again." (reported to Sentry).
 
 ## Tools
 

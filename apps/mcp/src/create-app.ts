@@ -22,8 +22,8 @@ import {
 import type { AuthVariables } from "./auth.js";
 import { createToolContext } from "./context.js";
 import type { ReportError } from "./context.js";
-import { libraryFromEnv, libraryIndexFromEnv } from "./library.js";
-import type { LibraryIndex, LibraryV2 } from "./library.js";
+import { libraryFromEnv } from "./library.js";
+import type { LibraryV2 } from "./library.js";
 import { mcpHandler } from "./mcp-handler.js";
 import { answerUnsupportedProtocolVersion } from "./protocol-version.js";
 import { createMcpServer } from "./server.js";
@@ -48,11 +48,6 @@ export interface CreateAppOptions {
    * `libraryFromEnv`, reporting through `reportError`.
    */
   library?: LibraryV2;
-  /**
-   * Overrides the instance's Library index (used by tests); by default
-   * `libraryIndexFromEnv`, reporting through `reportError`.
-   */
-  libraryIndex?: LibraryIndex;
   logRequests?: boolean;
   /**
    * Reports an unexpected failure: unhandled errors on the endpoint and tools
@@ -96,13 +91,11 @@ export const createApp = ({
   createServices,
   identifyUser = identifyObservedUser,
   library,
-  libraryIndex,
   logRequests = true,
   reportError,
 }: CreateAppOptions) => {
-  // One per instance, so a warm instance checks writes with no network call
-  const index = libraryIndex ?? libraryIndexFromEnv(reportError);
-  // One per instance too: the bundle is loaded once and searched in memory
+  // One per instance: the bundle is loaded once, then searched and checked in
+  // memory, so a warm instance checks writes with no network call
   const exercises = library ?? libraryFromEnv(reportError);
 
   const app = new Hono<{ Variables: AuthVariables }>();
@@ -166,7 +159,6 @@ export const createApp = ({
           context: createToolContext({
             createServices,
             library: exercises,
-            libraryIndex: index,
             reportError,
             user: c.get("clerkUser"),
           }),
