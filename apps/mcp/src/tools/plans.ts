@@ -16,7 +16,7 @@ import {
   namedPlan,
   requireKnownSlugs,
   routineSlugs,
-  showSummary,
+  summaryWithoutCovers,
 } from "./library.js";
 import * as planSchemas from "./plan-schemas.js";
 import { planNoteSchema, routinesSchema } from "./plan-schemas.js";
@@ -47,7 +47,7 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     withServices(ctx, async (_args, services) => {
       const plans = await services.listPlans();
 
-      return asJson(plans.map(showSummary));
+      return asJson(plans.map(summaryWithoutCovers));
     })
   );
 
@@ -194,7 +194,7 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
     withServices(ctx, async ({ planId }, services) =>
       asJson({
         activated: true,
-        plan: showSummary(
+        plan: summaryWithoutCovers(
           requireFound(
             await services.activatePlan(planId),
             planNotFound(planId)

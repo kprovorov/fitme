@@ -79,7 +79,9 @@ const uncovered = <R extends { cover?: unknown }>({
 }: R): Omit<R, "cover"> => routine;
 
 /** A Plan summary as the tools show it: no Routine carries a `cover`. */
-export const showSummary = <P extends { routines: { cover?: unknown }[] }>(
+export const summaryWithoutCovers = <
+  P extends { routines: { cover?: unknown }[] },
+>(
   plan: P
 ) => ({ ...plan, routines: plan.routines.map(uncovered) });
 
