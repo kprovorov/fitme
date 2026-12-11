@@ -182,6 +182,18 @@ const unsetDetailsPlan = {
   workout_duration: null,
 };
 
+/**
+ * The Plan as the services may still answer it, each Routine with its Cover
+ * (ADR 0030), which no tool shows.
+ */
+const coveredPlan = {
+  ...plan,
+  routines: plan.routines.map((routine) => ({
+    ...routine,
+    cover: "11111111-1111-4111-8111-111111111111",
+  })),
+};
+
 const loggedSet = {
   ...set,
   logged_at: null,
@@ -281,6 +293,11 @@ const shownExerciseSchema = foundExerciseSchema.extend({
 
 const shownPlanSchema = z.object({
   routines: z.array(z.object({ exercises: z.array(shownExerciseSchema) })),
+});
+
+/** A shown Plan's Routines with every key kept, to see what one carries. */
+const shownRoutinesSchema = z.object({
+  routines: z.array(z.record(z.string(), z.unknown())),
 });
 
 const shownSessionSchema = z.object({
@@ -582,6 +599,17 @@ describe("get_active_plan", () => {
     expect(notes.listExerciseNotes).not.toHaveBeenCalled();
   });
 
+  it("shows no Routine's cover, even while the services answer one", async () => {
+    plans.getActivePlan.mockResolvedValue(planAnswer(coveredPlan));
+
+    const answer = shownRoutinesSchema.parse(
+      await getActivePlan.execute({}, alice)
+    );
+
+    expect(answer.routines[0]).toHaveProperty("id", "routine_1");
+    expect(answer.routines[0]).not.toHaveProperty("cover");
+  });
+
   it("tells the model when no Plan is active", async () => {
     plans.getActivePlan.mockResolvedValue(null);
 
@@ -740,6 +768,17 @@ describe("get_plan", () => {
     expect(answer.routines[0].exercises[0].name).toBe("Жим лежачи");
   });
 
+  it("shows no Routine's cover, even while the services answer one", async () => {
+    plans.getPlan.mockResolvedValue(planAnswer(coveredPlan));
+
+    const answer = shownRoutinesSchema.parse(
+      await getPlan.execute({ plan_id: PLAN_ID }, alice)
+    );
+
+    expect(answer.routines[0]).toHaveProperty("id", "routine_1");
+    expect(answer.routines[0]).not.toHaveProperty("cover");
+  });
+
   it("sends the model to get_plans for a Plan it can't read: missing, deleted or another User's", async () => {
     plans.getPlan.mockResolvedValue(null);
 
@@ -780,6 +819,12 @@ describe("get_plans", () => {
 
     expect(listed).toHaveProperty("routines", plan.routines);
     expect(listed).not.toHaveProperty("workouts");
+  });
+
+  it("lists no Routine's cover, even while the services answer one", async () => {
+    plans.listPlans.mockResolvedValue([planAnswer(coveredPlan)]);
+
+    await expect(getPlans.execute({}, alice)).resolves.toStrictEqual([plan]);
   });
 
   it("lists a Plan whose details are unset, passing each on as null", async () => {
