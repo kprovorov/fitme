@@ -44,9 +44,12 @@ interface NamedRef {
   name: string | null;
 }
 
-/** The Routine a Plan Update changes, with its Cover id (ADR 0014). */
+/**
+ * The Routine a Plan Update changes, with its Cover id (ADR 0014). Still
+ * answered, but optional, as on `PlanRoutine` (ADR 0030's expand step).
+ */
 export interface PlanUpdateRoutine extends NamedRef {
-  cover: string | null;
+  cover?: string | null;
 }
 
 /** A set the Plan gets, its targets taken from what the User logged. */

@@ -219,6 +219,107 @@ describe("Plan Proposal save", () => {
     expect(planVersion(await read(owner, plan.id))).toBe(planVersion(plan));
   });
 
+  it("answers the same marker for Plans that differ only in their Covers", async () => {
+    const owner = newUser("MarkerCovers");
+    const plan = await seed(owner);
+
+    const otherCovers = structuredClone(plan);
+    otherCovers.routines[0].cover = randomUUID();
+    otherCovers.routines[1].cover = null;
+
+    const noCovers = structuredClone(plan);
+
+    for (const routine of noCovers.routines) {
+      delete routine.cover;
+    }
+
+    expect(planVersion(otherCovers)).toBe(planVersion(plan));
+    expect(planVersion(noCovers)).toBe(planVersion(plan));
+  });
+
+  it("changes the marker for any change but a Cover", async () => {
+    const owner = newUser("MarkerChanges");
+    const plan = await seed(owner);
+
+    const changes: Record<string, (changed: PlanDetail) => void> = {
+      "exercise id": (p) => {
+        p.routines[0].exercises[0].id = randomUUID();
+      },
+      "exercise order": (p) => {
+        p.routines[0].exercises[0].order = 9;
+      },
+      "exercise slug": (p) => {
+        p.routines[0].exercises[0].exercise_slug = rowSlug;
+      },
+      "plan description": (p) => {
+        p.description = "Other";
+      },
+      "plan experience level": (p) => {
+        p.experience_level = "advanced";
+      },
+      "plan frequency": (p) => {
+        p.frequency = 3;
+      },
+      "plan goal": (p) => {
+        p.goal = null;
+      },
+      "plan id": (p) => {
+        p.id = randomUUID();
+      },
+      "plan name": (p) => {
+        p.name = "Other";
+      },
+      "plan note": (p) => {
+        p.note = null;
+      },
+      "plan place": (p) => {
+        p.place = null;
+      },
+      "plan workout duration": (p) => {
+        p.workout_duration = 60;
+      },
+      "routine description": (p) => {
+        p.routines[0].description = "Other";
+      },
+      "routine id": (p) => {
+        p.routines[0].id = randomUUID();
+      },
+      "routine name": (p) => {
+        p.routines[0].name = "Other";
+      },
+      "routine order": (p) => {
+        p.routines[0].order = 9;
+      },
+      "routines' rotation": (p) => {
+        p.routines.reverse();
+      },
+      "set id": (p) => {
+        p.routines[0].exercises[0].sets[0].id = randomUUID();
+      },
+      "set order": (p) => {
+        p.routines[0].exercises[0].sets[0].order = 9;
+      },
+      "set reps": (p) => {
+        p.routines[0].exercises[0].sets[0].reps_recommended = 99;
+      },
+      "set rest": (p) => {
+        p.routines[0].exercises[0].sets[0].rest_recommended = 30;
+      },
+      "set weight": (p) => {
+        p.routines[0].exercises[0].sets[0].weight_recommended = 1;
+      },
+    };
+
+    const unnoticed = Object.entries(changes).flatMap(([change, apply]) => {
+      const changed = structuredClone(plan);
+      apply(changed);
+
+      return planVersion(changed) === planVersion(plan) ? [change] : [];
+    });
+
+    expect(unnoticed).toStrictEqual([]);
+  });
+
   it("changes one set and keeps every other row, Cover and session link", async () => {
     const owner = newUser("OneSet");
     const created = await seed(owner);
@@ -573,5 +674,62 @@ describe("Plan Proposal save", () => {
       })
     ).resolves.toStrictEqual({ status: "not_found" });
     await expect(read(owner, before.id)).resolves.toStrictEqual(before);
+  });
+
+  describe("saves without a Cover picker", () => {
+    const pull: SavedPlanRoutine = {
+      description: "Back",
+      exercises: [{ exercise_slug: rowSlug, sets: [set(10, 40)] }],
+      name: "Pull",
+    };
+
+    const coversOf = (plan: PlanDetail) =>
+      plan.routines.map((routine) => [routine.name, routine.cover]);
+
+    it("a Plan Proposal adds a Routine with no Cover and keeps the others'", async () => {
+      const owner = newUser("ProposalNoPicker");
+      const before = await seed(owner);
+
+      const result = await asUser(
+        owner,
+        async (tx) =>
+          await savePlanProposal(tx, owner, before.id, {
+            planVersion: planVersion(before),
+            routines: [pull],
+          })
+      );
+
+      expect(result).toMatchObject({ status: "saved" });
+
+      const after = await read(owner, before.id);
+
+      expect(coversOf(after)).toStrictEqual([
+        ["Push", pushCover],
+        ["Legs", legsCover],
+        ["Pull", null],
+      ]);
+      expect(after.routines.slice(0, 2)).toStrictEqual(before.routines);
+    });
+
+    it("the whole-Plan save adds a Routine with no Cover and keeps the others'", async () => {
+      const owner = newUser("SaveNoPicker");
+      const before = await seed(owner);
+
+      const result = await asUser(
+        owner,
+        async (tx) =>
+          await savePlan(tx, owner, before.id, {
+            ...twoRoutines,
+            routines: [sent(before, "Push"), pull, sent(before, "Legs")],
+          })
+      );
+
+      expect(result).toMatchObject({ status: "saved" });
+      expect(coversOf(await read(owner, before.id))).toStrictEqual([
+        ["Push", pushCover],
+        ["Pull", null],
+        ["Legs", legsCover],
+      ]);
+    });
   });
 });

@@ -30,7 +30,8 @@ import type {
  * Plan Update, a finished Workout Session's Routine moving to the end of the
  * rotation.
  * Activation and the timestamps don't count, since they change no row of the
- * Plan a proposal is merged into.
+ * Plan a proposal is merged into, and neither do the Routines' Covers
+ * (ADR 0030).
  */
 export const planVersion = (plan: PlanDetail): string =>
   createHash("sha256")
@@ -50,7 +51,6 @@ export const planVersion = (plan: PlanDetail): string =>
           routine.order,
           routine.name,
           routine.description,
-          routine.cover,
           routine.exercises.map((exercise) => [
             exercise.id,
             exercise.order,
@@ -468,7 +468,7 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
  * answers `plan_changed` and writes nothing. Otherwise it merges the
  * proposal into the Plan and saves the result through `savePlan` in the same
  * transaction, so kept rows keep their ids, Covers and Workout Sessions, and
- * new Routines get theirs from `coverNewRoutines`. A
+ * new Routines get theirs from `coverNewRoutines`, or none without it. A
  * missing, soft-deleted or another User's Plan is `not_found`; an id that
  * isn't the Plan's is `invalid_ids`, as `savePlan` answers them.
  *
