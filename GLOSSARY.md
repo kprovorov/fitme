@@ -48,7 +48,7 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Exercise**: A named movement from the Library, independent of any User, identified by its Exercise slug. Plans and Workout Sessions refer to Exercises; they never own them.
 
-**Exercise slug**: The readable identifier of an Exercise (`bench-press`): lowercase letters and digits joined by single hyphens. It doesn't change when the Exercise's name does. Only replacing the Library changes slugs. The new Library answers an old slug with its replacement until every stored slug has been rewritten to the replacement's; after that, the old slug stops existing. _Avoid_: Exercise id, exercise uuid
+**Exercise slug**: The readable identifier of an Exercise (`bench-press`): lowercase letters and digits joined by single hyphens. It doesn't change when the Exercise's name does. Only replacing the Library changes slugs. When it does, every stored slug is rewritten to its replacement, and the old slug stops existing. _Avoid_: Exercise id, exercise uuid
 
 **Muscle group**: A body area an Exercise works, one of a fixed list: chest, back, shoulders, biceps, triceps, forearms, core, traps, lower back, glutes, quadriceps, hamstrings, adductors, calves, tibialis, neck. An Exercise has one or more primary Muscle groups (what it mainly trains, which the Library's filter and Cover matching go by) and may have secondary ones. _Avoid_: Muscle, body part, target
 
@@ -58,15 +58,15 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Difficulty**: How hard an Exercise is to learn and perform: beginner, intermediate or advanced. Each Exercise has exactly one. _Avoid_: Level, experience level (that's the User's)
 
-**Cover**: A photo from the Legacy Library (for now) assigned to a Routine, tagged with the muscle groups it suits. Each Routine gets one when it's created, matched to the muscle group its Exercises train most, and no two Routines of a Plan share one. Identified by a permanent id that never changes. _Avoid_: Thumbnail, background, routine image
+**Cover**: A retired stock photo a Routine used to carry, matched to the muscle group its Exercises train most. No screen shows one and no new Routine gets one; Covers are being removed with the Legacy Library. _Avoid_: Thumbnail, background, routine image
 
 ### Library
 
 **Library**: Everything Fitme offers to every User, independent of any one User: every Exercise (names, muscle groups, Equipment, movement patterns, Difficulty, descriptions, steps, common mistakes, benefits, thumbnails and videos), written in English and translated into other App languages. Owned by the private `fitme-library` repository, served by the Public API, and not stored in Postgres. Content is added, never removed, except when the whole Library is replaced (see Exercise slug). _Avoid_: Exercise Library, exercise catalog, exercise database, exercises table
 
-**Legacy Library**: The Library the current one replaced: the private `fitme-exercises` repository's Exercises and the Covers, served by the Library API. Older builds read it until the minimum version gate cuts them off, and Covers stay in it until they move; then it's deleted. _Avoid_: Old library, v1 library
+**Legacy Library**: The Library the current one replaced: the private `fitme-exercises` repository's Exercises and the Covers, served by the Library API. No supported build reads it, and it's being deleted. _Avoid_: Old library, v1 library
 
-**Library API**: The deprecated service (`apps/library`) that serves the Legacy Library to older builds, and Covers to every build. _Avoid_: Exercise API, Exercise Library API, exercises service
+**Library API**: The deprecated service (`apps/library`) that served the Legacy Library. No supported build calls it, and it's being removed. _Avoid_: Exercise API, Exercise Library API, exercises service
 
 ### Arnold
 
