@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import fixture from "../../fixtures/library-v2.json" with { type: "json" };
-import { createLibraryV2 } from "../library-v2";
+import { createLibrary } from "../library";
 
 const SUPABASE_URL = "https://project.supabase.co";
 
@@ -25,7 +25,7 @@ const loader = (...answers: unknown[]) => {
 const libraryOver = (load: () => Promise<unknown>, loadTimeoutMs?: number) => {
   const reported: Error[] = [];
 
-  const library = createLibraryV2({
+  const library = createLibrary({
     load,
     loadTimeoutMs,
     reportError: (error) => {
@@ -37,7 +37,7 @@ const libraryOver = (load: () => Promise<unknown>, loadTimeoutMs?: number) => {
   return { library, reported };
 };
 
-describe("the instance's v2 Library", () => {
+describe("the instance's Library", () => {
   it("loads once and keeps the Library, never reloading", async () => {
     const { load, state } = loader(fixture, { exercises: [], version: 2 });
     const { library, reported } = libraryOver(load);
@@ -97,7 +97,7 @@ describe("the instance's v2 Library", () => {
     expect(state.calls).toBe(2);
   });
 
-  it("reports a bundle that fails the v2 schema, naming the field, and answers unavailable", async () => {
+  it("reports a bundle that fails the bundle schema, naming the field, and answers unavailable", async () => {
     const { library, reported } = libraryOver(
       loader({ exercises: [{ slug: "Not A Slug" }], version: 2 }).load
     );
@@ -106,7 +106,7 @@ describe("the instance's v2 Library", () => {
       status: "unavailable",
     });
     expect(reported[0]?.message).toMatch(
-      /Invalid Library v2 bundle: .*exercises\.0/u
+      /Invalid Library bundle: .*exercises\.0/u
     );
   });
 

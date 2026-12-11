@@ -1,21 +1,28 @@
 import {
   appLanguages,
   defaultAppLanguage,
-  legacyEquipment,
-  legacyMuscleGroups,
+  difficulties,
+  equipment,
+  movementPatterns,
+  muscleGroups,
 } from "@fitme/core/models";
 import type { AppLanguage } from "@fitme/core/models";
 import { z } from "zod";
 
 /**
- * `library.json`, the bundle `fitme-exercises` publishes and the API is built
- * from (format version 1). It's the contract between the two repositories:
- * every Exercise's metadata and text, every Cover (ADR 0014; optional, so a
- * bundle without Covers stays valid), and each media file as its Git LFS
- * object id and extension. No URLs: the API resolves them on its Supabase
- * project. Anything that doesn't match exactly fails the build.
+ * The Library's bundle (ADR 0022): what `fitme-library` publishes to the
+ * private Blob store under `LIBRARY_BLOB`. Its `version` field stays 2, the
+ * format it was published as beside the Legacy Library's `library.json`
+ * (version 1, gone with the Library API, ADR 0030). It's the contract between the two repositories: every Exercise's metadata
+ * and text, each media file as its Git LFS object id and extension (no URLs:
+ * a reader resolves `<slug>/<oid>.<ext>` on the `library` bucket), and the old
+ * → new slug map until the stored slugs are rewritten. No Covers. Anything
+ * that doesn't match exactly fails.
  */
-export const BUNDLE_VERSION = 1;
+export const BUNDLE_VERSION = 2;
+
+/** The blob `fitme-library` publishes the bundle under. */
+export const LIBRARY_BLOB = "exercises.json";
 
 /** The permanent Exercise identifier, e.g. `bench-press`. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -23,19 +30,29 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 /** A Git LFS object id: the sha256 of the file's content. */
 const OID = /^[0-9a-f]{64}$/u;
 
-/** The permanent Cover identifier: a lowercase uuid. */
-const COVER_ID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+const SLUG_MESSAGE =
+  "must be an Exercise slug: lowercase letters and digits, words joined by single hyphens";
 
-const KnownMuscleGroup = z.enum(legacyMuscleGroups, {
-  error: (issue) =>
-    `unknown muscle group ${JSON.stringify(issue.input)} (known: ${legacyMuscleGroups.join(", ")})`,
-});
+const Slug = z.string().regex(SLUG, SLUG_MESSAGE);
 
-const KnownEquipment = z.enum(legacyEquipment, {
-  error: (issue) =>
-    `unknown Equipment ${JSON.stringify(issue.input)} (known: ${legacyEquipment.join(", ")})`,
-});
+/** One of a fixed `@fitme/core` list, naming the list in its error. */
+const known = <const Value extends string>(
+  values: readonly [Value, ...Value[]],
+  noun: string
+) =>
+  z.enum(values, {
+    error: (issue) =>
+      `unknown ${noun} ${JSON.stringify(issue.input)} (known: ${values.join(", ")})`,
+  });
+
+const noRepeats = <Value>(values: Value[]) =>
+  new Set(values).size === values.length;
+
+/** A list of `item`, no value repeated. */
+const distinct = <Item extends z.ZodType>(item: Item, noun: string) =>
+  z.array(item).refine(noRepeats, { error: `${noun} must not repeat` });
+
+const MuscleGroup = known(muscleGroups, "muscle group");
 
 const media = <const Extension extends string>(
   extensions: readonly [Extension, ...Extension[]]
@@ -47,11 +64,21 @@ const media = <const Extension extends string>(
       .regex(OID, "must be a Git LFS object id (64 lowercase hex characters)"),
   });
 
+/** Text that says something: not empty, not only whitespace. */
+const Text = z.string().trim().min(1, { error: "must not be blank" });
+
 /** An Exercise's text in one App language. */
-const ExerciseText = z.strictObject({
-  description: z.string(),
-  instructions: z.string(),
-  name: z.string().trim().min(1),
+const ExerciseTextSchema = z.strictObject({
+  benefits: distinct(Text, "benefits"),
+  common_mistakes: distinct(Text, "common mistakes"),
+  long_description: Text,
+  name: Text,
+  short_description: Text,
+  steps: distinct(Text, "steps").min(1, {
+    error: "must list at least one step",
+  }),
+  tags: distinct(Text, "tags"),
+  use_cases: distinct(Text, "use cases"),
 });
 
 /** The App languages an Exercise may be translated into: every one but English. */
@@ -66,16 +93,19 @@ const translatedLanguages = appLanguages.filter(
  * every other App language optional. A locale that isn't one fails.
  */
 const Locales = z.strictObject(
-  // SAFETY: The default language is en; every other app language is mapped
+  // SAFETY: The default language is en; every other App language is mapped
   // to an optional ExerciseText schema by translatedLanguages above.
   {
-    [defaultAppLanguage]: ExerciseText,
+    [defaultAppLanguage]: ExerciseTextSchema,
     ...Object.fromEntries(
-      translatedLanguages.map((language) => [language, ExerciseText.optional()])
+      translatedLanguages.map((language) => [
+        language,
+        ExerciseTextSchema.optional(),
+      ])
     ),
-  } as { en: typeof ExerciseText } & Record<
+  } as { en: typeof ExerciseTextSchema } & Record<
     TranslatedLanguage,
-    z.ZodOptional<typeof ExerciseText>
+    z.ZodOptional<typeof ExerciseTextSchema>
   >,
   {
     error: (issue) =>
@@ -85,109 +115,111 @@ const Locales = z.strictObject(
   }
 );
 
-/** At least one muscle group from `@fitme/core`, none repeated. */
-const MuscleGroups = z
-  .array(KnownMuscleGroup)
-  .nonempty()
-  .refine((groups) => new Set(groups).size === groups.length, {
-    error: "muscle groups must not repeat",
-  });
-
-/**
- * The Equipment an Exercise needs, from `@fitme/core`, none repeated, at least
- * one: an Exercise that needs no gear lists `bodyweight`.
- */
-const EquipmentList = z
-  .array(KnownEquipment, {
-    error: (issue) =>
-      issue.input === undefined
-        ? "required: list the Equipment the Exercise needs (bodyweight when it needs none)"
-        : undefined,
+const BundleExerciseSchema = z
+  .strictObject({
+    /** Other English names the Exercise goes by, searched but never shown. */
+    aliases: distinct(Text, "aliases"),
+    difficulty: known(difficulties, "difficulty"),
+    /** The gear it needs, at least one: `bodyweight` when the body is the load. */
+    equipment: distinct(known(equipment, "Equipment"), "Equipment").min(1, {
+      error:
+        "must list at least one Equipment (bodyweight when the body is the load)",
+    }),
+    locales: Locales,
+    movement_patterns: distinct(
+      known(movementPatterns, "movement pattern"),
+      "movement patterns"
+    )
+      .min(1, { error: "must list at least one movement pattern" })
+      .max(2, { error: "must list at most two movement patterns" }),
+    /** What it mainly trains, at least one. */
+    muscle_groups: distinct(MuscleGroup, "muscle groups").min(1, {
+      error: "must list at least one primary muscle group",
+    }),
+    /** What it trains besides, none of them primary. */
+    secondary_muscle_groups: distinct(MuscleGroup, "secondary muscle groups"),
+    slug: Slug,
+    thumbnail: media(["jpg", "png", "webp"]),
+    video: media(["mp4"]),
   })
-  .min(1, {
-    error:
-      "must list at least one Equipment (bodyweight when the Exercise needs none)",
-  })
-  .refine((needed) => new Set(needed).size === needed.length, {
-    error: "Equipment must not repeat",
-  });
+  .superRefine((exercise, ctx) => {
+    const primary = new Set(exercise.muscle_groups);
 
-const image = media(["jpg", "png", "webp"]);
-
-const BundleExerciseSchema = z.strictObject({
-  equipment: EquipmentList,
-  locales: Locales,
-  muscle_groups: MuscleGroups,
-  slug: z
-    .string()
-    .regex(
-      SLUG,
-      "must be an Exercise slug: lowercase letters and digits, words joined by single hyphens"
-    ),
-  thumbnail: image,
-  video: media(["mp4"]),
-});
-
-/**
- * A Cover: a photo a Routine's card shows, tagged with the muscle groups it
- * suits. Decorative, so no locales and no alt text.
- */
-const BundleCoverSchema = z.strictObject({
-  id: z.string().regex(COVER_ID, "must be a lowercase uuid"),
-  image,
-  muscle_groups: MuscleGroups,
-});
-
-/** Adds an issue at `<index>.<field>` for every value of `field` seen before. */
-const unique =
-  <Item, Field extends keyof Item & string>(
-    field: Field,
-    message: (value: Item[Field]) => string
-  ) =>
-  (items: Item[], ctx: z.RefinementCtx) => {
-    const seen = new Set<Item[Field]>();
-
-    for (const [index, item] of items.entries()) {
-      if (seen.has(item[field])) {
+    for (const [index, group] of exercise.secondary_muscle_groups.entries()) {
+      if (primary.has(group)) {
         ctx.addIssue({
           code: "custom",
-          message: message(item[field]),
-          path: [index, field],
+          message: `muscle group ${JSON.stringify(group)} is already primary`,
+          path: ["secondary_muscle_groups", index],
+        });
+      }
+    }
+  });
+
+const LibraryBundleSchema = z
+  .strictObject({
+    exercises: z.array(BundleExerciseSchema),
+    /**
+     * Legacy Library slug → the Exercise replacing it, until the stored slugs
+     * are rewritten (ADR 0022). Each value is one of the bundle's slugs, and
+     * no key is: a slug the bundle has is never replaced.
+     */
+    replaced_slugs: z
+      .record(z.string().regex(SLUG, SLUG_MESSAGE), Slug)
+      .optional(),
+    version: z.literal(BUNDLE_VERSION, {
+      error: (issue) =>
+        `unsupported bundle version ${JSON.stringify(issue.input)} (this schema reads version ${BUNDLE_VERSION})`,
+    }),
+  })
+  .superRefine((bundle, ctx) => {
+    const slugs = new Set<string>();
+
+    for (const [index, { slug }] of bundle.exercises.entries()) {
+      if (slugs.has(slug)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Exercise slug ${JSON.stringify(slug)} repeats`,
+          path: ["exercises", index, "slug"],
         });
       }
 
-      seen.add(item[field]);
+      slugs.add(slug);
     }
-  };
 
-const LibraryBundleSchema = z.strictObject({
-  covers: z
-    .array(BundleCoverSchema)
-    .superRefine(unique("id", (id) => `Cover id ${JSON.stringify(id)} repeats`))
-    .optional(),
-  exercises: z
-    .array(BundleExerciseSchema)
-    .superRefine(
-      unique("slug", (slug) => `Exercise slug ${JSON.stringify(slug)} repeats`)
-    ),
-  version: z.literal(BUNDLE_VERSION, {
-    error: (issue) =>
-      `unsupported bundle version ${JSON.stringify(issue.input)} (this build reads version ${BUNDLE_VERSION})`,
-  }),
-});
+    for (const [old, replacement] of Object.entries(
+      bundle.replaced_slugs ?? {}
+    )) {
+      if (slugs.has(old)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `${JSON.stringify(old)} is one of the bundle's Exercises, so it can't be replaced`,
+          path: ["replaced_slugs", old],
+        });
+      }
+
+      if (!slugs.has(replacement)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `replacement ${JSON.stringify(replacement)} is not one of the bundle's Exercises`,
+          path: ["replaced_slugs", old],
+        });
+      }
+    }
+  });
 
 export {
-  BundleCoverSchema as BundleCover,
   BundleExerciseSchema as BundleExercise,
+  ExerciseTextSchema as BundleExerciseText,
   LibraryBundleSchema as LibraryBundle,
 };
 
-export type BundleCover = z.infer<typeof BundleCoverSchema>;
-
 export type BundleExercise = z.infer<typeof BundleExerciseSchema>;
+
+export type BundleExerciseText = z.infer<typeof ExerciseTextSchema>;
 
 export type LibraryBundle = z.infer<typeof LibraryBundleSchema>;
 
-export type BundleMedia =
-  | z.infer<typeof BundleExerciseSchema>["thumbnail" | "video"]
-  | z.infer<typeof BundleCoverSchema>["image"];
+export type BundleMedia = z.infer<typeof BundleExerciseSchema>[
+  | "thumbnail"
+  | "video"];
