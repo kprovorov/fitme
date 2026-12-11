@@ -4,11 +4,11 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-// Figma's `Card` set (Components page): the filled card, the outlined card and
-// the highlighted card with a lime stroke (the This Week card's reached look).
-// The card owns its padding and the gap between its blocks (`size`), and
-// `raised` lifts one floating over a screenshot.
-const cardVariants = cva("rounded-card flex flex-col border", {
+// Figma's `Card` set (Components page): the filled card (no stroke), the
+// outlined card and the highlighted card with a lime stroke (the This Week
+// card's reached look). The card owns its padding and the gap between its
+// blocks (`size`), and `raised` lifts one floating over a screenshot.
+const cardVariants = cva("rounded-card flex flex-col", {
   defaultVariants: { raised: false, size: "default", variant: "default" },
   variants: {
     raised: { false: "", true: "shadow-2xl" },
@@ -18,9 +18,9 @@ const cardVariants = cva("rounded-card flex flex-col border", {
       sm: "gap-3 p-4",
     },
     variant: {
-      default: "bg-card text-card-foreground border-border",
-      highlighted: "bg-card text-card-foreground border-primary",
-      outline: "border-border bg-transparent",
+      default: "bg-card text-card-foreground",
+      highlighted: "bg-card text-card-foreground border-primary border",
+      outline: "border-border border bg-transparent",
     },
   },
 });

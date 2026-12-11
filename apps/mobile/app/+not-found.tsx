@@ -11,7 +11,7 @@ const NotFoundScreen = () => {
   const { t } = useTranslation();
 
   return (
-    <View className="bg-background p-lg flex-1">
+    <View className="p-lg flex-1">
       <VStack className="flex-1">
         <H3 className="text-center">{t("notFound.title")}</H3>
         <Text className="text-center" variant="muted">

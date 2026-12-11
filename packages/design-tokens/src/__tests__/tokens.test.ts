@@ -10,6 +10,8 @@ const tokenValue = (kind: TokenKind, name: string) =>
 
 const COLORS = [
   "background",
+  "background-gradient-from",
+  "background-gradient-to",
   "foreground",
   "card",
   "card-foreground",
@@ -50,7 +52,7 @@ const HIG_STYLES = {
 } satisfies Record<string, [number, number]>;
 
 describe("colors", () => {
-  it("defines exactly the 21 color tokens", () => {
+  it("defines exactly the 23 color tokens", () => {
     const names = tokens.filter((t) => t.kind === "color").map((t) => t.name);
     expect(names.toSorted()).toStrictEqual(COLORS.toSorted());
   });
@@ -59,9 +61,18 @@ describe("colors", () => {
     expect(tokenValue("color", name)).toMatch(HEX);
   });
 
-  it("keeps mobile's shipped brand colors", () => {
+  it("keeps the brand lime and the Screen background", () => {
     expect(tokenValue("color", "primary")).toBe("#c0ff38");
-    expect(tokenValue("color", "background")).toBe("#1f1d20");
+    expect(tokenValue("color", "background")).toBe("#141414");
+    expect(tokenValue("color", "background-gradient-to")).toBe("#1e1e1e");
+  });
+
+  // The solid background is where the gradient can't go (sheets, headers), so
+  // it has to meet the gradient's top without a seam.
+  it("starts the Screen gradient at the solid background", () => {
+    expect(tokenValue("color", "background-gradient-from")).toBe(
+      tokenValue("color", "background")
+    );
   });
 });
 

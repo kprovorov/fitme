@@ -373,7 +373,7 @@ const AccountSecurityView = () => {
         </ProfileListSection>
       ) : null}
 
-      <View className="rounded-card border-border bg-card w-full overflow-hidden border">
+      <View className="rounded-card border-continuous bg-card w-full overflow-hidden">
         <Pressable
           accessibilityLabel={t("accountSecurity.deleteAccount")}
           accessibilityRole="button"

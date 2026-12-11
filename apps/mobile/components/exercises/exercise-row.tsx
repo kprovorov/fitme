@@ -30,10 +30,10 @@ export const ExerciseRowChevron = () => (
 
 /**
  * The line between two rows, inset like a `MenuList`'s, on the rows' card
- * surface, carrying the group's side stroke through.
+ * surface.
  */
 export const ExerciseRowSeparator = () => (
-  <View className="border-border bg-card border-x">
+  <View className="bg-card">
     <Separator className="mx-sm w-auto" />
   </View>
 );
@@ -91,8 +91,8 @@ interface ExerciseRowProps {
 /**
  * One Exercise of an inset grouped list (thumbnail, name and Muscle groups),
  * drawn on its own so a virtualised list can render it. The rows together
- * draw a `Card`: its fill and its `border` stroke, the first row rounding the
- * group's top corners and the last its bottom ones.
+ * draw a `Card`: its fill, the first row rounding the group's top corners and
+ * the last its bottom ones.
  */
 export const ExerciseRow = ({
   accessibilityLabel,
@@ -110,9 +110,9 @@ export const ExerciseRow = ({
   return (
     <View
       className={cn(
-        "border-border border-continuous bg-card overflow-hidden border-x",
-        isFirst && "rounded-t-card border-t",
-        isLast && "rounded-b-card border-b"
+        "border-continuous bg-card overflow-hidden",
+        isFirst && "rounded-t-card",
+        isLast && "rounded-b-card"
       )}
     >
       <ExerciseRowContent

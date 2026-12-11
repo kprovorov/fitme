@@ -6,6 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { H3 } from "~/components/ui/typography";
 import { VStack } from "~/components/ui/vstack";
+import { useScreenBackground } from "~/hooks/screen-background";
 import { openUrl } from "~/lib/external-links";
 
 /** The app's App Store or Play Store listing, if the platform has one. */
@@ -32,9 +33,11 @@ const openStore = () => {
 /** Blocking screen for a build older than the minimum supported version. */
 const UpdateRequiredView = () => {
   const { t } = useTranslation();
+  // It replaces the whole app, so there is no navigator to paint it.
+  const screenBackground = useScreenBackground();
 
   return (
-    <View className="bg-background p-lg flex-1">
+    <View className="bg-background p-lg flex-1" style={screenBackground}>
       <VStack className="flex-1">
         <H3 className="text-center">{t("updateRequired.title")}</H3>
         <Text className="text-center" variant="muted">

@@ -506,7 +506,7 @@ export const Conversation = ({
 
   return (
     <ConversationCtx value={contextValue}>
-      <View className="bg-background flex-1">
+      <View className="flex-1">
         <KeyboardGestureArea
           className="flex-1"
           interpolator="ios"

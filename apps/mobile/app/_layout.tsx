@@ -29,6 +29,7 @@ import { Toaster } from "~/components/ui/toast";
 
 import "../global.css";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import { useScreenBackground } from "~/hooks/screen-background";
 import { useScreenEvents } from "~/hooks/screen-events";
 import { SCROLL_EDGE_EFFECTS } from "~/lib/constants";
 // Starts the translations in the App language before anything renders.
@@ -44,6 +45,12 @@ const tabsScreenOptions = ({
 }) => ({
   title: getTabTitle(getFocusedRouteNameFromRoute(route)),
 });
+
+// A form sheet keeps the solid `background` (the navigation theme's) under its
+// contents: the Screen gradient runs top to bottom of a Screen, and a sheet
+// sized to its contents or a detent isn't one. Every other Screen paints the
+// gradient (`useScreenBackground`).
+const SHEET_CONTENT_STYLE = {};
 
 // React Native's global: true in development builds.
 declare const __DEV__: boolean;
@@ -107,6 +114,7 @@ const RootLayout = () => {
   useScreenEvents();
   // Re-renders on a language change, so the back button titles follow it.
   useTranslation();
+  const screenBackground = useScreenBackground();
 
   const [loaded] = useFonts({
     NunitoSans_400Regular,
@@ -129,6 +137,7 @@ const RootLayout = () => {
       <MinimumVersionGate>
         <Stack
           screenOptions={{
+            contentStyle: screenBackground,
             headerShown: false,
             scrollEdgeEffects: SCROLL_EDGE_EFFECTS,
           }}
@@ -173,6 +182,7 @@ const RootLayout = () => {
           <Stack.Screen
             name="muscles"
             options={{
+              contentStyle: SHEET_CONTENT_STYLE,
               headerShown: true,
               headerTransparent: true,
               presentation: "formSheet",
@@ -186,6 +196,7 @@ const RootLayout = () => {
             // Clerk's reverification: sized to its contents, with no header
             // (the sheet titles itself), from any Screen that needs it.
             options={{
+              contentStyle: SHEET_CONTENT_STYLE,
               presentation: "formSheet",
               sheetAllowedDetents: "fitToContents",
               sheetGrabberVisible: true,
@@ -196,6 +207,7 @@ const RootLayout = () => {
             // Sized to its contents, with no header: the sheet titles itself,
             // as Figma's dialog does.
             options={{
+              contentStyle: SHEET_CONTENT_STYLE,
               presentation: "formSheet",
               sheetAllowedDetents: "fitToContents",
               sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
@@ -205,6 +217,7 @@ const RootLayout = () => {
           <Stack.Screen
             name="equipment"
             options={{
+              contentStyle: SHEET_CONTENT_STYLE,
               headerShown: true,
               headerTransparent: true,
               presentation: "formSheet",
@@ -218,6 +231,7 @@ const RootLayout = () => {
             // Short enough to fit its contents, under a header that floats
             // over them where there's glass (the sheet clears it itself).
             options={{
+              contentStyle: SHEET_CONTENT_STYLE,
               headerShown: true,
               headerTransparent: GLASS_ENABLED,
               presentation: "formSheet",
@@ -231,6 +245,7 @@ const RootLayout = () => {
             // Its header is on from the start, like the Create Plan modal's
             // (FIT-628), so the sheet doesn't remount turning it on.
             options={{
+              contentStyle: SHEET_CONTENT_STYLE,
               headerShown: true,
               presentation: "formSheet",
               sheetAllowedDetents: [0.5, 1],

@@ -31,10 +31,10 @@ describe("Card", () => {
   });
 
   it.each([
-    ["default", ["border", "border-border", "bg-card"]],
+    ["default", ["border-0", "bg-card"]],
     ["ghost", ["border", "border-border", "bg-transparent"]],
     ["highlighted", ["border", "border-primary", "bg-card"]],
-    ["primary", ["bg-primary"]],
+    ["primary", ["border-0", "bg-primary"]],
   ] as const)("draws the %s surface", async (variant, expected) => {
     await render(
       <Card testID="card" variant={variant}>
@@ -45,7 +45,7 @@ describe("Card", () => {
     const classes = screen.getByTestId("card").props.className.split(" ");
     expect(classes).toEqual(expect.arrayContaining([...expected, "p-sm"]));
 
-    if (variant === "primary") {
+    if (variant === "default" || variant === "primary") {
       expect(classes).not.toContain("border-border");
     }
   });
@@ -150,7 +150,7 @@ describe("Card", () => {
   it("keeps its own surface when a caller passes surface classes", async () => {
     await render(
       <Card
-        className="bg-destructive gap-3 rounded-none border-0 p-0"
+        className="bg-destructive gap-3 rounded-none border-2 p-0"
         testID="card"
       >
         <Text>Day A</Text>
@@ -163,7 +163,7 @@ describe("Card", () => {
       expect.arrayContaining([
         "gap-3",
         "bg-card",
-        "border",
+        "border-0",
         "rounded-card",
         "p-sm",
       ])
@@ -171,7 +171,7 @@ describe("Card", () => {
 
     for (const dropped of [
       "bg-destructive",
-      "border-0",
+      "border-2",
       "rounded-none",
       "p-0",
     ]) {
