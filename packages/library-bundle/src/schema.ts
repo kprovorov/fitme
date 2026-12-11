@@ -13,11 +13,12 @@ import { z } from "zod";
  * The Library's bundle (ADR 0022): what `fitme-library` publishes to the
  * private Blob store under `LIBRARY_BLOB`. Its `version` field stays 2, the
  * format it was published as beside the Legacy Library's `library.json`
- * (version 1, gone with the Library API, ADR 0030). It's the contract between the two repositories: every Exercise's metadata
- * and text, each media file as its Git LFS object id and extension (no URLs:
- * a reader resolves `<slug>/<oid>.<ext>` on the `library` bucket), and the old
- * → new slug map until the stored slugs are rewritten. No Covers. Anything
- * that doesn't match exactly fails.
+ * (version 1, gone with the Library API, ADR 0030). It's the contract
+ * between the two repositories: every Exercise's metadata and text, each
+ * media file as its Git LFS object id and extension (no URLs: a reader
+ * resolves `<slug>/<oid>.<ext>` on the `library` bucket), and the old → new
+ * slug map until the stored slugs are rewritten. No Covers. Anything that
+ * doesn't match exactly fails.
  */
 export const BUNDLE_VERSION = 2;
 
