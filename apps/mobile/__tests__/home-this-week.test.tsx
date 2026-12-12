@@ -18,13 +18,18 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
-import { THIS_WEEK_SECTION } from "~/components/home/this-week";
+import {
+  THIS_WEEK_SECTION,
+  THIS_WEEK_VOLUME_AND_TIME,
+} from "~/components/home/this-week";
 import {
   THIS_WEEK_MUSCLE_MAP,
+  THIS_WEEK_MUSCLES_CARD,
   THIS_WEEK_MUSCLES_COUNT,
   THIS_WEEK_MUSCLES_NAMES,
   THIS_WEEK_MUSCLES_SUMMARY,
@@ -39,11 +44,6 @@ import {
   THIS_WEEK_VOLUME_BAR,
   THIS_WEEK_VOLUME_CARD,
 } from "~/components/home/this-week-volume-card";
-import {
-  THIS_WEEK_PROGRESS,
-  THIS_WEEK_STREAK,
-  THIS_WEEK_WORKOUTS_CARD,
-} from "~/components/home/this-week-workouts-card";
 import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import {
@@ -62,6 +62,13 @@ import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
+
+/** Whether the text is at an accessibility size, which stacks side-by-side content. */
+let mockStacked = false;
+
+jest.mock("~/hooks/stacked-layout", () => ({
+  useStackedLayout: () => mockStacked,
+}));
 
 // The Create Plan tiles' paywall (no Plan active); its real module is ESM
 // Jest can't load.
@@ -397,6 +404,8 @@ beforeEach(() => {
     now: NOW,
   });
   mockNavigate.mockClear();
+  mockPush.mockClear();
+  mockStacked = false;
   seeded = 0;
   backend.reset();
   backend.seedProfile(FAKE_USER_ID);
@@ -412,14 +421,79 @@ afterEach(() => {
   }
 });
 
+/** This Week's cards in the order they're drawn, top to bottom. */
+const cardOrder = () =>
+  within(screen.getByTestId(THIS_WEEK_SECTION))
+    .getAllByTestId(
+      new RegExp(
+        `^(${THIS_WEEK_MUSCLES_CARD}|${THIS_WEEK_VOLUME_CARD}|${THIS_WEEK_TIME_CARD})$`,
+        "u"
+      )
+    )
+    .map((card) => card.props.testID as string);
+
+/** Whether the Volume and Time cards sit side by side in one row. */
+const volumeAndTimeSideBySide = () =>
+  String(screen.getByTestId(THIS_WEEK_VOLUME_AND_TIME).props.className)
+    .split(" ")
+    .includes("flex-row");
+
 describe("This Week on the Workout tab", () => {
-  it("shows this week's workouts, volume and time", async () => {
+  it("shows Muscles Trained first, then Volume and Time side by side", async () => {
     seedActivePlan();
     goalOf(4);
     seedWeek();
     await mount();
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("3 of 4");
+    expect(cardOrder()).toEqual([
+      THIS_WEEK_MUSCLES_CARD,
+      THIS_WEEK_VOLUME_CARD,
+      THIS_WEEK_TIME_CARD,
+    ]);
+    expect(volumeAndTimeSideBySide()).toBe(true);
+
+    const row = within(screen.getByTestId(THIS_WEEK_VOLUME_AND_TIME));
+    expect(row.getByTestId(THIS_WEEK_VOLUME_CARD)).toBeTruthy();
+    expect(row.getByTestId(THIS_WEEK_TIME_CARD)).toBeTruthy();
+  });
+
+  it("stacks Volume and Time at an accessibility text size", async () => {
+    mockStacked = true;
+    seedActivePlan();
+    goalOf(4);
+    seedWeek();
+    await mount();
+
+    expect(cardOrder()).toEqual([
+      THIS_WEEK_MUSCLES_CARD,
+      THIS_WEEK_VOLUME_CARD,
+      THIS_WEEK_TIME_CARD,
+    ]);
+    expect(volumeAndTimeSideBySide()).toBe(false);
+    expect(textOf(THIS_WEEK_VOLUME)).toBe("4.5 t");
+    expect(textOf(THIS_WEEK_TIME)).toBe("3h 00m");
+  });
+
+  it("shows no Workouts card, goal progress or streak", async () => {
+    seedActivePlan();
+    goalOf(4);
+    seedWeek();
+    backend.weeklyStreak = 3;
+    await mount();
+
+    const section = within(screen.getByTestId(THIS_WEEK_SECTION));
+    expect(section.queryByText("Workouts")).toBeNull();
+    expect(section.queryByText(/of 4/u)).toBeNull();
+    expect(screen.queryByText("3 wk streak")).toBeNull();
+    expect(screen.queryByLabelText(/Workouts this week/u)).toBeNull();
+  });
+
+  it("shows this week's volume and time", async () => {
+    seedActivePlan();
+    goalOf(4);
+    seedWeek();
+    await mount();
+
     expect(textOf(THIS_WEEK_VOLUME)).toBe("4.5 t");
     expect(textOf(THIS_WEEK_TIME)).toBe("3h 00m");
     expect(textOf(THIS_WEEK_TIME_DELTA)).toBe("+25m vs last week");
@@ -431,15 +505,8 @@ describe("This Week on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     seedWeek();
-    backend.weeklyStreak = 3;
     await mount();
 
-    expect(labelOf(THIS_WEEK_WORKOUTS_CARD)).toBe(
-      "Workouts this week: 3 of 4 workouts. Weekly streak: 3 weeks. Trained on Monday, Tuesday, Thursday"
-    );
-    expect(
-      screen.getByTestId(THIS_WEEK_WORKOUTS_CARD).props.accessibilityHint
-    ).toBe("Opens History");
     expect(labelOf(THIS_WEEK_VOLUME_CARD)).toBe("Volume this week: 4.5 tonnes");
     expect(labelOf(THIS_WEEK_TIME_CARD)).toBe(
       "Training time this week: 3 hours. 25 minutes more than last week"
@@ -451,45 +518,13 @@ describe("This Week on the Workout tab", () => {
     goalOf(4);
     await mount();
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("0 of 4");
     expect(textOf(THIS_WEEK_VOLUME)).toBe("0 kg");
     expect(textOf(THIS_WEEK_TIME)).toBe("0m");
     expect(screen.queryByTestId(THIS_WEEK_TIME_DELTA)).toBeNull();
     expect(barHeights()).toEqual([4, 4, 4, 4, 4, 4, 4]);
-    expect(labelOf(THIS_WEEK_WORKOUTS_CARD)).toBe(
-      "Workouts this week: 0 of 4 workouts. No workouts yet this week"
-    );
     expect(labelOf(THIS_WEEK_TIME_CARD)).toBe(
       "Training time this week: 0 minutes"
     );
-  });
-
-  it("counts the workouts past the goal, as History does", async () => {
-    seedActivePlan();
-    goalOf(2);
-    seedWeek();
-    await mount();
-
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("2 of 2 +1");
-    expect(labelOf(THIS_WEEK_WORKOUTS_CARD)).toMatch(
-      /^Workouts this week: 2 of 2 workouts, 1 over the goal\./u
-    );
-  });
-
-  it("shows the Weekly streak, and hides it at 0", async () => {
-    seedActivePlan();
-    goalOf(4);
-    backend.weeklyStreak = 5;
-    await mount();
-
-    expect(screen.getByTestId(THIS_WEEK_STREAK)).toBeTruthy();
-    expect(screen.getByText("5 wk streak")).toBeTruthy();
-
-    backend.weeklyStreak = 0;
-    await mount();
-
-    expect(screen.queryByTestId(THIS_WEEK_STREAK)).toBeNull();
-    expect(labelOf(THIS_WEEK_WORKOUTS_CARD)).not.toMatch(/streak/u);
   });
 
   it("says less time than last week with a minus", async () => {
@@ -505,22 +540,23 @@ describe("This Week on the Workout tab", () => {
     );
   });
 
-  it("takes the active Plan's frequency while no goal is recorded", async () => {
-    seedActivePlan();
-    workoutAt("2026-11-23T08:00", 50);
-    await mount();
-
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("1 of 4");
-  });
-
-  it("opens History from the Workouts card", async () => {
+  it("has no card that's a button, so a tap on one does nothing", async () => {
     seedActivePlan();
     goalOf(4);
+    serveTestExercises();
+    seedMuscles();
     await mount();
 
-    await fireEvent.press(screen.getByTestId(THIS_WEEK_WORKOUTS_CARD));
+    expect(
+      within(screen.getByTestId(THIS_WEEK_SECTION)).queryAllByRole("button")
+    ).toEqual([]);
 
-    expect(mockNavigate).toHaveBeenCalledWith("/history");
+    await fireEvent.press(screen.getByTestId(THIS_WEEK_MUSCLES_SUMMARY));
+    await fireEvent.press(screen.getByTestId(THIS_WEEK_VOLUME_CARD));
+    await fireEvent.press(screen.getByTestId(THIS_WEEK_TIME_CARD));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("shows — for what History's failed read leaves unread, and the cards still work", async () => {
@@ -534,13 +570,9 @@ describe("This Week on the Workout tab", () => {
     );
     await mount();
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("—");
     expect(textOf(THIS_WEEK_VOLUME)).toBe("—");
     expect(textOf(THIS_WEEK_TIME)).toBe("—");
     expect(screen.queryByTestId(THIS_WEEK_TIME_DELTA)).toBeNull();
-    expect(labelOf(THIS_WEEK_WORKOUTS_CARD)).toBe(
-      "Workouts this week: Not available"
-    );
     expect(labelOf(THIS_WEEK_VOLUME_CARD)).toBe(
       "Volume this week: Not available"
     );
@@ -552,16 +584,13 @@ describe("This Week on the Workout tab", () => {
     expect(screen.getByRole("button", { name: "Start Legs" })).toBeTruthy();
   });
 
-  it("shows — for the goal when the Weekly goals' read fails, keeping the rest", async () => {
+  it("keeps Volume and Time when the Weekly goals' read fails", async () => {
     seedActivePlan();
     goalOf(4);
     seedWeek();
-    backend.weeklyStreak = 3;
     fakePublicApi.failNext("GET /v1/weekly-goals", { status: 500 });
     await mount();
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("—");
-    expect(screen.queryByTestId(THIS_WEEK_STREAK)).toBeNull();
     expect(textOf(THIS_WEEK_VOLUME)).toBe("4.5 t");
     expect(textOf(THIS_WEEK_TIME)).toBe("3h 00m");
   });
@@ -582,8 +611,8 @@ describe("This Week on the Workout tab", () => {
     });
     await settle(queryClient);
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("3 of 4");
     expect(textOf(THIS_WEEK_VOLUME)).toBe("4.5 t");
+    expect(textOf(THIS_WEEK_TIME)).toBe("3h 00m");
   });
 
   it("is hidden while no Plan is active", async () => {
@@ -717,7 +746,7 @@ describe("Muscles Trained on the Workout tab", () => {
         </InAppLanguage>
       </QueryClientProvider>
     );
-    await waitFor(() => expect(textOf(THIS_WEEK_PROGRESS)).toBe("1 of 4"));
+    await waitFor(() => expect(textOf(THIS_WEEK_TIME)).toBe("45m"));
 
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
     expect(screen.queryByText("No muscles trained yet")).toBeNull();
@@ -742,7 +771,7 @@ describe("Muscles Trained on the Workout tab", () => {
     failExercises(EXERCISES_UNAVAILABLE);
     await mount();
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("2 of 4");
+    expect(textOf(THIS_WEEK_TIME)).toBe("1h 30m");
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
     expect(litRegions()).toBe(0);
   });
@@ -755,7 +784,7 @@ describe("Muscles Trained on the Workout tab", () => {
     failExercises(EXERCISES_UNAVAILABLE);
     await mount();
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("1 of 4");
+    expect(textOf(THIS_WEEK_TIME)).toBe("45m");
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("—");
     expect(screen.queryByText("No muscles trained yet")).toBeNull();
     expect(litRegions()).toBe(0);
@@ -805,25 +834,21 @@ describe("This Week across Monday midnight", () => {
     });
   });
 
-  it("reads the Weekly goals again once a new week starts, so a broken streak goes", async () => {
+  it("reads the Weekly goals again once a new week starts, for the streak", async () => {
     seedActivePlan();
     goalOf(4);
     backend.weeklyStreak = 2;
     await mount();
 
-    expect(screen.getByTestId(THIS_WEEK_STREAK)).toBeTruthy();
     const reads = fakePublicApi.count("GET /v1/weekly-goals");
 
-    // Last week ended short of its goal: the server's streak is now 0. The
-    // clock's next tick, a minute on, lands on Monday 00:00:30.
-    backend.weeklyStreak = 0;
+    // The clock's next tick, a minute on, lands on Monday 00:00:30.
     await act(() => {
       jest.advanceTimersByTime(60_000);
     });
     await settle(queryClient);
 
     expect(fakePublicApi.count("GET /v1/weekly-goals")).toBe(reads + 1);
-    expect(screen.queryByTestId(THIS_WEEK_STREAK)).toBeNull();
   });
 
   it("reads them no more often than that within a week", async () => {
@@ -848,7 +873,7 @@ describe("This Week in Ukrainian", () => {
     setDeviceLanguages(["uk-UA"]);
   });
 
-  it("shows and reads every card in Ukrainian", async () => {
+  it("shows Muscles Trained, then Volume and Time, with no Workouts card, in Ukrainian", async () => {
     seedActivePlan();
     goalOf(4);
     seedWeek();
@@ -856,28 +881,52 @@ describe("This Week in Ukrainian", () => {
     await mount();
 
     expect(screen.getByText("Цей тиждень")).toBeTruthy();
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("3 з 4");
-    expect(screen.getByText("3 тиж. поспіль")).toBeTruthy();
+    expect(cardOrder()).toEqual([
+      THIS_WEEK_MUSCLES_CARD,
+      THIS_WEEK_VOLUME_CARD,
+      THIS_WEEK_TIME_CARD,
+    ]);
+    expect(volumeAndTimeSideBySide()).toBe(true);
+    expect(
+      within(screen.getByTestId(THIS_WEEK_SECTION)).queryByText(/з 4/u)
+    ).toBeNull();
+    expect(screen.queryByText("3 тиж. поспіль")).toBeNull();
+    expect(
+      within(screen.getByTestId(THIS_WEEK_SECTION)).queryAllByRole("button")
+    ).toEqual([]);
+  });
+
+  it("stacks Volume and Time at an accessibility text size in Ukrainian", async () => {
+    mockStacked = true;
+    seedActivePlan();
+    goalOf(4);
+    seedWeek();
+    await mount();
+
+    expect(volumeAndTimeSideBySide()).toBe(false);
+    expect(textOf(THIS_WEEK_VOLUME)).toBe("4,5 т");
+    expect(textOf(THIS_WEEK_TIME)).toBe("3 год 00 хв");
+  });
+
+  it("shows and reads every card in Ukrainian", async () => {
+    seedActivePlan();
+    goalOf(4);
+    seedWeek();
+    await mount();
+
     expect(textOf(THIS_WEEK_VOLUME)).toBe("4,5 т");
     expect(textOf(THIS_WEEK_TIME)).toBe("3 год 00 хв");
     expect(textOf(THIS_WEEK_TIME_DELTA)).toBe("+25 хв проти минулого тижня");
-    expect(labelOf(THIS_WEEK_WORKOUTS_CARD)).toBe(
-      "Тренування цього тижня: 3 з 4 тренувань. Серія тренувань: 3 тижні. Дні тренувань: понеділок, вівторок, четвер"
-    );
     expect(labelOf(THIS_WEEK_VOLUME_CARD)).toBe("Обсяг цього тижня: 4,5 тонни");
     expect(labelOf(THIS_WEEK_TIME_CARD)).toBe(
       "Час тренувань цього тижня: 3 години. на 25 хвилин більше, ніж минулого тижня"
     );
   });
 
-  it("counts past the goal and shows — on a failed read in Ukrainian", async () => {
+  it("shows — for Volume and Time on a failed read in Ukrainian", async () => {
     seedActivePlan();
-    goalOf(2);
+    goalOf(4);
     seedWeek();
-    await mount();
-
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("2 з 2 +1");
-
     fakePublicApi.failNext(
       "GET /v1/workout-sessions",
       { status: 500 },
@@ -885,9 +934,13 @@ describe("This Week in Ukrainian", () => {
     );
     await mount();
 
-    expect(textOf(THIS_WEEK_PROGRESS)).toBe("—");
+    expect(textOf(THIS_WEEK_VOLUME)).toBe("—");
+    expect(textOf(THIS_WEEK_TIME)).toBe("—");
     expect(labelOf(THIS_WEEK_VOLUME_CARD)).toBe(
       "Обсяг цього тижня: Недоступно"
+    );
+    expect(labelOf(THIS_WEEK_TIME_CARD)).toBe(
+      "Час тренувань цього тижня: Недоступно"
     );
   });
 
