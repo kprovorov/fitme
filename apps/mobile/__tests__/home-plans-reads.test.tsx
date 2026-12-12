@@ -163,6 +163,9 @@ const pullToRefresh = async () => {
 const cardOf = (routineId: string) =>
   within(screen.getByTestId(`routine-card-${routineId}`));
 
+// The Legs card's button, read with its details then its Muscle groups.
+const LEGS_CARD = /^Legs, 2 exercises, 60 minutes, Muscle groups: /u;
+
 // A card's own testID, `routine-card-<Routine id>`.
 const CARD_ID = /^routine-card-routine-/u;
 
@@ -250,9 +253,7 @@ describe("the Workout tab's Plans", () => {
     backend.seedPlan(STRENGTH);
     await mount();
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Legs, 2 exercises, 60 minutes" })
-    );
+    await fireEvent.press(screen.getByRole("button", { name: LEGS_CARD }));
 
     expect(mockPush).toHaveBeenCalledWith(
       "/plans/plan-1/routines/routine-legs"

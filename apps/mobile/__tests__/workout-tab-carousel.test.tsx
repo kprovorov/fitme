@@ -232,40 +232,15 @@ describe("the Workout tab's carousel", () => {
     expect(push.queryByTestId("routine-card-more-routine-push")).toBeNull();
   });
 
-  it("puts +N in the last of six slots past them", async () => {
+  it("puts +N in the fourth of four slots past them", async () => {
     await mount();
 
-    // Eight Exercises: five thumbnails, then "+3" in the sixth slot.
+    // Eight Exercises: three thumbnails, then "+5" in the fourth slot.
     const full = within(cardOf("routine-full"));
-    expect(full.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(5);
+    expect(full.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(3);
     expect(
-      within(full.getByTestId("routine-card-more-routine-full")).getByText("+3")
+      within(full.getByTestId("routine-card-more-routine-full")).getByText("+5")
     ).toBeTruthy();
-  });
-
-  it("shows six thumbnails and no +N when six Exercises fit", async () => {
-    backend.reset();
-    backend.seedProfile(FAKE_USER_ID);
-    backend.seedPlan({
-      id: "plan-1",
-      is_active: true,
-      name: "Strength",
-      routines: [
-        {
-          exercises: FULL_BODY_SLUGS.slice(0, 6).map((slug) => ({
-            sets: 2,
-            slug,
-          })),
-          id: "routine-six",
-          name: "Six",
-        },
-      ],
-    });
-    await mount();
-
-    const six = within(cardOf("routine-six"));
-    expect(six.getAllByTestId(EXERCISE_IMAGE)).toHaveLength(6);
-    expect(six.queryByTestId("routine-card-more-routine-six")).toBeNull();
   });
 
   it("shows a dumbbell tile for an Exercise the Library hasn't resolved", async () => {
@@ -281,11 +256,10 @@ describe("the Workout tab's carousel", () => {
     expect(pull.queryByTestId(EXERCISE_IMAGE)).toBeNull();
   });
 
-  it("shows no Cover, muscle-group badges or Preview", async () => {
+  it("shows no Cover or Preview", async () => {
     await mount();
 
     expect(screen.queryByTestId("routine-cover-routine-push")).toBeNull();
-    expect(screen.queryByText("Chest")).toBeNull();
     expect(screen.queryByText("Preview")).toBeNull();
     expect(screen.queryByRole("button", { name: "Preview Push" })).toBeNull();
   });
@@ -296,11 +270,13 @@ describe("the Workout tab's carousel", () => {
     const card = cardButtonOf("routine-push");
     expect(card.props).toMatchObject({
       accessibilityHint: "Opens the routine",
-      accessibilityLabel: "Push, 4 exercises, 60 minutes",
+      accessibilityLabel: "Push, 4 exercises, 60 minutes, Muscle groups: Chest",
       accessibilityRole: "button",
     });
     expect(
-      screen.getByRole("button", { name: "Full Body, 8 exercises, 60 minutes" })
+      screen.getByRole("button", {
+        name: "Full Body, 8 exercises, 60 minutes, Muscle groups: Chest",
+      })
     ).toBeTruthy();
 
     for (const name of ["Push", "Pull", "Legs", "Full Body"]) {
@@ -330,7 +306,7 @@ describe("the Workout tab's carousel", () => {
 
     expect(screen.queryByText("60 min")).toBeNull();
     expect(cardButtonOf("routine-legs").props.accessibilityLabel).toBe(
-      "Legs, 1 exercise"
+      "Legs, 1 exercise, Muscle groups: Chest"
     );
   });
 
