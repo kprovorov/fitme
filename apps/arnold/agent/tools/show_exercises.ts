@@ -11,8 +11,8 @@ export const MAX_SHOWN_EXERCISES = 8;
 
 /**
  * The Exercise card (ADR 0027), one Exercise or a list: answers the
- * Exercises' own slugs in the Library, in the order asked, an old slug as
- * the Exercise replacing it, so the app draws each one as it is now. Writes
+ * Exercises' slugs in the order asked, each once, once the Library knows
+ * every one, so the app draws each one as it is now. Writes
  * nothing. A refusal is a thrown tool error, never an `{ error }` result: the
  * app draws every successful result as a card.
  */
@@ -37,12 +37,9 @@ export const tool = defineTool({
       );
     }
 
-    // Two slugs asked for can be one Exercise (an old slug and its
-    // replacement), which the card shows once
+    // checkSlugs answers each slug once, so one asked for twice shows once
     return {
-      exercise_slugs: [
-        ...new Set(known.map(({ exercise_slug }) => exercise_slug)),
-      ],
+      exercise_slugs: known.map(({ requested_slug }) => requested_slug),
     };
   },
   inputSchema: z.object({

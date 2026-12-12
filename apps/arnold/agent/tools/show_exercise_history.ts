@@ -12,9 +12,9 @@ import { requireConversationOwner } from "../lib/owner";
 import { offeredForCard } from "../lib/tool-offer";
 
 /**
- * Throws unless the Library knows `slug` (an old one in its `replaced_slugs`
- * included): the app draws every successful result as a card, so a card for
- * no Exercise must fail the call rather than answer an error.
+ * Throws unless the Library knows `slug`: the app draws every successful
+ * result as a card, so a card for no Exercise must fail the call rather than
+ * answer an error.
  */
 const requireKnownExercise = async (slug: string): Promise<void> => {
   const answer = await getLibrary().get();

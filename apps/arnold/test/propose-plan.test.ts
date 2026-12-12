@@ -473,6 +473,17 @@ describe("propose_plan", () => {
       expect(reason).toContain("search_exercises");
     });
 
+    it("refuses an old slug the Library no longer has, naming it", async () => {
+      const input = pushWith({
+        extra: [{ exercise_slug: "barbell-bench-press", sets: [benchSet()] }],
+      });
+
+      const reason = denialReason(await check(input));
+
+      expect(reason).toContain("barbell-bench-press");
+      expect(reason).toContain("search_exercises");
+    });
+
     it("checks only the slugs a proposal brings in, not an untouched one's", async () => {
       // The bench press is stored under a slug the Library no longer has
       const stale = planDetailAnswer({

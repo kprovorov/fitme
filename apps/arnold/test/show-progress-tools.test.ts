@@ -275,16 +275,14 @@ describe("show_exercise_history", () => {
     });
   });
 
-  it("takes an old slug the Library still maps to its replacement", async () => {
+  it("throws for an old slug the Library no longer has, reading nothing", async () => {
     await expect(
       showExerciseHistory.execute(
         { exercise_slug: "barbell-bench-press" },
         alice
       )
-    ).resolves.toMatchObject({
-      exercise_slug: "barbell-bench-press",
-      name: "Bench Press",
-    });
+    ).rejects.toThrow("Unknown exercise_slug: barbell-bench-press");
+    expect(db.asUser).not.toHaveBeenCalled();
   });
 
   it("throws for a slug the Library doesn't know, reading nothing", async () => {

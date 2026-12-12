@@ -18,7 +18,6 @@ export default defineTool({
       return libraryUnavailable("the guide couldn't be read");
     }
 
-    // An old slug answers the Exercise replacing it.
     const exercise = answer.library.get(exercise_slug, {
       language: appLanguage(ctx.messages),
     });

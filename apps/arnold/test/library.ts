@@ -1,6 +1,6 @@
-import type { LibraryBundleV2 } from "@fitme/library-bundle/v2";
-import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
-import type { LibraryV2 } from "@fitme/library-bundle/v2/library";
+import type { LibraryBundle } from "@fitme/library-bundle";
+import { createLibrary } from "@fitme/library-bundle/library";
+import type { Library } from "@fitme/library-bundle/library";
 import { reportError } from "@fitme/observability/node";
 
 /** The error a failing test Library load rejects with. */
@@ -23,13 +23,12 @@ const text = (name: string) => ({
 });
 
 /**
- * The v2 bundle the tool tests' Library is built from. Bench Press and Back
+ * The bundle the tool tests' Library is built from. Bench Press and Back
  * Squat are translated into Ukrainian, Incline Dumbbell Press isn't; their
  * Equipment overlaps on purpose, so an any-of filter tells them apart. The
- * Pull-up needs a pull-up bar on top of bodyweight, and the Legacy Library's
- * `barbell-bench-press` is replaced by `bench-press`.
+ * Pull-up needs a pull-up bar on top of bodyweight.
  */
-export const testBundle: LibraryBundleV2 = {
+export const testBundle: LibraryBundle = {
   exercises: [
     {
       aliases: ["Flat press"],
@@ -93,17 +92,16 @@ export const testBundle: LibraryBundleV2 = {
       ...media("5"),
     },
   ],
-  replaced_slugs: { "barbell-bench-press": "bench-press" },
   version: 2,
 };
 
 let loads: "fail" | "ok" = "ok";
-let bundle: LibraryBundleV2 = testBundle;
+let bundle: LibraryBundle = testBundle;
 
 // Reported the way agent/lib/library.ts reports, so a test mocking
 // @fitme/observability/node sees the failed load.
-const build = (): LibraryV2 =>
-  createLibraryV2({
+const build = (): Library =>
+  createLibrary({
     load: async () =>
       loads === "fail"
         ? await Promise.reject(LIBRARY_OUTAGE)
@@ -121,15 +119,13 @@ let library = build();
  * (`vi.mock("../agent/lib/library", …)`), over `testBundle`.
  */
 export const testLibrary = {
-  get: (): LibraryV2 => library,
+  get: (): Library => library,
   /**
    * A fresh Library, as a new instance has; with `loads: "fail"` every load
    * rejects with LIBRARY_OUTAGE (reported), so the Library is unavailable;
    * `bundle` serves another bundle than `testBundle`.
    */
-  reset: (
-    options: { bundle?: LibraryBundleV2; loads?: "fail" | "ok" } = {}
-  ) => {
+  reset: (options: { bundle?: LibraryBundle; loads?: "fail" | "ok" } = {}) => {
     loads = options.loads ?? "ok";
     bundle = options.bundle ?? testBundle;
     library = build();

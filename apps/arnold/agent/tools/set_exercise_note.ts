@@ -6,7 +6,7 @@ import { setExerciseNote } from "@fitme/services/exercise-notes";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 
-import { exerciseSlugSchema, noteExerciseSlug } from "../lib/exercises";
+import { checkExerciseSlugs, exerciseSlugSchema } from "../lib/exercises";
 import { requireConversationOwner } from "../lib/owner";
 
 const NOTHING_SAVED = "nothing was saved";
@@ -26,28 +26,22 @@ export default defineTool({
       return { error: refusals[cleaned.reason] };
     }
 
-    // Writing a note checks its Exercise and saves it under the Exercise's own
-    // slug, an old one's replacement, as the Public API and MCP do, so the
-    // expected note is the replacement's too. Clearing needs no Exercise and
-    // clears by the slug as sent, so a note on an Exercise that left the
-    // Library, or under a slug it replaced, can always be cleared
-    let slug = exercise_slug;
-
+    // Writing a note checks its Exercise and saves it under the slug as sent,
+    // as the Public API and MCP do. Clearing needs no Exercise, so a note on
+    // an Exercise that left the Library can always be cleared
     if (cleaned.note !== null) {
-      const resolved = await noteExerciseSlug(exercise_slug);
+      const refusal = await checkExerciseSlugs([exercise_slug]);
 
-      if ("error" in resolved) {
-        return resolved;
+      if (refusal) {
+        return refusal;
       }
-
-      slug = resolved.exerciseSlug;
     }
 
     const result = await asUser(
       userId,
       async (tx) =>
         await setExerciseNote(tx, userId, {
-          exerciseSlug: slug,
+          exerciseSlug: exercise_slug,
           expectedNote: current_note,
           note,
         })
@@ -66,7 +60,7 @@ export default defineTool({
 
     // Also when a re-run step repeats a write that already landed
     return {
-      exercise_slug: slug,
+      exercise_slug,
       note: result.note?.note ?? "",
       success: true,
     };

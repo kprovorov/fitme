@@ -272,23 +272,23 @@ describe("show_exercises", () => {
     expect(db.asUser).not.toHaveBeenCalled();
   });
 
-  it("answers a replaced slug as the Exercise replacing it", async () => {
+  it("throws for an old slug the Library no longer has, naming it", async () => {
     const input = inputSchemaOf(tool).parse({
       exercise_slugs: ["plank", "barbell-bench-press"],
     });
 
-    await expect(tool.execute(input, alice)).resolves.toStrictEqual({
-      exercise_slugs: ["plank", "bench-press"],
-    });
+    await expect(tool.execute(input, alice)).rejects.toThrow(
+      "Unknown exercise_slug(s): barbell-bench-press. Use search_exercises"
+    );
   });
 
   it("shows an Exercise asked for twice once", async () => {
     const input = inputSchemaOf(tool).parse({
-      exercise_slugs: ["barbell-bench-press", "bench-press", "bench-press"],
+      exercise_slugs: ["bench-press", "plank", "bench-press"],
     });
 
     await expect(tool.execute(input, alice)).resolves.toStrictEqual({
-      exercise_slugs: ["bench-press"],
+      exercise_slugs: ["bench-press", "plank"],
     });
   });
 
