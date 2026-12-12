@@ -2,6 +2,8 @@ import { resolveObservabilityConfig, scrubEvent } from "@fitme/observability";
 import { browserTracingIntegration, init } from "@sentry/nextjs";
 import { posthog } from "posthog-js";
 
+import { followCookiebotConsent } from "@/lib/cookie-consent";
+
 // Product analytics only from a production deployment with a key (ADR 0026,
 // the mobile app's rule): a preview, a local build or one without a key never
 // starts PostHog, so nothing reaches the production project from them. A
@@ -13,9 +15,16 @@ if (posthogKey !== "" && process.env.NEXT_PUBLIC_VERCEL_ENV === "production") {
     api_host: "/ingest",
     // Sentry reports the site's errors; PostHog doesn't report them again
     capture_exceptions: false,
+    // Nothing is captured or stored until the visitor answers Cookiebot's
+    // banner; declining statistics counts them cookieless (the project's
+    // cookieless server hash mode is on)
+    cookieless_mode: "on_reject",
     defaults: "2025-05-24",
     ui_host: "https://us.posthog.com",
   });
+  // Cookiebot, loaded by GTM, owns the choice: PostHog follows its statistics
+  // consent, on load and on every change
+  followCookiebotConsent(window, posthog);
 }
 
 // Browser errors and page-load traces to fitme-site. next.config.ts inlines
