@@ -4,10 +4,25 @@
  * visitor's choice and the way to change it (`Cookiebot.renew()`).
  */
 export interface Cookiebot {
-  consent?: { statistics?: boolean };
-  /** Whether the visitor has made a choice (Cookiebot's `hasResponse`). */
+  consent?: {
+    /**
+     * `implied` where Cookiebot gives consent itself (a region that needs
+     * none), `explicit` for the visitor's own answer, `null` for no consent.
+     */
+    method?: string | null;
+    statistics?: boolean;
+  };
+  /** Whether the visitor has answered the banner, accepting or declining. */
   hasResponse?: boolean;
 }
+
+/**
+ * Whether Cookiebot holds a consent to follow: the visitor's answer, or the
+ * one it implies where no banner is needed (with no `hasResponse` there).
+ * Before either, Cookiebot reports statistics as off, which isn't a choice.
+ */
+const hasConsent = (cookiebot: Cookiebot | undefined) =>
+  cookiebot?.hasResponse === true || cookiebot?.consent?.method === "implied";
 
 /** The page Cookiebot lives on: its events and `window.Cookiebot`. */
 export type CookiebotWindow = EventTarget & { Cookiebot?: Cookiebot };
@@ -38,15 +53,15 @@ const COOKIEBOT_EVENTS = [
 const COOKIEBOT_BANNER_SHOWN = "CookiebotOnDialogDisplay";
 
 /**
- * The visitor's statistics consent in Cookiebot. Before a choice Cookiebot
- * reports statistics as off, so only an answered banner counts: no Cookiebot
- * (still loading, or blocked) and no choice yet are both `pending`.
+ * The visitor's statistics consent in Cookiebot: no Cookiebot (still loading,
+ * or blocked) and no consent yet are both `pending`.
  */
 const statisticsConsentOf = (
   cookiebot: Cookiebot | undefined
 ): StatisticsConsent => {
-  const statistics =
-    cookiebot?.hasResponse === true ? cookiebot.consent?.statistics : undefined;
+  const statistics = hasConsent(cookiebot)
+    ? cookiebot?.consent?.statistics
+    : undefined;
 
   if (statistics === true) {
     return "granted";
@@ -92,7 +107,8 @@ const followCookiebotConsent = (
   // (`Cookiebot.renew()`); that keeps the answer until they pick another
   const forgetUnanswered = () => {
     if (
-      page.Cookiebot?.hasResponse === false &&
+      page.Cookiebot !== undefined &&
+      !hasConsent(page.Cookiebot) &&
       posthog.get_explicit_consent_status() !== "pending"
     ) {
       posthog.clear_opt_in_out_capturing();

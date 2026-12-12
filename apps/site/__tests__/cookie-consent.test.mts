@@ -184,3 +184,20 @@ void test("a first banner, with nothing stored, clears nothing", () => {
   window.dispatchEvent(new Event("CookiebotOnDialogDisplay"));
   assert.deepEqual(posthog.calls, []);
 });
+
+void test("consent Cookiebot implies, with no banner, is followed", () => {
+  // A region that needs no consent: Cookiebot accepts on the visitor's behalf
+  // and never sets hasResponse
+  const implied: Cookiebot = {
+    consent: { method: "implied", statistics: true },
+    hasResponse: false,
+  };
+
+  assert.equal(statisticsConsentOf(implied), "granted");
+
+  const window = fakeWindow(implied);
+  const posthog = fakePosthog();
+  followCookiebotConsent(window, posthog.target);
+  window.dispatchEvent(new Event("CookiebotOnDialogDisplay"));
+  assert.deepEqual(posthog.calls, ["opt_in"]);
+});
