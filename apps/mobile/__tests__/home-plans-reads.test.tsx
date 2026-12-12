@@ -237,7 +237,6 @@ describe("the Workout tab's Plans", () => {
     backend.seedPlan(STRENGTH);
     await mount();
 
-    expect(screen.getByRole("heading", { name: "Strength" })).toBeTruthy();
     expect(cardIds()).toEqual(["push", "legs"]);
     // Each card's name, its Exercise count and the Plan's duration.
     expect(cardOf("routine-push").getByText("Push")).toBeTruthy();

@@ -171,18 +171,13 @@ describe("home in Ukrainian", () => {
     ).toBeTruthy();
   });
 
-  it("shows the active Plan and each Routine card's count with its plural form", async () => {
+  it("shows each Routine card's count with its plural form", async () => {
     seedActivePlan();
     await mount();
 
-    // The Plan header: its name, its badges (3 a week, a `few` form) and its
-    // description, with no experience level as the old Plan card had.
-    expect(screen.getByRole("heading", { name: "Сила" })).toBeTruthy();
-    expect(screen.getByText("3 рази на тиждень")).toBeTruthy();
-    expect(screen.getByText("Сила та результативність")).toBeTruthy();
-    expect(screen.getByText("Спортзал")).toBeTruthy();
-    expect(screen.getByText("About Сила")).toBeTruthy();
-    expect(screen.queryByText("Середній рівень")).toBeNull();
+    // No Plan header: neither its name nor its badges.
+    expect(screen.queryByRole("heading", { name: "Сила" })).toBeNull();
+    expect(screen.queryByText("3 рази на тиждень")).toBeNull();
 
     // Each card's count with its plural form and the Plan's duration.
     expect(screen.getByText("1 вправа")).toBeTruthy();
