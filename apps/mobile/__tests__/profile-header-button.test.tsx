@@ -25,6 +25,7 @@ import { AppState, Platform, Pressable, Text, View } from "react-native";
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import ProfileScreen from "~/app/profile";
 import { PROFILE_PHOTO_IMAGE } from "~/components/profile/profile-photo-button";
+import { HOME_ROUTINES_HEADING } from "~/components/views/home-view";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { DEFAULT_IMAGE_URL, fakeClerk } from "~/test-utils/fake-clerk";
 import { backend, FAKE_USER_ID } from "~/test-utils/fake-public-api";
@@ -364,6 +365,7 @@ describe("the first tab's header and Routines heading", () => {
     await mount(<HomeScreen />);
 
     const routines = screen.getByRole("button", { name: "Routines" });
+    expect(routines.props.testID).toBe(HOME_ROUTINES_HEADING);
     expect(routines.props.accessibilityHint).toBe("Opens your plans");
     expect(within(routines).getByTestId("symbol-chevron.right")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Plan options" })).toBeNull();
