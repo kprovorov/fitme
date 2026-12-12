@@ -7,7 +7,7 @@ import type { GetCommandOptions } from "@vercel/blob";
 // The committed fixture of made-up Exercises (never real content: the
 // repository is public), imported so it's inlined into every build that reads
 // it: a deployed function has no repository checkout to read it from.
-import fixture from "../fixtures/library-v2.json" with { type: "json" };
+import fixture from "../fixtures/library.json" with { type: "json" };
 import { LIBRARY_BLOB } from "./schema";
 
 /** `get` from `@vercel/blob`, narrowed to what the loader reads. */
@@ -103,6 +103,6 @@ export const libraryBundleSource = ({
 
   return {
     load: () => Promise.resolve(fixture),
-    name: "the committed fixture (packages/library-bundle/fixtures/library-v2.json)",
+    name: "the committed fixture (packages/library-bundle/fixtures/library.json)",
   };
 };

@@ -16,9 +16,9 @@ import { z } from "zod";
  * (version 1, gone with the Library API, ADR 0030). It's the contract
  * between the two repositories: every Exercise's metadata and text, each
  * media file as its Git LFS object id and extension (no URLs: a reader
- * resolves `<slug>/<oid>.<ext>` on the `library` bucket), and the old → new
- * slug map until the stored slugs are rewritten. No Covers. Anything that
- * doesn't match exactly fails.
+ * resolves `<slug>/<oid>.<ext>` on the `library` bucket). No Covers, and no
+ * old → new slug map: a bundle still carrying `replaced_slugs` fails, like
+ * any unknown field. Anything that doesn't match exactly fails.
  */
 export const BUNDLE_VERSION = 2;
 
@@ -160,14 +160,6 @@ const BundleExerciseSchema = z
 const LibraryBundleSchema = z
   .strictObject({
     exercises: z.array(BundleExerciseSchema),
-    /**
-     * Legacy Library slug → the Exercise replacing it, until the stored slugs
-     * are rewritten (ADR 0022). Each value is one of the bundle's slugs, and
-     * no key is: a slug the bundle has is never replaced.
-     */
-    replaced_slugs: z
-      .record(z.string().regex(SLUG, SLUG_MESSAGE), Slug)
-      .optional(),
     version: z.literal(BUNDLE_VERSION, {
       error: (issue) =>
         `unsupported bundle version ${JSON.stringify(issue.input)} (this schema reads version ${BUNDLE_VERSION})`,
@@ -186,26 +178,6 @@ const LibraryBundleSchema = z
       }
 
       slugs.add(slug);
-    }
-
-    for (const [old, replacement] of Object.entries(
-      bundle.replaced_slugs ?? {}
-    )) {
-      if (slugs.has(old)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `${JSON.stringify(old)} is one of the bundle's Exercises, so it can't be replaced`,
-          path: ["replaced_slugs", old],
-        });
-      }
-
-      if (!slugs.has(replacement)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `replacement ${JSON.stringify(replacement)} is not one of the bundle's Exercises`,
-          path: ["replaced_slugs", old],
-        });
-      }
     }
   });
 

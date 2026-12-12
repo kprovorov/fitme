@@ -77,7 +77,7 @@ describe("the bundle", () => {
     expect(LIBRARY_BLOB).not.toBe("library.json");
   });
 
-  it("accepts a bundle with every field, a translation and a slug map", () => {
+  it("accepts a bundle with every field and a translation", () => {
     const input = bundle({
       exercises: [
         exercise("bench-press", {
@@ -91,7 +91,6 @@ describe("the bundle", () => {
           secondary_muscle_groups: [],
         }),
       ],
-      replaced_slugs: { "barbell-bench-press": "bench-press" },
     });
 
     expect(issues(input)).toStrictEqual([]);
@@ -284,28 +283,13 @@ describe("the bundle", () => {
     ).toHaveLength(1);
   });
 
-  it("refuses a replaced_slugs value that isn't one of the bundle's Exercises", () => {
-    expect(
-      issues(bundle({ replaced_slugs: { "barbell-row": "bent-over-row" } }))
-    ).toStrictEqual([
-      'replaced_slugs.barbell-row: replacement "bent-over-row" is not one of the bundle\'s Exercises',
-    ]);
-  });
+  it("refuses the old slug map, replaced_slugs, naming it", () => {
+    const refused = issues({
+      ...bundle(),
+      replaced_slugs: { "barbell-bench-press": "bench-press" },
+    });
 
-  it("refuses a replaced_slugs key that is still one of the bundle's Exercises", () => {
-    expect(
-      issues(bundle({ replaced_slugs: { "push-up": "bench-press" } }))
-    ).toStrictEqual([
-      "replaced_slugs.push-up: \"push-up\" is one of the bundle's Exercises, so it can't be replaced",
-    ]);
-  });
-
-  it("refuses a replaced_slugs key or value that isn't a slug", () => {
-    expect(
-      issues(bundle({ replaced_slugs: { "Old Slug": "bench-press" } }))
-    ).toHaveLength(1);
-    expect(
-      issues(bundle({ replaced_slugs: { "old-slug": "Bench" } }))
-    ).not.toStrictEqual([]);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toContain("replaced_slugs");
   });
 });

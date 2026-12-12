@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import fixture from "../../fixtures/library-v2.json" with { type: "json" };
+import fixture from "../../fixtures/library.json" with { type: "json" };
 import { LibraryBundle } from "../schema";
 import type { BundleExercise } from "../schema";
 
@@ -84,13 +84,7 @@ describe("the committed fixture", () => {
     });
   });
 
-  it("replaces the Legacy Library fixture's slugs", () => {
-    // The made-up slugs of the Legacy Library's fixture (the deleted
-    // Library API's fixtures/library.json), which tests store as old slugs.
-    expect(Object.keys(bundle.replaced_slugs ?? {}).toSorted()).toStrictEqual([
-      "example-press",
-      "example-row",
-      "example-squat",
-    ]);
+  it("has no replaced_slugs", () => {
+    expect(Object.keys(fixture)).not.toContain("replaced_slugs");
   });
 });
