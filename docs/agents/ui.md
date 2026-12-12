@@ -11,18 +11,22 @@ Where a skill says otherwise, this file wins for this repo: [When a skill disagr
 - **Primitive**: a component in `components/ui/`. Screens and Views are built from Primitives, never from bare `react-native` controls when a Primitive exists. _Avoid_: atom, base component.
 - **Token**: a semantic design value (color, type size, spacing, radius, size, font role), or a text style built on them, defined once in `@fitme/design-tokens` (`packages/design-tokens/src/tokens.css`) and imported by every app. _Avoid_: magic number, hard-coded value.
 
-## The Figma file
+## The Figma files
 
-Every UI design lives in one Figma file, `Fitme` (file key `8RPWsghaJBjkkjGzPypuH0`): https://www.figma.com/design/8RPWsghaJBjkkjGzPypuH0. Read it through the Figma MCP before building or changing a Screen, and match what it shows; nobody has to link it per task. Its pages:
+Read the design through the Figma MCP before building or changing a Screen, and match what it shows; nobody has to link it per task.
+
+The mobile design source is the iOS Figma file (file key `qXp9oMVK7oLKt92A45fbqu`): https://www.figma.com/design/qXp9oMVK7oLKt92A45fbqu. Its **Redesign** page (`4126:31857`) holds the redesigned Screens, starting with Home (the Workout tab, frame `4126:31858`). It's drawn in Sora: ignore that font and build every text with the HIG text styles in Nunito Sans and IBM Plex Mono (see [Tokens](#tokens)). A Screen it has is built from it, never from the older file.
+
+The older `Fitme` file (file key `8RPWsghaJBjkkjGzPypuH0`, https://www.figma.com/design/8RPWsghaJBjkkjGzPypuH0) still holds the Screens the redesign hasn't reached, the Foundations the Tokens mirror and the Components. Its pages:
 
 - **Foundations** (`1037:38`): the variables and text styles mirroring the Tokens (see [Tokens](#tokens)).
 - **Components** (`1027:4187`): the Primitives' sets (`Button`, `Card`, …) and the `Native` section with an iOS 27 kit instance per native wrapper.
-- **UI** (`63:2`): the mobile Screens (Splash, Auth, Dashboard, Library, History, Profile, Workout Session, Summary, …) and the screen parts they share.
+- **UI** (`63:2`): the mobile Screens (Splash, Auth, Dashboard, Library, History, Profile, Workout Session, Summary, …) and the screen parts they share. A Screen the iOS file's Redesign page has (Home so far) replaces its frame here.
 - **Arnold** (`2479:29907`): the Arnold redesign (project "Arnold redesign: cards and Plan Proposals"): the base screen's header, composer and empty-state frames, every card and the Plan Proposal.
 
 The other pages (Logo, Banners, Blog, AppStore Screenshots, Archive and the dated ones) aren't app UI, so the loop below doesn't cover them. AppStore Screenshots has its own: how an App Store frame is built from a framed capture, and how every exported image and its edges are reviewed before it's committed, is [Making a Screenshot set](../../marketing/screenshots/app-store/README.md#making-a-screenshot-set).
 
-A Screen that isn't in the file yet is built from the Tokens and Primitives below; say so in the pull request.
+A Screen that isn't in either file yet is built from the Tokens and Primitives below; say so in the pull request.
 
 ## See it before you ship it
 
