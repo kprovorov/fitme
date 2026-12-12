@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text } from "react-native";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
+import { ROUTINE_CAROUSEL_DOTS } from "~/components/routines/routine-carousel";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import {
   backend,
@@ -220,6 +221,15 @@ describe("home in Ukrainian", () => {
     expect(
       screen.getByRole("button", { name: "Почати: Спина" }).props.variant
     ).toBe("secondary");
+  });
+
+  it("reads the carousel's dots as the card in view of all of them", async () => {
+    seedActivePlan();
+    await mount();
+
+    expect(
+      screen.getByTestId(ROUTINE_CAROUSEL_DOTS).props.accessibilityLabel
+    ).toBe("Комплекс 1 з 3");
   });
 
   it("counts the Exercises past three thumbnails as +N", async () => {

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import type {
+  AccessibilityActionEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollViewInstance,
@@ -14,10 +16,78 @@ import { cn } from "~/lib/utils";
 import RoutineCarouselCard from "./routine-carousel-card";
 
 /** The `sm` spacing token: each card's inset from the screen's edges. */
-const CARD_INSET = 16;
+export const CARD_INSET = 16;
 
 /** The `xs` spacing token: the gap between cards, where the next one peeks. */
-const CARD_GAP = 8;
+export const CARD_GAP = 8;
+
+/** The dots under the cards, one VoiceOver element naming the card in view. */
+export const ROUTINE_CAROUSEL_DOTS = "routine-carousel-dots";
+
+/** A dot's testID prefix: each is `<prefix>-<index>-<state>`, `current` for the card in view, else `other`. */
+export const ROUTINE_CAROUSEL_DOT = "routine-carousel-dot";
+
+interface RoutineCarouselDotsProps {
+  count: number;
+  current: number;
+  /** Brings the card at `page` into view. */
+  onPage: (page: number) => void;
+}
+
+/**
+ * Figma's Carousel Dots: a 6 pt dot per card, 6 pt apart, the one in view in
+ * `foreground` and the rest `muted` (never lime: Start is the one lime
+ * accent), centred under the cards. VoiceOver reads them as one adjustable
+ * element, "Routine n of N", which follows the card a swipe (or VoiceOver's
+ * own scrolling to a card) brings into view; swiping up or down on it brings
+ * the next or the previous card.
+ */
+const RoutineCarouselDots = ({
+  count,
+  current,
+  onPage,
+}: RoutineCarouselDotsProps) => {
+  const { t } = useTranslation();
+
+  const onAccessibilityAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+    const step = nativeEvent.actionName === "increment" ? 1 : -1;
+    const page = Math.max(0, Math.min(current + step, count - 1));
+
+    if (page !== current) {
+      onPage(page);
+    }
+  };
+
+  return (
+    <View className="py-xs items-center">
+      <View
+        accessibilityLabel={t("home.carousel.position", {
+          current: current + 1,
+          total: count,
+        })}
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        accessibilityRole="adjustable"
+        accessible
+        className="flex-row items-center gap-1.5"
+        onAccessibilityAction={onAccessibilityAction}
+        testID={ROUTINE_CAROUSEL_DOTS}
+      >
+        {Array.from({ length: count }, (_, index) => (
+          <View
+            className={cn(
+              "size-1.5 rounded-full",
+              // Figma's #3f3f46 inactive dot on the background.
+              index === current ? "bg-foreground" : "bg-muted-foreground/30"
+            )}
+            // oxlint-disable-next-line react/no-array-index-key -- a dot is its position
+            key={index}
+            testID={`${ROUTINE_CAROUSEL_DOT}-${index}-${index === current ? "current" : "other"}`}
+          />
+        ))}
+      </View>
+    </View>
+  );
+};
 
 interface RoutineCarouselProps {
   plan: FullPlan;
@@ -60,8 +130,9 @@ const RoutineCarousel = ({ plan }: RoutineCarouselProps) => {
       scrollView.current?.scrollTo({ animated: false, x: 0 });
     }
   }, [openRoutineId]);
-  // The page scrolled to, kept in range when the Plan's Routines change.
-  const shownPage = Math.min(position.page, routines.length - 1);
+  // The page scrolled to, kept in range when the Plan's Routines change and
+  // through an overscroll past either end.
+  const shownPage = Math.max(0, Math.min(position.page, routines.length - 1));
   const cardWidth = width - 2 * CARD_INSET;
   const pageWidth = cardWidth + CARD_GAP;
 
@@ -74,8 +145,13 @@ const RoutineCarousel = ({ plan }: RoutineCarouselProps) => {
     });
   };
 
+  const showPage = (page: number) => {
+    setPosition({ openRoutineId, page });
+    scrollView.current?.scrollTo({ animated: true, x: page * pageWidth });
+  };
+
   return (
-    <View className="-mx-sm gap-sm">
+    <View className="-mx-sm">
       <ScrollView
         contentContainerClassName="gap-xs px-sm"
         decelerationRate="fast"
@@ -105,21 +181,11 @@ const RoutineCarousel = ({ plan }: RoutineCarouselProps) => {
         ))}
       </ScrollView>
       {routines.length > 1 ? (
-        <View
-          accessibilityElementsHidden
-          className="flex-row justify-center gap-2"
-          importantForAccessibility="no-hide-descendants"
-        >
-          {routines.map((routine, index) => (
-            <View
-              className={cn(
-                "size-2 rounded-full",
-                index === shownPage ? "bg-foreground" : "bg-muted-foreground/40"
-              )}
-              key={routine.id}
-            />
-          ))}
-        </View>
+        <RoutineCarouselDots
+          count={routines.length}
+          current={shownPage}
+          onPage={showPage}
+        />
       ) : null}
     </View>
   );

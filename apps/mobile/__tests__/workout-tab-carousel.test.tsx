@@ -12,13 +12,19 @@ import {
   screen,
   within,
 } from "@testing-library/react-native";
-import { Alert, ScrollView } from "react-native";
+import { Alert, Dimensions, ScrollView } from "react-native";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import {
   EXERCISE_IMAGE,
   EXERCISE_IMAGE_PLACEHOLDER,
 } from "~/components/exercises/exercise-image";
+import {
+  CARD_GAP,
+  CARD_INSET,
+  ROUTINE_CAROUSEL_DOT,
+  ROUTINE_CAROUSEL_DOTS,
+} from "~/components/routines/routine-carousel";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import {
   backend,
@@ -529,5 +535,143 @@ describe("the Workout tab's carousel", () => {
 
     expect(screen.queryByRole("button", { name: FINISH })).toBeNull();
     expect(screen.queryByText(ELAPSED_TIME)).toBeNull();
+  });
+});
+
+describe("the carousel's dots", () => {
+  /** Three Routines in rotation order, each with one Exercise. */
+  const seedThreeRoutines = () => {
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID);
+    backend.seedPlan({
+      id: "plan-3",
+      is_active: true,
+      name: "Split",
+      routines: ["push", "pull", "legs"].map((name, order) => ({
+        exercises: [{ sets: 3, slug: "squat" }],
+        id: `routine-${name}`,
+        name,
+        order: order + 1,
+      })),
+    });
+  };
+
+  /** Each of three dots' state, `current`, `other` or `null` for none. */
+  const dotStates = () =>
+    [0, 1, 2].map((index) => {
+      if (screen.queryByTestId(`${ROUTINE_CAROUSEL_DOT}-${index}-current`)) {
+        return "current";
+      }
+
+      return screen.queryByTestId(`${ROUTINE_CAROUSEL_DOT}-${index}-other`)
+        ? "other"
+        : null;
+    });
+
+  // A card is the window less its insets, the next one a gap away.
+  const pageWidth = Dimensions.get("window").width - 2 * CARD_INSET + CARD_GAP;
+
+  /** Swipes the carousel to `page`, counted from 0. */
+  const swipeTo = async (page: number) => {
+    await fireEvent.scroll(screen.getByTestId("routine-carousel"), {
+      nativeEvent: { contentOffset: { x: page * pageWidth, y: 0 } },
+    });
+  };
+
+  it("shows a dot per Routine, the first one current", async () => {
+    seedThreeRoutines();
+    await mount();
+
+    expect(dotStates()).toEqual(["current", "other", "other"]);
+  });
+
+  it("moves the current dot to the card swiped to", async () => {
+    seedThreeRoutines();
+    await mount();
+
+    await swipeTo(1);
+    expect(dotStates()).toEqual(["other", "current", "other"]);
+
+    await swipeTo(2);
+    expect(dotStates()).toEqual(["other", "other", "current"]);
+  });
+
+  it("reads the dots to VoiceOver as one element naming the card in view", async () => {
+    seedThreeRoutines();
+    await mount();
+
+    const dots = screen.getByTestId(ROUTINE_CAROUSEL_DOTS);
+    expect(dots.props.accessible).toBe(true);
+    expect(dots.props.accessibilityLabel).toBe("Routine 1 of 3");
+
+    await swipeTo(2);
+    expect(
+      screen.getByTestId(ROUTINE_CAROUSEL_DOTS).props.accessibilityLabel
+    ).toBe("Routine 3 of 3");
+  });
+
+  it("keeps the first dot current through an overscroll past the start", async () => {
+    seedThreeRoutines();
+    await mount();
+
+    await fireEvent.scroll(screen.getByTestId("routine-carousel"), {
+      nativeEvent: { contentOffset: { x: -0.6 * pageWidth, y: 0 } },
+    });
+
+    expect(dotStates()).toEqual(["current", "other", "other"]);
+    expect(
+      screen.getByTestId(ROUTINE_CAROUSEL_DOTS).props.accessibilityLabel
+    ).toBe("Routine 1 of 3");
+  });
+
+  it("brings the next or previous card into view when VoiceOver adjusts the dots", async () => {
+    seedThreeRoutines();
+    await mount();
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    const dots = () => screen.getByTestId(ROUTINE_CAROUSEL_DOTS);
+
+    expect(dots().props.accessibilityRole).toBe("adjustable");
+    await fireEvent(dots(), "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+
+    expect(scrollTo).toHaveBeenLastCalledWith({ animated: true, x: pageWidth });
+    expect(dots().props.accessibilityLabel).toBe("Routine 2 of 3");
+    expect(dotStates()).toEqual(["other", "current", "other"]);
+
+    await fireEvent(dots(), "accessibilityAction", {
+      nativeEvent: { actionName: "decrement" },
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ animated: true, x: 0 });
+    expect(dots().props.accessibilityLabel).toBe("Routine 1 of 3");
+
+    // Nothing before the first card.
+    scrollTo.mockClear();
+    await fireEvent(dots(), "accessibilityAction", {
+      nativeEvent: { actionName: "decrement" },
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("shows no dots for a Plan with one Routine", async () => {
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID);
+    backend.seedPlan({
+      id: "plan-1",
+      is_active: true,
+      name: "Solo",
+      routines: [
+        {
+          exercises: [{ sets: 3, slug: "squat" }],
+          id: "routine-solo",
+          name: "Solo",
+        },
+      ],
+    });
+    await mount();
+
+    expect(screen.getByText("Solo")).toBeTruthy();
+    expect(screen.queryByTestId(ROUTINE_CAROUSEL_DOTS)).toBeNull();
+    expect(dotStates()).toEqual([null, null, null]);
   });
 });
