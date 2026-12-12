@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { LegalPage } from "@/components/legal-page";
 import { supportEmail } from "@/lib/site";
 
@@ -108,6 +109,109 @@ const ArnoldSection = () => (
       Deleting Your Account ends every Arnold conversation, so none of them can
       be continued, and their remaining content is then deleted on the same
       schedule.
+    </p>
+  </>
+);
+
+const WebsiteSection = () => (
+  <>
+    <h4>The Fitme website</h4>
+    <p>
+      When You visit fitmeproject.com, the website uses the tools below. The
+      website has no sign-in, so none of them links Your visit to a Fitme
+      account.
+    </p>
+    <p>
+      <strong>Cookie banner (Cookiebot)</strong>
+    </p>
+    <p>
+      On Your first visit, the website asks whether You accept statistics
+      cookies, through Cookiebot, a consent service from Usercentrics. Cookiebot
+      stores Your answer in a cookie on Your Device and keeps a record of it as
+      proof of consent: a random consent identifier, the date, Your answer and
+      Your IP address with its last part removed. Where the law does not require
+      Us to ask, Cookiebot may not show the banner and treats statistics as
+      accepted.
+    </p>
+    <p>
+      <strong>Analytics (PostHog)</strong>
+    </p>
+    <p>
+      The website sends analytics to PostHog, the same service in the United
+      States that the app&apos;s analytics use. Nothing is sent before You
+      answer the cookie banner. After that, PostHog records:
+    </p>
+    <ul>
+      <li>
+        The pages You visit, the page You came from, and campaign details in the
+        page address (such as utm_source)
+      </li>
+      <li>
+        What You click, including which App Store link You used and where on the
+        page it was, and, on the MCP guide, which setup tab You chose and which
+        code block You copied (never the code itself)
+      </li>
+      <li>Your browser, operating system, device type and screen size</li>
+      <li>
+        An approximate location (country and city) worked out from Your IP
+        address, which PostHog discards before it stores an event
+      </li>
+    </ul>
+    <p>
+      If You accept statistics cookies, PostHog also stores a random identifier
+      in a cookie and in Your browser&apos;s local storage, so that Your visits
+      can be linked together. It also records Your session: a replay of the
+      pages as You saw them with Your mouse movements, scrolling and clicks, the
+      messages Your browser&apos;s console shows, and where You click, for
+      heatmaps.
+    </p>
+    <p>
+      If You decline, PostHog stores nothing on Your Device and records no
+      session. Your visit is still counted without cookies: PostHog groups a
+      day&apos;s events by a one-way hash of Your IP address and browser details
+      that changes every day, and keeps neither.
+    </p>
+    <p>
+      <strong>Performance and errors</strong>
+    </p>
+    <p>
+      Vercel Web Analytics and Vercel Speed Insights, from Vercel, which hosts
+      the website in the United States, count page views and measure how fast
+      pages load. They set no cookies and store no identifier for You: Vercel
+      tells visits apart by a hash of the request that it discards within a day.
+      Because they store nothing on Your Device, they run whatever You answer
+      the cookie banner.
+    </p>
+    <p>
+      Sentry receives reports of errors in the website and of how long its pages
+      took to load, with Your browser and operating system and the pages You
+      visited before the error. These reports carry no cookies and no
+      information about who You are.
+    </p>
+    <p>
+      <strong>Google Tag Manager</strong>
+    </p>
+    <p>
+      The website loads Google Tag Manager, from Google, which loads Cookiebot.
+      Like any file Your browser fetches, it sends Google Your IP address and
+      browser details. Google Tag Manager sets no cookies itself and loads no
+      other tool.
+    </p>
+    <p>
+      <strong>Changing Your choice</strong>
+    </p>
+    <p>
+      You can change or withdraw Your answer at any time with the button below,
+      which shows the cookie banner again. Declining stops PostHog&apos;s
+      identifier and session recording from then on; to remove cookies already
+      stored, clear this site&apos;s cookies in Your browser, which also shows
+      the banner again on Your next visit.
+    </p>
+    <CookieSettingsButton />
+    <p>
+      Website visits are not linked to a Fitme account, so deleting Your Account
+      does not remove them. They are kept as Usage Data, as described under
+      Retention of Your Personal Data.
     </p>
   </>
 );
@@ -263,7 +367,9 @@ const PersonalDataHandling = () => (
       Amazon Web Services or Google Cloud) are based, and may be processed there
       or in other countries where these providers operate. RevenueCat, also
       based in the United States, processes Your account identifier to check
-      Your subscription.
+      Your subscription. Visits to the Fitme website are processed by PostHog,
+      Vercel and Google in the United States, by Sentry, and by Usercentrics
+      (Cookiebot) in the European Union, as described under The Fitme website.
     </p>
     <p>
       Your consent to this Privacy Policy followed by Your submission of such
@@ -360,7 +466,7 @@ const PrivacyPolicyPage = () => (
   <LegalPage
     eyebrow="Fitme / App privacy"
     title="Privacy Policy"
-    updated="Last updated: December 3, 2026"
+    updated="Last updated: December 12, 2026"
   >
     <p>
       This Privacy Policy describes Our policies and procedures on the
@@ -558,6 +664,7 @@ const PrivacyPolicyPage = () => (
       requests and responses. Hosting and authentication providers also process
       technical information to operate their services.
     </p>
+    <WebsiteSection />
     <h4>Usage Data</h4>
     <p>Usage Data is collected automatically when using the Service.</p>
     <p>

@@ -19,6 +19,9 @@ if (posthogKey !== "" && process.env.NEXT_PUBLIC_VERCEL_ENV === "production") {
     // banner; declining statistics counts them cookieless (the project's
     // cookieless server hash mode is on)
     cookieless_mode: "on_reject",
+    // Replay, console logs and heatmaps follow the PostHog project's settings,
+    // shared with the app; the privacy policy (/privacy) says all three are
+    // on, so update it if one is turned off
     defaults: "2025-05-24",
     ui_host: "https://us.posthog.com",
   });

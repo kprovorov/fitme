@@ -14,6 +14,8 @@ export interface Cookiebot {
   };
   /** Whether the visitor has answered the banner, accepting or declining. */
   hasResponse?: boolean;
+  /** Shows the banner again, so the visitor can change their answer. */
+  renew?: () => void;
 }
 
 /**
@@ -132,4 +134,22 @@ const followCookiebotConsent = (
   };
 };
 
-export { followCookiebotConsent, statisticsConsentOf };
+/**
+ * Opens Cookiebot's banner again, where the visitor changes or withdraws their
+ * answer. Answers whether it could: not while Cookiebot is still loading or
+ * blocked.
+ */
+const openCookieSettings = (page: CookiebotWindow) => {
+  const cookiebot = page.Cookiebot;
+
+  if (cookiebot?.renew === undefined) {
+    return false;
+  }
+
+  // As a method: Cookiebot's own code may read `this`
+  cookiebot.renew();
+
+  return true;
+};
+
+export { followCookiebotConsent, openCookieSettings, statisticsConsentOf };
