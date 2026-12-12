@@ -223,7 +223,7 @@ export const mcpToolGroups: McpToolGroup[] = [
       },
       {
         description:
-          "Save routines, exercises, and target sets in one call. The new plan becomes active and appears in the app, with a cover photo chosen for each routine.",
+          "Save routines, exercises, and target sets in one call. The new plan becomes active and appears in the app.",
         name: "create_plan",
       },
       {
