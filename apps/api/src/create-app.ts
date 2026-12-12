@@ -12,7 +12,7 @@ import { logger } from "hono/logger";
 import { BEARER_AUTH, requireCaller } from "./auth.js";
 import type { ApiEnv } from "./auth.js";
 import { exerciseLibraryFromEnv } from "./exercise-library.js";
-import type { LibraryV2 } from "./exercise-library.js";
+import type { Library } from "./exercise-library.js";
 import { rateLimitCallers, rateLimiterFromEnv } from "./rate-limit.js";
 import type { RateLimiter } from "./rate-limit.js";
 import { publicV1, userV1 } from "./routes/v1.js";
@@ -28,7 +28,7 @@ export interface AppDeps {
    * Exercise slugs against (ADR 0022; `exerciseLibraryFromEnv` over
    * `reportError` unless given).
    */
-  exerciseLibrary: LibraryV2;
+  exerciseLibrary: Library;
   /** Builds a verified User's services; `null` when the database isn't configured. */
   createServices: ServicesFactory;
   /** Sets the request's User (their Clerk id only) on what error reporting sends. */

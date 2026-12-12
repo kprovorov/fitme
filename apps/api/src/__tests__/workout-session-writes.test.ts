@@ -1014,28 +1014,22 @@ describe("pOST /v1/workout-sessions/:id/exercises", () => {
     expect(reported).toStrictEqual([exerciseLibrary.state.outage]);
   });
 
-  it("stores an old slug the new Library's map still resolves, as sent", async () => {
-    const { calls, services } = recording("addExerciseToWorkoutSession", {
-      value: {
-        exercise: {
-          ...added,
-          exercise_slug: "bench-press",
-        },
-        status: "added",
-      },
-      weightUnit: "lbs",
-    });
+  it("refuses a slug the Library replaced as unknown_exercises, before any service call", async () => {
+    // addExerciseToWorkoutSession isn't faked: calling it would fail the request with a 500
+    const { app, reported } = testApp({ services: fakeServices({}) });
 
-    const { app, reported } = testApp({ services });
-
+    // bench-press is an old slug the test Library doesn't have
     const response = await send(app, "POST", path, {
       exercise_slug: "bench-press",
     });
 
-    expect(response.status).toBe(201);
-    expect(calls).toStrictEqual([
-      { exerciseSlug: "bench-press", sessionId: SESSION_ID },
-    ]);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: {
+        code: "unknown_exercises",
+        message: "Unknown exercise_slug(s): bench-press",
+      },
+    });
     expect(reported).toStrictEqual([]);
   });
 
@@ -1274,25 +1268,22 @@ describe("pUT /v1/workout-session-exercises/:id", () => {
     expect(reported).toStrictEqual([exerciseLibrary.state.outage]);
   });
 
-  it("stores an old slug the new Library's map still resolves, as sent", async () => {
-    const { calls, services } = recording("replaceExerciseInWorkoutSession", {
-      value: {
-        exercise: { ...replaced, exercise_slug: "bench-press" },
-        status: "replaced",
-      },
-      weightUnit: "lbs",
-    });
+  it("refuses a slug the Library replaced as unknown_exercises, before any service call", async () => {
+    // replaceExerciseInWorkoutSession isn't faked: calling it would fail the request with a 500
+    const { app, reported } = testApp({ services: fakeServices({}) });
 
-    const { app, reported } = testApp({ services });
-
+    // bench-press is an old slug the test Library doesn't have
     const response = await send(app, "PUT", path, {
       exercise_slug: "bench-press",
     });
 
-    expect(response.status).toBe(200);
-    expect(calls).toStrictEqual([
-      { exerciseSlug: "bench-press", sessionExerciseId: SESSION_EXERCISE_ID },
-    ]);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: {
+        code: "unknown_exercises",
+        message: "Unknown exercise_slug(s): bench-press",
+      },
+    });
     expect(reported).toStrictEqual([]);
   });
 

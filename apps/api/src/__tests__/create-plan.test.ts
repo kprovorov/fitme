@@ -269,22 +269,23 @@ describe("pOST /v1/plans", () => {
     expect(reported).toStrictEqual([exerciseLibrary.state.outage]);
   });
 
-  it("stores an old slug the new Library's map still resolves as sent", async () => {
-    const { calls, services } = recordingServices();
-    const { app, reported } = testApp({ services });
+  it("refuses a slug the Library replaced as unknown_exercises, writing nothing", async () => {
+    // createPlan isn't faked: calling it would fail the request with a 500
+    const { app, reported } = testApp({ services: fakeServices({}) });
 
     const payload = body();
-    // bench-press is barbell-bench-press's old slug, a chest Exercise
+    // bench-press is an old slug the test Library doesn't have
     payload.routines[1].exercises[0].exercise_slug = "bench-press";
 
     const response = await post(app, payload);
 
-    expect(response.status).toBe(201);
-    expect(
-      calls[0].plan.routines[1].exercises.map(
-        (exercise) => exercise.exercise_slug
-      )
-    ).toStrictEqual(["bench-press"]);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: {
+        code: "unknown_exercises",
+        message: "Unknown exercise_slug(s): bench-press",
+      },
+    });
     expect(reported).toStrictEqual([]);
   });
 

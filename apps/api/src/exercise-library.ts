@@ -1,8 +1,8 @@
-import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
-import type { LibraryV2 } from "@fitme/library-bundle/v2/library";
-import { libraryV2BundleSource } from "@fitme/library-bundle/v2/source";
+import { createLibrary } from "@fitme/library-bundle/library";
+import type { Library } from "@fitme/library-bundle/library";
+import { libraryBundleSource } from "@fitme/library-bundle/source";
 
-export type { LibraryV2 } from "@fitme/library-bundle/v2/library";
+export type { Library } from "@fitme/library-bundle/library";
 
 /**
  * The media origin outside Vercel when SUPABASE_URL is unset (local runs,
@@ -19,12 +19,12 @@ export const LIBRARY_RETRY_INTERVAL_MS = 60_000;
  * report) and Blob gets one retry a minute.
  */
 export const withRetryInterval = (
-  library: LibraryV2,
+  library: Library,
   {
     now = Date.now,
     retryIntervalMs = LIBRARY_RETRY_INTERVAL_MS,
   }: { now?: () => number; retryIntervalMs?: number } = {}
-): LibraryV2 => {
+): Library => {
   let failedAt: number | null = null;
 
   return {
@@ -43,8 +43,8 @@ export const withRetryInterval = (
 };
 
 /**
- * The instance's new Library (ADR 0022) over the v2 bundle the environment
- * names: production's Blob store (`exercises.json`), LIBRARY_V2_BUNDLE or the
+ * The instance's new Library (ADR 0022) over the bundle the environment
+ * names: production's Blob store (`exercises.json`), LIBRARY_BUNDLE or the
  * committed fixture anywhere else. Loaded on the first request that reads an
  * Exercise and kept; every failed load is reported through `reportError`, and
  * the next one waits `LIBRARY_RETRY_INTERVAL_MS`.
@@ -53,13 +53,13 @@ export const withRetryInterval = (
  */
 export const exerciseLibraryFromEnv = (
   reportError: (error: Error) => Promise<void>
-): LibraryV2 =>
+): Library =>
   withRetryInterval(
-    createLibraryV2({
-      load: libraryV2BundleSource({
+    createLibrary({
+      load: libraryBundleSource({
         env: {
           BLOB_STORE_ID: process.env.BLOB_STORE_ID,
-          LIBRARY_V2_BUNDLE: process.env.LIBRARY_V2_BUNDLE,
+          LIBRARY_BUNDLE: process.env.LIBRARY_BUNDLE,
           VERCEL_ENV: process.env.VERCEL_ENV,
         },
       }).load,

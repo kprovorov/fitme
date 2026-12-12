@@ -4,7 +4,7 @@ import type { reportError } from "@fitme/observability/node";
 import { z } from "@hono/zod-openapi";
 import { defineMiddleware } from "hono/handler";
 
-import type { LibraryV2 } from "./exercise-library.js";
+import type { Library } from "./exercise-library.js";
 import type { ErrorResponse } from "./schemas.js";
 import type { ServicesFactory, UserServices } from "./services.js";
 
@@ -28,7 +28,7 @@ export interface ApiEnv {
      * The instance's new Library (ADR 0022), which the Exercise routes read
      * and every write checks its Exercise slugs against.
      */
-    exerciseLibrary: LibraryV2;
+    exerciseLibrary: Library;
     /** The caller's services, built on first use (a 500 when unconfigured). */
     getServices: () => UserServices;
     /** Reports an error a route answers on its own (a 503, say). */

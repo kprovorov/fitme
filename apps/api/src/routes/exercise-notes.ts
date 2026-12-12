@@ -42,8 +42,7 @@ const SavedExerciseNote = z.object({
   data: z
     .object({
       exercise_slug: z.string().openapi({
-        description:
-          "The Exercise slug the note is kept under: the one sent, or for a slug the Library replaced, its replacement",
+        description: "The Exercise slug the note is kept under, the one sent",
         example: "leg-press",
       }),
       note: z.string().nullable().openapi({
@@ -78,7 +77,7 @@ const listExerciseNotesRoute = createRoute({
 
 const setExerciseNoteRoute = createRoute({
   description:
-    "Sets the User's note on one Exercise to `note`, trimmed; empty or whitespace-only text clears it. Saving text checks the Exercise slug against the Library first (a slug the Library replaced is accepted, and the note kept under its replacement); clearing doesn't, so a note on an Exercise that left the Library can always be cleared. The last save wins, and a repeat answers the same.",
+    "Sets the User's note on one Exercise to `note`, trimmed; empty or whitespace-only text clears it. Saving text checks the Exercise slug against the Library first (an unknown one is `unknown_exercises`); clearing doesn't, so a note on an Exercise that left the Library can always be cleared. The last save wins, and a repeat answers the same.",
   method: "put",
   middleware: [requires("write")] as const,
   path: "/{slug}",
@@ -125,33 +124,24 @@ export const exerciseNotes = new OpenAPIHono<ApiEnv>({
 
     const cleaned = cleanNote(note);
 
-    // A note is kept under the Exercise's current slug: an old one the
-    // Library replaced is saved under its replacement, so one Exercise never
-    // holds two notes. A clear is taken as sent, unchecked, so a note on an
-    // Exercise that left the Library can always be cleared.
-    let exerciseSlug = slug;
-
+    // A clear is taken as sent, unchecked, so a note on an Exercise that left
+    // the Library can always be cleared.
     if (!(cleaned.ok && cleaned.note === null)) {
-      const check = await checkExerciseSlugs({
-        library: c.var.exerciseLibrary,
-        slugs: [slug],
-      });
-
-      const refusal = slugRefusal(check);
+      const refusal = slugRefusal(
+        await checkExerciseSlugs({
+          library: c.var.exerciseLibrary,
+          slugs: [slug],
+        })
+      );
 
       if (refusal) {
         return c.json(refusal.body, refusal.status);
       }
-
-      exerciseSlug =
-        check.status === "known"
-          ? (check.exercises[0]?.exercise_slug ?? slug)
-          : slug;
     }
 
     const result = await c.var
       .getServices()
-      .setExerciseNote({ exerciseSlug, note });
+      .setExerciseNote({ exerciseSlug: slug, note });
 
     // The schema ran the same rule, so this only guards against the two
     // drifting apart; the message still never quotes the text.
@@ -179,7 +169,7 @@ export const exerciseNotes = new OpenAPIHono<ApiEnv>({
     return c.json(
       SavedExerciseNote.parse({
         data: {
-          exercise_slug: exerciseSlug,
+          exercise_slug: slug,
           note: result.note?.note ?? null,
           updated_at: result.note?.updated_at ?? null,
         },

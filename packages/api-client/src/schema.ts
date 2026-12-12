@@ -275,7 +275,7 @@ export interface paths {
     get?: never;
     /**
      * Set an Exercise note
-     * @description Sets the User's note on one Exercise to `note`, trimmed; empty or whitespace-only text clears it. Saving text checks the Exercise slug against the Library first (a slug the Library replaced is accepted, and the note kept under its replacement); clearing doesn't, so a note on an Exercise that left the Library can always be cleared. The last save wins, and a repeat answers the same.
+     * @description Sets the User's note on one Exercise to `note`, trimmed; empty or whitespace-only text clears it. Saving text checks the Exercise slug against the Library first (an unknown one is `unknown_exercises`); clearing doesn't, so a note on an Exercise that left the Library can always be cleared. The last save wins, and a repeat answers the same.
      */
     put: {
       parameters: {
@@ -375,7 +375,7 @@ export interface paths {
     };
     /**
      * List Exercises, or look up a batch by Exercise slug
-     * @description Lists and searches the Library's Exercises, alphabetical by name in `language`, or, with `slugs`, looks a batch of them up. A slug the Library replaced answers the Exercise replacing it. Every answer may be cached for an hour and revalidated with its `ETag`.
+     * @description Lists and searches the Library's Exercises, alphabetical by name in `language`, or, with `slugs`, looks a batch of them up. Every answer may be cached for an hour and revalidated with its `ETag`.
      */
     get: {
       parameters: {
@@ -482,7 +482,7 @@ export interface paths {
     };
     /**
      * Get one Exercise by Exercise slug
-     * @description One Exercise in full. A slug the Library replaced answers the Exercise replacing it (its own `slug`). May be cached for an hour and revalidated with its `ETag`.
+     * @description One Exercise in full; a slug the Library doesn't have is 404 `not_found`. May be cached for an hour and revalidated with its `ETag`.
      */
     get: {
       parameters: {
@@ -3063,7 +3063,7 @@ export interface components {
     };
     SavedExerciseNote: {
       /**
-       * @description The Exercise slug the note is kept under: the one sent, or for a slug the Library replaced, its replacement
+       * @description The Exercise slug the note is kept under, the one sent
        * @example leg-press
        */
       exercise_slug: string;
@@ -3158,8 +3158,8 @@ export interface components {
     };
     ExerciseLookupEntry: components["schemas"]["ExerciseSummary"] & {
       /**
-       * @description The slug it was asked for: `slug` itself, or a replaced one that resolves to this Exercise
-       * @example bench-press
+       * @description The slug it was asked for, always equal to `slug`. Kept for clients that match lookup answers by it; match by `slug` instead
+       * @example barbell-bench-press
        */
       requested_slug: string;
     };
