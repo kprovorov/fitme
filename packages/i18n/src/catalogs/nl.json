@@ -752,7 +752,6 @@
       "position": "Routine {{current, number}} van {{total, number}}"
     },
     "week": {
-      "monthYear": "{{month}} {{year}}",
       "trainedOn": "Getraind op {{days}}",
       "noDaysTrained": "Nog geen trainingen deze week",
       "streak_one": "{{count, number}} wk op rij",

@@ -716,7 +716,6 @@
       "position": "メニュー {{current, number}}/{{total, number}}"
     },
     "week": {
-      "monthYear": "{{year}}年{{month}}",
       "trainedOn": "トレーニングした日：{{days}}",
       "noDaysTrained": "今週はまだワークアウトがありません",
       "streak_other": "{{count, number}}週連続",

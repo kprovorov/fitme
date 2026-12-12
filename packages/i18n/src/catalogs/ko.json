@@ -716,7 +716,6 @@
       "position": "루틴 {{current, number}}/{{total, number}}"
     },
     "week": {
-      "monthYear": "{{year}}년 {{month}}",
       "trainedOn": "운동한 요일: {{days}}",
       "noDaysTrained": "이번 주에는 아직 운동 기록이 없어요",
       "streak_other": "{{count, number}}주 연속",

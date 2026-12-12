@@ -824,7 +824,6 @@
       "position": "Комплекс {{current, number}} з {{total, number}}"
     },
     "week": {
-      "monthYear": "{{month}} {{year}}",
       "trainedOn": "Дні тренувань: {{days}}",
       "noDaysTrained": "Цього тижня ще немає тренувань",
       "streak_one": "{{count, number}} тиж. поспіль",

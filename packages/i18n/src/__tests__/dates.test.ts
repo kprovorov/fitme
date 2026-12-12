@@ -274,6 +274,19 @@ describe("dates", () => {
     );
   });
 
+  it.each<[AppLanguage, string]>([
+    ["zh-Hans", "CN"],
+    ["zh-Hant", "TW"],
+  ])("writes a %s standalone month with its number", (language, region) => {
+    expect(
+      formatDate(
+        on(language, region),
+        new Date(2026, 11, 12, 12),
+        "standaloneMonth"
+      )
+    ).toBe("12月");
+  });
+
   it("writes an English month and year", () => {
     expect(formatDate(on("en", "US"), evening, "monthYear")).toBe(
       "October 2026"

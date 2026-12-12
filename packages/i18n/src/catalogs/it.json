@@ -788,7 +788,6 @@
       "position": "Scheda {{current, number}} di {{total, number}}"
     },
     "week": {
-      "monthYear": "{{month}} {{year}}",
       "trainedOn": "Giorni di allenamento: {{days}}",
       "noDaysTrained": "Ancora nessun allenamento questa settimana",
       "streak_one": "{{count, number}} sett. di fila",

@@ -716,7 +716,6 @@
       "position": "第 {{current, number}} 个训练模板，共 {{total, number}} 个"
     },
     "week": {
-      "monthYear": "{{year}}年{{month}}",
       "trainedOn": "训练日：{{days}}",
       "noDaysTrained": "本周还没有训练",
       "streak_other": "连续{{count, number}}周",

@@ -752,7 +752,6 @@
       "position": "Routine {{current, number}} of {{total, number}}"
     },
     "week": {
-      "monthYear": "{{month}} {{year}}",
       "trainedOn": "Trained on {{days}}",
       "noDaysTrained": "No workouts yet this week",
       "streak_one": "{{count, number}} wk streak",

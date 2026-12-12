@@ -788,7 +788,6 @@
       "position": "Rutina {{current, number}} de {{total, number}}"
     },
     "week": {
-      "monthYear": "{{month}} {{year}}",
       "trainedOn": "Días entrenados: {{days}}",
       "noDaysTrained": "Aún no hay entrenamientos esta semana",
       "streak_one": "Racha de {{count, number}} sem.",
