@@ -68,7 +68,7 @@ Sentry.init({
   integrations: [
     // Replaces the default `ReactNativeTracing` by name, to record an
     // `http.client` span per request (the phone-side latency of the Public API
-    // and the Library API). `traceFetch` is the SDK's own default here
+    // and Arnold). `traceFetch` is the SDK's own default here
     // (expo/fetch bypasses XHR), set so a change of that default can't
     // silently stop the spans; `shouldCreateSpanForRequest` keeps the spans to
     // the hosts we send trace headers to, so a span and its request always
@@ -82,7 +82,7 @@ Sentry.init({
   profilesSampleRate: 0.5,
   // oxlint-disable-next-line typescript/no-deprecated -- Keep the explicit privacy opt-out alongside the shared data-collection policy.
   sendDefaultPii: false,
-  // Trace headers go to our own services only (api, app, arnold, library, mcp,
+  // Trace headers go to our own services only (api, app, arnold, mcp,
   // webhooks), never to Clerk, RevenueCat, Supabase or PostHog.
   tracePropagationTargets,
   tracesSampleRate: 0.1,

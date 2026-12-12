@@ -11,9 +11,9 @@ import { storage } from "~/lib/mmkv";
 // (`exercises.<language>.summary.<slug>` and `exercises.<language>.detail.<slug>`),
 // so each language shows its own copy. Each entry is kept under the
 // Exercise's slug and carries when it was saved, so a query starting from it
-// knows whether it's stale. An older build kept a replaced slug's replacement
-// under the old slug: a copy whose slug isn't the one it's kept under counts
-// as none, so an old slug never opens another Exercise, offline included.
+// knows whether it's stale. A copy holding an Exercise under another slug
+// than the one it's kept under (an older build wrote such copies) counts as
+// none, so a slug never opens another Exercise, offline included.
 
 const summaryStorageKey = (language: AppLanguage, slug: string) =>
   `exercises.${language}.summary.${slug}`;
