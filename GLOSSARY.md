@@ -50,7 +50,7 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Exercise slug**: The readable identifier of an Exercise (`bench-press`): lowercase letters and digits joined by single hyphens. It doesn't change when the Exercise's name does. Only replacing the Library changes slugs. When it does, every stored slug is rewritten to its replacement, and the old slug stops existing. _Avoid_: Exercise id, exercise uuid
 
-**Muscle group**: A body area an Exercise works, one of a fixed list: chest, back, shoulders, biceps, triceps, forearms, core, traps, lower back, glutes, quadriceps, hamstrings, adductors, calves, tibialis, neck. An Exercise has one or more primary Muscle groups (what it mainly trains, which the Library's filter and Cover matching go by) and may have secondary ones. _Avoid_: Muscle, body part, target
+**Muscle group**: A body area an Exercise works, one of a fixed list: chest, back, shoulders, biceps, triceps, forearms, core, traps, lower back, glutes, quadriceps, hamstrings, adductors, calves, tibialis, neck. An Exercise has one or more primary Muscle groups (what it mainly trains, which the Library's filter goes by) and may have secondary ones. _Avoid_: Muscle, body part, target
 
 **Equipment**: The gear an Exercise needs, from a fixed list (bodyweight, dumbbell, barbell, machine, cable, kettlebell, band, bench, pull-up bar, parallel bars, bicycle, weight plate, box, stability ball, backpack, medicine ball, sled, towel, TRX, battle ropes, dowel, slider, foam roller, wrist roller). An Exercise lists all the Equipment it needs, at least one. Bodyweight means the User's body is the load, not that nothing else is needed: a pull-up is bodyweight and pull-up bar. _Avoid_: Gear, implement, apparatus, tools
 
@@ -58,15 +58,9 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Difficulty**: How hard an Exercise is to learn and perform: beginner, intermediate or advanced. Each Exercise has exactly one. _Avoid_: Level, experience level (that's the User's)
 
-**Cover**: A retired stock photo a Routine used to carry, matched to the muscle group its Exercises train most. No screen shows one and no new Routine gets one; Covers are being removed with the Legacy Library. _Avoid_: Thumbnail, background, routine image
-
 ### Library
 
 **Library**: Everything Fitme offers to every User, independent of any one User: every Exercise (names, muscle groups, Equipment, movement patterns, Difficulty, descriptions, steps, common mistakes, benefits, thumbnails and videos), written in English and translated into other App languages. Owned by the private `fitme-library` repository, served by the Public API, and not stored in Postgres. Content is added, never removed, except when the whole Library is replaced (see Exercise slug). _Avoid_: Exercise Library, exercise catalog, exercise database, exercises table
-
-**Legacy Library**: The Library the current one replaced: the private `fitme-exercises` repository's Exercises and the Covers, served by the Library API. No supported build reads it, and it's being deleted. _Avoid_: Old library, v1 library
-
-**Library API**: The deleted service that served the Legacy Library (ADR 0030). _Avoid_: Exercise API, Exercise Library API, exercises service
 
 ### Arnold
 
