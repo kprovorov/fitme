@@ -23,6 +23,7 @@ describe("getLibrary", () => {
   beforeEach(() => {
     observability.reportError.mockResolvedValue(undefined);
     vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("LIBRARY_BUNDLE", "");
     vi.stubEnv("LIBRARY_V2_BUNDLE", "");
     vi.stubEnv("BLOB_STORE_ID", "");
   });
@@ -31,7 +32,7 @@ describe("getLibrary", () => {
     vi.unstubAllEnvs();
   });
 
-  it("serves the committed made-up v2 fixture outside production", async () => {
+  it("serves the committed made-up fixture outside production", async () => {
     const getLibrary = await freshGetLibrary();
     const answer = await getLibrary().get();
 
@@ -48,8 +49,8 @@ describe("getLibrary", () => {
     expect(getLibrary()).toBe(getLibrary());
   });
 
-  it("answers unavailable, reported, when LIBRARY_V2_BUNDLE can't be read", async () => {
-    vi.stubEnv("LIBRARY_V2_BUNDLE", "/nonexistent/library-v2.json");
+  it("answers unavailable, reported, when LIBRARY_BUNDLE can't be read", async () => {
+    vi.stubEnv("LIBRARY_BUNDLE", "/nonexistent/exercises.json");
     const getLibrary = await freshGetLibrary();
 
     await expect(getLibrary().get()).resolves.toStrictEqual({
@@ -60,8 +61,8 @@ describe("getLibrary", () => {
     });
   });
 
-  it("never reads LIBRARY_BUNDLE, the Legacy Library's bundle", async () => {
-    vi.stubEnv("LIBRARY_BUNDLE", "/nonexistent/library.json");
+  it("never reads LIBRARY_V2_BUNDLE, the bundle's old name", async () => {
+    vi.stubEnv("LIBRARY_V2_BUNDLE", "/nonexistent/library-v2.json");
     const getLibrary = await freshGetLibrary();
 
     await expect(getLibrary().get()).resolves.toMatchObject({

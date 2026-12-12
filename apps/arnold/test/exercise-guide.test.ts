@@ -56,10 +56,13 @@ describe("get_exercise_guide", () => {
     ).resolves.toStrictEqual(guide("plank", "Plank"));
   });
 
-  it("answers an old slug with the Exercise replacing it", async () => {
+  it("sends an old slug the Library no longer has back to search_exercises", async () => {
     await expect(
       getExerciseGuide.execute({ exercise_slug: "barbell-bench-press" }, alice)
-    ).resolves.toStrictEqual(guide("bench-press", "Bench Press"));
+    ).resolves.toStrictEqual({
+      error:
+        "Unknown exercise_slug: barbell-bench-press. Use search_exercises to find a valid exercise_slug.",
+    });
   });
 
   it("sends an unknown slug back to search_exercises", async () => {

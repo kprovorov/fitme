@@ -408,7 +408,7 @@ describe("get_active_plan", () => {
     });
   });
 
-  it("names an old slug as the Exercise replacing it, keeping the stored slug", async () => {
+  it("names a slug the Library doesn't have, an old one included, from the slug", async () => {
     plans.getActivePlan.mockResolvedValue(
       planAnswer({
         ...plan,
@@ -429,8 +429,8 @@ describe("get_active_plan", () => {
           exercises: [
             {
               exercise_slug: "barbell-bench-press",
-              muscle_groups: ["chest"],
-              name: "Bench Press",
+              muscle_groups: [],
+              name: "Barbell bench press",
             },
           ],
         },
@@ -488,7 +488,7 @@ describe("get_active_plan", () => {
     expectNotesReadInTheTransaction();
   });
 
-  it("shows the note saved under the Exercise replacing an old slug, and one saved under the old slug itself", async () => {
+  it("shows the note saved under the stored slug alone, never another Exercise's", async () => {
     plans.getActivePlan.mockResolvedValue(
       planAnswer({
         ...plan,
@@ -505,7 +505,7 @@ describe("get_active_plan", () => {
     );
     notes.listExerciseNotes.mockResolvedValue([
       storedNote("bench-press", ARCH),
-      storedNote("jefferson-curl", "Slow"),
+      storedNote("barbell-bench-press", "Old cue"),
     ]);
 
     const answer = shownPlanSchema.parse(
@@ -513,45 +513,8 @@ describe("get_active_plan", () => {
     );
 
     expect(shownNotes(answer.routines[0].exercises)).toStrictEqual({
-      "barbell-bench-press": ARCH,
-      "jefferson-curl": "Slow",
-    });
-  });
-
-  it("shows the later changed note when both an old slug and its replacement have one", async () => {
-    plans.getActivePlan.mockResolvedValue(
-      planAnswer({
-        ...plan,
-        routines: [
-          {
-            ...plan.routines[0],
-            exercises: [planExercise("re_old", "barbell-bench-press")],
-          },
-        ],
-      })
-    );
-    notes.listExerciseNotes.mockResolvedValue([
-      storedNote("barbell-bench-press", "Old cue", "2026-11-20T10:00:00+00:00"),
-      storedNote("bench-press", ARCH, "2026-11-26T10:00:00+00:00"),
-    ]);
-
-    const first = shownPlanSchema.parse(await getActivePlan.execute({}, alice));
-
-    expect(shownNotes(first.routines[0].exercises)).toStrictEqual({
-      "barbell-bench-press": ARCH,
-    });
-
-    notes.listExerciseNotes.mockResolvedValue([
-      storedNote("barbell-bench-press", "New cue", "2026-11-27T10:00:00+00:00"),
-      storedNote("bench-press", ARCH, "2026-11-26T10:00:00+00:00"),
-    ]);
-
-    const second = shownPlanSchema.parse(
-      await getActivePlan.execute({}, alice)
-    );
-
-    expect(shownNotes(second.routines[0].exercises)).toStrictEqual({
-      "barbell-bench-press": "New cue",
+      "barbell-bench-press": "Old cue",
+      "jefferson-curl": null,
     });
   });
 
@@ -889,7 +852,7 @@ describe("get_workouts_history", () => {
     expect(session).not.toHaveProperty("workout");
   });
 
-  it("names an old slug as the Exercise replacing it", async () => {
+  it("names a slug the Library doesn't have, an old one included, from the slug", async () => {
     sessions.listWorkoutHistory.mockResolvedValue([
       {
         ...history[0],
@@ -905,7 +868,8 @@ describe("get_workouts_history", () => {
 
     expect(session.exercises[0]).toMatchObject({
       exercise_slug: "barbell-bench-press",
-      name: "Bench Press",
+      muscle_groups: [],
+      name: "Barbell bench press",
     });
   });
 
@@ -1183,7 +1147,6 @@ describe("search_exercises", () => {
           ...plank,
           slug: `plank-${index}`,
         })),
-        replaced_slugs: {},
       },
     });
 

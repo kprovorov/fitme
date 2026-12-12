@@ -25,8 +25,6 @@ export interface ExerciseDetails {
 export interface ShownExerciseNote {
   exercise_slug: string;
   note: string;
-  /** When it was last changed, ISO 8601. */
-  updated_at: string;
 }
 
 /** A readable name made from a slug, for one the library doesn't know: `bench-press` → `Bench press`. */
@@ -42,16 +40,17 @@ export const libraryUnavailable = (done: string) => ({
 });
 
 /**
- * The Library's answer for slugs a tool is about to write: the Exercise's own
- * slug for each one it knows (an old slug in its `replaced_slugs` answering
- * its replacement's), in asked order, or an `{ error }` for the model, so
+ * Checks Exercise slugs before a tool writes them, against the instance's
+ * Library (ADR 0022; in process, outside any transaction): `null` when it
+ * knows every one (stored as sent), else an `{ error }` for the model, so
  * nothing gets written. A uuid (an exercise id from an older Conversation)
- * gets an error that sends the model searching by name; an unknown slug one
- * naming it; a Library that can't load (its load reported why) asks to retry.
+ * gets an error that sends the model searching by name; an unknown slug, an
+ * old one the Library no longer has included, one naming it; a Library that
+ * can't load (its load reported why) asks to retry.
  */
-const knownExerciseSlugs = async (
+export const checkExerciseSlugs = async (
   slugs: readonly string[]
-): Promise<{ error: string } | { exerciseSlugs: string[] }> => {
+): Promise<{ error: string } | null> => {
   const uuids = slugs.filter((slug) => UUID.test(slug));
 
   if (uuids.length > 0) {
@@ -66,49 +65,13 @@ const knownExerciseSlugs = async (
     return libraryUnavailable("nothing was saved");
   }
 
-  const { known, unknown } = answer.library.checkSlugs(slugs);
+  const { unknown } = answer.library.checkSlugs(slugs);
 
   return unknown.length > 0
     ? {
         error: `Unknown exercise_slug(s): ${unknown.join(", ")}. Use search_exercises to find a valid exercise_slug; nothing was saved.`,
       }
-    : { exerciseSlugs: known.map(({ exercise_slug }) => exercise_slug) };
-};
-
-/**
- * Checks Exercise slugs before a tool writes them, against the instance's
- * Library (ADR 0022; in process, outside any transaction): `null` when it
- * knows every one, an old slug in its `replaced_slugs` included (stored as
- * sent until the rewrite), else the `{ error }` of `knownExerciseSlugs`, so
- * nothing gets written.
- */
-export const checkExerciseSlugs = async (
-  slugs: readonly string[]
-): Promise<{ error: string } | null> => {
-  const answer = await knownExerciseSlugs(slugs);
-
-  return "error" in answer ? answer : null;
-};
-
-/**
- * The slug an Exercise note's text is saved under (ADR 0022, as the Public
- * API and MCP save it): the Exercise's own slug in the Library, so an old
- * slug's note lands on the one its replacement holds and one Exercise never
- * holds two notes. An unknown slug, a uuid or a Library that can't load is
- * the `{ error }` of `knownExerciseSlugs`.
- */
-export const noteExerciseSlug = async (
-  slug: string
-): Promise<{ error: string } | { exerciseSlug: string }> => {
-  const answer = await knownExerciseSlugs([slug]);
-
-  if ("error" in answer) {
-    return answer;
-  }
-
-  const [exerciseSlug = slug] = answer.exerciseSlugs;
-
-  return { exerciseSlug };
+    : null;
 };
 
 /** A Routine Exercise or Workout Session Exercise as the services return it. */
@@ -122,18 +85,14 @@ interface StoredExercise<Set> {
 /**
  * Each group's Exercises with their name, primary muscle groups and the
  * User's Exercise note (`notes`, read in the same transaction as the groups;
- * `null` without one), the name and groups through
- * one lookup in the instance's Library (after the read's transaction, no
- * network call). An old slug is named as the Exercise replacing it, keeping
- * its stored `exercise_slug`. A slug the Library doesn't know, or every slug
- * when it can't load (its load reported why), gets a name made from the slug
- * and no muscle groups, so a read always answers. Names are in `language`; an
- * Exercise without a translation in it is named in English. The note
+ * `null` without one), the name and groups through one lookup in the
+ * instance's Library (after the read's transaction, no network call). A slug
+ * the Library doesn't know, an old one included, or every slug when it can't
+ * load (its load reported why), gets a name made from the slug and no muscle
+ * groups, so a read always answers. Names are in `language`; an Exercise
+ * without a translation in it is named in English. The note
  * (`exercise_note`, apart from each set's own `note`) is the one saved under
- * the stored slug or under the slug of the Exercise replacing it, the later
- * changed of the two when both exist (notes saved under an old slug before
- * every writer saved under its replacement); by the stored slug alone when
- * the Library can't load.
+ * the stored slug, whether or not the Library knows it.
  */
 export const withExerciseDetails = async <Set>(
   groups: readonly (readonly StoredExercise<Set>[])[],
@@ -147,7 +106,6 @@ export const withExerciseDetails = async <Set>(
   );
 
   const known = new Map<string, ExerciseDetails>();
-  const replacedBy = new Map<string, string>();
 
   if (slugs.length > 0) {
     const answer = await getLibrary().get();
@@ -155,32 +113,15 @@ export const withExerciseDetails = async <Set>(
     if (answer.status === "ready") {
       const { data } = answer.library.lookup(slugs, { language });
 
-      for (const { muscle_groups, name, requested_slug, slug } of data) {
+      for (const { muscle_groups, name, requested_slug } of data) {
         known.set(requested_slug, { muscle_groups, name });
-        replacedBy.set(requested_slug, slug);
       }
     }
   }
 
-  const noteBySlug = new Map(notes.map((note) => [note.exercise_slug, note]));
-
-  const noteOf = (slug: string): string | null => {
-    const own = noteBySlug.get(slug);
-    const replacement = replacedBy.get(slug);
-
-    const replacing =
-      replacement && replacement !== slug
-        ? noteBySlug.get(replacement)
-        : undefined;
-
-    if (own && replacing) {
-      return Date.parse(replacing.updated_at) > Date.parse(own.updated_at)
-        ? replacing.note
-        : own.note;
-    }
-
-    return (own ?? replacing)?.note ?? null;
-  };
+  const noteBySlug = new Map(
+    notes.map(({ exercise_slug, note }) => [exercise_slug, note])
+  );
 
   return groups.map((group) =>
     group.map(({ exercise_slug, id, order, sets }) => ({
@@ -190,7 +131,7 @@ export const withExerciseDetails = async <Set>(
         muscle_groups: [],
         name: nameFromSlug(exercise_slug),
       }),
-      exercise_note: noteOf(exercise_slug),
+      exercise_note: noteBySlug.get(exercise_slug) ?? null,
       order,
       sets,
     }))

@@ -216,71 +216,17 @@ describe("set_exercise_note", () => {
     );
   });
 
-  it("saves a note on an old slug under the Exercise replacing it, and names that slug", async () => {
+  it("refuses a note on an old slug the Library no longer has, writing nothing", async () => {
     await expect(
       setExerciseNote.execute(
         { ...input, exercise_slug: "barbell-bench-press" },
         alice
       )
     ).resolves.toStrictEqual({
-      exercise_slug: "bench-press",
-      note: SEAT,
-      success: true,
-    });
-    expect(notes.setExerciseNote).toHaveBeenCalledExactlyOnceWith(
-      tx,
-      "user_alice",
-      { exerciseSlug: "bench-press", expectedNote: "", note: input.note }
-    );
-  });
-
-  it("checks the note Arnold read on an old slug against its replacement's, writing nothing when it differs", async () => {
-    notes.setExerciseNote.mockResolvedValue({
-      note: stored("bench-press", "Arch a little"),
-      status: "conflict",
-    });
-
-    await expect(
-      setExerciseNote.execute(
-        {
-          current_note: "Feet flat",
-          exercise_slug: "barbell-bench-press",
-          note: "Feet flat\nArch a little",
-        },
-        alice
-      )
-    ).resolves.toStrictEqual({
-      current_note: "Arch a little",
       error:
-        "The note changed since you read it; nothing was saved. current_note is the note as it is now: show it to the user and ask how to change it.",
+        "Unknown exercise_slug(s): barbell-bench-press. Use search_exercises to find a valid exercise_slug; nothing was saved.",
     });
-    expect(notes.setExerciseNote).toHaveBeenCalledExactlyOnceWith(
-      tx,
-      "user_alice",
-      {
-        exerciseSlug: "bench-press",
-        expectedNote: "Feet flat",
-        note: "Feet flat\nArch a little",
-      }
-    );
-  });
-
-  it("succeeds when a re-run step repeats a write on an old slug that already landed", async () => {
-    notes.setExerciseNote.mockResolvedValue({
-      note: stored("bench-press", SEAT),
-      status: "saved",
-    });
-
-    await expect(
-      setExerciseNote.execute(
-        { ...input, exercise_slug: "barbell-bench-press" },
-        alice
-      )
-    ).resolves.toStrictEqual({
-      exercise_slug: "bench-press",
-      note: SEAT,
-      success: true,
-    });
+    expect(db.asUser).not.toHaveBeenCalled();
   });
 
   it("clears an old slug's note by the slug as sent, even while the Library can't load", async () => {
