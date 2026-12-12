@@ -755,6 +755,7 @@
     "managePlans": "Керувати планами",
     "createPlan": "Створити план",
     "routines": "Комплекси",
+    "routinesOpenHint": "Відкриває ваші плани",
     "planMenu": "Параметри плану",
     "logo": "Fitme",
     "card": {
@@ -762,7 +763,9 @@
       "startNamed": "Почати: {{name}}",
       "continue": "Продовжити",
       "continueNamed": "Продовжити: {{name}}",
-      "moreExercises": "+{{count, number}}"
+      "moreExercises": "+{{count, number}}",
+      "muscleGroups": "Групи м’язів: {{muscleGroups}}",
+      "moreMuscleGroups": "+{{count, number}}"
     },
     "allSet": "Чудова робота! Усе готово!",
     "loadError": {
@@ -816,6 +819,18 @@
         "mapLabel": "Карта м’язів. Треновано цього тижня: {{muscleGroups}}",
         "mapLabelEmpty": "Карта м’язів. Цього тижня м’язи ще не треновано"
       }
+    },
+    "carousel": {
+      "position": "Комплекс {{current, number}} з {{total, number}}"
+    },
+    "week": {
+      "trainedOn": "Дні тренувань: {{days}}",
+      "noDaysTrained": "Цього тижня ще немає тренувань",
+      "streak_one": "{{count, number}} тиж. поспіль",
+      "streak_few": "{{count, number}} тиж. поспіль",
+      "streak_many": "{{count, number}} тиж. поспіль",
+      "streak_other": "{{count, number}} тиж. поспіль",
+      "openHint": "Відкриває історію"
     }
   },
   "languages": {

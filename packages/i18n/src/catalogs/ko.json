@@ -656,6 +656,7 @@
     "managePlans": "계획 관리",
     "createPlan": "계획 만들기",
     "routines": "루틴",
+    "routinesOpenHint": "내 계획을 열어요",
     "planMenu": "계획 옵션",
     "logo": "Fitme",
     "card": {
@@ -663,7 +664,9 @@
       "startNamed": "{{name}} 시작",
       "continue": "계속하기",
       "continueNamed": "{{name}} 계속하기",
-      "moreExercises": "+{{count, number}}"
+      "moreExercises": "+{{count, number}}",
+      "muscleGroups": "근육 부위: {{muscleGroups}}",
+      "moreMuscleGroups": "+{{count, number}}"
     },
     "allSet": "잘했어요! 모두 마쳤어요!",
     "loadError": {
@@ -708,6 +711,15 @@
         "mapLabel": "근육 지도. 이번 주 운동한 부위: {{muscleGroups}}",
         "mapLabelEmpty": "근육 지도. 이번 주에는 아직 운동한 부위가 없어요"
       }
+    },
+    "carousel": {
+      "position": "루틴 {{current, number}}/{{total, number}}"
+    },
+    "week": {
+      "trainedOn": "운동한 요일: {{days}}",
+      "noDaysTrained": "이번 주에는 아직 운동 기록이 없어요",
+      "streak_other": "{{count, number}}주 연속",
+      "openHint": "기록을 열어요"
     }
   },
   "languages": {

@@ -173,6 +173,12 @@ const DATE_STYLES = {
   dayOfMonth: { day: "numeric" },
   /** A month heading: `October 2026`, `жовтень 2026 р.`. */
   monthYear: { month: "long", year: "numeric" },
+  /**
+   * A month on its own, as a heading: `December`, `Грудень`, `12月`. The
+   * nominative form (never a date's genitive, `грудня`), with a capital
+   * first letter.
+   */
+  standaloneMonth: { month: "long" },
   /** A chart column's week: `Oct 21`, `21 Oct`, `21 жовт.`. */
   shortDayMonth: { day: "numeric", month: "short" },
   /** A date tile's weekday: `Wed`, `ср`. */
@@ -200,6 +206,33 @@ export type DateStyle = keyof typeof DATE_STYLES;
 const DATE_WHITESPACE = /\s+/gu;
 const CJK_DATE_LOCALE = /^(?:ja|ko|zh)(?:-|$)/u;
 
+/**
+ * A text with its first letter upper-cased the locale's way. A month name
+ * starts with one UTF-16 unit in every App language, so slicing one is safe.
+ */
+const capitalized = (text: string, locale: string): string =>
+  text.slice(0, 1).toLocaleUpperCase(locale) + text.slice(1);
+
+/**
+ * A style's options, but where a CJK locale writes it with the month's
+ * number: a chart tick (`10/12`) and a month heading (`12月`, `12월`, where
+ * Simplified Chinese's long form, `十二月`, reads oddly beside a year).
+ */
+const cjkOptions = (
+  style: DateStyle,
+  isCjk: boolean
+): Intl.DateTimeFormatOptions => {
+  if (isCjk && style === "shortDayMonth") {
+    return { day: "numeric", month: "numeric" };
+  }
+
+  if (isCjk && style === "standaloneMonth") {
+    return { month: "numeric" };
+  }
+
+  return DATE_STYLES[style];
+};
+
 /** A date in one of the app's styles, as the App language and device region write it. */
 export const formatDate = (
   translator: Translator,
@@ -207,12 +240,10 @@ export const formatDate = (
   style: DateStyle
 ): string => {
   const locale = formatLocale(translator);
-  const compactCjk = style === "shortDayMonth" && CJK_DATE_LOCALE.test(locale);
+  const isCjk = CJK_DATE_LOCALE.test(locale);
+  const compactCjk = style === "shortDayMonth" && isCjk;
 
-  const format = dateFormat(
-    locale,
-    compactCjk ? { day: "numeric", month: "numeric" } : DATE_STYLES[style]
-  );
+  const format = dateFormat(locale, cjkOptions(style, isCjk));
 
   if (
     style === "shortDayMonth" &&
@@ -229,6 +260,10 @@ export const formatDate = (
   }
 
   const text = format.format(date);
+
+  if (style === "standaloneMonth") {
+    return capitalized(text, locale);
+  }
 
   return compactCjk ? text.replaceAll(DATE_WHITESPACE, "") : text;
 };

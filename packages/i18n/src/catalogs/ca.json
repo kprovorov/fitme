@@ -722,6 +722,7 @@
     "managePlans": "Gestiona els plans",
     "createPlan": "Crea un pla",
     "routines": "Rutines",
+    "routinesOpenHint": "Obre els teus plans",
     "planMenu": "Opcions del pla",
     "logo": "Fitme",
     "card": {
@@ -729,7 +730,9 @@
       "startNamed": "Comença {{name}}",
       "continue": "Continua",
       "continueNamed": "Continua {{name}}",
-      "moreExercises": "+{{count, number}}"
+      "moreExercises": "+{{count, number}}",
+      "muscleGroups": "Grups musculars: {{muscleGroups}}",
+      "moreMuscleGroups": "+{{count, number}}"
     },
     "allSet": "Bona feina! Tot a punt!",
     "loadError": {
@@ -780,6 +783,17 @@
         "mapLabel": "Mapa muscular. Treballats aquesta setmana: {{muscleGroups}}",
         "mapLabelEmpty": "Mapa muscular. Aquesta setmana encara no has treballat cap múscul"
       }
+    },
+    "carousel": {
+      "position": "Rutina {{current, number}} de {{total, number}}"
+    },
+    "week": {
+      "trainedOn": "Dies entrenats: {{days}}",
+      "noDaysTrained": "Encara no hi ha entrenaments aquesta setmana",
+      "streak_one": "Ratxa de {{count, number}} setm.",
+      "streak_many": "Ratxa de {{count, number}} setm.",
+      "streak_other": "Ratxa de {{count, number}} setm.",
+      "openHint": "Obre l'historial"
     }
   },
   "languages": {

@@ -239,6 +239,54 @@ describe("dates", () => {
     }
   );
 
+  it("writes a month on its own as a heading, with a capital letter", () => {
+    const december = new Date(2026, 11, 12, 12);
+
+    expect(formatDate(on("en", "US"), december, "standaloneMonth")).toBe(
+      "December"
+    );
+    // The nominative a heading takes, never the genitive of a date ("грудня").
+    expect(formatDate(on("uk", "UA"), december, "standaloneMonth")).toBe(
+      "Грудень"
+    );
+    expect(formatDate(on("pl", "PL"), december, "standaloneMonth")).toBe(
+      "Grudzień"
+    );
+    expect(formatDate(on("es", "ES"), december, "standaloneMonth")).toBe(
+      "Diciembre"
+    );
+    expect(formatDate(on("ca", "ES"), december, "standaloneMonth")).toBe(
+      "Desembre"
+    );
+  });
+
+  it("capitalises a lower-case standalone month, keeping a CJK one as written", () => {
+    const december = new Date(2026, 11, 12, 12);
+
+    expect(formatDate(on("nl", "NL"), december, "standaloneMonth")).toBe(
+      "December"
+    );
+    expect(formatDate(on("ja", "JP"), december, "standaloneMonth")).toBe(
+      "12月"
+    );
+    expect(formatDate(on("ko", "KR"), december, "standaloneMonth")).toBe(
+      "12월"
+    );
+  });
+
+  it.each<[AppLanguage, string]>([
+    ["zh-Hans", "CN"],
+    ["zh-Hant", "TW"],
+  ])("writes a %s standalone month with its number", (language, region) => {
+    expect(
+      formatDate(
+        on(language, region),
+        new Date(2026, 11, 12, 12),
+        "standaloneMonth"
+      )
+    ).toBe("12月");
+  });
+
   it("writes an English month and year", () => {
     expect(formatDate(on("en", "US"), evening, "monthYear")).toBe(
       "October 2026"
