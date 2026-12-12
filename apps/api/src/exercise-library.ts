@@ -6,7 +6,7 @@ export type { Library } from "@fitme/library-bundle/library";
 
 /**
  * The media origin outside Vercel when SUPABASE_URL is unset (local runs,
- * tests): the URLs then point at no real project, as the Library API's do.
+ * tests): the URLs then point at no real project.
  */
 export const PLACEHOLDER_SUPABASE_URL = "https://example.supabase.co";
 

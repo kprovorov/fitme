@@ -36,7 +36,7 @@ export const ExerciseSlug = z
   )
   .openapi({
     description:
-      "An Exercise slug from the Library API; every one is checked before anything is written",
+      "An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written",
     example: "barbell-back-squat",
     pattern: "^[a-z0-9]+(-[a-z0-9]+)*$",
   });
