@@ -1,9 +1,9 @@
-import type * as ApiClient from "@fitme/api-client";
 /**
  * The Library hooks over the fake Public API's Exercise routes (FIT-755):
  * the per-language MMKV copies, the lookup's batching and its answers matched
  * by their own slug, unknown slugs, and the offline fallbacks.
  */
+import type * as ApiClient from "@fitme/api-client";
 import {
   afterEach,
   beforeEach,

@@ -4,10 +4,11 @@
  * seeds with `serveExercises`. Their answers come from the same in-memory
  * Library the Public API serves (`@fitme/library-bundle/in-memory-library`),
  * so order, collation, search (aliases included), filters and paging are
- * exactly the API's, and a slug it doesn't serve is unknown everywhere; this file only checks the query as the routes
- * do. `failExercises` fails both routes until it's given `null`, and the fake
- * Public API's slug-checking writes check against the served Exercises
- * (`checkServedSlugs`), as the Public API does (FIT-747).
+ * exactly the API's, and a slug it doesn't serve is unknown everywhere; this
+ * file only checks the query as the routes do. `failExercises` fails both
+ * routes until it's given `null`, and the fake Public API's slug-checking
+ * writes check against the served Exercises (`checkServedSlugs`), as the
+ * Public API does (FIT-747).
  * `fakePublicApi.reset()` empties it after each test.
  */
 
@@ -149,7 +150,7 @@ export const resetExercises = () => {
 
 /**
  * The slugs the served Exercises don't have, as the Public API's writes check
- * them, and the known ones (`exercise_slug`, the slug as sent); throws
+ * them; throws
  * during an outage (`failExercises` with `library_unavailable`), which a write
  * answers 503.
  */
@@ -162,9 +163,7 @@ export const checkServedSlugs = (slugs: readonly string[]) => {
     throw new Error("The Library is unavailable");
   }
 
-  const { known, unknown } = served.checkSlugs(slugs);
-
-  return { known, missing: unknown };
+  return { missing: served.checkSlugs(slugs).unknown };
 };
 
 /** The answer `failExercises` set, or `null` to answer as usual. */

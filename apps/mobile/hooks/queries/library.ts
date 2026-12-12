@@ -166,8 +166,8 @@ const openBatch = (language: AppLanguage): Batch => {
 
 /**
  * One Exercise's summary in `language`, or `null` when the Library has no
- * such slug. Slugs asked for in the same
- * tick and language (every row of a screen) share one lookup.
+ * such slug. Slugs asked for in the same tick and language (every row of a
+ * screen) share one lookup.
  */
 const lookupExercise = async (language: AppLanguage, slug: string) => {
   const { promise, resolve, reject } =

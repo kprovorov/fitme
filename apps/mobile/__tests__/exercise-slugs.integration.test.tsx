@@ -373,6 +373,8 @@ describe("a slug the Library no longer has", () => {
     await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
     await expect(screen.findByText("Barbell back squat")).resolves.toBeTruthy();
+    // The served Squat works the chest (`fakeExercise`'s default): no row
+    // shows a muscle group.
     expect(screen.queryByText("Chest")).toBeNull();
     expect(screen.queryByRole("button", { name: OLD_SQUAT })).toBeNull();
     expect(screen.queryByText("Squat")).toBeNull();
