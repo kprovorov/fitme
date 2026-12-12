@@ -38,6 +38,7 @@
   },
   "devDependencies": {
     "@shadcn/lint": "^0.2.3",
+    "@typescript/native": "npm:typescript@7.0.2",
     "eslint-plugin-github": "6.1.2",
     "husky": "^9.1.7",
     "knip": "^6.43.0",

@@ -1,5 +1,7 @@
 # Should the repo move to TypeScript 7?
 
+**Status, 2026-12-12:** steps 1 and 2 of §6 landed with FIT-847 and FIT-848 (every manifest on `typescript` 6.0.3), and step 3 with FIT-155 itself: layout B, a root `@typescript/native` alias of 7.0.2, so `tsc` (every `pnpm typecheck`) is 7.0.2 while the JS API stays 6.0.3. The guard is a rule in `scripts/version-pins.mjs` (the alias is exact and on a higher major) plus a CI step checking `tsc --version`, not the `.bin/tsc` check suggested in §4.3, since the pins suite runs in CI with no install. It landed on 7.0.2, ahead of FIT-848's "wait for 7.1": 7.1 is still at `7.1.1-rc`. Steps 5 to 7 are open. The rest of this note is as written on 2026-11-24.
+
 Research note, 2026-11-24 (FIT-155). Three questions come from the issue. Which of our tools work with TypeScript 7 today, and which still need the JS API? Can we run the native compiler for `pnpm typecheck` only? What changes in `packages/typescript-config`? The issue's comments add a fourth: is 6.x a required stepping stone?
 
 Repo facts are cited as `path:line` at `b99cb39e`. Tool facts come from the installed versions (`pnpm-lock.yaml`) in `node_modules`, and from npm through `npm view`. External claims link to the source that owns them. Anything I couldn't check is marked **(unverified)**. What was run, and where, is in §7.

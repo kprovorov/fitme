@@ -4,7 +4,8 @@
 // Node and pnpm are pinned in several places that have to agree: the root
 // manifest (devEngines.runtime, packageManager), each Vercel app's
 // engines.node, the mobile EAS base profile, the lockfile's resolved Node and
-// every workspace's @types/node. versionPinProblems lists every way they
+// every workspace's @types/node, plus the root's two TypeScripts.
+// versionPinProblems lists every way they
 // disagree, one line each naming the file, the field and both values; an
 // empty list means they're in step. A version bump lands in the root manifest
 // first (then `pnpm install` for the lockfile), then in every copy this lists.
@@ -31,6 +32,7 @@ const EXACT_VERSION = /^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$/u;
 const CARET_RANGE = /^\^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$/u;
 const PACKAGE_MANAGER = /^pnpm@(?<version>\S+)$/u;
 const MAJOR = /^[\^~]?(?<major>\d+)\./u;
+const NATIVE_TYPESCRIPT = /^npm:typescript@(?<version>\S+)$/u;
 
 /**
  * @param {unknown} value Parsed JSON value.
@@ -327,6 +329,51 @@ const typesNodeProblems = (root, { nodeMajor, nodeRange }) => {
   });
 };
 
+/**
+ * The root's two TypeScripts (AGENTS.md, TypeScript): `typescript` (6, for the
+ * JS API) and `@typescript/native`, typescript 7 under an alias, both exact.
+ * Both packages offer `tsc`, and pnpm links the higher version's, so the alias
+ * has to stay on a higher major or every typecheck quietly falls back to 6.
+ * CI's checks job then checks the `tsc` it actually got.
+ * @param {string} root Repository root.
+ */
+const typescriptProblems = (root) => {
+  const devDependencies = at(readJson(root, ROOT_MANIFEST), "devDependencies");
+  const typescript = asText(at(devDependencies, "typescript"));
+  const native = asText(at(devDependencies, "@typescript/native"));
+  const nativeVersion = NATIVE_TYPESCRIPT.exec(native ?? "")?.groups?.version;
+  const typescriptParts = versionParts(EXACT_VERSION, typescript ?? "");
+  const nativeParts = versionParts(EXACT_VERSION, nativeVersion ?? "");
+  const field = `${ROOT_MANIFEST} devDependencies`;
+
+  /** @type {string[]} */
+  const problems = [];
+
+  if (typescriptParts === null) {
+    problems.push(
+      `${field}.typescript is ${JSON.stringify(typescript)}, not an exact version (x.y.z)`
+    );
+  }
+
+  if (nativeParts === null) {
+    problems.push(
+      `${field}["@typescript/native"] is ${JSON.stringify(native)}, not an exact alias (npm:typescript@x.y.z)`
+    );
+  }
+
+  if (
+    typescriptParts !== null &&
+    nativeParts !== null &&
+    nativeParts[0] <= typescriptParts[0]
+  ) {
+    problems.push(
+      `${field}["@typescript/native"] is ${JSON.stringify(native)}, not on a higher major than typescript ${typescript}, so pnpm wouldn't link its tsc`
+    );
+  }
+
+  return problems;
+};
+
 /** @param {string} root Repository root. */
 export const versionPinProblems = (root) => {
   const manifest = readJson(root, ROOT_MANIFEST);
@@ -353,5 +400,6 @@ export const versionPinProblems = (root) => {
     ...engineProblems(root, pins),
     ...easProblems(root, pins),
     ...typesNodeProblems(root, pins),
+    ...typescriptProblems(root),
   ];
 };
