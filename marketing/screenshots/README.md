@@ -48,10 +48,13 @@ These replace the earlier sets for two app updates: the new Library (ADR 0022), 
 
 ### Demo data
 
+> [!NOTE]
+> This is a record of the 2026-11-21 capture, not instructions. Since then Covers and the Legacy Library are gone (ADR 0030): routines have no Cover, and there is no legacy bundle. `LIBRARY_V2_BUNDLE` is now `LIBRARY_BUNDLE`, and it names the `fitme-library` bundle. For the next capture, follow [How to reproduce](#how-to-reproduce) and the `refresh-marketing-screenshots` skill.
+
 - A dedicated Clerk development account on a local database, seeded with `seed/seed.sql`.
 - The seed has seven weeks of history with a weekly goal of 4, so History shows the chart and a streak.
-- Plan and routine names were translated per locale after seeding, and the routines were given real Library Covers.
-- The local API and Arnold served the new Library from a v2 bundle built from `fitme-library` (`LIBRARY_V2_BUNDLE`). Covers came from a legacy bundle (`LIBRARY_BUNDLE`), and media came from the Supabase `library` bucket.
+- Plan and routine names were translated per locale after seeding, and the routines were given Library Covers.
+- The local API and Arnold served the new Library from a bundle built from `fitme-library` (then `LIBRARY_V2_BUNDLE`). Covers came from the Legacy Library's bundle (then `LIBRARY_BUNDLE`), and media came from the Supabase `library` bucket.
 
 ### How each scene was made
 
@@ -150,4 +153,4 @@ Verification: a scratch copy of the current listing with both blocks above passe
 
 ## How to reproduce
 
-Use a Release simulator build with the local API and Library, a dedicated Clerk development user, and a local database seeded with `seed/seed.sql`. Assign valid Library cover IDs to the seeded routines, and translate the demo plan and routine text for the selected language. The Library needs a real exercise bundle and the public media origin; the fixture bundle contains test exercises. Capture with the device tooling at 3×, then run the framing command above. Never run the seed against production: it replaces the selected user's local workout, plan and profile data.
+Use a Release simulator build with the local Public API and Arnold, a dedicated Clerk development user, and a local database seeded with `seed/seed.sql`. Translate the demo plan and routine text for the selected language. The committed fixture bundle holds made-up Exercises, so build a real bundle from `fitme-library` (`pnpm build <out>` in a checkout with Git LFS pointers only) and pass its absolute path to the API and Arnold as `LIBRARY_BUNDLE`. Point the API's `SUPABASE_URL` at the Supabase project whose public `library` bucket holds the media. The `refresh-marketing-screenshots` skill has the full steps. Capture with the device tooling at 3×, then run the framing command above. Never run the seed against production: it replaces the selected user's local workout, plan and profile data.
