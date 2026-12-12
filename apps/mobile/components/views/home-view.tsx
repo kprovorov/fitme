@@ -3,9 +3,9 @@ import { View } from "react-native";
 
 import { ThisWeekSection } from "~/components/home/this-week";
 import type { ThisWeekReads } from "~/components/home/this-week";
+import { WeekStrip } from "~/components/home/week-strip";
 import type { FullPlan } from "~/hooks/queries/plans";
 
-import PlanHeader from "../plans/plan-header";
 import PlanMenu from "../plans/plan-menu";
 import RoutineCarousel from "../routines/routine-carousel";
 import { H3 } from "../ui/typography";
@@ -16,16 +16,16 @@ interface HomeViewProps extends ThisWeekReads {
 }
 
 /**
- * The active Plan's header, its Routines' carousel and This Week under it.
- * The Weekly goals (`weeklyGoals`) are read for the week's streak, which This
- * Week no longer shows.
+ * The Workout tab with an active Plan: the month and its week strip with the
+ * Weekly streak (`weeklyGoals`), the Plan's Routines' carousel, and This Week
+ * under it.
  */
-const HomeView = ({ history, plan }: HomeViewProps) => {
+const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
   const { t } = useTranslation();
 
   return (
     <View className="gap-sm flex flex-col items-stretch justify-center">
-      <PlanHeader plan={plan} />
+      <WeekStrip history={history} weeklyGoals={weeklyGoals} />
       <View className="gap-sm flex flex-col items-stretch justify-center">
         {/* Wraps at large text sizes, so the sliders button drops under the
             heading; a word wider than the screen shrinks to fit its line

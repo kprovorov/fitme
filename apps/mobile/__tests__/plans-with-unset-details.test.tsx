@@ -188,11 +188,12 @@ afterEach(() => {
 });
 
 describe("a Plan with unset details on the Workout tab", () => {
-  it("shows its frequency and drops the goal and place badges", async () => {
+  it("shows no Plan header, so no detail of the Plan at all", async () => {
     await mount(<HomeScreen />);
 
-    expect(screen.getByText("Barebones")).toBeTruthy();
-    expect(screen.getByText("3× per week")).toBeTruthy();
+    expect(screen.getByTestId("routine-card-routine-bare")).toBeTruthy();
+    expect(screen.queryByText("Barebones")).toBeNull();
+    expect(screen.queryByText("3× per week")).toBeNull();
     expect(screen.queryByText("Strength & Performance")).toBeNull();
     expect(screen.queryByText("Gym")).toBeNull();
     expectNothingBroken();
@@ -207,13 +208,11 @@ describe("a Plan with unset details on the Workout tab", () => {
     expect(screen.queryByLabelText("60 minutes")).toBeNull();
   });
 
-  it("still shows the details the Plan does have", async () => {
+  it("keeps the Routine card's duration when the Plan has one", async () => {
     backend.plans[0].is_active = false;
     backend.plans[1].is_active = true;
     await mount(<HomeScreen />);
 
-    expect(screen.getByText("Gain Muscle")).toBeTruthy();
-    expect(screen.queryByText("Gym")).toBeNull();
     const card = within(screen.getByTestId("routine-card-routine-some"));
     expect(card.getByText("45 min")).toBeTruthy();
   });
@@ -238,8 +237,7 @@ describe("a Plan with unset details on the Plan list", () => {
     backend.plans[0].description = null;
     await mount(<PlansScreen />);
 
-    // The active Plan's card shows no empty line under its name, as the Plan
-    // header on the Workout tab doesn't either.
+    // The active Plan's card shows no empty line under its name.
     const card = within(screen.getByTestId("active-plan-card"));
     expect(card.getByText("Barebones")).toBeTruthy();
     expect(card.queryByText("About Barebones")).toBeNull();
@@ -293,7 +291,6 @@ describe("a Plan without a name", () => {
   it("renders on the Workout tab with its open Workout Session", async () => {
     await mount(<HomeScreen />);
 
-    expect(screen.getByText("3× per week")).toBeTruthy();
     const card = within(screen.getByTestId("routine-card-routine-bare"));
     expect(card.getByText("Continue")).toBeTruthy();
     expectNothingBroken();
@@ -320,10 +317,12 @@ describe("a Plan with unset details in Ukrainian", () => {
     setDeviceLanguages(["uk-UA"]);
   });
 
-  it("shows its frequency and no unset badge on the Workout tab", async () => {
+  it("shows its Routine card and no Plan detail on the Workout tab", async () => {
     await mount(<HomeScreen />);
 
-    expect(screen.getByText("3 рази на тиждень")).toBeTruthy();
+    const card = within(screen.getByTestId("routine-card-routine-bare"));
+    expect(card.getByText("1 вправа")).toBeTruthy();
+    expect(screen.queryByText("3 рази на тиждень")).toBeNull();
     expect(screen.queryByText("Спортзал")).toBeNull();
     expect(screen.queryByText("Сила та результативність")).toBeNull();
     expectNothingBroken();

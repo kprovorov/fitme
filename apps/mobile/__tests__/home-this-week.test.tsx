@@ -484,7 +484,8 @@ describe("This Week on the Workout tab", () => {
     const section = within(screen.getByTestId(THIS_WEEK_SECTION));
     expect(section.queryByText("Workouts")).toBeNull();
     expect(section.queryByText(/of 4/u)).toBeNull();
-    expect(screen.queryByText("3 wk streak")).toBeNull();
+    // The week strip above shows the streak; This Week doesn't.
+    expect(section.queryByText("3 wk streak")).toBeNull();
     expect(screen.queryByLabelText(/Workouts this week/u)).toBeNull();
   });
 
@@ -890,7 +891,11 @@ describe("This Week in Ukrainian", () => {
     expect(
       within(screen.getByTestId(THIS_WEEK_SECTION)).queryByText(/з 4/u)
     ).toBeNull();
-    expect(screen.queryByText("3 тиж. поспіль")).toBeNull();
+    expect(
+      within(screen.getByTestId(THIS_WEEK_SECTION)).queryByText(
+        "3 тиж. поспіль"
+      )
+    ).toBeNull();
     expect(
       within(screen.getByTestId(THIS_WEEK_SECTION)).queryAllByRole("button")
     ).toEqual([]);

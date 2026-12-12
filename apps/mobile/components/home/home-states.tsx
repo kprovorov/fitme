@@ -9,7 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 
 /** The skeleton's Plan badges and Routine card thumbnails. */
-const SKELETON_BADGES = ["frequency", "goal", "place"] as const;
+const SKELETON_DAYS = ["mo", "tu", "we", "th", "fr", "sa", "su"] as const;
 const SKELETON_THUMBNAILS = ["a", "b", "c", "d", "e", "f"] as const;
 
 /**
@@ -45,8 +45,8 @@ export const HomeNoActivePlan = ({ hasPlans }: { hasPlans: boolean }) => {
 };
 
 /**
- * While the Plans load: grey bars in the shape of the Plan header, the
- * Routines heading and one Routine card, read by VoiceOver as one element
+ * While the Plans load: grey bars in the shape of the month heading and its
+ * week strip, the Routines heading and one Routine card, read by VoiceOver as one element
  * saying it's loading.
  */
 export const HomeSkeleton = () => {
@@ -60,14 +60,16 @@ export const HomeSkeleton = () => {
       className="gap-sm"
       testID="home-loading"
     >
-      <View className="gap-xs py-sm">
-        <View className="bg-muted h-8 w-3/5 rounded-full" />
-        <View className="gap-x-sm flex-row">
-          {SKELETON_BADGES.map((badge) => (
-            <View className="bg-muted h-6 w-1/5 rounded-full" key={badge} />
+      <View className="gap-xs">
+        <View className="bg-muted h-7 w-1/2 rounded-full" />
+        <View className="py-xs flex-row justify-between">
+          {SKELETON_DAYS.map((day) => (
+            <View className="min-h-11 flex-1 items-center gap-1" key={day}>
+              <View className="bg-muted size-8 rounded-full" />
+              <View className="bg-muted h-3 w-6 rounded-full" />
+            </View>
           ))}
         </View>
-        <View className="bg-muted h-5 w-4/5 rounded-full" />
       </View>
       <View className="bg-muted h-7 w-1/3 rounded-full" />
       <Card>
