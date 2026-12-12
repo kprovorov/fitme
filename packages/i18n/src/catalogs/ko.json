@@ -654,10 +654,8 @@
   },
   "home": {
     "managePlans": "계획 관리",
-    "createPlan": "계획 만들기",
     "routines": "루틴",
     "routinesOpenHint": "내 계획을 열어요",
-    "planMenu": "계획 옵션",
     "logo": "Fitme",
     "card": {
       "start": "시작",
@@ -680,15 +678,6 @@
     },
     "thisWeek": {
       "title": "이번 주",
-      "workouts": {
-        "progress": "{{done, number}} / {{goal, number}}",
-        "overGoal": "{{goal, number}} / {{goal, number}} +{{extra, number}}",
-        "streak_other": "{{count, number}}주 연속",
-        "label": "이번 주 운동: {{progress}}",
-        "trainedOn": "운동한 요일: {{days}}",
-        "noDaysTrained": "이번 주에는 아직 운동 기록이 없어요",
-        "openHint": "기록을 열어요"
-      },
       "volume": {
         "label": "이번 주 볼륨: {{volume}}"
       },

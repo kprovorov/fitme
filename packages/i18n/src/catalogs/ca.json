@@ -720,10 +720,8 @@
   },
   "home": {
     "managePlans": "Gestiona els plans",
-    "createPlan": "Crea un pla",
     "routines": "Rutines",
     "routinesOpenHint": "Obre els teus plans",
-    "planMenu": "Opcions del pla",
     "logo": "Fitme",
     "card": {
       "start": "Comença",
@@ -746,17 +744,6 @@
     },
     "thisWeek": {
       "title": "Aquesta setmana",
-      "workouts": {
-        "progress": "{{done, number}} de {{goal, number}}",
-        "overGoal": "{{goal, number}} de {{goal, number}} +{{extra, number}}",
-        "streak_one": "Ratxa de {{count, number}} setm.",
-        "streak_many": "Ratxa de {{count, number}} setm.",
-        "streak_other": "Ratxa de {{count, number}} setm.",
-        "label": "Entrenaments d'aquesta setmana: {{progress}}",
-        "trainedOn": "Dies entrenats: {{days}}",
-        "noDaysTrained": "Encara no hi ha entrenaments aquesta setmana",
-        "openHint": "Obre l'historial"
-      },
       "volume": {
         "label": "Volum d'aquesta setmana: {{volume}}"
       },

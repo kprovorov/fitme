@@ -687,10 +687,8 @@
   },
   "home": {
     "managePlans": "Pläne verwalten",
-    "createPlan": "Plan erstellen",
     "routines": "Routinen",
     "routinesOpenHint": "Öffnet deine Pläne",
-    "planMenu": "Planoptionen",
     "logo": "Fitme",
     "card": {
       "start": "Starten",
@@ -713,16 +711,6 @@
     },
     "thisWeek": {
       "title": "Diese Woche",
-      "workouts": {
-        "progress": "{{done, number}} von {{goal, number}}",
-        "overGoal": "{{goal, number}} von {{goal, number}} +{{extra, number}}",
-        "streak_one": "{{count, number}} Wo. in Folge",
-        "streak_other": "{{count, number}} Wo. in Folge",
-        "label": "Trainings diese Woche: {{progress}}",
-        "trainedOn": "Trainiert am {{days}}",
-        "noDaysTrained": "Diese Woche noch keine Trainings",
-        "openHint": "Öffnet den Verlauf"
-      },
       "volume": {
         "label": "Volumen diese Woche: {{volume}}"
       },

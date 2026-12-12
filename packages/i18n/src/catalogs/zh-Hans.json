@@ -654,10 +654,8 @@
   },
   "home": {
     "managePlans": "管理计划",
-    "createPlan": "创建计划",
     "routines": "训练模板",
     "routinesOpenHint": "打开我的计划",
-    "planMenu": "计划选项",
     "logo": "Fitme",
     "card": {
       "start": "开始",
@@ -680,15 +678,6 @@
     },
     "thisWeek": {
       "title": "本周",
-      "workouts": {
-        "progress": "{{done, number}} / {{goal, number}}",
-        "overGoal": "{{goal, number}} / {{goal, number}} +{{extra, number}}",
-        "streak_other": "连续{{count, number}}周",
-        "label": "本周训练：{{progress}}",
-        "trainedOn": "训练日：{{days}}",
-        "noDaysTrained": "本周还没有训练",
-        "openHint": "打开历史记录"
-      },
       "volume": {
         "label": "本周训练总量：{{volume}}"
       },

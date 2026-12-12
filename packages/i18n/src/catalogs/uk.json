@@ -753,10 +753,8 @@
   },
   "home": {
     "managePlans": "Керувати планами",
-    "createPlan": "Створити план",
     "routines": "Комплекси",
     "routinesOpenHint": "Відкриває ваші плани",
-    "planMenu": "Параметри плану",
     "logo": "Fitme",
     "card": {
       "start": "Почати",
@@ -779,18 +777,6 @@
     },
     "thisWeek": {
       "title": "Цей тиждень",
-      "workouts": {
-        "progress": "{{done, number}} з {{goal, number}}",
-        "overGoal": "{{goal, number}} з {{goal, number}} +{{extra, number}}",
-        "streak_one": "{{count, number}} тиж. поспіль",
-        "streak_few": "{{count, number}} тиж. поспіль",
-        "streak_many": "{{count, number}} тиж. поспіль",
-        "streak_other": "{{count, number}} тиж. поспіль",
-        "label": "Тренування цього тижня: {{progress}}",
-        "trainedOn": "Дні тренувань: {{days}}",
-        "noDaysTrained": "Цього тижня ще немає тренувань",
-        "openHint": "Відкриває історію"
-      },
       "volume": {
         "label": "Обсяг цього тижня: {{volume}}"
       },
