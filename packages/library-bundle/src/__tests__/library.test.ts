@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import fixture from "../../fixtures/library-v2.json" with { type: "json" };
+import fixture from "../../fixtures/library.json" with { type: "json" };
 import { createLibrary } from "../library";
 
 const SUPABASE_URL = "https://project.supabase.co";
@@ -54,7 +54,7 @@ describe("the instance's Library", () => {
     expect(reported).toHaveLength(0);
   });
 
-  it("builds the Library from the bundle, old slugs and media URLs included", async () => {
+  it("builds the Library from the bundle, media URLs included", async () => {
     const { library } = libraryOver(loader(fixture).load);
     const answer = await library.get();
 
@@ -62,7 +62,7 @@ describe("the instance's Library", () => {
       throw new Error("not ready");
     }
 
-    expect(answer.library.get("example-press")?.slug).toBe(
+    expect(answer.library.get("example-bench-press")?.slug).toBe(
       "example-bench-press"
     );
     expect(answer.library.get("example-bench-press")?.thumbnail_url).toMatch(

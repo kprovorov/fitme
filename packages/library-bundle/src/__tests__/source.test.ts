@@ -48,7 +48,7 @@ describe("the bundle source", () => {
 
     const source = libraryBundleSource({
       env: {
-        LIBRARY_BUNDLE: "fixtures/library-v2.json",
+        LIBRARY_BUNDLE: "fixtures/library.json",
         VERCEL_ENV: "production",
       },
       getBlob: blob.getBlob,
@@ -85,7 +85,7 @@ describe("the bundle source", () => {
       const source = libraryBundleSource({
         env: {
           BLOB_STORE_ID: "store_1",
-          LIBRARY_BUNDLE: "../../content/library-v2.json",
+          LIBRARY_BUNDLE: "../../content/library.json",
           VERCEL_ENV: vercelEnv,
         },
         getBlob: blob.getBlob,
@@ -97,9 +97,7 @@ describe("the bundle source", () => {
       });
 
       await expect(source.load()).resolves.toStrictEqual(BUNDLE);
-      expect(read).toStrictEqual([
-        path.resolve("../../content/library-v2.json"),
-      ]);
+      expect(read).toStrictEqual([path.resolve("../../content/library.json")]);
       expect(blob.calls).toHaveLength(0);
     }
   );
@@ -108,7 +106,7 @@ describe("the bundle source", () => {
     const read: string[] = [];
 
     const source = libraryBundleSource({
-      env: { LIBRARY_BUNDLE: "/bundles/library-v2.json" },
+      env: { LIBRARY_BUNDLE: "/bundles/library.json" },
       readText: (file) => {
         read.push(file);
 
@@ -118,7 +116,7 @@ describe("the bundle source", () => {
 
     await source.load();
 
-    expect(read).toStrictEqual(["/bundles/library-v2.json"]);
+    expect(read).toStrictEqual(["/bundles/library.json"]);
   });
 
   it("answers the committed fixture without LIBRARY_BUNDLE, reading no file and never Blob", async () => {
@@ -138,10 +136,10 @@ describe("the bundle source", () => {
     expect(blob.calls).toHaveLength(0);
   });
 
-  it("never reads LIBRARY_V2_BUNDLE, the ./v2/source alias's variable", async () => {
+  it("never reads LIBRARY_V2_BUNDLE, the bundle's old variable", async () => {
     const source = libraryBundleSource({
       // SAFETY: a variable the env doesn't declare, set as process.env would
-      env: { LIBRARY_V2_BUNDLE: "/bundles/library-v2.json" } as never,
+      env: { LIBRARY_V2_BUNDLE: "/bundles/library.json" } as never,
       readText: noFiles,
     });
 

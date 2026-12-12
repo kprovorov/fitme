@@ -56,14 +56,14 @@ export interface LibraryExercise extends LibraryExerciseSummary {
   steps: string[];
 }
 
-/** A batch lookup's entry: the Exercise, and the slug it was asked for (an old one resolves to its replacement). */
+/** A batch lookup's entry: the Exercise, and the slug it was asked for, always its own. */
 export type LibraryLookupEntry = LibraryExerciseSummary & {
   requested_slug: string;
 };
 
 /** A slug a writer may store, and what it stands for. */
 export interface KnownSlug {
-  /** The Exercise's own slug: the replacement of an old one. */
+  /** The Exercise's own slug, the same as the one asked for. */
   exercise_slug: string;
   /** The Exercise's primary muscle groups. */
   muscle_groups: MuscleGroup[];
@@ -96,20 +96,20 @@ interface LanguageOption {
 
 /** The new Library's answers over one bundle (ADR 0022). */
 export interface InMemoryLibrary {
-  /** Each slug once, in asked order: known (an old one through the map) or unknown. */
+  /** Each slug once, in asked order: known or unknown. */
   checkSlugs: (slugs: readonly string[]) => {
     known: KnownSlug[];
     unknown: string[];
   };
-  /** One Exercise in full, an old slug answering its replacement; `null` for none. */
+  /** One Exercise in full; `null` for a slug the bundle hasn't got. */
   get: (slug: string, options?: LanguageOption) => LibraryExercise | null;
   /**
-   * The sha256 of every answer in every language, of what each search matches and of the slug map: an
-   * `ETag` that changes whenever any answer can.
+   * The sha256 of every answer in every language and of what each search
+   * matches: an `ETag` that changes whenever any answer can.
    */
   hash: string;
   list: (options?: LibraryListOptions) => LibraryPage;
-  /** Each slug once, in asked order, an old one resolving to its replacement; the rest `missing`. */
+  /** Each slug once, in asked order, the ones the bundle hasn't got `missing`. */
   lookup: (
     slugs: readonly string[],
     options?: LanguageOption
@@ -159,7 +159,6 @@ export const createInMemoryLibrary = (
   { supabaseUrl }: { supabaseUrl: string }
 ): InMemoryLibrary => {
   const storage = `${withoutTrailingSlashes(supabaseUrl)}/storage/v1`;
-  const replacedSlugs = new Map(Object.entries(bundle.replaced_slugs ?? {}));
 
   const serve = (
     exercise: BundleExercise,
@@ -224,7 +223,7 @@ export const createInMemoryLibrary = (
   const find = (slug: string, language: AppLanguage = defaultAppLanguage) => {
     const { bySlug } = languages[language];
 
-    return bySlug.get(replacedSlugs.get(slug) ?? slug);
+    return bySlug.get(slug);
   };
 
   return {
@@ -258,9 +257,6 @@ export const createInMemoryLibrary = (
               full,
               searchNames,
             }))
-          ),
-          replacedSlugs: [...replacedSlugs].toSorted(([a], [b]) =>
-            a < b ? -1 : 1
           ),
         })
       )

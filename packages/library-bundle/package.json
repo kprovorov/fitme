@@ -2,7 +2,7 @@
   "name": "@fitme/library-bundle",
   "version": "0.0.0",
   "private": true,
-  "description": "The new Library's bundle (ADR 0022, ADR 0030): the schema fitme-library publishes, the in-memory Library over it, its source and the per-instance Library loaded from it, plus the temporary ./v2 aliases of the old names.",
+  "description": "The new Library's bundle (ADR 0022, ADR 0030): the schema fitme-library publishes, the in-memory Library over it, its source and the per-instance Library loaded from it.",
   "type": "module",
   "main": "./src/schema.ts",
   "types": "./src/schema.ts",
@@ -10,10 +10,7 @@
     ".": "./src/schema.ts",
     "./in-memory-library": "./src/in-memory-library.ts",
     "./library": "./src/library.ts",
-    "./source": "./src/source.ts",
-    "./v2": "./src/schema-v2.ts",
-    "./v2/library": "./src/library-v2.ts",
-    "./v2/source": "./src/source-v2.ts"
+    "./source": "./src/source.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -208,10 +208,5 @@
         "extension": "mp4"
       }
     }
-  ],
-  "replaced_slugs": {
-    "example-press": "example-bench-press",
-    "example-row": "example-pull-up",
-    "example-squat": "example-goblet-squat"
-  }
+  ]
 }

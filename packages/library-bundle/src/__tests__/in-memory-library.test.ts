@@ -71,11 +71,6 @@ const zebraA = exercise("zebra-a", "Zebra");
 
 const bundle: LibraryBundle = {
   exercises: [pushUp, zebraB, romanianDeadlift, benchPress, pullUp, zebraA],
-  replaced_slugs: {
-    "barbell-bench-press": "bench-press",
-    "flat-bench-press": "bench-press",
-    rdl: "romanian-deadlift",
-  },
   version: 2,
 };
 
@@ -304,18 +299,16 @@ describe("the in-memory Library", () => {
       expect(library.get("zercher-squat")).toBeNull();
     });
 
-    it("answers an old slug with its replacement", () => {
-      expect(library.get("rdl", { language: "uk" })).toMatchObject({
-        name: "Румунська тяга",
-        slug: "romanian-deadlift",
-      });
+    it("answers null for an old Legacy Library slug: it's just an unknown one", () => {
+      expect(library.get("rdl")).toBeNull();
+      expect(library.get("barbell-bench-press", { language: "uk" })).toBeNull();
     });
   });
 
   describe("lookup", () => {
-    it("answers in asked order, each entry naming the slug asked for, the rest missing", () => {
+    it("answers in asked order, each entry's requested_slug its own slug, the rest missing", () => {
       const { data, missing } = library.lookup(
-        ["push-up", "zercher-squat", "barbell-bench-press", "push-up", "rdl"],
+        ["push-up", "zercher-squat", "bench-press", "push-up", "rdl"],
         { language: "uk" }
       );
 
@@ -329,32 +322,25 @@ describe("the in-memory Library", () => {
         { name: "Віджимання", requested_slug: "push-up", slug: "push-up" },
         {
           name: "Жим лежачи",
-          requested_slug: "barbell-bench-press",
+          requested_slug: "bench-press",
           slug: "bench-press",
         },
-        {
-          name: "Румунська тяга",
-          requested_slug: "rdl",
-          slug: "romanian-deadlift",
-        },
       ]);
-      expect(missing).toStrictEqual(["zercher-squat"]);
+      expect(missing).toStrictEqual(["zercher-squat", "rdl"]);
     });
 
-    it("answers two old slugs of one Exercise each under its own name", () => {
+    it("answers an old slug missing", () => {
       expect(
-        library
-          .lookup(["barbell-bench-press", "flat-bench-press"])
-          .data.map(({ requested_slug, slug }) => [requested_slug, slug])
-      ).toStrictEqual([
-        ["barbell-bench-press", "bench-press"],
-        ["flat-bench-press", "bench-press"],
-      ]);
+        library.lookup(["barbell-bench-press", "flat-bench-press"])
+      ).toStrictEqual({
+        data: [],
+        missing: ["barbell-bench-press", "flat-bench-press"],
+      });
     });
   });
 
   describe("the slug check", () => {
-    it("answers each slug known or unknown, an old one with its replacement, and each known one's primary muscle groups", () => {
+    it("answers each slug known or unknown, an old one unknown, and each known one's primary muscle groups", () => {
       expect(
         library.checkSlugs([
           "romanian-deadlift",
@@ -371,31 +357,13 @@ describe("the in-memory Library", () => {
             requested_slug: "romanian-deadlift",
           },
           {
-            exercise_slug: "romanian-deadlift",
-            muscle_groups: ["hamstrings", "glutes"],
-            requested_slug: "rdl",
-          },
-          {
             exercise_slug: "push-up",
             muscle_groups: ["chest"],
             requested_slug: "push-up",
           },
         ],
-        unknown: ["zercher-squat"],
+        unknown: ["rdl", "zercher-squat"],
       });
-    });
-
-    it("knows no old slug once the bundle has no map", () => {
-      const withoutMap = createInMemoryLibrary(
-        { exercises: bundle.exercises, version: 2 },
-        { supabaseUrl: SUPABASE_URL }
-      );
-
-      expect(withoutMap.checkSlugs(["rdl"])).toStrictEqual({
-        known: [],
-        unknown: ["rdl"],
-      });
-      expect(withoutMap.get("rdl")).toBeNull();
     });
   });
 
@@ -407,7 +375,7 @@ describe("the in-memory Library", () => {
       ).toBe(library.hash);
     });
 
-    it("changes with a translation, an alias, the map or the media's origin", () => {
+    it("changes with a translation, an alias or the media's origin", () => {
       const others = [
         createInMemoryLibrary(
           {
@@ -430,10 +398,6 @@ describe("the in-memory Library", () => {
               },
             ],
           },
-          { supabaseUrl: SUPABASE_URL }
-        ),
-        createInMemoryLibrary(
-          { ...bundle, replaced_slugs: {} },
           { supabaseUrl: SUPABASE_URL }
         ),
         createInMemoryLibrary(bundle, {
