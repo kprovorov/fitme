@@ -1,5 +1,7 @@
 # Can the Library API and `fitme-exercises` go?
 
+> The removal landed in the project "Drop Covers and delete the Legacy Library" (ADR 0030), completed 2026-12-12.
+
 Research note, 2026-12-10. Question: Covers are no longer shown anywhere, so can the Library API (`apps/library`, `library.fitmeproject.com`) be deprecated, and with it the private `kprovorov/fitme-exercises` repo that publishes the Legacy Library (`library.json`)?
 
 Repo facts are cited as `path:line` at commit `3ba4129a`. Production facts come from read-only reads on 2026-12-10:

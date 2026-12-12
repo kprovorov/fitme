@@ -52,7 +52,7 @@ Responses are JSON. Successful responses wrap the payload in `data`; failures re
 - `src/services.ts` — `UserServices`, the per-User facade: each method runs one `@fitme/services` function inside `asUser` for the verified User id (a read carrying weights first share-locks the Profile and reads its weight unit in the same transaction, so a conversion can't commit in between); routes never pass a User id
 - `src/routes/v1.ts` — versioned routers mounting resource routers from `src/routes/`: `publicV1` (no caller) and `userV1` (after auth)
 - `src/exercise-library.ts` — the new Library (ADR 0022: `exerciseLibraryFromEnv`, the bundle from production's Blob store, `LIBRARY_BUNDLE` or the committed fixture, loaded on the first Exercise read and kept, media on `SUPABASE_URL`), which `src/routes/exercises.ts` serves
-- `src/library.ts` — the slug check every write carrying an Exercise slug runs before its transaction, against the new Library (`checkExerciseSlugs`, with `slugRefusal` mapping a refusal to its 400 or 503); the Public API has no Library API client and reads no Legacy Library index (ADR 0030)
+- `src/library.ts` — the slug check every write carrying an Exercise slug runs before its transaction, against the new Library (`checkExerciseSlugs`, with `slugRefusal` mapping a refusal to its 400 or 503)
 - `src/schemas.ts` — shared schemas (`ErrorResponse`, `Id`, `MuscleGroup`, `WeightUnit`, the documented 400 and 401 responses) and `invalidRequest`, every router's validation hook
 - `src/openapi.ts` — writes `openapi.json` (`pnpm api openapi`)
 - `src/merge-identities.ts` / `scripts/merge-identities.ts` — the one-off identity merge in PostHog and its command (see Identity merge)
