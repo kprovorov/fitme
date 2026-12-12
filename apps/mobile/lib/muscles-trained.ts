@@ -3,17 +3,18 @@ import { muscleGroups } from "@fitme/core";
 
 import type { ShownExercise } from "~/hooks/queries/library";
 
-/** A Muscle group trained this week, with the sets that worked it. */
+/** A Muscle group with the sets that work it. */
 export interface TrainedMuscleGroup {
   group: MuscleGroup;
   setCount: number;
 }
 
 /**
- * This week's Muscle groups from its trained Exercises: each Exercise's sets
+ * Muscle groups from Exercises and their set counts: each Exercise's sets
  * added to every one of its **primary** Muscle groups, as the Library names
  * them (a slug never resolved, or one the Library doesn't have, counts toward
- * none). Most sets first, ties in core's `muscleGroups` order.
+ * none). Most sets first, ties in core's `muscleGroups` order. This week's
+ * trained Exercises give the Muscles Trained card's groups.
  */
 export const trainedMuscleGroupsOf = (
   trainedExercises: readonly TrainedExercise[],
@@ -35,3 +36,22 @@ export const trainedMuscleGroupsOf = (
         muscleGroups.indexOf(a.group) - muscleGroups.indexOf(b.group)
     );
 };
+
+/**
+ * A Routine's planned Muscle groups: `trainedMuscleGroupsOf`'s ranking over
+ * its Exercises, each counted by its planned sets.
+ */
+export const plannedMuscleGroupsOf = (
+  exercises: readonly {
+    exercise_slug: string;
+    sets: readonly unknown[];
+  }[],
+  shownBySlug: Readonly<Record<string, ShownExercise | undefined>>
+): TrainedMuscleGroup[] =>
+  trainedMuscleGroupsOf(
+    exercises.map(({ exercise_slug, sets }) => ({
+      exercise_slug,
+      set_count: sets.length,
+    })),
+    shownBySlug
+  );

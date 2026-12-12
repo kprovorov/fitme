@@ -98,7 +98,6 @@ const RoutineCarousel = ({ plan }: RoutineCarouselProps) => {
                 durationMinutes={plan.workout_duration}
                 isNext={index === 0}
                 planId={plan.id}
-                width={cardWidth}
                 routine={routine}
               />
             </View>

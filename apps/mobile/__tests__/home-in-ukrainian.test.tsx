@@ -222,7 +222,7 @@ describe("home in Ukrainian", () => {
     ).toBe("secondary");
   });
 
-  it("counts the Exercises past six slots as +N", async () => {
+  it("counts the Exercises past three thumbnails as +N", async () => {
     backend.seedPlan({
       id: "plan-1",
       is_active: true,
@@ -234,7 +234,7 @@ describe("home in Ukrainian", () => {
     await mount();
 
     expect(screen.getByText("9 вправ")).toBeTruthy();
-    expect(screen.getByText("+4")).toBeTruthy();
+    expect(screen.getByText("+6")).toBeTruthy();
   });
 
   it("puts the open Workout Session's card first, reading Continue in lime", async () => {

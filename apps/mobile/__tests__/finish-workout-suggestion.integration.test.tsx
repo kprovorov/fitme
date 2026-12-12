@@ -1404,7 +1404,7 @@ describe("starting a workout from Home", () => {
 
     await fireEvent.press(
       focused().getByRole("button", {
-        name: "Leg Day, 1 exercise, 60 minutes",
+        name: /^Leg Day, 1 exercise, 60 minutes/u,
       })
     );
     await settle();
@@ -1439,7 +1439,7 @@ describe("starting a workout from Home", () => {
     await settle();
     await fireEvent.press(
       focused().getByRole("button", {
-        name: "Leg Day, 1 exercise, 60 minutes",
+        name: /^Leg Day, 1 exercise, 60 minutes/u,
       })
     );
     await settle();
