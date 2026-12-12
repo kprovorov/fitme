@@ -7,10 +7,19 @@ import { ExerciseUnavailable } from "~/components/exercises/exercise-unavailable
 import { CreatePlanEmptyState } from "~/components/plans/create-plan-empty-state";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
+import { cn } from "~/lib/utils";
 
-/** The skeleton's Plan badges and Routine card thumbnails. */
+/** The skeleton's week strip days, Monday to Sunday. */
 const SKELETON_DAYS = ["mo", "tu", "we", "th", "fr", "sa", "su"] as const;
-const SKELETON_THUMBNAILS = ["a", "b", "c", "d", "e", "f"] as const;
+
+/** The rows of the Routine card's 2×2 thumbnail grid, two slots each. */
+const SKELETON_THUMBNAIL_ROWS = [
+  ["a", "b"],
+  ["c", "d"],
+] as const;
+
+/** The Routine card's Muscle group badges, uneven like real names. */
+const SKELETON_MUSCLE_BADGES = ["w-1/5", "w-1/3", "w-1/4"] as const;
 
 /**
  * With no active Plan (Figma's Workout Tab · Carousel No Active Plan): with
@@ -45,9 +54,11 @@ export const HomeNoActivePlan = ({ hasPlans }: { hasPlans: boolean }) => {
 };
 
 /**
- * While the Plans load: grey bars in the shape of the month heading and its
- * week strip, the Routines heading and one Routine card, read by VoiceOver as one element
- * saying it's loading.
+ * While the Plans load: grey shapes in the layout of the Workout tab (the
+ * iOS Figma file's Home): the month heading, the week strip's seven days,
+ * the Routines heading and one Routine card with its 2×2 thumbnail grid,
+ * name and Muscle group badges, read by VoiceOver as one element saying
+ * it's loading.
  */
 export const HomeSkeleton = () => {
   const { t } = useTranslation();
@@ -74,18 +85,30 @@ export const HomeSkeleton = () => {
       <View className="bg-muted h-7 w-1/3 rounded-full" />
       <Card>
         <View className="gap-sm">
-          <View className="gap-3">
-            <View className="gap-1">
-              <View className="bg-muted h-6 w-1/2 rounded-full" />
-              <View className="bg-muted h-4 w-2/5 rounded-full" />
-            </View>
-            <View className="gap-xs flex-row">
-              {SKELETON_THUMBNAILS.map((thumbnail) => (
-                <View
-                  className="bg-muted aspect-square flex-1 rounded-lg"
-                  key={thumbnail}
-                />
+          <View className="gap-sm flex-row">
+            <View className="gap-xs">
+              {SKELETON_THUMBNAIL_ROWS.map((row) => (
+                <View className="gap-xs flex-row" key={row.join(",")}>
+                  {row.map((thumbnail) => (
+                    <View
+                      className="bg-muted size-12.5 rounded-lg"
+                      key={thumbnail}
+                    />
+                  ))}
+                </View>
               ))}
+            </View>
+            <View className="gap-xs flex-1">
+              <View className="bg-muted h-6 w-4/5 rounded-full" />
+              <View className="bg-muted h-5 w-3/5 rounded-full" />
+              <View className="gap-xs flex-row">
+                {SKELETON_MUSCLE_BADGES.map((width) => (
+                  <View
+                    className={cn("bg-muted h-5.5 rounded-full", width)}
+                    key={width}
+                  />
+                ))}
+              </View>
             </View>
           </View>
           <View className="bg-muted h-(--size-button-pill-lg) rounded-full" />
