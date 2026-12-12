@@ -1947,9 +1947,9 @@ const listExerciseNotes = (): Response =>
 
 /**
  * `PUT /v1/exercise-notes/{slug}`: saves the User's note on the Exercise,
- * checking the slug against the served Exercises first (an old one is saved
- * under its replacement); blank clears it, unchecked, by the slug as sent. A
- * repeat of the note already there changes nothing.
+ * checking the slug against the served Exercises first and saving it under
+ * the slug as sent; blank clears it, unchecked, by the slug as sent. A repeat
+ * of the note already there changes nothing.
  */
 const setExerciseNote = (body: RequestBody, slug: string): Response => {
   if (slug.length > MAX_EXERCISE_SLUG_LENGTH || !EXERCISE_SLUG.test(slug)) {
@@ -1987,18 +1987,15 @@ const setExerciseNote = (body: RequestBody, slug: string): Response => {
     );
   }
 
-  const [known] = checked.known;
-
-  if (!known) {
+  if (checked.missing.length > 0) {
     return error(400, "unknown_exercises", `Unknown exercise_slug(s): ${slug}`);
   }
 
-  const exerciseSlug = known.exercise_slug;
-  let saved = backend.exerciseNotes.find(own(exerciseSlug));
+  let saved = backend.exerciseNotes.find(own(slug));
 
   if (!saved) {
     saved = {
-      exercise_slug: exerciseSlug,
+      exercise_slug: slug,
       note,
       updated_at: NOTE_UPDATED_AT,
       user_id: FAKE_USER_ID,

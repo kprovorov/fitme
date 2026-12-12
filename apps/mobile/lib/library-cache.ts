@@ -9,10 +9,11 @@ import { storage } from "~/lib/mmkv";
 // right after a restart. Library content is the same for every User, so it
 // isn't kept per User, but it is kept per App language
 // (`exercises.<language>.summary.<slug>` and `exercises.<language>.detail.<slug>`),
-// so each language shows its own copy. Each entry is kept under the slug it
-// was asked for, which for a replaced slug (ADR 0022) holds the Exercise
-// replacing it. Each entry carries when it was saved, so a query starting
-// from it knows whether it's stale.
+// so each language shows its own copy. Each entry is kept under the
+// Exercise's slug and carries when it was saved, so a query starting from it
+// knows whether it's stale. An older build kept a replaced slug's replacement
+// under the old slug: a copy whose slug isn't the one it's kept under counts
+// as none, so an old slug never opens another Exercise, offline included.
 
 const summaryStorageKey = (language: AppLanguage, slug: string) =>
   `exercises.${language}.summary.${slug}`;
@@ -91,13 +92,19 @@ const write = <T>(key: string, value: T, savedAt: number) => {
   storage.set(key, JSON.stringify({ savedAt, value }));
 };
 
-/** The summary kept for the slug asked for, in `language`. */
-export const readCachedSummary = (language: AppLanguage, slug: string) =>
-  read(summaryStorageKey(language, slug), isSummary);
+/** The entry, unless it holds an Exercise under another slug than `slug`. */
+const ownEntry = <T extends { slug: string }>(
+  entry: CachedEntry<T> | undefined,
+  slug: string
+) => (entry?.value.slug === slug ? entry : undefined);
 
-/** The Exercise in full kept for the slug asked for, in `language`. */
+/** The summary kept for `slug`, in `language`. */
+export const readCachedSummary = (language: AppLanguage, slug: string) =>
+  ownEntry(read(summaryStorageKey(language, slug), isSummary), slug);
+
+/** The Exercise in full kept for `slug`, in `language`. */
 export const readCachedExercise = (language: AppLanguage, slug: string) =>
-  read(exerciseStorageKey(language, slug), isExercise);
+  ownEntry(read(exerciseStorageKey(language, slug), isExercise), slug);
 
 const summaryOf = ({
   difficulty,
@@ -121,30 +128,24 @@ const summaryOf = ({
   video_url,
 });
 
-/** The slugs a copy is kept under: the one asked for, and its own. */
-const slugsKeptUnder = (requestedSlug: string, slug: string) =>
-  requestedSlug === slug ? [slug] : [requestedSlug, slug];
-
-/**
- * Keeps `exercise`'s summary under `requestedSlug` (the slug asked for,
- * `exercise.slug` unless it was replaced) and, for a replaced slug, under its
- * own slug too, which its detail screen and guide open under.
- */
+/** Keeps `exercise`'s summary under its slug. */
 export const writeCachedSummary = (
   language: AppLanguage,
   exercise: ExerciseSummary,
-  { requestedSlug = exercise.slug, savedAt = Date.now() } = {}
+  { savedAt = Date.now() } = {}
 ) => {
-  for (const slug of slugsKeptUnder(requestedSlug, exercise.slug)) {
-    write(summaryStorageKey(language, slug), summaryOf(exercise), savedAt);
-  }
+  write(
+    summaryStorageKey(language, exercise.slug),
+    summaryOf(exercise),
+    savedAt
+  );
 };
 
-/** Keeps the Exercise in full, and its summary for the rows that show it, under the same slugs. */
+/** Keeps the Exercise in full, and its summary for the rows that show it, under its slug. */
 export const writeCachedExercise = (
   language: AppLanguage,
   exercise: Exercise,
-  { requestedSlug = exercise.slug, savedAt = Date.now() } = {}
+  { savedAt = Date.now() } = {}
 ) => {
   const {
     benefits,
@@ -154,22 +155,20 @@ export const writeCachedExercise = (
     steps,
   } = exercise;
 
-  for (const slug of slugsKeptUnder(requestedSlug, exercise.slug)) {
-    write(
-      exerciseStorageKey(language, slug),
-      {
-        ...summaryOf(exercise),
-        benefits,
-        common_mistakes,
-        long_description,
-        short_description,
-        steps,
-      },
-      savedAt
-    );
-  }
+  write(
+    exerciseStorageKey(language, exercise.slug),
+    {
+      ...summaryOf(exercise),
+      benefits,
+      common_mistakes,
+      long_description,
+      short_description,
+      steps,
+    },
+    savedAt
+  );
 
-  writeCachedSummary(language, exercise, { requestedSlug, savedAt });
+  writeCachedSummary(language, exercise, { savedAt });
 };
 
 /** Forgets a slug the Library no longer has, in every App language. */

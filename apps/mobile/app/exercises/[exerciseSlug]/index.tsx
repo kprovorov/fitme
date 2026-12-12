@@ -23,7 +23,6 @@ const ExerciseContent = ({ exercise }: { exercise: Exercise }) => {
   const { t } = useTranslation();
   const router = useRouter();
 
-  // Its own slug, so an old one opens its replacement's guide.
   const openGuide = useCallback(() => {
     router.push(`/exercises/${exercise.slug}/guide`);
   }, [exercise.slug, router]);

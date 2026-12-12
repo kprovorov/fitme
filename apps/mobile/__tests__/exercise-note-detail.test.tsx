@@ -134,9 +134,7 @@ beforeEach(() => {
   resetStubRouter();
   leaveGuard.enabled = false;
   leaveGuard.onLeave = null;
-  serveExercises([BENCH_PRESS], {
-    replacedSlugs: { "flat-dumbbell-press": "dumbbell-bench-press" },
-  });
+  serveExercises([BENCH_PRESS]);
   jest.spyOn(Alert, "alert").mockReturnValue(undefined);
   jest.mocked(Alert.alert).mockClear();
   jest
@@ -231,17 +229,16 @@ describe("the Exercise note on the detail screen", () => {
     expect(saveButton()).toBeDisabled();
   });
 
-  it("reads the note on an old slug's replacement and saves it there", async () => {
+  it("offers no note for a slug the Library doesn't have, nor another's", async () => {
     backend.seedExerciseNote("dumbbell-bench-press", SETUP);
-    const client = await renderDetail("flat-dumbbell-press");
+    backend.seedExerciseNote("flat-dumbbell-press", "Old slug's");
+    await renderDetail("flat-dumbbell-press");
 
-    expect(screen.getByText(SETUP)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("exercise-note-edit"));
-    await typeNote("New");
-    await pressSave(client);
-
-    expect(backend.exerciseNote("dumbbell-bench-press")).toBe("New");
-    expect(backend.exerciseNote("flat-dumbbell-press")).toBeUndefined();
+    expect(screen.getByText("Exercise not found")).toBeTruthy();
+    expect(screen.queryByText(SETUP)).toBeNull();
+    expect(screen.queryByText("Old slug's")).toBeNull();
+    expect(screen.queryByTestId("exercise-note-add")).toBeNull();
+    expect(screen.queryByTestId("exercise-note-edit")).toBeNull();
   });
 
   it("stops at the 500 character limit and says so", async () => {

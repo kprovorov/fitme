@@ -47,10 +47,7 @@ export interface ShownExercise {
   isResolved: boolean;
   muscle_groups: MuscleGroup[];
   name: string;
-  /**
-   * The Exercise's own slug, which its detail screen opens under: the one
-   * replacing a replaced slug (ADR 0022), else the slug asked for.
-   */
+  /** The Exercise's slug, which its detail screen opens under. */
   slug: string;
   thumbnail_url: string | null;
   video_url: string | null;
@@ -132,11 +129,9 @@ const flush = async (language: AppLanguage, batch: Batch) => {
       chunks.map((chunk) => lookupChunk(language, chunk))
     );
 
-    // By the slug asked for, so a replaced one finds the Exercise replacing it.
-    const found = new Map(
-      answers
-        .flat()
-        .map(({ requested_slug, ...exercise }) => [requested_slug, exercise])
+    // By each answer's own slug: a slug the Library doesn't have is missing.
+    const found = new Map<string, ExerciseSummary>(
+      answers.flat().map((exercise) => [exercise.slug, exercise])
     );
 
     for (const [slug, waiters] of batch) {
@@ -170,9 +165,9 @@ const openBatch = (language: AppLanguage): Batch => {
 };
 
 /**
- * One Exercise's summary in `language` (the one replacing a replaced slug),
- * or `null` when the Library has no such slug. Slugs asked for in the same
- * tick and language (every row of a screen) share one lookup.
+ * One Exercise's summary in `language`, or `null` when the Library has no
+ * such slug. Slugs asked for in the same tick and language (every row of a
+ * screen) share one lookup.
  */
 const lookupExercise = async (language: AppLanguage, slug: string) => {
   const { promise, resolve, reject } =
@@ -220,7 +215,7 @@ const exerciseSummaryQuery = (language: AppLanguage, slug: string) =>
       const exercise = await lookupExercise(language, slug);
 
       if (exercise) {
-        writeCachedSummary(language, exercise, { requestedSlug: slug });
+        writeCachedSummary(language, exercise);
       } else {
         removeCachedExercise(slug);
       }
@@ -233,11 +228,10 @@ const exerciseSummaryQuery = (language: AppLanguage, slug: string) =>
   });
 
 /**
- * The Exercises with these slugs, by the slug asked for, as rows show them,
- * in the App language (wholly English for one without a translation). A
- * replaced slug (ADR 0022) shows the Exercise replacing it, under that
- * Exercise's own `slug`. Never waits: a slug not resolved yet (or that fails
- * to) shows its slug's name, and its row fills in once the Public API answers.
+ * The Exercises with these slugs, by slug, as rows show them, in the App
+ * language (wholly English for one without a translation). Never waits: a
+ * slug not resolved yet (or that fails to, or that the Library doesn't have)
+ * shows its slug's name, and its row fills in once the Public API answers.
  */
 export const useExercises = (slugs: readonly string[]) => {
   // An empty slug (a malformed row) never resolves: it isn't asked for.
@@ -323,8 +317,8 @@ export const useExercise = (slug: string | undefined): ShownExercise => {
 };
 
 /**
- * One Exercise in full through `GET /v1/exercises/{slug}`: the one replacing
- * a replaced slug, `null` for the API's 404.
+ * One Exercise in full through `GET /v1/exercises/{slug}`, `null` for the
+ * API's 404 or an answer for another slug.
  */
 const fetchExercise = async (
   language: AppLanguage,
@@ -347,7 +341,8 @@ const fetchExercise = async (
       throw new ApiError("Public API answered without an Exercise");
     }
 
-    return data.data;
+    // Only the slug asked for: an Exercise under another one isn't this one.
+    return data.data.slug === slug ? data.data : null;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return null;
@@ -359,9 +354,8 @@ const fetchExercise = async (
 
 /**
  * One Exercise in full, in the App language, for its detail screen and
- * guide: `null` when the Library has no such slug, the one replacing it for
- * a replaced slug. Starts from the cached copy (offline too). Without a slug
- * (not known yet) it asks nothing.
+ * guide: `null` when the Library has no such slug. Starts from the cached
+ * copy (offline too). Without a slug (not known yet) it asks nothing.
  */
 export const useExerciseDetailQuery = (slug: string) => {
   const queryClient = useQueryClient();
@@ -375,7 +369,7 @@ export const useExerciseDetailQuery = (slug: string) => {
       const exercise = await fetchExercise(language, slug);
 
       if (exercise) {
-        writeCachedExercise(language, exercise, { requestedSlug: slug });
+        writeCachedExercise(language, exercise);
       } else {
         removeCachedExercise(slug);
       }
@@ -385,19 +379,6 @@ export const useExerciseDetailQuery = (slug: string) => {
         summaryQueryKey(language, slug),
         exercise
       );
-
-      // A replaced slug's answer is its replacement's too: its guide opens
-      // under that slug and has it at once, offline included.
-      if (exercise && exercise.slug !== slug) {
-        queryClient.setQueryData<ExerciseSummary>(
-          summaryQueryKey(language, exercise.slug),
-          exercise
-        );
-        queryClient.setQueryData<Exercise>(
-          detailQueryKey(language, exercise.slug),
-          exercise
-        );
-      }
 
       return exercise;
     },

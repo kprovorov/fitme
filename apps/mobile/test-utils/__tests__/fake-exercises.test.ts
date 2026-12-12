@@ -15,35 +15,32 @@ import {
 import { fakePublicApi } from "~/test-utils/fake-public-api";
 
 beforeEach(() => {
-  serveExercises(
-    [
-      fakeExercise("bench-press", {
-        aliases: ["Flat press"],
-        equipment: ["bench", "barbell"],
-        name: "Bench Press",
-        translations: { uk: { name: "Жим лежачи" } },
-      }),
-      fakeExercise("back-squat", {
-        equipment: ["barbell"],
-        movement_patterns: ["squat"],
-        muscle_groups: ["quadriceps", "glutes"],
-        name: "Back Squat",
-        translations: { uk: { name: "Присідання" } },
-      }),
-      fakeExercise("push-up", {
-        name: "Push-up",
-        secondary_muscle_groups: ["triceps"],
-      }),
-      fakeExercise("deadlift", {
-        equipment: ["barbell"],
-        movement_patterns: ["hinge"],
-        muscle_groups: ["hamstrings"],
-        name: "Deadlift",
-        translations: { uk: { name: "Станова тяга" } },
-      }),
-    ],
-    { replacedSlugs: { "barbell-bench-press": "bench-press" } }
-  );
+  serveExercises([
+    fakeExercise("bench-press", {
+      aliases: ["Flat press"],
+      equipment: ["bench", "barbell"],
+      name: "Bench Press",
+      translations: { uk: { name: "Жим лежачи" } },
+    }),
+    fakeExercise("back-squat", {
+      equipment: ["barbell"],
+      movement_patterns: ["squat"],
+      muscle_groups: ["quadriceps", "glutes"],
+      name: "Back Squat",
+      translations: { uk: { name: "Присідання" } },
+    }),
+    fakeExercise("push-up", {
+      name: "Push-up",
+      secondary_muscle_groups: ["triceps"],
+    }),
+    fakeExercise("deadlift", {
+      equipment: ["barbell"],
+      movement_patterns: ["hinge"],
+      muscle_groups: ["hamstrings"],
+      name: "Deadlift",
+      translations: { uk: { name: "Станова тяга" } },
+    }),
+  ]);
 });
 
 type ListQuery = NonNullable<
@@ -147,22 +144,18 @@ describe("GET /v1/exercises", () => {
     });
   });
 
-  it("looks a batch up in asked order, an old slug resolving to its replacement", async () => {
+  it("looks a batch up in asked order, a slug it doesn't serve missing", async () => {
     const { data } = await list({
       language: "uk",
-      slugs: "deadlift,nope,barbell-bench-press,deadlift",
+      slugs: "deadlift,nope,bench-press,barbell-bench-press,deadlift",
     });
 
     expect(data).toMatchObject({
       data: [
-        { name: "Станова тяга", requested_slug: "deadlift", slug: "deadlift" },
-        {
-          name: "Жим лежачи",
-          requested_slug: "barbell-bench-press",
-          slug: "bench-press",
-        },
+        { name: "Станова тяга", slug: "deadlift" },
+        { name: "Жим лежачи", slug: "bench-press" },
       ],
-      missing: ["nope"],
+      missing: ["nope", "barbell-bench-press"],
     });
   });
 
@@ -200,15 +193,6 @@ describe("GET /v1/exercises/{slug}", () => {
       steps: ["Do Присідання"],
     });
     expect(data?.data.thumbnail_url).toContain("/render/image/public/library/");
-  });
-
-  it("answers an old slug with its replacement", async () => {
-    const { data } = await get("barbell-bench-press");
-
-    expect(data?.data).toMatchObject({
-      name: "Bench Press",
-      slug: "bench-press",
-    });
   });
 
   it("answers 404 for an unknown slug", async () => {

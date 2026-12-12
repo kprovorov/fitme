@@ -21,9 +21,7 @@ const SET_NOTE_ROUTE = "PUT /v1/workout-session-sets/{id}/note";
 
 beforeEach(() => {
   backend.reset();
-  serveExercises([fakeExercise("leg-press"), fakeExercise("squat")], {
-    replacedSlugs: { "old-squat": "squat" },
-  });
+  serveExercises([fakeExercise("leg-press"), fakeExercise("squat")]);
   backend.seedProfile("user_test");
   backend.seed({
     exercises: [{ name: "Squat", notes: ["Knees out"], sets: [10, null, 0] }],
@@ -130,14 +128,6 @@ describe("the fake's Exercise notes", () => {
     expect(repeat).toEqual(first);
     expect(backend.exerciseNotes).toHaveLength(1);
     expect(backend.exerciseNote("squat")).toBe("New");
-  });
-
-  it("saves an old slug's note under its replacement", async () => {
-    await expect(saveExerciseNote("old-squat", "Wide")).resolves.toMatchObject({
-      exercise_slug: "squat",
-      note: "Wide",
-    });
-    expect(backend.exerciseNote("squat")).toBe("Wide");
   });
 
   it("clears on blank text, unchecked against the served Exercises", async () => {

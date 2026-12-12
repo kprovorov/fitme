@@ -105,7 +105,6 @@ const WorkoutSessionExerciseScreen = () => {
   // doesn't know (or that hasn't resolved yet).
   const hasGuide = !!workoutSessionExercise && exercise.isResolved;
 
-  // Under the Exercise's own slug: the one replacing a replaced slug.
   const openGuide = useCallback(() => {
     if (workoutSessionExercise) {
       router.push(`/exercises/${exercise.slug}/guide`);
@@ -196,7 +195,7 @@ const WorkoutSessionExerciseScreen = () => {
             onOpenGuide={hasGuide ? openGuide : undefined}
           />
           {/* Keyed by the stored slug, so Replace starts the new Exercise's
-              own, while the Library resolving it doesn't drop a draft. */}
+              own. */}
           <ExerciseNote
             exerciseName={exercise.name}
             exerciseSlug={exercise.slug}

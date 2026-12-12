@@ -221,42 +221,39 @@ const sessionAt = (local: string, exercises: [string, number][]) => {
  * The Library: a squat (quadriceps and glutes, hamstrings secondary), a
  * bench press (chest, triceps secondary), a row (back), a calf raise
  * (calves), a hip adduction (adductors, which the map has no region for) and
- * a deadlift (hamstrings); the old `bench-press` replaced by
- * `barbell-bench-press`.
+ * a deadlift (hamstrings); not the old `bench-press`, a slug it no longer
+ * has.
  */
 const serveTestExercises = () =>
-  serveExercises(
-    [
-      fakeExercise("squat", {
-        muscle_groups: ["quadriceps", "glutes"],
-        secondary_muscle_groups: ["hamstrings"],
-      }),
-      fakeExercise("barbell-bench-press", {
-        muscle_groups: ["chest"],
-        secondary_muscle_groups: ["triceps"],
-      }),
-      fakeExercise("barbell-row", { muscle_groups: ["back"] }),
-      fakeExercise("calf-raise", { muscle_groups: ["calves"] }),
-      // Each read by one test only, so no earlier test has kept a copy
-      fakeExercise("seated-calf-raise", { muscle_groups: ["calves"] }),
-      fakeExercise("donkey-calf-raise", { muscle_groups: ["calves"] }),
-      fakeExercise("cable-row", { muscle_groups: ["back"] }),
-      fakeExercise("hip-adduction", { muscle_groups: ["adductors"] }),
-      fakeExercise("deadlift", { muscle_groups: ["hamstrings"] }),
-    ],
-    { replacedSlugs: { "bench-press": "barbell-bench-press" } }
-  );
+  serveExercises([
+    fakeExercise("squat", {
+      muscle_groups: ["quadriceps", "glutes"],
+      secondary_muscle_groups: ["hamstrings"],
+    }),
+    fakeExercise("barbell-bench-press", {
+      muscle_groups: ["chest"],
+      secondary_muscle_groups: ["triceps"],
+    }),
+    fakeExercise("barbell-row", { muscle_groups: ["back"] }),
+    fakeExercise("calf-raise", { muscle_groups: ["calves"] }),
+    // Each read by one test only, so no earlier test has kept a copy
+    fakeExercise("seated-calf-raise", { muscle_groups: ["calves"] }),
+    fakeExercise("donkey-calf-raise", { muscle_groups: ["calves"] }),
+    fakeExercise("cable-row", { muscle_groups: ["back"] }),
+    fakeExercise("hip-adduction", { muscle_groups: ["adductors"] }),
+    fakeExercise("deadlift", { muscle_groups: ["hamstrings"] }),
+  ]);
 
 /**
- * This week: chest 4 sets (the old bench press slug, its replacement's),
- * quadriceps, glutes and back 3 each, calves 2, and an Exercise the Library
- * doesn't know; last week a deadlift, which doesn't count.
+ * This week: chest 4 sets, quadriceps, glutes and back 3 each, calves 2, and
+ * two Exercises the Library doesn't know (an old slug among them); last week
+ * a deadlift, which doesn't count.
  */
 const seedMuscles = () => {
   sessionAt("2026-11-23T08:00", [["squat", 3]]);
   sessionAt("2026-11-24T19:00", [
     ["bench-press", 2],
-    ["barbell-bench-press", 2],
+    ["barbell-bench-press", 4],
     ["mystery-move", 5],
   ]);
   sessionAt("2026-11-26T07:30", [
@@ -632,15 +629,18 @@ describe("Muscles Trained on the Workout tab", () => {
     );
   });
 
-  it("counts an old slug as the Exercise replacing it", async () => {
+  it("counts an old slug the Library no longer has toward no Muscle group", async () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [["bench-press", 3]]);
+    sessionAt("2026-11-24T19:00", [
+      ["bench-press", 3],
+      ["calf-raise", 2],
+    ]);
     await mount();
 
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
-    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Chest");
+    expect(textOf(THIS_WEEK_MUSCLES_NAMES)).toBe("Calves");
   });
 
   it("counts an Exercise the Library doesn't know toward no Muscle group", async () => {
@@ -914,6 +914,7 @@ describe("This Week in Ukrainian", () => {
     serveTestExercises();
     sessionAt("2026-11-24T19:00", [
       ["bench-press", 3],
+      ["barbell-bench-press", 3],
       ["hip-adduction", 2],
       ["mystery-move", 5],
     ]);

@@ -17,7 +17,7 @@ import type { WriteStarter } from "~/lib/write-answers";
 export type SavedExerciseNote = components["schemas"]["SavedExerciseNote"];
 
 export interface SaveExerciseNoteData {
-  /** The Exercise's own slug (an old one is saved under its replacement). */
+  /** The Exercise's slug, which the note is saved under. */
   exerciseSlug: string;
   /** The whole text as the User left it; blank clears the note. */
   note: string;
