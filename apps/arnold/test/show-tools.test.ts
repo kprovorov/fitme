@@ -185,7 +185,6 @@ const planSummary = (
     ...planFields,
     id,
     routines: routineIds.map((routineId, index) => ({
-      cover: null,
       exercise_count: 2,
       id: routineId,
       name: `Routine ${index + 1}`,
