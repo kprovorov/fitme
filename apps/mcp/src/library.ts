@@ -1,8 +1,8 @@
-import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
-import type { LibraryV2 } from "@fitme/library-bundle/v2/library";
-import { libraryV2BundleSource } from "@fitme/library-bundle/v2/source";
+import { createLibrary } from "@fitme/library-bundle/library";
+import type { Library } from "@fitme/library-bundle/library";
+import { libraryBundleSource } from "@fitme/library-bundle/source";
 
-export type { LibraryV2 } from "@fitme/library-bundle/v2/library";
+export type { Library } from "@fitme/library-bundle/library";
 
 /**
  * Where media URLs point when `SUPABASE_URL` is unset outside production
@@ -34,25 +34,25 @@ const supabaseUrlFromEnv = () => {
  * the reads' Exercise names and the Plan writes' slug check come from, in
  * process: production's
  * `exercises.json` from the private Blob store over Vercel OIDC
- * (`BLOB_STORE_ID`), `LIBRARY_V2_BUNDLE` or the committed made-up fixture
+ * (`BLOB_STORE_ID`), `LIBRARY_BUNDLE` or the committed made-up fixture
  * anywhere else. Loaded on first use and kept for the life of the instance;
  * a failed load is reported through `reportError` and tried again on the
  * next ask.
  */
 export const libraryFromEnv = (
   reportError: (error: Error) => Promise<void>
-): LibraryV2 => {
+): Library => {
   const supabaseUrl = supabaseUrlFromEnv();
 
-  const source = libraryV2BundleSource({
+  const source = libraryBundleSource({
     env: {
       BLOB_STORE_ID: process.env.BLOB_STORE_ID,
-      LIBRARY_V2_BUNDLE: process.env.LIBRARY_V2_BUNDLE,
+      LIBRARY_BUNDLE: process.env.LIBRARY_BUNDLE,
       VERCEL_ENV: process.env.VERCEL_ENV,
     },
   });
 
-  return createLibraryV2({
+  return createLibrary({
     load: () =>
       supabaseUrl
         ? source.load()

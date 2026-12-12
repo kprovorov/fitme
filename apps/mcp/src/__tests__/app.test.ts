@@ -585,9 +585,9 @@ describe("mcp app", () => {
       expect(result.text).toContain("not configured");
     });
 
-    it("serves list_exercises from the committed v2 fixture, with no Library API configured", async () => {
+    it("serves list_exercises from the committed fixture, with no Library API configured", async () => {
       signInAs("user_alice");
-      vi.stubEnv("LIBRARY_V2_BUNDLE", "");
+      vi.stubEnv("LIBRARY_BUNDLE", "");
       vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
       vi.stubEnv("VERCEL_ENV", "");
 

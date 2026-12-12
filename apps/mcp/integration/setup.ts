@@ -20,7 +20,7 @@ import { createServicesFromEnv } from "../src/services.js";
  * Supavisor pooler (`FITME_DATABASE_URL`, set by the vitest config), the way
  * the server does once Clerk has verified a token (ADR 0003). Every query goes
  * through the same RLS policies as in production. The Library is the
- * in-memory one over a v2 bundle of INTEGRATION_EXERCISES, which the Plan
+ * in-memory one over a bundle of INTEGRATION_EXERCISES, which the Plan
  * writes check their slugs against too, never the network or Blob.
  */
 
@@ -37,7 +37,7 @@ export const INTEGRATION_EXERCISES = [
   }),
 ];
 
-/** A fresh Library over a v2 bundle of INTEGRATION_EXERCISES. */
+/** A fresh Library over a bundle of INTEGRATION_EXERCISES. */
 export const integrationLibrary = () =>
   testLibrary({ exercises: INTEGRATION_EXERCISES });
 

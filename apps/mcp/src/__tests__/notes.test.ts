@@ -141,38 +141,35 @@ describe("set_exercise_note", () => {
     });
   });
 
-  it("stores a replaced slug under the Exercise replacing it", async () => {
+  it("refuses, unreported, a note on an old slug the Library no longer has", async () => {
     const setExerciseNote = vi.fn<UserServices["setExerciseNote"]>(
       savedOn("bench-press")
     );
 
-    const client = await connectWithServices(
-      { setExerciseNote },
-      undefined,
-      testLibrary({ replacedSlugs: { "flat-bench": "bench-press" } })
-    );
+    const { reportError, reported } = recordingReporter();
 
-    await call(client, "set_exercise_note", {
+    const client = await connectWithServices({ setExerciseNote }, reportError);
+
+    const result = await call(client, "set_exercise_note", {
       exerciseSlug: "flat-bench",
       expectedNote: "",
       note: "Seat on hole 4",
     });
 
-    expect(setExerciseNote).toHaveBeenCalledWith(
-      expect.objectContaining({ exerciseSlug: "bench-press" })
+    expect(result.isError).toBeTruthy();
+    expect(result.text).toBe(
+      "Unknown exercise_slug: flat-bench. Use list_exercises to look up valid Exercise slugs."
     );
+    expect(setExerciseNote).not.toHaveBeenCalled();
+    expect(reported).toStrictEqual([]);
   });
 
-  it("clears a note under the slug sent, a replaced one included", async () => {
+  it("clears a note under an old slug the Library no longer has", async () => {
     const setExerciseNote = vi.fn<UserServices["setExerciseNote"]>(
       savedOn("flat-bench")
     );
 
-    const client = await connectWithServices(
-      { setExerciseNote },
-      undefined,
-      testLibrary({ replacedSlugs: { "flat-bench": "bench-press" } })
-    );
+    const client = await connectWithServices({ setExerciseNote });
 
     await call(client, "set_exercise_note", {
       exerciseSlug: "flat-bench",
