@@ -220,9 +220,7 @@ const inDrawnOrder = (testIDs: readonly string[]) =>
 beforeEach(() => {
   storage.clearAll();
   resetStubRouter();
-  serveExercises([BENCH_PRESS, PLANK, NO_GUIDE], {
-    replacedSlugs: { "flat-dumbbell-press": "dumbbell-bench-press" },
-  });
+  serveExercises([BENCH_PRESS, PLANK, NO_GUIDE]);
 });
 
 describe("the Exercise detail screen", () => {
@@ -337,20 +335,16 @@ describe("the Exercise detail screen", () => {
   });
 });
 
-describe("an old slug", () => {
-  it("opens the Exercise replacing it, and that Exercise's guide", async () => {
+describe("a slug the Library doesn't have", () => {
+  it("isn't found, with no Exercise, muscle groups or guide to open", async () => {
+    // A slug an Exercise once had: the Library no longer knows it.
     await renderDetail("flat-dumbbell-press");
 
-    expect(screen.getByText("Dumbbell Bench Press")).toBeTruthy();
-    expect(badgeLabels("difficulty-badge")).toEqual([
-      "Difficulty: Intermediate",
-    ]);
-
-    await fireEvent.press(screen.getByRole("button", { name: "How to Do It" }));
-
-    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/exercises/dumbbell-bench-press/guide",
-    ]);
+    expect(screen.getByText("Exercise not found")).toBeTruthy();
+    expect(screen.queryByText("Dumbbell Bench Press")).toBeNull();
+    expect(screen.queryByTestId("muscle-groups")).toBeNull();
+    expect(screen.queryByRole("button", { name: "How to Do It" })).toBeNull();
+    expect(pushedRoutes()).toEqual([]);
   });
 });
 
@@ -414,12 +408,6 @@ describe("the guide", () => {
       expect(screen.getByText(message)).toBeTruthy();
     }
   );
-
-  it("opens on an old slug as the Exercise replacing it", async () => {
-    await renderGuide("flat-dumbbell-press");
-
-    expect(screen.getByText("Lie on the bench.")).toBeTruthy();
-  });
 });
 
 /**

@@ -3,8 +3,8 @@
  * lookup and `GET /v1/exercises/{slug}`, ADR 0022), over Exercises a test
  * seeds with `serveExercises`. Their answers come from the same in-memory
  * Library the Public API serves (`@fitme/library-bundle/in-memory-library`),
- * so order, collation, search (aliases included), filters, paging and old
- * slugs are exactly the API's; this file only checks the query as the routes
+ * so order, collation, search (aliases included), filters and paging are
+ * exactly the API's, and a slug it doesn't serve is unknown everywhere; this file only checks the query as the routes
  * do. `failExercises` fails both routes until it's given `null`, and the fake
  * Public API's slug-checking writes check against the served Exercises
  * (`checkServedSlugs`), as the Public API does (FIT-747).
@@ -20,13 +20,13 @@ import {
   muscleGroups,
 } from "@fitme/core";
 import { exerciseNameFromSlug } from "@fitme/core/names";
+import type {
+  BundleExercise,
+  BundleExerciseText,
+  LibraryBundle,
+} from "@fitme/library-bundle";
 import { createInMemoryLibrary } from "@fitme/library-bundle/in-memory-library";
 import type { InMemoryLibrary } from "@fitme/library-bundle/in-memory-library";
-import type {
-  BundleV2Exercise,
-  BundleV2ExerciseText,
-  LibraryBundleV2,
-} from "@fitme/library-bundle/v2";
 import { z } from "zod";
 
 /** The Supabase origin the served media URLs are on. */
@@ -38,10 +38,10 @@ export const EXERCISES_CACHE_CONTROL = "private, max-age=3600";
 type TranslatedLanguage = Exclude<(typeof appLanguages)[number], "en">;
 
 /** An Exercise's text in one language, every field but its name optional. */
-type FakeExerciseText = Partial<BundleV2ExerciseText> & { name: string };
+type FakeExerciseText = Partial<BundleExerciseText> & { name: string };
 
 export type FakeExerciseOptions = Partial<
-  Omit<BundleV2Exercise, "locales" | "slug">
+  Omit<BundleExercise, "locales" | "slug">
 > & {
   /** Its English name; made from the slug unless given (`bench-press` → `Bench press`). */
   name?: string;
@@ -49,7 +49,7 @@ export type FakeExerciseOptions = Partial<
   translations?: Partial<Record<TranslatedLanguage, FakeExerciseText>>;
 };
 
-const textOf = ({ name, ...text }: FakeExerciseText): BundleV2ExerciseText => ({
+const textOf = ({ name, ...text }: FakeExerciseText): BundleExerciseText => ({
   benefits: [],
   common_mistakes: [],
   long_description: `How to do ${name}`,
@@ -68,7 +68,7 @@ const textOf = ({ name, ...text }: FakeExerciseText): BundleV2ExerciseText => ({
 export const fakeExercise = (
   slug: string,
   { name, translations = {}, ...fields }: FakeExerciseOptions = {}
-): BundleV2Exercise => ({
+): BundleExercise => ({
   aliases: [],
   difficulty: "beginner",
   equipment: ["bodyweight"],
@@ -100,18 +100,10 @@ let served: InMemoryLibrary = emptyLibrary();
 
 /**
  * Serves `exercises` (built with `fakeExercise`) from the Exercise routes,
- * replacing what was served; `replacedSlugs` maps an old slug to the one
- * replacing it, as the bundle's `replaced_slugs` does.
+ * replacing what was served.
  */
-export const serveExercises = (
-  exercises: BundleV2Exercise[],
-  { replacedSlugs }: { replacedSlugs?: Record<string, string> } = {}
-) => {
-  const bundle: LibraryBundleV2 = { exercises, version: 2 };
-
-  if (replacedSlugs) {
-    bundle.replaced_slugs = replacedSlugs;
-  }
+export const serveExercises = (exercises: BundleExercise[]) => {
+  const bundle: LibraryBundle = { exercises, version: 2 };
 
   served = createInMemoryLibrary(bundle, { supabaseUrl: FAKE_SUPABASE_URL });
 };
@@ -156,9 +148,8 @@ export const resetExercises = () => {
 };
 
 /**
- * The slugs the served Exercises don't have (an old slug in the map counts as
- * known), as the Public API's writes check them, and the known ones each with
- * the slug it resolves to (`exercise_slug`, an old one's replacement); throws
+ * The slugs the served Exercises don't have, as the Public API's writes check
+ * them, and the known ones (`exercise_slug`, the slug as sent); throws
  * during an outage (`failExercises` with `library_unavailable`), which a write
  * answers 503.
  */

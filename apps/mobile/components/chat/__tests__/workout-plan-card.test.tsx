@@ -150,21 +150,6 @@ describe("WorkoutPlanCard", () => {
     expect(mockPush).toHaveBeenCalledWith("/exercises/bench-press");
   });
 
-  it("names and links an old slug as the Exercise replacing it", async () => {
-    serveExercises(
-      [
-        fakeExercise("barbell-bench-press", { name: "Barbell Bench Press" }),
-        fakeExercise("mystery-move", { name: "Mystery Move" }),
-      ],
-      { replacedSlugs: { "bench-press": "barbell-bench-press" } }
-    );
-    await renderCard();
-
-    expect(screen.queryByText("Arnold's bench")).toBeNull();
-    await fireEvent.press(screen.getByText("Barbell Bench Press"));
-    expect(mockPush).toHaveBeenCalledWith("/exercises/barbell-bench-press");
-  });
-
   it("doesn't link an Exercise the library doesn't know", async () => {
     serveExercises([fakeExercise("bench-press", { name: "Bench Press" })]);
     await renderCard();

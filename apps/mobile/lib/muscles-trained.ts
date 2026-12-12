@@ -12,8 +12,8 @@ export interface TrainedMuscleGroup {
 /**
  * This week's Muscle groups from its trained Exercises: each Exercise's sets
  * added to every one of its **primary** Muscle groups, as the Library names
- * them (a replaced slug as its replacement; a slug never resolved counts
- * toward none). Most sets first, ties in core's `muscleGroups` order.
+ * them (a slug never resolved, or one the Library doesn't have, counts toward
+ * none). Most sets first, ties in core's `muscleGroups` order.
  */
 export const trainedMuscleGroupsOf = (
   trainedExercises: readonly TrainedExercise[],

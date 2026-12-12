@@ -1,7 +1,8 @@
+import type * as ApiClient from "@fitme/api-client";
 /**
  * The Library hooks over the fake Public API's Exercise routes (FIT-755):
- * the per-language MMKV copies, the lookup's batching, old
- * slugs resolving to their replacement, and the offline fallbacks.
+ * the per-language MMKV copies, the lookup's batching and its answers matched
+ * by their own slug, unknown slugs, and the offline fallbacks.
  */
 import {
   afterEach,
@@ -26,9 +27,78 @@ import {
   serveExercises,
 } from "~/test-utils/fake-exercises";
 import { fakePublicApi } from "~/test-utils/fake-public-api";
+import type * as FakePublicApi from "~/test-utils/fake-public-api";
 import { createTestQueryClient } from "~/test-utils/query-client";
 
 import { useExerciseDetailQuery, useExercises } from "../library";
+
+/** An Exercise as the lookup (`?slugs=`) or the read (`/{slug}`) answers it. */
+type AnsweredExercise =
+  | ApiClient.components["schemas"]["Exercise"]
+  | ApiClient.components["schemas"]["ExerciseLookup"]["data"][number];
+
+/**
+ * While set, every Exercise the lookup and the read answer goes through it,
+ * as another API version could answer it (see `rewriteExerciseAnswers`).
+ */
+let mockRewrite: ((exercise: AnsweredExercise) => object) | null = null;
+
+// The fake Public API, its Exercise answers rewritten while `mockRewrite` is set.
+jest.mock("~/lib/public-api", () => {
+  const { createPublicApi } =
+    jest.requireActual<typeof ApiClient>("@fitme/api-client");
+
+  const { FAKE_SESSION_TOKEN, fakePublicApi: api } = jest.requireActual<
+    typeof FakePublicApi
+  >("~/test-utils/fake-public-api");
+
+  const fetch: ApiClient.PublicApiFetch = async (url, init) => {
+    const response = await api.fetch(url, init);
+    const rewrite = mockRewrite;
+    const { pathname, searchParams } = new URL(url);
+
+    const isExercises =
+      searchParams.has("slugs") || pathname.startsWith("/v1/exercises/");
+
+    if (!(rewrite && isExercises && response.ok)) {
+      return response;
+    }
+
+    // SAFETY: a lookup answers `{ data: Exercise[], missing }`, a read `{ data: Exercise }`.
+    const body = (await response.json()) as {
+      data: AnsweredExercise | AnsweredExercise[];
+    };
+
+    const data = Array.isArray(body.data)
+      ? body.data.map(rewrite)
+      : rewrite(body.data);
+
+    return Response.json(
+      { ...body, data },
+      { headers: response.headers, status: response.status }
+    );
+  };
+
+  return {
+    globalApi: createPublicApi({
+      baseUrl: () => api.baseUrl,
+      fetch,
+      token: () => Promise.resolve(null),
+    }),
+    publicApi: createPublicApi({
+      baseUrl: () => api.baseUrl,
+      fetch,
+      token: () => Promise.resolve(FAKE_SESSION_TOKEN),
+    }),
+  };
+});
+
+/** Rewrites each Exercise the lookup and the read answer, for the rest of the test. */
+const rewriteExerciseAnswers = (
+  rewrite: (exercise: AnsweredExercise) => object
+) => {
+  mockRewrite = rewrite;
+};
 
 /** A fresh query cache, as after a restart of the app. */
 const newWrapper = () => {
@@ -63,6 +133,7 @@ const exerciseRequests = () =>
 
 beforeEach(() => {
   storage.clearAll();
+  mockRewrite = null;
 });
 
 // The App language is the i18n instance's, shared by every test of the file.
@@ -263,26 +334,62 @@ describe("useExercises", () => {
     }
   });
 
-  it("shows a replaced slug as the Exercise replacing it, linking to its own slug", async () => {
-    serveExercises(
-      [fakeExercise("barbell-bench-press", { name: "Barbell Bench Press" })],
-      { replacedSlugs: { "bench-press": "barbell-bench-press" } }
-    );
+  it("resolves each row by its answer's own slug, with no requested_slug", async () => {
+    serveExercises([BENCH_PRESS, fakeExercise("squat", { name: "Squat" })]);
+    // An API without the field: each answer carries its `slug` alone.
+    rewriteExerciseAnswers((exercise) => {
+      if (!("requested_slug" in exercise)) {
+        return exercise;
+      }
 
-    const { result } = await renderHook(() => useExercises(["bench-press"]), {
-      wrapper: newWrapper(),
+      const { requested_slug: _dropped, ...entry } = exercise;
+
+      return entry;
     });
+
+    const { result } = await renderHook(
+      () => useExercises(["squat", "bench-press"]),
+      { wrapper: newWrapper() }
+    );
 
     await waitFor(() =>
       expect(result.current["bench-press"].isResolved).toBe(true)
     );
     expect(result.current["bench-press"]).toMatchObject({
-      name: "Barbell Bench Press",
-      slug: "barbell-bench-press",
+      name: "Bench Press",
+      slug: "bench-press",
     });
-    // Kept under the slug asked for, so it shows offline too.
-    expect(readCachedSummary("en", "bench-press")?.value).toMatchObject({
+    expect(result.current.squat).toMatchObject({
+      isResolved: true,
+      name: "Squat",
+      slug: "squat",
+    });
+    expect(readCachedSummary("en", "squat")?.value.name).toBe("Squat");
+  });
+
+  it("never takes an answer for another slug as the one asked for", async () => {
+    serveExercises([BENCH_PRESS]);
+    // An answer naming the slug asked for, but for another Exercise.
+    rewriteExerciseAnswers((entry) => ({
+      ...entry,
       slug: "barbell-bench-press",
+    }));
+
+    const { result } = await renderHook(() => useExercises(["bench-press"]), {
+      wrapper: newWrapper(),
+    });
+
+    await waitFor(() => expect(lookups()).toHaveLength(1));
+    await waitFor(() =>
+      expect(readCachedSummary("en", "bench-press")).toBeUndefined()
+    );
+    expect(result.current["bench-press"]).toEqual({
+      isResolved: false,
+      muscle_groups: [],
+      name: "Bench press",
+      slug: "bench-press",
+      thumbnail_url: null,
+      video_url: null,
     });
   });
 
@@ -407,63 +514,6 @@ describe("useExerciseDetailQuery", () => {
     });
   });
 
-  it("answers a replaced slug with the Exercise replacing it", async () => {
-    serveExercises(
-      [fakeExercise("barbell-bench-press", { name: "Barbell Bench Press" })],
-      { replacedSlugs: { "bench-press": "barbell-bench-press" } }
-    );
-
-    const { result } = await renderHook(
-      () => useExerciseDetailQuery("bench-press"),
-      { wrapper: newWrapper() }
-    );
-
-    await waitFor(() =>
-      expect(result.current.data).toMatchObject({
-        name: "Barbell Bench Press",
-        slug: "barbell-bench-press",
-      })
-    );
-    expect(detailReads()).toEqual(["/v1/exercises/bench-press"]);
-  });
-
-  it("keeps a replaced slug's answer under its replacement too, for its guide offline", async () => {
-    serveExercises(
-      [fakeExercise("barbell-bench-press", { name: "Barbell Bench Press" })],
-      { replacedSlugs: { "bench-press": "barbell-bench-press" } }
-    );
-
-    const first = await renderHook(
-      () => useExerciseDetailQuery("bench-press"),
-      { wrapper: newWrapper() }
-    );
-
-    await waitFor(() => expect(first.result.current.data).toBeTruthy());
-
-    expect(readCachedExercise("en", "bench-press")?.value.slug).toBe(
-      "barbell-bench-press"
-    );
-    expect(readCachedExercise("en", "barbell-bench-press")?.value.name).toBe(
-      "Barbell Bench Press"
-    );
-
-    // The guide opens under the replacement's own slug, after a restart,
-    // with the network gone.
-    failExercises("network");
-    const reads = detailReads().length;
-
-    const guide = await renderHook(
-      () => useExerciseDetailQuery("barbell-bench-press"),
-      { wrapper: newWrapper() }
-    );
-
-    expect(guide.result.current.data).toMatchObject({
-      name: "Barbell Bench Press",
-      slug: "barbell-bench-press",
-    });
-    expect(detailReads()).toHaveLength(reads);
-  });
-
   it("answers null for a slug the API can't take, asking nothing", async () => {
     serveExercises([BENCH_PRESS]);
 
@@ -474,6 +524,24 @@ describe("useExerciseDetailQuery", () => {
 
     await waitFor(() => expect(result.current.data).toBeNull());
     expect(detailReads()).toEqual([]);
+  });
+
+  it("answers null for an answer under another slug, keeping no copy", async () => {
+    serveExercises([BENCH_PRESS]);
+    rewriteExerciseAnswers((entry) => ({
+      ...entry,
+      slug: "barbell-bench-press",
+    }));
+
+    const { result } = await renderHook(
+      () => useExerciseDetailQuery("bench-press"),
+      { wrapper: newWrapper() }
+    );
+
+    await waitFor(() => expect(result.current.data).toBeNull());
+    expect(detailReads()).toEqual(["/v1/exercises/bench-press"]);
+    expect(readCachedExercise("en", "bench-press")).toBeUndefined();
+    expect(readCachedExercise("en", "barbell-bench-press")).toBeUndefined();
   });
 
   it("answers null for a slug the Library doesn't have", async () => {

@@ -2,9 +2,9 @@
  * Plans, Workout Sessions and their summary refer to Exercises by Exercise
  * slug (FIT-241): rows come from the Public API with `exercise_slug` only, and
  * names, muscle groups and thumbnails from the Library, through the Public
- * API's Exercise routes. A slug the library doesn't know shows a name made
- * from it, no thumbnail and no link; a slug it replaced (ADR 0022) shows the
- * Exercise replacing it and links to that one.
+ * API's Exercise routes. A slug the library doesn't know, one an Exercise
+ * once had included, shows a name made from it, no muscle groups, no
+ * thumbnail and no link.
  *
  * Mounts the real screens on the fake Public API, its Exercise routes
  * included; expo-router and the SwiftUI-backed primitives are swapped for
@@ -146,8 +146,9 @@ const MYSTERY_MOVE = /^Mystery move/u;
 /** Not in the Library: shown as "Mystery move". */
 const UNKNOWN_SLUG = "mystery-move";
 
-/** A Legacy Library slug the Library replaced with `squat`. */
+/** A Legacy Library slug the Library no longer has: shown as "Barbell back squat". */
 const OLD_SQUAT_SLUG = "barbell-back-squat";
+const OLD_SQUAT = /^Barbell back squat/u;
 
 /** Squat's thumbnail, as the Exercise routes answer it. */
 const SQUAT_THUMBNAIL = `${FAKE_SUPABASE_URL}/storage/v1/render/image/public/library/squat/${"a".repeat(64)}.webp`;
@@ -200,16 +201,13 @@ beforeEach(() => {
   jest.clearAllMocks();
   backend.reset();
   storage.clearAll();
-  serveExercises(
-    [
-      fakeExercise("squat", {
-        name: "Squat",
-        translations: { uk: { name: "Присідання" } },
-      }),
-      fakeExerciseNamed("Lunge"),
-    ],
-    { replacedSlugs: { [OLD_SQUAT_SLUG]: "squat" } }
-  );
+  serveExercises([
+    fakeExercise("squat", {
+      name: "Squat",
+      translations: { uk: { name: "Присідання" } },
+    }),
+    fakeExerciseNamed("Lunge"),
+  ]);
 });
 
 describe("a Plan", () => {
@@ -350,7 +348,7 @@ describe("a Workout Session's summary", () => {
   });
 });
 
-describe("a slug the Library replaced", () => {
+describe("a slug the Library no longer has", () => {
   const seedOldSlugPlan = () =>
     backend.seedPlan({
       id: "plan-1",
@@ -370,49 +368,40 @@ describe("a slug the Library replaced", () => {
       id: "s1",
     });
 
-  it("shows a Routine's Exercise as the one replacing it, and opens that one", async () => {
+  it("shows a Routine's Exercise by its slug's name, with no muscle groups and no link", async () => {
     seedOldSlugPlan();
     await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
-    await fireEvent.press(await screen.findByRole("button", { name: SQUAT }));
-
-    expect(mockPush).toHaveBeenCalledWith("/exercises/squat");
-    expect(screen.queryByText("Barbell back squat")).toBeNull();
+    await expect(screen.findByText("Barbell back squat")).resolves.toBeTruthy();
+    expect(screen.queryByText("Chest")).toBeNull();
+    expect(screen.queryByRole("button", { name: OLD_SQUAT })).toBeNull();
+    expect(screen.queryByText("Squat")).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("shows a Workout Session's Exercise as the one replacing it", async () => {
+  it("shows a Workout Session's Exercise by its slug's name, with no thumbnail", async () => {
     seedOldSlugSession();
     await renderScreen(HistorySessionScreen, { workoutSessionId: "s1" });
 
-    await expect(screen.findByText("Squat")).resolves.toBeTruthy();
-    expect(screen.getByTestId(`thumbnail:${SQUAT_THUMBNAIL}`)).toBeTruthy();
-    expect(screen.queryByText("Barbell back squat")).toBeNull();
+    await expect(screen.findByText("Barbell back squat")).resolves.toBeTruthy();
+    expect(screen.getByTestId("thumbnail:none")).toBeTruthy();
+    expect(screen.queryByText("Squat")).toBeNull();
   });
 
   describe("in Ukrainian", () => {
-    const UK_SQUAT = /^Присідання/u;
-
     beforeEach(() => {
       setDeviceLanguages(["uk-UA"]);
     });
 
-    it("shows a Routine's Exercise as the one replacing it, and opens that one", async () => {
+    it("shows a Routine's Exercise by its slug's name, with no link", async () => {
       seedOldSlugPlan();
       await renderScreen(RoutineScreen, { planId: "plan-1", routineId: "w1" });
 
-      await fireEvent.press(
-        await screen.findByRole("button", { name: UK_SQUAT })
-      );
-
-      expect(mockPush).toHaveBeenCalledWith("/exercises/squat");
-    });
-
-    it("shows a Workout Session's Exercise as the one replacing it", async () => {
-      seedOldSlugSession();
-      await renderScreen(HistorySessionScreen, { workoutSessionId: "s1" });
-
-      await expect(screen.findByText("Присідання")).resolves.toBeTruthy();
-      expect(screen.queryByText("Barbell back squat")).toBeNull();
+      await expect(
+        screen.findByText("Barbell back squat")
+      ).resolves.toBeTruthy();
+      expect(screen.queryByText("Присідання")).toBeNull();
+      expect(screen.queryByRole("button", { name: OLD_SQUAT })).toBeNull();
     });
   });
 });
