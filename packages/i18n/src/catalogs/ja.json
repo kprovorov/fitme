@@ -654,10 +654,8 @@
   },
   "home": {
     "managePlans": "プランを管理",
-    "createPlan": "プランを作成",
     "routines": "メニュー",
     "routinesOpenHint": "マイプランを開きます",
-    "planMenu": "プランのオプション",
     "logo": "Fitme",
     "card": {
       "start": "開始",
@@ -680,15 +678,6 @@
     },
     "thisWeek": {
       "title": "今週",
-      "workouts": {
-        "progress": "{{done, number}} / {{goal, number}}",
-        "overGoal": "{{goal, number}} / {{goal, number}} +{{extra, number}}",
-        "streak_other": "{{count, number}}週連続",
-        "label": "今週のワークアウト：{{progress}}",
-        "trainedOn": "トレーニングした日：{{days}}",
-        "noDaysTrained": "今週はまだワークアウトがありません",
-        "openHint": "履歴を開きます"
-      },
       "volume": {
         "label": "今週の総負荷量：{{volume}}"
       },

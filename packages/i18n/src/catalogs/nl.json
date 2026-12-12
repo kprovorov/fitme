@@ -687,10 +687,8 @@
   },
   "home": {
     "managePlans": "Schema's beheren",
-    "createPlan": "Schema maken",
     "routines": "Routines",
     "routinesOpenHint": "Opent je schema's",
-    "planMenu": "Schema-opties",
     "logo": "Fitme",
     "card": {
       "start": "Starten",
@@ -713,16 +711,6 @@
     },
     "thisWeek": {
       "title": "Deze week",
-      "workouts": {
-        "progress": "{{done, number}} van {{goal, number}}",
-        "overGoal": "{{goal, number}} van {{goal, number}} +{{extra, number}}",
-        "streak_one": "{{count, number}} wk op rij",
-        "streak_other": "{{count, number}} wk op rij",
-        "label": "Trainingen deze week: {{progress}}",
-        "trainedOn": "Getraind op {{days}}",
-        "noDaysTrained": "Nog geen trainingen deze week",
-        "openHint": "Opent de geschiedenis"
-      },
       "volume": {
         "label": "Volume deze week: {{volume}}"
       },

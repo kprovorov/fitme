@@ -654,10 +654,8 @@
   },
   "home": {
     "managePlans": "管理計畫",
-    "createPlan": "建立計畫",
     "routines": "訓練模板",
     "routinesOpenHint": "開啟我的計畫",
-    "planMenu": "計畫選項",
     "logo": "Fitme",
     "card": {
       "start": "開始",
@@ -680,15 +678,6 @@
     },
     "thisWeek": {
       "title": "本週",
-      "workouts": {
-        "progress": "{{done, number}} / {{goal, number}}",
-        "overGoal": "{{goal, number}} / {{goal, number}} +{{extra, number}}",
-        "streak_other": "連續{{count, number}}週",
-        "label": "本週訓練：{{progress}}",
-        "trainedOn": "訓練日：{{days}}",
-        "noDaysTrained": "本週還沒有訓練",
-        "openHint": "開啟歷史紀錄"
-      },
       "volume": {
         "label": "本週訓練總量：{{volume}}"
       },
