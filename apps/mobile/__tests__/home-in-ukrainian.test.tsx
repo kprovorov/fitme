@@ -153,9 +153,8 @@ describe("home in Ukrainian", () => {
     seedActivePlan();
     await mount();
 
-    // The tab's title and This Week's Workouts card read the same in
-    // Ukrainian; the Routines heading has its own word.
-    expect(screen.getAllByText("Тренування")).toHaveLength(2);
+    // The tab's title; the Routines heading has its own word.
+    expect(screen.getAllByText("Тренування")).toHaveLength(1);
     const heading = screen.getByRole("heading", { name: "Комплекси" });
     // One word on one line, shrinking to fit at the largest text sizes
     // rather than breaking as `Комплек / си`.

@@ -15,8 +15,12 @@ interface HomeViewProps extends ThisWeekReads {
   plan: FullPlan;
 }
 
-/** The active Plan's header, its Routines' carousel and This Week under it. */
-const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
+/**
+ * The active Plan's header, its Routines' carousel and This Week under it.
+ * The Weekly goals (`weeklyGoals`) are read for the week's streak, which This
+ * Week no longer shows.
+ */
+const HomeView = ({ history, plan }: HomeViewProps) => {
   const { t } = useTranslation();
 
   return (
@@ -42,11 +46,7 @@ const HomeView = ({ history, plan, weeklyGoals }: HomeViewProps) => {
           <H3 className="text-center">{t("home.allSet")}</H3>
         )}
       </View>
-      <ThisWeekSection
-        history={history}
-        plan={plan}
-        weeklyGoals={weeklyGoals}
-      />
+      <ThisWeekSection history={history} />
     </View>
   );
 };
