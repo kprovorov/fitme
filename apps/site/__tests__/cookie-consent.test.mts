@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import {
   followCookiebotConsent,
+  openCookieSettings,
   statisticsConsentOf,
 } from "../lib/cookie-consent.ts";
 import type {
@@ -200,4 +201,26 @@ void test("consent Cookiebot implies, with no banner, is followed", () => {
   followCookiebotConsent(window, posthog.target);
   window.dispatchEvent(new Event("CookiebotOnDialogDisplay"));
   assert.deepEqual(posthog.calls, ["opt_in"]);
+});
+
+void test("cookie settings reopen Cookiebot's banner", () => {
+  // The privacy policy's Cookie Settings button (FIT-1064): the way a visitor
+  // changes or withdraws their answer
+  let renewed = 0;
+
+  const window = fakeWindow({
+    ...answered(true),
+    renew: () => {
+      renewed += 1;
+    },
+  });
+
+  assert.equal(openCookieSettings(window), true);
+  assert.equal(renewed, 1);
+});
+
+void test("without Cookiebot, cookie settings open nothing", () => {
+  // Still loading, or blocked by an ad blocker
+  assert.equal(openCookieSettings(fakeWindow()), false);
+  assert.equal(openCookieSettings(fakeWindow(answered(true))), false);
 });
