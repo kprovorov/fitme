@@ -18,6 +18,7 @@ import {
   useOpenWorkoutSessionQuery,
   useOwnOpenWorkoutSession,
 } from "~/hooks/queries/workout-sessions";
+import { useStackedLayout } from "~/hooks/stacked-layout";
 import {
   openSessionPath,
   useStartWorkout,
@@ -26,6 +27,7 @@ import {
 import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
 import { plannedMuscleGroupsOf } from "~/lib/muscles-trained";
+import { cn } from "~/lib/utils";
 
 /** The thumbnail grid's slots: two rows of two; past four, the last reads "+N". */
 export const THUMBNAIL_SLOTS = 4;
@@ -119,6 +121,7 @@ const RoutineCarouselCard = ({
   const { t } = useTranslation();
   const i18n = useI18n();
   const labels = useChoiceLabels();
+  const stacked = useStackedLayout();
 
   const openSession = (sessionId: string) => {
     router.push(workoutSessionPath(planId, routine.id, sessionId));
@@ -276,7 +279,12 @@ const RoutineCarouselCard = ({
               : []),
           ].join(", ")}
           accessibilityRole="button"
-          className="gap-sm flex-row items-start active:opacity-70"
+          className={cn(
+            "gap-sm active:opacity-70",
+            // At an accessibility text size the header column beside the grid
+            // can no longer hold its words, so the grid sits above it.
+            stacked ? "flex-col" : "flex-row items-start"
+          )}
           onPress={openRoutine}
           testID={`routine-card-open-${routine.id}`}
         >
@@ -294,7 +302,7 @@ const RoutineCarouselCard = ({
               {slots.map(renderSlot)}
             </View>
           </ScopedVariables>
-          <View className="gap-xs flex-1">
+          <View className={cn("gap-xs", !stacked && "flex-1")}>
             <Text
               className="text-title-3-emphasized"
               numberOfLines={2}

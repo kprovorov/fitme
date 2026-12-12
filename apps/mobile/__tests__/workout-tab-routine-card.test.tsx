@@ -32,6 +32,14 @@ import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 const mockPush = jest.fn();
 
+// Jest's window answers a text scale of 2, an accessibility size; each test
+// says which layout it draws.
+let mockStacked = false;
+
+jest.mock("~/hooks/stacked-layout", () => ({
+  useStackedLayout: () => mockStacked,
+}));
+
 // The Create Plan tiles' paywall (no Plan active); its real module is ESM
 // Jest can't load.
 jest.mock("react-native-purchases-ui", () => ({
@@ -193,6 +201,7 @@ const MORE_WIDTH = 30;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockStacked = false;
   backend.reset();
   backend.seedProfile(FAKE_USER_ID);
   serveExercises(SLUGS.map((slug) => fakeExercise(slug)));
@@ -254,6 +263,28 @@ describe("the Routine card's name", () => {
     expect(
       card().getByTestId(`routine-card-name-${ROUTINE}`).props.numberOfLines
     ).toBe(2);
+  });
+});
+
+describe("the Routine card's layout", () => {
+  const classes = () =>
+    String(card().getByTestId(`routine-card-open-${ROUTINE}`).props.className);
+
+  it("puts the thumbnails beside the name", async () => {
+    seedRoutine(exercisesOf(2));
+    await mount();
+
+    expect(classes()).toContain("flex-row");
+    expect(classes()).not.toContain("flex-col");
+  });
+
+  it("puts the thumbnails above the name at an accessibility text size", async () => {
+    mockStacked = true;
+    seedRoutine(exercisesOf(2));
+    await mount();
+
+    expect(classes()).toContain("flex-col");
+    expect(classes()).not.toContain("flex-row");
   });
 });
 
