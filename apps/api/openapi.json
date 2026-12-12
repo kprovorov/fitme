@@ -673,7 +673,7 @@
         "properties": {
           "exercise_slug": {
             "type": "string",
-            "description": "The Library's key for the Exercise; its name, muscle groups and media come from the Library API",
+            "description": "The Library's key for the Exercise; its name, muscle groups and media come from the Library (`/v1/exercises`)",
             "example": "barbell-back-squat"
           },
           "id": {
@@ -844,7 +844,7 @@
             "type": "string",
             "maxLength": 100,
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "description": "An Exercise slug from the Library API; every one is checked before anything is written",
+            "description": "An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written",
             "example": "barbell-back-squat"
           },
           "sets": {
@@ -1006,7 +1006,7 @@
             "type": "string",
             "maxLength": 100,
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "description": "An Exercise slug from the Library API; every one is checked before anything is written",
+            "description": "An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written",
             "example": "barbell-back-squat"
           },
           "id": {
@@ -1444,7 +1444,7 @@
             "type": "string",
             "maxLength": 100,
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "description": "An Exercise slug from the Library API; every one is checked before anything is written",
+            "description": "An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written",
             "example": "barbell-back-squat"
           }
         },
@@ -1909,7 +1909,7 @@
             "type": "string",
             "maxLength": 100,
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "description": "An Exercise slug from the Library API; every one is checked before anything is written",
+            "description": "An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written",
             "example": "barbell-back-squat"
           }
         },
@@ -2298,11 +2298,11 @@
               "type": "string",
               "maxLength": 100,
               "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "description": "An Exercise slug from the Library API; every one is checked before anything is written",
+              "description": "An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written",
               "example": "barbell-back-squat"
             },
             "required": true,
-            "description": "An Exercise slug from the Library API; every one is checked before anything is written",
+            "description": "An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written",
             "name": "slug",
             "in": "path"
           }
@@ -4132,11 +4132,11 @@
               "type": "string",
               "maxLength": 100,
               "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "description": "The Exercise, by its Exercise slug from the Library API; one the Library doesn't have answers an empty page",
+              "description": "The Exercise, by its Exercise slug from the Library (`/v1/exercises`); one the Library doesn't have answers an empty page",
               "example": "barbell-back-squat"
             },
             "required": true,
-            "description": "The Exercise, by its Exercise slug from the Library API; one the Library doesn't have answers an empty page",
+            "description": "The Exercise, by its Exercise slug from the Library (`/v1/exercises`); one the Library doesn't have answers an empty page",
             "name": "exercise_slug",
             "in": "query"
           },

@@ -282,7 +282,7 @@ export interface paths {
         query?: never;
         header?: never;
         path: {
-          /** @description An Exercise slug from the Library API; every one is checked before anything is written */
+          /** @description An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written */
           slug: string;
         };
         cookie?: never;
@@ -1648,7 +1648,7 @@ export interface paths {
     get: {
       parameters: {
         query: {
-          /** @description The Exercise, by its Exercise slug from the Library API; one the Library doesn't have answers an empty page */
+          /** @description The Exercise, by its Exercise slug from the Library (`/v1/exercises`); one the Library doesn't have answers an empty page */
           exercise_slug: string;
           /** @description Page size */
           limit?: number;
@@ -3318,7 +3318,7 @@ export interface components {
     };
     PlanExercise: {
       /**
-       * @description The Library's key for the Exercise; its name, muscle groups and media come from the Library API
+       * @description The Library's key for the Exercise; its name, muscle groups and media come from the Library (`/v1/exercises`)
        * @example barbell-back-squat
        */
       exercise_slug: string;
@@ -3407,7 +3407,7 @@ export interface components {
     };
     NewPlanExercise: {
       /**
-       * @description An Exercise slug from the Library API; every one is checked before anything is written
+       * @description An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written
        * @example barbell-back-squat
        */
       exercise_slug: string;
@@ -3491,7 +3491,7 @@ export interface components {
     };
     SavedPlanExercise: {
       /**
-       * @description An Exercise slug from the Library API; every one is checked before anything is written
+       * @description An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written
        * @example barbell-back-squat
        */
       exercise_slug: string;
@@ -3747,7 +3747,7 @@ export interface components {
     };
     ReplaceWorkoutSessionExercise: {
       /**
-       * @description An Exercise slug from the Library API; every one is checked before anything is written
+       * @description An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written
        * @example barbell-back-squat
        */
       exercise_slug: string;
@@ -4002,7 +4002,7 @@ export interface components {
     };
     AddWorkoutSessionExercise: {
       /**
-       * @description An Exercise slug from the Library API; every one is checked before anything is written
+       * @description An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written
        * @example barbell-back-squat
        */
       exercise_slug: string;

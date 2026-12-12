@@ -149,7 +149,7 @@ const PlanExercise = z
   .object({
     exercise_slug: z.string().openapi({
       description:
-        "The Library's key for the Exercise; its name, muscle groups and media come from the Library API",
+        "The Library's key for the Exercise; its name, muscle groups and media come from the Library (`/v1/exercises`)",
       example: "barbell-back-squat",
     }),
     id: z.uuid(),

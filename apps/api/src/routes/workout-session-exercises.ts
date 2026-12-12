@@ -100,7 +100,7 @@ const listExerciseHistoryRoute = createRoute({
     query: z.object({
       exercise_slug: ExerciseSlug.openapi({
         description:
-          "The Exercise, by its Exercise slug from the Library API; one the Library doesn't have answers an empty page",
+          "The Exercise, by its Exercise slug from the Library (`/v1/exercises`); one the Library doesn't have answers an empty page",
         example: "barbell-back-squat",
       }),
       limit: z.coerce
