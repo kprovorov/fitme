@@ -11,7 +11,9 @@ import { storage } from "~/lib/mmkv";
 // (`exercises.<language>.summary.<slug>` and `exercises.<language>.detail.<slug>`),
 // so each language shows its own copy. Each entry is kept under the
 // Exercise's slug and carries when it was saved, so a query starting from it
-// knows whether it's stale.
+// knows whether it's stale. An older build kept a replaced slug's replacement
+// under the old slug: a copy whose slug isn't the one it's kept under counts
+// as none, so an old slug never opens another Exercise, offline included.
 
 const summaryStorageKey = (language: AppLanguage, slug: string) =>
   `exercises.${language}.summary.${slug}`;
@@ -90,13 +92,19 @@ const write = <T>(key: string, value: T, savedAt: number) => {
   storage.set(key, JSON.stringify({ savedAt, value }));
 };
 
+/** The entry, unless it holds an Exercise under another slug than `slug`. */
+const ownEntry = <T extends { slug: string }>(
+  entry: CachedEntry<T> | undefined,
+  slug: string
+) => (entry?.value.slug === slug ? entry : undefined);
+
 /** The summary kept for `slug`, in `language`. */
 export const readCachedSummary = (language: AppLanguage, slug: string) =>
-  read(summaryStorageKey(language, slug), isSummary);
+  ownEntry(read(summaryStorageKey(language, slug), isSummary), slug);
 
 /** The Exercise in full kept for `slug`, in `language`. */
 export const readCachedExercise = (language: AppLanguage, slug: string) =>
-  read(exerciseStorageKey(language, slug), isExercise);
+  ownEntry(read(exerciseStorageKey(language, slug), isExercise), slug);
 
 const summaryOf = ({
   difficulty,

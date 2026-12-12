@@ -257,6 +257,57 @@ describe("the MMKV cache", () => {
   });
 });
 
+describe("an older build's copies", () => {
+  it("counts a replacement kept under an old slug as no copy, offline too", async () => {
+    // An older build kept a replaced slug's replacement under the old slug.
+    const replacement = {
+      savedAt: Date.now(),
+      value: {
+        benefits: [],
+        common_mistakes: [],
+        difficulty: "beginner",
+        equipment: ["bodyweight"],
+        long_description: "About it",
+        movement_patterns: ["push"],
+        muscle_groups: ["chest"],
+        name: "Barbell Bench Press",
+        secondary_muscle_groups: [],
+        short_description: "About it",
+        slug: "barbell-bench-press",
+        steps: ["Press"],
+        thumbnail_url: "https://example.test/thumbnail.webp",
+        video_url: "https://example.test/video.mp4",
+      },
+    };
+
+    storage.set(
+      "exercises.en.summary.bench-press",
+      JSON.stringify(replacement)
+    );
+    storage.set("exercises.en.detail.bench-press", JSON.stringify(replacement));
+    failExercises("network");
+
+    const rows = await renderHook(() => useExercises(["bench-press"]), {
+      wrapper: newWrapper(),
+    });
+
+    const detail = await renderHook(
+      () => useExerciseDetailQuery("bench-press"),
+      { wrapper: newWrapper() }
+    );
+
+    expect(rows.result.current["bench-press"]).toEqual({
+      isResolved: false,
+      muscle_groups: [],
+      name: "Bench press",
+      slug: "bench-press",
+      thumbnail_url: null,
+      video_url: null,
+    });
+    expect(detail.result.current.data).toBeUndefined();
+  });
+});
+
 describe("the App language", () => {
   it("asks the Public API in it, and refetches when it changes", async () => {
     serveExercises([BENCH_PRESS, fakeExercise("squat", { name: "Squat" })]);
