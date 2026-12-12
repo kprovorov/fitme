@@ -117,8 +117,9 @@ const HomeScreen = () => {
 
   // This Week's reads, only with an active Plan (This Week is hidden
   // without one): every finished Workout Session (re-read after a finish) and
-  // the Weekly goals, for this week's goal and the streak. Neither polls, so
-  // the counts and the streak change together, on a finish or a refresh.
+  // the Weekly goals, for the Weekly streak (This Week shows neither the goal
+  // nor the streak; the week strip takes the streak). Neither polls, so the
+  // week and the streak change together, on a finish or a refresh.
   // Either failing only blanks the values that depend on it.
   const hasActivePlan = Boolean(activePlan);
 

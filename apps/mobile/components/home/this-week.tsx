@@ -50,9 +50,10 @@ export const ThisWeekSection = ({ history }: ThisWeekSectionProps) => {
   const weekStart = week.days[0].date.getTime();
   const shownWeekStart = useRef(weekStart);
 
-  // The Weekly goals don't poll, but the streak is worked out on the server
-  // over whole weeks: once the clock crosses into a new week, read it again,
-  // so a week that ended short of its goal breaks the streak on screen too.
+  // The Weekly goals don't poll, but the Weekly streak (which the Workout
+  // tab shows outside This Week) is worked out on the server over whole
+  // weeks: once the clock crosses into a new week, read it again, so a week
+  // that ended short of its goal breaks the streak on screen too.
   useEffect(() => {
     if (shownWeekStart.current === weekStart) {
       return;
