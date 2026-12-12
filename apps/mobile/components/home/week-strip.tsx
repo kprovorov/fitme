@@ -1,6 +1,6 @@
 import { thisWeek } from "@fitme/core";
 import type { ThisWeekDay } from "@fitme/core";
-import { formatDate } from "@fitme/i18n";
+import { formatDate, formatNumber } from "@fitme/i18n";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
@@ -96,7 +96,8 @@ const WeekDay = ({
       )}
       maxFontSizeMultiplier={DAY_INITIAL_MAX_FONT_SCALE}
     >
-      {formatDate(i18n, day.date, "dayOfMonth")}
+      {/* The bare number, never `28日`, which wouldn't fit the circle. */}
+      {formatNumber(i18n, day.date.getDate())}
     </Text>
   );
 
@@ -220,6 +221,27 @@ export const WeekStrip = ({ history, weeklyGoals }: WeekStripProps) => {
 
   const spoken = sentences.join(" ");
 
+  const monthYear = formatDate(i18n, now, "monthYear");
+  const yearText = String(now.getFullYear());
+  // The year where the language puts it: after the month (`December 2026`),
+  // or before it in Japanese, Korean and Chinese (`2026年12月`).
+  const yearFirst = monthYear.trimStart().startsWith(yearText);
+
+  const month = (
+    <Text className="text-title-2-emphasized" testID={WEEK_STRIP_MONTH}>
+      {formatDate(i18n, now, "standaloneMonth")}
+    </Text>
+  );
+
+  const year = (
+    <Text
+      className="text-title-2-emphasized text-muted-foreground"
+      testID={WEEK_STRIP_YEAR}
+    >
+      {yearText}
+    </Text>
+  );
+
   return (
     <Pressable
       accessibilityHint={t("home.week.openHint")}
@@ -237,15 +259,15 @@ export const WeekStrip = ({ history, weeklyGoals }: WeekStripProps) => {
           sizes rather than squeezing it. */}
       <View className="gap-x-sm flex-row flex-wrap items-center justify-between gap-y-1">
         <Text className="text-title-2-emphasized shrink">
-          <Text className="text-title-2-emphasized" testID={WEEK_STRIP_MONTH}>
-            {formatDate(i18n, now, "standaloneMonth")}
-          </Text>{" "}
-          <Text
-            className="text-title-2-emphasized text-muted-foreground"
-            testID={WEEK_STRIP_YEAR}
-          >
-            {String(now.getFullYear())}
-          </Text>
+          {yearFirst ? (
+            <>
+              {year} {month}
+            </>
+          ) : (
+            <>
+              {month} {year}
+            </>
+          )}
         </Text>
         {showStreak ? (
           <Badge

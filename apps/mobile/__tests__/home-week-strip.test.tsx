@@ -538,3 +538,19 @@ describe("the top of the Workout tab in Ukrainian", () => {
     expect(screen.queryByText("Спортзал")).toBeNull();
   });
 });
+
+describe("the top of the Workout tab in Japanese", () => {
+  beforeEach(() => {
+    setDeviceLanguages(["ja-JP"]);
+  });
+
+  it("puts the year before the month and draws each day as a bare number", async () => {
+    seedActivePlan();
+    await mount();
+
+    expect(textOf(WEEK_STRIP_MONTH)).toBe("12月");
+    expect(screen.getByText("2026 12月")).toBeTruthy();
+    expect(screen.getByText("10")).toBeTruthy();
+    expect(screen.queryByText("10日")).toBeNull();
+  });
+});
