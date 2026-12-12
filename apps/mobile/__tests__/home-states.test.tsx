@@ -7,7 +7,12 @@
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import { THIS_WEEK_SECTION } from "~/components/home/this-week";
@@ -87,6 +92,9 @@ jest.mock("~/components/ui/button", () =>
 
 const ACTIVE_PLAN = "GET /v1/plans/active";
 const LIST_PLANS = "GET /v1/plans";
+
+/** Any text at all, for a View that should show none. */
+const ANY_TEXT = /./u;
 
 /** Each language's text the tab shows, from the catalogs. */
 const TEXT = {
@@ -278,6 +286,9 @@ describe.each(LANGUAGES)("the Workout tab's states (%s)", (language) => {
 
     expect(skeleton.props.accessibilityRole).toBe("progressbar");
     expect(skeleton.props.accessible).toBe(true);
+    // Grey shapes only: no text and nothing inside it to focus or press.
+    expect(within(skeleton).queryByText(ANY_TEXT)).toBeNull();
+    expect(within(skeleton).queryAllByRole("button")).toEqual([]);
     expect(screen.queryByText(text.noPlansTitle)).toBeNull();
     expect(screen.queryByText(text.loadError)).toBeNull();
 
