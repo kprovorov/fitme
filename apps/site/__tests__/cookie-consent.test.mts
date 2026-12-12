@@ -8,16 +8,23 @@ import {
   followCookiebotConsent,
   statisticsConsentOf,
 } from "../lib/cookie-consent.ts";
-import type { Cookiebot, CookieConsentTarget } from "../lib/cookie-consent.ts";
-
-type ExplicitConsent = "denied" | "granted" | "pending";
+import type {
+  Cookiebot,
+  CookiebotWindow,
+  CookieConsentTarget,
+  StatisticsConsent,
+} from "../lib/cookie-consent.ts";
 
 /** A stand-in for posthog-js, recording each consent call it gets. */
-const fakePosthog = (initial: ExplicitConsent = "pending") => {
+const fakePosthog = (initial: StatisticsConsent = "pending") => {
   let status = initial;
   const calls: string[] = [];
 
   const target: CookieConsentTarget = {
+    clear_opt_in_out_capturing: () => {
+      calls.push("clear");
+      status = "pending";
+    },
     get_explicit_consent_status: () => status,
     opt_in_capturing: () => {
       calls.push("opt_in");
@@ -31,8 +38,6 @@ const fakePosthog = (initial: ExplicitConsent = "pending") => {
 
   return { calls, target };
 };
-
-type CookiebotWindow = EventTarget & { Cookiebot?: Cookiebot };
 
 const fakeWindow = (cookiebot?: Cookiebot): CookiebotWindow =>
   Object.assign(new EventTarget(), { Cookiebot: cookiebot });
@@ -143,5 +148,39 @@ void test("an event on another target, or after stopping, changes nothing", () =
 
   stop();
   window.dispatchEvent(new Event("CookiebotOnAccept"));
+  assert.deepEqual(posthog.calls, []);
+});
+
+void test("the banner showing with no answer forgets PostHog's stored choice", () => {
+  // Cookiebot's consent expired or was cleared, but PostHog's wasn't
+  const window = fakeWindow({ ...unanswered });
+  const posthog = fakePosthog("granted");
+  followCookiebotConsent(window, posthog.target);
+  assert.deepEqual(posthog.calls, []);
+
+  window.dispatchEvent(new Event("CookiebotOnDialogDisplay"));
+  assert.deepEqual(posthog.calls, ["clear"]);
+});
+
+void test("the banner reopened to change an answer keeps it until a new one", () => {
+  const cookiebot = answered(false);
+  const window = fakeWindow(cookiebot);
+  const posthog = fakePosthog();
+  followCookiebotConsent(window, posthog.target);
+
+  window.dispatchEvent(new Event("CookiebotOnDialogDisplay"));
+  assert.deepEqual(posthog.calls, ["opt_out"]);
+
+  Object.assign(cookiebot, answered(true));
+  window.dispatchEvent(new Event("CookiebotOnAccept"));
+  assert.deepEqual(posthog.calls, ["opt_out", "opt_in"]);
+});
+
+void test("a first banner, with nothing stored, clears nothing", () => {
+  const window = fakeWindow({ ...unanswered });
+  const posthog = fakePosthog();
+  followCookiebotConsent(window, posthog.target);
+
+  window.dispatchEvent(new Event("CookiebotOnDialogDisplay"));
   assert.deepEqual(posthog.calls, []);
 });
