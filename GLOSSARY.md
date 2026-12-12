@@ -22,7 +22,7 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Plan**: A training programme of several Routines owned by one User, built by the User or by Arnold; a Plan doesn't record which. It always has a name and a training frequency; its goal, place, experience level and workout duration may be left unset. At most one Plan is active per User at a time. A deleted Plan is gone from the User's Plans for good; the Workout Sessions done from it stay. _Avoid_: Archive (for deleting a Plan)
 
-**Routine**: A single training day inside a Plan: an ordered list of exercises with target sets. _Avoid_: Workout (what Users read as a workout is a Workout Session), template, training day
+**Routine**: A single training day inside a Plan: an ordered list of exercises with target sets. The Muscle groups a Routine trains are the primary Muscle groups of its Exercises, the ones with the most sets first. _Avoid_: Workout (what Users read as a workout is a Workout Session), template, training day
 
 **Next Routine**: The Routine a User should do next: the Routine of their open Workout Session when it's in their active Plan, else the first Routine in their active Plan's rotation. Finishing a Workout Session moves its Routine to the end of the rotation. _Avoid_: Next Workout, today's workout, upcoming workout, current workout
 
