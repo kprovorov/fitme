@@ -16,6 +16,7 @@ import { useI18n } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
 
 export const WEEK_STRIP = "week-strip";
+export const WEEK_STRIP_HEADING = "week-strip-heading";
 export const WEEK_STRIP_MONTH = "week-strip-month";
 export const WEEK_STRIP_YEAR = "week-strip-year";
 export const WEEK_STRIP_STREAK = "week-strip-streak";
@@ -70,6 +71,12 @@ const dayStateOf = (
 };
 
 /**
+ * How far a day's number grows with the text size: as far as it still fits
+ * its 32 pt circle, ringed and filled today included.
+ */
+const DAY_NUMBER_MAX_FONT_SCALE = 1.5;
+
+/**
  * One day of the strip (Figma's WeekDay): a 32 pt circle holding its date
  * over its short weekday.
  */
@@ -94,7 +101,7 @@ const WeekDay = ({
         (state === "today" || state === "missed") && "text-foreground",
         state === "future" && "text-muted-foreground"
       )}
-      maxFontSizeMultiplier={DAY_INITIAL_MAX_FONT_SCALE}
+      maxFontSizeMultiplier={DAY_NUMBER_MAX_FONT_SCALE}
     >
       {/* The bare number, never `28日`, which wouldn't fit the circle. */}
       {formatNumber(i18n, day.date.getDate())}
@@ -227,8 +234,15 @@ export const WeekStrip = ({ history, weeklyGoals }: WeekStripProps) => {
   // or before it in Japanese, Korean and Chinese (`2026年12月`).
   const yearFirst = monthYear.trimStart().startsWith(yearText);
 
+  // On one line, shrinking when the month alone is wider than the screen (the
+  // largest text sizes), so it never breaks inside the word.
   const month = (
-    <Text className="text-title-2-emphasized" testID={WEEK_STRIP_MONTH}>
+    <Text
+      adjustsFontSizeToFit
+      className="text-title-2-emphasized shrink"
+      numberOfLines={1}
+      testID={WEEK_STRIP_MONTH}
+    >
       {formatDate(i18n, now, "standaloneMonth")}
     </Text>
   );
@@ -258,17 +272,24 @@ export const WeekStrip = ({ history, weeklyGoals }: WeekStripProps) => {
       {/* Wrapping, so the streak drops under the month at the largest text
           sizes rather than squeezing it. */}
       <View className="gap-x-sm flex-row flex-wrap items-center justify-between gap-y-1">
-        <Text className="text-title-2-emphasized shrink">
+        {/* Month and year wrap as words, the year under the month when both
+            don't fit on one line. */}
+        <View
+          className="shrink flex-row flex-wrap items-baseline gap-x-1.5"
+          testID={WEEK_STRIP_HEADING}
+        >
           {yearFirst ? (
             <>
-              {year} {month}
+              {year}
+              {month}
             </>
           ) : (
             <>
-              {month} {year}
+              {month}
+              {year}
             </>
           )}
-        </Text>
+        </View>
         {showStreak ? (
           <Badge
             className="max-w-full"

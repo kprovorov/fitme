@@ -14,13 +14,20 @@ import {
   jest,
 } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import {
   WEEK_STRIP,
   WEEK_STRIP_DAY,
+  WEEK_STRIP_HEADING,
   WEEK_STRIP_MONTH,
   WEEK_STRIP_STREAK,
   WEEK_STRIP_YEAR,
@@ -549,7 +556,11 @@ describe("the top of the Workout tab in Japanese", () => {
     await mount();
 
     expect(textOf(WEEK_STRIP_MONTH)).toBe("12月");
-    expect(screen.getByText("2026 12月")).toBeTruthy();
+    expect(
+      within(screen.getByTestId(WEEK_STRIP_HEADING))
+        .getAllByText(/\S/u)
+        .map((node) => flatten(node.props.children))
+    ).toEqual(["2026", "12月"]);
     expect(screen.getByText("10")).toBeTruthy();
     expect(screen.queryByText("10日")).toBeNull();
   });
