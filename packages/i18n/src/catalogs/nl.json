@@ -689,6 +689,7 @@
     "managePlans": "Schema's beheren",
     "createPlan": "Schema maken",
     "routines": "Routines",
+    "routinesOpenHint": "Opent je schema's",
     "planMenu": "Schema-opties",
     "logo": "Fitme",
     "card": {
@@ -696,7 +697,9 @@
       "startNamed": "{{name}} starten",
       "continue": "Doorgaan",
       "continueNamed": "Doorgaan met {{name}}",
-      "moreExercises": "+{{count, number}}"
+      "moreExercises": "+{{count, number}}",
+      "muscleGroups": "Spiergroepen: {{muscleGroups}}",
+      "moreMuscleGroups": "+{{count, number}}"
     },
     "allSet": "Goed gedaan! Je bent helemaal klaar!",
     "loadError": {
@@ -744,6 +747,17 @@
         "mapLabel": "Spierkaart. Deze week getraind: {{muscleGroups}}",
         "mapLabelEmpty": "Spierkaart. Deze week nog geen spieren getraind"
       }
+    },
+    "carousel": {
+      "position": "Routine {{current, number}} van {{total, number}}"
+    },
+    "week": {
+      "monthYear": "{{month}} {{year}}",
+      "trainedOn": "Getraind op {{days}}",
+      "noDaysTrained": "Nog geen trainingen deze week",
+      "streak_one": "{{count, number}} wk op rij",
+      "streak_other": "{{count, number}} wk op rij",
+      "openHint": "Opent de geschiedenis"
     }
   },
   "languages": {

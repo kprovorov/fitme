@@ -656,6 +656,7 @@
     "managePlans": "管理计划",
     "createPlan": "创建计划",
     "routines": "训练模板",
+    "routinesOpenHint": "打开我的计划",
     "planMenu": "计划选项",
     "logo": "Fitme",
     "card": {
@@ -663,7 +664,9 @@
       "startNamed": "开始{{name}}",
       "continue": "继续",
       "continueNamed": "继续{{name}}",
-      "moreExercises": "+{{count, number}}"
+      "moreExercises": "+{{count, number}}",
+      "muscleGroups": "肌群：{{muscleGroups}}",
+      "moreMuscleGroups": "+{{count, number}}"
     },
     "allSet": "做得好！全部完成了！",
     "loadError": {
@@ -708,6 +711,16 @@
         "mapLabel": "肌肉图。本周已训练：{{muscleGroups}}",
         "mapLabelEmpty": "肌肉图。本周还没有训练任何肌群"
       }
+    },
+    "carousel": {
+      "position": "第 {{current, number}} 个训练模板，共 {{total, number}} 个"
+    },
+    "week": {
+      "monthYear": "{{year}}年{{month}}",
+      "trainedOn": "训练日：{{days}}",
+      "noDaysTrained": "本周还没有训练",
+      "streak_other": "连续{{count, number}}周",
+      "openHint": "打开历史记录"
     }
   },
   "languages": {

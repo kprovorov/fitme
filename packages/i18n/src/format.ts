@@ -173,6 +173,12 @@ const DATE_STYLES = {
   dayOfMonth: { day: "numeric" },
   /** A month heading: `October 2026`, `жовтень 2026 р.`. */
   monthYear: { month: "long", year: "numeric" },
+  /**
+   * A month on its own, as a heading: `December`, `Грудень`, `12月`. The
+   * nominative form (never a date's genitive, `грудня`), with a capital
+   * first letter.
+   */
+  standaloneMonth: { month: "long" },
   /** A chart column's week: `Oct 21`, `21 Oct`, `21 жовт.`. */
   shortDayMonth: { day: "numeric", month: "short" },
   /** A date tile's weekday: `Wed`, `ср`. */
@@ -199,6 +205,13 @@ export type DateStyle = keyof typeof DATE_STYLES;
 
 const DATE_WHITESPACE = /\s+/gu;
 const CJK_DATE_LOCALE = /^(?:ja|ko|zh)(?:-|$)/u;
+
+/**
+ * A text with its first letter upper-cased the locale's way. A month name
+ * starts with one UTF-16 unit in every App language, so slicing one is safe.
+ */
+const capitalized = (text: string, locale: string): string =>
+  text.slice(0, 1).toLocaleUpperCase(locale) + text.slice(1);
 
 /** A date in one of the app's styles, as the App language and device region write it. */
 export const formatDate = (
@@ -229,6 +242,10 @@ export const formatDate = (
   }
 
   const text = format.format(date);
+
+  if (style === "standaloneMonth") {
+    return capitalized(text, locale);
+  }
 
   return compactCjk ? text.replaceAll(DATE_WHITESPACE, "") : text;
 };

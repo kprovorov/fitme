@@ -656,6 +656,7 @@
     "managePlans": "プランを管理",
     "createPlan": "プランを作成",
     "routines": "メニュー",
+    "routinesOpenHint": "マイプランを開きます",
     "planMenu": "プランのオプション",
     "logo": "Fitme",
     "card": {
@@ -663,7 +664,9 @@
       "startNamed": "{{name}}を開始",
       "continue": "再開",
       "continueNamed": "{{name}}を再開",
-      "moreExercises": "+{{count, number}}"
+      "moreExercises": "+{{count, number}}",
+      "muscleGroups": "筋群：{{muscleGroups}}",
+      "moreMuscleGroups": "+{{count, number}}"
     },
     "allSet": "お疲れさまです！すべて完了しました！",
     "loadError": {
@@ -708,6 +711,16 @@
         "mapLabel": "筋肉マップ。今週鍛えた部位：{{muscleGroups}}",
         "mapLabelEmpty": "筋肉マップ。今週はまだ鍛えた部位がありません"
       }
+    },
+    "carousel": {
+      "position": "メニュー {{current, number}}/{{total, number}}"
+    },
+    "week": {
+      "monthYear": "{{year}}年{{month}}",
+      "trainedOn": "トレーニングした日：{{days}}",
+      "noDaysTrained": "今週はまだワークアウトがありません",
+      "streak_other": "{{count, number}}週連続",
+      "openHint": "履歴を開きます"
     }
   },
   "languages": {

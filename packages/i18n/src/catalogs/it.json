@@ -722,6 +722,7 @@
     "managePlans": "Gestisci piani",
     "createPlan": "Crea piano",
     "routines": "Schede",
+    "routinesOpenHint": "Apre i tuoi piani",
     "planMenu": "Opzioni del piano",
     "logo": "Fitme",
     "card": {
@@ -729,7 +730,9 @@
       "startNamed": "Inizia {{name}}",
       "continue": "Continua",
       "continueNamed": "Continua {{name}}",
-      "moreExercises": "+{{count, number}}"
+      "moreExercises": "+{{count, number}}",
+      "muscleGroups": "Gruppi muscolari: {{muscleGroups}}",
+      "moreMuscleGroups": "+{{count, number}}"
     },
     "allSet": "Ottimo lavoro! Hai finito!",
     "loadError": {
@@ -780,6 +783,18 @@
         "mapLabel": "Mappa muscolare. Allenati questa settimana: {{muscleGroups}}",
         "mapLabelEmpty": "Mappa muscolare. Nessun muscolo allenato questa settimana"
       }
+    },
+    "carousel": {
+      "position": "Scheda {{current, number}} di {{total, number}}"
+    },
+    "week": {
+      "monthYear": "{{month}} {{year}}",
+      "trainedOn": "Giorni di allenamento: {{days}}",
+      "noDaysTrained": "Ancora nessun allenamento questa settimana",
+      "streak_one": "{{count, number}} sett. di fila",
+      "streak_many": "{{count, number}} sett. di fila",
+      "streak_other": "{{count, number}} sett. di fila",
+      "openHint": "Apre la cronologia"
     }
   },
   "languages": {
