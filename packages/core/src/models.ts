@@ -29,8 +29,10 @@ export const measurementSystems = ["metric", "us", "uk"] as const;
 export type MeasurementSystem = (typeof measurementSystems)[number];
 
 /**
- * The Legacy Library's muscle groups (ADR 0022): the Library API, the v1
- * bundle schema and the Legacy Library's index use them until it's deleted.
+ * The muscle groups the old Library tagged Exercises with, before `muscleGroups`
+ * replaced them (ADR 0022). Kept only for what still names them: the mobile
+ * app's Muscle Map and choice labels, and `@fitme/i18n`'s check of the
+ * catalogs' `choices`.
  */
 export const legacyMuscleGroups = [
   "chest",
@@ -55,10 +57,10 @@ export const legacyMuscleGroups = [
 export type LegacyMuscleGroup = (typeof legacyMuscleGroups)[number];
 
 /**
- * The Legacy Library's Equipment (GLOSSARY.md: Equipment; ADR 0022): the gear
- * an Exercise needs, as the Library API, the v1 bundle schema, the SDK, MCP,
- * Arnold, i18n and the app read it today. A new value goes in here first and
- * into the content after. `bodyweight` means an Exercise needs no gear.
+ * The Equipment the old Library tagged Exercises with, before `equipment`
+ * replaced it (GLOSSARY.md: Equipment; ADR 0022). `bodyweight` meant an
+ * Exercise needs no gear. Kept only for what still names it: the mobile app's
+ * choice labels and `@fitme/i18n`'s check of the catalogs' `choices`.
  */
 export const legacyEquipment = [
   "barbell",
@@ -79,7 +81,8 @@ export const isLegacyEquipment = (value: unknown): value is LegacyEquipment =>
 
 /**
  * The Library's Muscle groups (GLOSSARY.md: Muscle group; ADR 0022), MoveKit's
- * list. Nothing reads them yet: the Legacy Library's are `legacyMuscleGroups`.
+ * list: the bundle schema, the Public API, MCP, Arnold and the mobile app's
+ * filters all read this one.
  */
 export const muscleGroups = [
   "chest",
@@ -105,8 +108,8 @@ export type MuscleGroup = (typeof muscleGroups)[number];
 /**
  * The Library's Equipment (GLOSSARY.md: Equipment; ADR 0022), MoveKit's list:
  * the gear an Exercise needs. `bodyweight` means the body is the load, not that
- * nothing else is needed. Nothing reads it yet: the Legacy Library's is
- * `legacyEquipment`.
+ * nothing else is needed. The bundle schema, the Public API, MCP, Arnold and
+ * the mobile app's filters all read this one.
  */
 export const equipment = [
   "bodyweight",
@@ -306,7 +309,7 @@ export type Routine = Model & {
 export type RoutineExercise = Model & {
   routine_id: string;
   routine: Routine;
-  /** The Exercise, by its Exercise slug: details come from the Library API. */
+  /** The Exercise, by its Exercise slug: details come from the Library. */
   exercise_slug: string;
   order: number;
   sets: RoutineExerciseSet[];
@@ -335,7 +338,7 @@ export type WorkoutSession = Model & {
 
 export type WorkoutSessionExercise = Model & {
   workout_session_id: string;
-  /** The Exercise, by its Exercise slug: details come from the Library API. */
+  /** The Exercise, by its Exercise slug: details come from the Library. */
   exercise_slug: string;
   order: number;
   sets: WorkoutSessionExerciseSet[];

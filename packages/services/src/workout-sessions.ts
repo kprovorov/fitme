@@ -82,8 +82,8 @@ export interface WorkoutSessionSet {
 
 export interface WorkoutSessionExercise {
   /**
-   * The Exercise, by its Exercise slug: details come from the Exercise
-   * Library API.
+   * The Exercise, by its Exercise slug: details come from the Library (the
+   * Public API's `/v1/exercises`, or the in-memory Library in MCP and Arnold).
    */
   exercise_slug: string;
   id: string;
