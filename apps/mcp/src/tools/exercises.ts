@@ -15,7 +15,6 @@ import {
   EXERCISE_NOTE_NOTE,
   exerciseNoteFor,
   exerciseSlugSchema,
-  lookupForRead,
   requireLibrary,
 } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
@@ -94,7 +93,7 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
     "get_exercise",
     {
       annotations: READ_ONLY,
-      description: `Returns one Exercise from the Library by its slug, with its full details: the summary list_exercises gives (muscle groups, Equipment as ids, movement patterns, difficulty, thumbnail and video URLs; call list_equipment and list_muscle_groups for their names), plus \`short_description\`, \`long_description\`, the numbered \`steps\`, the \`common_mistakes\` and the \`benefits\`. A slug an Exercise had in the old Library answers the Exercise replacing it, under its own \`slug\`. It also carries \`exercise_note\`. ${EXERCISE_NOTE_NOTE}`,
+      description: `Returns one Exercise from the Library by its slug, with its full details: the summary list_exercises gives (muscle groups, Equipment as ids, movement patterns, difficulty, thumbnail and video URLs; call list_equipment and list_muscle_groups for their names), plus \`short_description\`, \`long_description\`, the numbered \`steps\`, the \`common_mistakes\` and the \`benefits\`. It also carries \`exercise_note\`. ${EXERCISE_NOTE_NOTE}`,
       inputSchema: { exerciseSlug: exerciseSlugSchema },
       title: "Get exercise",
     },
@@ -108,11 +107,9 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
 
       const notes = await services.listExerciseNotes();
 
-      const known = new Map([[exerciseSlug, exercise]]);
-
       return asJson({
         ...exercise,
-        exercise_note: exerciseNoteFor(exerciseSlug, known, notes),
+        exercise_note: exerciseNoteFor(exerciseSlug, notes),
       });
     })
   );
@@ -137,22 +134,18 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
       title: "Get exercise history",
     },
     withServices(ctx, async ({ exerciseSlug, limit }, services) => {
-      // The lookup never fails the read: without the Library, the note is
-      // the one under the slug asked for
-      const [
-        {
-          exerciseNotes,
-          value: { entries, total },
-        },
-        known,
-      ] = await Promise.all([
-        services.getExerciseHistory({ exerciseSlug, limit, offset: 0 }),
-        lookupForRead(ctx, [exerciseSlug]),
-      ]);
+      const {
+        exerciseNotes,
+        value: { entries, total },
+      } = await services.getExerciseHistory({
+        exerciseSlug,
+        limit,
+        offset: 0,
+      });
 
       return asJson({
         entries,
-        exercise_note: exerciseNoteFor(exerciseSlug, known, exerciseNotes),
+        exercise_note: exerciseNoteFor(exerciseSlug, exerciseNotes),
         exerciseSlug,
         total,
       });

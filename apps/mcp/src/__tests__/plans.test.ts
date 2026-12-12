@@ -243,15 +243,11 @@ describe("get_plan", () => {
     expect(result.json).toStrictEqual(unknownToolPlan);
   });
 
-  it("names an old slug after the Exercise replacing it, keeping the stored slug", async () => {
-    const client = await connectWithServices(
-      {
-        getPlan: () =>
-          Promise.resolve(noted(servicePlanWith("flat-bench-press"))),
-      },
-      ignoreReports,
-      testLibrary({ replacedSlugs: { "flat-bench-press": BENCH.slug } })
-    );
+  it("names an old slug the Library no longer has from its slug", async () => {
+    const client = await connectWithServices({
+      getPlan: () =>
+        Promise.resolve(noted(servicePlanWith("flat-bench-press"))),
+    });
 
     const result = await call(client, "get_plan", { planId: PLAN_ID });
 
@@ -259,8 +255,8 @@ describe("get_plan", () => {
     expect(result.json).toStrictEqual(
       toolPlanWith({
         exercise_slug: "flat-bench-press",
-        muscle_groups: BENCH.muscle_groups,
-        name: BENCH.locales.en.name,
+        muscle_groups: [],
+        name: "Flat bench press",
       })
     );
   });
@@ -328,19 +324,16 @@ describe("get_plan", () => {
     expect(getPlan).toHaveBeenCalledOnce();
   });
 
-  it("shows an old slug with the note of the Exercise replacing it", async () => {
-    const client = await connectWithServices(
-      {
-        getPlan: () =>
-          Promise.resolve(
-            noted(servicePlanWith("flat-bench-press"), [
-              exerciseNote(BENCH.slug, "Seat on hole 4"),
-            ])
-          ),
-      },
-      ignoreReports,
-      testLibrary({ replacedSlugs: { "flat-bench-press": BENCH.slug } })
-    );
+  it("shows an old slug with the note kept under that slug alone", async () => {
+    const client = await connectWithServices({
+      getPlan: () =>
+        Promise.resolve(
+          noted(servicePlanWith("flat-bench-press"), [
+            exerciseNote(BENCH.slug, "Seat on hole 4"),
+            exerciseNote("flat-bench-press", "Old seat"),
+          ])
+        ),
+    });
 
     const result = await call(client, "get_plan", { planId: PLAN_ID });
 
@@ -349,7 +342,7 @@ describe("get_plan", () => {
         {
           exercises: [
             {
-              exercise_note: "Seat on hole 4",
+              exercise_note: "Old seat",
               exercise_slug: "flat-bench-press",
             },
           ],
@@ -511,41 +504,33 @@ describe("create_plan", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("accepts an old slug the Library maps to its replacement, storing it as sent", async () => {
+  it("refuses an old slug the Library no longer has and writes nothing", async () => {
     const createPlan = vi.fn<UserServices["createPlan"]>(() =>
-      Promise.resolve(noted(servicePlanWith("flat-bench-press")))
+      Promise.resolve(noted(servicePlan))
     );
 
-    const client = await connectWithServices(
-      { createPlan },
-      ignoreReports,
-      testLibrary({ replacedSlugs: { "flat-bench-press": BENCH.slug } })
-    );
-
+    const { reportError, reported } = recordingReporter();
+    const client = await connectWithServices({ createPlan }, reportError);
     const [routine] = routinesInput;
-
-    const oldBench = {
-      ...routine.exercises[0],
-      exercise_slug: "flat-bench-press",
-    };
 
     const result = await call(client, "create_plan", {
       ...plan,
-      routines: [{ ...routine, exercises: [oldBench] }],
+      routines: [
+        {
+          ...routine,
+          exercises: [
+            { ...routine.exercises[0], exercise_slug: "flat-bench-press" },
+          ],
+        },
+      ],
     });
 
-    expect(result.isError).toBeFalsy();
-    expect(createPlan).toHaveBeenCalledWith({
-      ...plan,
-      routines: [{ ...routine, exercises: [oldBench] }],
-    });
-    expect(result.json).toStrictEqual(
-      toolPlanWith({
-        exercise_slug: "flat-bench-press",
-        muscle_groups: BENCH.muscle_groups,
-        name: BENCH.locales.en.name,
-      })
+    expect(result.isError).toBeTruthy();
+    expect(result.text).toBe(
+      "Unknown exercise_slug(s): flat-bench-press. Use list_exercises to look up valid Exercise slugs."
     );
+    expect(createPlan).not.toHaveBeenCalled();
+    expect(reported).toStrictEqual([]);
   });
 
   it("fails when the Library can't load, reports it and writes nothing", async () => {
@@ -787,16 +772,12 @@ describe("update_plan", () => {
     expect(reported).toStrictEqual([LIBRARY_OUTAGE]);
   });
 
-  it("replaces routines with an old slug the Library maps", async () => {
+  it("refuses routines with an old slug the Library no longer has", async () => {
     const updatePlan = vi.fn<UserServices["updatePlan"]>(() =>
       Promise.resolve(noted(servicePlan))
     );
 
-    const client = await connectWithServices(
-      { updatePlan },
-      ignoreReports,
-      testLibrary({ replacedSlugs: { "flat-bench-press": BENCH.slug } })
-    );
+    const client = await connectWithServices({ updatePlan });
 
     const [routine] = routinesInput;
 
@@ -814,10 +795,11 @@ describe("update_plan", () => {
       routines,
     });
 
-    expect(result.isError).toBeFalsy();
-    expect(updatePlan).toHaveBeenCalledWith(PLAN_ID, {
-      routines,
-    });
+    expect(result.isError).toBeTruthy();
+    expect(result.text).toBe(
+      "Unknown exercise_slug(s): flat-bench-press. Use list_exercises to look up valid Exercise slugs."
+    );
+    expect(updatePlan).not.toHaveBeenCalled();
   });
 
   it("errors for a missing, deleted or foreign plan", async () => {

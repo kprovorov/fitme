@@ -56,27 +56,25 @@ const nameNote = (note: ExerciseNote, known: KnownExercises) =>
   named(note, known);
 
 /**
- * The slug a new note's text is stored under: the Exercise's own slug in the
- * Library, so a slug the Library replaced lands on the note its replacement
- * shows. An unknown one is a `ToolError` naming it, a Library that can't load
- * the Library tool error.
+ * Checks the slug a new note's text is stored under against the Library: an
+ * unknown one is a `ToolError` naming it, a Library that can't load the
+ * Library tool error. A known slug is stored as sent.
  */
-const writtenSlug = async (ctx: ToolContext, slug: string): Promise<string> => {
+const requireKnownSlug = async (
+  ctx: ToolContext,
+  slug: string
+): Promise<void> => {
   const answer = await ctx.library.get();
 
   if (answer.status === "unavailable") {
     throw new ToolError(LIBRARY_UNAVAILABLE_MESSAGE);
   }
 
-  const [exercise] = answer.library.checkSlugs([slug]).known;
-
-  if (!exercise) {
+  if (answer.library.checkSlugs([slug]).unknown.length > 0) {
     throw new ToolError(
       `Unknown exercise_slug: ${slug}. Use list_exercises to look up valid Exercise slugs.`
     );
   }
-
-  return exercise.exercise_slug;
 };
 
 export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
@@ -123,14 +121,14 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
         const clearing = cleaned.ok && cleaned.note === null;
 
         // Clearing never asks the Library: it removes the note under the slug
-        // it's stored as, so one on an Exercise that left the Library (or was
-        // replaced in it) can always go
-        const slug = clearing
-          ? exerciseSlug
-          : await writtenSlug(ctx, exerciseSlug);
+        // it's stored as, so one on an Exercise that left the Library can
+        // always go
+        if (!clearing) {
+          await requireKnownSlug(ctx, exerciseSlug);
+        }
 
         const result = await services.setExerciseNote({
-          exerciseSlug: slug,
+          exerciseSlug,
           expectedNote,
           note,
         });
@@ -141,7 +139,7 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
 
         if (result.status === "conflict") {
           throw new ToolError(
-            changedSinceRead(slug, result.note?.note ?? null)
+            changedSinceRead(exerciseSlug, result.note?.note ?? null)
           );
         }
 

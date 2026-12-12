@@ -1,9 +1,6 @@
-import type {
-  BundleV2Exercise,
-  LibraryBundleV2,
-} from "@fitme/library-bundle/v2";
-import { createLibraryV2 } from "@fitme/library-bundle/v2/library";
-import type { LibraryV2 } from "@fitme/library-bundle/v2/library";
+import type { BundleExercise, LibraryBundle } from "@fitme/library-bundle";
+import { createLibrary } from "@fitme/library-bundle/library";
+import type { Library } from "@fitme/library-bundle/library";
 import type { ExerciseNote } from "@fitme/services/exercise-notes";
 import type { ExerciseHistoryEntry } from "@fitme/services/exercises";
 import type {
@@ -43,12 +40,12 @@ const textOf = (name: string) => ({
   use_cases: ["Building strength."],
 });
 
-/** A made-up v2 bundle Exercise named `name`, overridable field by field. */
+/** A made-up bundle Exercise named `name`, overridable field by field. */
 export const bundleExercise = (
   slug: string,
   name: string,
-  overrides: Partial<BundleV2Exercise> = {}
-): BundleV2Exercise => ({
+  overrides: Partial<BundleExercise> = {}
+): BundleExercise => ({
   aliases: [],
   difficulty: "beginner",
   equipment: ["bodyweight"],
@@ -62,7 +59,7 @@ export const bundleExercise = (
   ...overrides,
 });
 
-/** The Exercises the default test Library (and index) knows. */
+/** The Exercises the default test Library knows. */
 export const BENCH = bundleExercise("bench-press", "Bench Press", {
   aliases: ["Flat press"],
   difficulty: "intermediate",
@@ -83,32 +80,26 @@ export const SQUAT = bundleExercise(
 );
 
 /** The error a failing test Library load rejects with. */
-export const LIBRARY_OUTAGE = new Error("The v2 bundle is unavailable");
+export const LIBRARY_OUTAGE = new Error("The bundle is unavailable");
 
 /**
- * The instance's Library (ADR 0022) over a v2 bundle of `exercises` (by
- * default BENCH and SQUAT) and `replacedSlugs`, built by the same loader the
- * server uses. With `loads: "fail"` every load rejects with LIBRARY_OUTAGE,
- * which the Library reports through `reportError`.
+ * The instance's Library (ADR 0022) over a bundle of `exercises` (by
+ * default BENCH and SQUAT), built by the same loader the server uses. With
+ * `loads: "fail"` every load rejects with LIBRARY_OUTAGE, which the Library
+ * reports through `reportError`.
  */
 export const testLibrary = ({
   exercises = [BENCH, SQUAT],
   loads = "ok",
-  replacedSlugs,
   reportError = ignoreReports,
 }: {
-  exercises?: BundleV2Exercise[];
+  exercises?: BundleExercise[];
   loads?: "fail" | "ok";
-  replacedSlugs?: Record<string, string>;
   reportError?: ToolContext["reportError"];
-} = {}): LibraryV2 => {
-  const bundle: LibraryBundleV2 = { exercises, version: 2 };
+} = {}): Library => {
+  const bundle: LibraryBundle = { exercises, version: 2 };
 
-  if (replacedSlugs) {
-    bundle.replaced_slugs = replacedSlugs;
-  }
-
-  return createLibraryV2({
+  return createLibrary({
     load: () =>
       loads === "fail"
         ? Promise.reject(LIBRARY_OUTAGE)
@@ -251,7 +242,7 @@ export const recordingReporter = () => {
 export const contextFor = (
   services: UserServices,
   reportError: ToolContext["reportError"] = ignoreReports,
-  library: LibraryV2 = testLibrary({ reportError })
+  library: Library = testLibrary({ reportError })
 ): ToolContext => ({
   getServices: () => services,
   library,
@@ -292,7 +283,7 @@ export const connect = async (context: ToolContext = NO_USER) => {
 export const connectWithServices = (
   faked: Partial<UserServices>,
   reportError?: ToolContext["reportError"],
-  library?: LibraryV2
+  library?: Library
 ) => connect(contextFor(fakeServices(faked), reportError, library));
 
 export interface ToolOutcome {

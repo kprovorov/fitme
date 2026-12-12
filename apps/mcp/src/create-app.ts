@@ -23,7 +23,7 @@ import type { AuthVariables } from "./auth.js";
 import { createToolContext } from "./context.js";
 import type { ReportError } from "./context.js";
 import { libraryFromEnv } from "./library.js";
-import type { LibraryV2 } from "./library.js";
+import type { Library } from "./library.js";
 import { mcpHandler } from "./mcp-handler.js";
 import { answerUnsupportedProtocolVersion } from "./protocol-version.js";
 import { createMcpServer } from "./server.js";
@@ -47,7 +47,7 @@ export interface CreateAppOptions {
    * Overrides the instance's Library (used by tests); by default
    * `libraryFromEnv`, reporting through `reportError`.
    */
-  library?: LibraryV2;
+  library?: Library;
   logRequests?: boolean;
   /**
    * Reports an unexpected failure: unhandled errors on the endpoint and tools

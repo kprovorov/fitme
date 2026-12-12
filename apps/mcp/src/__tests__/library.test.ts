@@ -10,7 +10,7 @@ describe(libraryFromEnv, () => {
 
   it("serves the committed fixture with media on SUPABASE_URL outside production", async () => {
     vi.stubEnv("VERCEL_ENV", "");
-    vi.stubEnv("LIBRARY_V2_BUNDLE", "");
+    vi.stubEnv("LIBRARY_BUNDLE", "");
     vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
     const { reportError, reported } = recordingReporter();
 

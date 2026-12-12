@@ -2,7 +2,7 @@ import type { ExerciseNote } from "@fitme/services/exercise-notes";
 import { DrizzleQueryError } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
-import type { LibraryV2 } from "../library.js";
+import type { Library } from "../library.js";
 import type { UserServices } from "../services.js";
 import {
   BENCH,
@@ -271,7 +271,7 @@ describe("list_exercises", () => {
     const up = testLibrary({ reportError });
     let asks = 0;
 
-    const flaky: LibraryV2 = {
+    const flaky: Library = {
       get: () => {
         asks += 1;
 
@@ -340,43 +340,19 @@ describe("get_exercise", () => {
     expect(listExerciseNotes).toHaveBeenCalledOnce();
   });
 
-  it("shows the note of the Exercise an old slug answers", async () => {
-    const library = testLibrary({
-      replacedSlugs: { "barbell-bench-press": BENCH.slug },
-    });
-
+  it("doesn't find an old slug the Library no longer has", async () => {
     const client = await connectWithServices(
-      withNotes([exerciseNote(BENCH.slug, "Seat on hole 4")]),
-      undefined,
-      library
+      withNotes([exerciseNote("barbell-bench-press", "Seat on hole 4")])
     );
 
     const result = await call(client, "get_exercise", {
       exerciseSlug: "barbell-bench-press",
     });
 
-    expect(result.json).toMatchObject({
-      exercise_note: "Seat on hole 4",
-      slug: BENCH.slug,
-    });
-  });
-
-  it("answers an old slug with the Exercise replacing it", async () => {
-    const library = testLibrary({
-      replacedSlugs: { "barbell-bench-press": BENCH.slug },
-    });
-
-    const client = await connectWithServices(withNotes(), undefined, library);
-
-    const result = await call(client, "get_exercise", {
-      exerciseSlug: "barbell-bench-press",
-    });
-
-    expect(result.isError).toBeFalsy();
-    expect(result.json).toMatchObject({
-      name: "Bench Press",
-      slug: BENCH.slug,
-    });
+    expect(result.isError).toBeTruthy();
+    expect(result.text).toBe(
+      "Exercise barbell-bench-press not found. Use list_exercises to look up valid Exercise slugs."
+    );
   });
 
   it("errors when no Exercise has the slug", async () => {
@@ -544,7 +520,7 @@ describe("get_exercise_history", () => {
     expect(getExerciseHistory).toHaveBeenCalledOnce();
   });
 
-  it("finds the note under the slug asked for when the Library can't load", async () => {
+  it("finds the note under the slug asked for, never asking the Library", async () => {
     const { reportError, reported } = recordingReporter();
 
     const client = await connectWithServices(
@@ -569,29 +545,26 @@ describe("get_exercise_history", () => {
       entries: [entry],
       exercise_note: "Seat on hole 4",
     });
-    expect(reported).toStrictEqual([LIBRARY_OUTAGE]);
+    expect(reported).toStrictEqual([]);
   });
 
-  it("shows an old slug's history with the note of the Exercise replacing it", async () => {
-    const client = await connectWithServices(
-      {
-        getExerciseHistory: () =>
-          Promise.resolve(
-            noted({ entries: [servicesSession(entry)], total: 1 }, [
-              exerciseNote(BENCH.slug, "Seat on hole 4"),
-            ])
-          ),
-      },
-      undefined,
-      testLibrary({ replacedSlugs: { "barbell-bench-press": BENCH.slug } })
-    );
+  it("shows an old slug's history with the note kept under that slug", async () => {
+    const client = await connectWithServices({
+      getExerciseHistory: () =>
+        Promise.resolve(
+          noted({ entries: [servicesSession(entry)], total: 1 }, [
+            exerciseNote(BENCH.slug, "Seat on hole 4"),
+            exerciseNote("barbell-bench-press", "Old seat"),
+          ])
+        ),
+    });
 
     const result = await call(client, "get_exercise_history", {
       exerciseSlug: "barbell-bench-press",
     });
 
     expect(result.json).toMatchObject({
-      exercise_note: "Seat on hole 4",
+      exercise_note: "Old seat",
       exerciseSlug: "barbell-bench-press",
     });
   });

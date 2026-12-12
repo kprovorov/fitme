@@ -1,6 +1,6 @@
 import type { reportError as observabilityReportError } from "@fitme/observability/node";
 
-import type { LibraryV2 } from "./library.js";
+import type { Library } from "./library.js";
 import { createServicesFromEnv } from "./services.js";
 import type { ServicesFactory, UserServices } from "./services.js";
 import { ToolError } from "./tools/helpers.js";
@@ -20,7 +20,7 @@ export interface ToolContext {
    * `get_exercise`, the reads' Exercise names and the Plan writes' slug
    * check.
    */
-  library: LibraryV2;
+  library: Library;
   /** Reports a tool's unexpected failure; expected ones never reach it. */
   reportError: ReportError;
 }
@@ -33,7 +33,7 @@ export interface ClerkUser {
 export interface ToolContextOptions {
   createServices?: ServicesFactory;
   /** The instance's Library, built once per app, never per request. */
-  library: LibraryV2;
+  library: Library;
   reportError: ReportError;
   /** Must come from a verified Clerk token, never from request data. */
   user: ClerkUser;

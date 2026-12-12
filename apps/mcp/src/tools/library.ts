@@ -24,10 +24,7 @@ export const exerciseSlugSchema = z
 
 export const LIBRARY_UNAVAILABLE_MESSAGE = "Library unavailable, try again.";
 
-/**
- * Known Exercises by the slug a read asked for (an old slug keyed to its
- * replacement), from one lookup in the Library.
- */
+/** Known Exercises by the slug a read asked for, from one lookup in the Library. */
 export type KnownExercises = ReadonlyMap<string, LibraryExerciseSummary>;
 
 /**
@@ -48,12 +45,11 @@ export const requireLibrary = async (
 };
 
 /**
- * Checks every slug a write carries against the new Library (ADR 0022), its
- * `replaced_slugs` included, before the services open their transaction
- * (ADR 0010): an unknown slug is a `ToolError` naming it, unreported, and a
- * bundle that can't load (reported by the Library itself) is the Library tool
- * error. Nothing is written either way. A slug is stored as sent: an old one
- * is rewritten later with every other stored slug.
+ * Checks every slug a write carries against the new Library (ADR 0022)
+ * before the services open their transaction (ADR 0010): an unknown slug is a
+ * `ToolError` naming it, unreported, and a bundle that can't load (reported by
+ * the Library itself) is the Library tool error. Nothing is written either
+ * way. A known slug is stored as sent.
  */
 export const requireKnownSlugs = async (
   ctx: ToolContext,
@@ -88,9 +84,9 @@ export const summaryWithoutCovers = <P extends { routines: object[] }>(
 
 /**
  * The Exercises a read shows, looked up in the Library after its
- * transaction, an old slug answering its replacement. Never fails the read:
- * with a bundle that can't load (reported by the Library itself), every
- * Exercise gets a name derived from its slug.
+ * transaction. Never fails the read: a slug the Library doesn't have, or
+ * every slug while the bundle can't load (reported by the Library itself),
+ * gets a name derived from the slug.
  */
 export const lookupForRead = async (
   ctx: ToolContext,
@@ -145,25 +141,14 @@ export const EXERCISE_NOTE_NOTE =
 
 /**
  * The User's Exercise note on an Exercise a read shows by `slug`, `null`
- * without one. A note is stored under the Exercise's own slug in the Library
- * (set_exercise_note writes it there), so a stored old slug finds the note of
- * the Exercise replacing it; one under the slug itself is the fallback, which
- * is also all there is while the Library can't load.
+ * without one: the note kept under that slug, whether or not the Library
+ * knows it.
  */
 export const exerciseNoteFor = (
   slug: string,
-  known: KnownExercises,
   notes: readonly ExerciseNote[]
-): string | null => {
-  const own = known.get(slug)?.slug;
-
-  const find = (candidate: string | undefined) =>
-    candidate === undefined
-      ? undefined
-      : notes.find((note) => note.exercise_slug === candidate)?.note;
-
-  return find(own) ?? find(slug) ?? null;
-};
+): string | null =>
+  notes.find((note) => note.exercise_slug === slug)?.note ?? null;
 
 /** Named, and with the User's Exercise note (`exercise_note`) beside it. */
 const namedWithNote = <T extends WithSlug>(
@@ -172,7 +157,7 @@ const namedWithNote = <T extends WithSlug>(
   notes: readonly ExerciseNote[]
 ) => ({
   ...named(exercise, known),
-  exercise_note: exerciseNoteFor(exercise.exercise_slug, known, notes),
+  exercise_note: exerciseNoteFor(exercise.exercise_slug, notes),
 });
 
 /**
