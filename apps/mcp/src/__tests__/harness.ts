@@ -1,3 +1,4 @@
+import { BUNDLE_VERSION } from "@fitme/library-bundle";
 import type { BundleExercise, LibraryBundle } from "@fitme/library-bundle";
 import { createLibrary } from "@fitme/library-bundle/library";
 import type { Library } from "@fitme/library-bundle/library";
@@ -97,7 +98,7 @@ export const testLibrary = ({
   loads?: "fail" | "ok";
   reportError?: ToolContext["reportError"];
 } = {}): Library => {
-  const bundle: LibraryBundle = { exercises, version: 2 };
+  const bundle: LibraryBundle = { exercises, version: BUNDLE_VERSION };
 
   return createLibrary({
     load: () =>

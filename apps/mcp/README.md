@@ -76,7 +76,7 @@ Weights are stored and returned in the user's unit (kg for the `metric` measurem
 | `describe_muscle_group` | Display name for a muscle group id. |
 | `get_profile` | Gender, age, height, weight, measurement system and units. |
 | `list_exercises` | Search the Library by name or other name, primary muscle group and Equipment (paginated); each row's `slug` is the `exercise_slug` plans take, with its muscle groups, Equipment, `movement_patterns` and `difficulty`. |
-| `get_exercise` | Full Exercise details by slug (`short_description`, `long_description`, `steps`, `common_mistakes`, `benefits`, media, `equipment` ids); an old slug answers its replacement. |
+| `get_exercise` | Full Exercise details by slug (`short_description`, `long_description`, `steps`, `common_mistakes`, `benefits`, media, `equipment` ids); a slug the Library doesn't have is not found. |
 | `get_exercise_history` | The user's logged sets for an Exercise slug, one entry per session-exercise row. |
 | `list_plans` | The user's plans with a summary of their routines (a plan's training days). |
 | `get_plan` | Full plan: routines → exercises → sets, in order. |

@@ -8,9 +8,9 @@ import type { ToolContext } from "../context.js";
 import { asJson, READ_ONLY, ToolError, withServices } from "./helpers.js";
 import {
   exerciseSlugSchema,
-  LIBRARY_UNAVAILABLE_MESSAGE,
   lookupForRead,
   named,
+  requireLibrary,
 } from "./library.js";
 import type { KnownExercises } from "./library.js";
 
@@ -64,13 +64,9 @@ const requireKnownSlug = async (
   ctx: ToolContext,
   slug: string
 ): Promise<void> => {
-  const answer = await ctx.library.get();
+  const library = await requireLibrary(ctx);
 
-  if (answer.status === "unavailable") {
-    throw new ToolError(LIBRARY_UNAVAILABLE_MESSAGE);
-  }
-
-  if (answer.library.checkSlugs([slug]).unknown.length > 0) {
+  if (library.checkSlugs([slug]).unknown.length > 0) {
     throw new ToolError(
       `Unknown exercise_slug: ${slug}. Use list_exercises to look up valid Exercise slugs.`
     );
