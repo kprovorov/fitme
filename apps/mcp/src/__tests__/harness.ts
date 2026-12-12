@@ -134,18 +134,13 @@ type PlanAnswer<P extends { routines: object[] }> =
 
 /**
  * A Plan (in full or a summary) as the services answer it: its Routines under
- * `routines` (ADR 0029), each with a stale `cover` (`null` unless the fake
- * gives one), which the services no longer answer and the tools never show
- * (ADR 0030).
+ * `routines` (ADR 0029).
  */
 export const servicesPlan = <P extends { routines: object[] }>(
   plan: P
 ): AnsweredAs<P, PlanAnswer<P>> =>
   // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
-  ({
-    ...plan,
-    routines: plan.routines.map((routine) => ({ cover: null, ...routine })),
-  }) as AnsweredAs<P, PlanAnswer<P>>;
+  plan as AnsweredAs<P, PlanAnswer<P>>;
 
 /** A Workout Session as the services answer it, in full, a summary or an Exercise history entry. */
 type SessionAnswer<S> = S extends { exercises: unknown }

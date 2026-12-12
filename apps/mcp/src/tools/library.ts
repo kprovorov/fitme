@@ -66,23 +66,6 @@ export const requireKnownSlugs = async (
 };
 
 /**
- * A Routine as the tools show it: never a `cover` (ADR 0030), which the
- * services no longer answer but a stale caller could still hand in.
- */
-const uncovered = <R extends object>(
-  routine: R & { cover?: unknown }
-): Omit<R, "cover"> => {
-  const { cover: _cover, ...rest } = routine;
-
-  return rest;
-};
-
-/** A Plan summary as the tools show it: no Routine carries a `cover`. */
-export const summaryWithoutCovers = <P extends { routines: object[] }>(
-  plan: P
-) => ({ ...plan, routines: plan.routines.map(uncovered) });
-
-/**
  * The Exercises a read shows, looked up in the Library after its
  * transaction. Never fails the read: a slug the Library doesn't have, or
  * every slug while the bundle can't load (reported by the Library itself),
@@ -160,10 +143,7 @@ const namedWithNote = <T extends WithSlug>(
   exercise_note: exerciseNoteFor(exercise.exercise_slug, notes),
 });
 
-/**
- * A Plan in full as the tools show it: its Routines under `routines`, none
- * with a `cover` (ADR 0030).
- */
+/** A Plan in full as the tools show it: its Routines under `routines`. */
 export const namePlan = (
   plan: PlanDetailWithRoutines,
   known: KnownExercises,
@@ -171,7 +151,7 @@ export const namePlan = (
 ) => ({
   ...plan,
   routines: plan.routines.map((routine) => ({
-    ...uncovered(routine),
+    ...routine,
     exercises: routine.exercises.map((exercise) =>
       namedWithNote(exercise, known, notes)
     ),
