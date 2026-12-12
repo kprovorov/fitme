@@ -39,8 +39,8 @@ export const HomeNoActivePlan = ({ hasPlans }: { hasPlans: boolean }) => {
       testID="home-no-active-plan"
       title={hasPlans ? t("home.noActivePlan.title") : t("plans.empty.title")}
     >
-      {/* The Plan menu sits above the active Plan's Routines, so with Plans
-          but none active this is the way to the Plans list. */}
+      {/* The "Routines ›" heading opens My Plans only over an active Plan's
+          Routines, so with Plans but none active this is the way there. */}
       {hasPlans ? (
         <Button
           fill

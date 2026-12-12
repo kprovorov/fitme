@@ -1,8 +1,8 @@
 /**
  * The Home tab on a Ukrainian device: the real screen under the root layout's
  * language sync, reading its Plans through the fake Public API over the
- * in-memory backend (from `test-utils/`). The header is rendered as its title and plain buttons, the
- * Plan menu as the dropdown stand-in.
+ * in-memory backend (from `test-utils/`). The header is rendered as its title
+ * and plain buttons.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -97,10 +97,6 @@ jest.mock("~/components/exercises/exercise-image", () => () => null);
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-jest.mock("~/components/ui/dropdown-menu", () =>
-  jest.requireActual("~/test-utils/dropdown-menu-stub")
-);
-
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
@@ -150,26 +146,25 @@ const seedActivePlan = () =>
   });
 
 describe("home in Ukrainian", () => {
-  it("shows its tab title and the Plan actions behind the sliders button", async () => {
+  it("shows its tab title and the Routines heading opening My Plans", async () => {
     seedActivePlan();
     await mount();
 
     // The tab's title; the Routines heading has its own word.
     expect(screen.getAllByText("Тренування")).toHaveLength(1);
-    const heading = screen.getByRole("heading", { name: "Комплекси" });
+    const routines = screen.getByRole("button", { name: "Комплекси" });
+    expect(routines.props.accessibilityHint).toBe("Відкриває ваші плани");
     // One word on one line, shrinking to fit at the largest text sizes
     // rather than breaking as `Комплек / си`.
-    expect(heading.props.numberOfLines).toBe(1);
-    expect(heading.props.adjustsFontSizeToFit).toBe(true);
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Параметри плану" })
-    );
+    const title = screen.getByText("Комплекси");
+    expect(title.props.numberOfLines).toBe(1);
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
     expect(
-      screen.getByRole("menuitem", { name: "Керувати планами" })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("menuitem", { name: "Створити план" })
-    ).toBeTruthy();
+      screen.queryByRole("button", { name: "Параметри плану" })
+    ).toBeNull();
+
+    await fireEvent.press(routines);
+    expect(mockPush).toHaveBeenLastCalledWith("/plans");
   });
 
   it("shows each Routine card's count with its plural form", async () => {
