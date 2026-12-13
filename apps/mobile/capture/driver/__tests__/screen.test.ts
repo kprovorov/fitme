@@ -11,6 +11,8 @@ interface Node {
   label?: string;
   bounds: string;
   children?: Node[];
+  /** Its test id, as Maestro names an iOS accessibility identifier. */
+  id?: string;
 }
 
 /** A hierarchy as `maestro hierarchy` prints it, from a tree of nodes. */
@@ -18,9 +20,16 @@ const hierarchy = (children: Node[]) => {
   const toJson = ({
     bounds,
     children: nested = [],
+    id = "",
     label = "",
   }: Node): unknown => ({
-    attributes: { accessibilityText: label, bounds, text: "", title: "" },
+    attributes: {
+      accessibilityText: label,
+      bounds,
+      "resource-id": id,
+      text: "",
+      title: "",
+    },
     children: nested.map(toJson),
   });
 
@@ -243,5 +252,37 @@ describe("the screen check", () => {
     ]);
 
     expect(result.problems).toEqual([]);
+  });
+
+  it("tells an element from one reading alike by its test id", () => {
+    // Arnold's single Exercise card, which a row of his list card reads like.
+    const cards: SceneExpectation = {
+      list: null,
+      visible: ["A", "B"].map((label) => ({
+        id: `slug-${label.toLowerCase()}`,
+        label,
+        media: `/media/${label}.jpg`,
+        testId: "single-card",
+      })),
+    };
+
+    const shown = (id: string) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            { ...row("A", 200), id },
+            { ...row("B", 280), id },
+            ...TAB_BAR,
+          ])
+        ),
+        cards,
+        TABS
+      );
+
+    expect(shown("single-card").problems).toEqual([]);
+    expect(shown("list-row").problems).toEqual([
+      { message: '"slug-a" isn\'t on screen', reason: "missing-content" },
+      { message: '"slug-b" isn\'t on screen', reason: "missing-content" },
+    ]);
   });
 });

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { serveExercises } from "../../test-utils/fake-exercises";
 import type { backend } from "../../test-utils/fake-public-api";
 import type { CaptureStartup } from "../contract";
+import type { ReplayConversation } from "./arnold-replay";
 
 /**
  * One capture of the run plan (`node scripts/marketing-screenshots.mjs
@@ -77,11 +78,20 @@ export interface SceneContext {
     exercises: Parameters<typeof serveExercises>[0]
   ) => void;
   readonly serveLibrary: (library: LibrarySnapshot) => void;
+  /**
+   * Replays an Arnold Conversation on eve's routes (`arnold-replay.ts`) in
+   * the capture's App language: the request the app must send, and Arnold's
+   * answer to it. Throws for a capture-less pick and an incomplete script.
+   */
+  readonly serveConversation: (conversation: ReplayConversation) => void;
 }
 
 /**
  * An element the capture must show: an element whose accessibility text is
- * `label`, or starts with it and a comma (a row read as its name and more).
+ * `label`, or starts with it and a comma (a row read as its name and more),
+ * and, given a `testId`, whose test id is that one: what tells two elements
+ * that read alike apart (Arnold's single Exercise card from a row of his
+ * list card).
  */
 export const expectedElementSchema = z.strictObject({
   /** What a problem names it by: an id or slug, never its text. */
@@ -89,6 +99,8 @@ export const expectedElementSchema = z.strictObject({
   label: z.string().min(1),
   /** The path of the image it shows, which must have been displayed. */
   media: z.string().startsWith("/").nullable(),
+  /** The element's own test id (React Native's `testID`), if it must have one. */
+  testId: z.string().min(1).optional(),
 });
 
 export type ExpectedElement = z.infer<typeof expectedElementSchema>;

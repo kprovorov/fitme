@@ -257,6 +257,22 @@ describe("the attempt's flow", () => {
       flow.indexOf('runFlow: "/flows/scenes/library.yaml"')
     );
   });
+
+  it("waits for an element by its test id too, when it must have one", () => {
+    const flow = attemptFlow({
+      expectation: {
+        list: null,
+        visible: [
+          { id: "request", label: "Hi", media: null },
+          { id: "card", label: "Card", media: null, testId: "single-card" },
+        ],
+      },
+      sceneFlow: null,
+    });
+
+    expect(flow.match(/ {6}id: /gu)).toHaveLength(1);
+    expect(flow).toContain('      id: "single-card"');
+  });
 });
 
 describe("the attempt's reason", () => {

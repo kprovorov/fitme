@@ -4,8 +4,9 @@
  * over the fake Public API's in-memory rows (`test-utils/fake-public-api.ts`,
  * the same contract the screen tests run on), the minimum version read,
  * the Library's media (synthetic thumbnails, or the pinned snapshot's own
- * files for a Scene serving the real Library) and a Scene's own media, plus
- * the capture controls of `capture/contract.ts`. Everything else is answered 404 and
+ * files for a Scene serving the real Library), a Scene's own media and its
+ * replayed Arnold Conversation (eve's routes under `/arnold`, through
+ * `arnold-replay.ts`), plus the capture controls of `capture/contract.ts`. Everything else is answered 404 and
  * recorded as unexpected, as is any route the fake doesn't implement (its
  * 501), so the runner fails a capture whose app asked for something no
  * fixture answers, even where the app shows nothing wrong.
@@ -17,6 +18,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { LibraryBundle as libraryBundleSchema } from "@fitme/library-bundle";
 import { z } from "zod";
 
+import { FAKE_ARNOLD_URL, fakeArnold } from "../../test-utils/fake-arnold";
 import { serveExercises } from "../../test-utils/fake-exercises";
 import {
   backend,
@@ -25,6 +27,8 @@ import {
 } from "../../test-utils/fake-public-api";
 import { CAPTURE_PATHS, captureReportSchema } from "../contract";
 import type { CaptureReport, CaptureStartup } from "../contract";
+import { replayArnoldConversation } from "./arnold-replay";
+import type { ArnoldReplay } from "./arnold-replay";
 import { solidPng } from "./png";
 import { SceneUnavailableError } from "./scene";
 import type {
@@ -68,6 +72,15 @@ const THUMBNAIL_PATH = "/storage/v1/render/image/public/library/";
 
 /** The Library's objects (its videos), on Supabase's storage endpoint. */
 const OBJECT_PATH = "/storage/v1/object/public/library/";
+
+/**
+ * Where Arnold's eve routes are: the capture build's `EXPO_PUBLIC_ARNOLD_URL`
+ * is the fixture server's origin and this path (`capture/build.sh`).
+ */
+const ARNOLD_PATH = "/arnold";
+
+/** eve's session stream, NDJSON, which stays open between turns. */
+const NDJSON = "application/x-ndjson";
 
 /** Every synthetic thumbnail: one grey square, the same on every run. */
 const THUMBNAIL = solidPng(64, 64, [96, 96, 104]);
@@ -135,6 +148,8 @@ interface Answer {
   /** A file served as it is, `Range` included (the snapshot's media). */
   readonly media?: SnapshotMedia;
   readonly status: number;
+  /** A body streamed as it's written (eve's session stream). */
+  readonly stream?: ReadableStream<Uint8Array>;
 }
 
 const json = (status: number, value: unknown, expected = true): Answer => ({
@@ -216,6 +231,8 @@ class CaptureState {
   media: Readonly<Record<string, Uint8Array>> = {};
   /** The snapshot the Scene serves its Library from; synthetic when `null`. */
   library: LibrarySnapshot | null = null;
+  /** The Arnold Conversation the Scene replays; none answers no eve route. */
+  replay: ArnoldReplay | null = null;
   readonly requests: LedgerEntry[] = [];
   readonly reports: (CaptureReport & { launch: number })[] = [];
   origin = "";
@@ -246,9 +263,13 @@ class CaptureState {
 
     fakePublicApi.reset();
     backend.reset();
+    // Every session and stream of the previous Scene ends here, so a request
+    // still on its way to one is answered as for a session that's gone.
+    fakeArnold.reset();
     this.startup = null;
     this.expectation = null;
     this.library = null;
+    this.replay = null;
     this.media = {};
     this.launch += 1;
 
@@ -278,6 +299,17 @@ class CaptureState {
       origin,
       serveExercises: (exercises) => {
         serveExercises(exercises, { supabaseUrl: origin });
+      },
+      serveConversation: (conversation) => {
+        if (capture === null) {
+          throw new SceneUnavailableError(
+            `the Scene "${id}" replays a Conversation, which needs a capture`
+          );
+        }
+
+        this.replay = replayArnoldConversation(conversation, {
+          language: capture.appLanguage,
+        });
       },
       serveLibrary: (library) => {
         serveSnapshotExercises(library, origin);
@@ -373,6 +405,10 @@ class CaptureState {
       return this.answerLibraryMedia(path);
     }
 
+    if (path === ARNOLD_PATH || path.startsWith(`${ARNOLD_PATH}/`)) {
+      return this.answerArnold(incoming);
+    }
+
     if (method === "GET" && path === "/v1/client-config") {
       return json(200, CLIENT_CONFIG);
     }
@@ -382,6 +418,40 @@ class CaptureState {
     }
 
     return unexpected(404);
+  }
+
+  /**
+   * eve's routes, through the Scene's replayed Conversation: a refusal or any
+   * other error is unexpected, and so is every route with none replayed.
+   * The session stream is streamed as the fake writes it.
+   */
+  private async answerArnold({
+    body,
+    headers,
+    method,
+    path,
+    search,
+  }: Incoming): Promise<Answer> {
+    if (this.replay === null) {
+      return unexpected(404);
+    }
+
+    const answer = await this.replay.fetch(
+      `${FAKE_ARNOLD_URL}${path.slice(ARNOLD_PATH.length)}${search}`,
+      { body: body === "" ? undefined : body, headers, method }
+    );
+
+    const answered = {
+      expected: answer.status < 400,
+      headers: Object.fromEntries(answer.headers),
+      status: answer.status,
+    };
+
+    if (answer.body && answer.headers.get("content-type")?.startsWith(NDJSON)) {
+      return { ...answered, stream: answer.body };
+    }
+
+    return { ...answered, body: new Uint8Array(await answer.arrayBuffer()) };
   }
 
   /**
@@ -425,6 +495,39 @@ class CaptureState {
 const respond = (response: ServerResponse, answer: Answer) => {
   response.writeHead(answer.status, answer.headers);
   response.end(answer.body ?? "");
+};
+
+/**
+ * Streams `stream` to the app line by line as it's written, until it ends
+ * or the app drops the request, which cancels it.
+ */
+const respondStreaming = async (
+  response: ServerResponse,
+  answer: Answer,
+  stream: ReadableStream<Uint8Array>
+) => {
+  const dropped = new AbortController();
+
+  response.on("close", () => {
+    dropped.abort();
+  });
+  response.writeHead(answer.status, answer.headers);
+  response.flushHeaders();
+
+  try {
+    await stream.pipeTo(
+      new WritableStream({
+        write: (chunk) => {
+          response.write(chunk);
+        },
+      }),
+      { signal: dropped.signal }
+    );
+  } catch {
+    // The app dropped the stream between two lines.
+  }
+
+  response.end();
 };
 
 const listen = async (server: Server, port: number) => {
@@ -493,6 +596,10 @@ export const startFixtureServer = async ({
       } else if (answer.media) {
         state.record(method, url.pathname, unexpected(501));
         respond(response, unexpected(501));
+      } else if (answer.stream) {
+        // Recorded as it opens: it stays open for as long as the app reads.
+        state.record(method, url.pathname, answer);
+        await respondStreaming(response, answer, answer.stream);
       } else {
         state.record(method, url.pathname, answer);
         respond(response, answer);
