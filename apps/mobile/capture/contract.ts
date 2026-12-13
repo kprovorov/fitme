@@ -30,6 +30,15 @@ export const CAPTURE_PATHS = {
   startup: "/capture/startup",
 } as const;
 
+/** The Library clips' frame rate: every one is 30 frames a second. */
+export const CLIP_FRAMES_PER_SECOND = 30;
+
+/**
+ * How far a held clip's position may be from its frame: half a frame, so
+ * the frame drawn is the one asked for.
+ */
+export const HALF_FRAME_SECONDS = 1 / (2 * CLIP_FRAMES_PER_SECOND);
+
 /** Where a Fitme Pro Subscription stands, as the fake RevenueCat has it. */
 export const captureProStates = [
   "free",
@@ -51,7 +60,11 @@ export const captureStartupSchema = z.strictObject({
   launch: z.int().positive(),
   /** Frames for the media a Scene shows. */
   media: z.strictObject({
-    /** Where every Exercise clip is held paused, `null` to let it play. */
+    /**
+     * Where every Exercise clip is held paused, `null` to let it play: the
+     * player seeks there exactly once it can show a frame, and reports the
+     * clip `held` there or `failed` (`captureReportSchema`'s `video`).
+     */
     videoSeconds: z.number().nonnegative().nullable(),
   }),
   /** The instant the app's clock starts at; it runs on from there. */
@@ -122,6 +135,19 @@ export const captureReportSchema = z.discriminatedUnion("kind", [
     kind: z.literal("media"),
     path: z.string().startsWith("/"),
     status: z.enum(["displayed", "failed"]),
+  }),
+  /**
+   * A clip from the fixture server held at the Scene's frame (`held`: a
+   * frame drawn, the player paused, its position read back at the frame) or
+   * that couldn't be (`failed`: the clip didn't load or the seek never
+   * landed), by its URL's path (`null` for a clip off the fixture server),
+   * with the position the player read back.
+   */
+  z.strictObject({
+    kind: z.literal("video"),
+    path: z.string().startsWith("/").nullable(),
+    seconds: z.number().nullable(),
+    status: z.enum(["held", "failed"]),
   }),
 ]);
 

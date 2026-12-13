@@ -3,8 +3,9 @@
  * language the app launched in, what it couldn't do, every request no
  * fixture answered and every image it drew.
  */
-import { CAPTURE_PATHS } from "../contract";
+import { CAPTURE_PATHS, HALF_FRAME_SECONDS } from "../contract";
 import type { CaptureLedger } from "../server/fixture-server";
+import type { ExpectedVideo } from "../server/scene";
 import type { AttemptProblem } from "./reasons";
 
 /** The Library's media on the fixture server: a miss is missing media. */
@@ -171,4 +172,56 @@ export const mediaProblems = (
       ? []
       : [{ message: `${path} was never displayed`, reason: "missing-media" }];
   });
+};
+
+/**
+ * The clip a capture needs held, against what the app reported: this
+ * launch's clip held at its frame. Any other clip reported (another file, a
+ * clip off the machine), a clip that failed or never held, or one held
+ * elsewhere is missing media.
+ */
+export const videoProblems = (
+  ledger: CaptureLedger,
+  launch: number,
+  expected: ExpectedVideo
+): AttemptProblem[] => {
+  const reported = ledger.reports.flatMap((report) =>
+    report.kind === "video" && report.launch === launch ? [report] : []
+  );
+
+  const others = reported.filter(({ path }) => path !== expected.path);
+
+  if (others.length > 0) {
+    return others.map(({ path }) => ({
+      message: `the screen played ${path ?? "a clip off the fixture server"}, not ${expected.path}`,
+      reason: "missing-media",
+    }));
+  }
+
+  const report = reported.at(-1);
+
+  if (report === undefined) {
+    return [
+      { message: `${expected.path} was never held`, reason: "missing-media" },
+    ];
+  }
+
+  if (report.status === "failed") {
+    return [
+      {
+        message: `${expected.path} couldn't be held at ${expected.seconds}s`,
+        reason: "missing-media",
+      },
+    ];
+  }
+
+  return report.seconds !== null &&
+    Math.abs(report.seconds - expected.seconds) <= HALF_FRAME_SECONDS
+    ? []
+    : [
+        {
+          message: `${expected.path} was held at ${report.seconds ?? "no position"}s, not ${expected.seconds}s`,
+          reason: "missing-media",
+        },
+      ];
 };

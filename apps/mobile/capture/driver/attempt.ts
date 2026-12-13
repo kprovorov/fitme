@@ -14,6 +14,8 @@ import { createI18n } from "@fitme/i18n";
 
 import type { FixtureServer, ScenePick } from "../server/fixture-server";
 import { SceneUnavailableError } from "../server/scene";
+import type { ExpectedVideo } from "../server/scene";
+import { blankClipProblems } from "./clip";
 import type { RunCommand } from "./commands";
 import {
   findDevice,
@@ -28,6 +30,7 @@ import {
   ledgerProblems,
   localeProblems,
   mediaProblems,
+  videoProblems,
 } from "./ledger";
 import { AttemptFailureError, failAttempt } from "./reasons";
 import type { AttemptProblem } from "./reasons";
@@ -83,8 +86,12 @@ const SETTLE_TRIES = 15;
 const SETTLE_INTERVAL_MS = 1000;
 const SETTLED_SHOTS = 3;
 
-/** How long the images on screen may take to report themselves shown. */
+/**
+ * How long the images on screen may take to report themselves shown, and a
+ * clip to report itself held: it loads, seeks and draws first.
+ */
 const MEDIA_TRIES = 10;
+const VIDEO_TRIES = 40;
 const MEDIA_INTERVAL_MS = 500;
 
 /** The tab titles in the App language: where the tab bar is. */
@@ -206,19 +213,32 @@ const bareProblems = (image: DecodedImage): AttemptProblem[] => {
       ];
 };
 
-/** Waits for the images on screen to report themselves shown. */
+/**
+ * Waits for the images on screen to report themselves shown, and the clip,
+ * if the Scene shows one, held at its frame.
+ */
 const awaitMedia = async (
   { sleep }: AttemptDependencies,
   server: FixtureServer,
   launch: number,
-  paths: readonly string[]
+  { paths, video }: { paths: readonly string[]; video: ExpectedVideo | null }
 ): Promise<AttemptProblem[]> => {
-  let problems = mediaProblems(server.ledger(), launch, paths);
+  const problemsNow = () => {
+    const ledger = server.ledger();
 
-  for (let tried = 1; tried < MEDIA_TRIES && problems.length > 0; tried += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- polls the ledger until the images have shown
+    return [
+      ...mediaProblems(ledger, launch, paths),
+      ...(video ? videoProblems(ledger, launch, video) : []),
+    ];
+  };
+
+  const tries = video ? VIDEO_TRIES : MEDIA_TRIES;
+  let problems = problemsNow();
+
+  for (let tried = 1; tried < tries && problems.length > 0; tried += 1) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- polls the ledger until the media has shown
     await sleep(MEDIA_INTERVAL_MS);
-    problems = mediaProblems(server.ledger(), launch, paths);
+    problems = problemsNow();
   }
 
   return problems;
@@ -351,9 +371,13 @@ const capture = async (
     tabTitlesOf(target.appLanguage)
   );
 
-  // Every image on screen shown before the screenshot, which then waits for
-  // their fades: a thumbnail late to decode never makes it into a capture.
-  const media = await awaitMedia(dependencies, server, launch, screen.media);
+  // Every image on screen shown and the clip held before the screenshot,
+  // which then waits for their fades: a thumbnail late to decode or a clip
+  // still seeking never makes it into a capture.
+  const media = await awaitMedia(dependencies, server, launch, {
+    paths: screen.media,
+    video: expectation.video,
+  });
 
   const screenshot =
     flowed.status === 0 ? await settledScreenshot(dependencies, udid) : null;
@@ -379,7 +403,14 @@ const capture = async (
   }
 
   if (screenshot && problems.length === 0) {
-    const shown = bareProblems(dependencies.decodePng(screenshot));
+    const image = dependencies.decodePng(screenshot);
+    const { video } = expectation;
+    const clip = video ? screen.bounds.get(video.element) : undefined;
+
+    const shown = [
+      ...bareProblems(image),
+      ...(video && clip ? blankClipProblems(image, clip, video.path) : []),
+    ];
 
     if (shown.length === 0) {
       await writeFile(path.join(dir, "bare.png"), screenshot);

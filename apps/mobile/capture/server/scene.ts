@@ -111,21 +111,43 @@ export const expectedElementSchema = z.strictObject({
 export type ExpectedElement = z.infer<typeof expectedElementSchema>;
 
 /**
+ * A clip the capture must show held at its frame (`media.videoSeconds`): the
+ * app's `video` report for this path, `held` there, and its `visible`
+ * element (by id) drawing more than one flat colour.
+ */
+export const expectedVideoSchema = z.strictObject({
+  /** The `visible` element the clip is drawn in. */
+  element: z.string().min(1),
+  /** The clip's URL path on the fixture server: its slug and its oid. */
+  path: z.string().startsWith("/"),
+  seconds: z.number().nonnegative(),
+});
+
+export type ExpectedVideo = z.infer<typeof expectedVideoSchema>;
+
+/**
  * What the runner checks on screen before it takes the screenshot: every
  * `visible` element whole inside the visible area, and the `list` read from
  * its first item, top to bottom, with nothing else in between: its first
  * `required` items whole inside the visible area, and every item on screen
- * with its image displayed.
+ * with its image displayed; and its `video`, held at its frame.
  */
-export const sceneExpectationSchema = z.strictObject({
-  list: z
-    .strictObject({
-      items: z.array(expectedElementSchema).min(1),
-      required: z.int().positive(),
-    })
-    .nullable(),
-  visible: z.array(expectedElementSchema),
-});
+export const sceneExpectationSchema = z
+  .strictObject({
+    list: z
+      .strictObject({
+        items: z.array(expectedElementSchema).min(1),
+        required: z.int().positive(),
+      })
+      .nullable(),
+    video: expectedVideoSchema.nullable(),
+    visible: z.array(expectedElementSchema),
+  })
+  .refine(
+    ({ video, visible }) =>
+      video === null || visible.some(({ id }) => id === video.element),
+    { message: "the video's element isn't one of the visible ones" }
+  );
 
 export type SceneExpectation = z.infer<typeof sceneExpectationSchema>;
 

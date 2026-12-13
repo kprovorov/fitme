@@ -238,6 +238,7 @@ describe("the attempt's flow", () => {
   it("launches without clearing, waits for the content, then the Scene's own flow", () => {
     const flow = attemptFlow({
       expectation: {
+        video: null,
         list: {
           items: [
             { id: "a", label: "A", media: null },
@@ -262,6 +263,7 @@ describe("the attempt's flow", () => {
     const flow = attemptFlow({
       expectation: {
         list: null,
+        video: null,
         visible: [
           { id: "request", label: "Hi", media: null },
           { id: "card", label: "Card", media: null, testId: "single-card" },

@@ -57,6 +57,7 @@ const row = (label: string, top: number): Node => ({
 });
 
 const EXPECTATION: SceneExpectation = {
+  video: null,
   list: {
     items: ["A", "B", "C", "D"].map((label) => ({
       id: `slug-${label.toLowerCase()}`,
@@ -127,6 +128,7 @@ describe("the screen check", () => {
 
   it("matches each row once in order when two items share a name", () => {
     const twins: SceneExpectation = {
+      video: null,
       list: {
         items: ["slug-a", "slug-b", "slug-c"].map((id, index) => ({
           id,
@@ -258,6 +260,7 @@ describe("the screen check", () => {
     // Arnold's single Exercise card, which a row of his list card reads like.
     const cards: SceneExpectation = {
       list: null,
+      video: null,
       visible: ["A", "B"].map((label) => ({
         id: `slug-${label.toLowerCase()}`,
         label,
@@ -289,6 +292,7 @@ describe("the screen check", () => {
   it("finds an element only inside the one it must sit in", () => {
     const badges: SceneExpectation = {
       list: null,
+      video: null,
       visible: [
         { id: "card-a", label: "A", media: null },
         { id: "badge-a", label: "Beginner", media: null, within: "card-a" },

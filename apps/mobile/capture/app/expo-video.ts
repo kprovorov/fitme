@@ -1,21 +1,51 @@
 /**
- * `expo-video` in the capture build (`metro/capture.mjs`): the real player,
- * held paused at the Scene's frame (`media.videoSeconds`) once it can show
- * one, so a clip shows the same picture on every run. A Scene with no frame
- * (`null`) lets it play as the app does.
+ * `expo-video` in the capture build (`metro/capture.mjs`): the real player
+ * and view. With a Scene frame (`media.videoSeconds`), every clip is held
+ * paused at it (`./video-hold.ts`), its view telling the hold when it has
+ * drawn a frame, and the fixture server hears whether it held; a Scene with
+ * no frame (`null`) lets it play as the app does.
  */
-import type { VideoPlayer, VideoSource } from "expo-video";
+import type { VideoPlayer, VideoSource, VideoViewProps } from "expo-video";
 // Not swapped: `metro/capture.mjs` leaves this directory's own imports alone.
-import { useVideoPlayer as useRealVideoPlayer } from "expo-video";
+import {
+  useVideoPlayer as useRealVideoPlayer,
+  VideoView as RealVideoView,
+} from "expo-video";
+import { createElement } from "react";
+import type { Ref } from "react";
+import { z } from "zod";
 
+import { CAPTURE_ORIGIN } from "../contract";
+import { reportQuietly } from "./report";
 import { captureStartup } from "./startup";
+import { holdClip, markFrameRendered } from "./video-hold";
 
 export * from "expo-video";
 
-const holdFrame = (player: VideoPlayer, seconds: number) => {
-  player.loop = false;
-  player.pause();
-  player.currentTime = seconds;
+/** A video source's URI, as `useVideoPlayer` takes it. */
+const sourceUriSchema = z
+  .union([
+    z.string(),
+    z.object({ uri: z.string() }).transform((source) => source.uri),
+  ])
+  .optional()
+  .catch(() => undefined);
+
+/** The fixture server's path of a clip, or `null` for one off it. */
+export const capturePathOfVideo = (source: VideoSource): string | null => {
+  const uri = sourceUriSchema.parse(source);
+
+  if (uri === undefined) {
+    return null;
+  }
+
+  try {
+    const url = new URL(uri);
+
+    return url.origin === CAPTURE_ORIGIN ? url.pathname : null;
+  } catch {
+    return null;
+  }
 };
 
 export const useVideoPlayer = (
@@ -27,15 +57,46 @@ export const useVideoPlayer = (
 
     const seconds = captureStartup()?.media.videoSeconds ?? null;
 
-    if (seconds === null) {
-      return;
+    if (seconds !== null) {
+      holdClip(player, {
+        path: capturePathOfVideo(source),
+        report: (report) => {
+          void reportQuietly(report);
+        },
+        seconds,
+      });
     }
-
-    holdFrame(player, seconds);
-    // A frame can only be shown once the clip has loaded.
-    player.addListener("statusChange", ({ status }) => {
-      if (status === "readyToPlay") {
-        holdFrame(player, seconds);
-      }
-    });
   });
+
+type CaptureVideoViewProps = VideoViewProps & {
+  readonly ref?: Ref<RealVideoView>;
+};
+
+/** The real view, telling a held clip when it has drawn its first frame. */
+export const VideoView = ({
+  onFirstFrameRender,
+  ...props
+}: CaptureVideoViewProps) =>
+  createElement(RealVideoView, {
+    ...props,
+    onFirstFrameRender: () => {
+      if (props.player) {
+        markFrameRendered(props.player);
+      }
+
+      onFirstFrameRender?.();
+    },
+  });
+
+/**
+ * The real view's statics (`isPictureInPictureSupported`), copied as they
+ * are, as `./image-view.tsx` copies the image view's.
+ */
+const {
+  length: _length,
+  name: _name,
+  prototype: _prototype,
+  ...statics
+} = Object.getOwnPropertyDescriptors(RealVideoView);
+
+Object.defineProperties(VideoView, statics);

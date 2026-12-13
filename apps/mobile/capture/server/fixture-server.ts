@@ -31,7 +31,7 @@ import type { CaptureReport, CaptureStartup } from "../contract";
 import { replayArnoldConversation } from "./arnold-replay";
 import type { ArnoldReplay } from "./arnold-replay";
 import { solidPng } from "./png";
-import { SceneUnavailableError } from "./scene";
+import { sceneExpectationSchema, SceneUnavailableError } from "./scene";
 import type {
   CaptureInputs,
   CaptureScene,
@@ -319,7 +319,10 @@ class CaptureState {
     });
 
     this.media = prepared.media;
-    this.expectation = prepared.expect ?? null;
+    // Checked as it's set: a video named for no visible element fails here.
+    this.expectation = prepared.expect
+      ? sceneExpectationSchema.parse(prepared.expect)
+      : null;
     this.startup = { ...prepared.startup, launch: this.launch, scene: id };
 
     return { expect: this.expectation, startup: this.startup };
