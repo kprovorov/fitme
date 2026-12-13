@@ -747,14 +747,12 @@ const realOrSelf = (dir) => {
 };
 
 /**
- * @param {string} dir A directory.
- * @returns {boolean} Whether it's this repository or inside it.
+ * @param {string} parent A directory.
+ * @param {string} child Another.
+ * @returns {boolean} Whether `child` is `parent` or inside it.
  */
-const insideRepository = (dir) => {
-  const relative = path.relative(
-    fs.realpathSync(REPO_ROOT),
-    realOrSelf(path.resolve(dir))
-  );
+const within = (parent, child) => {
+  const relative = path.relative(parent, child);
 
   return (
     relative === "" ||
@@ -765,6 +763,12 @@ const insideRepository = (dir) => {
     )
   );
 };
+
+/**
+ * @param {string} dir A directory, its links resolved.
+ * @returns {boolean} Whether it's this repository or inside it.
+ */
+const insideRepository = (dir) => within(fs.realpathSync(REPO_ROOT), dir);
 
 /** The default cache: the user's, outside every checkout. */
 const defaultCache = () =>
@@ -956,11 +960,25 @@ const fetchMedia = async (
           slug,
         });
 
-        if (!byOid.has(file.oid)) {
+        const first = byOid.get(file.oid);
+
+        if (first === undefined) {
           byOid.set(file.oid, { kind, media: file, slug });
+        } else if (first.media.size !== file.size) {
+          problems.push(
+            `${slug}: ${kind} sha256:${short(file.oid)}: pinned at ${file.size} bytes, but at ${first.media.size} for ${first.slug}`
+          );
         }
       }
     }
+  }
+
+  const counts = { cache: 0, download: 0, source: 0 };
+  /** @type {Map<string, string>} */
+  const verified = new Map();
+
+  if (problems.length > 0) {
+    return { counts, media, verified };
   }
 
   fs.mkdirSync(cache, { recursive: true });
@@ -971,10 +989,6 @@ const fetchMedia = async (
       want,
     }))
   );
-
-  const counts = { cache: 0, download: 0, source: 0 };
-  /** @type {Map<string, string>} */
-  const verified = new Map();
 
   for (const { got, want } of results) {
     if ("problem" in got) {
@@ -991,12 +1005,17 @@ const fetchMedia = async (
 };
 
 /**
- * The bundle's version 2 shape, pruned: the included Exercises in slug order
- * (as fitme-library builds it), each with English and the planned App
- * languages' text it has.
- * @param {{entries: Map<string, SourceEntry>, languages: string[], pinned: Map<string, PinnedExercise>, source: string}} options What to build.
+ * Each included Exercise's English and planned App languages' text, every
+ * one an object with a name: one that isn't is refused rather than left out
+ * of the bundle, where the Library would serve English in its place.
+ * @param {{entries: Map<string, SourceEntry>, included: string[], languages: string[], needs: Needs, source: string}} options What to read.
+ * @param {string[]} problems Collects what's wrong.
+ * @returns {Map<string, [string, Map<string, unknown>][]>} By slug: App language and text.
  */
-const buildBundle = ({ entries, languages, pinned, source }) => {
+const readLocales = (
+  { entries, included, languages, needs, source },
+  problems
+) => {
   /**
    * @param {string} slug An Exercise.
    * @returns {[string, string][]} Its kept locale files: App language and blob.
@@ -1008,33 +1027,61 @@ const buildBundle = ({ entries, languages, pinned, source }) => {
 
   const blobs = readBlobs(
     source,
-    [...pinned.keys()].flatMap((slug) =>
-      localesOf(slug).map(([, blob]) => blob)
-    )
+    included.flatMap((slug) => localesOf(slug).map(([, blob]) => blob))
   );
 
-  return {
-    exercises: [...pinned].map(([slug, { exercise, media }]) => ({
-      slug,
-      ...Object.fromEntries(exercise),
-      locales: Object.fromEntries(
-        localesOf(slug).map(([language, blob]) => [
-          language,
-          parseJson(blobs.get(blob)),
-        ])
-      ),
-      thumbnail: {
-        extension: MEDIA_FILES.thumbnail.extension,
-        oid: media.get("thumbnail")?.oid,
-      },
-      video: {
-        extension: MEDIA_FILES.video.extension,
-        oid: media.get("video")?.oid,
-      },
-    })),
-    version: 2,
-  };
+  /** @type {Map<string, [string, Map<string, unknown>][]>} */
+  const locales = new Map();
+
+  for (const slug of included) {
+    /** @type {[string, Map<string, unknown>][]} */
+    const kept = [];
+
+    for (const [language, blob] of localesOf(slug)) {
+      const fields = fieldsOf(parseJson(blobs.get(blob)));
+
+      if (fields === null || textOf(fields.get("name")) === undefined) {
+        problems.push(
+          `${slug}: unreadable ${language} translation (${needs.askedBy.get(slug) ?? "requested"})`
+        );
+      } else {
+        kept.push([language, fields]);
+      }
+    }
+
+    locales.set(slug, kept);
+  }
+
+  return locales;
 };
+
+/**
+ * The bundle's version 2 shape, pruned: the included Exercises in slug order
+ * (as fitme-library builds it), each with English and the planned App
+ * languages' text it has.
+ * @param {{locales: Map<string, [string, Map<string, unknown>][]>, pinned: Map<string, PinnedExercise>}} options What to build.
+ */
+const buildBundle = ({ locales, pinned }) => ({
+  exercises: [...pinned].map(([slug, { exercise, media }]) => ({
+    slug,
+    ...Object.fromEntries(exercise),
+    locales: Object.fromEntries(
+      (locales.get(slug) ?? []).map(([language, fields]) => [
+        language,
+        Object.fromEntries(fields),
+      ])
+    ),
+    thumbnail: {
+      extension: MEDIA_FILES.thumbnail.extension,
+      oid: media.get("thumbnail")?.oid,
+    },
+    video: {
+      extension: MEDIA_FILES.video.extension,
+      oid: media.get("video")?.oid,
+    },
+  })),
+  version: 2,
+});
 
 /**
  * Replaces the snapshot directory's contents: the bundle, the manifest and
@@ -1119,6 +1166,11 @@ const prepare = async ({
 
   const pinned = readPinned({ entries, included, source }, problems);
 
+  const locales = readLocales(
+    { entries, included, languages, needs, source },
+    problems
+  );
+
   if (problems.length > 0) {
     return { problems };
   }
@@ -1133,7 +1185,7 @@ const prepare = async ({
   }
 
   writeSnapshot({
-    bundle: buildBundle({ entries, languages, pinned, source }),
+    bundle: buildBundle({ locales, pinned }),
     manifest: {
       firstPages: Object.fromEntries(pages),
       languages: plan.languages,
@@ -1269,9 +1321,15 @@ export const serveMedia = (request, response, found) => {
   if (request.method === "HEAD") {
     response.end();
   } else {
-    fs.createReadStream(file, { end: range.end, start: range.start }).pipe(
-      response
-    );
+    const stream = fs.createReadStream(file, {
+      end: range.end,
+      start: range.start,
+    });
+
+    // `pipe` leaves the file open when the client goes away mid-response.
+    response.on("close", () => stream.destroy());
+    stream.on("error", () => response.destroy());
+    stream.pipe(response);
   }
 };
 
@@ -1304,9 +1362,9 @@ const parseCommand = (args) => {
 };
 
 /**
- * Refuses a snapshot or cache inside this repository, and an `--out` that
- * holds something other than a snapshot.
- * @param {{cache: string, out: string}} dirs The directories.
+ * Refuses a snapshot or cache inside this repository, a cache inside the
+ * snapshot, and an `--out` that holds something other than a snapshot.
+ * @param {{cache: string, out: string}} dirs The directories, links resolved.
  * @param {string[]} problems Collects what's wrong.
  */
 const checkDirectories = ({ cache, out }, problems) => {
@@ -1319,6 +1377,12 @@ const checkDirectories = ({ cache, out }, problems) => {
         `${flag}: inside this repository; private Library files must stay outside it`
       );
     }
+  }
+
+  if (within(out, cache)) {
+    problems.push(
+      "--cache: inside --out, which every run replaces; keep the cache elsewhere"
+    );
   }
 
   if (
@@ -1361,8 +1425,10 @@ const main = async (args) => {
 
   const plan = readPlan(values.plan, problems);
   const requests = readRequests(values.requests, problems);
-  const cache = path.resolve(values.cache ?? defaultCache());
-  const out = path.resolve(values.out);
+  // Links resolved, so the snapshot replaces the directory that was checked,
+  // never a link to it.
+  const cache = realOrSelf(path.resolve(values.cache ?? defaultCache()));
+  const out = realOrSelf(path.resolve(values.out));
   checkDirectories({ cache, out }, problems);
 
   if (pin === undefined || plan === undefined || problems.length > 0) {

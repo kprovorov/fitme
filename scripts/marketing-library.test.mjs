@@ -7,6 +7,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { Writable } from "node:stream";
 import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -660,6 +661,34 @@ void describe("prepare: Scene requests", () => {
     assert.match(stderr, /example-one: no en translation \(plan-detail\)/u);
   });
 
+  void test("refuses a planned translation it can't read rather than fall back to English", async () => {
+    const library = fixtureLibrary({
+      "barbell-bench-press": { names: { en: "Bench", uk: "Жим" } },
+    });
+
+    fs.writeFileSync(
+      path.join(library.dir, "exercises/barbell-bench-press/locales/uk.json"),
+      "{ not json"
+    );
+    git(library.dir, ["add", "-A"]);
+    git(library.dir, ["commit", "-q", "-m", "Break uk"]);
+    const host = await mediaHost(library.media);
+
+    const stderr = await refused({
+      library,
+      mediaUrl: host.url,
+      plan: planFile(["--scenes", "bench-press", "--languages", "en,uk"]),
+      revision: git(library.dir, ["rev-parse", "HEAD"]),
+    });
+
+    assert.match(
+      stderr,
+      /barbell-bench-press: unreadable uk translation \(bench-press\)/u
+    );
+    assert.doesNotMatch(stderr, /not json/u);
+    assert.deepEqual(host.requests, []);
+  });
+
   void test("refuses requests for a Scene the selection hasn't got", async () => {
     const library = fixtureLibrary({ "example-one": { names: { en: "One" } } });
 
@@ -836,6 +865,40 @@ void describe("prepare: media integrity and the cache", () => {
     assert.match(stdout, /0 downloaded, 0 from the cache, 2 from the source/u);
   });
 
+  void test("refuses two pointers to one oid that disagree on its size", async () => {
+    const shared = Buffer.from("jpeg shared");
+
+    const library = fixtureLibrary({
+      "example-one": { names: { en: "One" }, thumbnail: shared },
+      "example-two": {
+        names: { en: "Two" },
+        thumbnail: pointer(shared).replace(
+          `size ${shared.length}`,
+          `size ${shared.length + 1}`
+        ),
+      },
+    });
+
+    const host = await mediaHost(library.media);
+
+    const stderr = await refused({
+      library,
+      mediaUrl: host.url,
+      plan: planFile(["--scenes", "plan-detail", "--languages", "en"]),
+      requests: {
+        "plan-detail": { thumbnails: ["example-one", "example-two"] },
+      },
+    });
+
+    assert.match(
+      stderr,
+      new RegExp(
+        `example-two: thumbnail sha256:${sha256(shared).slice(0, 12)}: pinned at ${shared.length + 1} bytes, but at ${shared.length} for example-one`,
+        "u"
+      )
+    );
+  });
+
   void test("refuses a malformed LFS pointer", async () => {
     const library = fixtureLibrary({
       "barbell-bench-press": {
@@ -946,6 +1009,43 @@ void describe("prepare: the pinned revision and where files go", () => {
     );
   });
 
+  void test("refuses a cache the snapshot would replace", async () => {
+    const library = fixtureLibrary({ "example-one": { names: { en: "One" } } });
+    const host = await mediaHost(library.media);
+    const plan = planFile(["--scenes", "library", "--languages", "en"]);
+    const out = path.join(tempDir(), "snapshot");
+
+    const answers = await Promise.all(
+      [out, path.join(out, "cache")].map((cache) =>
+        refused({ cache, library, mediaUrl: host.url, out, plan })
+      )
+    );
+
+    for (const stderr of answers) {
+      assert.match(stderr, /--cache: inside --out/u);
+    }
+
+    assert.deepEqual(host.requests, []);
+  });
+
+  void test("writes through a linked --out into the directory it points at", async () => {
+    const library = fixtureLibrary({ "example-one": { names: { en: "One" } } });
+    const host = await mediaHost(library.media);
+    const target = tempDir();
+    const link = path.join(tempDir(), "snapshot");
+    fs.symlinkSync(target, link);
+
+    await prepare({
+      library,
+      mediaUrl: host.url,
+      out: link,
+      plan: planFile(["--scenes", "library", "--languages", "en"]),
+    });
+
+    assert.ok(fs.lstatSync(link).isSymbolicLink());
+    assert.ok(fs.existsSync(path.join(target, "manifest.json")));
+  });
+
   void test("refuses to write over a directory that isn't a snapshot", async () => {
     const library = fixtureLibrary({ "example-one": { names: { en: "One" } } });
     const out = tempDir();
@@ -993,6 +1093,50 @@ void describe("serving a snapshot", () => {
 
     return { origin: `http://127.0.0.1:${port}`, snapshot };
   };
+
+  void test("closes the file when the client goes away mid-response", async () => {
+    const file = path.join(tempDir(), "video.mp4");
+    fs.writeFileSync(file, Buffer.alloc(4 * 1024 * 1024, 1));
+    /** @type {import("node:fs").ReadStream[]} */
+    const opened = [];
+    const original = fs.createReadStream;
+
+    fs.createReadStream = (...args) => {
+      const stream = original(...args);
+      opened.push(stream);
+
+      return stream;
+    };
+
+    try {
+      /** @type {any} */
+      const response = new Writable({
+        highWaterMark: 1,
+        write: () => undefined,
+      });
+
+      response.writeHead = () => response;
+
+      serveMedia(
+        /** @type {any} */ ({ headers: {}, method: "GET" }),
+        response,
+        { contentType: "video/mp4", file, size: 4 * 1024 * 1024 }
+      );
+
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+      response.destroy();
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+
+      assert.equal(opened.length, 1);
+      assert.ok(opened[0]?.destroyed);
+    } finally {
+      fs.createReadStream = original;
+    }
+  });
 
   void test("answers the app's media URLs, the thumbnail at any size, and nothing else", async () => {
     const library = fixtureLibrary({
