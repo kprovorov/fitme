@@ -34,9 +34,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-24.04
-    # The marketing screenshot run's test frames 135 full-size captures
-    # (about a minute on its own).
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
