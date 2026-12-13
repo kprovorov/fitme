@@ -321,6 +321,36 @@ const killGroup = (pid) => {
 };
 
 /**
+ * What an attempt has running right now, so a runner stopped by a signal can
+ * end it: the group a detached attempt runs in outlives the runner, and an
+ * attempt directory holds the command's debug output.
+ * @type {{dirs: Set<string>, groups: Set<number>}}
+ */
+const active = { dirs: new Set(), groups: new Set() };
+
+/** The signals that stop a run, its attempt ended and its directory removed first. */
+const STOP_SIGNALS = /** @type {const} */ (["SIGHUP", "SIGINT", "SIGTERM"]);
+
+/**
+ * Ends what's running and removes the attempt directory, then exits as the
+ * signal would have: nothing an attempt started outlives the runner, and an
+ * interrupted run writes no manifest.
+ * @param {NodeJS.Signals} signal The signal that stopped the run.
+ */
+const stopRun = (signal) => {
+  for (const pid of active.groups) {
+    killGroup(pid);
+  }
+
+  for (const dir of active.dirs) {
+    fs.rmSync(dir, { force: true, recursive: true });
+  }
+
+  console.error(`interrupted by ${signal}: no manifest written`);
+  process.exit(128 + os.constants.signals[signal]);
+};
+
+/**
  * Starts the command once, in a process group of its own, and waits for it,
  * its output discarded. Once it exits, or runs past the timeout, the whole
  * group is killed.
@@ -336,6 +366,10 @@ const runCommand = async ({ command, dir, env, timeoutMs }) => {
     env,
     stdio: "ignore",
   });
+
+  if (child.pid !== undefined) {
+    active.groups.add(child.pid);
+  }
 
   let timedOut = false;
 
@@ -354,6 +388,10 @@ const runCommand = async ({ command, dir, env, timeoutMs }) => {
   } finally {
     clearTimeout(timer);
     killGroup(child.pid);
+
+    if (child.pid !== undefined) {
+      active.groups.delete(child.pid);
+    }
   }
 
   if (timedOut) {
@@ -488,6 +526,7 @@ const failedAttempt = (number, reason, problems) => {
  */
 const attemptCapture = async ({ capture, env, number, run, seen }) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "marketing-attempt-"));
+  active.dirs.add(dir);
 
   try {
     const failure = await runCommand({
@@ -523,6 +562,7 @@ const attemptCapture = async ({ capture, env, number, run, seen }) => {
     };
   } finally {
     fs.rmSync(dir, { force: true, recursive: true });
+    active.dirs.delete(dir);
   }
 };
 
@@ -622,9 +662,19 @@ export const runCaptures = async ({
   /** @type {CaptureResult[]} */
   const captures = [];
 
-  for (const capture of plannedCaptures(plan)) {
-    // oxlint-disable-next-line no-await-in-loop
-    captures.push(await capturePair({ capture, env, run, seen }));
+  for (const signal of STOP_SIGNALS) {
+    process.once(signal, stopRun);
+  }
+
+  try {
+    for (const capture of plannedCaptures(plan)) {
+      // oxlint-disable-next-line no-await-in-loop
+      captures.push(await capturePair({ capture, env, run, seen }));
+    }
+  } finally {
+    for (const signal of STOP_SIGNALS) {
+      process.off(signal, stopRun);
+    }
   }
 
   const failed = captures.filter(({ outcome }) => outcome === "failed");

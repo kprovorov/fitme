@@ -1,11 +1,13 @@
 /// <reference types="node" />
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 
@@ -386,6 +388,81 @@ const assertGone = (pids) => {
 };
 
 /**
+ * Stops a run with a signal while its only attempt hangs, then checks it left
+ * nothing behind.
+ * @param {"SIGINT" | "SIGTERM"} signal The signal.
+ */
+const interruptRun = async (signal) => {
+  const dir = tempDir();
+  const log = path.join(dir, "attempts.jsonl");
+  const pids = path.join(dir, "pids");
+  const out = path.join(tempDir(), "out");
+  const scriptFile = path.join(dir, "script.json");
+  fs.writeFileSync(
+    scriptFile,
+    JSON.stringify({
+      log,
+      pids,
+      pool,
+      steps: { "en-US/library": ["hang"] },
+    })
+  );
+
+  const runner = spawn(
+    process.execPath,
+    [
+      SCRIPT,
+      "run",
+      "--scenes",
+      "library",
+      "--languages",
+      "en",
+      "--out",
+      out,
+      "--provenance",
+      provenanceFile,
+      "--",
+      process.execPath,
+      fake,
+      scriptFile,
+    ],
+    { cwd: tempDir(), env: ENV, stdio: ["ignore", "ignore", "pipe"] }
+  );
+
+  let stderr = "";
+  runner.stderr.on("data", (chunk) => {
+    stderr += String(chunk);
+  });
+  const exited = once(runner, "exit");
+
+  // Waits until the attempt is running, its helper started.
+  while (!fs.existsSync(pids)) {
+    // oxlint-disable-next-line no-await-in-loop
+    await delay(50);
+  }
+
+  runner.kill(signal);
+  const [code] = await exited;
+
+  assert.equal(code, 128 + os.constants.signals[signal], stderr);
+  assert.ok(stderr.includes(`interrupted by ${signal}`), stderr);
+
+  const [attempt] = fs
+    .readFileSync(log, "utf-8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+
+  const helpers = fs.readFileSync(pids, "utf-8").trim().split("\n").map(Number);
+
+  // The attempt and what it started are gone, its directory with them,
+  // and no manifest passes for a finished run.
+  assertGone(helpers);
+  assert.equal(fs.existsSync(attempt.dir), false);
+  assert.equal(fs.existsSync(path.join(out, "manifest.json")), false);
+};
+
+/**
  * @param {string} out The run's output.
  * @param {string} file A file in it.
  */
@@ -742,6 +819,12 @@ void describe("run", () => {
     assert.equal(run.pids.length, 1);
     assertGone(run.pids);
   });
+
+  void test("ends the running attempt when the run gets SIGINT", () =>
+    interruptRun("SIGINT"));
+
+  void test("ends the running attempt when the run gets SIGTERM", () =>
+    interruptRun("SIGTERM"));
 
   void test("counts a command that can't start as a failed attempt", () => {
     const run = capture({
