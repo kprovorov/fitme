@@ -10,13 +10,30 @@
   },
   "units": {
     "default": "metric",
-    "regions": { "US": "us" },
+    "regions": {
+      "US": "us"
+    },
     "loads": {
-      "barbell": { "kg": 2.5, "lbs": 5 },
-      "dumbbell": { "kg": 2, "lbs": 5 },
-      "kettlebell": { "kg": 4, "lbs": 1 },
-      "machine": { "kg": 5, "lbs": 10 },
-      "cable": { "kg": 2.5, "lbs": 5 }
+      "barbell": {
+        "kg": 2.5,
+        "lbs": 5
+      },
+      "dumbbell": {
+        "kg": 2,
+        "lbs": 5
+      },
+      "kettlebell": {
+        "kg": 4,
+        "lbs": 1
+      },
+      "machine": {
+        "kg": 5,
+        "lbs": 10
+      },
+      "cable": {
+        "kg": 2.5,
+        "lbs": 5
+      }
     }
   },
   "plan": {
@@ -208,25 +225,62 @@
       }
     ]
   },
-  "previousSession": {
-    "routine": "upperA",
-    "minutesBeforeCapture": 5856,
-    "durationMinutes": 58,
-    "results": {
-      "barbell-bench-press": [
-        { "reps": 8, "weightKg": 80 },
-        { "reps": 8, "weightKg": 80 },
-        { "reps": 7, "weightKg": 80 },
-        { "reps": 6, "weightKg": 80 }
-      ]
+  "history": [
+    {
+      "routine": "upperA",
+      "minutesBeforeCapture": 5856,
+      "durationMinutes": 58,
+      "results": {
+        "barbell-bench-press": [
+          {
+            "reps": 8,
+            "weightKg": 80
+          },
+          {
+            "reps": 8,
+            "weightKg": 80
+          },
+          {
+            "reps": 7,
+            "weightKg": 80
+          },
+          {
+            "reps": 6,
+            "weightKg": 80
+          }
+        ]
+      }
+    },
+    {
+      "routine": "lowerA",
+      "minutesBeforeCapture": 4411,
+      "durationMinutes": 61,
+      "results": {}
+    },
+    {
+      "routine": "upperB",
+      "minutesBeforeCapture": 2861,
+      "durationMinutes": 55,
+      "results": {}
+    },
+    {
+      "routine": "lowerB",
+      "minutesBeforeCapture": 1391,
+      "durationMinutes": 57,
+      "results": {}
     }
-  },
+  ],
   "benchPress": {
     "routine": "upperA",
     "exerciseSlug": "barbell-bench-press",
     "startedMinutesBeforeCapture": 14,
-    "starting": { "loggedSets": 1 },
-    "expected": { "loggedSets": 2, "restRemainingSeconds": 84 }
+    "starting": {
+      "loggedSets": 1
+    },
+    "expected": {
+      "loggedSets": 2,
+      "restRemainingSeconds": 84
+    }
   },
   "warmup": {
     "exerciseSlugs": ["arm-circles-front-back", "band-external-rotation"]

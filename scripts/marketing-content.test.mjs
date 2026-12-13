@@ -100,6 +100,19 @@ const run = (args) =>
  */
 const problemsOf = (dir) => readContent(dir).problems;
 
+/**
+ * A snapshot's open Workout Session, and its finished Upper A one.
+ * @param {{workoutSessions: {routine: {name: string}, status: string}[]}} snapshot A snapshot.
+ */
+const sessionsOf = ({ workoutSessions }) => ({
+  open: workoutSessions.find((session) => session.status === "in_progress"),
+  upperA: workoutSessions.find(
+    (session) =>
+      session.status === "finished" &&
+      session.routine.name === workoutSessions[0]?.routine.name
+  ),
+});
+
 void describe("the Plan", () => {
   void test("is the four-day Upper / Lower Split, five different Exercises a Routine", () => {
     const { plan } = load("plan-detail", "en");
@@ -203,8 +216,7 @@ void describe("the bench press", () => {
   });
 
   void test("has Previous sets of 80 kg for 8, 8, 7 and 6 reps from the last session", () => {
-    const { workoutSessions } = load("bench-press", "de");
-    const [previous, open] = workoutSessions;
+    const { open, upperA: previous } = sessionsOf(load("bench-press", "de"));
 
     assert.equal(previous?.status, "finished");
     assert.equal(open?.status, "in_progress");
@@ -225,7 +237,8 @@ void describe("the bench press", () => {
   void test("starts with set 1 logged and expects sets 1 and 2 logged, 3 current, 4 locked and 1:24 left of 2:00", () => {
     const snapshot = load("bench-press", "de");
     const state = snapshot.workoutSessionExercise;
-    const sets = snapshot.workoutSessions[1]?.exercises[0]?.sets ?? [];
+    const { open } = sessionsOf(snapshot);
+    const sets = open?.exercises[0]?.sets ?? [];
 
     assert.deepEqual(
       sets.map((set) => [set.reps_completed, set.weight_completed]),
@@ -250,7 +263,8 @@ void describe("the bench press", () => {
       ],
       rest: { durationSeconds: 120, remainingSeconds: 84 },
     });
-    assert.equal(state?.id, snapshot.workoutSessions[1]?.exercises[0]?.id);
+    assert.equal(state?.id, open?.exercises[0]?.id);
+    assert.equal(state?.workoutSessionId, open?.id);
   });
 
   void test("only the bench press Scene has an open Workout Session", () => {
@@ -264,7 +278,7 @@ void describe("the bench press", () => {
 
       assert.deepEqual(
         snapshot.workoutSessions.map((session) => session.status),
-        ["finished"],
+        ["finished", "finished", "finished", "finished"],
         scene
       );
       assert.equal(snapshot.workoutSessionExercise, undefined, scene);
@@ -273,10 +287,128 @@ void describe("the bench press", () => {
   });
 });
 
+void describe("the history", () => {
+  void test("is one finished session per Routine in the Plan's order, so Upper A is next again", () => {
+    const snapshot = load("bench-press", "en");
+
+    const finished = snapshot.workoutSessions.filter(
+      (session) => session.status === "finished"
+    );
+
+    assert.deepEqual(
+      finished.map((session) => session.routine.name),
+      ROUTINES
+    );
+    assert.deepEqual(
+      snapshot.plan.routines.map((routine) => [routine.order, routine.name]),
+      ROUTINES.map((name, index) => [index + 1, name])
+    );
+    assert.equal(sessionsOf(snapshot).open?.routine.name, ROUTINES[0]);
+
+    for (const [index, session] of finished.entries()) {
+      const next = snapshot.workoutSessions[index + 1];
+
+      assert.ok(
+        Date.parse(session.finished_at ?? "") <
+          Date.parse(next?.started_at ?? ""),
+        `${session.routine.name} finishes before the next session starts`
+      );
+      assert.ok(
+        Date.parse(snapshot.plan.created_at) < Date.parse(session.started_at),
+        `${session.routine.name} starts after the Plan was made`
+      );
+    }
+  });
+
+  void test("every Routine reads as the API answers it, with an empty description", () => {
+    for (const routine of load("plan-detail", "en").plan.routines) {
+      assert.equal(routine.description, "");
+    }
+  });
+
+  void test("every session, Exercise and set has its own id", () => {
+    const snapshot = load("bench-press", "en");
+
+    const ids = snapshot.workoutSessions.flatMap((session) => [
+      session.id,
+      ...session.exercises.flatMap((exercise) => [
+        exercise.id,
+        ...exercise.sets.map((set) => set.id),
+      ]),
+    ]);
+
+    assert.equal(new Set(ids).size, ids.length);
+  });
+
+  void test("a bodyweight Previous set has no weight", () => {
+    const dir = contentCopy();
+    edit(dir, "training.json", (training) => {
+      training.plan.routines[0].exercises[4].weightKg = 0;
+    });
+
+    const fly = sessionsOf(load("bench-press", "de", dir)).open?.exercises[4];
+
+    assert.equal(fly?.exercise_slug, "cable-pec-fly");
+    assert.deepEqual(
+      fly?.previous_sets.map((set) => set.weight_completed),
+      [null, null, null]
+    );
+  });
+
+  void test("a history out of the Plan's order is refused", () => {
+    const dir = contentCopy();
+    edit(dir, "training.json", (training) => {
+      training.history.reverse();
+    });
+
+    assert.ok(
+      problemsOf(dir).includes(
+        "training.history: the sessions' Routines are lowerB, upperB, lowerA, upperA, not one per Routine in the Plan's order (upperA, lowerA, upperB, lowerB)"
+      )
+    );
+  });
+
+  void test("overlapping sessions are refused", () => {
+    const dir = contentCopy();
+    edit(dir, "training.json", (training) => {
+      training.history[1].minutesBeforeCapture = 5820;
+    });
+
+    assert.ok(
+      problemsOf(dir).includes(
+        "training.history[1]: starts before the session before it finishes"
+      )
+    );
+  });
+
+  void test("a session before the Plan was made, or an open one before the last finish, is refused", () => {
+    const dir = contentCopy();
+    edit(dir, "training.json", (training) => {
+      training.history[0].minutesBeforeCapture = 60_000;
+      training.benchPress.startedMinutesBeforeCapture = 1400;
+    });
+
+    const problems = problemsOf(dir);
+
+    assert.ok(
+      problems.includes(
+        "training.history[0].minutesBeforeCapture: 60000 is not a whole number from 59 to 40320"
+      ),
+      problems.join("\n")
+    );
+    assert.ok(
+      problems.includes(
+        "training.benchPress.startedMinutesBeforeCapture: 1400 is not a whole number from 13 to 1333"
+      ),
+      problems.join("\n")
+    );
+  });
+});
+
 void describe("units", () => {
   void test("US English trains in pounds on US gym increments", () => {
     const snapshot = load("bench-press", "en");
-    const [previous, open] = snapshot.workoutSessions;
+    const { open, upperA: previous } = sessionsOf(snapshot);
     const bench = open?.exercises[0];
 
     assert.deepEqual(snapshot.units, {
@@ -350,7 +482,7 @@ void describe("units", () => {
       assert.equal(snapshot.units.weight, "kg", appLanguage);
       assert.equal(snapshot.profile.weight, 82, appLanguage);
       assert.equal(
-        snapshot.workoutSessions[1]?.exercises[0]?.sets[0]?.weight_recommended,
+        sessionsOf(snapshot).open?.exercises[0]?.sets[0]?.weight_recommended,
         82.5,
         appLanguage
       );
@@ -364,7 +496,7 @@ void describe("units", () => {
 
       assert.deepEqual(bench.plan, plan, appLanguage);
       assert.deepEqual(
-        bench.workoutSessions[1]?.exercises[0]?.sets.map(
+        sessionsOf(bench).open?.exercises[0]?.sets.map(
           (set) => set.weight_recommended
         ),
         plan.routines[0]?.exercises[0]?.sets.map(
@@ -386,6 +518,19 @@ void describe("units", () => {
         problem.includes(
           "barbell-bench-press's 80 kg and 82.5 kg aren't apart in lbs"
         )
+      )
+    );
+  });
+
+  void test("a weight over the Public API's bound in pounds is refused", () => {
+    const dir = contentCopy();
+    edit(dir, "training.json", (training) => {
+      training.plan.routines[1].exercises[1].weightKg = 5000;
+    });
+
+    assert.ok(
+      problemsOf(dir).includes(
+        "training: machine-leg-press's 5000 kg is 11020 lbs, over 10000"
       )
     );
   });
@@ -489,6 +634,13 @@ void describe("translations", () => {
     assert.equal(show.stdout, "");
   });
 
+  void test("the system's dotfiles aren't content", () => {
+    const dir = contentCopy();
+    fs.writeFileSync(path.join(dir, "languages", ".DS_Store"), "");
+
+    assert.deepEqual(problemsOf(dir), []);
+  });
+
   void test("a language Fitme doesn't support is refused", () => {
     const dir = contentCopy();
     fs.copyFileSync(
@@ -528,6 +680,7 @@ void describe("translations", () => {
     const dir = contentCopy();
     edit(dir, "training.json", (training) => {
       training.plan.routines[3].key = "legs";
+      training.history[3].routine = "legs";
     });
 
     const problems = problemsOf(dir);
@@ -653,7 +806,7 @@ void describe("determinism", () => {
 
   void test("the history is fixed to the capture instant", () => {
     const snapshot = load("bench-press", "en");
-    const [previous, open] = snapshot.workoutSessions;
+    const { open, upperA: previous } = sessionsOf(snapshot);
 
     assert.equal(snapshot.capturedAt, "2026-12-14T09:41:00.000Z");
     assert.equal(open?.started_at, "2026-12-14T09:27:00.000Z");
@@ -691,6 +844,8 @@ void describe("check", () => {
       [],
       ["show", "--scene", "library"],
       ["check", "--scene", "library"],
+      ["show", "--scene", "library,bench-press", "--language", "en"],
+      ["show", "--scene", "library", "--language", "en,uk"],
       ["plan"],
     ]) {
       const result = run(args);
