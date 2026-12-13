@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Split góra / dół",
+    "routines": {
+      "upperA": "Góra A — Klatka i plecy",
+      "lowerA": "Dół A — Nacisk na czworogłowe",
+      "upperB": "Góra B — Barki i ramiona",
+      "lowerB": "Dół B — Pośladki i dwugłowe uda"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Ułóż mi 4-dniowy plan na siłownię na budowę mięśni. Na trening mam około godziny.",
+      "reply": "Oto 4-dniowy split góra/dół na budowę mięśni. Każdy trening zajmie około godziny, a każdy mięsień trenujesz dwa razy w tygodniu."
+    },
+    "warmup": {
+      "message": "Jaka rozgrzewka przed treningiem górnej części ciała?",
+      "reply": "Rozrusz barki przed wyciskaniem. Zrób 2 rundy tych ćwiczeń, po około 30 sekund, a potem lekką serię pierwszego ćwiczenia."
+    }
+  }
+}

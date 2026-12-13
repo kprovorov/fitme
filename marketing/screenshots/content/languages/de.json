@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Oberkörper-/Unterkörper-Split",
+    "routines": {
+      "upperA": "Oberkörper A — Brust & Rücken",
+      "lowerA": "Unterkörper A — Fokus Quadrizeps",
+      "upperB": "Oberkörper B — Schultern & Arme",
+      "lowerB": "Unterkörper B — Gesäß & Beinbeuger"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Erstell mir einen 4-Tage-Trainingsplan fürs Gym zum Muskelaufbau. Ich habe etwa eine Stunde pro Training.",
+      "reply": "Hier ist ein 4-Tage-Oberkörper-/Unterkörper-Split für Muskelaufbau. Jedes Training dauert etwa eine Stunde, und jeder Muskel wird zweimal pro Woche trainiert."
+    },
+    "warmup": {
+      "message": "Welches Aufwärmen passt vor meinem Oberkörpertraining?",
+      "reply": "Mobilisiere deine Schultern, bevor du drückst. Mach 2 Runden davon, je etwa 30 Sekunden, dann einen leichten Satz deiner ersten Übung."
+    }
+  }
+}

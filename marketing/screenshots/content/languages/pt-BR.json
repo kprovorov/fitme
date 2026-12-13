@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Divisão superior / inferior",
+    "routines": {
+      "upperA": "Superior A — Peito e costas",
+      "lowerA": "Inferior A — Foco em quadríceps",
+      "upperB": "Superior B — Ombros e braços",
+      "lowerB": "Inferior B — Glúteos e posteriores"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Monte um plano de academia de 4 dias para eu ganhar massa muscular. Tenho cerca de uma hora por treino.",
+      "reply": "Aqui está uma divisão superior/inferior de 4 dias para hipertrofia. Cada treino leva cerca de uma hora, e você treina cada músculo duas vezes por semana."
+    },
+    "warmup": {
+      "message": "Qual é um bom aquecimento antes do meu treino de membros superiores?",
+      "reply": "Solte os ombros antes dos empurrões. Faça 2 rodadas destes, cerca de 30 segundos cada, e depois uma série leve do primeiro exercício."
+    }
+  }
+}

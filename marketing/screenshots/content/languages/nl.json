@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Boven-/onderlichaam split",
+    "routines": {
+      "upperA": "Boven A — Borst & rug",
+      "lowerA": "Onder A — Focus quadriceps",
+      "upperB": "Boven B — Schouders & armen",
+      "lowerB": "Onder B — Billen & hamstrings"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Maak een 4-daags sportschoolplan voor me om spieren op te bouwen. Ik heb ongeveer een uur per training.",
+      "reply": "Hier is een 4-daagse boven-/onderlichaam split voor spiergroei. Elke training duurt ongeveer een uur en je traint elke spier twee keer per week."
+    },
+    "warmup": {
+      "message": "Wat is een goede warming-up voor mijn bovenlichaamtraining?",
+      "reply": "Maak je schouders los voordat je gaat drukken. Doe 2 rondes hiervan, elk ongeveer 30 seconden, en daarna een lichte set van je eerste oefening."
+    }
+  }
+}

@@ -1,0 +1,288 @@
+{
+  "capturedAt": "2026-12-14T09:41:00.000Z",
+  "athlete": {
+    "firstName": "Kirill",
+    "lastName": "Provorov",
+    "age": 32,
+    "gender": "male",
+    "heightCm": 180,
+    "weightKg": 82
+  },
+  "units": {
+    "default": "metric",
+    "regions": {
+      "US": "us"
+    },
+    "loads": {
+      "barbell": {
+        "kg": 2.5,
+        "lbs": 5
+      },
+      "dumbbell": {
+        "kg": 2,
+        "lbs": 5
+      },
+      "kettlebell": {
+        "kg": 4,
+        "lbs": 1
+      },
+      "machine": {
+        "kg": 5,
+        "lbs": 10
+      },
+      "cable": {
+        "kg": 2.5,
+        "lbs": 5
+      }
+    }
+  },
+  "plan": {
+    "goal": "muscle-gain",
+    "experienceLevel": "intermediate",
+    "place": "gym",
+    "frequency": 4,
+    "workoutDuration": 60,
+    "routines": [
+      {
+        "key": "upperA",
+        "exercises": [
+          {
+            "slug": "barbell-bench-press",
+            "load": "barbell",
+            "sets": 4,
+            "reps": 8,
+            "weightKg": 82.5,
+            "restSeconds": 120
+          },
+          {
+            "slug": "barbell-bent-over-row",
+            "load": "barbell",
+            "sets": 4,
+            "reps": 8,
+            "weightKg": 70,
+            "restSeconds": 120
+          },
+          {
+            "slug": "dumbbell-incline-bench-press",
+            "load": "dumbbell",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 28,
+            "restSeconds": 90
+          },
+          {
+            "slug": "machine-pulldown",
+            "load": "machine",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 65,
+            "restSeconds": 90
+          },
+          {
+            "slug": "cable-pec-fly",
+            "load": "cable",
+            "sets": 3,
+            "reps": 12,
+            "weightKg": 15,
+            "restSeconds": 60
+          }
+        ]
+      },
+      {
+        "key": "lowerA",
+        "exercises": [
+          {
+            "slug": "barbell-squat",
+            "load": "barbell",
+            "sets": 4,
+            "reps": 8,
+            "weightKg": 100,
+            "restSeconds": 150
+          },
+          {
+            "slug": "machine-leg-press",
+            "load": "machine",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 180,
+            "restSeconds": 120
+          },
+          {
+            "slug": "dumbbell-bulgarian-split-squat",
+            "load": "dumbbell",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 20,
+            "restSeconds": 90
+          },
+          {
+            "slug": "machine-leg-extension",
+            "load": "machine",
+            "sets": 3,
+            "reps": 12,
+            "weightKg": 55,
+            "restSeconds": 60
+          },
+          {
+            "slug": "standing-calf-raise-machine",
+            "load": "machine",
+            "sets": 4,
+            "reps": 12,
+            "weightKg": 70,
+            "restSeconds": 60
+          }
+        ]
+      },
+      {
+        "key": "upperB",
+        "exercises": [
+          {
+            "slug": "dumbbell-seated-overhead-press",
+            "load": "dumbbell",
+            "sets": 4,
+            "reps": 8,
+            "weightKg": 24,
+            "restSeconds": 120
+          },
+          {
+            "slug": "kettlebell-single-arm-row",
+            "load": "kettlebell",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 24,
+            "restSeconds": 90
+          },
+          {
+            "slug": "dumbbell-lateral-raise",
+            "load": "dumbbell",
+            "sets": 3,
+            "reps": 12,
+            "weightKg": 10,
+            "restSeconds": 60
+          },
+          {
+            "slug": "cable-bar-curl",
+            "load": "cable",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 30,
+            "restSeconds": 60
+          },
+          {
+            "slug": "cable-rope-pushdown",
+            "load": "cable",
+            "sets": 3,
+            "reps": 12,
+            "weightKg": 25,
+            "restSeconds": 60
+          }
+        ]
+      },
+      {
+        "key": "lowerB",
+        "exercises": [
+          {
+            "slug": "barbell-romanian-deadlift",
+            "load": "barbell",
+            "sets": 4,
+            "reps": 8,
+            "weightKg": 90,
+            "restSeconds": 120
+          },
+          {
+            "slug": "barbell-hip-thrust",
+            "load": "barbell",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 100,
+            "restSeconds": 90
+          },
+          {
+            "slug": "seated-leg-curl",
+            "load": "machine",
+            "sets": 3,
+            "reps": 12,
+            "weightKg": 45,
+            "restSeconds": 60
+          },
+          {
+            "slug": "dumbbell-reverse-lunge",
+            "load": "dumbbell",
+            "sets": 3,
+            "reps": 10,
+            "weightKg": 16,
+            "restSeconds": 90
+          },
+          {
+            "slug": "machine-hip-abduction",
+            "load": "machine",
+            "sets": 3,
+            "reps": 15,
+            "weightKg": 50,
+            "restSeconds": 60
+          }
+        ]
+      }
+    ]
+  },
+  "history": [
+    {
+      "routine": "upperA",
+      "minutesBeforeCapture": 5856,
+      "durationMinutes": 58,
+      "results": {
+        "barbell-bench-press": [
+          {
+            "reps": 8,
+            "weightKg": 80
+          },
+          {
+            "reps": 8,
+            "weightKg": 80
+          },
+          {
+            "reps": 7,
+            "weightKg": 80
+          },
+          {
+            "reps": 6,
+            "weightKg": 80
+          }
+        ]
+      }
+    },
+    {
+      "routine": "lowerA",
+      "minutesBeforeCapture": 4411,
+      "durationMinutes": 61,
+      "results": {}
+    },
+    {
+      "routine": "upperB",
+      "minutesBeforeCapture": 2861,
+      "durationMinutes": 55,
+      "results": {}
+    },
+    {
+      "routine": "lowerB",
+      "minutesBeforeCapture": 1391,
+      "durationMinutes": 57,
+      "results": {}
+    }
+  ],
+  "benchPress": {
+    "routine": "upperA",
+    "exerciseSlug": "barbell-bench-press",
+    "startedMinutesBeforeCapture": 14,
+    "starting": {
+      "loggedSets": 1
+    },
+    "expected": {
+      "loggedSets": 2,
+      "restRemainingSeconds": 84
+    }
+  },
+  "warmup": {
+    "exerciseSlugs": ["arm-circles-front-back", "band-external-rotation"]
+  }
+}
