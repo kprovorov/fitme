@@ -116,6 +116,40 @@ describe("the screen check", () => {
     });
   });
 
+  it("matches each row once in order when two items share a name", () => {
+    const twins: SceneExpectation = {
+      list: {
+        items: ["slug-a", "slug-b", "slug-c"].map((id, index) => ({
+          id,
+          label: index < 2 ? "Same" : "Other",
+          media: `/media/${id}.jpg`,
+        })),
+        required: 3,
+      },
+      visible: [],
+    };
+
+    const result = checkScreen(
+      parseHierarchy(
+        hierarchy([
+          row("Same", 200),
+          row("Same", 280),
+          row("Other", 360),
+          ...TAB_BAR,
+        ])
+      ),
+      twins,
+      TABS
+    );
+
+    expect(result.problems).toEqual([]);
+    expect(result.media).toEqual([
+      "/media/slug-a.jpg",
+      "/media/slug-b.jpg",
+      "/media/slug-c.jpg",
+    ]);
+  });
+
   it("fails content in another language as missing", () => {
     const result = check([
       { bounds: "[150,60][250,90]", label: "Бібліотека" },

@@ -186,6 +186,56 @@ const checkVisible = (
 };
 
 /**
+ * The list's rows on screen, top to bottom, each with the item it shows.
+ * A row takes the first item at or after the one the row above it took, so
+ * two items with the same name (two translations that read alike) are two
+ * rows, not the first one twice; a row showing only an earlier item keeps
+ * that one, for the order check to name.
+ */
+const firstShown = (
+  element: ScreenElement,
+  items: readonly ExpectedElement[],
+  from: number
+) => {
+  for (let index = from; index < items.length; index += 1) {
+    const item = items[index];
+
+    if (item && shows(element, item)) {
+      return index;
+    }
+  }
+
+  return -1;
+};
+
+const matchRows = (
+  elements: readonly ScreenElement[],
+  items: readonly ExpectedElement[],
+  area: Bounds
+) => {
+  const candidates = elements
+    .filter(
+      (element) =>
+        overlaps(element.bounds, area) &&
+        items.some((item) => shows(element, item))
+    )
+    .toSorted((a, b) => a.bounds.top - b.bounds.top);
+
+  const rows: { element: ScreenElement; position: number }[] = [];
+  let next = 0;
+
+  for (const element of candidates) {
+    const ahead = firstShown(element, items, next);
+    const position = ahead === -1 ? firstShown(element, items, 0) : ahead;
+
+    rows.push({ element, position });
+    next = Math.max(next, position + 1);
+  }
+
+  return rows;
+};
+
+/**
  * The list: the items on screen, top to bottom, must be its own from the
  * first, in order with none skipped, and its first `required` whole inside
  * the area. Every item on screen counts for its media, a row half under the
@@ -198,15 +248,7 @@ const checkList = (
 ) => {
   const problems: AttemptProblem[] = [];
 
-  const rows = elements
-    .flatMap((element) => {
-      const position = list.items.findIndex((item) => shows(element, item));
-
-      return position === -1 || !overlaps(element.bounds, area)
-        ? []
-        : [{ element, position }];
-    })
-    .toSorted((a, b) => a.element.bounds.top - b.element.bounds.top);
+  const rows = matchRows(elements, list.items, area);
 
   const positions = [...new Set(rows.map(({ position }) => position))];
 
