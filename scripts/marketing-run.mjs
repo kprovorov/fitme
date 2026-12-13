@@ -32,7 +32,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { sha256, textOf, writeAtomically } from "./marketing-files.mjs";
+import {
+  isObject,
+  sha256,
+  textOf,
+  writeAtomically,
+} from "./marketing-files.mjs";
 import {
   bareProblems,
   comparePair,
@@ -137,12 +142,6 @@ const matching = (value, pattern) => {
 
   return text !== undefined && pattern.test(text) ? text : undefined;
 };
-
-/**
- * @param {unknown} value Parsed JSON.
- * @returns {value is Record<string, unknown>} Whether it's a plain object.
- */
-const isObject = (value) => value instanceof Object && !Array.isArray(value);
 
 /**
  * @param {Record<string, unknown>} tools The provenance's `tools`.

@@ -464,7 +464,7 @@ const readListingLocales = (problems) => {
  * @param {ConfigFile} config The selection config.
  * @returns {{problems: string[], selection: Selection}} Problems, if any.
  */
-export const loadSelection = (config) => {
+const loadSelection = (config) => {
   /** @type {string[]} */
   const problems = [];
   const listingLocales = readListingLocales(problems);
@@ -660,7 +660,7 @@ const report = (problems) => {
  * @param {FileResult} result Gets its hash and what's wrong.
  * @returns {DecodedPng | null} The image, when it decodes.
  */
-export const readImage = (file, result) => {
+const readImage = (file, result) => {
   let bytes;
 
   try {

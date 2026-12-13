@@ -158,13 +158,13 @@ What it stages depends on what the checkout tracks:
 
 `collection.json` is the collection's own record. It holds every pair's Scene, App language, folder and the sha256 of both files, plus the run it came from: `runs`, keyed by a hash of the run's provenance. It has no timestamps, so an unchanged pair never changes it.
 
-Nothing outside `iphone/`, `framed/` and `collection.json` is touched: not the Store listing's sets in `app-store/`, the November manifest, the frame layers, the Scene content or the site's `apps/site/public/screens/` exports. After staging, the staged paths, those files' hashes and a full `check` of the collection are verified. If anything is off, the checkout is put back as HEAD has it.
+Nothing outside `iphone/`, `framed/` and `collection.json` is touched: not the Store listing's sets in `app-store/`, the November manifest, the frame layers, the Scene content or the site's `apps/site/public/screens/` exports. After staging, it verifies the staged paths and those files' hashes. It also checks that the folders hold nothing outside the collection, that no two Bare screenshots of the collection have the same pixels, and that `collection.json` hashes its files. Every pair the run brought has passed the pair check already, and the rest are as HEAD has them. If anything is off, the checkout is put back as HEAD has it.
 
 `--report` must be new or empty, and outside the repository. It gets `report.json` and `report.md`, a pull request body:
 
 - the run's provenance and the commit it was compared with;
 - the counts;
-- each changed pair with how many of its Bare screenshot's pixels differ and the box holding them (GitHub's file view shows each changed image before and after);
+- each changed pair with how many pixels of its Bare and Framed screenshots differ, and the box holding them (GitHub's file view shows each changed image before and after);
 - the added and removed files, grouped by folder.
 
 The command prints `changed`, the counts and the number of staged paths as JSON. It exits 0 when it staged the run or found nothing to stage, and 1 when it refused.

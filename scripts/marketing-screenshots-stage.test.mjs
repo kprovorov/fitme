@@ -380,7 +380,13 @@ const stage = (checkout, from, { configFile = config, env, report } = {}) => {
 
   return {
     ...result,
-    nameStatus: git(checkout, "diff", "--cached", "--name-status"),
+    nameStatus: git(
+      checkout,
+      "diff",
+      "--cached",
+      "--no-renames",
+      "--name-status"
+    ),
     report: reportJson === null ? null : JSON.parse(reportJson),
     reportDir,
     reportMarkdown: read("report.md"),
@@ -735,9 +741,10 @@ void describe("a refresh once the collection is replaced", () => {
     assert.equal(result.report.unchanged.length, 3);
     assert.deepEqual(result.report.additions, []);
     assert.deepEqual(result.report.removals, []);
+    assert.ok(result.report.changes[0].framedDifference.pixels > 0);
     assert.match(
       result.reportMarkdown,
-      /^\| library \| uk \| `uk-UA` \| 3162132 px in 1206×2622 at \(0, 0\) \|$/mu
+      /^\| library \| uk \| `uk-UA` \| 3162132 px in 1206×2622 at \(0, 0\) \| \d+ px in \d+×\d+ at \(\d+, \d+\) \|$/mu
     );
   });
 

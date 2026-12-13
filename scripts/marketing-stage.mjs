@@ -23,7 +23,12 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import { sha256, textOf, writeAtomically } from "./marketing-files.mjs";
+import {
+  isObject,
+  sha256,
+  textOf,
+  writeAtomically,
+} from "./marketing-files.mjs";
 import {
   holdsPrivate,
   parseProvenance,
@@ -43,7 +48,7 @@ import { decodePng, PngError, pngChunkTypes } from "./png-pixels.mjs";
  * @typedef {RunCapture & {run: string}} CollectionEntry
  * @typedef {{captures: CollectionEntry[], previousCollection: string, runs: Record<string, Provenance>}} Collection
  * @typedef {{box: {height: number, width: number, x: number, y: number} | null, pixels: number}} Difference
- * @typedef {{appLanguage: string, bare: string, difference?: Difference, folder: string, framed: string, scene: string}} ReportPair
+ * @typedef {{appLanguage: string, bare: string, difference?: Difference | null, folder: string, framed: string, framedDifference?: Difference | null, scene: string}} ReportPair
  * @typedef {{checkPairs: (run: {plan: Plan, root: string, selection: Selection}) => {problems: string[], results: PairResult[]}, extraProblems: (selection: Selection, root: string) => string[], planRun: (options: {languages?: string[], scenes?: string[], selection: Selection}) => {plan?: Plan, problems: string[]}}} PlanTools
  */
 
@@ -87,12 +92,6 @@ class StageError extends Error {
     this.problems = problems;
   }
 }
-
-/**
- * @param {unknown} value Parsed JSON.
- * @returns {value is Record<string, unknown>} Whether it's a plain object.
- */
-const isObject = (value) => value instanceof Object && !Array.isArray(value);
 
 /**
  * @param {unknown} value Parsed JSON.
@@ -268,11 +267,11 @@ const samePixels = (a, b) =>
  * them.
  * @param {DecodedPng} before The committed image.
  * @param {DecodedPng} after The run's.
- * @returns {Difference | undefined} The difference, unless the sizes differ.
+ * @returns {Difference | null} The difference, unless the sizes differ.
  */
 const differenceOf = (before, after) => {
   if (before.width !== after.width || before.height !== after.height) {
-    return;
+    return null;
   }
 
   let pixels = 0;
@@ -695,16 +694,18 @@ const readCollection = (root, tracked) => {
  * @param {Provenance} provenance The run's provenance.
  * @returns {string} Its id.
  */
-const runId = (provenance) =>
+const runId = ({ device, fixtures, media, sourceCommit, tools }) =>
   sha256(
     new TextEncoder().encode(
-      JSON.stringify(
-        Object.fromEntries(
-          Object.entries(provenance).toSorted(([a], [b]) =>
-            a < b ? -1 : Number(a > b)
-          )
-        )
-      )
+      JSON.stringify([
+        device,
+        fixtures,
+        media,
+        sourceCommit,
+        Object.entries(tools).toSorted(([a], [b]) =>
+          a < b ? -1 : Number(a > b)
+        ),
+      ])
     )
   ).slice(0, RUN_ID_LENGTH);
 
@@ -830,12 +831,13 @@ const comparePairs = ({ from, plan, root, tracked }) => {
       continue;
     }
 
-    const difference =
-      beforeBare === null ? undefined : differenceOf(beforeBare, afterBare);
-
-    result.changes.push(
-      difference === undefined ? pair : { ...pair, difference }
-    );
+    result.changes.push({
+      ...pair,
+      difference:
+        beforeBare === null ? null : differenceOf(beforeBare, afterBare),
+      framedDifference:
+        beforeFramed === null ? null : differenceOf(beforeFramed, afterFramed),
+    });
   }
 
   return result;
@@ -922,16 +924,16 @@ const groupedPaths = (paths) => {
 };
 
 /**
- * @param {Difference | undefined} difference A changed pair's difference.
+ * @param {Difference | null | undefined} difference A changed image's difference.
  * @returns {string} Its pixels and box, for a table cell.
  */
 const describeDifference = (difference) => {
-  if (difference === undefined) {
-    return "a new size, or a file that didn't decode";
+  if (difference === null || difference === undefined) {
+    return "new size, or none before";
   }
 
   if (difference.box === null) {
-    return "the Framed screenshot only";
+    return "none";
   }
 
   const { height, width, x, y } = difference.box;
@@ -940,8 +942,23 @@ const describeDifference = (difference) => {
 };
 
 /**
+ * @param {string} mode `replacement` or `refresh`.
+ * @param {string | null} previousCollection The commit an earlier replacement recorded.
+ * @returns {string} What the staging is, for the report's heading.
+ */
+const headingFor = (mode, previousCollection) => {
+  if (mode === "refresh") {
+    return "refresh";
+  }
+
+  return previousCollection === null
+    ? "the first complete replacement"
+    : "a complete replacement";
+};
+
+/**
  * The review summary, as a pull request's body would show it.
- * @param {Record<string, unknown> & {additions: ReportPair[], baseCommit: string, changes: ReportPair[], mode: string, provenance: Provenance, removals: string[], unchanged: ReportPair[]}} report The report.
+ * @param {Record<string, unknown> & {additions: ReportPair[], baseCommit: string, changes: ReportPair[], mode: string, previousCollection: string | null, provenance: Provenance, removals: string[], unchanged: ReportPair[]}} report The report.
  * @returns {string} Markdown.
  */
 const renderMarkdown = ({
@@ -949,6 +966,7 @@ const renderMarkdown = ({
   baseCommit,
   changes,
   mode,
+  previousCollection,
   provenance,
   removals,
   unchanged,
@@ -958,9 +976,7 @@ const renderMarkdown = ({
     .join(", ");
 
   const lines = [
-    mode === "replacement"
-      ? "# Marketing screenshots: the first complete replacement"
-      : "# Marketing screenshots: refresh",
+    `# Marketing screenshots: ${headingFor(mode, previousCollection)}`,
     "",
     `Captured from \`${provenance.sourceCommit}\` on ${provenance.device}, with fixtures ${provenance.fixtures}, media ${provenance.media} and ${tools}. Compared with \`${baseCommit}\`.`,
     "",
@@ -979,7 +995,7 @@ const renderMarkdown = ({
     return lines.join("\n");
   }
 
-  if (mode === "replacement") {
+  if (mode === "replacement" && previousCollection === null) {
     lines.push(
       `The collection before this one stays in Git at \`${baseCommit}\` (\`collection.json\`'s \`previousCollection\`), with its manifest: \`git show ${baseCommit}:<path>\` reads any of its files, such as the Store listing compositor's inputs under \`marketing/screenshots/framed/\`.`,
       ""
@@ -990,13 +1006,13 @@ const renderMarkdown = ({
     lines.push(
       "## Changed",
       "",
-      "Each pair's Bare and Framed screenshot changed; the Files changed tab shows each image before and after. The difference is the Bare screenshot's.",
+      "The Files changed tab shows each image before and after. Each difference is how many pixels changed, and the box holding them.",
       "",
-      "| Scene | App language | Folder | Difference |",
-      "| --- | --- | --- | --- |",
+      "| Scene | App language | Folder | Bare | Framed |",
+      "| --- | --- | --- | --- | --- |",
       ...changes.map(
-        ({ appLanguage, difference, folder, scene }) =>
-          `| ${scene} | ${appLanguage} | \`${folder}\` | ${describeDifference(difference)} |`
+        ({ appLanguage, difference, folder, framedDifference, scene }) =>
+          `| ${scene} | ${appLanguage} | \`${folder}\` | ${describeDifference(difference)} | ${describeDifference(framedDifference)} |`
       ),
       ""
     );
@@ -1046,22 +1062,34 @@ const reportProblem = (dir, root) => {
  * @param {string} root The checkout.
  * @param {Set<string>} tracked The paths HEAD has.
  * @param {string[]} touched Every path the staging wrote or removed.
+ * @returns {string[]} The git commands that failed, leaving the checkout as it is.
  */
 const rollBack = (root, tracked, touched) => {
   const inHead = touched.filter((file) => tracked.has(file));
   const added = touched.filter((file) => !tracked.has(file));
+  /** @type {string[]} */
+  const failures = [];
 
-  if (inHead.length > 0) {
-    git(root, ["restore", "--source=HEAD", "--staged", "--worktree"], inHead);
+  if (
+    inHead.length > 0 &&
+    !git(root, ["restore", "--source=HEAD", "--staged", "--worktree"], inHead)
+      .ok
+  ) {
+    failures.push("git restore");
   }
 
-  if (added.length > 0) {
-    git(root, ["rm", "-q", "--cached", "--ignore-unmatch"], added);
-
-    for (const file of added) {
-      fs.rmSync(path.join(root, file), { force: true });
-    }
+  if (
+    added.length > 0 &&
+    !git(root, ["rm", "-q", "--cached", "--ignore-unmatch"], added).ok
+  ) {
+    failures.push("git rm --cached");
   }
+
+  for (const file of added) {
+    fs.rmSync(path.join(root, file), { force: true });
+  }
+
+  return failures;
 };
 
 /**
@@ -1118,7 +1146,9 @@ const stagedProblems = ({
   tools,
 }) => {
   const staged = new Set(
-    nulList(gitOrFail(root, ["diff", "--cached", "--name-only", "-z"]))
+    nulList(
+      gitOrFail(root, ["diff", "--cached", "--no-renames", "--name-only", "-z"])
+    )
   );
 
   const problems = [
@@ -1160,11 +1190,13 @@ const stagedProblems = ({
 
 /**
  * Applies the changes and stages them, then checks the result (see
- * stagedProblems). Anything wrong is put back as HEAD has it.
- * @param {{collectionText: string | null, from: string, full: Plan, removals: string[], root: string, selection: Selection, tools: PlanTools, tracked: Set<string>, writes: string[]}} options What to stage.
+ * stagedProblems), then runs `finish`, the report's writing. Anything wrong,
+ * the report failing to write included, is put back as HEAD has it.
+ * @param {{collectionText: string | null, finish: () => void, from: string, full: Plan, removals: string[], root: string, selection: Selection, tools: PlanTools, tracked: Set<string>, writes: string[]}} options What to stage.
  */
 const applyAndStage = ({
   collectionText,
+  finish,
   from,
   full,
   removals,
@@ -1215,15 +1247,25 @@ const applyAndStage = ({
     if (problems.length > 0) {
       throw new StageError(problems);
     }
+
+    finish();
   } catch (error) {
-    rollBack(root, tracked, touched);
+    const failures = rollBack(root, tracked, touched);
+
+    if (failures.length > 0) {
+      throw new StageError([
+        ...(error instanceof StageError ? error.problems : [String(error)]),
+        `putting the checkout back failed (${failures.join(", ")}): check \`git status\` before staging again`,
+      ]);
+    }
+
     throw error;
   }
 };
 
 /**
- * Checks the run and its output and report directories before anything in
- * the checkout is read.
+ * Checks the run and its output and report directories, before anything in
+ * the checkout is written.
  * @param {{env: NodeJS.ProcessEnv, from: string, report: string, root: string, selection: Selection, tools: PlanTools}} options The staging.
  * @returns {{captures: RunCapture[], plan: Plan, provenance: Provenance}} The checked run.
  */
@@ -1262,7 +1304,7 @@ const checkedRun = ({ env, from, report, root, selection, tools }) => {
  * replacement while it doesn't hold exactly the collection, a refresh once it
  * does.
  * @param {{checkout: {baseCommit: string, tracked: Set<string>}, plan: Plan, root: string, selection: Selection, tools: PlanTools}} options The run's plan, the checkout as readCheckout read it and the collection.
- * @returns {{baseCommit: string, existing: Collection | null, full: Plan, removals: string[], tracked: Set<string>}} The checkout.
+ * @returns {{baseCommit: string, existing: Collection | null, full: Plan, removals: string[], replaces: boolean, tracked: Set<string>}} The checkout, and whether the run replaces the collection.
  */
 const readTarget = ({ checkout, plan, root, selection, tools }) => {
   const { baseCommit, tracked } = checkout;
@@ -1294,7 +1336,14 @@ const readTarget = ({ checkout, plan, root, selection, tools }) => {
     ]);
   }
 
-  return { baseCommit, existing, full, removals, tracked };
+  return {
+    baseCommit,
+    existing,
+    full,
+    removals,
+    replaces: !holdsCollection,
+    tracked,
+  };
 };
 
 /**
@@ -1387,7 +1436,8 @@ export const stageRun = (options) => {
       changed: staged.length > 0,
       changes,
       complete: plan.complete,
-      mode: target.existing === null ? "replacement" : "refresh",
+      mode: target.replaces ? "replacement" : "refresh",
+      previousCollection: target.existing?.previousCollection ?? null,
       provenance,
       removals: target.removals,
       selection: {
@@ -1411,9 +1461,15 @@ export const stageRun = (options) => {
       ]);
     }
 
+    const writeReport = () => {
+      writeText(path.join(report, REPORT_JSON), reportJson);
+      writeText(path.join(report, REPORT_MARKDOWN), reportMarkdown);
+    };
+
     if (staged.length > 0) {
       applyAndStage({
         collectionText,
+        finish: writeReport,
         from,
         full: target.full,
         removals: target.removals,
@@ -1423,10 +1479,9 @@ export const stageRun = (options) => {
         tracked: target.tracked,
         writes,
       });
+    } else {
+      writeReport();
     }
-
-    writeText(path.join(report, REPORT_JSON), reportJson);
-    writeText(path.join(report, REPORT_MARKDOWN), reportMarkdown);
 
     console.log(
       JSON.stringify(
@@ -1452,8 +1507,16 @@ export const stageRun = (options) => {
       throw error;
     }
 
+    // A problem names files of the run's output, so it's screened like
+    // everything else the staging writes.
+    const secrets = privateValues(env);
+
     for (const problem of error.problems) {
-      console.error(problem);
+      console.error(
+        holdsPrivate(problem, secrets)
+          ? "a problem naming a private SCREENSHOTS_* value (not shown)"
+          : problem
+      );
     }
 
     console.error("nothing staged");
