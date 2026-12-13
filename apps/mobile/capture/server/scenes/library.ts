@@ -71,6 +71,7 @@ export const scene: CaptureScene = {
       ...athlete,
       expect: {
         list: { items: rows, required: LIBRARY_REQUIRED_ROWS },
+        video: null,
         visible: [{ id: "title", label: i18n.t("tabs.library"), media: null }],
       },
     };

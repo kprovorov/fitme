@@ -10,7 +10,7 @@ import { z } from "zod";
 import type { ExpectedElement, SceneExpectation } from "../server/scene";
 import type { AttemptProblem } from "./reasons";
 
-interface Bounds {
+export interface Bounds {
   readonly bottom: number;
   readonly left: number;
   readonly right: number;
@@ -145,6 +145,8 @@ const hasArea = ({ bottom, left, right, top }: Bounds) =>
 
 /** What a screen check found: its problems, and the media it shows. */
 export interface ScreenCheck {
+  /** Where each `visible` element found whole is, by its id, in points. */
+  readonly bounds: ReadonlyMap<string, Bounds>;
   /** The paths of the images the expected elements on screen show. */
   readonly media: readonly string[];
   readonly problems: readonly AttemptProblem[];
@@ -202,7 +204,11 @@ const checkVisible = (
     }
   }
 
-  return { media, problems, shown };
+  const bounds = new Map(
+    [...foundById].map(([id, element]) => [id, element.bounds] as const)
+  );
+
+  return { bounds, media, problems, shown };
 };
 
 /**
@@ -415,6 +421,7 @@ export const checkScreen = (
   const shown = [...visible.shown, ...list.shown];
 
   return {
+    bounds: visible.bounds,
     media: [...visible.media, ...list.media],
     problems: [
       ...visible.problems,

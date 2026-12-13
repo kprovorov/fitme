@@ -232,6 +232,7 @@ describe("the Arnold warmup Scene", () => {
 
       expect(expectation).toEqual({
         list: null,
+        video: null,
         visible: [
           { id: "request", label: TEXT[language].userMessage, media: null },
           { id: "reply", label: TEXT[language].reply, media: null },

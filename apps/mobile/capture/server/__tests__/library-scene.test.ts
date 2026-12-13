@@ -131,11 +131,9 @@ afterEach(async () => {
 
 describe("the Library Scene", () => {
   it("is found by its file, beside the other Scenes", () => {
-    expect([...captureScenes.keys()]).toEqual([
-      "arnold-warmup",
-      "library",
-      "smoke",
-    ]);
+    expect([...captureScenes.keys()]).toEqual(
+      expect.arrayContaining(["arnold-warmup", "library", "smoke"])
+    );
   });
 
   it("expects the App language's first page, in its order, with its thumbnails", () => {
@@ -160,6 +158,7 @@ describe("the Library Scene", () => {
         ],
         required: LIBRARY_REQUIRED_ROWS,
       },
+      video: null,
       visible: [{ id: "title", label: "Бібліотека", media: null }],
     });
     expect(startup).toMatchObject({

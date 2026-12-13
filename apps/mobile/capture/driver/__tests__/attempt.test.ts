@@ -40,6 +40,38 @@ const EXERCISES = Array.from({ length: 8 }, (_, index) =>
 
 const SLUGS = EXERCISES.map(({ slug }) => slug);
 
+/** The Exercise of an Exercise detail Scene, made up but for its slug. */
+const CURL = fakeExercise("cable-bar-curl", {
+  difficulty: "intermediate",
+  equipment: ["cable"],
+  movement_patterns: ["pull"],
+  name: "Example Curl",
+  translations: {
+    uk: { name: "Приклад згинання", short_description: "Опис згинання" },
+  },
+  video: { extension: "mp4", oid: "c".repeat(64) },
+});
+
+const CURL_CLIP = `/storage/v1/object/public/library/cable-bar-curl/${"c".repeat(64)}.mp4`;
+
+/** The Exercise detail on screen, in points: the clip, then its text. */
+const CURL_SCREEN = [
+  { bounds: "[8,100][394,335]", label: "Відео: Приклад згинання" },
+  { bounds: "[16,350][300,380]", label: "Приклад згинання" },
+  { bounds: "[16,390][150,410]", label: "Обладнання: Блок" },
+  { bounds: "[160,390][300,410]", label: "Складність: Середній рівень" },
+  { bounds: "[16,415][150,435]", label: "Тип руху: Тяга" },
+  { bounds: "[16,450][386,500]", label: "Опис згинання" },
+  {
+    bounds: "[16,600][200,640]",
+    label: "Додати нотатку до вправи Приклад згинання",
+  },
+];
+
+/** The clip's box on the screenshot, in pixels (3 to a point). */
+const inClip = (x: number, y: number) =>
+  x >= 24 && x < 1182 && y >= 300 && y < 1005;
+
 const thumbnailOf = (index: number) =>
   `${THUMBNAIL}/example-${index}/${String(index).repeat(64)}.jpg`;
 
@@ -55,6 +87,10 @@ interface Device {
   rows: number;
   languageTag: string;
   regionCode: string;
+  /** What the screen shows instead of the Library's rows, if anything. */
+  screen: { bounds: string; label: string }[] | null;
+  /** The clips it reports held or failed. */
+  videos: { path: string; seconds: number | null; status: string }[];
 }
 
 let dir: string;
@@ -138,7 +174,25 @@ const launchApp = async () => {
       report({ kind: "media", path: thumbnailOf(index), status: "displayed" })
     )
   );
+  await Promise.all(
+    device.videos.map((video) => report({ kind: "video", ...video }))
+  );
 };
+
+/** The screen Maestro reads: the device's own, or the Library's rows. */
+const screenNow = () =>
+  device.screen
+    ? JSON.stringify({
+        attributes: { accessibilityText: "", bounds: "[0,0][402,874]" },
+        children: device.screen.map(({ bounds, label }) => ({
+          attributes: { accessibilityText: label, bounds },
+          children: [],
+        })),
+      })
+    : hierarchy(
+        Array.from({ length: device.rows }, (_, index) => `Приклад ${index}`),
+        "Бібліотека"
+      );
 
 /** `xcrun simctl` and `maestro` on a Mac that has the capture device. */
 const run: RunCommand = async (file, args) => {
@@ -151,12 +205,7 @@ const run: RunCommand = async (file, args) => {
   }
 
   if (file === "maestro") {
-    return ok(
-      hierarchy(
-        Array.from({ length: device.rows }, (_, index) => `Приклад ${index}`),
-        "Бібліотека"
-      )
-    );
+    return ok(screenNow());
   }
 
   switch (command) {
@@ -256,8 +305,11 @@ const dependencies = (): AttemptDependencies => ({
           },
         }),
         library: {
-          bundle: { exercises: EXERCISES, version: 2 },
-          lookup: () => null,
+          bundle: { exercises: [...EXERCISES, CURL], version: 2 },
+          lookup: (pathname) =>
+            pathname === CURL_CLIP
+              ? { contentType: "video/mp4", file: pathname, size: 4 }
+              : null,
           manifest: {
             firstPages: { uk: { slugs: SLUGS, total: SLUGS.length } },
           },
@@ -289,6 +341,8 @@ beforeEach(() => {
     languageTag: "uk-UA",
     regionCode: "UA",
     rows: 8,
+    screen: null,
+    videos: [],
   };
 });
 
@@ -478,5 +532,100 @@ describe("one attempt", () => {
     expect(said).not.toContain("athlete@example.com");
     expect(said).not.toContain("Приклад");
     expect(said).not.toContain("Kirill");
+  });
+});
+
+describe("one attempt at an Exercise detail", () => {
+  const CURL_TARGET = { ...TARGET, scene: "exercise-cable-bar-curl" } as const;
+
+  /** A screen with a grey figure in the clip, and a seconds-old answer. */
+  const SHOWN = new Uint8Array(BARE_SIZE.width * BARE_SIZE.height * 4);
+
+  for (let y = 0; y < BARE_SIZE.height; y += 1) {
+    for (let x = 0; x < BARE_SIZE.width; x += 1) {
+      const figure = x > 500 && x < 700;
+      const value = inClip(x, y) ? (figure ? 120 : 236) : 18;
+      SHOWN.set([value, value, value, 255], (y * BARE_SIZE.width + x) * 4);
+    }
+  }
+
+  const BLANK = new Uint8Array(SHOWN.length).map((_, index) =>
+    index % 4 === 3 ? 255 : 236
+  );
+
+  const exerciseDependencies = (pixels = SHOWN): AttemptDependencies => ({
+    ...dependencies(),
+    decodePng: () => ({ ...decodePng(), pixels }),
+  });
+
+  beforeEach(() => {
+    device = {
+      ...device,
+      displayed: [],
+      screen: CURL_SCREEN,
+      videos: [{ path: CURL_CLIP, seconds: 105.5 / 30, status: "held" }],
+    };
+  });
+
+  it("writes the Bare screenshot with its clip held at its frame", async () => {
+    await expect(
+      runAttempt(CURL_TARGET, exerciseDependencies())
+    ).resolves.toEqual({ ok: true });
+    expect(existsSync(path.join(dir, "bare.png"))).toBe(true);
+  });
+
+  it("fails a clip that never held, another clip, or one held elsewhere, as missing media", async () => {
+    const other = CURL_CLIP.replace("cable-bar-curl", "machine-pulldown");
+
+    for (const videos of [
+      [],
+      [{ path: CURL_CLIP, seconds: null, status: "failed" }],
+      [{ path: other, seconds: 105.5 / 30, status: "held" }],
+      [{ path: CURL_CLIP, seconds: 0, status: "held" }],
+    ]) {
+      device = { ...device, videos };
+
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one attempt after another
+      const result = await runAttempt(CURL_TARGET, exerciseDependencies());
+
+      expect(result.ok ? null : reasonOf(result.problems)).toBe(
+        "missing-media"
+      );
+      expect(existsSync(path.join(dir, "bare.png"))).toBe(false);
+    }
+  });
+
+  it("fails a blank player as missing media, though the app said it held", async () => {
+    const result = await runAttempt(CURL_TARGET, exerciseDependencies(BLANK));
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [
+        {
+          message: `${CURL_CLIP} shows a blank player`,
+          reason: "missing-media",
+        },
+      ],
+    });
+    expect(existsSync(path.join(dir, "bare.png"))).toBe(false);
+  });
+
+  it("fails the description off screen, or a note in Add Note's place, as missing content", async () => {
+    device = {
+      ...device,
+      screen: CURL_SCREEN.filter(({ label }) => label !== "Опис згинання"),
+    };
+
+    const result = await runAttempt(CURL_TARGET, exerciseDependencies());
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [
+        {
+          message: `"short-description" isn't on screen`,
+          reason: "missing-content",
+        },
+      ],
+    });
   });
 });

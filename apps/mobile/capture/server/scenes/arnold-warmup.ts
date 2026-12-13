@@ -138,6 +138,7 @@ export const scene: CaptureScene = {
       ...athlete,
       expect: {
         list: null,
+        video: null,
         visible: [
           {
             id: "request",

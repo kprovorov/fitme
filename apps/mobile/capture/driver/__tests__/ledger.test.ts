@@ -7,6 +7,7 @@ import {
   ledgerProblems,
   localeProblems,
   mediaProblems,
+  videoProblems,
 } from "~/capture/driver/ledger";
 import type {
   CaptureLedger,
@@ -154,6 +155,90 @@ describe("the launch's requests and reports", () => {
     expect(mediaProblems(reports, 1, ["/a.jpg", "/b.jpg", "/c.jpg"])).toEqual([
       { message: "/b.jpg failed to load", reason: "missing-media" },
       { message: "/c.jpg was never displayed", reason: "missing-media" },
+    ]);
+  });
+});
+
+describe("the launch's clip", () => {
+  const CLIP = "/storage/v1/object/public/library/example/clip.mp4";
+  const EXPECTED_CLIP = { element: "clip", path: CLIP, seconds: 30.5 / 30 };
+
+  const video = (
+    status: "failed" | "held",
+    seconds: number | null,
+    { launch = 1, path = CLIP } = {}
+  ) => ({ kind: "video" as const, launch, path, seconds, status });
+
+  it("passes the clip held at its frame in this launch", () => {
+    expect(
+      videoProblems(ledger([video("held", 30.5 / 30 + 0.01)]), 1, EXPECTED_CLIP)
+    ).toEqual([]);
+  });
+
+  it("fails a clip never held, or held in another launch, as missing media", () => {
+    for (const reports of [[], [video("held", 30.5 / 30, { launch: 2 })]]) {
+      expect(videoProblems(ledger(reports), 1, EXPECTED_CLIP)).toEqual([
+        { message: `${CLIP} was never held`, reason: "missing-media" },
+      ]);
+    }
+  });
+
+  it("fails a clip that failed or a seek that landed elsewhere as missing media", () => {
+    expect(
+      videoProblems(ledger([video("failed", null)]), 1, EXPECTED_CLIP)
+    ).toEqual([
+      {
+        message: `${CLIP} couldn't be held at ${30.5 / 30}s`,
+        reason: "missing-media",
+      },
+    ]);
+    expect(videoProblems(ledger([video("held", 2)]), 1, EXPECTED_CLIP)).toEqual(
+      [
+        {
+          message: `${CLIP} was held at 2s, not ${30.5 / 30}s`,
+          reason: "missing-media",
+        },
+      ]
+    );
+  });
+
+  it("fails another clip on screen as missing media, held or not", () => {
+    const other = "/storage/v1/object/public/library/other/clip.mp4";
+
+    expect(
+      videoProblems(
+        ledger([video("held", 30.5 / 30), video("held", 1, { path: other })]),
+        1,
+        EXPECTED_CLIP
+      )
+    ).toEqual([
+      {
+        message: `the screen played ${other}, not ${CLIP}`,
+        reason: "missing-media",
+      },
+    ]);
+  });
+
+  it("names a clip off the fixture server as such", () => {
+    expect(
+      videoProblems(
+        ledger([
+          {
+            kind: "video",
+            launch: 1,
+            path: null,
+            seconds: null,
+            status: "failed",
+          },
+        ]),
+        1,
+        EXPECTED_CLIP
+      )
+    ).toEqual([
+      {
+        message: `the screen played a clip off the fixture server, not ${CLIP}`,
+        reason: "missing-media",
+      },
     ]);
   });
 });
