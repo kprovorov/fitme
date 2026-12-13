@@ -22,6 +22,8 @@ export interface ScreenElement {
   /** The indices of every element it sits inside. */
   readonly ancestors: readonly number[];
   readonly bounds: Bounds;
+  /** Its test id (React Native's `testID`, iOS's accessibility identifier). */
+  readonly testId: string;
   readonly index: number;
   /** What VoiceOver reads for it, or its text. */
   readonly label: string;
@@ -73,6 +75,7 @@ export const parseHierarchy = (json: string): ScreenElement[] => {
         bounds,
         index,
         label: (accessibilityText || title || text || "").trim(),
+        testId: node.attributes["resource-id"] ?? "",
       });
     }
 
@@ -119,10 +122,14 @@ export const visibleArea = (
   };
 };
 
-/** An element showing `expected`: its label, or its label and a comma. */
+/**
+ * An element showing `expected`: its label, or its label and a comma, with
+ * the test id it must have.
+ */
 const shows = (element: ScreenElement, expected: ExpectedElement) =>
-  element.label === expected.label ||
-  element.label.startsWith(`${expected.label},`);
+  (expected.testId === undefined || element.testId === expected.testId) &&
+  (element.label === expected.label ||
+    element.label.startsWith(`${expected.label},`));
 
 const inside = (inner: Bounds, outer: Bounds) =>
   inner.left >= outer.left &&
@@ -145,7 +152,10 @@ export interface ScreenCheck {
   readonly shown: readonly ScreenElement[];
 }
 
-/** The `visible` elements: each whole inside the area somewhere. */
+/**
+ * The `visible` elements: each whole inside the area somewhere, and one that
+ * must sit inside another expected element inside the one found for it.
+ */
 const checkVisible = (
   elements: readonly ScreenElement[],
   expected: readonly ExpectedElement[],
@@ -154,18 +164,28 @@ const checkVisible = (
   const problems: AttemptProblem[] = [];
   const shown: ScreenElement[] = [];
   const media: string[] = [];
+  const foundById = new Map<string, ScreenElement>();
 
   for (const item of expected) {
+    const container =
+      item.within === undefined ? undefined : foundById.get(item.within);
+
     // In the area at least in part: the tab bar's own title, which can
     // read the same as a screen's, is never the screen's content.
     const found = elements.filter(
-      (element) => shows(element, item) && overlaps(element.bounds, area)
+      (element) =>
+        shows(element, item) &&
+        overlaps(element.bounds, area) &&
+        (item.within === undefined ||
+          (container !== undefined &&
+            element.ancestors.includes(container.index)))
     );
 
     const whole = found.find((element) => inside(element.bounds, area));
 
     if (whole) {
       shown.push(whole);
+      foundById.set(item.id, whole);
 
       if (item.media !== null) {
         media.push(item.media);
@@ -292,6 +312,32 @@ const checkList = (
   return { media, problems, shown };
 };
 
+/** How thin a scroll indicator's bar is, in points. */
+const SCROLL_BAR_THICKNESS = 4;
+
+/**
+ * Whether `element` is a scroll view's indicator: an element holding nothing
+ * but its thin bar, which iOS lays over the content beside it whether or not
+ * the content runs past the screen.
+ */
+const isScrollIndicator = (
+  elements: readonly ScreenElement[],
+  element: ScreenElement
+) => {
+  const children = elements.filter(
+    ({ ancestors }) => ancestors.at(-1) === element.index
+  );
+
+  return (
+    children.length > 0 &&
+    children.every(
+      ({ bounds }) =>
+        bounds.right - bounds.left <= SCROLL_BAR_THICKNESS ||
+        bounds.bottom - bounds.top <= SCROLL_BAR_THICKNESS
+    )
+  );
+};
+
 /** Whether `bounds` covers the whole screen: a window or toolbar, not an overlay. */
 const coversScreen = ({ bottom, left, right, top }: Bounds) =>
   left <= 0 && top <= 0 && right >= SCREEN.width && bottom >= SCREEN.height;
@@ -338,7 +384,8 @@ const checkOverlays = (
         (scrollView === null || !other.ancestors.includes(scrollView)) &&
         hasArea(other.bounds) &&
         !coversScreen(other.bounds) &&
-        overlaps(other.bounds, target.bounds)
+        overlaps(other.bounds, target.bounds) &&
+        !isScrollIndicator(elements, other)
     );
   });
 

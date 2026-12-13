@@ -148,11 +148,13 @@ export type ArnoldFailure =
 
 /**
  * A tool call the next turn makes before it answers: completed with its
- * `output`, or failed with an `error` message (a thrown tool error).
+ * `output`, or failed with an `error` message (a thrown tool error). `id` is
+ * its call id, `call_fake_<n>` when left out; a replayed Conversation keeps
+ * its own, so the same script streams the same ids on every run.
  */
 export type FakeToolCall =
-  | { input?: ClientContext; name: string; output: Json }
-  | { error: string; input?: ClientContext; name: string };
+  | { id?: string; input?: ClientContext; name: string; output: Json }
+  | { error: string; id?: string; input?: ClientContext; name: string };
 
 /** One answer to an interaction (an approval), as the app sent it. */
 export type SentAnswer = z.infer<typeof answerSchema>;
@@ -1760,10 +1762,10 @@ class FakeArnold {
   ) {
     const scope = { runId, turnId };
 
-    const callIds = calls.map(() => {
+    const callIds = calls.map((call) => {
       this.callCount += 1;
 
-      return `call_fake_${this.callCount}`;
+      return call.id ?? `call_fake_${this.callCount}`;
     });
 
     commit(session, [

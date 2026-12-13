@@ -15,7 +15,13 @@ import { createI18n } from "@fitme/i18n";
 import type { FixtureServer, ScenePick } from "../server/fixture-server";
 import { SceneUnavailableError } from "../server/scene";
 import type { RunCommand } from "./commands";
-import { findDevice, installApp, iosLocaleOf, prepareDevice } from "./device";
+import {
+  findDevice,
+  installApp,
+  iosLocaleOf,
+  prepareDevice,
+  terminateApp,
+} from "./device";
 import { attemptFlow, CAPTURE_BUNDLE_ID } from "./flow";
 import {
   launchProblems,
@@ -265,6 +271,10 @@ const capture = async (
   }
 
   const udid = await findDevice(run);
+
+  // Before the Scene is picked: whatever an earlier attempt's app asks for
+  // until it's gone counts for no launch of this one.
+  await terminateApp(run, { bundleId: CAPTURE_BUNDLE_ID, udid });
   const { expect: expectation, startup } = pick(server, target);
 
   if (expectation === null) {

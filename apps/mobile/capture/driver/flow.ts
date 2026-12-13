@@ -34,6 +34,9 @@ const waitFor = (expected: ExpectedElement, timeout: number) => [
   "    visible:",
   // JSON's string is YAML's double-quoted scalar.
   `      text: ${JSON.stringify(textPattern(expected))}`,
+  ...(expected.testId === undefined
+    ? []
+    : [`      id: ${JSON.stringify(expected.testId)}`]),
   `    timeout: ${timeout}`,
 ];
 
