@@ -1,4 +1,4 @@
-import { FAKE_USER_ID } from "~/test-utils/fake-public-api";
+import { FAKE_USER_ID } from "~/test-utils/fake-identity";
 
 /**
  * The signed-in Clerk User for a test standing in `~/lib/clerk`'s

@@ -101,12 +101,17 @@ let served: InMemoryLibrary = emptyLibrary();
 
 /**
  * Serves `exercises` (built with `fakeExercise`) from the Exercise routes,
- * replacing what was served.
+ * replacing what was served, their media on `supabaseUrl` (the made-up
+ * `FAKE_SUPABASE_URL` unless given: the capture build's fixture server gives
+ * its own loopback origin, so a thumbnail never leaves the machine).
  */
-export const serveExercises = (exercises: BundleExercise[]) => {
+export const serveExercises = (
+  exercises: BundleExercise[],
+  { supabaseUrl = FAKE_SUPABASE_URL }: { supabaseUrl?: string } = {}
+) => {
   const bundle: LibraryBundle = { exercises, version: 2 };
 
-  served = createInMemoryLibrary(bundle, { supabaseUrl: FAKE_SUPABASE_URL });
+  served = createInMemoryLibrary(bundle, { supabaseUrl });
 };
 
 /** How the Exercise routes fail: an error answer, or no answer at all. */

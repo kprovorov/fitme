@@ -1,0 +1,13 @@
+# The smoke Scene's second launch (capture/smoke.sh): the Scene starts over,
+# so the units are metric again, whatever launch 1 changed.
+appId: com.fitmeproject.ios.capture
+name: Capture smoke, launch 2
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Sam Capture"
+    timeout: 60000
+- assertVisible: "Fitme Pro"
+- assertVisible: "Metric"
+- assertNotVisible: "US"
