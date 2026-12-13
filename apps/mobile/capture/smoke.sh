@@ -126,7 +126,8 @@ xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2> /dev/null || true
 xcrun simctl install "$UDID" "$APP"
 
 echo "capture: starting the fixture server (log in $OUT/server.log)"
-# tsx itself rather than through pnpm, so SERVER_PID is the server's own.
+# tsx itself rather than through pnpm: SERVER_PID is tsx, which passes a
+# kill on to the server it runs.
 TSX="$APP_DIR/../../node_modules/.bin/tsx"
 (cd "$APP_DIR" && exec "$TSX" capture/server/main.ts) > "$OUT/server.log" 2>&1 &
 SERVER_PID=$!
@@ -134,6 +135,8 @@ SERVER_PID=$!
 stop_server() {
   curl -sf "$ORIGIN/capture/ledger" > "$OUT/ledger.json" 2> /dev/null || true
   kill "$SERVER_PID" 2> /dev/null || true
+  # Gone before this returns, so a run straight after finds the port free.
+  wait "$SERVER_PID" 2> /dev/null || true
 }
 trap stop_server EXIT
 
