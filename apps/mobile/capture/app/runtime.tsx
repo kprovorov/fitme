@@ -14,18 +14,21 @@
  * Then `CaptureGate` reads the Scene's startup record from the server and,
  * before anything under it renders, starts the clock at the Scene's instant,
  * signs the made-up User in (the fake Clerk User), sets their Subscription
- * (the fake RevenueCat customer) and empties the image caches. Once the app's
+ * (the fake RevenueCat customer), empties the image caches and reports the
+ * language and region it launched in. Once the app's
  * navigator is up, it opens the Scene's route. A startup that fails shows its
  * reason and reports it.
  */
 import { Directory, Paths } from "expo-file-system";
 import { Image } from "expo-image";
+import { getCalendars, getLocales } from "expo-localization";
 import { router, useRootNavigationState } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { z } from "zod";
 
+import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 import { fakeClerk } from "~/test-utils/fake-clerk";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
@@ -35,28 +38,10 @@ import {
   CAPTURE_PATHS,
   captureStartupSchema,
 } from "../contract";
-import type { CaptureReport, CaptureStartup } from "../contract";
+import type { CaptureStartup } from "../contract";
 import { startClockAt } from "./clock";
+import { realFetch, report, reportQuietly } from "./report";
 import { setCaptureStartup } from "./startup";
-
-/** `fetch` as the app found it, before the guard below replaced it. */
-const realFetch = globalThis.fetch;
-
-const report = async (value: CaptureReport) => {
-  await realFetch(`${CAPTURE_ORIGIN}${CAPTURE_PATHS.report}`, {
-    body: JSON.stringify(value),
-    headers: { "Content-Type": "application/json" },
-    method: "POST",
-  });
-};
-
-const reportQuietly = async (value: CaptureReport) => {
-  try {
-    await report(value);
-  } catch (error) {
-    console.error("capture: couldn't report", error);
-  }
-};
 
 /*
  * The device's storage, emptied as this module loads.
@@ -191,6 +176,20 @@ const startScene = async (scene: CaptureStartup) => {
     kind: "cleared",
     launch: scene.launch,
     storageKeys,
+  });
+
+  // The language and region iOS launched the app in, and the App language
+  // it resolved, for the runner to check against the capture's.
+  const [locale] = getLocales();
+  const [calendar] = getCalendars();
+
+  await report({
+    appLanguage: i18n.language,
+    kind: "locale",
+    languageTag: locale?.languageTag ?? "",
+    launch: scene.launch,
+    regionCode: locale?.regionCode ?? null,
+    uses24hourClock: calendar?.uses24hourClock ?? null,
   });
 
   setCaptureStartup(scene);

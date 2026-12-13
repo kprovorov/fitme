@@ -72,6 +72,11 @@ const startupOf = (response: Reply) =>
   // SAFETY: the server's own startup record, checked field by field below.
   response.json() as CaptureStartup;
 
+/** The startup record of a pick, which answers it beside its expectation. */
+const pickedStartupOf = (response: Reply) =>
+  // SAFETY: the server's own pick, its startup record checked below.
+  (response.json() as { startup: CaptureStartup }).startup;
+
 describe("the fixture server", () => {
   it("serves no Scene until the runner picks one", async () => {
     await expect(statusOf(CAPTURE_PATHS.startup)).resolves.toBe(409);
@@ -80,7 +85,7 @@ describe("the fixture server", () => {
   });
 
   it("hands the app the Scene's startup record, its URLs on loopback", async () => {
-    const picked = startupOf(await pickScene("smoke"));
+    const picked = pickedStartupOf(await pickScene("smoke"));
     const read = startupOf(await request(CAPTURE_PATHS.startup));
 
     expect(read).toEqual(picked);
@@ -152,7 +157,7 @@ describe("the fixture server", () => {
       method: "PATCH",
     });
 
-    const second = startupOf(await pickScene("smoke"));
+    const second = pickedStartupOf(await pickScene("smoke"));
     const profile = await request("/v1/profile", { headers: AS_USER });
 
     expect(second.launch).toBe(2);

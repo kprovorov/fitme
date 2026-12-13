@@ -4,10 +4,10 @@
  * The capture build's switch (ADR 0031, `capture/README.md`): with
  * `FITME_CAPTURE=1` in Metro's environment, the bundle takes the capture
  * modules under `capture/app/` in place of the services they stand in for
- * (Clerk, RevenueCat, PostHog, the video player) and of the app's capture
- * seam (`lib/capture.tsx`). Without it, Metro's config is left exactly as it
- * was, so no other build can hold a capture module: the switch is read when
- * the bundle is made, never at run time.
+ * (Clerk, RevenueCat, PostHog, the image view and the video player) and of
+ * the app's capture seam (`lib/capture.tsx`). Without it, Metro's config is
+ * left exactly as it was, so no other build can hold a capture module: the
+ * switch is read when the bundle is made, never at run time.
  */
 
 import path from "node:path";
@@ -44,6 +44,7 @@ export const CAPTURE_ALIASES = Object.freeze(
       "@clerk/expo/legacy": "clerk-sign-in.ts",
       "@clerk/expo/token-cache": "clerk-token-cache.ts",
       "@/lib/capture": "runtime.tsx",
+      "expo-image": "expo-image.ts",
       "expo-video": "expo-video.ts",
       "posthog-react-native": "posthog.ts",
       "react-native-purchases": "purchases.ts",
