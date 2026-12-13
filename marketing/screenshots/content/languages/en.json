@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Upper / Lower Split",
+    "routines": {
+      "upperA": "Upper A — Chest & Back",
+      "lowerA": "Lower A — Quad Focus",
+      "upperB": "Upper B — Shoulders & Arms",
+      "lowerB": "Lower B — Glutes & Hamstrings"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Build me a 4-day gym plan to gain muscle. I have about an hour per workout.",
+      "reply": "Here's a 4-day upper/lower split for muscle growth. Each workout fits in about an hour, and every muscle gets trained twice a week."
+    },
+    "warmup": {
+      "message": "What's a good warmup before my upper body workout?",
+      "reply": "Get your shoulders moving before you press. Do 2 rounds of these, about 30 seconds each, then a light set of your first exercise."
+    }
+  }
+}

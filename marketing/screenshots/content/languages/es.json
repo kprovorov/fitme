@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Rutina dividida torso / pierna",
+    "routines": {
+      "upperA": "Torso A — Pecho y espalda",
+      "lowerA": "Pierna A — Enfoque en cuádriceps",
+      "upperB": "Torso B — Hombros y brazos",
+      "lowerB": "Pierna B — Glúteos e isquiotibiales"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Hazme un plan de gimnasio de 4 días para ganar músculo. Tengo más o menos una hora por entrenamiento.",
+      "reply": "Aquí tienes una división torso/pierna de 4 días para ganar músculo. Cada entrenamiento dura alrededor de una hora y trabajas cada músculo dos veces por semana."
+    },
+    "warmup": {
+      "message": "¿Qué calentamiento me recomiendas antes de entrenar el tren superior?",
+      "reply": "Activa los hombros antes de empujar. Haz 2 rondas de estos, unos 30 segundos cada uno, y luego una serie ligera de tu primer ejercicio."
+    }
+  }
+}

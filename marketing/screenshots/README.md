@@ -121,6 +121,28 @@ The Scenes show the real Library: names and text from the private `fitme-library
 
 Missing slugs, translations or media, an unreadable translation, a malformed pointer, two pointers giving one oid different sizes and a digest mismatch fail with every problem listed, naming slugs, App languages, media kinds and short oids only, before anything is written. The snapshot and the cache hold private Library content: the command refuses either inside this repository (links resolved first, so a linked `--out` is written where it points) and a cache inside `--out`, which every run replaces, and neither belongs in a shared cache, a log or an artifact.
 
+## Scene content
+
+[`content/`](content/) holds what the captures show, apart from navigation and the app's own strings. Edit it there; no flow or fixture keeps a copy.
+
+- [`content/training.json`](content/training.json) is the one fictional athlete, shared by every App language: Kirill Provorov's Profile, the Upper / Lower Split (muscle gain, intermediate, gym, four 60-minute days) with its four Routines of five different Exercises each, the previous Upper A session, the bench press Scene's state and the warmup's two Exercises. Exercises are Library slugs only, never Library text. Weights are in kg, each Exercise on its `load`'s metric increment. `units.regions` names the regions that train in another measurement system (`US`); every other region is metric. The previous session logged its Routine's targets except where `results` says otherwise (the bench press's 80 kg × 8, 8, 7 and 6). `capturedAt` pins the capture instant, and every timestamp is a fixed number of minutes before it.
+- [`content/languages/`](content/languages/) holds one file per App language (`en.json`, `zh-Hant.json`): the Plan's name, each Routine's name by its key, and both Arnold Conversations (the User's `message` and Arnold's `reply`). Arnold's replies are short and never restate the cards beside them. The translations were written by an agent; a human reviews each change.
+
+`scripts/marketing-content.mjs` reads and checks it. Its `loadSceneContent(capture, { email })` is the loader a capture uses: it takes a capture from the [run plan](#run-plan) (`scene`, `appLanguage`, `folder`) and the athlete's email, which comes from a GitHub Actions secret at run time and is never committed or printed, and answers a new, frozen snapshot of that Scene in that App language:
+
+- `athlete`, `profile` and `units`: the athlete in the units of the folder's region. US English gets pounds and inches; every other region kilograms and centimetres.
+- `plan`: the saved Plan as `GET /v1/plans/{id}` answers it, with Routine names in the App language and weights in the region's unit.
+- `workoutSessions`: the finished previous session as `GET /v1/workout-sessions/{id}` answers it, and for `bench-press` also the open Upper A session at its starting state, each Exercise with the `previous_sets` the API's rule gives (ADR 0025).
+- `workoutSessionExercise` (`bench-press` only): the bench press's `starting` state (set 1 logged), the set the Scene `logs` through the app (set 2), and the `expected` state after it: sets 1 and 2 logged, set 3 current, set 4 locked and the 120 s rest timer at 84 s (1:24).
+- `conversation` (`arnold-plan-proposal` and `arnold-warmup`): the User's message, Arnold's reply and the tool calls behind the cards. The proposal is `propose_plan`'s new-Plan input built from the saved Plan, so the card and the Plan detail Scene show the same Plan. The warmup is two `show_exercises` calls with one slug each, so each draws its own Exercise card.
+- `exerciseNotes`: none, in every Scene.
+
+Every Scene shows the same athlete, Plan and history. The proposal Scene's athlete already has the saved Plan, which doesn't change the card. Ids are uuids derived from what they name, so every load, Scene and App language gives the same ids and bytes.
+
+Pounds are the kilograms × 2.20462 rounded to the US increment of each load: 5 lbs for barbells, dumbbells and cables, 10 lbs for machines, and 1 lb for kettlebells, whose US bells keep their kg size (24 kg is 53 lbs). So the bench press is 180 lbs × 8 over Previous sets of 175 lbs. The check refuses a weight off its metric increment, and two weights of one Exercise that would meet or swap in pounds.
+
+`node scripts/marketing-content.mjs check` checks the content against every capture of the full run plan, a selective run's included: a missing, extra or incomplete App language file, blank text, Routine names a language shares, a Conversation left in English, a Plan outside the Public API's bounds or a `bench-press` Scene showing another Exercise all fail it, printing every problem. `show --scene <id> --language <code>` prints one snapshot as JSON, without the email.
+
 ## App Store upload
 
 The App Store frames in the Fitme Figma file (page AppStore Screenshots, sections App Store · v2.4.1 · EN / UK) show these framed PNGs: each frame's phone is an image layer named after its source (`iPhone · framed/<locale>/<scene>.png`), 962 px wide. To refresh one, reframe the capture, replace that layer's image, then export the frame at 1× and flatten it to RGB. Never redraw a phone around a bare `iphone/` capture: that shipped misaligned once. The full build-and-review rules, including checking each export's edges with `crop-edges.py`, are in [Making a Screenshot set](app-store/README.md#making-a-screenshot-set).

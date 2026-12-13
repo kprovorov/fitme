@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Split parte alta / parte bassa",
+    "routines": {
+      "upperA": "Parte alta A — Petto e schiena",
+      "lowerA": "Parte bassa A — Focus quadricipiti",
+      "upperB": "Parte alta B — Spalle e braccia",
+      "lowerB": "Parte bassa B — Glutei e femorali"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Creami un piano in palestra di 4 giorni per aumentare la massa muscolare. Ho circa un'ora per allenamento.",
+      "reply": "Ecco uno split parte alta/parte bassa di 4 giorni per la crescita muscolare. Ogni allenamento dura circa un'ora e alleni ogni muscolo due volte a settimana."
+    },
+    "warmup": {
+      "message": "Che riscaldamento faccio prima dell'allenamento della parte alta?",
+      "reply": "Attiva le spalle prima delle spinte. Fai 2 giri di questi, circa 30 secondi ciascuno, poi una serie leggera del primo esercizio."
+    }
+  }
+}

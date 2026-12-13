@@ -1,0 +1,21 @@
+{
+  "plan": {
+    "name": "Divisió tors / cames",
+    "routines": {
+      "upperA": "Tors A — Pit i esquena",
+      "lowerA": "Cames A — Focus en quàdriceps",
+      "upperB": "Tors B — Espatlles i braços",
+      "lowerB": "Cames B — Glutis i isquiotibials"
+    }
+  },
+  "arnold": {
+    "planProposal": {
+      "message": "Fes-me un pla de gimnàs de 4 dies per guanyar múscul. Tinc més o menys una hora per entrenament.",
+      "reply": "Aquí tens una divisió tors/cames de 4 dies per guanyar múscul. Cada entrenament dura una hora aproximadament i treballes cada múscul dues vegades per setmana."
+    },
+    "warmup": {
+      "message": "Quin escalfament em recomanes abans d'entrenar el tren superior?",
+      "reply": "Activa les espatlles abans d'empènyer. Fes 2 rondes d'aquests, uns 30 segons cadascun, i després una sèrie lleugera del primer exercici."
+    }
+  }
+}

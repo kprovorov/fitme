@@ -11,6 +11,8 @@ on:
   pull_request:
     paths:
       - scripts/**
+      - marketing/screenshots/content/**
+      - marketing/screenshots/selection.json
       - .agents/skills/**
       - .claude/skills/**
       - .claude/hooks/**
