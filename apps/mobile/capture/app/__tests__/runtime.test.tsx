@@ -40,7 +40,7 @@ const SCENE: CaptureStartup = {
     createdAt: "2025-03-14T12:00:00.000Z",
     email: "sam.capture@example.com",
     firstName: "Sam",
-    imageUrl: null,
+    imageUrl: "http://127.0.0.1:48731/capture/media/photo.png",
     lastName: "Capture",
   },
 };

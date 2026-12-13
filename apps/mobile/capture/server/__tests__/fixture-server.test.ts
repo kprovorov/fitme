@@ -96,7 +96,7 @@ describe("the fixture server", () => {
     );
     expect(server.origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/u);
 
-    const photo = await request(new URL(read.user.imageUrl ?? "").pathname);
+    const photo = await request(new URL(read.user.imageUrl).pathname);
     expect(photo.status).toBe(200);
     expect(photo.headers.get("content-type")).toBe("image/png");
   });

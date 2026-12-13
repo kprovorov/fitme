@@ -50,6 +50,15 @@ build() {
     fi
   done
 
+  # The capture app's native project is generated where Fitme's goes: refuse
+  # to replace one, and never leave the capture one behind, where the next
+  # `pnpm ios` would build it instead of Fitme.
+  if [ -e "$APP_DIR/ios" ]; then
+    echo "capture: $APP_DIR/ios exists; remove it first (pnpm ios generates Fitme's again)" >&2
+    exit 1
+  fi
+  trap 'rm -rf "$APP_DIR/ios"' EXIT
+
   export FITME_CAPTURE=1
   # No .env file of the app's reaches the bundle.
   export EXPO_NO_DOTENV=1
@@ -84,6 +93,7 @@ build() {
   cp -R "$OUT/DerivedData/Build/Products/Release-iphonesimulator/FitmeCapture.app" "$APP"
   # Fitme's own native project comes back with the next prebuild.
   rm -rf "$APP_DIR/ios"
+  trap - EXIT
 }
 
 if [ "$BUILD" = 1 ]; then
@@ -116,7 +126,9 @@ xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2> /dev/null || true
 xcrun simctl install "$UDID" "$APP"
 
 echo "capture: starting the fixture server (log in $OUT/server.log)"
-(cd "$APP_DIR" && exec pnpm exec tsx capture/server/main.ts) > "$OUT/server.log" 2>&1 &
+# tsx itself rather than through pnpm, so SERVER_PID is the server's own.
+TSX="$APP_DIR/../../node_modules/.bin/tsx"
+(cd "$APP_DIR" && exec "$TSX" capture/server/main.ts) > "$OUT/server.log" 2>&1 &
 SERVER_PID=$!
 # The ledger outlives the server, for whoever reads the run afterwards.
 stop_server() {
@@ -155,6 +167,6 @@ done
 # The ledger's checks run either way: an unexpected request often explains
 # a flow that failed.
 CHECKS_PASSED=1
-(cd "$APP_DIR" && pnpm exec tsx capture/server/check-smoke.ts) || CHECKS_PASSED=0
+(cd "$APP_DIR" && "$TSX" capture/server/check-smoke.ts) || CHECKS_PASSED=0
 
 [ "$FLOWS_PASSED" = 1 ] && [ "$CHECKS_PASSED" = 1 ]

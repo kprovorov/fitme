@@ -175,7 +175,7 @@ const startScene = async (scene: CaptureStartup) => {
     createdAt: new Date(scene.user.createdAt),
     emailAddresses: [scene.user.email],
     firstName: scene.user.firstName,
-    imageUrl: scene.user.imageUrl ?? undefined,
+    imageUrl: scene.user.imageUrl,
     lastName: scene.user.lastName,
   });
 

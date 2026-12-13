@@ -65,7 +65,12 @@ export const captureStartupSchema = z.strictObject({
     createdAt: z.iso.datetime(),
     email: z.email(),
     firstName: z.string().min(1),
-    imageUrl: z.url().nullable(),
+    /**
+     * Their Profile photo, served by the fixture server. Never left out:
+     * without one the fake Clerk User shows Clerk's default picture, which
+     * the image view would load from Clerk, off this machine.
+     */
+    imageUrl: z.url(),
     lastName: z.string().min(1),
   }),
 });

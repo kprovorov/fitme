@@ -1,8 +1,11 @@
 /**
- * The capture build's clock: every `Date` the app makes reads as if it
- * started at a Scene's instant, then runs on in real time, so a rest timer
- * still counts down while the date, the week and "today" are the Scene's.
- * Timers, animations and network timeouts keep the device's own clock.
+ * The capture build's clock: `new Date()` and `Date.now()` read as if the
+ * device started at a Scene's instant, then run on in real time, so a rest
+ * timer still counts down while the date, the week and "today" are the
+ * Scene's. Every caller of `Date.now()` sees the shift, the app's libraries
+ * included; `setTimeout`, `performance.now()` and native animations keep
+ * the device's own clock. It starts before the app renders, so no date the
+ * app keeps predates it (one that did would fail `instanceof Date`).
  */
 const RealDate = Date;
 
