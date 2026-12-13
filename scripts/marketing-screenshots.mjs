@@ -258,7 +258,7 @@ const checkShared = (users, what, label, problems) => {
  * @param {string} value Folder or Listing locale.
  * @param {string} appLanguage The App language using it.
  */
-const use = (users, value, appLanguage) => {
+const addUser = (users, value, appLanguage) => {
   users.set(value, [...(users.get(value) ?? []), appLanguage]);
 };
 
@@ -356,9 +356,9 @@ const readLanguages = (value, listingLocales, label, problems) => {
   /** @type {Language[]} */
   const result = [];
   /** @type {Map<string, string[]>} */
-  const folders = new Map();
+  const folderUsers = new Map();
   /** @type {Map<string, string[]>} */
-  const locales = new Map();
+  const listingLocaleUsers = new Map();
 
   for (const appLanguage of appLanguages) {
     if (!entries.has(appLanguage)) {
@@ -379,21 +379,21 @@ const readLanguages = (value, listingLocales, label, problems) => {
     );
 
     if (language !== null) {
-      use(folders, language.folder, appLanguage);
-      use(locales, language.listingLocale, appLanguage);
+      addUser(folderUsers, language.folder, appLanguage);
+      addUser(listingLocaleUsers, language.listingLocale, appLanguage);
       result.push(language);
     }
   }
 
-  checkShared(folders, "folder", label, problems);
-  checkShared(locales, "Listing locale", label, problems);
+  checkShared(folderUsers, "folder", label, problems);
+  checkShared(listingLocaleUsers, "Listing locale", label, problems);
 
   return result;
 };
 
 /**
- * @returns {Set<string>} The Store listing's Listing locales.
  * @param {string[]} problems Collects what's wrong.
+ * @returns {Set<string>} The Store listing's Listing locales.
  */
 const readListingLocales = (problems) => {
   const store = fieldsOf(readJson(STORE_CONFIG_FILE, STORE_CONFIG, problems));
@@ -439,6 +439,24 @@ const loadSelection = (config) => {
 };
 
 /**
+ * A filter's one value. parseArgs keeps every occurrence of the flag, so a
+ * second one is refused rather than silently replacing the first.
+ * @param {string} flag The flag.
+ * @param {string[] | undefined} values Each occurrence's value.
+ * @param {string[]} problems Collects what's wrong.
+ * @returns {string | undefined} The value, when given once.
+ */
+const onlyValue = (flag, values, problems) => {
+  if (values !== undefined && values.length > 1) {
+    problems.push(
+      `${flag}: given ${values.length} times; list the values once, comma-separated`
+    );
+  }
+
+  return values?.length === 1 ? values[0] : undefined;
+};
+
+/**
  * A filter's values: null (all) when omitted or blank, otherwise every comma-
  * separated item, trimmed, which must be one of `known`.
  * @param {{flag: string, hint: (item: string) => string, known: string[], value: string | undefined}} options The filter.
@@ -479,6 +497,7 @@ const parseFilter = ({ flag, hint, known, value }, problems) => {
  * locale instead of the App language, or a wrongly cased one.
  * @param {Language[]} languages The mapped App languages.
  * @param {string} item The unknown item.
+ * @returns {string} The problem, with what was probably meant.
  */
 const languageHint = (languages, item) => {
   const unknown = `unknown App language "${item}"`;
@@ -511,7 +530,7 @@ const languageHint = (languages, item) => {
  * The run plan for a selection: every chosen Scene in every chosen App
  * language, App languages in Fitme's order and Scenes in the config's, so a
  * selective run names each capture exactly as a full run does.
- * @param {{languages?: string, scenes?: string, selection: Selection}} options The selection and the two filters.
+ * @param {{languages?: string[], scenes?: string[], selection: Selection}} options The selection and the two filters.
  * @returns {{plan?: Plan, problems: string[]}} The plan, or the problems.
  */
 const planRun = ({ languages, scenes, selection }) => {
@@ -524,7 +543,7 @@ const planRun = ({ languages, scenes, selection }) => {
       flag: "--scenes",
       hint: (item) => `unknown Scene "${item}" (known: ${sceneIds.join(", ")})`,
       known: sceneIds,
-      value: scenes,
+      value: onlyValue("--scenes", scenes, problems),
     },
     problems
   );
@@ -534,7 +553,7 @@ const planRun = ({ languages, scenes, selection }) => {
       flag: "--languages",
       hint: (item) => languageHint(selection.languages, item),
       known: selection.languages.map((language) => language.appLanguage),
-      value: languages,
+      value: onlyValue("--languages", languages, problems),
     },
     problems
   );
@@ -580,15 +599,15 @@ const report = (problems) => {
 };
 
 /** @param {string[]} args Command arguments. */
-const parse = (args) => {
+const parseCommand = (args) => {
   try {
     return parseArgs({
       allowPositionals: true,
       args,
       options: {
         config: { type: "string" },
-        languages: { type: "string" },
-        scenes: { type: "string" },
+        languages: { multiple: true, type: "string" },
+        scenes: { multiple: true, type: "string" },
       },
     });
   } catch {
@@ -598,7 +617,7 @@ const parse = (args) => {
 
 /** @param {string[]} args Command arguments. */
 const main = (args) => {
-  const parsed = parse(args);
+  const parsed = parseCommand(args);
 
   if (
     parsed === null ||

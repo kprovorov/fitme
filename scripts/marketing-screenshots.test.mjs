@@ -408,6 +408,25 @@ void describe("plan, refused selectors", () => {
     );
   });
 
+  void test("a filter given twice", () => {
+    const stderr = refused([
+      "--scenes",
+      "library",
+      "--scenes",
+      "plan-detail",
+      "--languages",
+      "en",
+      "--languages",
+      "uk",
+    ]);
+
+    assert.match(
+      stderr,
+      /--scenes: given 2 times; list the values once, comma-separated/u
+    );
+    assert.match(stderr, /--languages: given 2 times/u);
+  });
+
   void test("every problem at once", () => {
     const stderr = refused(["--scenes", "nope", "--languages", "xx"]);
 
