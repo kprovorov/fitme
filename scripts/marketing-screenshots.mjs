@@ -28,6 +28,12 @@
 //        (scripts/marketing-run.mjs has its contract), retrying a failed pair
 //        twice, and writes the pairs that passed and manifest.json to --out;
 //        exits 1 unless every pair was captured.
+//        node scripts/marketing-screenshots.mjs stage --from dir --report dir
+//        [--config file] [--root dir]
+//        Checks a run's output again (scripts/marketing-stage.mjs), applies it
+//        to the checkout's collection and stages exactly the paths it
+//        changes, writing review material to --report, outside the
+//        repository; stages nothing when no pixel changed.
 //
 // It imports @fitme/core's source by path, not by package name: the scripts'
 // CI job runs with no install (Node strips the types itself).
@@ -56,6 +62,7 @@ import {
   readProvenance,
   runCaptures,
 } from "./marketing-run.mjs";
+import { stageRun } from "./marketing-stage.mjs";
 import { decodePng, encodePng, PngError } from "./png-pixels.mjs";
 
 /**
@@ -98,9 +105,10 @@ const USAGE = [
   "       node scripts/marketing-screenshots.mjs frame [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
   "       node scripts/marketing-screenshots.mjs check [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
   "       node scripts/marketing-screenshots.mjs run [--scenes a,b] [--languages x,y] [--config file] --out dir --provenance file [--attempt-timeout seconds] -- command [args...]",
+  "       node scripts/marketing-screenshots.mjs stage --from dir --report dir [--config file] [--root dir]",
 ].join("\n");
 
-const COMMANDS = new Set(["check", "frame", "plan", "run"]);
+const COMMANDS = new Set(["check", "frame", "plan", "run", "stage"]);
 
 // An attempt timeout, in whole seconds.
 const SECONDS = /^[1-9]\d{0,5}$/u;
@@ -456,7 +464,7 @@ const readListingLocales = (problems) => {
  * @param {ConfigFile} config The selection config.
  * @returns {{problems: string[], selection: Selection}} Problems, if any.
  */
-const loadSelection = (config) => {
+export const loadSelection = (config) => {
   /** @type {string[]} */
   const problems = [];
   const listingLocales = readListingLocales(problems);
@@ -581,7 +589,7 @@ const languageHint = (languages, item) => {
  * @param {{languages?: string[], scenes?: string[], selection: Selection}} options The selection and the two filters.
  * @returns {{plan?: Plan, problems: string[]}} The plan, or the problems.
  */
-const planRun = ({ languages, scenes, selection }) => {
+export const planRun = ({ languages, scenes, selection }) => {
   /** @type {string[]} */
   const problems = [];
   const sceneIds = selection.scenes.map((scene) => scene.id);
@@ -652,7 +660,7 @@ const report = (problems) => {
  * @param {FileResult} result Gets its hash and what's wrong.
  * @returns {DecodedPng | null} The image, when it decodes.
  */
-const readImage = (file, result) => {
+export const readImage = (file, result) => {
   let bytes;
 
   try {
@@ -797,7 +805,7 @@ const listDir = (dir) => {
  * @param {string} root Where marketing/screenshots/ is.
  * @returns {string[]} One problem per unexpected file or folder.
  */
-const extraProblems = ({ languages, scenes }, root) => {
+export const extraProblems = ({ languages, scenes }, root) => {
   const folders = new Set(languages.map(({ folder }) => folder));
   const names = new Set(scenes.map(({ id }) => `${id}.png`));
 
@@ -881,9 +889,9 @@ const checkPair = ({ capture, result, root }) => {
  * matching its Bare one, no two pairs the same image, and nothing in the
  * folders outside the collection.
  * @param {{plan: Plan, root: string, selection: Selection}} run The plan, where it is and the whole collection.
- * @returns {number} The exit code.
+ * @returns {{problems: string[], results: PairResult[]}} Each pair's result, and the problems that are no pair's.
  */
-const checkRun = ({ plan, root, selection }) => {
+export const checkPairs = ({ plan, root, selection }) => {
   const checked = plan.captures.map((capture) => {
     const result = pairResult(capture);
 
@@ -911,10 +919,25 @@ const checkRun = ({ plan, root, selection }) => {
     }
   }
 
-  return reportPairs(
-    checked.map(({ result }) => result),
-    extraProblems(selection, root)
-  );
+  const results = checked.map(({ result }) => result);
+
+  for (const result of results) {
+    result.ok =
+      result.bare.problems.length === 0 && result.framed.problems.length === 0;
+  }
+
+  return { problems: extraProblems(selection, root), results };
+};
+
+/**
+ * The check command: checks the requested set and reports every pair.
+ * @param {{plan: Plan, root: string, selection: Selection}} run The plan, where it is and the whole collection.
+ * @returns {number} The exit code.
+ */
+const checkRun = (run) => {
+  const { problems, results } = checkPairs(run);
+
+  return reportPairs(results, problems);
 };
 
 /**
@@ -967,9 +990,11 @@ const parseCommand = (args) => {
       options: {
         "attempt-timeout": { type: "string" },
         config: { type: "string" },
+        from: { type: "string" },
         languages: { multiple: true, type: "string" },
         out: { type: "string" },
         provenance: { type: "string" },
+        report: { type: "string" },
         root: { type: "string" },
         scenes: { multiple: true, type: "string" },
       },
@@ -980,7 +1005,8 @@ const parseCommand = (args) => {
 };
 
 /**
- * Whether the options fit the command: `run` alone takes the attempt command
+ * Whether the options fit the command: `stage` takes --from and --report
+ * and no filter; `run` alone takes the attempt command
  * after `--` and its own options, and needs --out and --provenance.
  * @param {string} command The command.
  * @param {{attemptCommand: string[] | null, values: Record<string, unknown>}} parsed Its options.
@@ -1005,14 +1031,43 @@ const fitsCommand = (command, { attemptCommand, values }) => {
     );
   }
 
+  if (command === "stage") {
+    return (
+      attemptCommand === null &&
+      given("from") &&
+      given("report") &&
+      ["attempt-timeout", "languages", "out", "provenance", "scenes"].every(
+        (name) => !given(name)
+      )
+    );
+  }
+
   return (
     attemptCommand === null &&
+    !given("from") &&
+    !given("report") &&
     !given("out") &&
     !given("provenance") &&
     !given("attempt-timeout") &&
     !(command === "plan" && given("root"))
   );
 };
+
+/**
+ * Stages a run's output in the checkout.
+ * @param {{from?: string, report?: string, root?: string}} values The command's options.
+ * @param {Selection} selection The collection.
+ * @returns {number} The exit code.
+ */
+const stageCommand = ({ from, report: reportDir, root }, selection) =>
+  stageRun({
+    env: process.env,
+    from: from ?? "",
+    report: reportDir ?? "",
+    root: root ?? DEFAULT_ROOT,
+    selection,
+    tools: { checkPairs, extraProblems, planRun },
+  });
 
 /**
  * @param {string[]} args Command arguments.
@@ -1048,6 +1103,10 @@ const main = (args) => {
     report(loaded.problems);
 
     return 1;
+  }
+
+  if (command === "stage") {
+    return stageCommand(parsed.values, loaded.selection);
   }
 
   const { plan, problems } = planRun({

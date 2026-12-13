@@ -141,6 +141,36 @@ The manifest has no timestamps, durations or absolute paths, so the same result 
 
 `run` exits 0 only when every pair was captured. When a pair fails three times, it prints one line per failed pair to stderr, as `<scene> in <App language> (<folder>): failed: <reasons>`, and exits 1. The pairs that passed and the manifest are still in `--out`, ready to download. A run whose manifest says `ok: false` never goes on to a pull request. A filtered run that captured every requested pair is `ok` but not `complete`, so the first replacement of the whole collection needs both.
 
+### Staging a run
+
+`stage` takes a successful run's output to review. It applies the run to the checkout's collection and stages exactly the paths that change in the Git index. Then it writes the review material outside the repository. It commits nothing and opens no pull request:
+
+```sh
+node scripts/marketing-screenshots.mjs stage --from <run output> --report <dir> [--root <checkout>]
+```
+
+`--from` is a `run --out` directory, outside the repository. It's checked again from its files, whatever its `manifest.json` says. The run must be `ok`, and its selection must give the plan its `captures` list in order. Every pair must be captured, and the output must hold its manifest and the requested pairs only. Each file must be the bytes the manifest hashed, with no PNG chunk but the image's, so no text or timestamp gets in. Every pair must pass the pair check, with no two the same image. A failed, incomplete, duplicate or unrequested output is refused with every problem, and nothing is staged. So is a manifest or report holding a private `SCREENSHOTS_*` value, an index that already holds staged changes, and screenshots that differ from HEAD.
+
+What it stages depends on what the checkout tracks:
+
+- **The first complete replacement.** Until the checkout holds exactly the collection, only a complete run is taken: every Scene in every App language, 135 pairs. Every tracked file under `iphone/` and `framed/` that isn't a collection path is removed: the November collection's 300 PNGs. The 270 new ones are added in the same change, and `collection.json` is created. Its `previousCollection` is the commit the replaced files stay in, so `git show <commit>:marketing/screenshots/framed/en-US/next-workout.png` still reads the Store listing compositor's inputs. The [November manifest](capture-manifest-2026-11-21.json) stays where it is.
+- **A refresh.** Once the checkout holds exactly the collection, a complete or a filtered run is taken. A pair counts as changed only when its decoded pixels differ, and only changed pairs are written, with their `collection.json` entries. A run that differs only in its provenance or its PNG bytes stages nothing. Its report says `changed: false`, and no pull request is needed.
+
+`collection.json` is the collection's own record. It holds every pair's Scene, App language, folder and the sha256 of both files, plus the run it came from: `runs`, keyed by a hash of the run's provenance. It has no timestamps, so an unchanged pair never changes it.
+
+Nothing outside `iphone/`, `framed/` and `collection.json` is touched: not the Store listing's sets in `app-store/`, the November manifest, the frame layers, the Scene content or the site's `apps/site/public/screens/` exports. After staging, the staged paths, those files' hashes and a full `check` of the collection are verified. If anything is off, the checkout is put back as HEAD has it.
+
+`--report` must be new or empty, and outside the repository. It gets `report.json` and `report.md`, a pull request body:
+
+- the run's provenance and the commit it was compared with;
+- the counts;
+- each changed pair with how many of its Bare screenshot's pixels differ and the box holding them (GitHub's file view shows each changed image before and after);
+- the added and removed files, grouped by folder.
+
+The command prints `changed`, the counts and the number of staged paths as JSON. It exits 0 when it staged the run or found nothing to stage, and 1 when it refused.
+
+`scripts/marketing-screenshots-stage.test.mjs` runs `run` and `stage` against temporary Git histories. By default it uses two Scenes in every App language, so CI stays fast. `MARKETING_STAGE_FULL=1 node --test scripts/marketing-screenshots-stage.test.mjs` runs the same tests on the real selection instead: the whole 135-pair replacement of the 300 November files, then the refreshes. It takes several minutes.
+
 ## Library inputs
 
 The Scenes show the real Library: names and text from the private `fitme-library` repository and its thumbnails and videos. [`library.json`](library.json) pins the revision they come from, a full commit id; changing it is the deliberate way to take a new Library into the screenshots.
