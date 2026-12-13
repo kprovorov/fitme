@@ -134,7 +134,7 @@ const renderApp = async () => {
 };
 
 describe("the capture runtime", () => {
-  it("empties the device's storage as it loads, reporting names only", async () => {
+  it("empties the device's storage as it loads, reporting names only, then its language", async () => {
     fileSystem.reset();
     fileSystem.write("file:///memory/document/arnold-attachments/a.jpg", "jpg");
     fileSystem.write("file:///memory/cache/thumbnail.png", "png");
@@ -163,6 +163,15 @@ describe("the capture runtime", () => {
           "arnold.conversation.v2.user_test.session",
           "exercises.en.summary.example-press",
         ]),
+      },
+      // Then the language and region iOS launched it in, and its App language.
+      {
+        appLanguage: "en",
+        kind: "locale",
+        languageTag: "en-US",
+        launch: 2,
+        regionCode: "US",
+        uses24hourClock: false,
       },
     ]);
   });

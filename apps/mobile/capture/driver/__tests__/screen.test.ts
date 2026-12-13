@@ -1,0 +1,213 @@
+import { describe, expect, it } from "@jest/globals";
+
+import {
+  checkScreen,
+  parseHierarchy,
+  visibleArea,
+} from "~/capture/driver/screen";
+import type { SceneExpectation } from "~/capture/server/scene";
+
+interface Node {
+  label?: string;
+  bounds: string;
+  children?: Node[];
+}
+
+/** A hierarchy as `maestro hierarchy` prints it, from a tree of nodes. */
+const hierarchy = (children: Node[]) => {
+  const toJson = ({
+    bounds,
+    children: nested = [],
+    label = "",
+  }: Node): unknown => ({
+    attributes: { accessibilityText: label, bounds, text: "", title: "" },
+    children: nested.map(toJson),
+  });
+
+  return JSON.stringify(
+    toJson({
+      bounds: "[0,0][402,874]",
+      children: [{ bounds: "[0,0][402,874]", children }],
+    })
+  );
+};
+
+const TABS = ["Workout", "History", "Arnold AI", "Library"];
+
+/** The tab bar: four labelled buttons at the bottom of the screen. */
+const TAB_BAR: Node[] = TABS.map((label, index) => ({
+  bounds: `[${20 + index * 90},800][${100 + index * 90},850]`,
+  label,
+}));
+
+/** A row of the list, `top` points from the top, 70 tall. */
+const row = (label: string, top: number): Node => ({
+  bounds: `[16,${top}][386,${top + 70}]`,
+  children: [{ bounds: `[80,${top + 10}][300,${top + 30}]`, label: "inner" }],
+  label: `${label}, Chest`,
+});
+
+const EXPECTATION: SceneExpectation = {
+  list: {
+    items: ["A", "B", "C", "D"].map((label) => ({
+      id: `slug-${label.toLowerCase()}`,
+      label,
+      media: `/media/${label}.jpg`,
+    })),
+    required: 2,
+  },
+  visible: [{ id: "title", label: "Library", media: null }],
+};
+
+const TITLE: Node = { bounds: "[150,60][250,90]", label: "Library" };
+
+const check = (nodes: Node[]) =>
+  checkScreen(parseHierarchy(hierarchy(nodes)), EXPECTATION, TABS);
+
+describe("the screen check", () => {
+  it("passes the list from its first item, in order, with the media on screen", () => {
+    const result = check([
+      TITLE,
+      row("A", 200),
+      row("B", 280),
+      row("C", 760),
+      ...TAB_BAR,
+    ]);
+
+    expect(result.problems).toEqual([]);
+    // C is half under the tab bar: its image shows, so it counts.
+    expect(result.media).toEqual([
+      "/media/A.jpg",
+      "/media/B.jpg",
+      "/media/C.jpg",
+    ]);
+  });
+
+  it("finds the visible area between the status bar and the tab bar", () => {
+    expect(visibleArea(parseHierarchy(hierarchy(TAB_BAR)), TABS)).toEqual({
+      bottom: 800,
+      left: 0,
+      right: 402,
+      top: 54,
+    });
+    expect(visibleArea(parseHierarchy(hierarchy([])), TABS).bottom).toBe(840);
+  });
+
+  it("fails a required item cut off by the tab bar", () => {
+    const result = check([TITLE, row("A", 600), row("B", 760), ...TAB_BAR]);
+
+    expect(result.problems).toEqual([
+      { message: '"slug-b" is cut off', reason: "clipped" },
+    ]);
+  });
+
+  it("fails a list that doesn't start at its first item, or skips one", () => {
+    expect(
+      check([TITLE, row("B", 200), row("C", 280), ...TAB_BAR]).problems
+    ).toContainEqual({
+      message: 'the list shows item 2 where "slug-a" belongs',
+      reason: "missing-content",
+    });
+    expect(
+      check([TITLE, row("A", 200), row("C", 280), ...TAB_BAR]).problems
+    ).toContainEqual({
+      message: 'the list shows item 3 where "slug-b" belongs',
+      reason: "missing-content",
+    });
+  });
+
+  it("fails content in another language as missing", () => {
+    const result = check([
+      { bounds: "[150,60][250,90]", label: "Бібліотека" },
+      row("А", 200),
+      ...TAB_BAR,
+    ]);
+
+    expect(result.problems.map(({ reason }) => reason)).toEqual([
+      "missing-content",
+      "missing-content",
+      "missing-content",
+    ]);
+  });
+
+  it("fails something with text of its own drawn over the content", () => {
+    const result = check([
+      TITLE,
+      row("A", 200),
+      row("B", 280),
+      ...TAB_BAR,
+      { bounds: "[40,250][360,420]", label: "Couldn't load exercises" },
+    ]);
+
+    expect(result.problems).toEqual([
+      {
+        message: "2 expected elements are covered by something drawn over them",
+        reason: "overlay",
+      },
+    ]);
+  });
+
+  it("fails a toast over a row's image or text, its centre left clear", () => {
+    const overImage = check([
+      TITLE,
+      row("A", 200),
+      row("B", 280),
+      ...TAB_BAR,
+      { bounds: "[16,290][70,340]", label: "Saved" },
+    ]);
+
+    const overText = check([
+      TITLE,
+      row("A", 200),
+      row("B", 280),
+      ...TAB_BAR,
+      { bounds: "[230,205][380,225]", label: "Saved" },
+    ]);
+
+    for (const result of [overImage, overText]) {
+      expect(result.problems).toEqual([
+        {
+          message:
+            "1 expected elements are covered by something drawn over them",
+          reason: "overlay",
+        },
+      ]);
+    }
+  });
+
+  it("ignores the list's own scroll indicator and chrome spanning the screen", () => {
+    const result = check([
+      TITLE,
+      {
+        bounds: "[0,0][402,874]",
+        children: [
+          // The scrolled content, running past the screen.
+          {
+            bounds: "[0,116][402,2000]",
+            children: [row("A", 200), row("B", 280)],
+          },
+          {
+            bounds: "[16,250][386,300]",
+            label: "Horizontal scroll bar, 1 page",
+          },
+        ],
+      },
+      ...TAB_BAR,
+      { bounds: "[0,0][402,874]", label: "Toolbar" },
+    ]);
+
+    expect(result.problems).toEqual([]);
+  });
+
+  it("ignores the elements inside a row and unlabelled containers on top", () => {
+    const result = check([
+      TITLE,
+      row("A", 200),
+      row("B", 280),
+      ...TAB_BAR,
+      { bounds: "[0,0][402,874]" },
+    ]);
+
+    expect(result.problems).toEqual([]);
+  });
+});

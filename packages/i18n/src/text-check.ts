@@ -59,7 +59,23 @@ export interface AllowlistEntry {
  * name in artwork, a developer-only screen). An entry whose file has no
  * hardcoded text left fails the check, so the list can't go stale.
  */
-export const ALLOWLIST: readonly AllowlistEntry[] = [];
+export const ALLOWLIST: readonly AllowlistEntry[] = [
+  {
+    path: "apps/mobile/capture/driver/attempt.ts",
+    reason:
+      "the marketing screenshots' capture driver: host-side Node run by node, never in an app bundle; its problems are developer diagnostics in English",
+  },
+  {
+    path: "apps/mobile/capture/driver/ledger.ts",
+    reason:
+      "the marketing screenshots' capture driver: host-side Node run by node, never in an app bundle; its problems are developer diagnostics in English",
+  },
+  {
+    path: "apps/mobile/capture/driver/screen.ts",
+    reason:
+      "the marketing screenshots' capture driver: host-side Node run by node, never in an app bundle; its problems are developer diagnostics in English",
+  },
+];
 
 /** Where the checked files live. */
 export const CHECKED_DIRECTORY = "apps/mobile";

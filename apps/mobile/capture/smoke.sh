@@ -4,9 +4,7 @@
 #
 #   apps/mobile/capture/smoke.sh [--skip-build]
 #
-# 1. Builds the capture app: FITME_CAPTURE=1, its own bundle identifier, a
-#    Release build for the simulator pointing at the fixture server, with no
-#    Clerk, Sentry, PostHog or RevenueCat key. --skip-build reuses the last.
+# 1. Builds the capture app (capture/build.sh). --skip-build reuses the last.
 # 2. Starts the fixture server on 127.0.0.1 and a simulator of its own.
 # 3. Launches the smoke Scene twice through Maestro: the first launch checks
 #    the signed-in, Pro Profile, switches the units and opens the Library;
@@ -38,66 +36,8 @@ done
 
 mkdir -p "$OUT"
 
-build() {
-  # The capture build carries no service key: refuse to run where one is set
-  # rather than leave it out silently (never run this through with-dev-env.sh).
-  for key in EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY EXPO_PUBLIC_SENTRY_DSN \
-    EXPO_PUBLIC_POSTHOG_KEY EXPO_PUBLIC_REVENUECAT_IOS_API_KEY \
-    EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY SENTRY_AUTH_TOKEN; do
-    if [ -n "${!key:-}" ]; then
-      echo "capture: $key is set; the capture build must not have it" >&2
-      exit 1
-    fi
-  done
-
-  # The capture app's native project is generated where Fitme's goes: refuse
-  # to replace one, and never leave the capture one behind, where the next
-  # `pnpm ios` would build it instead of Fitme.
-  if [ -e "$APP_DIR/ios" ]; then
-    echo "capture: $APP_DIR/ios exists; remove it first (pnpm ios generates Fitme's again)" >&2
-    exit 1
-  fi
-  trap 'rm -rf "$APP_DIR/ios"' EXIT
-
-  export FITME_CAPTURE=1
-  # No .env file of the app's reaches the bundle.
-  export EXPO_NO_DOTENV=1
-  export EXPO_PUBLIC_API_URL="$ORIGIN"
-  export EXPO_PUBLIC_ARNOLD_URL="$ORIGIN/arnold"
-  export SENTRY_DISABLE_AUTO_UPLOAD=true
-
-  echo "capture: generating the capture app's native project"
-  (cd "$APP_DIR" && pnpm exec expo prebuild --platform ios --clean --no-install)
-  # CocoaPods needs a UTF-8 locale, which a non-interactive shell may lack.
-  (cd "$APP_DIR/ios" && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install) \
-    > "$OUT/pod-install.log" 2>&1 || {
-    tail -40 "$OUT/pod-install.log" >&2
-    exit 1
-  }
-
-  echo "capture: building it for the simulator (Release; log in $OUT/xcodebuild.log)"
-  # Signed ad hoc, as E2E builds: an unsigned app gets no keychain.
-  (cd "$APP_DIR" && xcodebuild \
-    -workspace ios/FitmeCapture.xcworkspace \
-    -scheme FitmeCapture \
-    -configuration Release \
-    -sdk iphonesimulator \
-    -derivedDataPath "$OUT/DerivedData" \
-    CODE_SIGN_IDENTITY=- \
-    SENTRY_DISABLE_AUTO_UPLOAD=true) > "$OUT/xcodebuild.log" 2>&1 || {
-    tail -40 "$OUT/xcodebuild.log" >&2
-    exit 1
-  }
-
-  rm -rf "$APP"
-  cp -R "$OUT/DerivedData/Build/Products/Release-iphonesimulator/FitmeCapture.app" "$APP"
-  # Fitme's own native project comes back with the next prebuild.
-  rm -rf "$APP_DIR/ios"
-  trap - EXIT
-}
-
 if [ "$BUILD" = 1 ]; then
-  build
+  "$APP_DIR/capture/build.sh"
 elif [ ! -d "$APP" ]; then
   echo "capture: no capture app at $APP; run without --skip-build" >&2
   exit 1
@@ -120,6 +60,18 @@ if [ -z "$UDID" ]; then
 fi
 xcrun simctl boot "$UDID" 2> /dev/null || true
 xcrun simctl bootstatus "$UDID" -b > /dev/null
+
+# A capture attempt (capture/attempt.sh) leaves the device in its Scene's
+# language and region, and the smoke flows tap English: back to en-US.
+if [ "$(xcrun simctl spawn "$UDID" defaults read -g AppleLocale 2> /dev/null)" != en_US ] ||
+  [ "$(xcrun simctl spawn "$UDID" defaults read -g AppleLanguages 2> /dev/null | tr -d ' \n')" != '("en-US")' ]; then
+  xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array en-US
+  xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string en_US
+  xcrun simctl shutdown "$UDID"
+  xcrun simctl boot "$UDID"
+  xcrun simctl bootstatus "$UDID" -b > /dev/null
+fi
+xcrun simctl status_bar "$UDID" clear
 
 # A fresh install, so the first launch starts from nothing too.
 xcrun simctl uninstall "$UDID" "$BUNDLE_ID" 2> /dev/null || true

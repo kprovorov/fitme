@@ -7,7 +7,7 @@ import type { CaptureScene } from "../scene";
 const PROFILE_PHOTO = "profile-photo.png";
 
 /** Made-up Exercises with made-up names, for the Library tab. */
-export const SMOKE_EXERCISES = [
+const SMOKE_EXERCISES = [
   fakeExercise("example-press", { name: "Example Press" }),
   fakeExercise("example-row", {
     muscle_groups: ["back"],
@@ -25,7 +25,7 @@ export const SMOKE_EXERCISES = [
  * synthetic, so it runs with no private access. `capture/smoke.sh` drives it
  * twice to prove a launch starts clean.
  */
-export const smokeScene: CaptureScene = {
+export const scene: CaptureScene = {
   id: "smoke",
   prepare: ({ backend, origin, serveExercises }) => {
     backend.seedProfile(FAKE_USER_ID, {

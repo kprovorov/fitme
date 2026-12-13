@@ -1,0 +1,337 @@
+/**
+ * What the screen shows, from Maestro's view hierarchy (`maestro hierarchy`,
+ * bounds in points), checked against a Scene's expectation: the elements it
+ * must show whole inside the visible area (below the status bar, above the
+ * tab bar), its list read from the first item in order, and nothing drawn
+ * over them.
+ */
+import { z } from "zod";
+
+import type { ExpectedElement, SceneExpectation } from "../server/scene";
+import type { AttemptProblem } from "./reasons";
+
+interface Bounds {
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+}
+
+/** One element of the hierarchy, in drawing order (a later one is on top). */
+export interface ScreenElement {
+  /** The indices of every element it sits inside. */
+  readonly ancestors: readonly number[];
+  readonly bounds: Bounds;
+  readonly index: number;
+  /** What VoiceOver reads for it, or its text. */
+  readonly label: string;
+}
+
+interface HierarchyNode {
+  readonly attributes: Readonly<Record<string, string | undefined>>;
+  readonly children: readonly HierarchyNode[];
+}
+
+const hierarchyNodeSchema: z.ZodType<HierarchyNode> = z.lazy(() =>
+  z.object({
+    attributes: z.record(z.string(), z.string().optional()),
+    children: z.array(hierarchyNodeSchema).default([]),
+  })
+);
+
+const BOUNDS =
+  /^\[(?<left>-?\d+),(?<top>-?\d+)\]\[(?<right>-?\d+),(?<bottom>-?\d+)\]$/u;
+
+const boundsOf = (text: string | undefined): Bounds | null => {
+  const groups = BOUNDS.exec(text ?? "")?.groups;
+
+  if (!groups) {
+    return null;
+  }
+
+  return {
+    bottom: Number(groups.bottom),
+    left: Number(groups.left),
+    right: Number(groups.right),
+    top: Number(groups.top),
+  };
+};
+
+/** The hierarchy as a flat list in drawing order, each with its ancestors. */
+export const parseHierarchy = (json: string): ScreenElement[] => {
+  const root = hierarchyNodeSchema.parse(JSON.parse(json));
+  const elements: ScreenElement[] = [];
+
+  const visit = (node: HierarchyNode, ancestors: readonly number[]) => {
+    const bounds = boundsOf(node.attributes.bounds);
+    const { accessibilityText, text, title } = node.attributes;
+    const index = elements.length;
+
+    if (bounds) {
+      elements.push({
+        ancestors,
+        bounds,
+        index,
+        label: (accessibilityText || title || text || "").trim(),
+      });
+    }
+
+    for (const child of node.children) {
+      visit(child, bounds ? [...ancestors, index] : ancestors);
+    }
+  };
+
+  visit(root, []);
+
+  return elements;
+};
+
+/** The screen in points: the iPhone 18 Pro's. */
+export const SCREEN = { height: 874, width: 402 } as const;
+
+/** The status bar's height, and the home indicator's at the bottom. */
+const STATUS_BAR_HEIGHT = 54;
+const HOME_INDICATOR_HEIGHT = 34;
+
+/**
+ * Where content shows whole: below the status bar and above the tab bar,
+ * found by its items' labels (the tab titles in the App language) in the
+ * screen's lower half, or the home indicator on a screen without one.
+ */
+export const visibleArea = (
+  elements: readonly ScreenElement[],
+  tabTitles: readonly string[]
+): Bounds => {
+  const titles = new Set(tabTitles);
+
+  const tabTops = elements.flatMap(({ bounds, label }) =>
+    titles.has(label) && bounds.top > SCREEN.height / 2 ? [bounds.top] : []
+  );
+
+  return {
+    bottom:
+      tabTops.length > 0
+        ? Math.min(...tabTops)
+        : SCREEN.height - HOME_INDICATOR_HEIGHT,
+    left: 0,
+    right: SCREEN.width,
+    top: STATUS_BAR_HEIGHT,
+  };
+};
+
+/** An element showing `expected`: its label, or its label and a comma. */
+const shows = (element: ScreenElement, expected: ExpectedElement) =>
+  element.label === expected.label ||
+  element.label.startsWith(`${expected.label},`);
+
+const inside = (inner: Bounds, outer: Bounds) =>
+  inner.left >= outer.left &&
+  inner.right <= outer.right &&
+  inner.top >= outer.top &&
+  inner.bottom <= outer.bottom;
+
+const overlaps = (a: Bounds, b: Bounds) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const hasArea = ({ bottom, left, right, top }: Bounds) =>
+  right > left && bottom > top;
+
+/** What a screen check found: its problems, and the media it shows. */
+export interface ScreenCheck {
+  /** The paths of the images the expected elements on screen show. */
+  readonly media: readonly string[];
+  readonly problems: readonly AttemptProblem[];
+  /** The expected elements found on screen, for the overlay check. */
+  readonly shown: readonly ScreenElement[];
+}
+
+/** The `visible` elements: each whole inside the area somewhere. */
+const checkVisible = (
+  elements: readonly ScreenElement[],
+  expected: readonly ExpectedElement[],
+  area: Bounds
+) => {
+  const problems: AttemptProblem[] = [];
+  const shown: ScreenElement[] = [];
+  const media: string[] = [];
+
+  for (const item of expected) {
+    // In the area at least in part: the tab bar's own title, which can
+    // read the same as a screen's, is never the screen's content.
+    const found = elements.filter(
+      (element) => shows(element, item) && overlaps(element.bounds, area)
+    );
+
+    const whole = found.find((element) => inside(element.bounds, area));
+
+    if (whole) {
+      shown.push(whole);
+
+      if (item.media !== null) {
+        media.push(item.media);
+      }
+    } else {
+      problems.push(
+        found.length === 0
+          ? {
+              message: `"${item.id}" isn't on screen`,
+              reason: "missing-content",
+            }
+          : { message: `"${item.id}" is cut off`, reason: "clipped" }
+      );
+    }
+  }
+
+  return { media, problems, shown };
+};
+
+/**
+ * The list: the items on screen, top to bottom, must be its own from the
+ * first, in order with none skipped, and its first `required` whole inside
+ * the area. Every item on screen counts for its media, a row half under the
+ * tab bar included, since its image shows too.
+ */
+const checkList = (
+  elements: readonly ScreenElement[],
+  list: NonNullable<SceneExpectation["list"]>,
+  area: Bounds
+) => {
+  const problems: AttemptProblem[] = [];
+
+  const rows = elements
+    .flatMap((element) => {
+      const position = list.items.findIndex((item) => shows(element, item));
+
+      return position === -1 || !overlaps(element.bounds, area)
+        ? []
+        : [{ element, position }];
+    })
+    .toSorted((a, b) => a.element.bounds.top - b.element.bounds.top);
+
+  const positions = [...new Set(rows.map(({ position }) => position))];
+
+  for (const [order, position] of positions.entries()) {
+    if (position !== order) {
+      const expected = list.items[order];
+      problems.push({
+        message: `the list shows item ${position + 1} where "${expected?.id ?? order + 1}" belongs`,
+        reason: "missing-content",
+      });
+      break;
+    }
+  }
+
+  const shown: ScreenElement[] = [];
+
+  for (const [position, item] of list.items.slice(0, list.required).entries()) {
+    const found = rows.filter((row) => row.position === position);
+    const whole = found.find(({ element }) => inside(element.bounds, area));
+
+    if (whole) {
+      shown.push(whole.element);
+    } else {
+      problems.push(
+        found.length === 0
+          ? {
+              message: `"${item.id}" isn't on screen`,
+              reason: "missing-content",
+            }
+          : { message: `"${item.id}" is cut off`, reason: "clipped" }
+      );
+    }
+  }
+
+  const media = positions.flatMap((position) => {
+    const path = list.items[position]?.media;
+
+    return path ? [path] : [];
+  });
+
+  return { media, problems, shown };
+};
+
+/** Whether `bounds` covers the whole screen: a window or toolbar, not an overlay. */
+const coversScreen = ({ bottom, left, right, top }: Bounds) =>
+  left <= 0 && top <= 0 && right >= SCREEN.width && bottom >= SCREEN.height;
+
+/**
+ * The scroll view an element scrolls in, if any: the parent of its nearest
+ * ancestor running past the screen (the scrolled content). Its scroll
+ * indicators sit in it beside the content, over the rows, and are the list's
+ * own, never an overlay.
+ */
+const scrollViewOf = (
+  elements: readonly ScreenElement[],
+  target: ScreenElement
+): number | null => {
+  const content = target.ancestors.findLastIndex((index) => {
+    const bounds = elements[index]?.bounds;
+
+    return bounds !== undefined && bounds.bottom > SCREEN.height;
+  });
+
+  return content > 0 ? (target.ancestors[content - 1] ?? null) : null;
+};
+
+/**
+ * Something drawn over an expected element: a later element with text of
+ * its own, outside it, its ancestors and the scroll view it scrolls in,
+ * over any part of it (an alert, a sheet, a toast, the keyboard over its
+ * text or its image). Not what iOS lays over every screen: a window or
+ * toolbar spanning it whole, or the list's own scroll indicators.
+ */
+const checkOverlays = (
+  elements: readonly ScreenElement[],
+  shown: readonly ScreenElement[]
+): AttemptProblem[] => {
+  const covered = shown.filter((target) => {
+    const scrollView = scrollViewOf(elements, target);
+
+    return elements.some(
+      (other) =>
+        other.index > target.index &&
+        other.label !== "" &&
+        !other.ancestors.includes(target.index) &&
+        !target.ancestors.includes(other.index) &&
+        (scrollView === null || !other.ancestors.includes(scrollView)) &&
+        hasArea(other.bounds) &&
+        !coversScreen(other.bounds) &&
+        overlaps(other.bounds, target.bounds)
+    );
+  });
+
+  return covered.length === 0
+    ? []
+    : [
+        {
+          message: `${covered.length} expected elements are covered by something drawn over them`,
+          reason: "overlay",
+        },
+      ];
+};
+
+/** Checks the screen against a Scene's expectation. */
+export const checkScreen = (
+  elements: readonly ScreenElement[],
+  expectation: SceneExpectation,
+  tabTitles: readonly string[]
+): ScreenCheck => {
+  const area = visibleArea(elements, tabTitles);
+  const visible = checkVisible(elements, expectation.visible, area);
+
+  const list = expectation.list
+    ? checkList(elements, expectation.list, area)
+    : { media: [], problems: [], shown: [] };
+
+  const shown = [...visible.shown, ...list.shown];
+
+  return {
+    media: [...visible.media, ...list.media],
+    problems: [
+      ...visible.problems,
+      ...list.problems,
+      ...checkOverlays(elements, shown),
+    ],
+    shown,
+  };
+};

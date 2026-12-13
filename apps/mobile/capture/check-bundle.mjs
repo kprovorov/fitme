@@ -168,6 +168,7 @@ const bundleProblems = ({ capture, production }) => {
   for (const file of [
     "capture/app/runtime.tsx",
     "capture/app/clerk.ts",
+    "capture/app/image-view.tsx",
     "capture/app/purchases.ts",
     "test-utils/fake-clerk.ts",
     "test-utils/fake-revenuecat.ts",

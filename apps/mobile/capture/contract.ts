@@ -96,6 +96,33 @@ export const captureReportSchema = z.discriminatedUnion("kind", [
     kind: z.literal("failure"),
     message: z.string(),
   }),
+  /**
+   * The language and region the app launched in, as iOS gave them to it
+   * (expo-localization) and as the app resolved them: the runner checks them
+   * against the capture's App language and folder.
+   */
+  z.strictObject({
+    /** The App language the app's text is in (`i18n.language`). */
+    appLanguage: z.string(),
+    kind: z.literal("locale"),
+    /** The device's first preferred language, as iOS reports it (`uk-UA`). */
+    languageTag: z.string(),
+    launch: z.int().positive(),
+    /** The device's region (`UA`), `null` when iOS names none. */
+    regionCode: z.string().nullable(),
+    /** The device's clock, `null` when iOS doesn't say. */
+    uses24hourClock: z.boolean().nullable(),
+  }),
+  /**
+   * An image the app drew on screen (`displayed`, expo-image's `onDisplay`)
+   * or couldn't load (`failed`), by its URL's path on the fixture server:
+   * the runner waits for a Scene's media to be shown, not just fetched.
+   */
+  z.strictObject({
+    kind: z.literal("media"),
+    path: z.string().startsWith("/"),
+    status: z.enum(["displayed", "failed"]),
+  }),
 ]);
 
 export type CaptureReport = z.infer<typeof captureReportSchema>;

@@ -3,8 +3,9 @@
  * capture app reaches, on loopback. It answers the Public API's `/v1` routes
  * over the fake Public API's in-memory rows (`test-utils/fake-public-api.ts`,
  * the same contract the screen tests run on), the minimum version read,
- * synthetic Library thumbnails and a Scene's own media, plus the capture
- * controls of `capture/contract.ts`. Everything else is answered 404 and
+ * the Library's media (synthetic thumbnails, or the pinned snapshot's own
+ * files for a Scene serving the real Library) and a Scene's own media, plus
+ * the capture controls of `capture/contract.ts`. Everything else is answered 404 and
  * recorded as unexpected, as is any route the fake doesn't implement (its
  * 501), so the runner fails a capture whose app asked for something no
  * fixture answers, even where the app shows nothing wrong.
@@ -13,6 +14,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 
+import { LibraryBundle as libraryBundleSchema } from "@fitme/library-bundle";
 import { z } from "zod";
 
 import { serveExercises } from "../../test-utils/fake-exercises";
@@ -24,7 +26,15 @@ import {
 import { CAPTURE_PATHS, captureReportSchema } from "../contract";
 import type { CaptureReport, CaptureStartup } from "../contract";
 import { solidPng } from "./png";
-import type { CaptureScene } from "./scene";
+import { SceneUnavailableError } from "./scene";
+import type {
+  CaptureInputs,
+  CaptureScene,
+  CaptureTarget,
+  LibrarySnapshot,
+  SceneExpectation,
+  SnapshotMedia,
+} from "./scene";
 
 /** One request the server answered, for the runner's checks. */
 export interface LedgerEntry {
@@ -49,10 +59,15 @@ export interface FixtureServer {
   readonly close: () => Promise<void>;
   readonly ledger: () => CaptureLedger;
   readonly origin: string;
+  /** Picks a Scene as `POST /capture/scene` does, for a runner in-process. */
+  readonly pickScene: (id: string, capture?: CaptureTarget | null) => ScenePick;
 }
 
 /** The Library's thumbnails, on Supabase's image render endpoint. */
 const THUMBNAIL_PATH = "/storage/v1/render/image/public/library/";
+
+/** The Library's objects (its videos), on Supabase's storage endpoint. */
+const OBJECT_PATH = "/storage/v1/object/public/library/";
 
 /** Every synthetic thumbnail: one grey square, the same on every run. */
 const THUMBNAIL = solidPng(64, 64, [96, 96, 104]);
@@ -62,7 +77,21 @@ const CLIENT_CONFIG = {
   data: { minimumVersion: { android: null, ios: null, web: null } },
 };
 
-const sceneRequestSchema = z.object({ scene: z.string() });
+/**
+ * The runner's pick: a Scene, and for a capture, its App language and the
+ * folder naming the device's language and region.
+ */
+const sceneRequestSchema = z.strictObject({
+  appLanguage: z.string().min(1).optional(),
+  folder: z.string().min(1).optional(),
+  scene: z.string(),
+});
+
+/** What the runner gets back from a pick. */
+export interface ScenePick {
+  readonly expect: SceneExpectation | null;
+  readonly startup: CaptureStartup;
+}
 
 /** A request's headers as `fetch` takes them; a repeated one is joined. */
 const headersSchema = z
@@ -103,6 +132,8 @@ interface Answer {
   readonly body?: string | Uint8Array;
   readonly expected: boolean;
   readonly headers?: Record<string, string>;
+  /** A file served as it is, `Range` included (the snapshot's media). */
+  readonly media?: SnapshotMedia;
   readonly status: number;
 }
 
@@ -121,6 +152,17 @@ const png = (file: Uint8Array): Answer => ({
 });
 
 const unexpected = (status: number): Answer => ({ expected: false, status });
+
+/**
+ * Serves a snapshot file (`scripts/marketing-library.mjs`' `serveMedia`),
+ * given by the server's starter, since that script is an ES module the app's
+ * CommonJS can only load asynchronously.
+ */
+export type ServeMedia = (
+  request: IncomingMessage,
+  response: ServerResponse,
+  media: SnapshotMedia
+) => void;
 
 /** A request as a route sees it. */
 interface Incoming {
@@ -153,62 +195,108 @@ const answerPublicApi = async ({
   };
 };
 
+/** The snapshot's exercises, served as the real Library on `origin`. */
+const serveSnapshotExercises = (library: LibrarySnapshot, origin: string) => {
+  const parsed = libraryBundleSchema.safeParse(library.bundle);
+
+  if (!parsed.success) {
+    throw new SceneUnavailableError(
+      "the Library snapshot's bundle is malformed"
+    );
+  }
+
+  serveExercises(parsed.data.exercises, { supabaseUrl: origin });
+};
+
 /** The capture build's state: the Scene picked, its media and the ledger. */
 class CaptureState {
   launch = 0;
   startup: CaptureStartup | null = null;
+  expectation: SceneExpectation | null = null;
   media: Readonly<Record<string, Uint8Array>> = {};
+  /** The snapshot the Scene serves its Library from; synthetic when `null`. */
+  library: LibrarySnapshot | null = null;
   readonly requests: LedgerEntry[] = [];
   readonly reports: (CaptureReport & { launch: number })[] = [];
   origin = "";
 
+  private readonly inputs: CaptureInputs;
   private readonly scenes: ReadonlyMap<string, CaptureScene>;
 
-  constructor(scenes: ReadonlyMap<string, CaptureScene>) {
+  constructor(
+    scenes: ReadonlyMap<string, CaptureScene>,
+    inputs: CaptureInputs
+  ) {
     this.scenes = scenes;
+    this.inputs = inputs;
   }
 
   /**
    * Starts a Scene over: every row, Exercise and request count of the fake
-   * is reset first, so nothing of a previous Scene or launch survives.
+   * is reset first, so nothing of a previous Scene or launch survives. A
+   * Scene that can't start (its inputs missing) throws
+   * `SceneUnavailableError`, leaving no Scene picked.
    */
-  pickScene(id: string): CaptureStartup | null {
+  pickScene(id: string, capture: CaptureTarget | null = null): ScenePick {
     const scene = this.scenes.get(id);
 
     if (!scene) {
-      return null;
+      throw new SceneUnavailableError(`no Scene "${id}"`);
     }
 
     fakePublicApi.reset();
     backend.reset();
+    this.startup = null;
+    this.expectation = null;
+    this.library = null;
+    this.media = {};
     this.launch += 1;
 
-    const { origin } = this;
+    const { inputs, origin } = this;
 
     const prepared = scene.prepare({
       backend,
+      capture,
+      content: () => {
+        if (!inputs.content || capture === null) {
+          throw new SceneUnavailableError(
+            `the Scene "${id}" needs its content and a capture`
+          );
+        }
+
+        return inputs.content(capture);
+      },
+      library: () => {
+        if (!inputs.library) {
+          throw new SceneUnavailableError(
+            `the Scene "${id}" needs the Library snapshot`
+          );
+        }
+
+        return inputs.library;
+      },
       origin,
       serveExercises: (exercises) => {
         serveExercises(exercises, { supabaseUrl: origin });
       },
+      serveLibrary: (library) => {
+        serveSnapshotExercises(library, origin);
+        this.library = library;
+      },
     });
 
     this.media = prepared.media;
+    this.expectation = prepared.expect ?? null;
     this.startup = { ...prepared.startup, launch: this.launch, scene: id };
 
-    return this.startup;
+    return { expect: this.expectation, startup: this.startup };
   }
 
   answer(incoming: Incoming): Answer | Promise<Answer> {
     const { body, method, path } = incoming;
 
     if (method === "POST" && path === CAPTURE_PATHS.scene) {
-      const picked = parseJsonBody(sceneRequestSchema, body);
-      const startup = picked.success ? this.pickScene(picked.data.scene) : null;
-
-      return startup
-        ? json(200, startup)
-        : json(400, { error: "unknown scene" }, false);
+      return this.answerPick(body);
     }
 
     if (method === "GET" && path === CAPTURE_PATHS.ledger) {
@@ -236,6 +324,31 @@ class CaptureState {
     return this.answerContent(incoming);
   }
 
+  private answerPick(body: string): Answer {
+    const picked = parseJsonBody(sceneRequestSchema, body);
+
+    if (!picked.success) {
+      return json(400, { error: "malformed pick" }, false);
+    }
+
+    const { appLanguage, folder, scene } = picked.data;
+
+    const capture =
+      appLanguage !== undefined && folder !== undefined
+        ? { appLanguage, folder }
+        : null;
+
+    try {
+      return json(200, this.pickScene(scene, capture));
+    } catch (error) {
+      if (error instanceof SceneUnavailableError) {
+        return json(400, { error: error.message }, false);
+      }
+
+      throw error;
+    }
+  }
+
   ledger(): CaptureLedger {
     return {
       launch: this.launch,
@@ -253,8 +366,11 @@ class CaptureState {
       return file ? png(file) : unexpected(404);
     }
 
-    if (method === "GET" && path.startsWith(THUMBNAIL_PATH)) {
-      return png(THUMBNAIL);
+    if (
+      (method === "GET" || method === "HEAD") &&
+      (path.startsWith(THUMBNAIL_PATH) || path.startsWith(OBJECT_PATH))
+    ) {
+      return this.answerLibraryMedia(path);
     }
 
     if (method === "GET" && path === "/v1/client-config") {
@@ -268,10 +384,26 @@ class CaptureState {
     return unexpected(404);
   }
 
+  /**
+   * A Library file: the snapshot's own for a Scene serving it, a miss being
+   * unexpected (missing media fails the capture), or else the synthetic
+   * thumbnail every made-up Exercise shows.
+   */
+  private answerLibraryMedia(path: string): Answer {
+    if (this.library === null) {
+      return path.startsWith(THUMBNAIL_PATH) ? png(THUMBNAIL) : unexpected(404);
+    }
+
+    const media = this.library.lookup(path);
+
+    return media ? { expected: true, media, status: 200 } : unexpected(404);
+  }
+
   record(
     method: string,
     path: string,
-    answer: Pick<Answer, "expected" | "status">
+    answer: Pick<Answer, "expected" | "status">,
+    launch: number = this.launch
   ) {
     // The runner picking a Scene or reading the ledger isn't the app's.
     if (
@@ -282,7 +414,7 @@ class CaptureState {
     }
 
     const { expected, status } = answer;
-    this.requests.push({ expected, launch: this.launch, method, path, status });
+    this.requests.push({ expected, launch, method, path, status });
 
     if (!expected) {
       console.error(`capture: unexpected ${method} ${path} (${status})`);
@@ -312,13 +444,19 @@ const listen = async (server: Server, port: number) => {
  * reads the startup record it left.
  */
 export const startFixtureServer = async ({
+  inputs = {},
   port,
   scenes,
+  serveMedia,
 }: {
+  /** What the Scenes are made from: the Library snapshot and the content. */
+  readonly inputs?: CaptureInputs;
   readonly port: number;
   readonly scenes: ReadonlyMap<string, CaptureScene>;
+  /** Serves a snapshot file; required with `inputs.library`. */
+  readonly serveMedia?: ServeMedia;
 }): Promise<FixtureServer> => {
-  const state = new CaptureState(scenes);
+  const state = new CaptureState(scenes, inputs);
 
   const onRequest = async (
     request: IncomingMessage,
@@ -336,8 +474,29 @@ export const startFixtureServer = async ({
         search: url.search,
       });
 
-      state.record(method, url.pathname, answer);
-      respond(response, answer);
+      if (answer.media && serveMedia) {
+        // Recorded as it was answered: a range it can't serve (416) or a
+        // file gone from the snapshot (a stream cut short) is unexpected.
+        const { launch } = state;
+
+        response.on("close", () => {
+          const status = response.writableFinished ? response.statusCode : 500;
+
+          state.record(
+            method,
+            url.pathname,
+            { expected: status < 400, status },
+            launch
+          );
+        });
+        serveMedia(request, response, answer.media);
+      } else if (answer.media) {
+        state.record(method, url.pathname, unexpected(501));
+        respond(response, unexpected(501));
+      } else {
+        state.record(method, url.pathname, answer);
+        respond(response, answer);
+      }
     } catch (error) {
       state.record(method, url.pathname, unexpected(500));
       console.error(`capture: ${method} ${url.pathname} failed`, error);
@@ -359,5 +518,6 @@ export const startFixtureServer = async ({
     },
     ledger: () => state.ledger(),
     origin: state.origin,
+    pickScene: (id, capture = null) => state.pickScene(id, capture),
   };
 };
