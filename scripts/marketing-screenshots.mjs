@@ -22,10 +22,15 @@
 //        each Framed screenshot matching its Bare one; prints each pair with
 //        its hashes and problems as JSON, and exits 1 on any problem.
 //        --root is where marketing/screenshots/ is, the checkout by default.
+//        node scripts/marketing-screenshots.mjs run [filters] --out dir
+//        --provenance file [--attempt-timeout seconds] -- command [args...]
+//        Runs each planned pair through the one-attempt command
+//        (scripts/marketing-run.mjs has its contract), retrying a failed pair
+//        twice, and writes the pairs that passed and manifest.json to --out;
+//        exits 1 unless every pair was captured.
 //
 // It imports @fitme/core's source by path, not by package name: the scripts'
 // CI job runs with no install (Node strips the types itself).
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,15 +40,22 @@ import {
   appLanguages,
   resolveAppLanguage,
 } from "../packages/core/src/models.ts";
+import { sha256, textOf, writeAtomically } from "./marketing-files.mjs";
 import {
-  BARE_HEIGHT,
-  BARE_WIDTH,
+  bareProblems,
   comparePair,
   FRAMED_HEIGHT,
   FRAMED_WIDTH,
   frameScreenshot,
   screenHash,
+  sizeProblem,
 } from "./marketing-frame.mjs";
+import {
+  DEFAULT_ATTEMPT_TIMEOUT_SECONDS,
+  prepareOut,
+  readProvenance,
+  runCaptures,
+} from "./marketing-run.mjs";
 import { decodePng, encodePng, PngError } from "./png-pixels.mjs";
 
 /**
@@ -78,9 +90,6 @@ const FRAMED_DIR = "marketing/screenshots/framed";
 // The checkout, where marketing/screenshots/ is unless --root says otherwise.
 const DEFAULT_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// A fully opaque alpha byte.
-const OPAQUE = 255;
-
 // Finder litters every folder it opens with .DS_Store (git-ignored).
 const IGNORED = new Set([".DS_Store"]);
 
@@ -88,9 +97,13 @@ const USAGE = [
   "Usage: node scripts/marketing-screenshots.mjs plan [--scenes a,b] [--languages x,y] [--config file]",
   "       node scripts/marketing-screenshots.mjs frame [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
   "       node scripts/marketing-screenshots.mjs check [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
+  "       node scripts/marketing-screenshots.mjs run [--scenes a,b] [--languages x,y] [--config file] --out dir --provenance file [--attempt-timeout seconds] -- command [args...]",
 ].join("\n");
 
-const COMMANDS = new Set(["check", "frame", "plan"]);
+const COMMANDS = new Set(["check", "frame", "plan", "run"]);
+
+// An attempt timeout, in whole seconds.
+const SECONDS = /^[1-9]\d{0,5}$/u;
 
 // A Scene id is its filename, and an Exercise slug is the Library's.
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -107,14 +120,9 @@ const CONFIG_KEYS = new Set(["languages", "scenes"]);
 const EXPECTED_ENTRY =
   '{ "folder": "<language>-<REGION>", "listingLocale": "<Listing locale>" }';
 
-// JSON values are read through these three, so the rest of the file works
-// with text, fields and lists rather than whatever the file held.
-/**
- * @param {unknown} value Parsed JSON value.
- * @returns {string | undefined} The text, when it's text.
- */
-const textOf = (value) => (String(value) === value ? String(value) : undefined);
-
+// JSON values are read through these three (textOf is shared), so the rest
+// of the file works with text, fields and lists rather than whatever the file
+// held.
 /**
  * @param {unknown} value Parsed JSON value.
  * @returns {Map<string, unknown> | null} An object's fields, in their order.
@@ -639,13 +647,6 @@ const report = (problems) => {
 };
 
 /**
- * @param {Uint8Array} bytes File bytes.
- * @returns {string} Their sha256, hex.
- */
-const sha256 = (bytes) =>
-  crypto.createHash("sha256").update(bytes).digest("hex");
-
-/**
  * Reads and decodes a planned PNG.
  * @param {string} file The PNG.
  * @param {FileResult} result Gets its hash and what's wrong.
@@ -679,57 +680,6 @@ const readImage = (file, result) => {
 
     return null;
   }
-};
-
-/**
- * @param {DecodedPng} image The decoded PNG.
- * @param {{height: number, what: string, width: number}} needed Its size.
- * @returns {string | null} What's wrong with its size.
- */
-const sizeProblem = (image, { height, what, width }) => {
-  if (image.width === width && image.height === height) {
-    return null;
-  }
-
-  const actual = `${image.width}×${image.height}`;
-
-  return image.width === height && image.height === width
-    ? `landscape (${actual}); a ${what} is portrait ${width}×${height}`
-    : `${actual}; a ${what} is exactly ${width}×${height}, never resized`;
-};
-
-/**
- * A Bare screenshot is the simulator's capture as it is: 1206×2622 portrait,
- * fully opaque.
- * @param {DecodedPng} image The decoded PNG.
- * @returns {string[]} What's wrong with it.
- */
-const bareProblems = (image) => {
-  const size = sizeProblem(image, {
-    height: BARE_HEIGHT,
-    what: "Bare screenshot",
-    width: BARE_WIDTH,
-  });
-
-  if (size !== null) {
-    return [size];
-  }
-
-  let transparent = 0;
-  let first = -1;
-
-  for (let i = 3; i < image.pixels.length; i += 4) {
-    if (image.pixels[i] !== OPAQUE) {
-      transparent += 1;
-      first = first === -1 ? (i - 3) / 4 : first;
-    }
-  }
-
-  return transparent === 0
-    ? []
-    : [
-        `${transparent} transparent pixel${transparent === 1 ? "" : "s"}, first at (${first % image.width}, ${Math.floor(first / image.width)}); a Bare screenshot is fully opaque`,
-      ];
 };
 
 /**
@@ -785,24 +735,6 @@ const reportPairs = (results, problems) => {
   console.log(JSON.stringify({ captures: results, ok, problems }, null, 2));
 
   return ok ? 0 : 1;
-};
-
-/**
- * Writes a file whole or not at all, so a failed run never leaves half of one.
- * @param {string} file Where.
- * @param {Uint8Array} bytes What.
- */
-const writeAtomically = (file, bytes) => {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${process.pid}.tmp`;
-
-  try {
-    fs.writeFileSync(temporary, bytes);
-    fs.renameSync(temporary, file);
-  } catch (error) {
-    fs.rmSync(temporary, { force: true });
-    throw error;
-  }
 };
 
 /**
@@ -985,15 +917,59 @@ const checkRun = ({ plan, root, selection }) => {
   );
 };
 
-/** @param {string[]} args Command arguments. */
+/**
+ * Runs the plan through the one-attempt command, once the provenance reads
+ * and the output directory is new or empty.
+ * @param {{attemptCommand: string[], plan: Plan, values: {"attempt-timeout"?: string, out?: string, provenance?: string}}} options The run.
+ * @returns {Promise<number> | number} The exit code.
+ */
+const captureRun = ({ attemptCommand, plan, values }) => {
+  const { problems, provenance } = readProvenance({
+    env: process.env,
+    file: values.provenance ?? "",
+  });
+
+  if (provenance === undefined) {
+    report(problems);
+
+    return 1;
+  }
+
+  const out = values.out ?? "";
+  const outProblem = prepareOut(out);
+
+  if (outProblem !== null) {
+    report([outProblem]);
+
+    return 1;
+  }
+
+  const seconds = Number(
+    values["attempt-timeout"] ?? DEFAULT_ATTEMPT_TIMEOUT_SECONDS
+  );
+
+  return runCaptures({
+    command: attemptCommand,
+    env: process.env,
+    out,
+    plan,
+    provenance,
+    timeoutMs: seconds * 1000,
+  });
+};
+
+/** @param {string[]} args Command arguments, up to a `--`. */
 const parseCommand = (args) => {
   try {
     return parseArgs({
       allowPositionals: true,
       args,
       options: {
+        "attempt-timeout": { type: "string" },
         config: { type: "string" },
         languages: { multiple: true, type: "string" },
+        out: { type: "string" },
+        provenance: { type: "string" },
         root: { type: "string" },
         scenes: { multiple: true, type: "string" },
       },
@@ -1003,18 +979,56 @@ const parseCommand = (args) => {
   }
 };
 
-/** @param {string[]} args Command arguments. */
+/**
+ * Whether the options fit the command: `run` alone takes the attempt command
+ * after `--` and its own options, and needs --out and --provenance.
+ * @param {string} command The command.
+ * @param {{attemptCommand: string[] | null, values: Record<string, unknown>}} parsed Its options.
+ * @returns {boolean} Whether they fit.
+ */
+const fitsCommand = (command, { attemptCommand, values }) => {
+  const given = (/** @type {string} */ name) => values[name] !== undefined;
+
+  if (Object.values(values).includes("")) {
+    return false;
+  }
+
+  if (command === "run") {
+    return (
+      attemptCommand !== null &&
+      attemptCommand.length > 0 &&
+      given("out") &&
+      given("provenance") &&
+      !given("root") &&
+      (!given("attempt-timeout") ||
+        SECONDS.test(String(values["attempt-timeout"])))
+    );
+  }
+
+  return (
+    attemptCommand === null &&
+    !given("out") &&
+    !given("provenance") &&
+    !given("attempt-timeout") &&
+    !(command === "plan" && given("root"))
+  );
+};
+
+/**
+ * @param {string[]} args Command arguments.
+ * @returns {Promise<number> | number} The exit code.
+ */
 const main = (args) => {
-  const parsed = parseCommand(args);
+  const end = args.indexOf("--");
+  const parsed = parseCommand(end === -1 ? args : args.slice(0, end));
+  const attemptCommand = end === -1 ? null : args.slice(end + 1);
   const command = parsed?.positionals[0] ?? "";
 
   if (
     parsed === null ||
     parsed.positionals.length !== 1 ||
     !COMMANDS.has(command) ||
-    parsed.values.config === "" ||
-    parsed.values.root === "" ||
-    (command === "plan" && parsed.values.root !== undefined)
+    !fitsCommand(command, { attemptCommand, values: parsed.values })
   ) {
     console.error(USAGE);
 
@@ -1060,11 +1074,19 @@ const main = (args) => {
     });
   }
 
+  if (command === "run") {
+    return captureRun({
+      attemptCommand: attemptCommand ?? [],
+      plan,
+      values: parsed.values,
+    });
+  }
+
   console.log(JSON.stringify(plan, null, 2));
 
   return 0;
 };
 
 if (process.argv[1] === import.meta.filename) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }
