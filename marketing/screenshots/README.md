@@ -87,6 +87,17 @@ All 15 Listing sets in `app-store/iphone-6.9/` were recomposed with `compose-app
 - Long exercise names are cut with "…" in the PR summary rows (German, Dutch, Polish) and in the progress header (Dutch, Polish). This is the app's own truncation.
 - On the `next-workout` scene's Routine card, the "+2" muscle badge drops onto a line of its own in Ukrainian, German and Polish.
 
+## Run plan
+
+The automated capture (project "Automate localized iPhone marketing screenshots", ADR 0031) replaces the ten November scenes with nine Scenes, each captured in every App language. [`selection.json`](selection.json) owns them:
+
+- `scenes`: each Scene's stable id, which is also its filename, a description, and for the bench press and the four Exercise detail Scenes the Exercise slug it shows. Ids never reuse a November filename, so the first replacement shows as removals and additions.
+- `languages`: one entry per App language. `folder` is the device language with its region (`ca-ES`, `zh-Hant-TW`): the folder under `iphone/` and `framed/` and the iOS language a capture launches in. `listingLocale` is the Store listing's code for the same language (`ca`, `zh-Hant`), a key of `apps/mobile/store.config.json`. The App language itself (`ca`, `zh-Hant`) is the key.
+
+`node scripts/marketing-screenshots.mjs plan` prints the run plan as JSON: the chosen `scenes` and `languages`, one `captures` entry per pair (`scene`, `appLanguage`, `folder`, the `bare` and `framed` paths, `iphone/<folder>/<scene>.png` and `framed/<folder>/<scene>.png`), and `complete`, true only when every Scene in every App language is chosen (135 captures, 270 PNGs). `--scenes` takes Scene ids and `--languages` App language codes, comma-separated; an omitted or blank filter means all of its values, and both together select their cross product. A selection lists its captures in the full plan's order (App languages in Fitme's order, then Scenes in the config's), named exactly as in a full run. It's a dry run: no simulator, secret or network, and nothing is written.
+
+The plan fails, printing every problem, on an unknown, misspelled, repeated or empty selector (a folder or Listing locale given as an App language names the App language meant), and on a config that doesn't match Fitme: an App language without a mapping (naming the entry it expects), a mapping for a language Fitme doesn't support, a folder iOS would resolve to another App language (`pt-BR` for `pt-PT`, `zh-Hans-TW` for `zh-Hant`), a Listing locale the Store listing hasn't got, or a folder or Listing locale two App languages share. A newly supported App language therefore fails every plan until it's mapped. Later steps (the translated Scene content, the Library data, framing) take their App languages, Scenes and paths from the plan rather than lists of their own.
+
 ## App Store upload
 
 The App Store frames in the Fitme Figma file (page AppStore Screenshots, sections App Store · v2.4.1 · EN / UK) show these framed PNGs: each frame's phone is an image layer named after its source (`iPhone · framed/<locale>/<scene>.png`), 962 px wide. To refresh one, reframe the capture, replace that layer's image, then export the frame at 1× and flatten it to RGB. Never redraw a phone around a bare `iphone/` capture: that shipped misaligned once. The full build-and-review rules, including checking each export's edges with `crop-edges.py`, are in [Making a Screenshot set](app-store/README.md#making-a-screenshot-set).
