@@ -72,6 +72,20 @@ jobs:
       - name: No hardcoded text in the mobile app (translations)
         run: pnpm text-check
 
+      # Two packages offer `tsc` (typescript 6.0.3 and the @typescript/native
+      # alias of 7), and pnpm links the higher version's: an implicit rule, so
+      # fail here rather than typecheck on 6 without noticing (AGENTS.md,
+      # TypeScript).
+      - name: tsc is the native TypeScript
+        run: |
+          expected=$(node -p 'require("./package.json").devDependencies["@typescript/native"].replace("npm:typescript@", "")')
+          actual=$(pnpm exec tsc --version)
+          echo "tsc: ${actual}, expected: Version ${expected}"
+          if [ "${actual}" != "Version ${expected}" ]; then
+            echo "::error title=tsc isn't TypeScript ${expected}::pnpm exec tsc --version printed '${actual}': node_modules/.bin/tsc should be @typescript/native's"
+            exit 1
+          fi
+
       - name: Typecheck
         run: pnpm typecheck
 

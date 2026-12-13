@@ -18,6 +18,24 @@ after(() => {
   }
 });
 
+const ROOT_MANIFEST = {
+  devDependencies: {
+    "@typescript/native": "npm:typescript@7.0.2",
+    typescript: "6.0.3",
+  },
+  devEngines: { runtime: { name: "node", version: "^26.13.1" } },
+  engines: { node: ">=26" },
+  packageManager: "pnpm@12.18.0",
+};
+
+/**
+ * The root manifest with other devDependencies.
+ * @param {Record<string, string>} devDependencies Its devDependencies.
+ */
+const rootWith = (devDependencies) => ({
+  "package.json": { ...ROOT_MANIFEST, devDependencies },
+});
+
 /** @param {string} version The resolved Node runtime. */
 const lockfile = (version) =>
   [
@@ -58,11 +76,7 @@ const fixture = (files = {}) => {
     "apps/mobile/package.json": {},
     "apps/web/package.json": { engines: { node: "26.x" } },
     "apps/web/vercel.json": {},
-    "package.json": {
-      devEngines: { runtime: { name: "node", version: "^26.13.1" } },
-      engines: { node: ">=26" },
-      packageManager: "pnpm@12.18.0",
-    },
+    "package.json": ROOT_MANIFEST,
     "packages/core/package.json": {
       dependencies: { "@types/node": "26.6.6" },
     },
@@ -100,11 +114,7 @@ void describe("versionPinProblems", () => {
 
   void test("fails when the root engines.node isn't Node's major and up", () => {
     const root = fixture({
-      "package.json": {
-        devEngines: { runtime: { name: "node", version: "^26.13.1" } },
-        engines: { node: ">=24" },
-        packageManager: "pnpm@12.18.0",
-      },
+      "package.json": { ...ROOT_MANIFEST, engines: { node: ">=24" } },
     });
 
     assert.deepEqual(versionPinProblems(root), [
@@ -337,6 +347,53 @@ void describe("versionPinProblems", () => {
 
     assert.deepEqual(versionPinProblems(root), [
       'package.json devEngines.runtime.version is ">=26", not a caret range (^x.y.z)',
+    ]);
+  });
+
+  void test("fails without the native TypeScript alias", () => {
+    const root = fixture(rootWith({ typescript: "6.0.3" }));
+
+    assert.deepEqual(versionPinProblems(root), [
+      'package.json devDependencies["@typescript/native"] is undefined, not an exact alias (npm:typescript@x.y.z)',
+    ]);
+  });
+
+  void test("fails for a native TypeScript that isn't an exact alias", () => {
+    const root = fixture(
+      rootWith({
+        "@typescript/native": "npm:typescript@^7.0.2",
+        typescript: "6.0.3",
+      })
+    );
+
+    assert.deepEqual(versionPinProblems(root), [
+      'package.json devDependencies["@typescript/native"] is "npm:typescript@^7.0.2", not an exact alias (npm:typescript@x.y.z)',
+    ]);
+  });
+
+  void test("fails for a typescript that isn't exact", () => {
+    const root = fixture(
+      rootWith({
+        "@typescript/native": "npm:typescript@7.0.2",
+        typescript: "~6.0.3",
+      })
+    );
+
+    assert.deepEqual(versionPinProblems(root), [
+      'package.json devDependencies.typescript is "~6.0.3", not an exact version (x.y.z)',
+    ]);
+  });
+
+  void test("fails when the native TypeScript isn't on a higher major", () => {
+    const root = fixture(
+      rootWith({
+        "@typescript/native": "npm:typescript@7.0.2",
+        typescript: "7.1.0",
+      })
+    );
+
+    assert.deepEqual(versionPinProblems(root), [
+      'package.json devDependencies["@typescript/native"] is "npm:typescript@7.0.2", not on a higher major than typescript 7.1.0, so pnpm wouldn\'t link its tsc',
     ]);
   });
 });
