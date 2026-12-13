@@ -435,7 +435,7 @@ void describe("plan, refused selectors", () => {
   });
 
   void test("a usage error", () => {
-    for (const args of [[], ["frame"], ["plan", "extra"], ["plan", "--nope"]]) {
+    for (const args of [[], ["draw"], ["plan", "extra"], ["plan", "--nope"]]) {
       const result = run(args);
       assert.equal(result.status, 2, args.join(" "));
       assert.match(

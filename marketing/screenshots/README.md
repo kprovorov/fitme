@@ -64,15 +64,9 @@ These replace the earlier sets for two app updates: the new Library (ADR 0022), 
 
 ### Framing
 
-The frames are drawn illustrations, not official device mockups. Generate them without resizing the source capture:
+The frames are drawn illustrations, not official device mockups. [`frame.py`](frame.py) draws the frame's three layers into [`frame/`](frame/): `base.png` under the screen, `screen-mask.png` (how much of each pixel the screen covers, its top-left corner at (63, 63)) and `overlay.png` over it (the Dynamic Island and a faint reflection on the glass). Rerun it only to change the frame (`python3 marketing/screenshots/frame.py marketing/screenshots/frame`, needs Pillow), and commit the layers. The November framed PNGs were drawn before the frame was split into layers; building them from these layers gives the same pixels.
 
-```sh
-for locale in en-US uk-UA es-ES ca-ES de-DE fr-FR it-IT ja-JP ko-KR nl-NL pl-PL pt-BR pt-PT zh-Hans-CN zh-Hant-TW; do
-  for f in marketing/screenshots/iphone/$locale/*.png; do
-    python3 marketing/screenshots/frame.py "$f" "marketing/screenshots/framed/$locale/$(basename "$f")"
-  done
-done
-```
+`node scripts/marketing-screenshots.mjs frame` builds the Framed screenshots from the layers, in Node with no install, blending them as Pillow did. See [Framing and checking a run](#framing-and-checking-a-run).
 
 The site's `apps/site/public/screens/` assets are separate exports: the framed `en-US` captures scaled to 776 px wide. `home.png` is `next-workout`, `arnold-plan.png` is `arnold-generated-plan` and `session-logging.png` is `workout-log-set`. Re-export them from `framed/en-US/` when the scenes change.
 
@@ -97,6 +91,21 @@ The automated capture (project "Automate localized iPhone marketing screenshots"
 `node scripts/marketing-screenshots.mjs plan` prints the run plan as JSON: the chosen `scenes` and `languages`, one `captures` entry per pair (`scene`, `appLanguage`, `folder`, the `bare` and `framed` paths, `iphone/<folder>/<scene>.png` and `framed/<folder>/<scene>.png`), and `complete`, true only when every Scene in every App language is chosen (135 captures, 270 PNGs). `--scenes` takes Scene ids and `--languages` App language codes, comma-separated; an omitted or blank filter means all of its values, and both together select their cross product. A selection lists its captures in the full plan's order (App languages in Fitme's order, then Scenes in the config's), named exactly as in a full run. It's a dry run: no simulator, secret or network, and nothing is written.
 
 The plan fails, printing every problem, on an unknown, misspelled, repeated or empty selector (a folder or Listing locale given as an App language names the App language meant), and on a config that doesn't match Fitme: an App language without a mapping (naming the entry it expects), a mapping for a language Fitme doesn't support, a folder iOS would resolve to another App language (`pt-BR` for `pt-PT`, `zh-Hans-TW` for `zh-Hant`), a Listing locale the Store listing hasn't got, or a folder or Listing locale two App languages share. A newly supported App language therefore fails every plan until it's mapped. The plan is also the list of entries later steps must find: the translated Scene content needs one entry per `captures` pair (a Scene in an App language), the Library data each listed Scene's `exerciseSlug` in each listed App language, and framing one Bare and one Framed screenshot at each pair's `bare` and `framed` paths. None keeps a list of its own, so a newly mapped App language is expected everywhere at once. `--scenes` or `--languages` given twice is refused rather than one silently replacing the other.
+
+### Framing and checking a run
+
+Both commands take the run plan's `--scenes`, `--languages` and `--config`, and `--root`, the directory holding `marketing/screenshots/` (the checkout by default), so they run against a capture run's output as well as the checkout. Neither needs a simulator, secret or network.
+
+`frame` builds each planned pair's Framed screenshot from its Bare screenshot and writes it whole or not at all. A Bare screenshot must be an 8-bit greyscale, RGB or RGBA PNG without interlacing, exactly 1206×2622 portrait and fully opaque; anything else (another size, landscape, a translucent pixel, a file that isn't a PNG or doesn't decode) is refused and its Framed screenshot isn't written, since a capture is never resized or repaired. The same Bare screenshot always gives the same Framed bytes.
+
+`check` validates the requested set and prints every pair, by Scene and App language, with each file's sha256 and its problems, as JSON (`captures`, `ok`, and `problems` for files that are no pair's); each problem is also printed as `<path>: <problem>`, and any problem exits 1. For each pair:
+
+- Both files are there and decode; the Bare screenshot is 1206×2622 and opaque, and the Framed screenshot is 1332×2748 with an alpha channel.
+- Every screen pixel away from the rounded corners and the island is the Bare screenshot's own, at (63, 63). A screen shifted by up to 4 px is named as such, and so is a screen showing another planned pair's Bare screenshot.
+- Every pixel off the screen is the frame's own: the band, bezel and buttons, and a transparent exterior.
+- No two Bare screenshots of the requested set have the same pixels.
+
+The Bare and Framed folders hold the collection and nothing else: a folder that isn't an App language's, or a file that isn't one of its Scenes' PNGs, fails the check. A selection doesn't check the collection's other pairs. The November captures aren't Scenes of the collection, so `check` fails on this checkout until the first complete replacement removes them.
 
 ## App Store upload
 

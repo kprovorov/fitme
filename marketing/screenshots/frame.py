@@ -1,11 +1,26 @@
-"""Wrap a simulator screenshot in a drawn iPhone Pro-style frame.
+"""Draw the illustrated iPhone Pro-style frame as the layers a Framed screenshot is built from.
 
-Usage: python3 marketing/screenshots/frame.py <in.png> <out.png>
+Usage: python3 marketing/screenshots/frame.py <out dir>
+
+Writes three 1332x2748 PNGs, committed in marketing/screenshots/frame/:
+
+- base.png: the frame under the screen (buttons, band and black glass), RGBA,
+  transparent outside the phone.
+- screen-mask.png: how much of each pixel the screen covers (greyscale), with
+  the screen's top-left corner at (63, 63).
+- overlay.png: what's drawn over the screen (the Dynamic Island in black, a
+  faint reflection along the glass in white), RGBA, its alpha how much.
+
+`node scripts/marketing-screenshots.mjs frame` builds each Framed screenshot
+from them, blending as PIL's paste with a mask does: base, then the 1206x2622
+Bare screenshot through the screen mask, then the overlay. Nothing is resized.
+The frame is a drawn illustration, not an official device mockup.
 """
 
+import pathlib
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SS = 4  # supersampling factor for anti-aliased edges
 
@@ -48,11 +63,7 @@ def fill(canvas, mask, color):
     canvas.paste(Image.new("RGBA", canvas.size, (*color, 255)), (0, 0), mask)
 
 
-def main(src, dst):
-    shot = Image.open(src).convert("RGBA")
-    if shot.size != (SCREEN_W, SCREEN_H):
-        sys.exit(f"expected {SCREEN_W}x{SCREEN_H}, got {shot.size}")
-
+def frame_layers():
     canvas = Image.new("RGBA", (CANVAS_W, CANVAS_H), (0, 0, 0, 0))
     size = canvas.size
     bx0, by0 = MARGIN, MARGIN
@@ -83,28 +94,43 @@ def main(src, dst):
     screen_mask = rrect_mask(
         size, (sx, sy, sx + SCREEN_W, sy + SCREEN_H), SCREEN_RADIUS
     )
-    layer = Image.new("RGBA", size, (0, 0, 0, 0))
-    layer.paste(shot, (sx, sy))
-    canvas.paste(layer, (0, 0), screen_mask)
 
     # Dynamic Island.
     ix = sx + (SCREEN_W - ISLAND_W) // 2
     iy = sy + ISLAND_TOP
-    fill(
-        canvas,
-        rrect_mask(size, (ix, iy, ix + ISLAND_W, iy + ISLAND_H), ISLAND_H // 2),
-        (0, 0, 0),
-    )
+    island = rrect_mask(size, (ix, iy, ix + ISLAND_W, iy + ISLAND_H), ISLAND_H // 2)
 
     # Faint glass reflection along the top-left edge of the bezel.
     sheen = Image.new("L", size, 0)
     ImageDraw.Draw(sheen).rounded_rectangle(glass, SCREEN_RADIUS + BEZEL, outline=40, width=2)
     sheen = sheen.filter(ImageFilter.GaussianBlur(1))
-    canvas.paste(Image.new("RGBA", size, (255, 255, 255, 255)), (0, 0), sheen)
 
-    canvas.save(dst, optimize=True)
-    print(f"{dst}: {canvas.size[0]}x{canvas.size[1]}")
+    # One overlay holds both: they never touch, so blending it once is the
+    # same as drawing the island and then the reflection.
+    if ImageChops.multiply(island, sheen).getbbox() is not None:
+        sys.exit("the island and the reflection overlap")
+
+    overlay = Image.new("RGBA", size, (0, 0, 0, 255))
+    overlay.paste((255, 255, 255, 255), (0, 0), sheen.point(lambda v: 255 if v else 0))
+    overlay.putalpha(ImageChops.add(island, sheen))
+
+    return canvas, screen_mask, overlay
+
+
+def main(out):
+    out = pathlib.Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    base, screen_mask, overlay = frame_layers()
+    for name, layer in (
+        ("base.png", base),
+        ("screen-mask.png", screen_mask),
+        ("overlay.png", overlay),
+    ):
+        layer.save(out / name, optimize=True)
+        print(f"{out / name}: {layer.size[0]}x{layer.size[1]} {layer.mode}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])
