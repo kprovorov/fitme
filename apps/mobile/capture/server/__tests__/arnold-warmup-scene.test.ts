@@ -186,18 +186,20 @@ afterEach(async () => {
 describe("the Arnold warmup Scene", () => {
   it.each([
     {
+      badges: ["Equipment: Bodyweight", "Difficulty: Beginner"],
       cards: ["Example Arm Circles", "Example Band Rotation"],
       folder: "en-US",
       language: "en" as const,
     },
     {
+      badges: ["Обладнання: Власна вага", "Складність: Початковий рівень"],
       cards: ["Приклад кола руками", "Приклад обертання з еспандером"],
       folder: "uk-UA",
       language: "uk" as const,
     },
   ])(
-    "expects the request, the reply and two single Exercise cards in $language",
-    ({ cards, folder, language }) => {
+    "expects the request, the reply and two single Exercise cards with their badges in $language",
+    ({ badges, cards, folder, language }) => {
       content = contentIn(language);
 
       const { expect: expectation, startup } = server.pickScene(
@@ -205,23 +207,36 @@ describe("the Arnold warmup Scene", () => {
         { appLanguage: language, folder }
       );
 
+      const card = (slug: string, label: string | undefined, oid: string) => [
+        {
+          id: slug,
+          label,
+          media: `${THUMBNAIL}/${slug}/${oid.repeat(64)}.jpg`,
+          testId: EXERCISE_CARD,
+        },
+        {
+          id: `${slug}:equipment:bodyweight`,
+          label: badges[0],
+          media: null,
+          testId: "equipment-badge",
+          within: slug,
+        },
+        {
+          id: `${slug}:difficulty`,
+          label: badges[1],
+          media: null,
+          testId: "difficulty-badge",
+          within: slug,
+        },
+      ];
+
       expect(expectation).toEqual({
         list: null,
         visible: [
           { id: "request", label: TEXT[language].userMessage, media: null },
           { id: "reply", label: TEXT[language].reply, media: null },
-          {
-            id: CIRCLES,
-            label: cards[0],
-            media: `${THUMBNAIL}/${CIRCLES}/${"1".repeat(64)}.jpg`,
-            testId: EXERCISE_CARD,
-          },
-          {
-            id: ROTATION,
-            label: cards[1],
-            media: `${THUMBNAIL}/${ROTATION}/${"2".repeat(64)}.jpg`,
-            testId: EXERCISE_CARD,
-          },
+          ...card(CIRCLES, cards[0], "1"),
+          ...card(ROTATION, cards[1], "2"),
         ],
       });
       expect(startup).toMatchObject({

@@ -55,7 +55,7 @@ export const scene: CaptureScene = {
     }
 
     const exerciseElement = snapshotExercises(snapshot, appLanguage);
-    const rows = page.slugs.map((slug) => exerciseElement(slug));
+    const rows = page.slugs.map((slug) => exerciseElement(slug).element);
 
     const athlete = startAthlete(athleteContentSchema.parse(content()), {
       backend,

@@ -285,4 +285,85 @@ describe("the screen check", () => {
       { message: '"slug-b" isn\'t on screen', reason: "missing-content" },
     ]);
   });
+
+  it("finds an element only inside the one it must sit in", () => {
+    const badges: SceneExpectation = {
+      list: null,
+      visible: [
+        { id: "card-a", label: "A", media: null },
+        { id: "badge-a", label: "Beginner", media: null, within: "card-a" },
+      ],
+    };
+
+    const shown = (badgeInCard: boolean) => {
+      const badge = { bounds: "[32,250][148,270]", label: "Beginner" };
+
+      const card = {
+        ...row("A", 200),
+        children: badgeInCard ? [badge] : [],
+      };
+
+      return checkScreen(
+        parseHierarchy(
+          hierarchy(
+            badgeInCard
+              ? [card, ...TAB_BAR]
+              : [card, { ...badge, bounds: "[32,500][148,520]" }, ...TAB_BAR]
+          )
+        ),
+        badges,
+        TABS
+      ).problems;
+    };
+
+    expect(shown(true)).toEqual([]);
+    expect(shown(false)).toEqual([
+      { message: '"badge-a" isn\'t on screen', reason: "missing-content" },
+    ]);
+  });
+
+  it("never takes a short list's scroll indicators for an overlay", () => {
+    // The Conversation fits the screen, so nothing runs past it: the
+    // indicators sit beside the content in their scroll view all the same.
+    const result = check([
+      TITLE,
+      {
+        bounds: "[0,0][402,874]",
+        children: [
+          {
+            bounds: "[0,0][402,657]",
+            children: [row("A", 200), row("B", 280)],
+          },
+          {
+            bounds: "[369,62][399,657]",
+            children: [{ bounds: "[396,128][399,608]" }],
+            label: "Vertical scroll bar, 2 pages",
+          },
+        ],
+      },
+      ...TAB_BAR,
+    ]);
+
+    expect(result.problems).toEqual([]);
+  });
+
+  it("still finds an overlay with text of its own over the content", () => {
+    const result = check([
+      TITLE,
+      row("A", 200),
+      row("B", 280),
+      {
+        bounds: "[40,190][360,320]",
+        label: "Alert",
+        children: [
+          { bounds: "[60,200][340,240]", label: "Something went wrong" },
+        ],
+      },
+      ...TAB_BAR,
+    ]);
+
+    expect(result.problems).toContainEqual(
+      expect.objectContaining({ reason: "overlay" })
+    );
+  });
 });

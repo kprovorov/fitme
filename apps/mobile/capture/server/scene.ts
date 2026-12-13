@@ -101,6 +101,11 @@ export const expectedElementSchema = z.strictObject({
   media: z.string().startsWith("/").nullable(),
   /** The element's own test id (React Native's `testID`), if it must have one. */
   testId: z.string().min(1).optional(),
+  /**
+   * The id of an earlier `visible` element it must sit inside (a badge in
+   * its own card), when it must.
+   */
+  within: z.string().min(1).optional(),
 });
 
 export type ExpectedElement = z.infer<typeof expectedElementSchema>;

@@ -1,4 +1,5 @@
 import { isAppLanguage } from "@fitme/core";
+import { createI18n } from "@fitme/i18n";
 import type { z } from "zod";
 
 import {
@@ -8,10 +9,14 @@ import {
 import { replayConversationSchema } from "../arnold-replay";
 import { athleteContentSchema, startAthlete } from "../athlete";
 import { SceneUnavailableError } from "../scene";
-import type { CaptureScene } from "../scene";
+import type { CaptureScene, ExpectedElement } from "../scene";
 import { snapshotExercises } from "../snapshot-exercises";
 
 const SCENE_ID = "arnold-warmup";
+
+/** The card's badges' test ids (`components/exercises/exercise-badges.tsx`). */
+const EQUIPMENT_BADGE = "equipment-badge";
+const DIFFICULTY_BADGE = "difficulty-badge";
 
 /** The show tool whose result is Arnold's Exercise card. */
 const SHOW_EXERCISES = "show_exercises";
@@ -85,7 +90,38 @@ export const scene: CaptureScene = {
 
     const snapshot = library();
     const exerciseElement = snapshotExercises(snapshot, appLanguage);
-    const cards = slugs.map((slug) => exerciseElement(slug, EXERCISE_CARD));
+    const i18n = createI18n(appLanguage);
+
+    // Each card, then its badges inside it, as VoiceOver reads them: its
+    // Equipment, then its Difficulty.
+    const cards = slugs.flatMap((slug): ExpectedElement[] => {
+      const { difficulty, element, equipment } = exerciseElement(
+        slug,
+        EXERCISE_CARD
+      );
+
+      return [
+        element,
+        ...equipment.map((item) => ({
+          id: `${slug}:equipment:${item}`,
+          label: i18n.t("exercise.spoken.equipment", {
+            equipment: i18n.t(`choices.equipment.${item}`),
+          }),
+          media: null,
+          testId: EQUIPMENT_BADGE,
+          within: slug,
+        })),
+        {
+          id: `${slug}:difficulty`,
+          label: i18n.t("exercise.spoken.difficulty", {
+            difficulty: i18n.t(`exercise.difficulty.${difficulty}`),
+          }),
+          media: null,
+          testId: DIFFICULTY_BADGE,
+          within: slug,
+        },
+      ];
+    });
 
     const athlete = startAthlete(parsed.data, {
       backend,

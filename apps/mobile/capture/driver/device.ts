@@ -345,6 +345,21 @@ export const prepareDevice = async (
   }
 };
 
+/**
+ * Ends the capture app an earlier attempt left running, if it is: still on
+ * screen, it would go on reaching the fixture server (Arnold's session stream
+ * reconnects by itself) and be taken for this attempt's app. A device with
+ * nothing to end answers an error, which is no problem here.
+ */
+export const terminateApp = async (
+  run: RunCommand,
+  { bundleId, udid }: { bundleId: string; udid: string }
+) => {
+  await run("xcrun", ["simctl", "terminate", udid, bundleId], {
+    timeoutMs: SIMCTL_TIMEOUT_MS,
+  });
+};
+
 /** Installs the capture app afresh: nothing of an earlier attempt is left. */
 export const installApp = async (
   run: RunCommand,

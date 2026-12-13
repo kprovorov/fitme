@@ -13,11 +13,12 @@ import type { ExpectedElement, LibrarySnapshot } from "./scene";
 const THUMBNAIL_PATH = "/storage/v1/render/image/public/library";
 
 /**
- * Reads the snapshot's bundle and answers the element showing an Exercise by
- * its slug: its name in `appLanguage` (never an English fallback, which would
- * leave the capture in two languages) and its thumbnail's path, with the test
- * id it must have, if any. An Exercise the snapshot hasn't got, or has with no
- * name in the language, can't be shown, so the Scene can't start.
+ * Reads the snapshot's bundle and answers, for an Exercise by its slug, the
+ * element showing it (its name in `appLanguage`, never an English fallback,
+ * which would leave the capture in two languages, its thumbnail's path, and
+ * the test id it must have, if any) with the Exercise's Equipment and
+ * Difficulty, for its badges. An Exercise the snapshot hasn't got, or has with
+ * no name in the language, can't be shown, so the Scene can't start.
  */
 export const snapshotExercises = (
   snapshot: LibrarySnapshot,
@@ -35,7 +36,7 @@ export const snapshotExercises = (
     bundle.data.exercises.map((exercise) => [exercise.slug, exercise])
   );
 
-  return (slug: string, testId?: string): ExpectedElement => {
+  return (slug: string, testId?: string) => {
     const exercise = exercises.get(slug);
     const text = exercise?.locales[appLanguage];
 
@@ -45,14 +46,18 @@ export const snapshotExercises = (
       );
     }
 
-    const { extension, oid } = exercise.thumbnail;
+    const { difficulty, equipment, thumbnail } = exercise;
 
-    const element: ExpectedElement = {
+    const shown: ExpectedElement = {
       id: slug,
       label: text.name.trim(),
-      media: `${THUMBNAIL_PATH}/${slug}/${oid}.${extension}`,
+      media: `${THUMBNAIL_PATH}/${slug}/${thumbnail.oid}.${thumbnail.extension}`,
     };
 
-    return testId === undefined ? element : { ...element, testId };
+    return {
+      difficulty,
+      element: testId === undefined ? shown : { ...shown, testId },
+      equipment,
+    };
   };
 };

@@ -436,6 +436,25 @@ describe("one attempt", () => {
     expect(result.ok ? null : reasonOf(result.problems)).toBe("wrong-language");
   });
 
+  it("ends an earlier attempt's app before picking the Scene, so its requests count for no launch", async () => {
+    const ended: number[] = [];
+
+    const result = await runAttempt(TARGET, {
+      ...dependencies(),
+      run: async (file, args, options) => {
+        if (args[1] === "terminate") {
+          ended.push(server?.ledger().launch ?? -1);
+        }
+
+        return await run(file, args, options);
+      },
+    });
+
+    expect(result).toEqual({ ok: true });
+    // Ended while the server had picked no Scene yet.
+    expect(ended).toEqual([0]);
+  });
+
   it("refuses a Mac without the capture app", async () => {
     const result = await runAttempt(TARGET, {
       ...dependencies(),
