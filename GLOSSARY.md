@@ -88,6 +88,14 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **API key**: A secret a User creates to call the Public API as themselves, for their own scripts and tools. _Avoid_: Token, personal access token, secret key
 
+### Marketing screenshots
+
+**Scene**: A particular moment in Fitme chosen for a marketing screenshot, defined by the screen, its content and what the User is doing. The same Scene can be shown in every App language.
+
+**Bare screenshot**: A full-screen capture of Fitme in use, including the status bar and the visible app content. _Avoid_: Raw export
+
+**Framed screenshot**: A Bare screenshot surrounded by an illustrated device frame, ready to use in marketing materials. _Avoid_: Screenshot set, Store listing screenshot
+
 ### Store
 
 **Store listing**: Fitme's public page in an app store: its text and screenshots, in each Listing locale. _Avoid_: Metadata, store page, App Store page
