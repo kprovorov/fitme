@@ -107,6 +107,20 @@ Both commands take the run plan's `--scenes`, `--languages` and `--config`, and 
 
 The Bare and Framed folders hold the collection and nothing else: a folder that isn't an App language's, or a file that isn't one of its Scenes' PNGs, fails the check. A selection doesn't check the collection's other pairs. The November captures aren't Scenes of the collection, so `check` fails on this checkout until the first complete replacement removes them.
 
+## Library inputs
+
+The Scenes show the real Library: names and text from the private `fitme-library` repository and its thumbnails and videos. [`library.json`](library.json) pins the revision they come from, a full commit id; changing it is the deliberate way to take a new Library into the screenshots.
+
+`node scripts/marketing-library.mjs prepare --plan <plan.json> --source <fitme-library clone> --out <dir>` turns a run plan (the `plan` command's JSON) into a local snapshot:
+
+- `--source` is a git clone of `fitme-library` holding the pinned revision, with Git LFS pointers only. Everything is read from that revision's objects, whatever is checked out.
+- Each planned Scene with an `exerciseSlug` gets that Exercise's thumbnail and video. `--requests <file>` adds the Exercises other Scenes show, by slug: `{ "plan-detail": { "thumbnails": [...] }, "arnold-warmup": { "thumbnails": [...] } }`, each key a Scene of `selection.json`. The Library Scene needs none: its rows are each planned App language's first page (20 Exercises), worked out from the whole index at the revision, sorted as the in-memory Library sorts them, before anything is pruned.
+- Every needed Exercise must exist at the revision and be translated into every planned App language, a first-page Exercise included: the app would show English, so the snapshot refuses instead.
+- Media is checked against the pinned Git LFS oid (sha256) and size. It comes from the cache (`--cache`, by default `~/.cache/fitme/marketing-library`), the clone's checked-out LFS content, or `--media-url`, the public `library` bucket (`<base>/<slug>/<oid>.<ext>`). The cache is keyed by oid, so verified bytes are reused across attempts, App languages and pins; a corrupt cached file is replaced.
+- `--out` gets `bundle.json` (the Library bundle's version 2 shape, pruned to the needed Exercises with English and the planned languages), `manifest.json` (the revision, each language's first page and total, each Scene's Exercises and every media file with its oid and size) and `media/`. `loadSnapshot` and `serveMedia` in the same script serve it: the app's thumbnail URLs on the render endpoint, at any `width` and `height`, and its object URLs, with `Range` support so the video seeks.
+
+Missing slugs, translations or media, a malformed pointer and a digest mismatch fail with every problem listed, naming slugs, App languages, media kinds and short oids only, before anything is written. The snapshot and the cache hold private Library content: the command refuses either inside this repository, and neither belongs in a shared cache, a log or an artifact.
+
 ## App Store upload
 
 The App Store frames in the Fitme Figma file (page AppStore Screenshots, sections App Store · v2.4.1 · EN / UK) show these framed PNGs: each frame's phone is an image layer named after its source (`iPhone · framed/<locale>/<scene>.png`), 962 px wide. To refresh one, reframe the capture, replace that layer's image, then export the frame at 1× and flatten it to RGB. Never redraw a phone around a bare `iphone/` capture: that shipped misaligned once. The full build-and-review rules, including checking each export's edges with `crop-edges.py`, are in [Making a Screenshot set](app-store/README.md#making-a-screenshot-set).
