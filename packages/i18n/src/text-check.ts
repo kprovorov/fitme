@@ -66,6 +66,11 @@ export const ALLOWLIST: readonly AllowlistEntry[] = [
       "the marketing screenshots' capture driver: host-side Node run by node, never in an app bundle; its problems are developer diagnostics in English",
   },
   {
+    path: "apps/mobile/capture/driver/clip.ts",
+    reason:
+      "the marketing screenshots' capture driver: host-side Node run by node, never in an app bundle; its problems are developer diagnostics in English",
+  },
+  {
     path: "apps/mobile/capture/driver/ledger.ts",
     reason:
       "the marketing screenshots' capture driver: host-side Node run by node, never in an app bundle; its problems are developer diagnostics in English",

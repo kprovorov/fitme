@@ -146,7 +146,7 @@ export const sceneExpectationSchema = z
   .refine(
     ({ video, visible }) =>
       video === null || visible.some(({ id }) => id === video.element),
-    { message: "the video's element isn't one of the visible ones" }
+    { error: "the video's element isn't one of the visible ones" }
   );
 
 export type SceneExpectation = z.infer<typeof sceneExpectationSchema>;
