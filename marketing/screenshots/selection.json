@@ -1,0 +1,62 @@
+{
+  "scenes": [
+    {
+      "id": "bench-press",
+      "description": "Workout Session Exercise: Barbell Bench Press, two sets logged, the third current, the rest timer running",
+      "exerciseSlug": "barbell-bench-press"
+    },
+    {
+      "id": "plan-detail",
+      "description": "Plan detail: the four-day Upper / Lower Split with its Routines"
+    },
+    {
+      "id": "arnold-plan-proposal",
+      "description": "Arnold builds a Plan: the request and the new Plan Proposal"
+    },
+    {
+      "id": "arnold-warmup",
+      "description": "Arnold suggests a warmup with two Exercise cards"
+    },
+    {
+      "id": "library",
+      "description": "Library: the top of the unfiltered Exercise list"
+    },
+    {
+      "id": "exercise-barbell-bent-over-row",
+      "description": "Exercise detail: Barbell Bent Over Row",
+      "exerciseSlug": "barbell-bent-over-row"
+    },
+    {
+      "id": "exercise-cable-bar-curl",
+      "description": "Exercise detail: Cable Bar Curl",
+      "exerciseSlug": "cable-bar-curl"
+    },
+    {
+      "id": "exercise-kettlebell-single-arm-row",
+      "description": "Exercise detail: Kettlebell Single Arm Row",
+      "exerciseSlug": "kettlebell-single-arm-row"
+    },
+    {
+      "id": "exercise-machine-pulldown",
+      "description": "Exercise detail: Machine Pulldown",
+      "exerciseSlug": "machine-pulldown"
+    }
+  ],
+  "languages": {
+    "en": { "folder": "en-US", "listingLocale": "en-US" },
+    "uk": { "folder": "uk-UA", "listingLocale": "uk" },
+    "es": { "folder": "es-ES", "listingLocale": "es-ES" },
+    "ca": { "folder": "ca-ES", "listingLocale": "ca" },
+    "fr": { "folder": "fr-FR", "listingLocale": "fr-FR" },
+    "de": { "folder": "de-DE", "listingLocale": "de-DE" },
+    "it": { "folder": "it-IT", "listingLocale": "it" },
+    "pt-BR": { "folder": "pt-BR", "listingLocale": "pt-BR" },
+    "pt-PT": { "folder": "pt-PT", "listingLocale": "pt-PT" },
+    "pl": { "folder": "pl-PL", "listingLocale": "pl" },
+    "zh-Hans": { "folder": "zh-Hans-CN", "listingLocale": "zh-Hans" },
+    "zh-Hant": { "folder": "zh-Hant-TW", "listingLocale": "zh-Hant" },
+    "ja": { "folder": "ja-JP", "listingLocale": "ja" },
+    "ko": { "folder": "ko-KR", "listingLocale": "ko" },
+    "nl": { "folder": "nl-NL", "listingLocale": "nl-NL" }
+  }
+}
