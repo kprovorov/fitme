@@ -518,13 +518,18 @@ const readBlobs = (source, blobs) => {
 };
 
 /**
+ * @param {Map<string, unknown> | null | undefined} fields A locale file's fields.
+ * @returns {string | undefined} Its Exercise name, trimmed as the bundle
+ * schema reads it (and so as the Library sorts it); none when blank.
+ */
+const nameOf = (fields) => textOf(fields?.get("name"))?.trim() || undefined;
+
+/**
  * @param {Buffer | undefined} bytes A locale file.
  * @returns {string | undefined} Its Exercise name.
  */
 const nameIn = (bytes) =>
-  bytes === undefined
-    ? undefined
-    : textOf(fieldsOf(parseJson(bytes))?.get("name"));
+  bytes === undefined ? undefined : nameOf(fieldsOf(parseJson(bytes)));
 
 /**
  * One App language's first page and total, from the whole index at the
@@ -1040,7 +1045,7 @@ const readLocales = (
     for (const [language, blob] of localesOf(slug)) {
       const fields = fieldsOf(parseJson(blobs.get(blob)));
 
-      if (fields === null || textOf(fields.get("name")) === undefined) {
+      if (nameOf(fields) === undefined) {
         problems.push(
           `${slug}: unreadable ${language} translation (${needs.askedBy.get(slug) ?? "requested"})`
         );

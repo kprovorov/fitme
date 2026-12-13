@@ -385,6 +385,27 @@ void describe("prepare: the Library Scene's first page", () => {
       Object.keys(exercises)
     );
   });
+  void test("ranks names trimmed, as the bundle schema reads them, and refuses a blank one", async () => {
+    /** @type {Record<string, FixtureExercise>} */
+    const exercises = englishOnly(20);
+    exercises["example-zulu"] = { names: { en: " Zulu" } };
+    const library = fixtureLibrary(exercises);
+    const host = await mediaHost(library.media);
+    const plan = planFile(["--scenes", "library", "--languages", "en"]);
+
+    const { manifest } = await prepare({ library, mediaUrl: host.url, plan });
+
+    assert.deepEqual(firstPage(manifest, "en"), Object.keys(englishOnly(20)));
+
+    const blank = fixtureLibrary({
+      ...englishOnly(2),
+      "example-blank": { names: { en: "   " } },
+    });
+
+    const stderr = await refused({ library: blank, mediaUrl: host.url, plan });
+
+    assert.match(stderr, /example-blank: no readable en name/u);
+  });
 });
 
 void describe("prepare: regional orders and pruning", () => {
