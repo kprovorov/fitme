@@ -5,7 +5,7 @@ description: Capture and frame Fitme mobile marketing screenshots from the curre
 
 # Refresh Fitme marketing screenshots
 
-Work from the current checkout. Read `marketing/screenshots/README.md`, the current captures and `marketing/screenshots/frame.py` first; identify which screens and locales the request covers. The existing set is a reference, not proof the current UI or release configuration is unchanged. Use the device tools and their current instructions for all simulator interaction; inspect the running screens, not just the code. Build the current app in Release for the simulator, with no development overlays, and verify the installed build is from this checkout.
+Work from the current checkout. Read `marketing/screenshots/README.md`, `marketing/screenshots/selection.json` and the current captures first; identify which screens and locales the request covers. The existing set is a reference, not proof the current UI or release configuration is unchanged. Use the device tools and their current instructions for all simulator interaction; inspect the running screens, not just the code. Build the current app in Release for the simulator, with no development overlays, and verify the installed build is from this checkout.
 
 ## Prepare the demo
 
@@ -27,24 +27,21 @@ xcrun simctl status_bar "$SIMULATOR_UDID" override --time "9:41" \
 
 Set `SIMULATOR_UDID` to the chosen device ID first. Preserve an override the user applied or asked to keep; otherwise restore the prior status-bar setting when finished, using permitted device controls. This setting changes the status-bar display, not the simulator's system clock. A 24-hour region can render the override as `09:41`; verify and document the visible result rather than changing the region without authorization.
 
-The current full-set checklist is: `arnold-generated-plan`, `workout-log-set`, `workout-summary-prs`, `arnold-plan-change`, `exercise-progress`, `next-workout`, `update-plan`, `exercise-video`, `history`, and `arnold-model-picker`. The first Arnold conversation includes the user's goal and a generated plan; the second includes a requested exercise or weight change and Arnold's confirmation. The exercise video includes form tips. Treat this as the current set, not a fixed requirement for a different user request.
+The Scenes and the App languages' folders are in `marketing/screenshots/selection.json`; `node scripts/marketing-screenshots.mjs plan` lists every Bare and Framed screenshot a selection needs. The November checklist (`arnold-generated-plan`, `workout-log-set`, `workout-summary-prs`, `arnold-plan-change`, `exercise-progress`, `next-workout`, `update-plan`, `exercise-video`, `history`, `arnold-model-picker`) is the historical set those Scenes replace. Treat the selection as the current set, not a fixed requirement for a different user request.
 
 Capture each locale from the app itself, including content visible behind sheets and dialogs. Check that the localized scenes match in substance even when model-generated wording differs. Switching simulator languages may require an app relaunch; return the device to its original language preferences after capture. Keep user-applied status-bar overrides intact during that restoration.
 
-Capture at native device resolution. `frame.py` currently accepts 1206×2622 iPhone 18 Pro captures and draws a black illustrated frame, producing a transparent 1332×2748 PNG. Run it directly on the originals; do not resize them to satisfy the generator. If the requested device has a different size, adapt and verify the generator for that device rather than stretching the captures. The frame is an illustration, not an official device asset.
+Capture at native device resolution. The frame command accepts 1206×2622 iPhone 18 Pro captures and draws a black illustrated frame, producing a transparent 1332×2748 PNG; it refuses any other size, a landscape or translucent capture, or a file that isn't a PNG, rather than resizing or repairing it. If the requested device has a different size, adapt and verify the frame for that device rather than stretching the captures. The frame is an illustration, not an official device asset: `marketing/screenshots/frame.py` draws its layers into `marketing/screenshots/frame/`.
 
-Populate the shell array `locales` with the locale tags selected for this run before framing:
+Frame the selected Scenes and App languages, then check them:
 
 ```sh
-for locale in "${locales[@]}"; do
-  mkdir -p "marketing/screenshots/framed/$locale"
-  for f in "marketing/screenshots/iphone/$locale/"*.png; do
-    [ -f "$f" ] || continue
-    python3 marketing/screenshots/frame.py "$f" "marketing/screenshots/framed/$locale/$(basename "$f")"
-  done
-done
+node scripts/marketing-screenshots.mjs frame --scenes <ids> --languages <codes>
+node scripts/marketing-screenshots.mjs check --scenes <ids> --languages <codes>
 ```
 
-Verify the filename sets across all selected locales and each capture/frame pair, native and framed dimensions, transparency, and unchanged screen pixels away from the rounded corners and drawn island. Visually inspect representative frames and all captures. Update `marketing/screenshots/README.md` and affected references to describe the actual device, build, locales, regional formatting and known limitations. Remove old assets only within the user's requested scope and after their replacements are ready; check references first. The site's `apps/site/public/screens/` files are separate exports, so refresh them only if requested.
+`check` verifies the filename sets, each capture/frame pair, native and framed dimensions, transparency, the bezel and unchanged screen pixels away from the rounded corners and drawn island, and fails on any file or folder outside the collection.
+
+Visually inspect representative frames and all captures. Update `marketing/screenshots/README.md` and affected references to describe the actual device, build, locales, regional formatting and known limitations. Remove old assets only within the user's requested scope and after their replacements are ready; check references first. The site's `apps/site/public/screens/` files are separate exports, so refresh them only if requested.
 
 Marketing captures are source material, not automatically approved App Store exports. Follow `marketing/screenshots/app-store/README.md` for any explicitly requested App Store work; never push metadata or publish screenshots as an implied consequence of capturing them. Report the paths, coverage, validation and any missing or unverified states.

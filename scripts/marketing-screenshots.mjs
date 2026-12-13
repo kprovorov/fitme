@@ -1,20 +1,33 @@
 /// <reference types="node" />
+/// <reference lib="es2023.array" />
 
 // The marketing screenshots' run plan: which Scenes in which App languages a
 // capture run makes, and where each Bare screenshot and Framed screenshot
 // goes. The Scenes and each App language's folder and Listing locale live in
 // marketing/screenshots/selection.json; the App languages themselves are
 // Fitme's own list (@fitme/core), so a new one without a mapping fails here.
-// A dry run: no simulator, secret or network, and nothing is written.
+// No simulator, secret or network.
 //
 // Usage: node scripts/marketing-screenshots.mjs plan [--scenes a,b]
 //        [--languages x,y] [--config file]
-//        Prints the plan as JSON. An omitted or blank filter means all of its
-//        values; both select their cross product, in the full plan's order.
+//        Prints the plan as JSON; writes nothing. An omitted or blank filter
+//        means all of its values; both select their cross product, in the
+//        full plan's order.
+//        node scripts/marketing-screenshots.mjs frame [filters] [--root dir]
+//        Builds each planned Framed screenshot from its Bare screenshot
+//        (scripts/marketing-frame.mjs), refusing any Bare screenshot that
+//        isn't a 1206×2622 opaque portrait PNG; prints each pair as JSON.
+//        node scripts/marketing-screenshots.mjs check [filters] [--root dir]
+//        Checks that the screenshot folders hold exactly the planned pairs,
+//        each Framed screenshot matching its Bare one; prints each pair with
+//        its hashes and problems as JSON, and exits 1 on any problem.
+//        --root is where marketing/screenshots/ is, the checkout by default.
 //
 // It imports @fitme/core's source by path, not by package name: the scripts'
 // CI job runs with no install (Node strips the types itself).
+import crypto from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -22,6 +35,16 @@ import {
   appLanguages,
   resolveAppLanguage,
 } from "../packages/core/src/models.ts";
+import {
+  BARE_HEIGHT,
+  BARE_WIDTH,
+  comparePair,
+  FRAMED_HEIGHT,
+  FRAMED_WIDTH,
+  frameScreenshot,
+  screenHash,
+} from "./marketing-frame.mjs";
+import { decodePng, encodePng, PngError } from "./png-pixels.mjs";
 
 /**
  * @typedef {{description: string, exerciseSlug?: string, id: string}} Scene
@@ -30,6 +53,9 @@ import {
  * @typedef {{appLanguage: string, bare: string, folder: string, framed: string, scene: string}} Capture
  * @typedef {{captures: Capture[], complete: boolean, languages: Language[], scenes: Scene[]}} Plan
  * @typedef {{file: string, label: string}} ConfigFile
+ * @typedef {{path: string, problems: string[], sha256: string | null}} FileResult
+ * @typedef {{appLanguage: string, bare: FileResult, folder: string, framed: FileResult, ok: boolean, scene: string}} PairResult
+ * @typedef {import("./png-pixels.mjs").DecodedPng} DecodedPng
  */
 
 const DEFAULT_CONFIG = "marketing/screenshots/selection.json";
@@ -49,8 +75,22 @@ const STORE_CONFIG_FILE = fileURLToPath(
 const BARE_DIR = "marketing/screenshots/iphone";
 const FRAMED_DIR = "marketing/screenshots/framed";
 
-const USAGE =
-  "Usage: node scripts/marketing-screenshots.mjs plan [--scenes a,b] [--languages x,y] [--config file]";
+// The checkout, where marketing/screenshots/ is unless --root says otherwise.
+const DEFAULT_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+// A fully opaque alpha byte.
+const OPAQUE = 255;
+
+// Finder litters every folder it opens with .DS_Store (git-ignored).
+const IGNORED = new Set([".DS_Store"]);
+
+const USAGE = [
+  "Usage: node scripts/marketing-screenshots.mjs plan [--scenes a,b] [--languages x,y] [--config file]",
+  "       node scripts/marketing-screenshots.mjs frame [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
+  "       node scripts/marketing-screenshots.mjs check [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
+].join("\n");
+
+const COMMANDS = new Set(["check", "frame", "plan"]);
 
 // A Scene id is its filename, and an Exercise slug is the Library's.
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -598,6 +638,353 @@ const report = (problems) => {
   }
 };
 
+/**
+ * @param {Uint8Array} bytes File bytes.
+ * @returns {string} Their sha256, hex.
+ */
+const sha256 = (bytes) =>
+  crypto.createHash("sha256").update(bytes).digest("hex");
+
+/**
+ * Reads and decodes a planned PNG.
+ * @param {string} file The PNG.
+ * @param {FileResult} result Gets its hash and what's wrong.
+ * @returns {DecodedPng | null} The image, when it decodes.
+ */
+const readImage = (file, result) => {
+  let bytes;
+
+  try {
+    bytes = fs.readFileSync(file);
+  } catch (error) {
+    result.problems.push(
+      error.code === "ENOENT"
+        ? "missing"
+        : `can't be read (${error.code ?? error.message})`
+    );
+
+    return null;
+  }
+
+  result.sha256 = sha256(bytes);
+
+  try {
+    return decodePng(bytes);
+  } catch (error) {
+    if (!(error instanceof PngError)) {
+      throw error;
+    }
+
+    result.problems.push(`doesn't decode as a PNG: ${error.message}`);
+
+    return null;
+  }
+};
+
+/**
+ * @param {DecodedPng} image The decoded PNG.
+ * @param {{height: number, what: string, width: number}} needed Its size.
+ * @returns {string | null} What's wrong with its size.
+ */
+const sizeProblem = (image, { height, what, width }) => {
+  if (image.width === width && image.height === height) {
+    return null;
+  }
+
+  const actual = `${image.width}×${image.height}`;
+
+  return image.width === height && image.height === width
+    ? `landscape (${actual}); a ${what} is portrait ${width}×${height}`
+    : `${actual}; a ${what} is exactly ${width}×${height}, never resized`;
+};
+
+/**
+ * A Bare screenshot is the simulator's capture as it is: 1206×2622 portrait,
+ * fully opaque.
+ * @param {DecodedPng} image The decoded PNG.
+ * @returns {string[]} What's wrong with it.
+ */
+const bareProblems = (image) => {
+  const size = sizeProblem(image, {
+    height: BARE_HEIGHT,
+    what: "Bare screenshot",
+    width: BARE_WIDTH,
+  });
+
+  if (size !== null) {
+    return [size];
+  }
+
+  let transparent = 0;
+  let first = -1;
+
+  for (let i = 3; i < image.pixels.length; i += 4) {
+    if (image.pixels[i] !== OPAQUE) {
+      transparent += 1;
+      first = first === -1 ? (i - 3) / 4 : first;
+    }
+  }
+
+  return transparent === 0
+    ? []
+    : [
+        `${transparent} transparent pixel${transparent === 1 ? "" : "s"}, first at (${first % image.width}, ${Math.floor(first / image.width)}); a Bare screenshot is fully opaque`,
+      ];
+};
+
+/**
+ * @param {DecodedPng} image The decoded PNG.
+ * @returns {string[]} What's wrong with it, before comparing it to its pair.
+ */
+const framedProblems = (image) => {
+  const size = sizeProblem(image, {
+    height: FRAMED_HEIGHT,
+    what: "Framed screenshot",
+    width: FRAMED_WIDTH,
+  });
+
+  if (size !== null) {
+    return [size];
+  }
+
+  return image.alpha
+    ? []
+    : ["no alpha channel; a Framed screenshot's exterior is transparent"];
+};
+
+/**
+ * @param {Capture} capture A planned pair.
+ * @returns {PairResult} Its result, before anything is read.
+ */
+const pairResult = ({ appLanguage, bare, folder, framed, scene }) => ({
+  appLanguage,
+  bare: { path: bare, problems: [], sha256: null },
+  folder,
+  framed: { path: framed, problems: [], sha256: null },
+  ok: true,
+  scene,
+});
+
+/**
+ * @param {PairResult[]} results Every pair's result.
+ * @param {string[]} problems Problems that aren't one pair's.
+ * @returns {number} The exit code: 1 when anything is wrong.
+ */
+const reportPairs = (results, problems) => {
+  for (const result of results) {
+    result.ok =
+      result.bare.problems.length === 0 && result.framed.problems.length === 0;
+
+    for (const file of [result.bare, result.framed]) {
+      report(file.problems.map((problem) => `${file.path}: ${problem}`));
+    }
+  }
+
+  report(problems);
+  const ok = problems.length === 0 && results.every((result) => result.ok);
+  console.log(JSON.stringify({ captures: results, ok, problems }, null, 2));
+
+  return ok ? 0 : 1;
+};
+
+/**
+ * Writes a file whole or not at all, so a failed run never leaves half of one.
+ * @param {string} file Where.
+ * @param {Uint8Array} bytes What.
+ */
+const writeAtomically = (file, bytes) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.tmp`;
+
+  try {
+    fs.writeFileSync(temporary, bytes);
+    fs.renameSync(temporary, file);
+  } catch (error) {
+    fs.rmSync(temporary, { force: true });
+    throw error;
+  }
+};
+
+/**
+ * Builds every planned Framed screenshot from its Bare screenshot. A Bare
+ * screenshot that isn't a 1206×2622 opaque portrait PNG is refused, and its
+ * Framed screenshot isn't written.
+ * @param {Plan} plan The run plan.
+ * @param {string} root Where marketing/screenshots/ is.
+ * @returns {number} The exit code.
+ */
+const frameRun = (plan, root) => {
+  const results = plan.captures.map((capture) => {
+    const result = pairResult(capture);
+    const bare = readImage(path.join(root, capture.bare), result.bare);
+
+    if (bare !== null) {
+      result.bare.problems.push(...bareProblems(bare));
+    }
+
+    if (bare === null || result.bare.problems.length > 0) {
+      result.framed.problems.push("not framed: its Bare screenshot is refused");
+
+      return result;
+    }
+
+    const bytes = encodePng(frameScreenshot(bare));
+    writeAtomically(path.join(root, capture.framed), bytes);
+    result.framed.sha256 = sha256(bytes);
+
+    return result;
+  });
+
+  return reportPairs(results, []);
+};
+
+/**
+ * @param {string} dir A directory.
+ * @returns {fs.Dirent[]} What's in it, by name, or nothing when it's missing.
+ */
+const listDir = (dir) => {
+  try {
+    return fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => !IGNORED.has(entry.name))
+      .toSorted((a, b) => (a.name < b.name ? -1 : Number(a.name > b.name)));
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return [];
+    }
+
+    throw error;
+  }
+};
+
+/**
+ * Everything under the Bare and Framed folders that's no Scene in no App
+ * language's folder: the folders hold the collection and nothing else. The
+ * collection's other pairs, those a selection leaves out, aren't checked.
+ * @param {Selection} selection The Scenes and App languages.
+ * @param {string} root Where marketing/screenshots/ is.
+ * @returns {string[]} One problem per unexpected file or folder.
+ */
+const extraProblems = ({ languages, scenes }, root) => {
+  const folders = new Set(languages.map(({ folder }) => folder));
+  const names = new Set(scenes.map(({ id }) => `${id}.png`));
+
+  return [BARE_DIR, FRAMED_DIR].flatMap((dir) =>
+    listDir(path.join(root, dir)).flatMap((entry) => {
+      const folder = `${dir}/${entry.name}`;
+
+      if (!(entry.isDirectory() && folders.has(entry.name))) {
+        return [
+          `${folder}: unexpected ${entry.isDirectory() ? "folder" : "file"}, not an App language's folder`,
+        ];
+      }
+
+      return listDir(path.join(root, folder))
+        .filter((file) => !(file.isFile() && names.has(file.name)))
+        .map(
+          (file) => `${folder}/${file.name}: unexpected, not one of the Scenes`
+        );
+    })
+  );
+};
+
+/**
+ * Adds a problem to every Bare screenshot whose pixels another planned one
+ * has too: each pair is its own Scene in its own App language.
+ * @param {{hash: string, result: PairResult}[]} bares Each decoded Bare screenshot's pixel hash.
+ */
+const checkDuplicates = (bares) => {
+  for (const { hash, result } of bares) {
+    const others = bares
+      .filter((other) => other.hash === hash && other.result !== result)
+      .map((other) => other.result.bare.path);
+
+    if (others.length > 0) {
+      result.bare.problems.push(`same pixels as ${others.join(", ")}`);
+    }
+  }
+};
+
+/**
+ * Checks one planned pair, reading both screenshots.
+ * @param {{capture: Capture, result: PairResult, root: string}} pair The pair.
+ * @returns {{bareHash: string | null, bareScreen: string | null, framedScreen: string | null}} Its hashes, for the checks across pairs.
+ */
+const checkPair = ({ capture, result, root }) => {
+  const bare = readImage(path.join(root, capture.bare), result.bare);
+  const framed = readImage(path.join(root, capture.framed), result.framed);
+  const hashes = { bareHash: null, bareScreen: null, framedScreen: null };
+
+  if (bare !== null) {
+    result.bare.problems.push(...bareProblems(bare));
+  }
+
+  if (framed !== null) {
+    result.framed.problems.push(...framedProblems(framed));
+  }
+
+  const bareOk = bare !== null && result.bare.problems.length === 0;
+
+  if (bareOk) {
+    hashes.bareHash = sha256(bare.pixels);
+    hashes.bareScreen = screenHash(bare);
+  }
+
+  if (!bareOk || framed === null || result.framed.problems.length > 0) {
+    return hashes;
+  }
+
+  const mismatch = comparePair({ bare, framed });
+  result.framed.problems.push(...mismatch);
+
+  if (mismatch.length > 0) {
+    hashes.framedScreen = screenHash(framed);
+  }
+
+  return hashes;
+};
+
+/**
+ * Checks the requested set: every planned pair there, each Framed screenshot
+ * matching its Bare one, no two pairs the same image, and nothing in the
+ * folders outside the collection.
+ * @param {{plan: Plan, root: string, selection: Selection}} run The plan, where it is and the whole collection.
+ * @returns {number} The exit code.
+ */
+const checkRun = ({ plan, root, selection }) => {
+  const checked = plan.captures.map((capture) => {
+    const result = pairResult(capture);
+
+    return { result, ...checkPair({ capture, result, root }) };
+  });
+
+  checkDuplicates(
+    checked.flatMap(({ bareHash, result }) =>
+      bareHash === null ? [] : [{ hash: bareHash, result }]
+    )
+  );
+
+  for (const { framedScreen, result } of checked) {
+    const source = checked.find(
+      (other) =>
+        other.result !== result &&
+        framedScreen !== null &&
+        other.bareScreen === framedScreen
+    );
+
+    if (source) {
+      result.framed.problems.push(
+        `its screen is ${source.result.bare.path}, another pair's Bare screenshot`
+      );
+    }
+  }
+
+  return reportPairs(
+    checked.map(({ result }) => result),
+    extraProblems(selection, root)
+  );
+};
+
 /** @param {string[]} args Command arguments. */
 const parseCommand = (args) => {
   try {
@@ -607,6 +994,7 @@ const parseCommand = (args) => {
       options: {
         config: { type: "string" },
         languages: { multiple: true, type: "string" },
+        root: { type: "string" },
         scenes: { multiple: true, type: "string" },
       },
     });
@@ -618,19 +1006,22 @@ const parseCommand = (args) => {
 /** @param {string[]} args Command arguments. */
 const main = (args) => {
   const parsed = parseCommand(args);
+  const command = parsed?.positionals[0] ?? "";
 
   if (
     parsed === null ||
     parsed.positionals.length !== 1 ||
-    parsed.positionals[0] !== "plan" ||
-    parsed.values.config === ""
+    !COMMANDS.has(command) ||
+    parsed.values.config === "" ||
+    parsed.values.root === "" ||
+    (command === "plan" && parsed.values.root !== undefined)
   ) {
     console.error(USAGE);
 
     return 2;
   }
 
-  const { config: configArg, languages, scenes } = parsed.values;
+  const { config: configArg, languages, root, scenes } = parsed.values;
 
   const config =
     configArg === undefined
@@ -655,6 +1046,18 @@ const main = (args) => {
     report(problems);
 
     return 1;
+  }
+
+  if (command === "frame") {
+    return frameRun(plan, root ?? DEFAULT_ROOT);
+  }
+
+  if (command === "check") {
+    return checkRun({
+      plan,
+      root: root ?? DEFAULT_ROOT,
+      selection: loaded.selection,
+    });
   }
 
   console.log(JSON.stringify(plan, null, 2));
