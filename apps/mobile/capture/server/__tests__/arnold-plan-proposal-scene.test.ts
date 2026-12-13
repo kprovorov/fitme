@@ -11,7 +11,13 @@
  * repository is public.
  */
 import { once } from "node:events";
-import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -40,6 +46,7 @@ import {
   PLAN_PROPOSAL_ACCEPT,
   PLAN_PROPOSAL_DECLINE,
   PLAN_PROPOSAL_ROUTINE_FOLDED,
+  PLAN_PROPOSAL_ROUTINE_OPEN,
 } from "~/components/chat/cards/plan-proposal-ids";
 import { parseNewPlanProposal } from "~/lib/plan-proposal";
 import { fakeExercise } from "~/test-utils/fake-exercises";
@@ -49,6 +56,14 @@ import { loadMarketingContent } from "~/test-utils/marketing-content";
 const SCENE = "arnold-plan-proposal";
 const WARMUP = "arnold-warmup";
 const THUMBNAIL = "/storage/v1/render/image/public/library";
+
+const FLOW = path.resolve(
+  // oxlint-disable-next-line unicorn/prefer-module -- Jest runs this file as CommonJS
+  __dirname,
+  "../../flows/scenes/arnold-plan-proposal.yaml"
+);
+
+const FLOW_ID = /\bid: "([^"]+)"/gu;
 
 /** What the tests read of a proposal Scene's content. */
 const proposalContentSchema = z.object({
@@ -248,6 +263,16 @@ afterEach(async () => {
 });
 
 describe("the Arnold Plan Proposal Scene", () => {
+  it("drives the card through the ids it renders", () => {
+    const ids = [...readFileSync(FLOW, "utf-8").matchAll(FLOW_ID)].map(
+      ([, id]) => id
+    );
+
+    expect(new Set(ids)).toEqual(
+      new Set([PLAN_PROPOSAL_ACCEPT, PLAN_PROPOSAL_ROUTINE_OPEN])
+    );
+  });
+
   it("covers every App language", () => {
     expect(
       marketing.all

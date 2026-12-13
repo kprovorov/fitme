@@ -47,6 +47,10 @@ const replayedToolCallSchema = z.strictObject({
   toolName: z.string().min(1),
 });
 
+/** Why a script's call with no result can't replay. */
+const UNSETTLED_CALL =
+  "a tool call without its result, but a lone Plan Proposal held for approval";
+
 /**
  * The Conversation a Scene replays: the User's request, Arnold's tool calls in
  * the order he makes them, and his reply after them; or, for a Plan
@@ -67,8 +71,7 @@ export const replayConversationSchema = z
     ) {
       context.addIssue({
         code: "custom",
-        message:
-          "a tool call without its result, but a lone Plan Proposal held for approval",
+        message: UNSETTLED_CALL,
         path: ["toolCalls"],
       });
     }

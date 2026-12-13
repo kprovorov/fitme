@@ -750,7 +750,8 @@ class FakeArnold {
    * `callToolsNextTurn` batch, which waits for the next turn. With
    * `holdAnswer` the release settles the call only, the turn left open with
    * no text yet, as while the model thinks after a tool, and the function it
-   * returns writes the answer; a cancel in that pause isn't modelled.
+   * returns writes the answer; a cancel in that pause isn't modelled. The
+   * call's `id`, when given, is its call id.
    */
   holdNextToolCall(
     call: FakeToolCall,

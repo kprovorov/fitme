@@ -6,8 +6,9 @@
  * (`flows/scenes/<id>.yaml`) has its first element waited for, then its flow
  * run, then the rest of its content waited for: what it must show can be
  * what the flow brings on screen (a folded Routine bringing the ones below
- * it up), and the flow waits for whatever it acts on itself. Whether the content is whole, in order and
- * uncovered is the driver's to check afterwards, from the hierarchy.
+ * it up), and the flow waits for whatever it acts on itself. Whether the
+ * content is whole, in order and uncovered is the driver's to check
+ * afterwards, from the hierarchy.
  */
 import type { ExpectedElement, SceneExpectation } from "../server/scene";
 
