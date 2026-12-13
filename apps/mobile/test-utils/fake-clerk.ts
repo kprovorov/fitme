@@ -51,7 +51,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { FAKE_SESSION_TOKEN, FAKE_USER_ID } from "~/test-utils/fake-public-api";
+import { FAKE_SESSION_TOKEN, FAKE_USER_ID } from "~/test-utils/fake-identity";
 import {
   onSignedInUserChange,
   signedInUserId,

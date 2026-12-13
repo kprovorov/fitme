@@ -1,5 +1,8 @@
 /* oxlint-disable import/no-duplicates -- Install synchronous polyfills, then initialize translations before routes or components. */
 import "@/polyfills";
+// The capture build's runtime in a capture bundle (metro/capture.mjs), which
+// must load before anything reads the device's storage; nothing elsewhere.
+import "~/lib/capture";
 import "~/lib/i18n";
 import {
   NunitoSans_400Regular,
@@ -31,6 +34,7 @@ import "../global.css";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { useScreenBackground } from "~/hooks/screen-background";
 import { useScreenEvents } from "~/hooks/screen-events";
+import { CaptureGate } from "~/lib/capture";
 import { SCROLL_EDGE_EFFECTS } from "~/lib/constants";
 // Starts the translations in the App language before anything renders.
 import { useAppLanguageSync } from "~/lib/i18n";
@@ -133,134 +137,136 @@ const RootLayout = () => {
   }
 
   return (
-    <Providers>
-      <MinimumVersionGate>
-        <Stack
-          screenOptions={{
-            contentStyle: screenBackground,
-            headerShown: false,
-            scrollEdgeEffects: SCROLL_EDGE_EFFECTS,
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={tabsScreenOptions} />
-          <Stack.Screen
-            name="onboarding"
-            options={{
-              presentation: "modal",
+    <CaptureGate>
+      <Providers>
+        <MinimumVersionGate>
+          <Stack
+            screenOptions={{
+              contentStyle: screenBackground,
+              headerShown: false,
+              scrollEdgeEffects: SCROLL_EDGE_EFFECTS,
             }}
-          />
-          <Stack.Screen
-            name="planner"
-            options={{
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="plans/create"
-            // The header is on from the start: turning it on from inside the
-            // Screen (its own Stack.Screen) remounts the modal's content and
-            // loses its step (FIT-628).
-            options={{
-              headerShown: true,
-              headerTransparent: true,
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="plans/[planId]/edit"
-            options={{
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="workout-sessions/[workoutSessionId]/exercise-picker"
-            options={{
-              headerShown: true,
-              presentation: "pageSheet",
-            }}
-          />
-          <Stack.Screen
-            name="muscles"
-            options={{
-              contentStyle: SHEET_CONTENT_STYLE,
-              headerShown: true,
-              headerTransparent: true,
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 1],
-              sheetGrabberVisible: true,
-              sheetInitialDetentIndex: 0,
-            }}
-          />
-          <Stack.Screen
-            name="confirm-identity"
-            // Clerk's reverification: sized to its contents, with no header
-            // (the sheet titles itself), from any Screen that needs it.
-            options={{
-              contentStyle: SHEET_CONTENT_STYLE,
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetGrabberVisible: true,
-            }}
-          />
-          <Stack.Screen
-            name="delete-account"
-            // Sized to its contents, with no header: the sheet titles itself,
-            // as Figma's dialog does.
-            options={{
-              contentStyle: SHEET_CONTENT_STYLE,
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
-              sheetGrabberVisible: true,
-            }}
-          />
-          <Stack.Screen
-            name="equipment"
-            options={{
-              contentStyle: SHEET_CONTENT_STYLE,
-              headerShown: true,
-              headerTransparent: true,
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 1],
-              sheetGrabberVisible: true,
-              sheetInitialDetentIndex: 0,
-            }}
-          />
-          <Stack.Screen
-            name="profile-photo"
-            // Short enough to fit its contents, under a header that floats
-            // over them where there's glass (the sheet clears it itself).
-            options={{
-              contentStyle: SHEET_CONTENT_STYLE,
-              headerShown: true,
-              headerTransparent: GLASS_ENABLED,
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
-              sheetGrabberVisible: true,
-            }}
-          />
-          <Stack.Screen
-            name="exercises/[exerciseSlug]/guide"
-            // Its header is on from the start, like the Create Plan modal's
-            // (FIT-628), so the sheet doesn't remount turning it on.
-            options={{
-              contentStyle: SHEET_CONTENT_STYLE,
-              headerShown: true,
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.5, 1],
-              sheetGrabberVisible: true,
-              sheetInitialDetentIndex: 0,
-            }}
-          />
-        </Stack>
-      </MinimumVersionGate>
-      <PlanUpdateSheetHost />
-      <PortalHost />
-      {/* The one Toaster: `showToast` (`lib/toast.tsx`) shows its toasts. */}
-      <Toaster />
-      <StatusBar />
-    </Providers>
+          >
+            <Stack.Screen name="(tabs)" options={tabsScreenOptions} />
+            <Stack.Screen
+              name="onboarding"
+              options={{
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="planner"
+              options={{
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="plans/create"
+              // The header is on from the start: turning it on from inside the
+              // Screen (its own Stack.Screen) remounts the modal's content and
+              // loses its step (FIT-628).
+              options={{
+                headerShown: true,
+                headerTransparent: true,
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="plans/[planId]/edit"
+              options={{
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="workout-sessions/[workoutSessionId]/exercise-picker"
+              options={{
+                headerShown: true,
+                presentation: "pageSheet",
+              }}
+            />
+            <Stack.Screen
+              name="muscles"
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                headerShown: true,
+                headerTransparent: true,
+                presentation: "formSheet",
+                sheetAllowedDetents: [0.5, 1],
+                sheetGrabberVisible: true,
+                sheetInitialDetentIndex: 0,
+              }}
+            />
+            <Stack.Screen
+              name="confirm-identity"
+              // Clerk's reverification: sized to its contents, with no header
+              // (the sheet titles itself), from any Screen that needs it.
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                sheetGrabberVisible: true,
+              }}
+            />
+            <Stack.Screen
+              name="delete-account"
+              // Sized to its contents, with no header: the sheet titles itself,
+              // as Figma's dialog does.
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
+                sheetGrabberVisible: true,
+              }}
+            />
+            <Stack.Screen
+              name="equipment"
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                headerShown: true,
+                headerTransparent: true,
+                presentation: "formSheet",
+                sheetAllowedDetents: [0.5, 1],
+                sheetGrabberVisible: true,
+                sheetInitialDetentIndex: 0,
+              }}
+            />
+            <Stack.Screen
+              name="profile-photo"
+              // Short enough to fit its contents, under a header that floats
+              // over them where there's glass (the sheet clears it itself).
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                headerShown: true,
+                headerTransparent: GLASS_ENABLED,
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
+                sheetGrabberVisible: true,
+              }}
+            />
+            <Stack.Screen
+              name="exercises/[exerciseSlug]/guide"
+              // Its header is on from the start, like the Create Plan modal's
+              // (FIT-628), so the sheet doesn't remount turning it on.
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                headerShown: true,
+                presentation: "formSheet",
+                sheetAllowedDetents: [0.5, 1],
+                sheetGrabberVisible: true,
+                sheetInitialDetentIndex: 0,
+              }}
+            />
+          </Stack>
+        </MinimumVersionGate>
+        <PlanUpdateSheetHost />
+        <PortalHost />
+        {/* The one Toaster: `showToast` (`lib/toast.tsx`) shows its toasts. */}
+        <Toaster />
+        <StatusBar />
+      </Providers>
+    </CaptureGate>
   );
 };
 

@@ -4,6 +4,9 @@
   "main": "expo-router/entry",
   "scripts": {
     "android": "expo run:android",
+    "capture:check-bundle": "node capture/check-bundle.mjs",
+    "capture:server": "tsx capture/server/main.ts",
+    "capture:smoke": "capture/smoke.sh",
     "dev": "expo start",
     "ios": "expo run:ios",
     "lint": "expo lint",
@@ -127,6 +130,7 @@
     "sf-symbols-typescript": "2.2.0",
     "socket.io-client": "4.8.4",
     "test-renderer": "1.3.1",
+    "tsx": "4.23.15",
     "typescript": "6.0.3"
   },
   "jest": {

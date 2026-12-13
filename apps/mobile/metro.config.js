@@ -6,6 +6,7 @@ import { getSentryExpoConfig } from "@sentry/react-native/metro.js";
 import { withUniwindConfig } from "uniwind/metro";
 
 import { withBackendProxy } from "./metro/backend-proxy.mjs";
+import { withCaptureBuild } from "./metro/capture.mjs";
 
 /** @typedef {new (options: { root: string }) => object} CacheStoreClass */
 
@@ -35,11 +36,15 @@ const rootedInWorktree = (stores) =>
   );
 
 // The backends this machine runs, reachable through Metro (and so through a
-// tunnel) when FITME_BACKEND_PROXY names them: metro/backend-proxy.mjs.
-export default withBackendProxy(
-  {
-    ...uniwindConfig,
-    cacheStores: rootedInWorktree(uniwindConfig.cacheStores),
-  },
-  process.env.FITME_BACKEND_PROXY
+// tunnel) when FITME_BACKEND_PROXY names them: metro/backend-proxy.mjs. The
+// capture build's modules only when FITME_CAPTURE=1: metro/capture.mjs.
+export default withCaptureBuild(
+  withBackendProxy(
+    {
+      ...uniwindConfig,
+      cacheStores: rootedInWorktree(uniwindConfig.cacheStores),
+    },
+    process.env.FITME_BACKEND_PROXY
+  ),
+  process.env
 );

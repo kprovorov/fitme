@@ -82,6 +82,7 @@ import {
   listExercises,
   resetExercises,
 } from "./fake-exercises";
+import { FAKE_SESSION_TOKEN, FAKE_USER_ID } from "./fake-identity";
 
 /*
  * The in-memory rows every route answers over (`backend`), and their seeding
@@ -311,8 +312,8 @@ const nestedPlan = ({
 });
 
 export const FAKE_PUBLIC_API_URL = "https://api.test";
-export const FAKE_SESSION_TOKEN = "test-session-token";
-export const FAKE_USER_ID = "user_test";
+
+export { FAKE_SESSION_TOKEN, FAKE_USER_ID } from "./fake-identity";
 
 const createFakeRows = () => {
   const profiles: ProfileRow[] = [];

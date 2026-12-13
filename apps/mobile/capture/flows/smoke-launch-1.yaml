@@ -1,0 +1,43 @@
+# The smoke Scene's first launch (capture/smoke.sh): the made-up User is
+# signed in and on Fitme Pro, then changes what launch 2 must not see.
+appId: com.fitmeproject.ios.capture
+name: Capture smoke, launch 1
+---
+# Not clearState: the capture runtime itself must empty the app's storage.
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Sam Capture"
+    timeout: 60000
+- assertVisible: "sam.capture@example.com"
+- assertVisible: "Fitme Pro"
+- assertVisible: "Metric"
+# A write through the fixture server: the units switch to US.
+- tapOn:
+    id: "units-link"
+- extendedWaitUntil:
+    visible: "US"
+    timeout: 20000
+- tapOn: "US"
+- extendedWaitUntil:
+    visible: "Switch to US units?"
+    timeout: 10000
+- tapOn: "Switch"
+- waitForAnimationToEnd
+# Back to Profile, then to the tabs, with the edge swipe iOS goes back with.
+- swipe:
+    start: "1%, 50%"
+    end: "90%, 50%"
+- extendedWaitUntil:
+    visible: "Sam Capture"
+    timeout: 10000
+- assertVisible: "US"
+- swipe:
+    start: "1%, 50%"
+    end: "90%, 50%"
+# The Library caches what it lists, for launch 2 to clear.
+- tapOn: "Library"
+# A row is one element, read as its name and Muscle groups.
+- extendedWaitUntil:
+    visible: "Example Press.*"
+    timeout: 20000
