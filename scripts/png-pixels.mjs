@@ -32,6 +32,11 @@ const CHANNELS = new Map([
 const ALPHA_COLOR_TYPES = new Set([4, 6]);
 const KNOWN_CRITICAL = new Set(["IHDR", "IDAT", "IEND", "PLTE"]);
 const IHDR_LENGTH = 13;
+const MAX_FILTER_TYPE = 4;
+const OPAQUE = 255;
+
+// Bytes per pixel of what encodePng writes: 8-bit RGBA.
+const RGBA_BYTES = 4;
 const CHUNK_OVERHEAD = 12;
 
 export class PngError extends Error {
@@ -80,6 +85,18 @@ const readChunks = (bytes) => {
 
   if (offset !== bytes.length) {
     throw new PngError("it has data after its IEND chunk");
+  }
+
+  if (chunks.filter(({ type }) => type === "IHDR").length > 1) {
+    throw new PngError("more than one IHDR chunk");
+  }
+
+  const imageData = chunks.flatMap(({ type }, i) =>
+    type === "IDAT" ? [i] : []
+  );
+
+  if (imageData.some((index, i) => i > 0 && index !== imageData[i - 1] + 1)) {
+    throw new PngError("its IDAT chunks aren't consecutive");
   }
 
   return chunks;
@@ -230,7 +247,7 @@ export const decodePng = (bytes) => {
     const start = y * (stride + 1);
     const filter = raw[start];
 
-    if (filter > 4) {
+    if (filter > MAX_FILTER_TYPE) {
       throw new PngError("a scanline has an unknown filter type");
     }
 
@@ -246,7 +263,7 @@ export const decodePng = (bytes) => {
       pixels[to + 1] = grey ? line[from] : line[from + 1];
       pixels[to + 2] = grey ? line[from] : line[from + 2];
       pixels[to + 3] =
-        channels === 2 || channels === 4 ? line[from + channels - 1] : 255;
+        channels === 2 || channels === 4 ? line[from + channels - 1] : OPAQUE;
     }
 
     previous = line;
@@ -281,7 +298,7 @@ const filterLine = (line, previous) => {
   let best = new Uint8Array(0);
   let bestScore = Number.POSITIVE_INFINITY;
 
-  for (let filter = 0; filter <= 4; filter += 1) {
+  for (let filter = 0; filter <= MAX_FILTER_TYPE; filter += 1) {
     const out = new Uint8Array(line.length + 1);
     let score = 0;
     out[0] = filter;
@@ -291,9 +308,9 @@ const filterLine = (line, previous) => {
       out[i + 1] =
         line[i] -
         predict(filter, {
-          left: i >= 4 ? line[i - 4] : 0,
+          left: i >= RGBA_BYTES ? line[i - RGBA_BYTES] : 0,
           up: previous[i],
-          upLeft: i >= 4 ? previous[i - 4] : 0,
+          upLeft: i >= RGBA_BYTES ? previous[i - RGBA_BYTES] : 0,
         });
       score += out[i + 1] < 128 ? out[i + 1] : 256 - out[i + 1];
     }
@@ -315,7 +332,7 @@ const filterLine = (line, previous) => {
  * @returns {Buffer} The PNG file bytes.
  */
 export const encodePng = ({ height, pixels, width }, options = {}) => {
-  const stride = width * 4;
+  const stride = width * RGBA_BYTES;
   /** @type {Uint8Array[]} */
   const lines = [];
   let previous = new Uint8Array(stride);

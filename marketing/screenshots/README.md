@@ -96,13 +96,13 @@ The plan fails, printing every problem, on an unknown, misspelled, repeated or e
 
 Both commands take the run plan's `--scenes`, `--languages` and `--config`, and `--root`, the directory holding `marketing/screenshots/` (the checkout by default), so they run against a capture run's output as well as the checkout. Neither needs a simulator, secret or network.
 
-`frame` builds each planned pair's Framed screenshot from its Bare screenshot and writes it whole or not at all. A Bare screenshot must be an 8-bit greyscale, RGB or RGBA PNG without interlacing, exactly 1206×2622 portrait and fully opaque; anything else (another size, landscape, a translucent pixel, a file that isn't a PNG or doesn't decode) is refused and its Framed screenshot isn't written, since a capture is never resized or repaired. The same Bare screenshot always gives the same Framed bytes.
+`frame` builds each planned pair's Framed screenshot from its Bare screenshot and writes it whole or not at all. A Bare screenshot must be an 8-bit greyscale, RGB or RGBA PNG without interlacing, exactly 1206×2622 portrait and fully opaque; anything else (another size, landscape, a translucent pixel, a file that isn't a PNG or doesn't decode) is refused and its Framed screenshot isn't written, since a capture is never resized or repaired. The same Bare screenshot always gives the same Framed pixels, and the same bytes with the same Node (its zlib); compare pixels, not hashes, across Node versions.
 
 `check` validates the requested set and prints every pair, by Scene and App language, with each file's sha256 and its problems, as JSON (`captures`, `ok`, and `problems` for files that are no pair's); each problem is also printed as `<path>: <problem>`, and any problem exits 1. For each pair:
 
 - Both files are there and decode; the Bare screenshot is 1206×2622 and opaque, and the Framed screenshot is 1332×2748 with an alpha channel.
 - Every screen pixel away from the rounded corners and the island is the Bare screenshot's own, at (63, 63). A screen shifted by up to 4 px is named as such, and so is a screen showing another planned pair's Bare screenshot.
-- Every pixel off the screen is the frame's own: the band, bezel and buttons, and a transparent exterior.
+- The island and every pixel off the screen are the frame's own: the band, bezel, buttons and glass reflection, and a transparent exterior (alpha 0, whatever colour is under it).
 - No two Bare screenshots of the requested set have the same pixels.
 
 The Bare and Framed folders hold the collection and nothing else: a folder that isn't an App language's, or a file that isn't one of its Scenes' PNGs, fails the check. A selection doesn't check the collection's other pairs. The November captures aren't Scenes of the collection, so `check` fails on this checkout until the first complete replacement removes them.

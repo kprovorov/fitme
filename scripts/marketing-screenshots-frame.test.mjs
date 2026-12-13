@@ -542,6 +542,63 @@ void describe("check", () => {
     }
   });
 
+  void test("a Framed screenshot without its island or reflection, and a clear exterior of any colour", () => {
+    const root = framedCopy();
+
+    const overlay = decodePng(
+      fs.readFileSync(
+        fileURLToPath(
+          new URL("../marketing/screenshots/frame/overlay.png", import.meta.url)
+        )
+      )
+    );
+
+    // The first pixel of the glass reflection: white, partly over the bezel.
+    let reflection = 0;
+
+    while (
+      !(
+        overlay.pixels[reflection + 3] > 0 && overlay.pixels[reflection] === 255
+      )
+    ) {
+      reflection += 4;
+    }
+
+    const at = reflection / 4;
+
+    // The exterior's corner in red at alpha 0, which is still transparent.
+    edit(root, framedPath("en-US", "library"), (pixels) => {
+      pixels.set([255, 0, 0, 0], 0);
+    });
+
+    // The island's middle shows the screen.
+    edit(root, framedPath("en-US", "plan-detail"), (pixels, width) => {
+      pixels.set([200, 100, 50, 255], ((OFFSET + 80) * width + 666) * 4);
+    });
+
+    // The reflection's first pixel is plain glass.
+    edit(root, framedPath("uk-UA", "library"), (pixels) => {
+      pixels.set([6, 6, 8, 255], reflection);
+    });
+
+    const result = check(root);
+
+    assert.equal(result.status, 1);
+    assert.equal(captureOf(result.json, "en-US", "library").ok, true);
+    assert.deepEqual(
+      captureOf(result.json, "en-US", "plan-detail").framed.problems,
+      [
+        "its band, bezel, island or reflection isn't the device frame's: 1 pixel, first at (666, 143) differ",
+      ]
+    );
+    assert.deepEqual(
+      captureOf(result.json, "uk-UA", "library").framed.problems,
+      [
+        `its band, bezel, island or reflection isn't the device frame's: 1 pixel, first at (${at % FRAMED[0]}, ${Math.floor(at / FRAMED[0])}) differ`,
+      ]
+    );
+  });
+
   void test("a Framed screenshot that's corrupt, the wrong size or has no alpha channel", () => {
     const root = framedCopy();
     const framed = read(root, framedPath("en-US", "library"));

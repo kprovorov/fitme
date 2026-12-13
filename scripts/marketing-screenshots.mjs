@@ -78,6 +78,9 @@ const FRAMED_DIR = "marketing/screenshots/framed";
 // The checkout, where marketing/screenshots/ is unless --root says otherwise.
 const DEFAULT_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
+// A fully opaque alpha byte.
+const OPAQUE = 255;
+
 // Finder litters every folder it opens with .DS_Store (git-ignored).
 const IGNORED = new Set([".DS_Store"]);
 
@@ -655,7 +658,9 @@ const readImage = (file, result) => {
     bytes = fs.readFileSync(file);
   } catch (error) {
     result.problems.push(
-      error.code === "ENOENT" ? "missing" : `can't be read (${error.code})`
+      error.code === "ENOENT"
+        ? "missing"
+        : `can't be read (${error.code ?? error.message})`
     );
 
     return null;
@@ -714,7 +719,7 @@ const bareProblems = (image) => {
   let first = -1;
 
   for (let i = 3; i < image.pixels.length; i += 4) {
-    if (image.pixels[i] !== 255) {
+    if (image.pixels[i] !== OPAQUE) {
       transparent += 1;
       first = first === -1 ? (i - 3) / 4 : first;
     }
@@ -790,8 +795,14 @@ const reportPairs = (results, problems) => {
 const writeAtomically = (file, bytes) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, bytes);
-  fs.renameSync(temporary, file);
+
+  try {
+    fs.writeFileSync(temporary, bytes);
+    fs.renameSync(temporary, file);
+  } catch (error) {
+    fs.rmSync(temporary, { force: true });
+    throw error;
+  }
 };
 
 /**

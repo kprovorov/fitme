@@ -142,13 +142,32 @@ const isScreen = ({ mask, overlay }, at) =>
   mask[at] === OPAQUE && overlay[at + 3] === 0;
 
 /**
- * Whether a framed pixel is the frame's own: no screen, island or reflection.
+ * What a framed pixel the screen doesn't reach shows, whatever the Bare
+ * screenshot is: the frame's base with the reflection over it, or the island's
+ * opaque middle. Null where the screen shows through, wholly or blended.
  * @param {Frame} layers The frame.
  * @param {number} at Framed byte index.
- * @returns {boolean} Whether it shows the frame untouched.
+ * @returns {number[] | null} Its RGBA, or null.
  */
-const isFrame = ({ mask, overlay }, at) =>
-  mask[at] === 0 && overlay[at + 3] === 0;
+const framePixel = ({ base, mask, overlay }, at) => {
+  const amount = overlay[at + 3];
+
+  if (mask[at] === 0) {
+    return [0, 1, 2, 3].map((channel) =>
+      amount === 0
+        ? base[at + channel]
+        : blend(
+            base[at + channel],
+            channel === 3 ? OPAQUE : overlay[at + channel],
+            amount
+          )
+    );
+  }
+
+  return amount === OPAQUE
+    ? [overlay[at], overlay[at + 1], overlay[at + 2], OPAQUE]
+    : null;
+};
 
 /**
  * @param {Uint8Array} a Pixels.
@@ -207,6 +226,7 @@ const findOffset = ({ bare, framed, layers }) => {
       }
 
       let matches = true;
+      let compared = 0;
 
       for (
         let i = 0;
@@ -225,10 +245,11 @@ const findOffset = ({ bare, framed, layers }) => {
           isScreen(layers, ((y - dy) * FRAMED_WIDTH + x - dx) * 4)
         ) {
           matches = samePixel(framed.pixels, i * 4, bare.pixels, source * 4);
+          compared += 1;
         }
       }
 
-      if (matches) {
+      if (matches && compared > 0) {
         return [dx, dy];
       }
     }
@@ -238,41 +259,39 @@ const findOffset = ({ bare, framed, layers }) => {
 };
 
 /**
- * @param {{count: number, first: [number, number] | null}} mismatch Pixels that differ.
+ * @typedef {{count: number, first: [number, number] | null}} Mismatch
+ */
+
+/** @returns {Mismatch} No pixels yet. */
+const noMismatch = () => ({ count: 0, first: null });
+
+/**
+ * @param {Mismatch} mismatch Pixels that differ.
  * @returns {string} How many, and where the first one is.
  */
-const describe = ({ count, first }) =>
+const describeMismatch = ({ count, first }) =>
   `${count} pixel${count === 1 ? "" : "s"}, first at (${first?.join(", ")})`;
 
 /**
  * Checks a Framed screenshot against its Bare screenshot: the screen shows the
- * Bare screenshot's pixels where nothing is drawn over them, and everywhere
- * else off the screen it's the frame, bezel and transparent exterior exactly.
- * The anti-aliased rounded corners and the island's edge aren't compared.
+ * Bare screenshot's pixels where nothing is drawn over them, the island and
+ * everything off the screen are the frame's exactly (its band, bezel, buttons
+ * and reflection), and the exterior is transparent. The anti-aliased rounded
+ * corners and the island's edge, where the two blend, aren't compared.
  * @param {{bare: Rgba, framed: Rgba}} pair Both decoded, at their right sizes.
  * @returns {string[]} What's wrong, if anything.
  */
 export const comparePair = ({ bare, framed }) => {
   const layers = loadFrame();
 
-  const screen = {
-    count: 0,
-    first: /** @type {[number, number] | null} */ (null),
-  };
-
-  const bezel = {
-    count: 0,
-    first: /** @type {[number, number] | null} */ (null),
-  };
-
-  const exterior = {
-    count: 0,
-    first: /** @type {[number, number] | null} */ (null),
-  };
+  const screen = noMismatch();
+  const frameParts = noMismatch();
+  const exterior = noMismatch();
 
   for (let y = 0; y < FRAMED_HEIGHT; y += 1) {
     for (let x = 0; x < FRAMED_WIDTH; x += 1) {
       const at = (y * FRAMED_WIDTH + x) * 4;
+      const expected = framePixel(layers, at);
       let mismatch = null;
 
       if (isScreen(layers, at)) {
@@ -284,11 +303,16 @@ export const comparePair = ({ bare, framed }) => {
         )
           ? null
           : screen;
+      } else if (expected?.[3] === 0) {
+        // Transparent is transparent, whatever colour an optimiser left.
+        mismatch = framed.pixels[at + 3] === 0 ? null : exterior;
       } else if (
-        isFrame(layers, at) &&
-        !samePixel(framed.pixels, at, layers.base, at)
+        expected !== null &&
+        !expected.every(
+          (value, channel) => framed.pixels[at + channel] === value
+        )
       ) {
-        mismatch = layers.base[at + 3] === 0 ? exterior : bezel;
+        mismatch = frameParts;
       }
 
       if (mismatch !== null) {
@@ -307,19 +331,21 @@ export const comparePair = ({ bare, framed }) => {
 
     problems.push(
       offset === null
-        ? `its screen doesn't show the Bare screenshot: ${describe(screen)} of the screen differ`
+        ? `its screen doesn't show the Bare screenshot: ${describeMismatch(screen)} of the screen differ`
         : `its screen is shifted by (${offset.join(", ")}) px from where the frame puts it`
     );
   }
 
-  if (bezel.count > 0) {
+  if (frameParts.count > 0) {
     problems.push(
-      `its frame and bezel aren't the device frame's: ${describe(bezel)} differ`
+      `its band, bezel, island or reflection isn't the device frame's: ${describeMismatch(frameParts)} differ`
     );
   }
 
   if (exterior.count > 0) {
-    problems.push(`its exterior isn't transparent: ${describe(exterior)}`);
+    problems.push(
+      `its exterior isn't transparent: ${describeMismatch(exterior)}`
+    );
   }
 
   return problems;
