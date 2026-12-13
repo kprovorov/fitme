@@ -290,6 +290,7 @@ describe("the Arnold Plan Proposal Scene", () => {
 
       expect(expectation).toEqual({
         list: null,
+        video: null,
         visible: [
           { id: "request", label: conversation.userMessage, media: null },
           { id: "introduction", label: conversation.reply, media: null },

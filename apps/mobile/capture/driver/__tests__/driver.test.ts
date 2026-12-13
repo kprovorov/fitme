@@ -270,6 +270,7 @@ describe("the attempt's flow", () => {
     const flow = attemptFlow({
       expectation: {
         list: null,
+        video: null,
         visible: [
           { id: "request", label: "Hi", media: null },
           { id: "reply", label: "Hello", media: null },
