@@ -36,6 +36,21 @@ const SAMPLE: ReplayConversation = {
 
 const CONTEXT = { cards: ["exercises"], language: "en" };
 
+/** A sample Plan Proposal, held for the User's approval. */
+const PROPOSAL: ReplayConversation = {
+  reply: "Here's a split for you.",
+  toolCalls: [
+    {
+      input: { details: { frequency: 2, name: "Example Split" }, routines: [] },
+      toolCallId: "call_sample_proposal",
+      toolName: "propose_plan",
+    },
+  ],
+  userMessage: "Build me a plan.",
+};
+
+const PROPOSAL_CONTEXT = { cards: ["plan_proposal"], language: "en" };
+
 let replay: ArnoldReplay;
 
 /** Puts `replay` where eve's client reaches Arnold: the global `fetch`. */
@@ -215,6 +230,109 @@ describe("a replayed Arnold Conversation", () => {
     expect(fakeArnold.sent).toHaveLength(1);
   });
 
+  it("holds a Plan Proposal for approval after the reply, and never answers it", async () => {
+    installReplay(PROPOSAL);
+    const { session } = await client().sessions.create({});
+
+    const sent = await session.send(PROPOSAL.userMessage, {
+      clientContext: PROPOSAL_CONTEXT,
+    });
+
+    await expect(sent.result()).resolves.toEqual(
+      expect.objectContaining({ outcome: "awaiting-input" })
+    );
+
+    const { events } = await session.snapshot();
+    const types = events.map((event) => event.type);
+
+    // Arnold's line beside the proposal, then the call, requested and
+    // waiting: never started, so never saved.
+    expect(
+      events.find((event) => event.type === "content.completed")?.data
+    ).toEqual(
+      expect.objectContaining({ phase: "narration", value: PROPOSAL.reply })
+    );
+    expect(
+      events.find((event) => event.type === "call.requested")?.data
+    ).toEqual(
+      expect.objectContaining({
+        callId: "call_sample_proposal",
+        input: PROPOSAL.toolCalls[0]?.input,
+      })
+    );
+    expect(types).toContain("interaction.opened");
+    expect(types).not.toContain("call.started");
+    expect(types.at(-1)).toBe("delivery.settled");
+
+    const interaction = events.find(
+      (event) => event.type === "interaction.opened"
+    );
+
+    const interactionId =
+      interaction?.type === "interaction.opened"
+        ? interaction.data.interactionId
+        : "";
+
+    // Accepting it is refused before Arnold sees it: nothing runs.
+    const accepted = await replay.fetch(
+      `${FAKE_ARNOLD_URL}/eve/v1/session/${session.state.sessionId}`,
+      {
+        body: JSON.stringify({
+          answers: [{ interactionId, optionId: "approve" }],
+          clientContext: PROPOSAL_CONTEXT,
+        }),
+        method: "POST",
+      }
+    );
+
+    expect(accepted.status).toBe(409);
+    expect(fakeArnold.responses).toEqual([]);
+    expect(replay.refusals()).toEqual([
+      "an answer to an approval the Conversation doesn't hold",
+    ]);
+
+    const checker = createStreamChecker();
+    const lines = storedLines(await streamOf(session.state.sessionId));
+
+    expect(
+      lines.flatMap((line, position) =>
+        checker.check(line, position).map((violation) => violation.message)
+      )
+    ).toEqual([]);
+  });
+
+  it("streams the same Plan Proposal on every replay", async () => {
+    const replayed = async () => {
+      fakeArnold.reset();
+      installReplay(PROPOSAL);
+
+      const { session } = await client().sessions.create({});
+      await session.send(PROPOSAL.userMessage, {
+        clientContext: PROPOSAL_CONTEXT,
+      });
+
+      return await streamOf(session.state.sessionId);
+    };
+
+    const first = await replayed();
+
+    await expect(replayed()).resolves.toBe(first);
+  });
+
+  it("refuses a Plan Proposal's turn from a build that can't draw it", async () => {
+    installReplay(PROPOSAL);
+
+    const answer = await send({
+      clientContext: CONTEXT,
+      message: PROPOSAL.userMessage,
+    });
+
+    expect(answer.status).toBe(409);
+    expect(replay.refusals()).toEqual([
+      "a build that doesn't draw the plan_proposal card",
+    ]);
+  });
+
   it.each([
     {
       case: "a tool call without its result",
@@ -229,14 +347,18 @@ describe("a replayed Arnold Conversation", () => {
         ],
       },
     },
+    {
+      case: "a Plan Proposal held beside another call",
+      conversation: {
+        ...PROPOSAL,
+        toolCalls: [...SAMPLE.toolCalls, ...PROPOSAL.toolCalls],
+      },
+    },
     { case: "a blank reply", conversation: { ...SAMPLE, reply: " " } },
     { case: "no request", conversation: { ...SAMPLE, userMessage: "" } },
   ])("never replays an incomplete Conversation: $case", ({ conversation }) => {
     expect(() =>
-      // SAFETY: deliberately malformed, as content from outside could be.
-      replayArnoldConversation(conversation as ReplayConversation, {
-        language: "en",
-      })
+      replayArnoldConversation(conversation, { language: "en" })
     ).toThrow(ZodError);
   });
 });

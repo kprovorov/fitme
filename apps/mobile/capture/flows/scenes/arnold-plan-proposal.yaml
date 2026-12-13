@@ -1,0 +1,25 @@
+# The Arnold Plan Proposal Scene's final interaction (server/scenes/
+# arnold-plan-proposal.ts): the new Plan's card opens its first Routine, and
+# the User folds it through its head, the card's own control, so the request
+# and every Routine's head fit on screen together. The attempt waits for the
+# rest of the Scene's content after this flow.
+appId: com.fitmeproject.ios.capture
+name: Arnold Plan Proposal, fold the first Routine
+---
+# The card has arrived, still waiting for an answer.
+- extendedWaitUntil:
+    visible:
+      id: "arnold-plan-proposal-accept"
+    timeout: 60000
+# The Conversation follows the card to its end: the open head can be above.
+- scrollUntilVisible:
+    element:
+      id: "arnold-plan-proposal-routine-open"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "arnold-plan-proposal-routine-open"
+- extendedWaitUntil:
+    notVisible:
+      id: "arnold-plan-proposal-routine-open"
+    timeout: 10000

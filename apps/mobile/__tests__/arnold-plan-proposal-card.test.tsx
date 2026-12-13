@@ -43,9 +43,7 @@ import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import { ARNOLD_BUBBLE } from "~/components/chat";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
 import {
-  PLAN_PROPOSAL_ACCEPT,
   PLAN_PROPOSAL_CARD,
-  PLAN_PROPOSAL_DECLINE,
   PLAN_PROPOSAL_DETAIL,
   PLAN_PROPOSAL_ENDED,
   PLAN_PROPOSAL_NOT_SAVED,
@@ -56,6 +54,10 @@ import {
   PLAN_PROPOSAL_UNCHANGED,
   PLAN_PROPOSAL_ROUTINE,
 } from "~/components/chat/cards/plan-proposal-card";
+import {
+  PLAN_PROPOSAL_ACCEPT,
+  PLAN_PROPOSAL_DECLINE,
+} from "~/components/chat/cards/plan-proposal-ids";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeArnold } from "~/test-utils/fake-arnold";

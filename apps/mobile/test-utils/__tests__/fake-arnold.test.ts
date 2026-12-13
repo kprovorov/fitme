@@ -550,6 +550,56 @@ describe("fake Arnold", () => {
     await expect(violations(session.state.sessionId)).resolves.toEqual([]);
   });
 
+  it("streams narration before a call it holds for approval, under the call's own id", async () => {
+    fakeArnold.holdNextToolCallForApproval(
+      {
+        id: "call_scripted_proposal",
+        input: { plan_name: "Push A" },
+        name: "propose_plan",
+        output: { saved: true },
+      },
+      { narration: "Here's a plan for you." }
+    );
+
+    const { delivery, session } = await client().sessions.create({
+      message: "Build me a plan.",
+    });
+
+    await expect(delivery.result()).resolves.toEqual(
+      expect.objectContaining({ outcome: "awaiting-input" })
+    );
+
+    const { events } = await session.snapshot();
+
+    expect(events.map((event) => event.type)).toEqual([
+      "session.started",
+      "delivery.admitted",
+      "turn.started",
+      "delivery.consumed",
+      "model.requested",
+      "model.started",
+      "content.delta",
+      "content.completed",
+      "call.requested",
+      "model.settled",
+      "interaction.opened",
+      "turn.paused",
+      "delivery.settled",
+    ]);
+    expect(
+      events.find((event) => event.type === "content.completed")?.data
+    ).toEqual(
+      expect.objectContaining({
+        phase: "narration",
+        value: "Here's a plan for you.",
+      })
+    );
+    expect(
+      events.find((event) => event.type === "call.requested")?.data
+    ).toEqual(expect.objectContaining({ callId: "call_scripted_proposal" }));
+    await expect(violations(session.state.sessionId)).resolves.toEqual([]);
+  });
+
   it("fails an approved call with the test's error", async () => {
     fakeArnold.holdNextToolCallForApproval({
       error: "The Plan changed",
