@@ -235,7 +235,7 @@ describe("the attempt's flow", () => {
     expect(pattern.test("Curl (Cable) 2x0")).toBe(false);
   });
 
-  it("launches without clearing, waits for the first element, runs the Scene's own flow, then waits for the rest", () => {
+  it("launches without clearing, runs the Scene's own flow, then waits for all of its content", () => {
     const flow = attemptFlow({
       expectation: {
         video: null,
@@ -254,13 +254,12 @@ describe("the attempt's flow", () => {
 
     expect(flow).toContain("clearState: false");
     expect(flow.match(/extendedWaitUntil/gu)).toHaveLength(3);
-    expect(flow.indexOf('"Library(,')).toBeLessThan(
-      flow.indexOf('runFlow: "/flows/scenes/library.yaml"')
-    );
-    // What it must show can be what its flow brings on screen.
+    // What it must show can be what its flow brings on screen, its first
+    // element included: the flow waits for the app itself.
     expect(flow.indexOf('runFlow: "/flows/scenes/library.yaml"')).toBeLessThan(
-      flow.indexOf('"A(,')
+      flow.indexOf('"Library(,')
     );
+    expect(flow.indexOf('"Library(,')).toBeLessThan(flow.indexOf('"A(,'));
     expect(flow.indexOf('"B(,')).toBeLessThan(
       flow.indexOf("waitForAnimationToEnd")
     );

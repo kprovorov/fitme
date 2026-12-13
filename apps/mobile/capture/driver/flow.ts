@@ -3,12 +3,12 @@
  * directory: launch the capture app without clearing it (its runtime starts
  * the Scene clean itself), wait for the Scene's content and wait for the
  * screen to stop moving. A Scene with a final interaction of its own
- * (`flows/scenes/<id>.yaml`) has its first element waited for, then its flow
- * run, then the rest of its content waited for: what it must show can be
- * what the flow brings on screen (a folded Routine bringing the ones below
- * it up), and the flow waits for whatever it acts on itself. Whether the
- * content is whole, in order and uncovered is the driver's to check
- * afterwards, from the hierarchy.
+ * (`flows/scenes/<id>.yaml`) runs it first and has its content waited for
+ * after it: what it must show can be what the flow brings on screen (a
+ * folded Routine bringing the request above it back), so none of it may be
+ * waited for before, and the flow waits, from launch, for whatever it acts
+ * on itself. Whether the content is whole, in order and uncovered is the
+ * driver's to check afterwards, from the hierarchy.
  */
 import type { ExpectedElement, SceneExpectation } from "../server/scene";
 
@@ -65,15 +65,22 @@ export const attemptFlow = ({
     waitFor(expected, ELEMENT_TIMEOUT_MS)
   );
 
+  // The Scene's flow waits for the app itself, so its content only needs the
+  // further elements' time.
+  const content = sceneFlow
+    ? [
+        `- runFlow: ${JSON.stringify(sceneFlow)}`,
+        ...(first ? waitFor(first, ELEMENT_TIMEOUT_MS) : []),
+        ...waitForRest,
+      ]
+    : [...(first ? waitFor(first, LAUNCH_TIMEOUT_MS) : []), ...waitForRest];
+
   return [
     `appId: ${CAPTURE_BUNDLE_ID}`,
     "---",
     "- launchApp:",
     "    clearState: false",
-    ...(first ? waitFor(first, LAUNCH_TIMEOUT_MS) : []),
-    ...(sceneFlow
-      ? [`- runFlow: ${JSON.stringify(sceneFlow)}`, ...waitForRest]
-      : waitForRest),
+    ...content,
     "- waitForAnimationToEnd:",
     `    timeout: ${ELEMENT_TIMEOUT_MS}`,
     "",
