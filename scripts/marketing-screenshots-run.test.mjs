@@ -7,8 +7,9 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 
-import { decodePng, encodePng } from "./png-pixels.mjs";
+import { decodePng } from "./png-pixels.mjs";
 
 // The run command, as the workflow runs it, with a controlled one-attempt
 // command in place of the Maestro driver: each test scripts what every
@@ -121,7 +122,8 @@ const pool = (name) => path.join(script.pool, name + ".png");
 if (step === "ok") {
   fs.copyFileSync(pool(key.replace("/", "__")), bare);
 } else if (step === "hang" || step === "orphan") {
-  // Starts a helper in its own process group, as Maestro starts its tools.
+  // Starts a helper in the attempt's process group, as Maestro starts its
+  // tools.
   const helper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], { stdio: "ignore" });
   fs.appendFileSync(script.pids, helper.pid + "\\n");
 
@@ -169,19 +171,42 @@ let pool = "";
 let provenanceFile = "";
 
 /**
- * A uniform screen in a colour no other seed has, cheap to encode.
+ * @param {string} type Chunk type.
+ * @param {Buffer} data Chunk data.
+ * @returns {Buffer} The PNG chunk.
+ */
+const pngChunk = (type, data) => {
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const sizes = Buffer.alloc(8);
+  sizes.writeUInt32BE(data.length, 0);
+  sizes.writeUInt32BE(zlib.crc32(body), 4);
+
+  return Buffer.concat([sizes.subarray(0, 4), body, sizes.subarray(4)]);
+};
+
+/**
+ * A uniform RGB screen in a colour no other seed has, encoded with Node's own
+ * zlib so 135 of them take no time.
  * @param {number} seed Which screen.
  * @param {[number, number]} [size] Width and height.
  */
 const screen = (seed, [width, height] = [BARE[0], BARE[1]]) => {
-  const pixels = new Uint8Array(width * height * 4);
-  const colour = [seed % 256, Math.floor(seed / 256), 77, 255];
+  const row = Buffer.alloc(width * 3 + 1);
+  row.fill(Buffer.from([seed % 256, Math.floor(seed / 256), 77]), 1);
+  const rows = Buffer.alloc(row.length * height);
+  rows.fill(row);
 
-  for (let at = 0; at < pixels.length; at += 4) {
-    pixels.set(colour, at);
-  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
 
-  return encodePng({ height, pixels, width }, { level: 1 });
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", zlib.deflateSync(rows, { level: 1 })),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
 };
 
 /**

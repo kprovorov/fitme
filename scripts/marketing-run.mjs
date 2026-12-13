@@ -20,7 +20,9 @@
 //   the first line of a file named `reason` there (DRIVER_REASONS). A reason
 //   file fails the attempt whatever the exit code.
 // - The attempt ends when the command exits or runs past its timeout; then
-//   its whole process group is killed, so nothing it started outlives it.
+//   its process group is killed, so nothing it started in that group
+//   outlives it. A helper it moves into a group or session of its own is the
+//   command's to stop.
 // - Nothing else it prints or writes is read: its output is discarded and its
 //   directory deleted, so no debug output, credential or private file reaches
 //   the manifest or the run's output.
@@ -301,7 +303,9 @@ const reportedReason = (dir) => {
 };
 
 /**
- * Kills a process group, if anything in it is still running.
+ * Kills a process group, if anything in it is still running. It never
+ * throws: the group is gone, or the kill is refused, and either way the run
+ * goes on to the next attempt.
  * @param {number | undefined} pid The group leader's pid.
  */
 const killGroup = (pid) => {
@@ -311,10 +315,8 @@ const killGroup = (pid) => {
 
   try {
     process.kill(-pid, "SIGKILL");
-  } catch (error) {
-    if (error.code !== "ESRCH") {
-      throw error;
-    }
+  } catch {
+    // Nothing left to kill.
   }
 };
 
