@@ -486,6 +486,15 @@ before(() => {
 
   fs.writeFileSync(path.join(pool, "changed.png"), screen(9000));
 
+  // en-US's Library screen with its top-left pixel changed: the frame's
+  // rounded corner hides it, so the Framed screenshot keeps its bytes.
+  const corner = decodePng(
+    fs.readFileSync(path.join(pool, "en-US__library.png"))
+  );
+
+  corner.pixels.set([200, 10, 10], 0);
+  fs.writeFileSync(path.join(pool, "corner.png"), encodePng(corner));
+
   november = path.join(dir, "november");
   writeFiles(november, {
     ...PROTECTED,
@@ -745,6 +754,63 @@ void describe("a refresh once the collection is replaced", () => {
     assert.match(
       result.reportMarkdown,
       /^\| library \| uk \| `uk-UA` \| 3162132 px in 1206×2622 at \(0, 0\) \| \d+ px in \d+×\d+ at \(\d+, \d+\) \|$/mu
+    );
+  });
+
+  void test("a pair whose change the frame hides stages only its Bare screenshot", () => {
+    const checkout = copyCheckout(replaced);
+    const [framed, bare] = pair("en-US", "library");
+
+    const rerun = captureRun({
+      filters: ["--scenes", "library", "--languages", "en"],
+      screens: { "en-US/library": "corner" },
+      sourceCommit: "4444444444444444444444444444444444444444",
+    });
+
+    assert.ok(
+      fs
+        .readFileSync(path.join(rerun, framed))
+        .equals(fs.readFileSync(path.join(checkout, framed)))
+    );
+
+    const result = stage(checkout, rerun);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(lines(result.nameStatus), [
+      `M\t${SHOTS}/collection.json`,
+      `M\t${bare}`,
+    ]);
+    assert.equal(result.unstaged, "");
+    assertProtected(checkout);
+    assert.deepEqual(result.report.staged, [`${SHOTS}/collection.json`, bare]);
+    assert.deepEqual(result.report.changes[0].difference, {
+      box: { height: 1, width: 1, x: 0, y: 0 },
+      pixels: 1,
+    });
+    assert.deepEqual(result.report.changes[0].framedDifference, {
+      box: null,
+      pixels: 0,
+    });
+    assert.match(
+      result.reportMarkdown,
+      /^\| library \| en \| `en-US` \| 1 px in 1×1 at \(0, 0\) \| none \|$/mu
+    );
+
+    const record = JSON.parse(
+      fs.readFileSync(path.join(checkout, COLLECTION), "utf-8")
+    );
+
+    const entry = record.captures.find(
+      (/** @type {{bare: {path: string}}} */ capture) =>
+        capture.bare.path === bare
+    );
+
+    assert.equal(
+      entry.framed.sha256,
+      sha256Hex(fs.readFileSync(path.join(checkout, framed)))
+    );
+    assert.equal(
+      entry.bare.sha256,
+      sha256Hex(fs.readFileSync(path.join(rerun, bare)))
     );
   });
 

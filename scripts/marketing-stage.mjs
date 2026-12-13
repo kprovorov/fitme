@@ -1414,7 +1414,21 @@ export const stageRun = (options) => {
     });
 
     const stagedPairs = [...changes, ...additions];
-    const writes = stagedPairs.flatMap(({ bare, framed }) => [bare, framed]);
+
+    // A changed pair's file whose bytes HEAD already holds is left alone: a
+    // Bare change only the frame hides, or a new frame over the same Bare,
+    // changes one file of the pair, and Git stages only that one.
+    const writes = stagedPairs.flatMap(({ bare, framed }) =>
+      [bare, framed].filter(
+        (file) =>
+          !(
+            target.tracked.has(file) &&
+            fs
+              .readFileSync(path.join(from, file))
+              .equals(fs.readFileSync(path.join(root, file)))
+          )
+      )
+    );
 
     const collectionText = collectionTextFor({
       captures,
