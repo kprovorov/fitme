@@ -11,7 +11,10 @@ import type { StoredLine } from "eve/events";
 import { createStreamChecker } from "eve/events";
 import { ZodError } from "zod";
 
-import { replayArnoldConversation } from "~/capture/server/arnold-replay";
+import {
+  REPLAY_REFUSED,
+  replayArnoldConversation,
+} from "~/capture/server/arnold-replay";
 import type {
   ArnoldReplay,
   ReplayConversation,
@@ -189,7 +192,7 @@ describe("a replayed Arnold Conversation", () => {
 
     expect(answer.status).toBe(409);
     await expect(answer.json()).resolves.toEqual(
-      expect.objectContaining({ code: "replay_refused", ok: false })
+      expect.objectContaining({ code: REPLAY_REFUSED, ok: false })
     );
     expect(replay.refusals()).toEqual([refusal]);
     expect(fakeArnold.sent).toEqual([]);

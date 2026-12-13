@@ -94,8 +94,8 @@ const cardsDrawnBy = (conversation: ReplayConversation) =>
 
 export interface ArnoldReplay {
   /**
-   * eve's routes on `ARNOLD_REPLAY_URL`, as the app's `fetch` reaches them:
-   * the fake Arnold's answer, or the replay's refusal.
+   * eve's routes on the fake Arnold's base URL (`FAKE_ARNOLD_URL`), as the
+   * app's `fetch` reaches them: the fake's answer, or the replay's refusal.
    */
   readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** Why each refused request was refused, in words safe for a log. */

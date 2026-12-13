@@ -23,7 +23,7 @@ export interface ScreenElement {
   readonly ancestors: readonly number[];
   readonly bounds: Bounds;
   /** Its test id (React Native's `testID`, iOS's accessibility identifier). */
-  readonly id: string;
+  readonly testId: string;
   readonly index: number;
   /** What VoiceOver reads for it, or its text. */
   readonly label: string;
@@ -73,9 +73,9 @@ export const parseHierarchy = (json: string): ScreenElement[] => {
       elements.push({
         ancestors,
         bounds,
-        id: node.attributes["resource-id"] ?? "",
         index,
         label: (accessibilityText || title || text || "").trim(),
+        testId: node.attributes["resource-id"] ?? "",
       });
     }
 
@@ -127,7 +127,7 @@ export const visibleArea = (
  * the test id it must have.
  */
 const shows = (element: ScreenElement, expected: ExpectedElement) =>
-  (expected.testId === undefined || element.id === expected.testId) &&
+  (expected.testId === undefined || element.testId === expected.testId) &&
   (element.label === expected.label ||
     element.label.startsWith(`${expected.label},`));
 

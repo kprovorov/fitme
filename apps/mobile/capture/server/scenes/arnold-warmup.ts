@@ -1,5 +1,4 @@
 import { isAppLanguage } from "@fitme/core";
-import { LibraryBundle } from "@fitme/library-bundle";
 import type { z } from "zod";
 
 import {
@@ -9,10 +8,10 @@ import {
 import { replayConversationSchema } from "../arnold-replay";
 import { athleteContentSchema, startAthlete } from "../athlete";
 import { SceneUnavailableError } from "../scene";
-import type { CaptureScene, ExpectedElement } from "../scene";
+import type { CaptureScene } from "../scene";
+import { snapshotExercises } from "../snapshot-exercises";
 
-/** The Library's thumbnails, on Supabase's image render endpoint. */
-const THUMBNAIL_PATH = "/storage/v1/render/image/public/library";
+const SCENE_ID = "arnold-warmup";
 
 /** The show tool whose result is Arnold's Exercise card. */
 const SHOW_EXERCISES = "show_exercises";
@@ -33,7 +32,7 @@ const contentSchema = athleteContentSchema.extend({
  * only.
  */
 export const scene: CaptureScene = {
-  id: "arnold-warmup",
+  id: SCENE_ID,
   prepare: ({
     backend,
     capture,
@@ -45,7 +44,7 @@ export const scene: CaptureScene = {
   }) => {
     if (capture === null) {
       throw new SceneUnavailableError(
-        'the Scene "arnold-warmup" needs a capture'
+        `the Scene "${SCENE_ID}" needs a capture`
       );
     }
 
@@ -59,7 +58,7 @@ export const scene: CaptureScene = {
 
     if (!parsed.success) {
       throw new SceneUnavailableError(
-        `the Scene "arnold-warmup" has no complete Conversation in ${appLanguage}`
+        `the Scene "${SCENE_ID}" has no complete Conversation in ${appLanguage}`
       );
     }
 
@@ -71,7 +70,7 @@ export const scene: CaptureScene = {
 
       if (call.toolName !== SHOW_EXERCISES || !slug || more.length > 0) {
         throw new SceneUnavailableError(
-          `the Scene "arnold-warmup" needs one Exercise per ${SHOW_EXERCISES} result`
+          `the Scene "${SCENE_ID}" needs one Exercise per ${SHOW_EXERCISES} result`
         );
       }
 
@@ -80,42 +79,13 @@ export const scene: CaptureScene = {
 
     if (slugs.length === 0 || new Set(slugs).size < slugs.length) {
       throw new SceneUnavailableError(
-        'the Scene "arnold-warmup" needs distinct Exercises to show'
+        `the Scene "${SCENE_ID}" needs distinct Exercises to show`
       );
     }
 
     const snapshot = library();
-    const bundle = LibraryBundle.safeParse(snapshot.bundle);
-
-    if (!bundle.success) {
-      throw new SceneUnavailableError(
-        "the Library snapshot's bundle is malformed"
-      );
-    }
-
-    const exercises = new Map(
-      bundle.data.exercises.map((exercise) => [exercise.slug, exercise])
-    );
-
-    const cards = slugs.map((slug): ExpectedElement => {
-      const exercise = exercises.get(slug);
-      const text = exercise?.locales[appLanguage];
-
-      if (exercise === undefined || text === undefined) {
-        throw new SceneUnavailableError(
-          `the Library snapshot has no ${appLanguage} name for ${slug}`
-        );
-      }
-
-      const { extension, oid } = exercise.thumbnail;
-
-      return {
-        id: slug,
-        label: text.name.trim(),
-        media: `${THUMBNAIL_PATH}/${slug}/${oid}.${extension}`,
-        testId: EXERCISE_CARD,
-      };
-    });
+    const exerciseElement = snapshotExercises(snapshot, appLanguage);
+    const cards = slugs.map((slug) => exerciseElement(slug, EXERCISE_CARD));
 
     const athlete = startAthlete(parsed.data, {
       backend,

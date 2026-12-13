@@ -2,14 +2,15 @@
  * The capture build's fixture server (ADR 0031): the only backend the
  * capture app reaches, on loopback. It answers the Public API's `/v1` routes
  * over the fake Public API's in-memory rows (`test-utils/fake-public-api.ts`,
- * the same contract the screen tests run on), the minimum version read,
- * the Library's media (synthetic thumbnails, or the pinned snapshot's own
- * files for a Scene serving the real Library), a Scene's own media and its
+ * the same contract the screen tests run on), the minimum version read, the
+ * Library's media (synthetic thumbnails, or the pinned snapshot's own files
+ * for a Scene serving the real Library), a Scene's own media and its
  * replayed Arnold Conversation (eve's routes under `/arnold`, through
- * `arnold-replay.ts`), plus the capture controls of `capture/contract.ts`. Everything else is answered 404 and
- * recorded as unexpected, as is any route the fake doesn't implement (its
- * 501), so the runner fails a capture whose app asked for something no
- * fixture answers, even where the app shows nothing wrong.
+ * `arnold-replay.ts`), plus the capture controls of `capture/contract.ts`.
+ * Everything else is answered 404 and recorded as unexpected, as is any
+ * route the fake doesn't implement (its 501), so the runner fails a capture
+ * whose app asked for something no fixture answers, even where the app
+ * shows nothing wrong.
  */
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -436,10 +437,18 @@ class CaptureState {
       return unexpected(404);
     }
 
-    const answer = await this.replay.fetch(
+    const { replay } = this;
+    const refused = replay.refusals().length;
+
+    const answer = await replay.fetch(
       `${FAKE_ARNOLD_URL}${path.slice(ARNOLD_PATH.length)}${search}`,
       { body: body === "" ? undefined : body, headers, method }
     );
+
+    // Why, in the replay's own words: languages and card ids, never text.
+    for (const refusal of replay.refusals().slice(refused)) {
+      console.error(`capture: the Arnold replay refused ${refusal}`);
+    }
 
     const answered = {
       expected: answer.status < 400,
@@ -503,15 +512,14 @@ const respond = (response: ServerResponse, answer: Answer) => {
  */
 const respondStreaming = async (
   response: ServerResponse,
-  answer: Answer,
-  stream: ReadableStream<Uint8Array>
+  { headers, status, stream }: Answer & { stream: ReadableStream<Uint8Array> }
 ) => {
   const dropped = new AbortController();
 
   response.on("close", () => {
     dropped.abort();
   });
-  response.writeHead(answer.status, answer.headers);
+  response.writeHead(status, headers);
   response.flushHeaders();
 
   try {
@@ -599,7 +607,7 @@ export const startFixtureServer = async ({
       } else if (answer.stream) {
         // Recorded as it opens: it stays open for as long as the app reads.
         state.record(method, url.pathname, answer);
-        await respondStreaming(response, answer, answer.stream);
+        await respondStreaming(response, { ...answer, stream: answer.stream });
       } else {
         state.record(method, url.pathname, answer);
         respond(response, answer);
