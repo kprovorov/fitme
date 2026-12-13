@@ -32,7 +32,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { sha256, textOf, writeAtomically } from "./marketing-files.mjs";
+import {
+  isObject,
+  sha256,
+  textOf,
+  writeAtomically,
+} from "./marketing-files.mjs";
 import {
   bareProblems,
   comparePair,
@@ -110,7 +115,7 @@ const TOOL_NAME = /^[a-z0-9][a-z0-9.-]{0,39}$/u;
  * @param {NodeJS.ProcessEnv} env The runner's environment.
  * @returns {string[]} The private values.
  */
-const privateValues = (env) =>
+export const privateValues = (env) =>
   Object.entries(env).flatMap(([name, value]) =>
     name.startsWith(PRIVATE_PREFIX) &&
     value !== undefined &&
@@ -124,7 +129,7 @@ const privateValues = (env) =>
  * @param {string[]} values Private values.
  * @returns {boolean} Whether it holds one of them.
  */
-const holdsPrivate = (text, values) =>
+export const holdsPrivate = (text, values) =>
   values.some((value) => text.includes(value));
 
 /**
@@ -137,12 +142,6 @@ const matching = (value, pattern) => {
 
   return text !== undefined && pattern.test(text) ? text : undefined;
 };
-
-/**
- * @param {unknown} value Parsed JSON.
- * @returns {value is Record<string, unknown>} Whether it's a plain object.
- */
-const isObject = (value) => value instanceof Object && !Array.isArray(value);
 
 /**
  * @param {Record<string, unknown>} tools The provenance's `tools`.
@@ -177,38 +176,14 @@ const readTools = (tools, problems) => {
 };
 
 /**
- * Reads what the workflow says the run was made from. Every field is
- * required and constrained, so nothing but versions and names gets in.
- * @param {{env: NodeJS.ProcessEnv, file: string}} options The file and the environment.
+ * Checks a provenance record, as a run's --provenance file gives it or its
+ * manifest repeats it. Every field is required and constrained, so nothing but
+ * versions and names gets in.
+ * @param {unknown} value The parsed record.
+ * @param {string} label The name problems give it.
  * @returns {{problems: string[], provenance?: Provenance}} The provenance, or what's wrong.
  */
-export const readProvenance = ({ env, file }) => {
-  const label = `--provenance ${file}`;
-  let text = "";
-
-  try {
-    text = fs.readFileSync(file, "utf-8");
-  } catch {
-    return { problems: [`${label}: can't read it`] };
-  }
-
-  if (holdsPrivate(text, privateValues(env))) {
-    return {
-      problems: [
-        `${label}: holds the value of a private SCREENSHOTS_* variable`,
-      ],
-    };
-  }
-
-  /** @type {unknown} */
-  let value;
-
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return { problems: [`${label}: not JSON`] };
-  }
-
+export const parseProvenance = (value, label) => {
   if (!isObject(value)) {
     return { problems: [`${label}: not an object`] };
   }
@@ -259,6 +234,42 @@ export const readProvenance = ({ env, file }) => {
       tools: toolVersions ?? {},
     },
   };
+};
+
+/**
+ * Reads what the workflow says the run was made from. Every field is
+ * required and constrained, so nothing but versions and names gets in.
+ * @param {{env: NodeJS.ProcessEnv, file: string}} options The file and the environment.
+ * @returns {{problems: string[], provenance?: Provenance}} The provenance, or what's wrong.
+ */
+export const readProvenance = ({ env, file }) => {
+  const label = `--provenance ${file}`;
+  let text = "";
+
+  try {
+    text = fs.readFileSync(file, "utf-8");
+  } catch {
+    return { problems: [`${label}: can't read it`] };
+  }
+
+  if (holdsPrivate(text, privateValues(env))) {
+    return {
+      problems: [
+        `${label}: holds the value of a private SCREENSHOTS_* variable`,
+      ],
+    };
+  }
+
+  /** @type {unknown} */
+  let value;
+
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return { problems: [`${label}: not JSON`] };
+  }
+
+  return parseProvenance(value, label);
 };
 
 /**

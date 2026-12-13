@@ -193,20 +193,28 @@ export const screenHash = (image) => {
   const layers = loadFrame();
   const framed = image.width === FRAMED_WIDTH;
   const hash = crypto.createHash("sha256");
+  const { pixels } = image;
+  // One row's screen pixels, filled in place rather than grown pixel by
+  // pixel: the same bytes go into the hash either way.
+  const row = new Uint8Array(FRAMED_WIDTH * 4);
 
   for (let y = 0; y < FRAMED_HEIGHT; y += 1) {
-    const row = [];
+    let length = 0;
 
     for (let x = 0; x < FRAMED_WIDTH; x += 1) {
       const at = (y * FRAMED_WIDTH + x) * 4;
 
       if (isScreen(layers, at)) {
         const from = framed ? at : barePixelAt(x, y) * 4;
-        row.push(...image.pixels.subarray(from, from + 4));
+        row[length] = pixels[from];
+        row[length + 1] = pixels[from + 1];
+        row[length + 2] = pixels[from + 2];
+        row[length + 3] = pixels[from + 3];
+        length += 4;
       }
     }
 
-    hash.update(Uint8Array.from(row));
+    hash.update(row.subarray(0, length));
   }
 
   return hash.digest("hex");

@@ -20,6 +20,13 @@ export const textOf = (value) =>
   String(value) === value ? String(value) : undefined;
 
 /**
+ * @param {unknown} value Parsed JSON.
+ * @returns {value is Record<string, unknown>} Whether it's a plain object.
+ */
+export const isObject = (value) =>
+  value instanceof Object && !Array.isArray(value);
+
+/**
  * Writes a file whole or not at all, so a failed run never leaves half of one.
  * @param {string} file Where.
  * @param {Uint8Array} bytes What.

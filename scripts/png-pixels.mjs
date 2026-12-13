@@ -206,6 +206,20 @@ const unfilter = ({ bpp, filter, line, previous }) => {
 };
 
 /**
+ * The chunk types of a PNG, in order, CRCs checked: whether it carries
+ * anything besides its image (text, a timestamp, an ICC profile).
+ * @param {Buffer} bytes PNG file bytes.
+ * @returns {string[]} Its chunk types.
+ */
+export const pngChunkTypes = (bytes) => {
+  if (!bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    throw new PngError("no PNG signature");
+  }
+
+  return readChunks(bytes).map(({ type }) => type);
+};
+
+/**
  * Decodes a PNG to RGBA pixels, or throws a PngError saying why it can't.
  * @param {Buffer} bytes PNG file bytes.
  * @returns {DecodedPng} Its size, pixels and whether it has an alpha channel.
