@@ -86,6 +86,7 @@ const PROVENANCE = {
 // Every attempt also prints the private values and leaves a debug file
 // behind, as a careless driver might.
 const FAKE = `
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -119,8 +120,18 @@ const pool = (name) => path.join(script.pool, name + ".png");
 
 if (step === "ok") {
   fs.copyFileSync(pool(key.replace("/", "__")), bare);
-} else if (step === "hang") {
-  setTimeout(() => {}, 60_000);
+} else if (step === "hang" || step === "orphan") {
+  // Starts a helper in its own process group, as Maestro starts its tools.
+  const helper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], { stdio: "ignore" });
+  fs.appendFileSync(script.pids, helper.pid + "\\n");
+
+  if (step === "hang") {
+    setTimeout(() => {}, 60_000);
+  } else {
+    // Exits with its screenshot, leaving the helper running.
+    helper.unref();
+    fs.copyFileSync(pool(key.replace("/", "__")), bare);
+  }
 } else if (step === "no-png") {
   // Exits 0 with nothing written.
 } else if (step === "not-png") {
@@ -245,8 +256,9 @@ const capture = ({
 } = {}) => {
   const dir = tempDir();
   const log = path.join(dir, "attempts.jsonl");
+  const pids = path.join(dir, "pids");
   const scriptFile = path.join(dir, "script.json");
-  fs.writeFileSync(scriptFile, JSON.stringify({ log, pool, steps }));
+  fs.writeFileSync(scriptFile, JSON.stringify({ log, pids, pool, steps }));
 
   const result = runScript(
     [
@@ -277,7 +289,15 @@ const capture = ({
     ? JSON.parse(fs.readFileSync(manifestFile, "utf-8"))
     : null;
 
-  return { ...result, attempts, manifest, out };
+  return {
+    ...result,
+    attempts,
+    manifest,
+    out,
+    pids: fs.existsSync(pids)
+      ? fs.readFileSync(pids, "utf-8").trim().split("\n").map(Number)
+      : [],
+  };
 };
 
 /**
@@ -327,6 +347,16 @@ const assertSanitized = ({ out, stderr, stdout }) => {
       const bytes = fs.readFileSync(path.join(out, file));
       assert.ok(!bytes.includes(secret), `${file} holds ${secret}`);
     }
+  }
+};
+
+/**
+ * Asserts no process with these pids is running any more.
+ * @param {number[]} pids The pids.
+ */
+const assertGone = (pids) => {
+  for (const pid of pids) {
+    assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }, `${pid} runs`);
   }
 };
 
@@ -387,7 +417,10 @@ void describe("run", () => {
         path: framed,
         sha256: sha256Of(run.out, framed),
       });
-      assert.deepEqual(entry.problems, []);
+      assert.equal(
+        entry.exerciseSlug,
+        scene === "library" ? null : "cable-bar-curl"
+      );
 
       // The Bare screenshot is the command's own pixels.
       assert.deepEqual(
@@ -587,7 +620,7 @@ void describe("run", () => {
     assertSanitized(run);
   });
 
-  void test("refuses a Bare screenshot that isn't one and two pairs with the same pixels", () => {
+  void test("refuses a Bare screenshot that isn't one, or one with another pair's pixels", () => {
     addToPool("small", screen(9001, [BARE[0], BARE[1] - 1]));
     addToPool("twin", screen(9002));
 
@@ -595,7 +628,7 @@ void describe("run", () => {
       steps: {
         "en-US/exercise-cable-bar-curl": ["pool:twin"],
         "en-US/library": ["pool:small", "pool:small", "pool:small"],
-        "uk-UA/library": ["pool:twin"],
+        "uk-UA/library": ["pool:twin", "pool:twin"],
       },
     });
 
@@ -614,28 +647,41 @@ void describe("run", () => {
       }))
     );
 
-    for (const [folder, scene, other] of [
-      ["en-US", "exercise-cable-bar-curl", "uk-UA/library"],
-      ["uk-UA", "library", "en-US/exercise-cable-bar-curl"],
-    ]) {
-      const entry = captureOf(manifest, folder, scene);
-      assert.equal(entry.outcome, "failed");
-      assert.deepEqual(entry.problems, [
-        `same pixels as marketing/screenshots/iphone/${other}.png`,
-      ]);
-      assert.deepEqual(
-        manifest.failures.find(
-          (/** @type {any} */ failure) =>
-            failure.folder === folder && failure.scene === scene
-        ).reasons,
-        ["duplicate"]
-      );
-    }
+    // The first pair keeps its screen; a later attempt showing it again, as
+    // a screen left from the previous Scene would, is retried.
+    assert.equal(
+      captureOf(manifest, "en-US", "exercise-cable-bar-curl").outcome,
+      "captured"
+    );
+    assert.deepEqual(captureOf(manifest, "uk-UA", "library").attempts, [
+      ...[1, 2].map((attempt) => ({
+        attempt,
+        outcome: "failed",
+        problems: ["same pixels as en-US/exercise-cable-bar-curl"],
+        reason: "duplicate",
+      })),
+      { attempt: 3, outcome: "captured" },
+    ]);
+
+    assert.deepEqual(manifest.failures, [
+      {
+        appLanguage: "en",
+        folder: "en-US",
+        reasons: [
+          "invalid-screenshot",
+          "invalid-screenshot",
+          "invalid-screenshot",
+        ],
+        scene: "library",
+      },
+    ]);
 
     assert.deepEqual(
       filesUnder(run.out),
       [
         "manifest.json",
+        ...pairFiles("en-US", "exercise-cable-bar-curl"),
+        ...pairFiles("uk-UA", "library"),
         ...pairFiles("uk-UA", "exercise-cable-bar-curl"),
       ].toSorted()
     );
@@ -655,6 +701,21 @@ void describe("run", () => {
       ),
       ["timed-out", "timed-out", "timed-out"]
     );
+
+    // Nothing an attempt started outlives it.
+    assert.equal(run.pids.length, 3);
+    assertGone(run.pids);
+  });
+
+  void test("ends whatever a finished attempt left running", () => {
+    const run = capture({
+      filters: ["--scenes", "library", "--languages", "en"],
+      steps: { "en-US/library": ["orphan"] },
+    });
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.pids.length, 1);
+    assertGone(run.pids);
   });
 
   void test("counts a command that can't start as a failed attempt", () => {

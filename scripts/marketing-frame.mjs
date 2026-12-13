@@ -350,3 +350,54 @@ export const comparePair = ({ bare, framed }) => {
 
   return problems;
 };
+
+/**
+ * @param {import("./png-pixels.mjs").DecodedPng} image The decoded PNG.
+ * @param {{height: number, what: string, width: number}} needed Its size.
+ * @returns {string | null} What's wrong with its size.
+ */
+export const sizeProblem = (image, { height, what, width }) => {
+  if (image.width === width && image.height === height) {
+    return null;
+  }
+
+  const actual = `${image.width}×${image.height}`;
+
+  return image.width === height && image.height === width
+    ? `landscape (${actual}); a ${what} is portrait ${width}×${height}`
+    : `${actual}; a ${what} is exactly ${width}×${height}, never resized`;
+};
+
+/**
+ * A Bare screenshot is the simulator's capture as it is: 1206×2622 portrait,
+ * fully opaque.
+ * @param {import("./png-pixels.mjs").DecodedPng} image The decoded PNG.
+ * @returns {string[]} What's wrong with it.
+ */
+export const bareProblems = (image) => {
+  const size = sizeProblem(image, {
+    height: BARE_HEIGHT,
+    what: "Bare screenshot",
+    width: BARE_WIDTH,
+  });
+
+  if (size !== null) {
+    return [size];
+  }
+
+  let transparent = 0;
+  let first = -1;
+
+  for (let i = 3; i < image.pixels.length; i += 4) {
+    if (image.pixels[i] !== OPAQUE) {
+      transparent += 1;
+      first = first === -1 ? (i - 3) / 4 : first;
+    }
+  }
+
+  return transparent === 0
+    ? []
+    : [
+        `${transparent} transparent pixel${transparent === 1 ? "" : "s"}, first at (${first % image.width}, ${Math.floor(first / image.width)}); a Bare screenshot is fully opaque`,
+      ];
+};

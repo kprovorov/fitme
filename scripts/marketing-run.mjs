@@ -13,34 +13,41 @@
 //   MARKETING_EXERCISE_SLUG (only for a Scene showing one Exercise),
 //   MARKETING_APP_LANGUAGE, MARKETING_FOLDER (the device language with its
 //   region, as the folder is named), MARKETING_REGION, MARKETING_ATTEMPT (1 to
-//   3) and MARKETING_ATTEMPT_DIR, a new empty directory no other attempt sees.
+//   3) and MARKETING_ATTEMPT_DIR, a new empty directory no other attempt sees,
+//   which is also its working directory.
 // - It writes the Bare screenshot to bare.png in that directory and exits 0.
 // - When it fails it exits non-zero and may write one reason code, alone on
-//   the first line of a file named `reason` there (DRIVER_REASONS).
+//   the first line of a file named `reason` there (DRIVER_REASONS). A reason
+//   file fails the attempt whatever the exit code.
+// - The attempt ends when the command exits or runs past its timeout; then
+//   its whole process group is killed, so nothing it started outlives it.
 // - Nothing else it prints or writes is read: its output is discarded and its
 //   directory deleted, so no debug output, credential or private file reaches
 //   the manifest or the run's output.
-import { spawnSync } from "node:child_process";
-import crypto from "node:crypto";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { frameScreenshot } from "./marketing-frame.mjs";
+import { sha256, textOf, writeAtomically } from "./marketing-files.mjs";
+import {
+  bareProblems,
+  comparePair,
+  frameScreenshot,
+} from "./marketing-frame.mjs";
 import { decodePng, encodePng, PngError } from "./png-pixels.mjs";
 
 /**
  * @typedef {import("./png-pixels.mjs").DecodedPng} DecodedPng
- * @typedef {{appLanguage: string, bare: string, folder: string, framed: string, scene: string}} Capture
- * @typedef {{deviceLanguage: string, region: string}} DeviceSettings
- * @typedef {{exerciseSlug?: string, id: string}} SceneRef
- * @typedef {Capture & DeviceSettings & {exerciseSlug?: string}} PlannedCapture
- * @typedef {{captures: Capture[], complete: boolean, languages: ({appLanguage: string} & DeviceSettings)[], scenes: SceneRef[]}} RunPlan
+ * @typedef {import("./marketing-screenshots.mjs").Capture} Capture
+ * @typedef {import("./marketing-screenshots.mjs").Plan} Plan
  * @typedef {{attempt: number, outcome: "captured" | "failed", problems?: string[], reason?: string}} Attempt
  * @typedef {{path: string, sha256: string}} OutputFile
- * @typedef {{appLanguage: string, attempts: Attempt[], bare: OutputFile | null, folder: string, framed: OutputFile | null, outcome: "captured" | "failed", problems: string[], region: string, scene: string}} CaptureResult
+ * @typedef {{appLanguage: string, attempts: Attempt[], bare: OutputFile | null, exerciseSlug: string | null, folder: string, framed: OutputFile | null, outcome: "captured" | "failed", region: string, scene: string}} CaptureResult
  * @typedef {{device: string, fixtures: string, media: string, sourceCommit: string, tools: Record<string, string>}} Provenance
- * @typedef {{bareProblems: (image: DecodedPng) => string[], writeAtomically: (file: string, bytes: Uint8Array) => void}} PairTools
+ * @typedef {Capture & {deviceLanguage: string, exerciseSlug: string | null, region: string}} PlannedCapture
+ * @typedef {{command: string[], out: string, timeoutMs: number}} RunOptions
  */
 
 // Every combination gets this many attempts at most: the first and two
@@ -97,13 +104,6 @@ const LABEL = /^[\w .:+()/-]{1,80}$/u;
 const TOOL_NAME = /^[a-z0-9][a-z0-9.-]{0,39}$/u;
 
 /**
- * @param {Uint8Array} bytes Bytes.
- * @returns {string} Their sha256, hex.
- */
-const sha256 = (bytes) =>
-  crypto.createHash("sha256").update(bytes).digest("hex");
-
-/**
  * The values the run must never write out: every SCREENSHOTS_* variable's.
  * @param {NodeJS.ProcessEnv} env The runner's environment.
  * @returns {string[]} The private values.
@@ -124,12 +124,6 @@ const privateValues = (env) =>
  */
 const holdsPrivate = (text, values) =>
   values.some((value) => text.includes(value));
-
-/**
- * @param {unknown} value Parsed JSON value.
- * @returns {string | undefined} The text, when it's text.
- */
-const textOf = (value) => (String(value) === value ? String(value) : undefined);
 
 /**
  * @param {unknown} value Parsed JSON value.
@@ -307,45 +301,72 @@ const reportedReason = (dir) => {
 };
 
 /**
- * Starts the command once and waits for it, its output discarded.
- * @param {{command: string[], dir: string, env: NodeJS.ProcessEnv, timeoutMs: number}} options The attempt.
- * @returns {string | null} Why it failed, or null when it exited 0 with no reason.
+ * Kills a process group, if anything in it is still running.
+ * @param {number | undefined} pid The group leader's pid.
  */
-const runCommand = ({ command, dir, env, timeoutMs }) => {
+const killGroup = (pid) => {
+  if (pid === undefined) {
+    return;
+  }
+
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch (error) {
+    if (error.code !== "ESRCH") {
+      throw error;
+    }
+  }
+};
+
+/**
+ * Starts the command once, in a process group of its own, and waits for it,
+ * its output discarded. Once it exits, or runs past the timeout, the whole
+ * group is killed.
+ * @param {{command: string[], dir: string, env: NodeJS.ProcessEnv, timeoutMs: number}} options The attempt.
+ * @returns {Promise<string | null>} Why it failed, or null when it exited 0 with no reason.
+ */
+const runCommand = async ({ command, dir, env, timeoutMs }) => {
   const [file = "", ...args] = command;
 
-  const result = spawnSync(file, args, {
+  const child = spawn(file, args, {
     cwd: dir,
+    detached: true,
     env,
-    killSignal: "SIGKILL",
     stdio: "ignore",
-    timeout: timeoutMs,
   });
 
-  if (result.error?.code === "ETIMEDOUT") {
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    killGroup(child.pid);
+  }, timeoutMs);
+
+  /** @type {unknown[]} */
+  let exit = [];
+
+  try {
+    exit = await once(child, "exit");
+  } catch {
+    return NOT_STARTED;
+  } finally {
+    clearTimeout(timer);
+    killGroup(child.pid);
+  }
+
+  if (timedOut) {
     return TIMED_OUT;
   }
 
-  if (result.error !== undefined) {
-    return NOT_STARTED;
-  }
-
-  const reason = reportedReason(dir);
-
-  if (reason !== null) {
-    return reason;
-  }
-
-  return result.status === 0 ? null : UNREPORTED;
+  return reportedReason(dir) ?? (exit[0] === 0 ? null : UNREPORTED);
 };
 
 /**
  * The attempt's Bare screenshot, when it's one: decoded and validated.
  * @param {string} dir The attempt directory.
- * @param {PairTools} tools The pair validator.
  * @returns {{image: DecodedPng} | {problems: string[], reason: string}} The image, or why it isn't one.
  */
-const readBare = (dir, tools) => {
+const readBare = (dir) => {
   let bytes;
 
   try {
@@ -369,7 +390,7 @@ const readBare = (dir, tools) => {
     };
   }
 
-  const problems = tools.bareProblems(image);
+  const problems = bareProblems(image);
 
   return problems.length === 0
     ? { image }
@@ -377,30 +398,44 @@ const readBare = (dir, tools) => {
 };
 
 /**
- * @param {RunPlan} plan The run plan.
- * @param {Capture} capture A planned pair.
- * @returns {DeviceSettings & {exerciseSlug?: string}} What the command needs besides the Scene id.
+ * Each planned pair with what the command needs besides its Scene and App
+ * language. The plan holds every one of its pairs' Scenes and languages.
+ * @param {Plan} plan The run plan.
+ * @returns {PlannedCapture[]} The pairs, in the plan's order.
  */
-const captureSettings = (plan, capture) => {
-  const language = plan.languages.find(
-    ({ appLanguage }) => appLanguage === capture.appLanguage
+const plannedCaptures = (plan) => {
+  const languages = new Map(
+    plan.languages.map((language) => [language.appLanguage, language])
   );
 
-  const scene = plan.scenes.find(({ id }) => id === capture.scene);
+  const scenes = new Map(plan.scenes.map((scene) => [scene.id, scene]));
 
-  return {
-    deviceLanguage: language?.deviceLanguage ?? capture.folder,
-    exerciseSlug: scene?.exerciseSlug,
-    region: language?.region ?? "",
-  };
+  return plan.captures.map((capture) => {
+    const language = languages.get(capture.appLanguage);
+    const scene = scenes.get(capture.scene);
+
+    if (language === undefined || scene === undefined) {
+      throw new Error(
+        `${capture.scene} in ${capture.appLanguage}: not in the plan's Scenes and languages`
+      );
+    }
+
+    return {
+      ...capture,
+      deviceLanguage: language.deviceLanguage,
+      exerciseSlug: scene.exerciseSlug ?? null,
+      region: language.region,
+    };
+  });
 };
 
 /**
  * @param {NodeJS.ProcessEnv} env The runner's environment.
- * @param {Record<string, string | undefined>} values The attempt's variables.
- * @returns {NodeJS.ProcessEnv} The command's environment.
+ * @param {PlannedCapture} capture The pair.
+ * @param {{dir: string, number: number}} attempt The attempt.
+ * @returns {NodeJS.ProcessEnv} The command's environment: the runner's, its own MARKETING_* replaced.
  */
-const attemptEnv = (env, values) => {
+const attemptEnv = (env, capture, { dir, number }) => {
   /** @type {NodeJS.ProcessEnv} */
   const result = {};
 
@@ -410,65 +445,79 @@ const attemptEnv = (env, values) => {
     }
   }
 
-  for (const [name, value] of Object.entries(values)) {
-    if (value !== undefined) {
-      result[name] = value;
-    }
+  result.MARKETING_APP_LANGUAGE = capture.appLanguage;
+  result.MARKETING_ATTEMPT = String(number);
+  result.MARKETING_ATTEMPT_DIR = dir;
+  result.MARKETING_FOLDER = capture.deviceLanguage;
+  result.MARKETING_REGION = capture.region;
+  result.MARKETING_SCENE = capture.scene;
+
+  if (capture.exerciseSlug !== null) {
+    result.MARKETING_EXERCISE_SLUG = capture.exerciseSlug;
   }
 
   return result;
 };
 
 /**
- * One attempt in a directory of its own, deleted afterwards whatever happened.
- * @param {{capture: PlannedCapture, env: NodeJS.ProcessEnv, number: number, run: RunOptions}} options The attempt.
- * @returns {{attempt: Attempt, image?: DecodedPng}} What happened, and the validated Bare screenshot.
+ * @param {number} number The attempt.
+ * @param {string} reason Why it failed.
+ * @param {string[]} problems What the validator found, if anything.
+ * @returns {Attempt} The failed attempt.
  */
-const attemptCapture = ({ capture, env, number, run }) => {
+const failedAttempt = (number, reason, problems) => {
+  /** @type {Attempt} */
+  const attempt = { attempt: number, outcome: "failed", reason };
+
+  if (problems.length > 0) {
+    attempt.problems = problems;
+  }
+
+  return attempt;
+};
+
+/**
+ * One attempt in a directory of its own, deleted afterwards whatever
+ * happened. Its Bare screenshot must pass the pair validator and have pixels
+ * no pair captured before it has, which a screen left over from the previous
+ * Scene or language would.
+ * @param {{capture: PlannedCapture, env: NodeJS.ProcessEnv, number: number, run: RunOptions, seen: Map<string, string>}} options The attempt, and the pixel hashes captured so far.
+ * @returns {Promise<{attempt: Attempt, image?: DecodedPng, pixels?: string}>} What happened, and the validated Bare screenshot with its pixel hash.
+ */
+const attemptCapture = async ({ capture, env, number, run, seen }) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "marketing-attempt-"));
 
   try {
-    const failure = runCommand({
+    const failure = await runCommand({
       command: run.command,
       dir,
-      env: attemptEnv(env, {
-        MARKETING_APP_LANGUAGE: capture.appLanguage,
-        MARKETING_ATTEMPT: String(number),
-        MARKETING_ATTEMPT_DIR: dir,
-        MARKETING_EXERCISE_SLUG: capture.exerciseSlug,
-        MARKETING_FOLDER: capture.deviceLanguage,
-        MARKETING_REGION: capture.region,
-        MARKETING_SCENE: capture.scene,
-      }),
+      env: attemptEnv(env, capture, { dir, number }),
       timeoutMs: run.timeoutMs,
     });
 
     if (failure !== null) {
-      return {
-        attempt: { attempt: number, outcome: "failed", reason: failure },
-      };
+      return { attempt: failedAttempt(number, failure, []) };
     }
 
-    const bare = readBare(dir, run.tools);
+    const bare = readBare(dir);
 
     if (!("image" in bare)) {
-      /** @type {Attempt} */
-      const attempt = {
-        attempt: number,
-        outcome: "failed",
-        reason: bare.reason,
+      return { attempt: failedAttempt(number, bare.reason, bare.problems) };
+    }
+
+    const pixels = sha256(bare.image.pixels);
+    const twin = seen.get(pixels);
+
+    if (twin !== undefined) {
+      return {
+        attempt: failedAttempt(number, DUPLICATE, [`same pixels as ${twin}`]),
       };
-
-      if (bare.problems.length > 0) {
-        attempt.problems = bare.problems;
-      }
-
-      return { attempt };
     }
 
     return {
       attempt: { attempt: number, outcome: "captured" },
       image: bare.image,
+      pixels,
     };
   } finally {
     fs.rmSync(dir, { force: true, recursive: true });
@@ -476,126 +525,106 @@ const attemptCapture = ({ capture, env, number, run }) => {
 };
 
 /**
- * @typedef {{command: string[], out: string, timeoutMs: number, tools: PairTools}} RunOptions
- */
-
-/**
  * Captures one pair: up to MAX_ATTEMPTS attempts, stopping at the first that
- * passes, whose Bare and Framed screenshots go to the output.
- * @param {{capture: PlannedCapture, env: NodeJS.ProcessEnv, run: RunOptions}} options The pair.
- * @returns {{pixels: string | null, result: CaptureResult}} Its result, and its Bare pixels' hash.
+ * passes, whose Bare screenshot is re-encoded (dropping any metadata), framed,
+ * checked against its frame and written with it to the output.
+ * @param {{capture: PlannedCapture, env: NodeJS.ProcessEnv, run: RunOptions, seen: Map<string, string>}} options The pair, and the pixel hashes captured so far.
+ * @returns {Promise<CaptureResult>} Its result.
  */
-const capturePair = ({ capture, env, run }) => {
+const capturePair = async ({ capture, env, run, seen }) => {
   /** @type {CaptureResult} */
   const result = {
     appLanguage: capture.appLanguage,
     attempts: [],
     bare: null,
+    exerciseSlug: capture.exerciseSlug,
     folder: capture.folder,
     framed: null,
     outcome: "failed",
-    problems: [],
     region: capture.region,
     scene: capture.scene,
   };
 
   for (let number = 1; number <= MAX_ATTEMPTS; number += 1) {
-    const { attempt, image } = attemptCapture({ capture, env, number, run });
+    // Attempts run one after another: they share one simulator.
+    // oxlint-disable-next-line no-await-in-loop
+    const { attempt, image, pixels } = await attemptCapture({
+      capture,
+      env,
+      number,
+      run,
+      seen,
+    });
+
     result.attempts.push(attempt);
 
-    if (image !== undefined) {
+    if (image !== undefined && pixels !== undefined) {
+      const framed = frameScreenshot(image);
+      const mismatch = comparePair({ bare: image, framed });
+
+      if (mismatch.length > 0) {
+        throw new Error(
+          `${capture.framed}: the frame doesn't match its Bare screenshot: ${mismatch.join("; ")}`
+        );
+      }
+
       const bareBytes = encodePng(image);
-      const framedBytes = encodePng(frameScreenshot(image));
-      run.tools.writeAtomically(path.join(run.out, capture.bare), bareBytes);
-      run.tools.writeAtomically(
-        path.join(run.out, capture.framed),
-        framedBytes
-      );
+      const framedBytes = encodePng(framed);
+      writeAtomically(path.join(run.out, capture.bare), bareBytes);
+      writeAtomically(path.join(run.out, capture.framed), framedBytes);
+      seen.set(pixels, `${capture.folder}/${capture.scene}`);
       result.bare = { path: capture.bare, sha256: sha256(bareBytes) };
       result.framed = { path: capture.framed, sha256: sha256(framedBytes) };
       result.outcome = "captured";
 
-      return { pixels: sha256(image.pixels), result };
+      return result;
     }
   }
 
-  return { pixels: null, result };
+  return result;
 };
 
 /**
- * Fails every pair whose Bare screenshot has another pair's pixels, taking
- * both files out of the output: each pair is its own Scene in its own App
- * language.
- * @param {{pixels: string | null, result: CaptureResult}[]} pairs Every pair.
+ * Takes every pair the run wrote back out of the output.
+ * @param {CaptureResult[]} captures Every pair's result.
  * @param {string} out The output directory.
  */
-const failDuplicates = (pairs, out) => {
-  const captured = pairs.filter(({ pixels }) => pixels !== null);
-
-  for (const { pixels, result } of captured) {
-    const others = captured
-      .filter((other) => other.pixels === pixels && other.result !== result)
-      .map((other) => other.result.bare?.path ?? "");
-
-    if (others.length > 0) {
-      result.problems.push(`same pixels as ${others.join(", ")}`);
-    }
-  }
-
-  for (const { result } of captured) {
-    if (result.problems.length > 0) {
-      for (const file of [result.bare, result.framed]) {
-        if (file !== null) {
-          fs.rmSync(path.join(out, file.path), { force: true });
-        }
+const removePairs = (captures, out) => {
+  for (const { bare, framed } of captures) {
+    for (const file of [bare, framed]) {
+      if (file !== null) {
+        fs.rmSync(path.join(out, file.path), { force: true });
       }
-
-      result.bare = null;
-      result.framed = null;
-      result.outcome = "failed";
     }
   }
 };
 
 /**
- * @param {CaptureResult} result A pair's result.
- * @returns {string[]} Why it failed: each attempt's reason, then the run's.
+ * Runs every planned pair through the command, one after another, and writes
+ * what came out, a manifest included, to the output directory.
+ * @param {{command: string[], env: NodeJS.ProcessEnv, out: string, plan: Plan, provenance: Provenance, timeoutMs: number}} options The run.
+ * @returns {Promise<number>} The exit code: 0 only when every requested pair was captured.
  */
-const reasonsOf = (result) => [
-  ...result.attempts.flatMap(({ reason }) =>
-    reason === undefined ? [] : [reason]
-  ),
-  ...(result.problems.length > 0 ? [DUPLICATE] : []),
-];
-
-/**
- * Runs every planned pair through the command and writes what came out, a
- * manifest included, to the output directory.
- * @param {{command: string[], env: NodeJS.ProcessEnv, out: string, plan: RunPlan, provenance: Provenance, timeoutMs: number, tools: PairTools}} options The run.
- * @returns {number} The exit code: 0 only when every requested pair was captured.
- */
-export const runCaptures = ({
+export const runCaptures = async ({
   command,
   env,
   out,
   plan,
   provenance,
   timeoutMs,
-  tools,
 }) => {
   /** @type {RunOptions} */
-  const run = { command, out, timeoutMs, tools };
+  const run = { command, out, timeoutMs };
+  /** @type {Map<string, string>} */
+  const seen = new Map();
+  /** @type {CaptureResult[]} */
+  const captures = [];
 
-  const pairs = plan.captures.map((capture) =>
-    capturePair({
-      capture: { ...capture, ...captureSettings(plan, capture) },
-      env,
-      run,
-    })
-  );
+  for (const capture of plannedCaptures(plan)) {
+    // oxlint-disable-next-line no-await-in-loop
+    captures.push(await capturePair({ capture, env, run, seen }));
+  }
 
-  failDuplicates(pairs, out);
-  const captures = pairs.map(({ result }) => result);
   const failed = captures.filter(({ outcome }) => outcome === "failed");
 
   const manifest = {
@@ -613,7 +642,9 @@ export const runCaptures = ({
     failures: failed.map((result) => ({
       appLanguage: result.appLanguage,
       folder: result.folder,
-      reasons: reasonsOf(result),
+      reasons: result.attempts.flatMap(({ reason }) =>
+        reason === undefined ? [] : [reason]
+      ),
       scene: result.scene,
     })),
     maxAttempts: MAX_ATTEMPTS,
@@ -629,6 +660,9 @@ export const runCaptures = ({
   const text = `${JSON.stringify(manifest, null, 2)}\n`;
 
   if (holdsPrivate(text, privateValues(env))) {
+    // Nothing the run decides holds one, so this is a bug: leave no result
+    // that could pass for a good one.
+    removePairs(captures, out);
     console.error(
       "refusing to write the manifest: it would hold the value of a private SCREENSHOTS_* variable"
     );
@@ -636,10 +670,7 @@ export const runCaptures = ({
     return 1;
   }
 
-  tools.writeAtomically(
-    path.join(out, MANIFEST),
-    new TextEncoder().encode(text)
-  );
+  writeAtomically(path.join(out, MANIFEST), new TextEncoder().encode(text));
 
   for (const failure of manifest.failures) {
     console.error(

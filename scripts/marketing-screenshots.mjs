@@ -31,7 +31,6 @@
 //
 // It imports @fitme/core's source by path, not by package name: the scripts'
 // CI job runs with no install (Node strips the types itself).
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,14 +40,15 @@ import {
   appLanguages,
   resolveAppLanguage,
 } from "../packages/core/src/models.ts";
+import { sha256, textOf, writeAtomically } from "./marketing-files.mjs";
 import {
-  BARE_HEIGHT,
-  BARE_WIDTH,
+  bareProblems,
   comparePair,
   FRAMED_HEIGHT,
   FRAMED_WIDTH,
   frameScreenshot,
   screenHash,
+  sizeProblem,
 } from "./marketing-frame.mjs";
 import {
   DEFAULT_ATTEMPT_TIMEOUT_SECONDS,
@@ -90,9 +90,6 @@ const FRAMED_DIR = "marketing/screenshots/framed";
 // The checkout, where marketing/screenshots/ is unless --root says otherwise.
 const DEFAULT_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// A fully opaque alpha byte.
-const OPAQUE = 255;
-
 // Finder litters every folder it opens with .DS_Store (git-ignored).
 const IGNORED = new Set([".DS_Store"]);
 
@@ -123,14 +120,9 @@ const CONFIG_KEYS = new Set(["languages", "scenes"]);
 const EXPECTED_ENTRY =
   '{ "folder": "<language>-<REGION>", "listingLocale": "<Listing locale>" }';
 
-// JSON values are read through these three, so the rest of the file works
-// with text, fields and lists rather than whatever the file held.
-/**
- * @param {unknown} value Parsed JSON value.
- * @returns {string | undefined} The text, when it's text.
- */
-const textOf = (value) => (String(value) === value ? String(value) : undefined);
-
+// JSON values are read through these three (textOf is shared), so the rest
+// of the file works with text, fields and lists rather than whatever the file
+// held.
 /**
  * @param {unknown} value Parsed JSON value.
  * @returns {Map<string, unknown> | null} An object's fields, in their order.
@@ -655,13 +647,6 @@ const report = (problems) => {
 };
 
 /**
- * @param {Uint8Array} bytes File bytes.
- * @returns {string} Their sha256, hex.
- */
-const sha256 = (bytes) =>
-  crypto.createHash("sha256").update(bytes).digest("hex");
-
-/**
  * Reads and decodes a planned PNG.
  * @param {string} file The PNG.
  * @param {FileResult} result Gets its hash and what's wrong.
@@ -695,57 +680,6 @@ const readImage = (file, result) => {
 
     return null;
   }
-};
-
-/**
- * @param {DecodedPng} image The decoded PNG.
- * @param {{height: number, what: string, width: number}} needed Its size.
- * @returns {string | null} What's wrong with its size.
- */
-const sizeProblem = (image, { height, what, width }) => {
-  if (image.width === width && image.height === height) {
-    return null;
-  }
-
-  const actual = `${image.width}×${image.height}`;
-
-  return image.width === height && image.height === width
-    ? `landscape (${actual}); a ${what} is portrait ${width}×${height}`
-    : `${actual}; a ${what} is exactly ${width}×${height}, never resized`;
-};
-
-/**
- * A Bare screenshot is the simulator's capture as it is: 1206×2622 portrait,
- * fully opaque.
- * @param {DecodedPng} image The decoded PNG.
- * @returns {string[]} What's wrong with it.
- */
-const bareProblems = (image) => {
-  const size = sizeProblem(image, {
-    height: BARE_HEIGHT,
-    what: "Bare screenshot",
-    width: BARE_WIDTH,
-  });
-
-  if (size !== null) {
-    return [size];
-  }
-
-  let transparent = 0;
-  let first = -1;
-
-  for (let i = 3; i < image.pixels.length; i += 4) {
-    if (image.pixels[i] !== OPAQUE) {
-      transparent += 1;
-      first = first === -1 ? (i - 3) / 4 : first;
-    }
-  }
-
-  return transparent === 0
-    ? []
-    : [
-        `${transparent} transparent pixel${transparent === 1 ? "" : "s"}, first at (${first % image.width}, ${Math.floor(first / image.width)}); a Bare screenshot is fully opaque`,
-      ];
 };
 
 /**
@@ -801,24 +735,6 @@ const reportPairs = (results, problems) => {
   console.log(JSON.stringify({ captures: results, ok, problems }, null, 2));
 
   return ok ? 0 : 1;
-};
-
-/**
- * Writes a file whole or not at all, so a failed run never leaves half of one.
- * @param {string} file Where.
- * @param {Uint8Array} bytes What.
- */
-const writeAtomically = (file, bytes) => {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${process.pid}.tmp`;
-
-  try {
-    fs.writeFileSync(temporary, bytes);
-    fs.renameSync(temporary, file);
-  } catch (error) {
-    fs.rmSync(temporary, { force: true });
-    throw error;
-  }
 };
 
 /**
@@ -1005,7 +921,7 @@ const checkRun = ({ plan, root, selection }) => {
  * Runs the plan through the one-attempt command, once the provenance reads
  * and the output directory is new or empty.
  * @param {{attemptCommand: string[], plan: Plan, values: {"attempt-timeout"?: string, out?: string, provenance?: string}}} options The run.
- * @returns {number} The exit code.
+ * @returns {Promise<number> | number} The exit code.
  */
 const captureRun = ({ attemptCommand, plan, values }) => {
   const { problems, provenance } = readProvenance({
@@ -1039,7 +955,6 @@ const captureRun = ({ attemptCommand, plan, values }) => {
     plan,
     provenance,
     timeoutMs: seconds * 1000,
-    tools: { bareProblems, writeAtomically },
   });
 };
 
@@ -1099,7 +1014,10 @@ const fitsCommand = (command, { attemptCommand, values }) => {
   );
 };
 
-/** @param {string[]} args Command arguments. */
+/**
+ * @param {string[]} args Command arguments.
+ * @returns {Promise<number> | number} The exit code.
+ */
 const main = (args) => {
   const end = args.indexOf("--");
   const parsed = parseCommand(end === -1 ? args : args.slice(0, end));
@@ -1170,5 +1088,5 @@ const main = (args) => {
 };
 
 if (process.argv[1] === import.meta.filename) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }
