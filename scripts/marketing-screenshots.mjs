@@ -22,6 +22,12 @@
 //        each Framed screenshot matching its Bare one; prints each pair with
 //        its hashes and problems as JSON, and exits 1 on any problem.
 //        --root is where marketing/screenshots/ is, the checkout by default.
+//        node scripts/marketing-screenshots.mjs run [filters] --out dir
+//        --provenance file [--attempt-timeout seconds] -- command [args...]
+//        Runs each planned pair through the one-attempt command
+//        (scripts/marketing-run.mjs has its contract), retrying a failed pair
+//        twice, and writes the pairs that passed and manifest.json to --out;
+//        exits 1 unless every pair was captured.
 //
 // It imports @fitme/core's source by path, not by package name: the scripts'
 // CI job runs with no install (Node strips the types itself).
@@ -44,6 +50,12 @@ import {
   frameScreenshot,
   screenHash,
 } from "./marketing-frame.mjs";
+import {
+  DEFAULT_ATTEMPT_TIMEOUT_SECONDS,
+  prepareOut,
+  readProvenance,
+  runCaptures,
+} from "./marketing-run.mjs";
 import { decodePng, encodePng, PngError } from "./png-pixels.mjs";
 
 /**
@@ -88,9 +100,13 @@ const USAGE = [
   "Usage: node scripts/marketing-screenshots.mjs plan [--scenes a,b] [--languages x,y] [--config file]",
   "       node scripts/marketing-screenshots.mjs frame [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
   "       node scripts/marketing-screenshots.mjs check [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
+  "       node scripts/marketing-screenshots.mjs run [--scenes a,b] [--languages x,y] [--config file] --out dir --provenance file [--attempt-timeout seconds] -- command [args...]",
 ].join("\n");
 
-const COMMANDS = new Set(["check", "frame", "plan"]);
+const COMMANDS = new Set(["check", "frame", "plan", "run"]);
+
+// An attempt timeout, in whole seconds.
+const SECONDS = /^[1-9]\d{0,5}$/u;
 
 // A Scene id is its filename, and an Exercise slug is the Library's.
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -985,15 +1001,60 @@ const checkRun = ({ plan, root, selection }) => {
   );
 };
 
-/** @param {string[]} args Command arguments. */
+/**
+ * Runs the plan through the one-attempt command, once the provenance reads
+ * and the output directory is new or empty.
+ * @param {{attemptCommand: string[], plan: Plan, values: {"attempt-timeout"?: string, out?: string, provenance?: string}}} options The run.
+ * @returns {number} The exit code.
+ */
+const captureRun = ({ attemptCommand, plan, values }) => {
+  const { problems, provenance } = readProvenance({
+    env: process.env,
+    file: values.provenance ?? "",
+  });
+
+  if (provenance === undefined) {
+    report(problems);
+
+    return 1;
+  }
+
+  const out = values.out ?? "";
+  const outProblem = prepareOut(out);
+
+  if (outProblem !== null) {
+    report([outProblem]);
+
+    return 1;
+  }
+
+  const seconds = Number(
+    values["attempt-timeout"] ?? DEFAULT_ATTEMPT_TIMEOUT_SECONDS
+  );
+
+  return runCaptures({
+    command: attemptCommand,
+    env: process.env,
+    out,
+    plan,
+    provenance,
+    timeoutMs: seconds * 1000,
+    tools: { bareProblems, writeAtomically },
+  });
+};
+
+/** @param {string[]} args Command arguments, up to a `--`. */
 const parseCommand = (args) => {
   try {
     return parseArgs({
       allowPositionals: true,
       args,
       options: {
+        "attempt-timeout": { type: "string" },
         config: { type: "string" },
         languages: { multiple: true, type: "string" },
+        out: { type: "string" },
+        provenance: { type: "string" },
         root: { type: "string" },
         scenes: { multiple: true, type: "string" },
       },
@@ -1003,18 +1064,53 @@ const parseCommand = (args) => {
   }
 };
 
+/**
+ * Whether the options fit the command: `run` alone takes the attempt command
+ * after `--` and its own options, and needs --out and --provenance.
+ * @param {string} command The command.
+ * @param {{attemptCommand: string[] | null, values: Record<string, unknown>}} parsed Its options.
+ * @returns {boolean} Whether they fit.
+ */
+const fitsCommand = (command, { attemptCommand, values }) => {
+  const given = (/** @type {string} */ name) => values[name] !== undefined;
+
+  if (Object.values(values).includes("")) {
+    return false;
+  }
+
+  if (command === "run") {
+    return (
+      attemptCommand !== null &&
+      attemptCommand.length > 0 &&
+      given("out") &&
+      given("provenance") &&
+      !given("root") &&
+      (!given("attempt-timeout") ||
+        SECONDS.test(String(values["attempt-timeout"])))
+    );
+  }
+
+  return (
+    attemptCommand === null &&
+    !given("out") &&
+    !given("provenance") &&
+    !given("attempt-timeout") &&
+    !(command === "plan" && given("root"))
+  );
+};
+
 /** @param {string[]} args Command arguments. */
 const main = (args) => {
-  const parsed = parseCommand(args);
+  const end = args.indexOf("--");
+  const parsed = parseCommand(end === -1 ? args : args.slice(0, end));
+  const attemptCommand = end === -1 ? null : args.slice(end + 1);
   const command = parsed?.positionals[0] ?? "";
 
   if (
     parsed === null ||
     parsed.positionals.length !== 1 ||
     !COMMANDS.has(command) ||
-    parsed.values.config === "" ||
-    parsed.values.root === "" ||
-    (command === "plan" && parsed.values.root !== undefined)
+    !fitsCommand(command, { attemptCommand, values: parsed.values })
   ) {
     console.error(USAGE);
 
@@ -1057,6 +1153,14 @@ const main = (args) => {
       plan,
       root: root ?? DEFAULT_ROOT,
       selection: loaded.selection,
+    });
+  }
+
+  if (command === "run") {
+    return captureRun({
+      attemptCommand: attemptCommand ?? [],
+      plan,
+      values: parsed.values,
     });
   }
 

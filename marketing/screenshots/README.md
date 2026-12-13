@@ -107,6 +107,40 @@ Both commands take the run plan's `--scenes`, `--languages` and `--config`, and 
 
 The Bare and Framed folders hold the collection and nothing else: a folder that isn't an App language's, or a file that isn't one of its Scenes' PNGs, fails the check. A selection doesn't check the collection's other pairs. The November captures aren't Scenes of the collection, so `check` fails on this checkout until the first complete replacement removes them.
 
+### Running a capture
+
+`run` takes the run plan's filters and `--config`, plus:
+
+```sh
+node scripts/marketing-screenshots.mjs run [--scenes a,b] [--languages x,y] \
+  --out <dir> --provenance <file> [--attempt-timeout <seconds>] -- <command> [args…]
+```
+
+It runs every planned pair, in the plan's order, through the one-attempt command after `--`. The command is the Maestro driver on the trusted runner, or a controlled executable in tests. It's started without a shell. The command gets the runner's environment, including the private `SCREENSHOTS_*` values the driver needs. It also gets the following variables:
+
+- `MARKETING_SCENE` and, for a Scene showing one Exercise, `MARKETING_EXERCISE_SLUG`.
+- `MARKETING_APP_LANGUAGE`, and `MARKETING_FOLDER`, the device language with its region (`zh-Hant-TW`), and `MARKETING_REGION`.
+- `MARKETING_ATTEMPT`, from 1 to 3.
+- `MARKETING_ATTEMPT_DIR`, a new empty directory that is also its working directory. No other attempt sees it, and it's deleted once the attempt ends.
+
+A successful attempt writes the Bare screenshot to `bare.png` in that directory and exits 0. A failed one exits non-zero, and may write one reason code alone on the first line of a file named `reason` there. The codes are `wrong-language`, `clipped`, `missing-media`, `missing-content`, `loading`, `overlay`, `unexpected-request`, `device-unavailable` and `app-crashed`. Any other text in that file is recorded as `unreported`. The runner adds its own codes: `timed-out` (still running after `--attempt-timeout`, 900 s by default), `not-started`, `unreported` (non-zero exit with no code), `no-screenshot`, `invalid-screenshot` (with the validator's problems; see Framing and checking a run) and `duplicate`. Nothing else the command prints or writes is read. Its output is discarded, so the driver can't leak debug output, a credential or a private file into the report.
+
+A failed pair is retried at once in a fresh directory, at most three attempts in all. A captured pair is never captured again, and a pair that fails three times doesn't stop the others. A captured Bare screenshot is re-encoded, which drops any metadata chunk, and framed. Only then are both written to `--out` under `marketing/screenshots/iphone/<folder>/<scene>.png` and `marketing/screenshots/framed/<folder>/<scene>.png`, so `check --root <dir>` runs against the output as it is. Once every pair has run, two pairs with the same pixels both fail as `duplicate`, and their files are removed.
+
+`--out` must be new or empty. Besides the pairs that passed, it gets `manifest.json`, which holds:
+
+- `ok`, true only when every requested pair was captured, and `complete`, the plan's own: every Scene in every App language.
+- `selection`: the Scene ids and App languages chosen.
+- `provenance`: the `--provenance` file as given.
+- `runner`: the Node version.
+- `maxAttempts` and `counts`: planned, captured, failed and attempts.
+- `captures`: one entry per pair, holding its Scene, App language, folder, region and `outcome`. Each attempt has its number, outcome and reason, and the `bare` and `framed` paths have their sha256.
+- `failures`: every failed pair by Scene, App language and folder, with its reasons in order.
+
+The manifest has no timestamps, durations or absolute paths, so the same result gives the same manifest. The `--provenance` file is supplied by the workflow and is strict. It holds `sourceCommit`, the full commit hash; `device`, `fixtures` and `media`, short one-line labels with no `@`; and `tools`, tool names to versions. An unknown or missing key is refused. A file holding any `SCREENSHOTS_*` value is refused before the first attempt, and so is an `--out` that isn't empty. The run also refuses to write a manifest holding one.
+
+`run` exits 0 only when every pair was captured. When a pair fails three times, it prints one line per failed pair to stderr, as `<scene> in <App language> (<folder>): failed: <reasons>`, and exits 1. The pairs that passed and the manifest are still in `--out`, ready to download. A run whose manifest says `ok: false` never goes on to a pull request.
+
 ## Library inputs
 
 The Scenes show the real Library: names and text from the private `fitme-library` repository and its thumbnails and videos. [`library.json`](library.json) pins the revision they come from, a full commit id; changing it is the deliberate way to take a new Library into the screenshots.
