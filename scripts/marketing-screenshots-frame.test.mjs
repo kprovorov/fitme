@@ -298,6 +298,17 @@ void describe("frame", () => {
     }
   });
 
+  void test("frames pixel for pixel as the illustrated frame always has", () => {
+    // The pixels frame.py drew for pattern(0) before the frame was split into
+    // layers (Pillow 11.3), so a change to the layers or the blending shows.
+    const framed = read(framedRoot, framedPath(PAIRS[0][0], PAIRS[0][1]));
+
+    assert.equal(
+      crypto.createHash("sha256").update(framed.pixels).digest("hex"),
+      "c683ad9a843889ca2940e04546b23e7050e4f5ca9f41f4b60462a86c3bad3184"
+    );
+  });
+
   void test("frames the same Bare screenshot into the same bytes", () => {
     const root = framedCopy();
 
