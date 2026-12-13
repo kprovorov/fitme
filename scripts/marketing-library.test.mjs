@@ -628,6 +628,38 @@ void describe("prepare: Scene requests", () => {
     assert.match(stderr, /example-one: no ja translation \(plan-detail\)/u);
   });
 
+  void test("refuses a Scene that shows Exercises with none requested", async () => {
+    const library = fixtureLibrary({ "example-one": { names: { en: "One" } } });
+
+    const stderr = await refused({
+      library,
+      plan: planFile([
+        "--scenes",
+        "plan-detail,arnold-warmup",
+        "--languages",
+        "en",
+      ]),
+      requests: { "arnold-warmup": { thumbnails: ["example-one"] } },
+    });
+
+    assert.match(stderr, /plan-detail: no Exercises requested/u);
+    assert.doesNotMatch(stderr, /arnold-warmup: no Exercises requested/u);
+  });
+
+  void test("refuses a requested Exercise with no English, which the bundle requires", async () => {
+    const library = fixtureLibrary({
+      "example-one": { names: { uk: "Один" } },
+    });
+
+    const stderr = await refused({
+      library,
+      plan: planFile(["--scenes", "plan-detail", "--languages", "uk"]),
+      requests: { "plan-detail": { thumbnails: ["example-one"] } },
+    });
+
+    assert.match(stderr, /example-one: no en translation \(plan-detail\)/u);
+  });
+
   void test("refuses requests for a Scene the selection hasn't got", async () => {
     const library = fixtureLibrary({ "example-one": { names: { en: "One" } } });
 
@@ -896,6 +928,14 @@ void describe("prepare: the pinned revision and where files go", () => {
       library,
       plan,
     });
+
+    const dotted = await refused({
+      cache: path.join(REPO_ROOT, "..cache"),
+      library,
+      plan,
+    });
+
+    assert.match(dotted, /--cache: inside this repository/u);
 
     assert.match(outInside, /--out: inside this repository/u);
     assert.match(cacheInside, /--cache: inside this repository/u);

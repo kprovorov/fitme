@@ -50,7 +50,7 @@ import { parseArgs } from "node:util";
  * @typedef {{exercise?: string, locales: Map<string, string>, thumbnail?: string, video?: string}} SourceEntry
  * @typedef {{extension: string, file: string, kind: MediaKind, oid: string, size: number, slug: string}} MediaEntry
  * @typedef {{slugs: string[], total: number}} FirstPage
- * @typedef {{askedBy: Map<string, string>, needed: Map<string, Set<MediaKind>>, scenes: Map<string, SceneRequest>}} Needs
+ * @typedef {{askedBy: Map<string, string>, needed: Map<string, Set<MediaKind>>, scenes: Map<string, SceneRequest>, unrequested: string[]}} Needs
  * @typedef {{exercise: Map<string, unknown>, media: Map<MediaKind, PinnedMedia>}} PinnedExercise
  * @typedef {{contentType: string, file: string, size: number}} FoundMedia
  */
@@ -391,12 +391,18 @@ const readRequests = (file, problems) => {
  * @param {string[]} args git arguments.
  * @param {string} [input] Standard input.
  */
-const git = (source, args, input) =>
-  spawnSync("git", ["-C", source, ...args], {
+const git = (source, args, input) => {
+  const result = spawnSync("git", ["-C", source, ...args], {
     input,
     maxBuffer: 1024 * 1024 * 1024,
     stdio: ["pipe", "pipe", "ignore"],
   });
+
+  // No git, a cut-off output or a kill all read as a failure with no output.
+  return result.status === 0 && result.stdout !== null
+    ? { ok: true, stdout: result.stdout }
+    : { ok: false, stdout: Buffer.alloc(0) };
+};
 
 /**
  * Files an entry of `git ls-tree -z` under its Exercise.
@@ -435,7 +441,7 @@ const addTreeEntry = (entries, line) => {
  * @returns {Map<string, SourceEntry> | undefined} By slug.
  */
 const readTree = (source, revision, problems) => {
-  if (git(source, ["cat-file", "-e", `${revision}^{commit}`]).status !== 0) {
+  if (!git(source, ["cat-file", "-e", `${revision}^{commit}`]).ok) {
     problems.push(
       `--source: revision ${short(revision)} isn't in the clone; fetch it (git fetch origin ${revision})`
     );
@@ -460,7 +466,7 @@ const readTree = (source, revision, problems) => {
     addTreeEntry(entries, line);
   }
 
-  if (tree.status !== 0 || entries.size === 0) {
+  if (!tree.ok || entries.size === 0) {
     problems.push(`--source: revision ${short(revision)} has no Exercises`);
 
     return;
@@ -494,6 +500,11 @@ const readBlobs = (source, blobs) => {
 
   while (offset < output.length) {
     const end = output.indexOf(10, offset);
+
+    if (end === -1) {
+      break;
+    }
+
     const [id, type, size] = output.subarray(offset, end).toString().split(" ");
     offset = end + 1;
 
@@ -531,15 +542,22 @@ const firstPage = ({ blobs, entries, language }, problems) => {
   const rows = [];
 
   for (const [slug, entry] of entries) {
-    const own = nameIn(blobs.get(entry.locales.get(language) ?? ""));
+    const translated = entry.locales.has(language);
 
-    const name =
-      own ?? nameIn(blobs.get(entry.locales.get(FALLBACK_LANGUAGE) ?? ""));
+    // The Library serves a translation wholesale, so a translation without a
+    // readable name is refused rather than ranked by its English name.
+    const name = nameIn(
+      blobs.get(
+        entry.locales.get(translated ? language : FALLBACK_LANGUAGE) ?? ""
+      )
+    );
 
     if (name === undefined) {
-      problems.push(`${slug}: no readable ${FALLBACK_LANGUAGE} name`);
+      problems.push(
+        `${slug}: no readable ${translated ? language : FALLBACK_LANGUAGE} name`
+      );
     } else {
-      rows.push({ name, slug, translated: own !== undefined });
+      rows.push({ name, slug, translated });
     }
   }
 
@@ -739,7 +757,12 @@ const insideRepository = (dir) => {
   );
 
   return (
-    relative === "" || !(relative.startsWith("..") || path.isAbsolute(relative))
+    relative === "" ||
+    !(
+      relative === ".." ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    )
   );
 };
 
@@ -776,7 +799,12 @@ const sceneMedia = (scene, requests) => {
  */
 const collectNeeds = (plan, requests, pages) => {
   /** @type {Needs} */
-  const needs = { askedBy: new Map(), needed: new Map(), scenes: new Map() };
+  const needs = {
+    askedBy: new Map(),
+    needed: new Map(),
+    scenes: new Map(),
+    unrequested: [],
+  };
 
   /**
    * @param {string} slug The Exercise.
@@ -795,6 +823,12 @@ const collectNeeds = (plan, requests, pages) => {
     const media = sceneMedia(scene, requests);
     needs.scenes.set(scene.id, media);
 
+    // Every Scene but the Library shows Exercises: one with none would go to
+    // capture with no thumbnails.
+    if (scene.id !== LIBRARY_SCENE && media.thumbnails.length === 0) {
+      needs.unrequested.push(scene.id);
+    }
+
     for (const kind of MEDIA_KINDS) {
       for (const slug of kind === "video" ? media.videos : media.thumbnails) {
         need(slug, kind, scene.id);
@@ -812,12 +846,19 @@ const collectNeeds = (plan, requests, pages) => {
 };
 
 /**
- * Refuses a needed Exercise the revision hasn't got, or one missing a planned
- * App language's translation.
+ * Refuses a Scene with no Exercises requested, a needed Exercise the
+ * revision hasn't got, and one missing English (the bundle requires it) or a
+ * planned App language's translation.
  * @param {{entries: Map<string, SourceEntry>, languages: string[], needs: Needs, revision: string}} options What to check.
  * @param {string[]} problems Collects what's wrong.
  */
 const checkNeeds = ({ entries, languages, needs, revision }, problems) => {
+  for (const scene of needs.unrequested) {
+    problems.push(
+      `${scene}: no Exercises requested; name its thumbnails in --requests`
+    );
+  }
+
   for (const [slug, by] of needs.askedBy) {
     const entry = entries.get(slug);
 
@@ -982,8 +1023,14 @@ const buildBundle = ({ entries, languages, pinned, source }) => {
           parseJson(blobs.get(blob)),
         ])
       ),
-      thumbnail: { extension: "jpg", oid: media.get("thumbnail")?.oid },
-      video: { extension: "mp4", oid: media.get("video")?.oid },
+      thumbnail: {
+        extension: MEDIA_FILES.thumbnail.extension,
+        oid: media.get("thumbnail")?.oid,
+      },
+      video: {
+        extension: MEDIA_FILES.video.extension,
+        oid: media.get("video")?.oid,
+      },
     })),
     version: 2,
   };
@@ -1064,10 +1111,7 @@ const prepare = async ({
   );
 
   const needs = collectNeeds(plan, requests, pages);
-  checkNeeds(
-    { entries, languages: plan.languages, needs, revision: pin.revision },
-    problems
-  );
+  checkNeeds({ entries, languages, needs, revision: pin.revision }, problems);
 
   const included = [...needs.needed.keys()]
     .filter((slug) => entries.has(slug))
