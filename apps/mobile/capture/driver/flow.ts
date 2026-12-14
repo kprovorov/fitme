@@ -1,10 +1,14 @@
 /**
  * The Maestro flow one attempt runs, written into the attempt's own
  * directory: launch the capture app without clearing it (its runtime starts
- * the Scene clean itself), wait for the Scene's content, run the Scene's own
- * final interaction (`flows/scenes/<id>.yaml`, when it has one) and wait for
- * the screen to stop moving. Whether the content is whole, in order and
- * uncovered is the driver's to check afterwards, from the hierarchy.
+ * the Scene clean itself), wait for the Scene's content and wait for the
+ * screen to stop moving. A Scene with a final interaction of its own
+ * (`flows/scenes/<id>.yaml`) runs it first and has its content waited for
+ * after it: what it must show can be what the flow brings on screen (a
+ * folded Routine bringing the request above it back), so none of it may be
+ * waited for before, and the flow waits, from launch, for whatever it acts
+ * on itself. Whether the content is whole, in order and uncovered is the
+ * driver's to check afterwards, from the hierarchy.
  */
 import type { ExpectedElement, SceneExpectation } from "../server/scene";
 
@@ -57,14 +61,26 @@ export const attemptFlow = ({
 }): string => {
   const [first, ...rest] = awaited(expectation);
 
+  const waitForRest = rest.flatMap((expected) =>
+    waitFor(expected, ELEMENT_TIMEOUT_MS)
+  );
+
+  // The Scene's flow waits for the app itself, so its content only needs the
+  // further elements' time.
+  const content = sceneFlow
+    ? [
+        `- runFlow: ${JSON.stringify(sceneFlow)}`,
+        ...(first ? waitFor(first, ELEMENT_TIMEOUT_MS) : []),
+        ...waitForRest,
+      ]
+    : [...(first ? waitFor(first, LAUNCH_TIMEOUT_MS) : []), ...waitForRest];
+
   return [
     `appId: ${CAPTURE_BUNDLE_ID}`,
     "---",
     "- launchApp:",
     "    clearState: false",
-    ...(first ? waitFor(first, LAUNCH_TIMEOUT_MS) : []),
-    ...rest.flatMap((expected) => waitFor(expected, ELEMENT_TIMEOUT_MS)),
-    ...(sceneFlow ? [`- runFlow: ${JSON.stringify(sceneFlow)}`] : []),
+    ...content,
     "- waitForAnimationToEnd:",
     `    timeout: ${ELEMENT_TIMEOUT_MS}`,
     "",

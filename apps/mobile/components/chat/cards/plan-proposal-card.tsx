@@ -9,6 +9,12 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
+import {
+  PLAN_PROPOSAL_ACCEPT,
+  PLAN_PROPOSAL_DECLINE,
+  PLAN_PROPOSAL_ROUTINE_FOLDED,
+  PLAN_PROPOSAL_ROUTINE_OPEN,
+} from "~/components/chat/cards/plan-proposal-ids";
 import type { ArnoldCardProps } from "~/components/chat/cards/types";
 import ExerciseImage from "~/components/exercises/exercise-image";
 import {
@@ -70,10 +76,9 @@ export const PLAN_PROPOSAL_MARKS_UNAVAILABLE =
 
 export const PLAN_PROPOSAL_UNCHANGED = "arnold-plan-proposal-unchanged";
 export const PLAN_PROPOSAL_ROUTINE = "arnold-plan-proposal-routine";
+
 export const PLAN_PROPOSAL_EXERCISE = "arnold-plan-proposal-exercise";
 export const PLAN_PROPOSAL_DETAIL = "arnold-plan-proposal-detail";
-export const PLAN_PROPOSAL_ACCEPT = "arnold-plan-proposal-accept";
-export const PLAN_PROPOSAL_DECLINE = "arnold-plan-proposal-decline";
 export const PLAN_PROPOSAL_SAVED = "arnold-plan-proposal-saved";
 export const PLAN_PROPOSAL_VIEW_PLAN = "arnold-plan-proposal-view-plan";
 export const PLAN_PROPOSAL_NOT_SAVED = "arnold-plan-proposal-not-saved";
@@ -324,6 +329,9 @@ const ProposalRoutine = ({
         accessibilityState={{ expanded: isOpen }}
         className="min-h-11 flex-row items-center gap-2 active:opacity-80"
         onPress={() => setIsOpen((open) => !open)}
+        testID={
+          isOpen ? PLAN_PROPOSAL_ROUTINE_OPEN : PLAN_PROPOSAL_ROUTINE_FOLDED
+        }
       >
         <View className="min-w-0 flex-1">
           <MarkedText

@@ -22,11 +22,13 @@ import { Text } from "react-native";
 
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import {
-  PLAN_PROPOSAL_ACCEPT,
-  PLAN_PROPOSAL_DECLINE,
   PLAN_PROPOSAL_ENDED,
   PLAN_PROPOSAL_SAVED,
 } from "~/components/chat/cards/plan-proposal-card";
+import {
+  PLAN_PROPOSAL_ACCEPT,
+  PLAN_PROPOSAL_DECLINE,
+} from "~/components/chat/cards/plan-proposal-ids";
 import { usePlanSummariesQuery } from "~/hooks/queries/plans";
 import { WEEKLY_GOALS_QUERY_KEY } from "~/hooks/queries/weekly-goals";
 import { storage } from "~/lib/mmkv";

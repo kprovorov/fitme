@@ -36,10 +36,10 @@
  * stays, and nothing more is written for that turn. A cancel with no turn
  * waiting, or guarded for another turn, is recorded as ignored.
  * `holdNextToolCallForApproval` has the next turn pause on a call waiting
- * for the User's approval, as `docs/research/arnold-tool-approval.md`
- * recorded from a real eve: Approve runs it, Deny rejects it, a message
- * withdraws it, each continuing the paused turn, and every answer request
- * is recorded in `responses`.
+ * for the User's approval, optionally after streaming some narration, as
+ * `docs/research/arnold-tool-approval.md` recorded from a real eve: Approve
+ * runs it, Deny rejects it, a message withdraws it, each continuing the
+ * paused turn, and every answer request is recorded in `responses`.
  */
 
 import type { CommitLine, Fact, ProgressLine, UserPart } from "eve/events";
@@ -179,6 +179,8 @@ const WITHDRAWN = "Ignored because the user continued without responding.";
 /** A tool call the next turn holds for the User's approval. */
 interface ApprovalCall {
   call: FakeToolCall;
+  /** Text the model streams before it calls the tool, as `narration`. */
+  narration?: string;
   /** The question the approval puts, eve's `request.prompt`. */
   prompt: string;
 }
@@ -389,6 +391,38 @@ const commit = (session: FakeSession, facts: Fact[]) => {
 const progress = (session: FakeSession, record: ProgressLine["progress"]) => {
   session.lines.push({ progress: record });
   session.notify();
+};
+
+/**
+ * The text a model run streams before it calls a tool, eve's `narration`
+ * phase: one delta, then the part completed.
+ */
+const writeNarration = (
+  session: FakeSession,
+  narration: string,
+  { partId, runId, turnId }: { partId: string; runId: string; turnId: string }
+) => {
+  const scope = { runId, turnId };
+  const narrationId = `${partId}_narration`;
+
+  progress(session, {
+    data: { delta: narration, kind: "text", partId: narrationId },
+    scope,
+    type: "content.delta",
+  });
+  commit(session, [
+    {
+      data: {
+        kind: "text",
+        partId: narrationId,
+        phase: "narration",
+        runId,
+        value: narration,
+      },
+      scope,
+      type: "content.completed",
+    },
+  ]);
 };
 
 /** Writes the session's accepted turns that are still to be written. */
@@ -716,7 +750,8 @@ class FakeArnold {
    * `callToolsNextTurn` batch, which waits for the next turn. With
    * `holdAnswer` the release settles the call only, the turn left open with
    * no text yet, as while the model thinks after a tool, and the function it
-   * returns writes the answer; a cancel in that pause isn't modelled.
+   * returns writes the answer; a cancel in that pause isn't modelled. The
+   * call's `id`, when given, is its call id.
    */
   holdNextToolCall(
     call: FakeToolCall,
@@ -767,13 +802,24 @@ class FakeArnold {
    * don't settle it, and a body with both a message and answers, are refused
    * (400), since the fake doesn't model them. A held approval takes its turn
    * before a `holdNextToolCall` or `callToolsNextTurn` one. A cancel while
-   * it waits isn't modelled (it is recorded as ignored).
+   * it waits isn't modelled (it is recorded as ignored). With `narration`,
+   * the model streams it before it calls the tool, as Arnold writes a line
+   * beside a Plan Proposal; the call's `id`, when given, is its call id.
    */
   holdNextToolCallForApproval(
     call: FakeToolCall,
-    { prompt }: { prompt?: string } = {}
+    { narration, prompt }: { narration?: string; prompt?: string } = {}
   ) {
-    this.approvalCalls.push({ call, prompt: prompt ?? `Run ${call.name}?` });
+    const approval: ApprovalCall = {
+      call,
+      prompt: prompt ?? `Run ${call.name}?`,
+    };
+
+    if (narration !== undefined) {
+      approval.narration = narration;
+    }
+
+    this.approvalCalls.push(approval);
   }
 
   /**
@@ -1385,9 +1431,9 @@ class FakeArnold {
     const scope = { runId: toolRunId, turnId };
     this.callCount += 1;
     this.interactionCount += 1;
-    const callId = `call_fake_${this.callCount}`;
+    const { call, narration, prompt } = approval;
+    const callId = call.id ?? `call_fake_${this.callCount}`;
     const interactionId = `int_fake_${this.interactionCount}`;
-    const { call, prompt } = approval;
 
     commit(session, [
       {
@@ -1401,6 +1447,15 @@ class FakeArnold {
         type: "model.started",
       },
     ]);
+
+    if (narration !== undefined) {
+      writeNarration(session, narration, {
+        partId,
+        runId: toolRunId,
+        turnId,
+      });
+    }
+
     commit(session, [
       {
         data: {
@@ -1654,8 +1709,8 @@ class FakeArnold {
     const toolRunId = `${runId}_tools`;
     const scope = { runId: toolRunId, turnId };
     this.callCount += 1;
-    const callId = `call_fake_${this.callCount}`;
     const { call, narration } = held;
+    const callId = call.id ?? `call_fake_${this.callCount}`;
 
     commit(session, [
       {
@@ -1671,26 +1726,11 @@ class FakeArnold {
     ]);
 
     if (narration !== undefined) {
-      const narrationId = `${partId}_narration`;
-
-      progress(session, {
-        data: { delta: narration, kind: "text", partId: narrationId },
-        scope,
-        type: "content.delta",
+      writeNarration(session, narration, {
+        partId,
+        runId: toolRunId,
+        turnId,
       });
-      commit(session, [
-        {
-          data: {
-            kind: "text",
-            partId: narrationId,
-            phase: "narration",
-            runId: toolRunId,
-            value: narration,
-          },
-          scope,
-          type: "content.completed",
-        },
-      ]);
     }
 
     commit(session, [

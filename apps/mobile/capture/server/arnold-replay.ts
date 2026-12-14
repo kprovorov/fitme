@@ -14,9 +14,15 @@
  * approval, or a file. A refusal is eve's error answer, which the fixture
  * server records as unexpected and the capture fails on.
  *
- * The script is checked as it's given: a tool call without its result, or a
- * request or answer with no text, is an incomplete Conversation and never
- * replays.
+ * A Conversation can also end on a Plan Proposal (ADR 0027): its one call,
+ * `propose_plan`, given with no result, is held for the User's approval, as
+ * eve holds it, and Arnold's reply is the line he writes beside it (eve's
+ * narration). The replay never answers the approval, so the proposal stays
+ * waiting and nothing is ever saved.
+ *
+ * The script is checked as it's given: a tool call without its result (but
+ * a lone Plan Proposal's), or a request or answer with no text, is an
+ * incomplete Conversation and never replays.
  */
 import { arnoldCards } from "@fitme/core";
 import { z } from "zod";
@@ -26,26 +32,50 @@ import { fakeArnold } from "../../test-utils/fake-arnold";
 /** A JSON object: a tool call's input or its result. */
 const jsonObjectSchema = z.record(z.string(), z.json());
 
+/** The tool whose call eve holds for the User's approval: a Plan Proposal. */
+export const PROPOSE_PLAN = "propose_plan";
+
 /**
  * One tool call of Arnold's answer, as the Scene content writes it
- * (`scripts/marketing-content.mjs`' `ToolCall`): settled with its `output`.
+ * (`scripts/marketing-content.mjs`' `ToolCall`): settled with its `output`,
+ * or, with none, a Plan Proposal held for the User's approval.
  */
 const replayedToolCallSchema = z.strictObject({
   input: jsonObjectSchema,
-  output: jsonObjectSchema,
+  output: jsonObjectSchema.optional(),
   toolCallId: z.string().min(1),
   toolName: z.string().min(1),
 });
 
+/** Why a script's call with no result can't replay. */
+const UNSETTLED_CALL =
+  "a tool call without its result, but a lone Plan Proposal held for approval";
+
 /**
  * The Conversation a Scene replays: the User's request, Arnold's tool calls in
- * the order he makes them, and his reply after them.
+ * the order he makes them, and his reply after them; or, for a Plan
+ * Proposal, its one held call and the reply he writes before it.
  */
-export const replayConversationSchema = z.strictObject({
-  reply: z.string().trim().min(1),
-  toolCalls: z.array(replayedToolCallSchema),
-  userMessage: z.string().trim().min(1),
-});
+export const replayConversationSchema = z
+  .strictObject({
+    reply: z.string().trim().min(1),
+    toolCalls: z.array(replayedToolCallSchema),
+    userMessage: z.string().trim().min(1),
+  })
+  .superRefine(({ toolCalls }, context) => {
+    const held = toolCalls.filter(({ output }) => output === undefined);
+
+    if (
+      held.length > 0 &&
+      (toolCalls.length > 1 || held[0]?.toolName !== PROPOSE_PLAN)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: UNSETTLED_CALL,
+        path: ["toolCalls"],
+      });
+    }
+  });
 
 export type ReplayConversation = z.infer<typeof replayConversationSchema>;
 
@@ -135,14 +165,29 @@ export const replayArnoldConversation = (
 
   fakeArnold.reply = conversation.reply;
 
-  if (conversation.toolCalls.length > 0) {
+  const [proposal] = conversation.toolCalls;
+
+  if (proposal !== undefined && proposal.output === undefined) {
+    // Held for the User's approval, which the replay never answers: the
+    // error stands for a save no capture ever reaches.
+    fakeArnold.holdNextToolCallForApproval(
+      {
+        error: "a replayed Plan Proposal is never saved",
+        id: proposal.toolCallId,
+        input: proposal.input,
+        name: proposal.toolName,
+      },
+      { narration: conversation.reply }
+    );
+  } else if (conversation.toolCalls.length > 0) {
     fakeArnold.callToolsNextTurn(
-      conversation.toolCalls.map(({ input, output, toolCallId, toolName }) => ({
-        id: toolCallId,
-        input,
-        name: toolName,
-        output,
-      }))
+      // Every call settled: the schema holds only a lone Plan Proposal.
+      conversation.toolCalls.flatMap(
+        ({ input, output, toolCallId, toolName }) =>
+          output === undefined
+            ? []
+            : [{ id: toolCallId, input, name: toolName, output }]
+      )
     );
   }
 
