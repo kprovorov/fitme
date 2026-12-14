@@ -2,9 +2,12 @@
 
 ## Captures
 
+> [!IMPORTANT]
+> Two collections are described here. The **nine Scenes** (below, from [Run plan](#run-plan) on) are what the [Generate marketing screenshots](#generating-the-screenshots) workflow captures: 135 Bare and 135 Framed screenshots, one pair per Scene and App language. The **ten November scenes** described in this section are the historical inputs of the Store listing's Screenshot sets (`app-store/`): the compositor expects their ten filenames. Until the first complete replacement merges they're what `iphone/` and `framed/` hold; after it, they stay in Git at the commit `collection.json`'s `previousCollection` names, with the [November manifest](capture-manifest-2026-11-21.json), and are read from there for any recomposition. The Store listing's sets and the site's exports never change with a capture run.
+
 `iphone/` holds one set per App language, captured 2026-11-21: `en-US`, `uk-UA`, `es-ES`, `ca-ES`, `de-DE`, `fr-FR`, `it-IT`, `ja-JP`, `ko-KR`, `nl-NL`, `pl-PL`, `pt-BR`, `pt-PT`, `zh-Hans-CN` and `zh-Hant-TW`. Each set has the same ten scenes, and the matching `framed/` folders hold black Pro-style frames. Filenames describe the screen or state. The captures are 1206×2622; the framed PNGs are 1332×2748 with transparent backgrounds. The [capture manifest](capture-manifest-2026-11-21.json) lists every file with its SHA256, including the App Store exports.
 
-The ten scenes are:
+The ten November scenes (the Store listing's inputs) are:
 
 - Arnold generating a plan.
 - Logging a set.
@@ -171,6 +174,38 @@ The command prints `changed`, the counts and the number of staged paths as JSON.
 
 `scripts/marketing-screenshots-stage.test.mjs` runs `run` and `stage` against temporary Git histories. By default it uses two Scenes in every App language, so CI stays fast. `MARKETING_STAGE_FULL=1 node --test scripts/marketing-screenshots-stage.test.mjs` runs the same tests on the real selection instead: the whole 135-pair replacement of the 300 November files, then the refreshes. It takes several minutes.
 
+## Generating the screenshots
+
+**Generate marketing screenshots** (`.github/workflows/marketing-screenshots.yml`) runs everything above on GitHub: **Actions → Generate marketing screenshots → Run workflow**, on `main`. Manual dispatch is its only trigger. It needs nothing on your machine and never signs in to or changes a real account.
+
+- **Inputs.** Two dropdowns: `scenes` (`all`, or one Scene id) and `languages` (`all`, or one App language code), both `all` by default; both on `all` is the whole collection, 135 pairs. A dropdown takes one value, so a run is every Scene or one, in every App language or one. Its options are `selection.json`'s Scenes and the App languages in the [run plan](#run-plan)'s order: a Scene or App language added there goes into the workflow's options in the same pull request (`scripts/marketing-workflow.test.mjs` fails until it does).
+- **The first run** must leave both on `all`: while `iphone/` and `framed/` hold anything but the collection (the November captures), only a complete run replaces them, and a filtered dispatch is refused at once rather than after hours of captures. Its pull request removes the November collection's 300 PNGs, adds the 270 new ones and creates `collection.json`.
+- **Later runs** can be filtered: `scenes: plan-detail` refreshes one Scene in every App language, `languages: uk` every Scene in one, both together that one pair. Each image comes out exactly as a full run would make it, and only pairs whose pixels changed are staged.
+
+What a run does, in three jobs:
+
+1. **guard** refuses any ref but `main` before any checkout, then checks the selection and the first-replacement rule (`node scripts/marketing-dispatch.mjs --ref <ref> [--scenes …] [--languages …]`). Every later job runs on the commit the run was dispatched from (`github.sha`) and the selection the guard resolved.
+2. **capture**, on GitHub's Xcode 27 macOS image, in the `marketing-screenshots` environment (main only, holding `SCREENSHOTS_LIBRARY_TOKEN` and `SCREENSHOTS_USER_EMAIL`): selects Xcode 27.2 and fails unless the iOS 27.2 runtime and the iPhone 18 Pro are there (never a fallback device); checks the Scene content (`marketing-content.mjs check`) and that the production bundle holds no capture module (`pnpm --filter @fitme/mobile capture:check-bundle`); builds the capture app once (`apps/mobile/capture/build.sh`); fetches the pinned `fitme-library` revision with the token (an HTTP header passed through the environment, never a remote URL or a git config), prepares the Library snapshot from it and the public `library` bucket into the runner's temp directory, with the Exercises each Scene shows from `node scripts/marketing-content.mjs requests`; and runs every pair through `marketing-screenshots.mjs run` with `apps/mobile/capture/attempt.sh`, each attempt starting a clean fixture server and a fresh install. The athlete's email is in the environment of that one step (as `SCREENSHOTS_ATHLETE_EMAIL`) and reaches the fixture server alone. Each attempt is cut off after 8 minutes (`--attempt-timeout 480`: the first builds Maestro's driver and boots the simulator), so three failed attempts of a pair cost at most 24 minutes; the job stops at 355 minutes, just under GitHub's 6-hour limit, and a run that doesn't fit fails with nothing to stage. The run's output (the pairs that passed and `manifest.json`) is uploaded as the `marketing-screenshots` artifact; the snapshot, its media cache and the Library clone are removed and never cached or uploaded.
+3. **deliver**, the only job with `contents: write` and `pull-requests: write`, runs only when every pair was captured: it stages the run (`marketing-screenshots.mjs stage`, with the athlete's email in that step's environment, so its own check can refuse a record or report holding it), and when an image changed, commits it on `marketing-screenshots/run-<run id>` and opens one pull request against `main` whose body is the stage report (changed pairs with their pixel differences, additions and removals; the Files changed tab shows each image before and after). When nothing changed it says so and opens nothing.
+
+Dispatches don't queue behind each other: each run has its own runner and review branch, so two runs on the same commit open two pull requests. The workflow never approves, merges or publishes anything: the Store listing (`app-store/`), its upload and the site's exports are separate. A pull request opened with the workflow's token starts no checks of its own: close and reopen it to run them.
+
+**When a pair fails** three attempts, the run fails and no pull request is opened. Download the `marketing-screenshots` artifact for the pairs that passed and `manifest.json`, whose `failures` list each failed pair with its reasons in order; the job's log shows the same, one line per failed pair, and **Show the attempts' reasons** prints `attempts.log` (a reason per attempt, with a message only where it holds nothing private; see `apps/mobile/capture/README.md`, The capture run). Fix the cause and run again; a refresh can take just the failed Scene or App language.
+
+### The first replacement
+
+1. Run the workflow on `main` with both inputs on `all`. It takes a few hours: the Release build, then 135 pairs.
+2. Open the pull request it links in the run's summary. Check that it removes exactly the November collection (300 files under `iphone/` and `framed/`), adds 270 files and `collection.json`, and touches nothing else (`app-store/`, the November manifest and `apps/site/public/screens/` unchanged).
+3. Review the images: every Scene in every App language, in its language and region's units, with its content whole on screen. Look at the Framed screenshots too (transparent outside the frame, the screen at its place).
+4. Close and reopen the pull request to run its checks, then approve and merge it by hand.
+
+### Review evidence
+
+- **Repeated pixels.** Run the same commit twice with the same selection, or a single Scene after a full run: the second run's `stage` stages nothing and its summary says no image changed (the comparison is by decoded pixels, not bytes). `apps/mobile/capture/README.md` (Repeatability) records the one known exception, a few pixels of iOS's Liquid Glass controls differing by at most 2 of 255 between launches.
+- **Isolation.** Each run's log shows the production bundle check passing, and every attempt fails on any request no fixture answered or that the app tried to send off the machine (`unexpected-request`). The run refuses a provenance or manifest holding a `SCREENSHOTS_*` value, and `stage` refuses a record or report holding one, the athlete's email included. A dispatch on any other ref stops in the guard's first step, before the environment, a secret or the private Library is reached; the environment's branch rule refuses it as well.
+
+`scripts/marketing-dispatch.test.mjs` covers the ref and selection checks over temporary Git histories, and `scripts/marketing-workflow.test.mjs` reads the workflow file for what it promises: dispatch only, main only, the Library token in the Library's fetch alone and the email in the capture and the staging's check alone, write access in the delivery job alone, only the run uploaded and nothing private cached. The success, failure and unchanged outcomes are `scripts/marketing-screenshots-run.test.mjs`' and `scripts/marketing-screenshots-stage.test.mjs`' (above), over controlled one-attempt commands.
+
 ## Library inputs
 
 The Scenes show the real Library: names and text from the private `fitme-library` repository and its thumbnails and videos. [`library.json`](library.json) pins the revision they come from, a full commit id; changing it is the deliberate way to take a new Library into the screenshots.
@@ -272,5 +307,8 @@ The [27.2.0 screenshot task](https://github.com/expo/eas-cli/blob/v27.2.0/packag
 Verification: a scratch copy of the current listing with both blocks above passed AJV against the pinned schema; a non-string path was rejected. This proves the config shape only. [`metadata:lint`](https://github.com/expo/eas-cli/blob/v27.2.0/packages/eas-cli/src/commands/metadata/lint.ts) has no login context and is designed to avoid service calls, but no metadata command was run, per FIT-500's scope. No credentials or App Store Connect calls were used.
 
 ## How to reproduce
+
+> [!NOTE]
+> This is how the November collection was made. The nine Scenes come from the [Generate marketing screenshots](#generating-the-screenshots) workflow instead.
 
 Use a Release simulator build with the local Public API and Arnold, a dedicated Clerk development user, and a local database seeded with `seed/seed.sql`. Translate the demo plan and routine text for the selected language. The committed fixture bundle holds made-up Exercises, so build a real bundle from `fitme-library` (`pnpm build <out>` in a checkout with Git LFS pointers only) and pass its absolute path to the API and Arnold as `LIBRARY_BUNDLE`. Point the API's `SUPABASE_URL` at the Supabase project whose public `library` bucket holds the media. The `refresh-marketing-screenshots` skill has the full steps. Capture with the device tooling at 3×, then run the framing command above. Never run the seed against production: it replaces the selected user's local workout, plan and profile data.

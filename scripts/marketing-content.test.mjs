@@ -815,6 +815,72 @@ void describe("determinism", () => {
   });
 });
 
+void describe("requests", () => {
+  /** @returns {Record<string, {thumbnails: string[]}>} The printed requests. */
+  const printed = () => {
+    const result = run(["requests"]);
+    assert.equal(result.status, 0, result.stderr);
+
+    return JSON.parse(result.stdout);
+  };
+
+  void test("names the Plan's Exercises for every Scene drawing the Plan", () => {
+    const training = JSON.parse(
+      fs.readFileSync(path.join(CONTENT, "training.json"), "utf-8")
+    );
+
+    /** @type {string[]} */
+    const planSlugs = training.plan.routines.flatMap(
+      (/** @type {{exercises: {slug: string}[]}} */ routine) =>
+        routine.exercises.map(({ slug }) => slug)
+    );
+
+    const requests = printed();
+
+    assert.deepEqual(Object.keys(requests).toSorted(), [
+      "arnold-plan-proposal",
+      "arnold-warmup",
+      "bench-press",
+      "plan-detail",
+    ]);
+
+    for (const scene of [
+      "bench-press",
+      "plan-detail",
+      "arnold-plan-proposal",
+    ]) {
+      assert.deepEqual(requests[scene], { thumbnails: planSlugs }, scene);
+    }
+
+    assert.equal(planSlugs.length, 20);
+    assert.deepEqual(requests["arnold-warmup"], {
+      thumbnails: training.warmup.exerciseSlugs,
+    });
+  });
+
+  void test("names only Scenes of the selection, so prepare reads it", () => {
+    const selection = JSON.parse(fs.readFileSync(SELECTION, "utf-8"));
+
+    const ids = new Set(
+      selection.scenes.map((/** @type {{id: string}} */ scene) => scene.id)
+    );
+
+    for (const scene of Object.keys(printed())) {
+      assert.ok(ids.has(scene), scene);
+    }
+  });
+
+  void test("prints nothing for content that fails the check", () => {
+    const dir = contentCopy();
+    fs.rmSync(path.join(dir, "languages", "uk.json"));
+
+    const result = run(["requests", "--content", dir]);
+
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+  });
+});
+
 void describe("check", () => {
   void test("passes for every capture of the full run plan", () => {
     const result = run(["check"]);
@@ -844,6 +910,8 @@ void describe("check", () => {
       [],
       ["show", "--scene", "library"],
       ["check", "--scene", "library"],
+      ["requests", "--language", "en"],
+      ["requests", "extra"],
       ["show", "--scene", "library,bench-press", "--language", "en"],
       ["show", "--scene", "library", "--language", "en,uk"],
       ["plan"],

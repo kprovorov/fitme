@@ -33,7 +33,7 @@ Then `server/check-smoke.ts` reads the server's ledger and fails on any request 
 
 `capture/attempt.sh` is the one-attempt command of the marketing screenshots' run (`node scripts/marketing-screenshots.mjs run … -- "$PWD/apps/mobile/capture/attempt.sh"` from the checkout's root: the run starts the command in each attempt's own empty directory, so its path must be absolute; the contract is in `marketing/screenshots/README.md`, Running a capture). Each attempt captures one Scene in one App language from nothing and never retries: the run does. It reads the capture from the run's `MARKETING_SCENE`, `MARKETING_APP_LANGUAGE`, `MARKETING_FOLDER` and `MARKETING_REGION`, works in `MARKETING_ATTEMPT_DIR`, and takes two private inputs:
 
-- `SCREENSHOTS_ATHLETE_EMAIL`, the simulated athlete's email (a GitHub Actions secret on the trusted runner). It reaches the fixture server's Clerk User and nothing else: never a log, a report or a reason.
+- `SCREENSHOTS_ATHLETE_EMAIL`, the simulated athlete's email (on the trusted runner, the `marketing-screenshots` environment's `SCREENSHOTS_USER_EMAIL` secret, set for the capture step alone: see `marketing/screenshots/README.md`, Generating the screenshots). It reaches the fixture server's Clerk User and nothing else: never a log, a report or a reason.
 - `SCREENSHOTS_LIBRARY_SNAPSHOT`, a Library snapshot `node scripts/marketing-library.mjs prepare` made for the run plan, outside this repository. The Scenes serve its bundle as the real Library and its files as the Library's media; a file it hasn't got is an unexpected request, and so missing media.
 
 `CAPTURE_APP` names another capture app than `capture/build.sh`'s. One attempt:

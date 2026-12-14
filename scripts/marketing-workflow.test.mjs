@@ -1,0 +1,396 @@
+/// <reference types="node" />
+
+// What the Generate marketing screenshots workflow promises, read from the
+// workflow file itself (Node built-ins only, so no YAML parser: the checks
+// read its jobs and steps by their indentation, which the file keeps).
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const WORKFLOW = fs.readFileSync(
+  fileURLToPath(
+    new URL("../.github/workflows/marketing-screenshots.yml", import.meta.url)
+  ),
+  "utf-8"
+);
+
+/** Comments say what the workflow does; only its YAML is checked. */
+const LINES = WORKFLOW.split("\n").filter(
+  (line) => !line.trimStart().startsWith("#")
+);
+
+const PLAN = fileURLToPath(
+  new URL("marketing-screenshots.mjs", import.meta.url)
+);
+
+const JOB = /^ {2}(?<name>[a-z-]+):$/u;
+const INPUT = /^ {6}(?<name>[a-z-]+):$/u;
+const OPTION = /^ {10}- (?<value>\S+)$/u;
+const STEP = /^ {6}- /u;
+const STEP_NAME = /^ {6}- name: (?<name>.+)$/u;
+const MAIN_ONLY = "if: github.ref == 'refs/heads/main'";
+
+/**
+ * The text of each job, by name.
+ * @returns {Map<string, string[]>} Its lines.
+ */
+const jobs = () => {
+  const start = LINES.indexOf("jobs:");
+  /** @type {Map<string, string[]>} */
+  const found = new Map();
+  /** @type {string[] | undefined} */
+  let current;
+
+  for (const line of LINES.slice(start + 1)) {
+    const name = JOB.exec(line)?.groups?.name;
+
+    if (name === undefined) {
+      current?.push(line);
+    } else {
+      current = [];
+      found.set(name, current);
+    }
+  }
+
+  return found;
+};
+
+/**
+ * A job's steps, each its lines, named by `name:` (or its first line).
+ * @param {string[]} job The job's lines.
+ * @returns {{lines: string[], name: string}[]} Its steps, in order.
+ */
+const stepsOf = (job) => {
+  /** @type {{lines: string[], name: string}[]} */
+  const steps = [];
+
+  for (const line of job) {
+    if (STEP.test(line)) {
+      steps.push({
+        lines: [line],
+        name: STEP_NAME.exec(line)?.groups?.name ?? line.trim(),
+      });
+    } else {
+      steps.at(-1)?.lines.push(line);
+    }
+  }
+
+  return steps;
+};
+
+/**
+ * The job's own settings: its lines before its steps.
+ * @param {string[]} job The job's lines.
+ * @returns {string[]} Them.
+ */
+const settingsOf = (job) => job.slice(0, job.indexOf("    steps:"));
+
+const JOBS = jobs();
+
+/**
+ * A choice input's default and options.
+ * @param {string} name The input's name.
+ * @returns {{default: string | undefined, options: string[]}} Them.
+ */
+const input = (name) => {
+  const start = LINES.indexOf("    inputs:");
+  /** @type {{default: string | undefined, options: string[]}} */
+  const found = { default: undefined, options: [] };
+  let inside = false;
+
+  for (const line of LINES.slice(start + 1)) {
+    if (!line.startsWith("      ")) {
+      break;
+    }
+
+    const other = INPUT.exec(line)?.groups?.name;
+
+    if (other !== undefined) {
+      inside = other === name;
+    } else if (inside) {
+      const option = OPTION.exec(line)?.groups?.value;
+
+      if (option !== undefined) {
+        found.options.push(option);
+      }
+
+      if (line.startsWith("        default: ")) {
+        found.default = line.slice("        default: ".length);
+      }
+
+      if (line.startsWith("        type: ")) {
+        assert.equal(line.trim(), "type: choice", name);
+      }
+    }
+  }
+
+  assert.ok(found.options.length > 0, `no choice input ${name}`);
+
+  return found;
+};
+
+/**
+ * @param {string} name A job's name.
+ * @returns {string[]} Its lines.
+ */
+const job = (name) => {
+  const lines = JOBS.get(name);
+  assert.ok(lines, `no job ${name}`);
+
+  return lines;
+};
+
+void describe("the trigger", () => {
+  void test("is a manual dispatch only", () => {
+    const on = LINES.slice(
+      LINES.indexOf("on:") + 1,
+      LINES.findIndex((line) => line.startsWith("permissions:"))
+    ).filter((line) => /^ {2}\S/u.test(line));
+
+    assert.deepEqual(on, ["  workflow_dispatch:"]);
+  });
+
+  void test("offers all and each Scene and App language of the run plan, all by default", () => {
+    const result = spawnSync(process.execPath, [PLAN, "plan"], {
+      encoding: "utf-8",
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+
+    /** @type {{languages: {appLanguage: string}[], scenes: {id: string}[]}} */
+    const plan = JSON.parse(result.stdout);
+
+    assert.deepEqual(input("scenes"), {
+      default: "all",
+      options: ["all", ...plan.scenes.map(({ id }) => id)],
+    });
+    assert.deepEqual(input("languages"), {
+      default: "all",
+      options: ["all", ...plan.languages.map(({ appLanguage }) => appLanguage)],
+    });
+  });
+
+  void test("passes its inputs to steps through the environment only", () => {
+    for (const line of LINES.filter((text) => text.includes("inputs."))) {
+      assert.match(line, /^ +[A-Z_]+: \$\{\{ inputs\.[a-z]+ \}\}$/u, line);
+    }
+  });
+});
+
+void describe("main only", () => {
+  void test("the guard refuses another ref before its checkout", () => {
+    const [first] = stepsOf(job("guard"));
+
+    assert.equal(first?.name, "Refuse any ref but main");
+    assert.ok(first?.lines.some((line) => line.includes("refs/heads/main")));
+  });
+
+  void test("every job reaching the environment needs the guard and runs on main only", () => {
+    for (const [name, lines] of JOBS) {
+      const settings = settingsOf(lines);
+
+      if (settings.includes("    environment: marketing-screenshots")) {
+        assert.ok(settings.includes(`    ${MAIN_ONLY}`), name);
+        assert.ok(
+          settings.some(
+            (line) => line.startsWith("    needs:") && line.includes("guard")
+          ),
+          name
+        );
+      }
+    }
+
+    assert.ok(
+      !settingsOf(job("guard")).some((line) => line.includes("environment"))
+    );
+  });
+});
+
+void describe("private inputs", () => {
+  /**
+   * Where a secret is named: job and step.
+   * @param {string} secret Its name.
+   * @returns {string[]} `<job>: <step>` for each.
+   */
+  const usesOf = (secret) =>
+    [...JOBS].flatMap(([name, lines]) => [
+      ...settingsOf(lines)
+        .filter((line) => line.includes(`secrets.${secret}`))
+        .map(() => `${name}: (job)`),
+      ...stepsOf(lines)
+        .filter((step) =>
+          step.lines.some((line) => line.includes(`secrets.${secret}`))
+        )
+        .map((step) => `${name}: ${step.name}`),
+    ]);
+
+  void test("the Library token reaches the step fetching the Library alone", () => {
+    assert.deepEqual(usesOf("SCREENSHOTS_LIBRARY_TOKEN"), [
+      "capture: Fetch the pinned Library",
+    ]);
+  });
+
+  void test("the athlete's email reaches the capture and the staging's check alone", () => {
+    assert.deepEqual(usesOf("SCREENSHOTS_USER_EMAIL"), [
+      "capture: Capture the screenshots",
+      "deliver: Stage the run",
+    ]);
+  });
+
+  void test("names no other secret", () => {
+    const secrets = new Set(
+      [...WORKFLOW.matchAll(/secrets\.(?<name>[A-Z_]+)/gu)].map(
+        (match) => match.groups?.name
+      )
+    );
+
+    assert.deepEqual(
+      [...secrets].toSorted((a = "", b = "") => a.localeCompare(b)),
+      ["SCREENSHOTS_LIBRARY_TOKEN", "SCREENSHOTS_USER_EMAIL"]
+    );
+  });
+
+  void test("caches nothing but public packages, and uploads the run alone", () => {
+    assert.ok(!WORKFLOW.includes("actions/cache"));
+
+    const caches = LINES.filter((line) => line.trim().startsWith("cache:"));
+    assert.deepEqual(
+      caches.map((line) => line.trim()),
+      ['cache: "pnpm"']
+    );
+
+    const uploads = stepsOf(job("capture")).filter((step) =>
+      step.lines.some((line) => line.includes("actions/upload-artifact"))
+    );
+
+    assert.equal(uploads.length, 1);
+    assert.ok(
+      uploads[0]?.lines.includes(
+        "          path: ${{ runner.temp }}/marketing/run/"
+      )
+    );
+  });
+
+  void test("the checkout's credentials stay out of the jobs that read private inputs", () => {
+    for (const name of ["guard", "capture"]) {
+      const checkout = stepsOf(job(name)).find((step) =>
+        step.name.includes("actions/checkout")
+      );
+
+      assert.ok(
+        checkout?.lines.includes("          persist-credentials: false"),
+        name
+      );
+    }
+  });
+});
+
+void describe("the commit", () => {
+  void test("every checkout is the dispatch commit", () => {
+    for (const [name, lines] of JOBS) {
+      const checkouts = stepsOf(lines).filter((step) =>
+        step.name.includes("actions/checkout")
+      );
+
+      for (const checkout of checkouts) {
+        assert.ok(
+          checkout.lines.includes("          ref: ${{ github.sha }}"),
+          name
+        );
+      }
+    }
+  });
+});
+
+void describe("delivery", () => {
+  void test("only the delivery job can write, and the workflow reads by default", () => {
+    assert.ok(WORKFLOW.includes("permissions:\n  contents: read\n"));
+
+    for (const [name, lines] of JOBS) {
+      const writes = settingsOf(lines).filter((line) =>
+        line.trim().endsWith(": write")
+      );
+
+      assert.deepEqual(
+        writes.map((line) => line.trim()),
+        name === "deliver" ? ["contents: write", "pull-requests: write"] : [],
+        name
+      );
+    }
+  });
+
+  void test("runs only after every pair was captured", () => {
+    const settings = settingsOf(job("deliver"));
+
+    assert.ok(settings.includes("    needs: [guard, capture]"));
+    // No always() or failure(): a failed capture skips delivery.
+    assert.ok(!settings.some((line) => /always\(\)|failure\(\)/u.test(line)));
+  });
+
+  void test("opens a pull request only when an image changed", () => {
+    const steps = stepsOf(job("deliver"));
+
+    const open = steps.find(
+      (step) => step.name === "Open the review pull request"
+    );
+
+    assert.ok(
+      open?.lines.includes("        if: steps.stage.outputs.changed == 'true'")
+    );
+    assert.equal(
+      steps.filter((step) =>
+        step.lines.some((line) => line.includes("gh pr create"))
+      ).length,
+      1
+    );
+  });
+
+  void test("never approves, merges or publishes", () => {
+    for (const forbidden of [
+      "gh pr merge",
+      "--approve",
+      "gh pr review",
+      "metadata:push",
+      "apps/site/public",
+      "app-store-screenshots.mjs prepare",
+    ]) {
+      assert.ok(!WORKFLOW.includes(forbidden), forbidden);
+    }
+  });
+});
+
+void describe("the device", () => {
+  void test("runs on the Xcode 27.2 image and checks the iPhone 18 Pro on iOS 27.2", () => {
+    const capture = job("capture");
+
+    assert.ok(settingsOf(capture).includes("    runs-on: xcode-27"));
+    assert.ok(
+      capture.some((line) => line.includes("/Applications/Xcode_27.2.app"))
+    );
+    assert.ok(
+      capture.some((line) =>
+        line.includes("com.apple.CoreSimulator.SimRuntime.iOS-27-2")
+      )
+    );
+    assert.ok(
+      capture.some((line) =>
+        line.includes("com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro")
+      )
+    );
+  });
+
+  void test("builds the capture app once and checks production bundles first", () => {
+    const names = stepsOf(job("capture")).map((step) => step.name);
+
+    const checkBundle = names.indexOf(
+      "Check production builds exclude the capture modules"
+    );
+
+    const build = names.indexOf("Build the capture app");
+
+    assert.ok(checkBundle !== -1 && build > checkBundle);
+    assert.equal(WORKFLOW.split("apps/mobile/capture/build.sh").length - 1, 1);
+  });
+});
