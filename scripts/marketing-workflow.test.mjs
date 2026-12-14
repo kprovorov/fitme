@@ -4,6 +4,7 @@
 // workflow file itself (Node built-ins only, so no YAML parser: the checks
 // read its jobs and steps by their indentation, which the file keeps).
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,13 @@ const LINES = WORKFLOW.split("\n").filter(
   (line) => !line.trimStart().startsWith("#")
 );
 
+const PLAN = fileURLToPath(
+  new URL("marketing-screenshots.mjs", import.meta.url)
+);
+
 const JOB = /^ {2}(?<name>[a-z-]+):$/u;
+const INPUT = /^ {6}(?<name>[a-z-]+):$/u;
+const OPTION = /^ {10}- (?<value>\S+)$/u;
 const STEP = /^ {6}- /u;
 const STEP_NAME = /^ {6}- name: (?<name>.+)$/u;
 const MAIN_ONLY = "if: github.ref == 'refs/heads/main'";
@@ -83,6 +90,48 @@ const settingsOf = (job) => job.slice(0, job.indexOf("    steps:"));
 const JOBS = jobs();
 
 /**
+ * A choice input's default and options.
+ * @param {string} name The input's name.
+ * @returns {{default: string | undefined, options: string[]}} Them.
+ */
+const input = (name) => {
+  const start = LINES.indexOf("    inputs:");
+  /** @type {{default: string | undefined, options: string[]}} */
+  const found = { default: undefined, options: [] };
+  let inside = false;
+
+  for (const line of LINES.slice(start + 1)) {
+    if (!line.startsWith("      ")) {
+      break;
+    }
+
+    const other = INPUT.exec(line)?.groups?.name;
+
+    if (other !== undefined) {
+      inside = other === name;
+    } else if (inside) {
+      const option = OPTION.exec(line)?.groups?.value;
+
+      if (option !== undefined) {
+        found.options.push(option);
+      }
+
+      if (line.startsWith("        default: ")) {
+        found.default = line.slice("        default: ".length);
+      }
+
+      if (line.startsWith("        type: ")) {
+        assert.equal(line.trim(), "type: choice", name);
+      }
+    }
+  }
+
+  assert.ok(found.options.length > 0, `no choice input ${name}`);
+
+  return found;
+};
+
+/**
  * @param {string} name A job's name.
  * @returns {string[]} Its lines.
  */
@@ -101,6 +150,26 @@ void describe("the trigger", () => {
     ).filter((line) => /^ {2}\S/u.test(line));
 
     assert.deepEqual(on, ["  workflow_dispatch:"]);
+  });
+
+  void test("offers all and each Scene and App language of the run plan, all by default", () => {
+    const result = spawnSync(process.execPath, [PLAN, "plan"], {
+      encoding: "utf-8",
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+
+    /** @type {{languages: {appLanguage: string}[], scenes: {id: string}[]}} */
+    const plan = JSON.parse(result.stdout);
+
+    assert.deepEqual(input("scenes"), {
+      default: "all",
+      options: ["all", ...plan.scenes.map(({ id }) => id)],
+    });
+    assert.deepEqual(input("languages"), {
+      default: "all",
+      options: ["all", ...plan.languages.map(({ appLanguage }) => appLanguage)],
+    });
   });
 
   void test("passes its inputs to steps through the environment only", () => {

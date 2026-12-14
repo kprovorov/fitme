@@ -20,15 +20,49 @@ name: Generate marketing screenshots
 
 on:
   workflow_dispatch:
+    # One value each (a choice can't take several): all, or one Scene / one
+    # App language. The options are selection.json's Scenes and the App
+    # languages, in the run plan's order (scripts/marketing-workflow.test.mjs
+    # holds them equal). The first run must leave both on all.
     inputs:
       scenes:
-        description: Scene ids, comma-separated (empty = every Scene). The first run must leave both filters empty
-        required: false
-        type: string
+        description: Scene (all = every Scene). The first run must capture all
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - bench-press
+          - plan-detail
+          - arnold-plan-proposal
+          - arnold-warmup
+          - library
+          - exercise-barbell-bent-over-row
+          - exercise-cable-bar-curl
+          - exercise-kettlebell-single-arm-row
+          - exercise-machine-pulldown
       languages:
-        description: App language codes, comma-separated, e.g. en,uk (empty = every App language)
-        required: false
-        type: string
+        description: App language (all = every App language). The first run must capture all
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - en
+          - uk
+          - es
+          - ca
+          - fr
+          - de
+          - it
+          - pt-BR
+          - pt-PT
+          - pl
+          - zh-Hans
+          - zh-Hant
+          - ja
+          - ko
+          - nl
 
 permissions:
   contents: read

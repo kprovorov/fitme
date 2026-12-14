@@ -7,6 +7,9 @@
 //   node scripts/marketing-dispatch.mjs --ref <git ref> [--scenes a,b]
 //        [--languages x,y] [--root <checkout>]
 //
+// A filter of `all` (the workflow's choice inputs' default) or blank means
+// every value of it.
+//
 // - Refuses any ref but main's (`refs/heads/main`): the workflow's private
 //   inputs (the Library token, the athlete's email) are main's alone.
 // - Checks the selection through the run plan (marketing-screenshots.mjs
@@ -38,6 +41,15 @@ const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** The one ref the workflow runs on. */
 export const MAIN_REF = "refs/heads/main";
+
+/** The choice inputs' value for every Scene or every App language. */
+export const ALL = "all";
+
+/**
+ * @param {string} filter A filter as dispatched.
+ * @returns {string} It as the run plan takes it: blank for every value.
+ */
+const planFilter = (filter) => (filter.trim() === ALL ? "" : filter);
 
 const IMAGE_DIRS = [
   "marketing/screenshots/iphone",
@@ -208,7 +220,11 @@ export const checkDispatch = ({
     };
   }
 
-  const chosen = planFor(["--scenes", scenes, "--languages", languages], root);
+  const chosen = planFor(
+    ["--scenes", planFilter(scenes), "--languages", planFilter(languages)],
+    root
+  );
+
   const full = planFor([], root);
   const tracked = trackedImages(root);
 
@@ -235,7 +251,7 @@ export const checkDispatch = ({
   if (!(holdsCollection || chosen.plan.complete)) {
     return {
       problems: [
-        `the checkout doesn't hold the complete collection yet: the first run replaces it and must capture every Scene in every App language (leave both filters empty), not ${chosen.plan.captures.length} of ${full.plan.captures.length} pairs`,
+        `the checkout doesn't hold the complete collection yet: the first run replaces it and must capture every Scene in every App language (leave both inputs on all), not ${chosen.plan.captures.length} of ${full.plan.captures.length} pairs`,
       ],
     };
   }

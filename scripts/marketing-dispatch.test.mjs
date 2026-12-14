@@ -158,6 +158,28 @@ void describe("the selection", () => {
     }
   });
 
+  void test("resolves all to every Scene and App language", () => {
+    const root = checkout(NOVEMBER);
+
+    const result = run([
+      "--ref",
+      MAIN,
+      "--root",
+      root,
+      "--scenes",
+      "all",
+      "--languages",
+      "all",
+    ]);
+
+    assert.equal(result.status, 0, result.stderr);
+
+    const printed = outputs(result.stdout);
+    assert.equal(printed.complete, "true");
+    assert.equal(printed.pairs, "135");
+    assert.equal(printed.replacement, "true");
+  });
+
   void test("resolves blank filters to every Scene and App language", () => {
     const root = checkout(NOVEMBER);
 
