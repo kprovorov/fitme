@@ -56,6 +56,22 @@ export const captureProStates = [
  * doesn't know, since the schema is strict.
  */
 export const captureStartupSchema = z.strictObject({
+  /**
+   * Holds the clock still from the moment one of the app's own writes is
+   * answered, then moves it on once by `advanceSeconds` (`app/clock-hold.ts`):
+   * what that write started, a rest's countdown, then reads the same on every
+   * run. `null` lets the clock run on from `now`.
+   */
+  clockHold: z
+    .strictObject({
+      /** The write, as the app sends it to the fixture server. */
+      after: z.strictObject({
+        method: z.enum(["DELETE", "PATCH", "POST", "PUT"]),
+        path: z.string().startsWith("/v1/"),
+      }),
+      advanceSeconds: z.number().positive(),
+    })
+    .nullable(),
   /** Counts the Scenes the runner picked, so each launch is told apart. */
   launch: z.int().positive(),
   /** Frames for the media a Scene shows. */

@@ -1,0 +1,23 @@
+# The bench press Scene's final interaction (`server/scenes/bench-press.ts`,
+# `LOGGED_BY_FLOW`): log set 2 through its row's own Log button, which saves
+# it and starts the rest, then drag the sets clear of the rest timer. The
+# attempt runs it right after launch and waits for the Scene's content after
+# it, so it waits for the screen itself first.
+appId: com.fitmeproject.ios.capture
+name: Bench press, log set 2
+---
+- extendedWaitUntil:
+    visible:
+      id: "log-set-button-2"
+    timeout: 60000
+- tapOn:
+    id: "log-set-button-2"
+# The rest timer fades in over the sets once the save is answered.
+- waitForAnimationToEnd:
+    timeout: 10000
+# A slow drag on the clip, so the content stops where the finger does: the
+# four rows above the rest timer, the clip still below the header.
+- swipe:
+    start: 50%, 45%
+    end: 50%, 39%
+    duration: 2000

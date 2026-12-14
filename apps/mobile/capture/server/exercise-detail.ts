@@ -17,6 +17,12 @@ import type { CaptureScene, ExpectedElement } from "./scene";
 /** The Library's objects (its videos), on Supabase's storage endpoint. */
 const OBJECT_PATH = "/storage/v1/object/public/library";
 
+/** An Exercise's clip's path on the fixture server, as the app asks for it. */
+export const clipPath = (
+  slug: string,
+  { extension, oid }: { readonly extension: string; readonly oid: string }
+) => `${OBJECT_PATH}/${slug}/${oid}.${extension}`;
+
 /**
  * Where to hold a clip to show its frame `frame` (from 0): the middle of
  * that frame, so neither rounding nor the frame's edge picks its neighbour.
@@ -82,8 +88,7 @@ export const exerciseDetailScene = ({
       );
     }
 
-    const { extension, oid } = exercise.video;
-    const videoPath = `${OBJECT_PATH}/${slug}/${oid}.${extension}`;
+    const videoPath = clipPath(slug, exercise.video);
 
     if (snapshot.lookup(videoPath) === null) {
       throw new SceneUnavailableError(

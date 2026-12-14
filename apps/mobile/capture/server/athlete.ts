@@ -58,6 +58,7 @@ export const startAthlete = (
   return {
     media: { [PROFILE_PHOTO]: solidPng(256, 256, [72, 72, 80]) },
     startup: {
+      clockHold: null,
       media: { videoSeconds: null },
       now: capturedAt,
       pro: "renewing",

@@ -226,7 +226,7 @@ describe("the capture device", () => {
 describe("the attempt's flow", () => {
   it("matches a label as written, alone or before a comma", () => {
     const pattern = new RegExp(
-      `^${textPattern({ id: "x", label: "Curl (Cable) 2.0", media: null })}$`,
+      `^${textPattern({ label: "Curl (Cable) 2.0" })}$`,
       "u"
     );
 
@@ -300,6 +300,24 @@ describe("the attempt's flow", () => {
 
     expect(flow.match(/ {6}id: /gu)).toHaveLength(1);
     expect(flow).toContain('      id: "single-card"');
+  });
+
+  it("waits for an element with no label by its id alone", () => {
+    const flow = attemptFlow({
+      expectation: {
+        list: null,
+        video: null,
+        visible: [
+          { id: "row", media: null, testId: "set-row-1" },
+          { id: "rest", label: "Rest", media: null },
+        ],
+      },
+      sceneFlow: null,
+    });
+
+    expect(flow).toContain('      id: "set-row-1"');
+    // The row has no text to wait for: its id alone.
+    expect(flow.match(/ {6}text: /gu)).toHaveLength(1);
   });
 });
 

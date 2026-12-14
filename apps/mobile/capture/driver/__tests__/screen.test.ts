@@ -5,7 +5,7 @@ import {
   parseHierarchy,
   visibleArea,
 } from "~/capture/driver/screen";
-import type { SceneExpectation } from "~/capture/server/scene";
+import type { ExpectedElement, SceneExpectation } from "~/capture/server/scene";
 
 interface Node {
   label?: string;
@@ -349,6 +349,137 @@ describe("the screen check", () => {
     ]);
 
     expect(result.problems).toEqual([]);
+  });
+
+  it("finds an element with no label by its test id, and what sits inside it", () => {
+    // A set's row: a container with no text of its own, its cells inside.
+    const rows: SceneExpectation = {
+      list: null,
+      video: null,
+      visible: [
+        { id: "row-1", media: null, testId: "set-row-1" },
+        {
+          id: "previous-1",
+          label: "Previous: 8",
+          media: null,
+          within: "row-1",
+        },
+      ],
+    };
+
+    const shown = (rowId: string) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            {
+              bounds: "[16,300][386,344]",
+              children: [{ bounds: "[40,310][120,334]", label: "Previous: 8" }],
+              id: rowId,
+            },
+            ...TAB_BAR,
+          ])
+        ),
+        rows,
+        TABS
+      ).problems;
+
+    expect(shown("set-row-1")).toEqual([]);
+    expect(shown("set-row-2")).toEqual([
+      { message: '"row-1" isn\'t on screen', reason: "missing-content" },
+      { message: '"previous-1" isn\'t on screen', reason: "missing-content" },
+    ]);
+  });
+
+  it("fails an element the Scene must not show, anywhere in the visible area", () => {
+    const locked: SceneExpectation = {
+      absent: [
+        {
+          id: "log-button-4",
+          label: "Log set 4",
+          media: null,
+          testId: "log-set-button-4",
+        },
+      ],
+      list: null,
+      video: null,
+      visible: [{ id: "title", label: "Library", media: null }],
+    };
+
+    const shown = (button: { bounds: string; id: string; label: string }) =>
+      checkScreen(
+        parseHierarchy(hierarchy([TITLE, button, ...TAB_BAR])),
+        locked,
+        TABS
+      ).problems;
+
+    expect(
+      shown({
+        bounds: "[340,400][380,440]",
+        id: "log-set-button-4",
+        label: "Log set 4",
+      })
+    ).toEqual([
+      {
+        message: '"log-button-4" is on screen, which the Scene must not show',
+        reason: "missing-content",
+      },
+    ]);
+    // Another row's button, or one under the tab bar, is no such state.
+    expect(
+      shown({
+        bounds: "[340,400][380,440]",
+        id: "log-set-button-3",
+        label: "Log set 3",
+      })
+    ).toEqual([]);
+    expect(
+      shown({
+        bounds: "[340,810][380,840]",
+        id: "log-set-button-4",
+        label: "Log set 4",
+      })
+    ).toEqual([]);
+  });
+
+  it("lets an expected element sit over the one it's drawn over, and nothing else", () => {
+    const clip = { bounds: "[16,120][386,397]", id: "exercise-video" };
+    const badge = { bounds: "[32,360][100,384]", label: "Chest" };
+    const timer = { bounds: "[16,150][386,220]", label: "Rest, 1:24 left" };
+
+    const expectation = (overClip: boolean): SceneExpectation => {
+      const chest: ExpectedElement = {
+        id: "chest",
+        label: "Chest",
+        media: null,
+      };
+
+      if (overClip) {
+        chest.over = "clip";
+      }
+
+      return {
+        list: null,
+        video: null,
+        visible: [{ id: "clip", media: null, testId: "exercise-video" }, chest],
+      };
+    };
+
+    const problems = (nodes: Node[], overClip = true) =>
+      checkScreen(
+        parseHierarchy(hierarchy([...nodes, ...TAB_BAR])),
+        expectation(overClip),
+        TABS
+      ).problems;
+
+    expect(problems([clip, badge])).toEqual([]);
+    // Not said to be over it: an overlay like any other.
+    expect(problems([clip, badge], false)).toContainEqual(
+      expect.objectContaining({ reason: "overlay" })
+    );
+    // Something else over the clip still is one.
+    expect(problems([clip, badge, timer])).toContainEqual(
+      expect.objectContaining({ reason: "overlay" })
+    );
   });
 
   it("still finds an overlay with text of its own over the content", () => {

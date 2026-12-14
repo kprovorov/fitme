@@ -40,6 +40,7 @@ export const scene: CaptureScene = {
     return {
       media: { [PROFILE_PHOTO]: solidPng(256, 256, [192, 255, 56]) },
       startup: {
+        clockHold: null,
         media: { videoSeconds: null },
         now: "2026-11-21T09:41:00.000Z",
         pro: "renewing",

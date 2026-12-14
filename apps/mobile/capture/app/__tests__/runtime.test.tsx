@@ -7,6 +7,7 @@ import { z } from "zod";
 // The capture modules standing in for Clerk and RevenueCat, as the capture
 // bundle has them in their place (`metro/capture.mjs`).
 import { useUser } from "~/capture/app/clerk";
+import { HOLD_SETTLE_MS } from "~/capture/app/clock-hold";
 import Purchases from "~/capture/app/purchases";
 import { CAPTURE_ORIGIN, CAPTURE_PATHS } from "~/capture/contract";
 import type { CaptureReport, CaptureStartup } from "~/capture/contract";
@@ -30,6 +31,7 @@ jest.mock("expo-image", () => ({
 }));
 
 const SCENE: CaptureStartup = {
+  clockHold: null,
   launch: 2,
   media: { videoSeconds: null },
   now: "2026-11-21T09:41:00.000Z",
@@ -190,6 +192,36 @@ describe("the capture runtime", () => {
     expect(elapsed).toBeLessThan(60_000);
     expect(new Date().toISOString().slice(0, 10)).toBe("2026-11-21");
     expect(new Date("2020-01-02T00:00:00.000Z").getUTCFullYear()).toBe(2020);
+  });
+
+  it("holds the Scene's clock once its write is answered, then moves it on", async () => {
+    const path = "/v1/workout-session-sets/set-2";
+
+    startupAnswer = {
+      body: {
+        ...SCENE,
+        clockHold: { advanceSeconds: 36, after: { method: "PATCH", path } },
+      },
+      status: 200,
+    };
+
+    await renderApp();
+    await screen.findByText("Sam Capture");
+
+    // Another request leaves it running; the Scene's write holds it.
+    await fetch(`${CAPTURE_ORIGIN}${path}`);
+    await fetch(`${CAPTURE_ORIGIN}${path}`, { method: "PATCH" });
+    const held = Date.now();
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, HOLD_SETTLE_MS / 2);
+    });
+    expect(Date.now()).toBe(held);
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, HOLD_SETTLE_MS);
+    });
+    expect(Date.now()).toBe(held + 36_000);
   });
 
   it("opens the Scene's route", async () => {
