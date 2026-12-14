@@ -33,11 +33,9 @@ on:
 permissions:
   contents: read
 
-# One run at a time: two would race for the review branch. Never cancel one
-# half-way through hours of captures.
-concurrency:
-  group: marketing-screenshots
-  cancel-in-progress: false
+# No concurrency group: GitHub keeps one pending run per group and cancels
+# the older one, which would drop a dispatch silently. Runs don't share
+# anything: each has its own runner and its own review branch.
 
 jobs:
   guard:
@@ -97,9 +95,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     # The image with Xcode 27.2 and its iOS 27.2 simulators (iPhone 18 Pro).
     runs-on: xcode-27
-    # The Release build takes 30 to 50 minutes; each of the 135 pairs takes
-    # one to two, three attempts at most. GitHub-hosted jobs stop at 6 hours.
-    timeout-minutes: 350
+    # The Release build takes 30 to 50 minutes and each of the 135 pairs one
+    # to two, three attempts at most, each cut off after 8 minutes. As close
+    # to GitHub-hosted jobs' 6-hour limit as it can be.
+    timeout-minutes: 355
     environment: marketing-screenshots
     env:
       # Maestro, pinned as the E2E workflow pins it: the installer takes the
@@ -248,12 +247,16 @@ jobs:
           SCENES: ${{ needs.guard.outputs.scenes }}
           LANGUAGES: ${{ needs.guard.outputs.languages }}
           SCREENSHOTS_ATHLETE_EMAIL: ${{ secrets.SCREENSHOTS_USER_EMAIL }}
+          # Maestro builds and starts its XCTest driver on the first attempt,
+          # which takes close to its 2-minute default on GitHub's Macs (ms).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |
           export SCREENSHOTS_LIBRARY_SNAPSHOT="$MARKETING_TEMP/library-snapshot"
           node scripts/marketing-screenshots.mjs run \
             --scenes "$SCENES" --languages "$LANGUAGES" \
             --out "$MARKETING_TEMP/run" \
             --provenance "$MARKETING_TEMP/provenance.json" \
+            --attempt-timeout 480 \
             -- "$GITHUB_WORKSPACE/apps/mobile/capture/attempt.sh"
 
       # Why each failed attempt failed: a reason code per attempt, with a
@@ -340,7 +343,7 @@ jobs:
         run: |
           branch="marketing-screenshots/run-$GITHUB_RUN_ID"
           if [ "$MODE" = replacement ]; then
-            title="chore(marketing): replace the marketing screenshots with the nine Scenes"
+            title="chore(marketing): replace the marketing screenshots with the Scene collection"
           else
             title="chore(marketing): refresh the marketing screenshots"
           fi
