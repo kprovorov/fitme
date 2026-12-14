@@ -293,7 +293,7 @@ const rowState = (
     return {
       id: `logged-${number}`,
       label: i18n.t("sets.row.logged", { order: number }),
-      media: null,
+      media: [],
       testId: `set-number-${number}`,
       within,
     };
@@ -303,7 +303,7 @@ const rowState = (
     return {
       id: `locked-${number}`,
       label: i18n.t("sets.row.repsInput", { order: number }),
-      media: null,
+      media: [],
       testId: `set-reps-input-${number}`,
       within,
     };
@@ -313,7 +313,7 @@ const rowState = (
   return {
     id: `current-${number}`,
     label: i18n.t("sets.row.log", { order: number }),
-    media: null,
+    media: [],
     testId: `log-set-button-${number}`,
     within,
   };
@@ -342,7 +342,7 @@ const rowElements = (
     }
 
     return [
-      { id: row, media: null, testId: `set-row-${number}` },
+      { id: row, media: [], testId: `set-row-${number}` },
       {
         id: `previous-${number}`,
         label: i18n.t("sets.previousSet", {
@@ -355,7 +355,7 @@ const rowElements = (
             weightLabel
           ),
         }),
-        media: null,
+        media: [],
         within: row,
       },
       rowState(i18n, open, number),
@@ -377,7 +377,7 @@ const absentElements = (
     const logButton: ExpectedElement = {
       id: `log-button-${number}`,
       label: i18n.t("sets.row.log", { order: number }),
-      media: null,
+      media: [],
       testId: `log-set-button-${number}`,
     };
 
@@ -391,7 +391,7 @@ const absentElements = (
           {
             id: `logged-${number}`,
             label: i18n.t("sets.row.logged", { order: number }),
-            media: null,
+            media: [],
             testId: `set-number-${number}`,
           },
         ]
@@ -406,13 +406,13 @@ const overClip = (
   {
     id: "how-to",
     label: i18n.t("workoutSessionExercise.howTo"),
-    media: null,
+    media: [],
     over: CLIP_ELEMENT,
   },
   ...muscleGroups.map((muscleGroup) => ({
     id: `muscle-group-${muscleGroup}`,
     label: i18n.t(`choices.muscleGroup.${muscleGroup}`),
-    media: null,
+    media: [],
     over: CLIP_ELEMENT,
   })),
 ];
@@ -484,7 +484,7 @@ export const scene: CaptureScene = {
           seconds: BENCH_PRESS_FRAME,
         },
         visible: [
-          { id: CLIP_ELEMENT, media: null, testId: EXERCISE_VIDEO },
+          { id: CLIP_ELEMENT, media: [], testId: EXERCISE_VIDEO },
           ...overClip(i18n, bench.muscle_groups),
           // The unit the session's weights are in, as its table names it.
           ...rowElements(i18n, open, unitName(i18n, open.session.weight_unit)),
@@ -493,7 +493,7 @@ export const scene: CaptureScene = {
             label: i18n.t("sets.rest.left", {
               clock: formatElapsed(rest.remainingSeconds * 1000),
             }),
-            media: null,
+            media: [],
           },
         ],
       },

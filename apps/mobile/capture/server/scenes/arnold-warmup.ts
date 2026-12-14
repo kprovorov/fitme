@@ -107,7 +107,7 @@ export const scene: CaptureScene = {
           label: i18n.t("exercise.spoken.equipment", {
             equipment: i18n.t(`choices.equipment.${item}`),
           }),
-          media: null,
+          media: [],
           testId: EQUIPMENT_BADGE,
           within: slug,
         })),
@@ -116,7 +116,7 @@ export const scene: CaptureScene = {
           label: i18n.t("exercise.spoken.difficulty", {
             difficulty: i18n.t(`exercise.difficulty.${difficulty}`),
           }),
-          media: null,
+          media: [],
           testId: DIFFICULTY_BADGE,
           within: slug,
         },
@@ -143,9 +143,9 @@ export const scene: CaptureScene = {
           {
             id: "request",
             label: conversation.userMessage.trim(),
-            media: null,
+            media: [],
           },
-          { id: "reply", label: conversation.reply.trim(), media: null },
+          { id: "reply", label: conversation.reply.trim(), media: [] },
           ...cards,
         ],
       },

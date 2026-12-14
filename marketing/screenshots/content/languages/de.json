@@ -2,10 +2,10 @@
   "plan": {
     "name": "Oberkörper-/Unterkörper-Split",
     "routines": {
-      "upperA": "Oberkörper A — Brust & Rücken",
-      "lowerA": "Unterkörper A — Fokus Quadrizeps",
-      "upperB": "Oberkörper B — Schultern & Arme",
-      "lowerB": "Unterkörper B — Gesäß & Beinbeuger"
+      "upperA": "Brust & Rücken",
+      "lowerA": "Quadrizeps-Fokus",
+      "upperB": "Schultern & Arme",
+      "lowerB": "Gesäß & Beinbeuger"
     }
   },
   "arnold": {

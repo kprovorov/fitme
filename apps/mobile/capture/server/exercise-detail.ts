@@ -118,21 +118,21 @@ export const exerciseDetailScene = ({
         label: t("exercise.spoken.equipment", {
           equipment: choice("choices.equipment", item),
         }),
-        media: null,
+        media: [],
       })),
       {
         id: `difficulty-${exercise.difficulty}`,
         label: t("exercise.spoken.difficulty", {
           difficulty: choice("exercise.difficulty", exercise.difficulty),
         }),
-        media: null,
+        media: [],
       },
       ...exercise.movement_patterns.map((pattern) => ({
         id: `movement-pattern-${pattern}`,
         label: t("exercise.spoken.movementPattern", {
           movementPattern: choice("choices.movementPattern", pattern),
         }),
-        media: null,
+        media: [],
       })),
     ];
 
@@ -150,16 +150,16 @@ export const exerciseDetailScene = ({
           {
             id: CLIP_ELEMENT,
             label: t("exercise.spoken.clip", { name }),
-            media: null,
+            media: [],
           },
-          { id: "name", label: name, media: null },
+          { id: "name", label: name, media: [] },
           ...badges,
-          { id: "short-description", label: description, media: null },
+          { id: "short-description", label: description, media: [] },
           // Add Note, which shows only while the Exercise has no note.
           {
             id: "add-note",
             label: t("notes.spoken.add", { exercise: name }),
-            media: null,
+            media: [],
           },
         ],
       },

@@ -148,18 +148,18 @@ describe("the Library Scene", () => {
           {
             id: "example-beta",
             label: "Приклад Абрикос",
-            media: `${THUMBNAIL}/example-beta/${"2".repeat(64)}.jpg`,
+            media: [`${THUMBNAIL}/example-beta/${"2".repeat(64)}.jpg`],
           },
           {
             id: "example-alpha",
             label: "Приклад Яблуко",
-            media: `${THUMBNAIL}/example-alpha/${"1".repeat(64)}.jpg`,
+            media: [`${THUMBNAIL}/example-alpha/${"1".repeat(64)}.jpg`],
           },
         ],
         required: LIBRARY_REQUIRED_ROWS,
       },
       video: null,
-      visible: [{ id: "title", label: "Бібліотека", media: null }],
+      visible: [{ id: "title", label: "Бібліотека", media: [] }],
     });
     expect(startup).toMatchObject({
       now: "2026-12-14T09:41:00.000Z",

@@ -186,13 +186,13 @@ describe("the bench press Scene", () => {
     const { expect: expectation } = pick(fixture);
 
     expect(expectation?.visible).toEqual([
-      { id: "clip", media: null, testId: "exercise-video" },
-      { id: "how-to", label: "How to?", media: null, over: "clip" },
-      { id: "muscle-group-chest", label: "Chest", media: null, over: "clip" },
+      { id: "clip", media: [], testId: "exercise-video" },
+      { id: "how-to", label: "How to?", media: [], over: "clip" },
+      { id: "muscle-group-chest", label: "Chest", media: [], over: "clip" },
       {
         id: "muscle-group-triceps",
         label: "Triceps",
-        media: null,
+        media: [],
         over: "clip",
       },
       ...[
@@ -205,39 +205,39 @@ describe("the bench press Scene", () => {
         const row = `row-${number}`;
 
         return [
-          { id: row, media: null, testId: `set-row-${number}` },
+          { id: row, media: [], testId: `set-row-${number}` },
           {
             id: `previous-${number}`,
             label: `Previous: ${reps} reps at 80 kg`,
-            media: null,
+            media: [],
             within: row,
           },
           {
             logged: {
               id: `logged-${number}`,
               label: `Set ${number}, logged`,
-              media: null,
+              media: [],
               testId: `set-number-${number}`,
               within: row,
             },
             "logged-by-flow": {
               id: `logged-${number}`,
               label: `Set ${number}, logged`,
-              media: null,
+              media: [],
               testId: `set-number-${number}`,
               within: row,
             },
             current: {
               id: `current-${number}`,
               label: `Log set ${number}`,
-              media: null,
+              media: [],
               testId: `log-set-button-${number}`,
               within: row,
             },
             locked: {
               id: `locked-${number}`,
               label: `Set ${number} reps`,
-              media: null,
+              media: [],
               testId: `set-reps-input-${number}`,
               within: row,
             },
@@ -247,7 +247,7 @@ describe("the bench press Scene", () => {
       {
         id: "rest",
         label: "Rest, 1:24 left",
-        media: null,
+        media: [],
       },
     ]);
 

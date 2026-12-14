@@ -62,11 +62,11 @@ const EXPECTATION: SceneExpectation = {
     items: ["A", "B", "C", "D"].map((label) => ({
       id: `slug-${label.toLowerCase()}`,
       label,
-      media: `/media/${label}.jpg`,
+      media: [`/media/${label}.jpg`],
     })),
     required: 2,
   },
-  visible: [{ id: "title", label: "Library", media: null }],
+  visible: [{ id: "title", label: "Library", media: [] }],
 };
 
 const TITLE: Node = { bounds: "[150,60][250,90]", label: "Library" };
@@ -133,7 +133,7 @@ describe("the screen check", () => {
         items: ["slug-a", "slug-b", "slug-c"].map((id, index) => ({
           id,
           label: index < 2 ? "Same" : "Other",
-          media: `/media/${id}.jpg`,
+          media: [`/media/${id}.jpg`],
         })),
         required: 3,
       },
@@ -244,6 +244,66 @@ describe("the screen check", () => {
     expect(result.problems).toEqual([]);
   });
 
+  it("asks for every image of a row that shows several", () => {
+    const rows: SceneExpectation = {
+      list: {
+        items: ["Upper A", "Lower A"].map((label, index) => ({
+          id: `routine-${index + 1}`,
+          label,
+          media: [1, 2, 3].map((image) => `/media/${index + 1}-${image}.jpg`),
+        })),
+        required: 2,
+      },
+      video: null,
+      visible: [],
+    };
+
+    const result = checkScreen(
+      parseHierarchy(hierarchy([row("Upper A", 200), row("Lower A", 300)])),
+      rows,
+      TABS
+    );
+
+    expect(result.problems).toEqual([]);
+    expect(result.media).toEqual([
+      "/media/1-1.jpg",
+      "/media/1-2.jpg",
+      "/media/1-3.jpg",
+      "/media/2-1.jpg",
+      "/media/2-2.jpg",
+      "/media/2-3.jpg",
+    ]);
+  });
+
+  it("ignores the scroll indicator of a scroll view whose content is nested twice", () => {
+    const result = check([
+      TITLE,
+      {
+        bounds: "[0,0][402,874]",
+        children: [
+          // A ScrollView's content view and its content container, both
+          // running past the screen.
+          {
+            bounds: "[0,116][402,990]",
+            children: [
+              {
+                bounds: "[0,116][402,990]",
+                children: [row("A", 200), row("B", 280)],
+              },
+            ],
+          },
+          {
+            bounds: "[369,116][399,812]",
+            label: "Vertical scroll bar, 2 pages",
+          },
+        ],
+      },
+      ...TAB_BAR,
+    ]);
+
+    expect(result.problems).toEqual([]);
+  });
+
   it("ignores the elements inside a row and unlabelled containers on top", () => {
     const result = check([
       TITLE,
@@ -264,7 +324,7 @@ describe("the screen check", () => {
       visible: ["A", "B"].map((label) => ({
         id: `slug-${label.toLowerCase()}`,
         label,
-        media: `/media/${label}.jpg`,
+        media: [`/media/${label}.jpg`],
         testId: "single-card",
       })),
     };
@@ -294,8 +354,8 @@ describe("the screen check", () => {
       list: null,
       video: null,
       visible: [
-        { id: "card-a", label: "A", media: null },
-        { id: "badge-a", label: "Beginner", media: null, within: "card-a" },
+        { id: "card-a", label: "A", media: [] },
+        { id: "badge-a", label: "Beginner", media: [], within: "card-a" },
       ],
     };
 
@@ -357,11 +417,11 @@ describe("the screen check", () => {
       list: null,
       video: null,
       visible: [
-        { id: "row-1", media: null, testId: "set-row-1" },
+        { id: "row-1", media: [], testId: "set-row-1" },
         {
           id: "previous-1",
           label: "Previous: 8",
-          media: null,
+          media: [],
           within: "row-1",
         },
       ],
@@ -396,13 +456,13 @@ describe("the screen check", () => {
         {
           id: "log-button-4",
           label: "Log set 4",
-          media: null,
+          media: [],
           testId: "log-set-button-4",
         },
       ],
       list: null,
       video: null,
-      visible: [{ id: "title", label: "Library", media: null }],
+      visible: [{ id: "title", label: "Library", media: [] }],
     };
 
     const shown = (button: { bounds: string; id: string; label: string }) =>
@@ -450,7 +510,7 @@ describe("the screen check", () => {
       const chest: ExpectedElement = {
         id: "chest",
         label: "Chest",
-        media: null,
+        media: [],
       };
 
       if (overClip) {
@@ -460,7 +520,7 @@ describe("the screen check", () => {
       return {
         list: null,
         video: null,
-        visible: [{ id: "clip", media: null, testId: "exercise-video" }, chest],
+        visible: [{ id: "clip", media: [], testId: "exercise-video" }, chest],
       };
     };
 

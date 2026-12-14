@@ -162,13 +162,13 @@ describe("the Exercise detail Scenes", () => {
     expect(
       expectation?.visible.map(({ id, label, media }) => [id, label, media])
     ).toEqual([
-      ["clip", "Відео: Приклад 1", null],
-      ["name", "Приклад 1", null],
-      ["equipment-barbell", "Обладнання: Штанга", null],
-      ["difficulty-intermediate", "Складність: Середній рівень", null],
-      ["movement-pattern-pull", "Тип руху: Тяга", null],
-      ["short-description", "Опис 1", null],
-      ["add-note", "Додати нотатку до вправи Приклад 1", null],
+      ["clip", "Відео: Приклад 1", []],
+      ["name", "Приклад 1", []],
+      ["equipment-barbell", "Обладнання: Штанга", []],
+      ["difficulty-intermediate", "Складність: Середній рівень", []],
+      ["movement-pattern-pull", "Тип руху: Тяга", []],
+      ["short-description", "Опис 1", []],
+      ["add-note", "Додати нотатку до вправи Приклад 1", []],
     ]);
   });
 
