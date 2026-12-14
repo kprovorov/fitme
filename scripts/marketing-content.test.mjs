@@ -220,7 +220,7 @@ void describe("the bench press", () => {
 
     assert.equal(previous?.status, "finished");
     assert.equal(open?.status, "in_progress");
-    assert.equal(open?.routine.name, "Oberkörper A — Brust & Rücken");
+    assert.equal(open?.routine.name, "Brust & Rücken");
     assert.deepEqual(open?.exercises[0]?.previous_sets, [
       { number: 1, reps_completed: 8, weight_completed: 80 },
       { number: 2, reps_completed: 8, weight_completed: 80 },
