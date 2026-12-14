@@ -24,6 +24,7 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .github/workflows/shell-scripts.yml
+      - .github/workflows/marketing-screenshots.yml
 
 permissions:
   contents: read

@@ -1,0 +1,359 @@
+name: Generate marketing screenshots
+
+# Captures the marketing screenshots (project "Automate localized iPhone
+# marketing screenshots", ADR 0031): every chosen Scene in every chosen App
+# language on the isolated capture build (apps/mobile/capture), framed and
+# checked, then opens one review pull request against main with the images
+# that changed. Run it by hand on main; see marketing/screenshots/README.md,
+# Generating the screenshots.
+#
+# - guard refuses any ref but main and checks the selection before anything
+#   private is touched (scripts/marketing-dispatch.mjs).
+# - capture builds the capture app once on a Mac with Xcode 27.2, takes the
+#   private inputs from the marketing-screenshots environment (main only) and
+#   runs every pair through scripts/marketing-screenshots.mjs run. Any pair
+#   still failing after three attempts fails it: the pairs that passed and the
+#   run's manifest are uploaded, and no pull request is opened.
+# - deliver stages the run (scripts/marketing-screenshots.mjs stage) and,
+#   when an image changed, opens the pull request. It is the only job that
+#   can write to the repository. Nothing is approved, merged or published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: Scene ids, comma-separated (empty = every Scene). The first run must leave both filters empty
+        required: false
+        type: string
+      languages:
+        description: App language codes, comma-separated, e.g. en,uk (empty = every App language)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# One run at a time: two would race for the review branch. Never cancel one
+# half-way through hours of captures.
+concurrency:
+  group: marketing-screenshots
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scenes: ${{ steps.dispatch.outputs.scenes }}
+      languages: ${{ steps.dispatch.outputs.languages }}
+      complete: ${{ steps.dispatch.outputs.complete }}
+      pairs: ${{ steps.dispatch.outputs.pairs }}
+      replacement: ${{ steps.dispatch.outputs.replacement }}
+    steps:
+      # First, before any checkout: a run on another ref ends here, with no
+      # environment, secret or private repository reached.
+      - name: Refuse any ref but main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != refs/heads/main ]; then
+            echo "::error::Generate marketing screenshots runs on main only, not $REF."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      # The inputs reach the script as environment variables, never as text
+      # in the shell script. The selection it prints, resolved by the run
+      # plan, is all the later jobs use.
+      - name: Check the selection
+        id: dispatch
+        env:
+          REF: ${{ github.ref }}
+          SCENES: ${{ inputs.scenes }}
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          node scripts/marketing-dispatch.mjs --ref "$REF" --scenes "$SCENES" --languages "$LANGUAGES" > "$RUNNER_TEMP/dispatch"
+          cat "$RUNNER_TEMP/dispatch" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Marketing screenshots"
+            echo
+            echo "Commit \`$GITHUB_SHA\`."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/dispatch"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  capture:
+    needs: guard
+    if: github.ref == 'refs/heads/main'
+    # The image with Xcode 27.2 and its iOS 27.2 simulators (iPhone 18 Pro).
+    runs-on: xcode-27
+    # The Release build takes 30 to 50 minutes; each of the 135 pairs takes
+    # one to two, three attempts at most. GitHub-hosted jobs stop at 6 hours.
+    timeout-minutes: 350
+    environment: marketing-screenshots
+    env:
+      # Maestro, pinned as the E2E workflow pins it: the installer takes the
+      # latest release otherwise.
+      MAESTRO_VERSION: "2.11.0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit the run was dispatched from, throughout.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      # Every private input lives under the runner's temp directory, outside
+      # the checkout, and is removed at the end.
+      - name: Make the run's temp directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/marketing"
+          echo "MARKETING_TEMP=$RUNNER_TEMP/marketing" >> "$GITHUB_ENV"
+
+      # The capture device is iPhone 18 Pro on iOS 27.2 and nothing else: the
+      # attempt refuses any other too, but a missing one is cheaper to find
+      # before the build.
+      - name: Use Xcode 27.2 and check the device
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          version="$(xcodebuild -version | head -n 1)"
+          if [ "$version" != "Xcode 27.2" ]; then
+            echo "::error::Needs Xcode 27.2, found $version."
+            exit 1
+          fi
+          if ! xcrun simctl list runtimes -j | jq -e '.runtimes[] | select(.identifier == "com.apple.CoreSimulator.SimRuntime.iOS-27-2" and .isAvailable)' > /dev/null; then
+            echo "::error::The iOS 27.2 simulator runtime isn't available."
+            exit 1
+          fi
+          if ! xcrun simctl list devicetypes -j | jq -e '.devicetypes[] | select(.identifier == "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro")' > /dev/null; then
+            echo "::error::The iPhone 18 Pro simulator isn't available."
+            exit 1
+          fi
+          echo "XCODE_VERSION=$(xcodebuild -version | tr '\n' ' ' | sed -E 's/Xcode ([0-9.]+) Build version ([0-9A-Za-z]+).*/\1 (\2)/')" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v6
+
+      # The dependency cache holds public packages only; nothing of the
+      # Library, the content's email or a capture is ever cached.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Maestro CLI
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # The translated athlete, Plan and Conversations for every capture of
+      # the full plan: missing content stops every run, a filtered one too.
+      - name: Check the Scene content
+        run: node scripts/marketing-content.mjs check
+
+      # Exports the production and the capture bundles and fails unless the
+      # capture modules are in the capture bundle and nowhere else.
+      - name: Check production builds exclude the capture modules
+        run: pnpm --filter @fitme/mobile capture:check-bundle
+
+      # Once, for every attempt. It carries no service key and no private
+      # input: the athlete's email and the Library reach the fixture server
+      # at run time, never the bundle.
+      - name: Build the capture app
+        run: apps/mobile/capture/build.sh
+
+      - name: Plan the run
+        env:
+          SCENES: ${{ needs.guard.outputs.scenes }}
+          LANGUAGES: ${{ needs.guard.outputs.languages }}
+        run: |
+          node scripts/marketing-screenshots.mjs plan --scenes "$SCENES" --languages "$LANGUAGES" > "$MARKETING_TEMP/plan.json"
+          node scripts/marketing-content.mjs requests > "$MARKETING_TEMP/requests.json"
+
+      # The private fitme-library at the pinned revision, its Git LFS
+      # pointers only, in the runner's temp directory: never in the
+      # checkout, a cache or an artifact. The token goes in an HTTP header
+      # through the environment, so it's never written to a git config or a
+      # remote URL.
+      - name: Fetch the pinned Library
+        env:
+          LIBRARY_TOKEN: ${{ secrets.SCREENSHOTS_LIBRARY_TOKEN }}
+        run: |
+          repository="$(jq -r .repository marketing/screenshots/library.json)"
+          revision="$(jq -r .revision marketing/screenshots/library.json)"
+          header="$(printf 'x-access-token:%s' "$LIBRARY_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$header"
+          git init -q "$MARKETING_TEMP/fitme-library"
+          GIT_LFS_SKIP_SMUDGE=1 \
+            GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $header" \
+            git -C "$MARKETING_TEMP/fitme-library" fetch -q --depth 1 "https://github.com/$repository" "$revision"
+
+      # Only what the chosen Scenes show, every media file checked against
+      # the revision's Git LFS oid, downloaded from the public library bucket
+      # into a cache of this run's own.
+      - name: Prepare the Library snapshot
+        env:
+          MEDIA_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co/storage/v1/object/public/library
+        run: |
+          node scripts/marketing-library.mjs prepare \
+            --plan "$MARKETING_TEMP/plan.json" \
+            --requests "$MARKETING_TEMP/requests.json" \
+            --source "$MARKETING_TEMP/fitme-library" \
+            --out "$MARKETING_TEMP/library-snapshot" \
+            --cache "$MARKETING_TEMP/library-cache" \
+            --media-url "$MEDIA_URL"
+          rm -rf "$MARKETING_TEMP/fitme-library"
+
+      # Versions and names only: the run refuses a provenance holding any
+      # SCREENSHOTS_* value.
+      - name: Record the provenance
+        run: |
+          revision="$(jq -r .revision marketing/screenshots/library.json)"
+          jq -n \
+            --arg sourceCommit "$GITHUB_SHA" \
+            --arg fixtures "marketing/screenshots/content at ${GITHUB_SHA:0:12}" \
+            --arg media "fitme-library ${revision:0:12}" \
+            --arg node "$(node --version)" \
+            --arg pnpm "$(pnpm --version)" \
+            --arg maestro "$MAESTRO_VERSION" \
+            --arg xcode "$XCODE_VERSION" \
+            '{
+              sourceCommit: $sourceCommit,
+              device: "iPhone 18 Pro (iOS 27.2)",
+              fixtures: $fixtures,
+              media: $media,
+              tools: { maestro: $maestro, node: $node, pnpm: $pnpm, xcode: $xcode }
+            }' > "$MARKETING_TEMP/provenance.json"
+          cat "$MARKETING_TEMP/provenance.json"
+
+      # Each pair in a fresh attempt (a clean fixture server, a fresh install
+      # of the app, its storage emptied at launch), retried twice. The
+      # athlete's email reaches the fixture server and nothing else; the run
+      # discards what attempts print and refuses to write it anywhere.
+      - name: Capture the screenshots
+        env:
+          SCENES: ${{ needs.guard.outputs.scenes }}
+          LANGUAGES: ${{ needs.guard.outputs.languages }}
+          SCREENSHOTS_ATHLETE_EMAIL: ${{ secrets.SCREENSHOTS_USER_EMAIL }}
+        run: |
+          export SCREENSHOTS_LIBRARY_SNAPSHOT="$MARKETING_TEMP/library-snapshot"
+          node scripts/marketing-screenshots.mjs run \
+            --scenes "$SCENES" --languages "$LANGUAGES" \
+            --out "$MARKETING_TEMP/run" \
+            --provenance "$MARKETING_TEMP/provenance.json" \
+            -- "$GITHUB_WORKSPACE/apps/mobile/capture/attempt.sh"
+
+      # Why each failed attempt failed: a reason code per attempt, with a
+      # message only for the reasons whose messages hold nothing private
+      # (apps/mobile/capture/README.md, The capture run).
+      - name: Show the attempts' reasons
+        if: always()
+        run: |
+          log=apps/mobile/node_modules/.cache/capture/attempts.log
+          if [ -f "$log" ]; then cat "$log"; fi
+
+      # The pairs that passed and the run's manifest (provenance, attempts,
+      # reasons and hashes): what deliver stages, or after a failure what's
+      # left to download. Nothing else of the run is uploaded.
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: marketing-screenshots
+          path: ${{ runner.temp }}/marketing/run/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove the private inputs
+        if: always()
+        run: |
+          rm -rf "$MARKETING_TEMP/fitme-library" "$MARKETING_TEMP/library-snapshot" "$MARKETING_TEMP/library-cache"
+
+  deliver:
+    needs: [guard, capture]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # For the staging's own check that nothing it writes holds the athlete's
+    # email; main only, as the capture's.
+    environment: marketing-screenshots
+    # The only job that can write: the review branch and its pull request.
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: marketing-screenshots
+          path: ${{ runner.temp }}/marketing/run
+
+      # Checks the run again from its files, applies it to the checkout's
+      # collection and stages exactly the paths that change, then writes the
+      # pull request's body outside the repository.
+      - name: Stage the run
+        id: stage
+        env:
+          SCREENSHOTS_ATHLETE_EMAIL: ${{ secrets.SCREENSHOTS_USER_EMAIL }}
+        run: |
+          node scripts/marketing-screenshots.mjs stage \
+            --from "$RUNNER_TEMP/marketing/run" \
+            --report "$RUNNER_TEMP/marketing/report" > "$RUNNER_TEMP/marketing/stage.json"
+          cat "$RUNNER_TEMP/marketing/stage.json"
+          echo "changed=$(jq -r .changed "$RUNNER_TEMP/marketing/stage.json")" >> "$GITHUB_OUTPUT"
+          echo "mode=$(jq -r .mode "$RUNNER_TEMP/marketing/stage.json")" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/marketing/report/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Nothing changed
+        if: steps.stage.outputs.changed != 'true'
+        run: echo "::notice::No image changed, so no pull request."
+
+      # One branch and one pull request per run, for a human to review. The
+      # workflow never approves or merges it, and nothing reaches the Store
+      # listing or the website.
+      - name: Open the review pull request
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.stage.outputs.mode }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          branch="marketing-screenshots/run-$GITHUB_RUN_ID"
+          if [ "$MODE" = replacement ]; then
+            title="chore(marketing): replace the marketing screenshots with the nine Scenes"
+          else
+            title="chore(marketing): refresh the marketing screenshots"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -q -m "$title" -m "Captured by $RUN_URL from $GITHUB_SHA."
+          git push origin "$branch"
+          {
+            cat "$RUNNER_TEMP/marketing/report/report.md"
+            echo
+            echo "---"
+            echo
+            echo "Opened by [Generate marketing screenshots]($RUN_URL) from \`$GITHUB_SHA\`. Review every image before merging; nothing is approved, merged or published automatically. A pull request opened by the workflow starts no checks: close and reopen it to run them."
+          } > "$RUNNER_TEMP/marketing/body.md"
+          gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/marketing/body.md"

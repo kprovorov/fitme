@@ -117,12 +117,16 @@ const PLAN_SCRIPT = fileURLToPath(
 const USAGE = [
   "Usage: node scripts/marketing-content.mjs check [--content dir] [--config file]",
   "       node scripts/marketing-content.mjs show --scene id --language code [--content dir] [--config file]",
+  "       node scripts/marketing-content.mjs requests [--content dir] [--config file]",
 ].join("\n");
 
 /** The Scenes with content of their own; every other Scene shows the base. */
 export const BENCH_PRESS_SCENE = "bench-press";
 export const PLAN_PROPOSAL_SCENE = "arnold-plan-proposal";
 export const WARMUP_SCENE = "arnold-warmup";
+
+/** The Plan's own screen, which shows every Routine's Exercises. */
+export const PLAN_DETAIL_SCENE = "plan-detail";
 
 // The language every other one is compared with, so text left in English is
 // caught.
@@ -1850,6 +1854,33 @@ export const loadSceneContent = (capture, { contentDir, email }) => {
   return deepFreeze(snapshot);
 };
 
+/**
+ * The Exercises each Scene shows beyond its own `exerciseSlug`, as
+ * `node scripts/marketing-library.mjs prepare --requests` reads them: the
+ * Plan's for the Scenes drawing it (the Plan screen, the Workout tab's
+ * Routine cards under the bench press, the Plan Proposal's Routines) and the
+ * warmup's two Exercises. Derived from the content, so the snapshot never
+ * keeps a list of its own.
+ * @param {Training} training The training content.
+ * @returns {Record<string, {thumbnails: string[]}>} By Scene id.
+ */
+export const libraryRequests = (training) => {
+  const planSlugs = [
+    ...new Set(
+      training.plan.routines.flatMap(({ exercises }) =>
+        exercises.map(({ slug }) => slug)
+      )
+    ),
+  ];
+
+  return {
+    [BENCH_PRESS_SCENE]: { thumbnails: planSlugs },
+    [PLAN_DETAIL_SCENE]: { thumbnails: planSlugs },
+    [PLAN_PROPOSAL_SCENE]: { thumbnails: planSlugs },
+    [WARMUP_SCENE]: { thumbnails: [...new Set(training.warmupSlugs)] },
+  };
+};
+
 // ---------------------------------------------------------------------------
 // The command line.
 
@@ -1928,7 +1959,7 @@ const report = (problems) => {
 
 /**
  * @param {string[]} args Command arguments.
- * @returns {{command: "check" | "show", config?: string, content?: string, language?: string, scene?: string} | null} The command, when it's a usable one.
+ * @returns {{command: "check" | "requests" | "show", config?: string, content?: string, language?: string, scene?: string} | null} The command, when it's a usable one.
  */
 const parseCommand = (args) => {
   try {
@@ -1948,7 +1979,11 @@ const parseCommand = (args) => {
     const filtered =
       values.scene !== undefined || values.language !== undefined;
 
-    if (positionals.length === 1 && command === "check" && !filtered) {
+    if (
+      positionals.length === 1 &&
+      (command === "check" || command === "requests") &&
+      !filtered
+    ) {
       return { ...values, command };
     }
 
@@ -2050,11 +2085,15 @@ const main = (args) => {
     return 1;
   }
 
-  console.log(
-    command.command === "show"
-      ? JSON.stringify(result.snapshots[0], null, 2)
-      : `${result.snapshots.length} captures have their content`
-  );
+  if (command.command === "requests") {
+    console.log(JSON.stringify(libraryRequests(content.training), null, 2));
+  } else {
+    console.log(
+      command.command === "show"
+        ? JSON.stringify(result.snapshots[0], null, 2)
+        : `${result.snapshots.length} captures have their content`
+    );
+  }
 
   return 0;
 };
