@@ -12,7 +12,8 @@
  *   is refused and reported, so the runner fails the capture.
  *
  * Then `CaptureGate` reads the Scene's startup record from the server and,
- * before anything under it renders, starts the clock at the Scene's instant,
+ * before anything under it renders, starts the clock at the Scene's instant
+ * (and arms its hold, if it has one),
  * signs the made-up User in (the fake Clerk User), sets their Subscription
  * (the fake RevenueCat customer), empties the image caches and reports the
  * language and region it launched in. Once the app's
@@ -40,6 +41,7 @@ import {
 } from "../contract";
 import type { CaptureStartup } from "../contract";
 import { startClockAt } from "./clock";
+import { armClockHold, noteAnswered } from "./clock-hold";
 import { realFetch, report, reportQuietly } from "./report";
 import { setCaptureStartup } from "./startup";
 
@@ -116,10 +118,26 @@ const refuseOffMachine = (url: string) => {
   throw new TypeError(`The capture build only reaches ${CAPTURE_ORIGIN}`);
 };
 
-globalThis.fetch = (async (input, init) => {
-  refuseOffMachine(requestUrlSchema.parse(input));
+/** A request's method, whatever `fetch` was handed: `GET` unless it says. */
+const requestMethodSchema = z
+  .object({ method: z.string() })
+  .transform(({ method }) => method)
+  .catch("GET");
 
-  return await realFetch(input, init);
+globalThis.fetch = (async (input, init) => {
+  const url = requestUrlSchema.parse(input);
+  refuseOffMachine(url);
+
+  const response = await realFetch(input, init);
+
+  // A Scene's clock may hold still once one of these is answered.
+  noteAnswered({
+    method: init?.method ?? requestMethodSchema.parse(input),
+    ok: response.ok,
+    url,
+  });
+
+  return response;
 }) satisfies typeof fetch;
 
 /** `XMLHttpRequest`, refusing to open a request off this machine. */
@@ -155,6 +173,7 @@ const readStartup = async (): Promise<CaptureStartup> => {
 /** Starts the Scene: its clock, User, Subscription and empty image caches. */
 const startScene = async (scene: CaptureStartup) => {
   startClockAt(Date.parse(scene.now));
+  armClockHold(scene.clockHold);
 
   fakeClerk.setUser({
     createdAt: new Date(scene.user.createdAt),

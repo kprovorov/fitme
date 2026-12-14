@@ -124,11 +124,12 @@ export const visibleArea = (
 
 /**
  * An element showing `expected`: its label, or its label and a comma, with
- * the test id it must have.
+ * the test id it must have; by its test id alone when it has no label.
  */
 const shows = (element: ScreenElement, expected: ExpectedElement) =>
   (expected.testId === undefined || element.testId === expected.testId) &&
-  (element.label === expected.label ||
+  (expected.label === undefined ||
+    element.label === expected.label ||
     element.label.startsWith(`${expected.label},`));
 
 const inside = (inner: Bounds, outer: Bounds) =>
@@ -208,7 +209,24 @@ const checkVisible = (
     [...foundById].map(([id, element]) => [id, element.bounds] as const)
   );
 
-  return { bounds, media, problems, shown };
+  // What each expected element found is drawn over on purpose (`over`).
+  const drawnOver = new Map<number, Set<number>>();
+
+  for (const item of expected) {
+    const overlay = foundById.get(item.id);
+
+    const target =
+      item.over === undefined ? undefined : foundById.get(item.over);
+
+    if (overlay && target) {
+      drawnOver.set(
+        target.index,
+        (drawnOver.get(target.index) ?? new Set()).add(overlay.index)
+      );
+    }
+  }
+
+  return { bounds, drawnOver, media, problems, shown };
 };
 
 /**
@@ -372,12 +390,26 @@ const scrollViewOf = (
  * its own, outside it, its ancestors and the scroll view it scrolls in,
  * over any part of it (an alert, a sheet, a toast, the keyboard over its
  * text or its image). Not what iOS lays over every screen: a window or
- * toolbar spanning it whole, or the list's own scroll indicators.
+ * toolbar spanning it whole, or the list's own scroll indicators; nor an
+ * expected element the Scene shows `over` it on purpose (a badge over a
+ * clip), or what's inside one. `drawnOver` holds those, by the index of the
+ * element they're over.
  */
 const checkOverlays = (
   elements: readonly ScreenElement[],
-  shown: readonly ScreenElement[]
+  shown: readonly ScreenElement[],
+  drawnOver: ReadonlyMap<number, ReadonlySet<number>>
 ): AttemptProblem[] => {
+  const isDrawnOver = (target: ScreenElement, other: ScreenElement) => {
+    const allowed = drawnOver.get(target.index);
+
+    return (
+      allowed !== undefined &&
+      (allowed.has(other.index) ||
+        other.ancestors.some((index) => allowed.has(index)))
+    );
+  };
+
   const covered = shown.filter((target) => {
     const scrollView = scrollViewOf(elements, target);
 
@@ -385,6 +417,7 @@ const checkOverlays = (
       (other) =>
         other.index > target.index &&
         other.label !== "" &&
+        !isDrawnOver(target, other) &&
         !other.ancestors.includes(target.index) &&
         !target.ancestors.includes(other.index) &&
         (scrollView === null || !other.ancestors.includes(scrollView)) &&
@@ -404,6 +437,28 @@ const checkOverlays = (
         },
       ];
 };
+
+/**
+ * The `absent` elements: none of them anywhere in the visible area, even in
+ * part, since each tells the Scene's state from another one.
+ */
+const checkAbsent = (
+  elements: readonly ScreenElement[],
+  absent: readonly ExpectedElement[],
+  area: Bounds
+): AttemptProblem[] =>
+  absent.flatMap((item) =>
+    elements.some(
+      (element) => shows(element, item) && overlaps(element.bounds, area)
+    )
+      ? [
+          {
+            message: `"${item.id}" is on screen, which the Scene must not show`,
+            reason: "missing-content" as const,
+          },
+        ]
+      : []
+  );
 
 /** Checks the screen against a Scene's expectation. */
 export const checkScreen = (
@@ -426,7 +481,8 @@ export const checkScreen = (
     problems: [
       ...visible.problems,
       ...list.problems,
-      ...checkOverlays(elements, shown),
+      ...checkAbsent(elements, expectation.absent ?? [], area),
+      ...checkOverlays(elements, shown, visible.drawnOver),
     ],
     shown,
   };

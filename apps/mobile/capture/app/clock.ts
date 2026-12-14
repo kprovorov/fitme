@@ -6,6 +6,10 @@
  * included; `setTimeout`, `performance.now()` and native animations keep
  * the device's own clock. It starts before the app renders, so no date the
  * app keeps predates it (one that did would fail `instanceof Date`).
+ *
+ * A Scene can hold it (`clock-hold.ts`): from then on it reads one instant,
+ * which moves only when the Scene's hold moves it, so a countdown shows the
+ * same time on every run.
  */
 const RealDate = Date;
 
@@ -23,9 +27,38 @@ type DateArguments =
       ms?: number,
     ];
 
+/** Where the held clock stands, `null` while it runs. */
+let heldAt: number | null = null;
+
+/** The Scene's clock, running: the device's own until a Scene starts it. */
+let running = () => RealDate.now();
+
+/** The time on the Scene's clock: held, or running. */
+const now = () => heldAt ?? running();
+
+/**
+ * Stops the clock where it stands: every `Date.now()` from here on reads
+ * the same instant, until `advanceHeldClock` moves it. Holding it again
+ * changes nothing.
+ */
+export const holdClock = () => {
+  heldAt ??= running();
+};
+
+/**
+ * Moves the held clock on by `milliseconds`, still held there; a running
+ * clock (a Scene started since it was held) stays as it is.
+ */
+export const advanceHeldClock = (milliseconds: number) => {
+  if (heldAt !== null) {
+    heldAt += milliseconds;
+  }
+};
+
 export const startClockAt = (instant: number) => {
   const offset = instant - RealDate.now();
-  const now = () => RealDate.now() + offset;
+  running = () => RealDate.now() + offset;
+  heldAt = null;
 
   /** `new Date()` is now on the Scene's clock; any other date is as given. */
   class CaptureDate extends RealDate {

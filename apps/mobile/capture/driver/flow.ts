@@ -30,14 +30,18 @@ const LABEL_TAIL = String.raw`(,[\s\S]*)?`;
  * Maestro's pattern for an element showing `expected` (its text is matched
  * as a regular expression): its label, or its label, a comma and more.
  */
-export const textPattern = (expected: ExpectedElement) =>
+export const textPattern = (expected: { readonly label: string }) =>
   `${expected.label.replaceAll(REGEX_SPECIAL, String.raw`\$&`)}${LABEL_TAIL}`;
 
 const waitFor = (expected: ExpectedElement, timeout: number) => [
   "- extendedWaitUntil:",
   "    visible:",
   // JSON's string is YAML's double-quoted scalar.
-  `      text: ${JSON.stringify(textPattern(expected))}`,
+  ...(expected.label === undefined
+    ? []
+    : [
+        `      text: ${JSON.stringify(textPattern({ label: expected.label }))}`,
+      ]),
   ...(expected.testId === undefined
     ? []
     : [`      id: ${JSON.stringify(expected.testId)}`]),

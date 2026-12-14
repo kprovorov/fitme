@@ -91,22 +91,32 @@ export interface SceneContext {
  * `label`, or starts with it and a comma (a row read as its name and more),
  * and, given a `testId`, whose test id is that one: what tells two elements
  * that read alike apart (Arnold's single Exercise card from a row of his
- * list card).
+ * list card). One with no label of its own (a player, a row's container) is
+ * found by its test id alone.
  */
-export const expectedElementSchema = z.strictObject({
-  /** What a problem names it by: an id or slug, never its text. */
-  id: z.string().min(1),
-  label: z.string().min(1),
-  /** The path of the image it shows, which must have been displayed. */
-  media: z.string().startsWith("/").nullable(),
-  /** The element's own test id (React Native's `testID`), if it must have one. */
-  testId: z.string().min(1).optional(),
-  /**
-   * The id of an earlier `visible` element it must sit inside (a badge in
-   * its own card), when it must.
-   */
-  within: z.string().min(1).optional(),
-});
+export const expectedElementSchema = z
+  .strictObject({
+    /** What a problem names it by: an id or slug, never its text. */
+    id: z.string().min(1),
+    label: z.string().min(1).optional(),
+    /** The path of the image it shows, which must have been displayed. */
+    media: z.string().startsWith("/").nullable(),
+    /**
+     * The id of an earlier `visible` element it's drawn over on purpose (a
+     * badge over a clip), which then isn't an overlay there.
+     */
+    over: z.string().min(1).optional(),
+    /** The element's own test id (React Native's `testID`), if it must have one. */
+    testId: z.string().min(1).optional(),
+    /**
+     * The id of an earlier `visible` element it must sit inside (a badge in
+     * its own card), when it must.
+     */
+    within: z.string().min(1).optional(),
+  })
+  .refine(({ label, testId }) => label !== undefined || testId !== undefined, {
+    error: "an expected element needs a label or a test id",
+  });
 
 export type ExpectedElement = z.infer<typeof expectedElementSchema>;
 
@@ -130,10 +140,16 @@ export type ExpectedVideo = z.infer<typeof expectedVideoSchema>;
  * `visible` element whole inside the visible area, and the `list` read from
  * its first item, top to bottom, with nothing else in between: its first
  * `required` items whole inside the visible area, and every item on screen
- * with its image displayed; and its `video`, held at its frame.
+ * with its image displayed; its `video`, held at its frame; and none of its
+ * `absent` elements anywhere in the visible area.
  */
 export const sceneExpectationSchema = z
   .strictObject({
+    /**
+     * What must not show: what tells the state the Scene shows from a
+     * neighbouring one (a set's Log button on a set that must be locked).
+     */
+    absent: z.array(expectedElementSchema).optional(),
     list: z
       .strictObject({
         items: z.array(expectedElementSchema).min(1),
