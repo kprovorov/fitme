@@ -99,8 +99,11 @@ export const expectedElementSchema = z
     /** What a problem names it by: an id or slug, never its text. */
     id: z.string().min(1),
     label: z.string().min(1).optional(),
-    /** The path of the image it shows, which must have been displayed. */
-    media: z.string().startsWith("/").nullable(),
+    /**
+     * The paths of the images it shows (none, a Library row's thumbnail, a
+     * Routine row's five), each of which must have been displayed.
+     */
+    media: z.array(z.string().startsWith("/")),
     /**
      * The id of an earlier `visible` element it's drawn over on purpose (a
      * badge over a clip), which then isn't an overlay there.
@@ -140,7 +143,7 @@ export type ExpectedVideo = z.infer<typeof expectedVideoSchema>;
  * `visible` element whole inside the visible area, and the `list` read from
  * its first item, top to bottom, with nothing else in between: its first
  * `required` items whole inside the visible area, and every item on screen
- * with its image displayed; its `video`, held at its frame; and none of its
+ * with its images displayed; its `video`, held at its frame; and none of its
  * `absent` elements anywhere in the visible area.
  */
 export const sceneExpectationSchema = z

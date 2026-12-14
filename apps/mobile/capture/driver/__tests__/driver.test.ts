@@ -241,13 +241,13 @@ describe("the attempt's flow", () => {
         video: null,
         list: {
           items: [
-            { id: "a", label: "A", media: null },
-            { id: "b", label: "B", media: null },
-            { id: "c", label: "C", media: null },
+            { id: "a", label: "A", media: [] },
+            { id: "b", label: "B", media: [] },
+            { id: "c", label: "C", media: [] },
           ],
           required: 2,
         },
-        visible: [{ id: "title", label: "Library", media: null }],
+        visible: [{ id: "title", label: "Library", media: [] }],
       },
       sceneFlow: "/flows/scenes/library.yaml",
     });
@@ -271,8 +271,8 @@ describe("the attempt's flow", () => {
         list: null,
         video: null,
         visible: [
-          { id: "request", label: "Hi", media: null },
-          { id: "reply", label: "Hello", media: null },
+          { id: "request", label: "Hi", media: [] },
+          { id: "reply", label: "Hello", media: [] },
         ],
       },
       sceneFlow: null,
@@ -291,8 +291,8 @@ describe("the attempt's flow", () => {
         list: null,
         video: null,
         visible: [
-          { id: "request", label: "Hi", media: null },
-          { id: "card", label: "Card", media: null, testId: "single-card" },
+          { id: "request", label: "Hi", media: [] },
+          { id: "card", label: "Card", media: [], testId: "single-card" },
         ],
       },
       sceneFlow: null,
@@ -308,8 +308,8 @@ describe("the attempt's flow", () => {
         list: null,
         video: null,
         visible: [
-          { id: "row", media: null, testId: "set-row-1" },
-          { id: "rest", label: "Rest", media: null },
+          { id: "row", media: [], testId: "set-row-1" },
+          { id: "rest", label: "Rest", media: [] },
         ],
       },
       sceneFlow: null,

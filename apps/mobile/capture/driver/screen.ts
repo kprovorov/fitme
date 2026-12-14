@@ -190,9 +190,7 @@ const checkVisible = (
       shown.push(whole);
       foundById.set(item.id, whole);
 
-      if (item.media !== null) {
-        media.push(item.media);
-      }
+      media.push(...item.media);
     } else {
       problems.push(
         found.length === 0
@@ -327,11 +325,9 @@ const checkList = (
     }
   }
 
-  const media = positions.flatMap((position) => {
-    const path = list.items[position]?.media;
-
-    return path ? [path] : [];
-  });
+  const media = positions.flatMap(
+    (position) => list.items[position]?.media ?? []
+  );
 
   return { media, problems, shown };
 };
@@ -367,20 +363,29 @@ const coversScreen = ({ bottom, left, right, top }: Bounds) =>
   left <= 0 && top <= 0 && right >= SCREEN.width && bottom >= SCREEN.height;
 
 /**
- * The scroll view an element scrolls in, if any: the parent of its nearest
- * ancestor running past the screen (the scrolled content). Its scroll
- * indicators sit in it beside the content, over the rows, and are the list's
- * own, never an overlay.
+ * The scroll view an element scrolls in, if any: the parent of the scrolled
+ * content, its nearest ancestor running past the screen together with every
+ * one above it that does too (a ScrollView's content view and its content
+ * container both run past). Its scroll indicators sit in it beside the
+ * content, over the rows, and are the list's own, never an overlay.
  */
 const scrollViewOf = (
   elements: readonly ScreenElement[],
   target: ScreenElement
 ): number | null => {
-  const content = target.ancestors.findLastIndex((index) => {
-    const bounds = elements[index]?.bounds;
+  const runsPast = (position: number) => {
+    const bounds = elements[target.ancestors[position] ?? -1]?.bounds;
 
     return bounds !== undefined && bounds.bottom > SCREEN.height;
-  });
+  };
+
+  let content = target.ancestors.findLastIndex((_index, position) =>
+    runsPast(position)
+  );
+
+  while (content > 0 && runsPast(content - 1)) {
+    content -= 1;
+  }
 
   return content > 0 ? (target.ancestors[content - 1] ?? null) : null;
 };

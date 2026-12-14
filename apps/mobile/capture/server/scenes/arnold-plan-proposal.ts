@@ -220,7 +220,7 @@ export const scene: CaptureScene = {
     const routines = plan.routines.map(({ name }, index): ExpectedElement => ({
       id: `routine-${index + 1}`,
       label: name.trim(),
-      media: null,
+      media: [],
       testId: PLAN_PROPOSAL_ROUTINE_FOLDED,
     }));
 
@@ -244,26 +244,26 @@ export const scene: CaptureScene = {
           {
             id: "request",
             label: conversation.userMessage.trim(),
-            media: null,
+            media: [],
           },
           {
             id: "introduction",
             label: conversation.reply.trim(),
-            media: null,
+            media: [],
           },
-          { id: "plan", label: plan.name.trim(), media: null },
+          { id: "plan", label: plan.name.trim(), media: [] },
           ...routines,
           // Both answers, so a proposal still waiting: never the saved card.
           {
             id: "decline",
             label: i18n.t("arnold.proposal.decline"),
-            media: null,
+            media: [],
             testId: PLAN_PROPOSAL_DECLINE,
           },
           {
             id: "save-plan",
             label: i18n.t("arnold.proposal.saveNewPlan"),
-            media: null,
+            media: [],
             testId: PLAN_PROPOSAL_ACCEPT,
           },
         ],

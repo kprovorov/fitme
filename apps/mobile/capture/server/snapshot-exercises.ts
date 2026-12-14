@@ -51,7 +51,9 @@ export const snapshotExercises = (
     const shown: ExpectedElement = {
       id: slug,
       label: text.name.trim(),
-      media: `${THUMBNAIL_PATH}/${slug}/${thumbnail.oid}.${thumbnail.extension}`,
+      media: [
+        `${THUMBNAIL_PATH}/${slug}/${thumbnail.oid}.${thumbnail.extension}`,
+      ],
     };
 
     return {

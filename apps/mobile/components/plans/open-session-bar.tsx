@@ -7,6 +7,9 @@ import { Pressable, View } from "react-native";
 import { SymbolImage } from "~/components/symbol-image";
 import { Text } from "~/components/ui/text";
 
+/** Its test id, which the capture of the Plan screen asks to be absent. */
+const OPEN_SESSION_BAR = "open-session-bar";
+
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
@@ -57,7 +60,10 @@ const OpenSessionBar = ({ href, startedAt }: OpenSessionBarProps) => {
 
   return (
     <Link asChild href={href}>
-      <Pressable className="border-continuous bg-primary flex-row items-center justify-between rounded-xl px-3 py-2 active:opacity-80">
+      <Pressable
+        className="border-continuous bg-primary flex-row items-center justify-between rounded-xl px-3 py-2 active:opacity-80"
+        testID={OPEN_SESSION_BAR}
+      >
         <View className="flex flex-1 flex-row items-center justify-start gap-1">
           <SymbolImage
             className="text-primary-foreground text-subhead-emphasized"
