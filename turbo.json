@@ -38,7 +38,8 @@
         // (and then from this list) is a dashboard action.
         "REDIS_URL",
         "VERCEL",
-        "VERCEL_GIT_COMMIT_SHA"
+        "VERCEL_GIT_COMMIT_SHA",
+        "WINWINKIT_API_KEY"
       ]
     },
     "dev": {

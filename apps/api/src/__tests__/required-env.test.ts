@@ -17,6 +17,7 @@ describe("required environment variables", () => {
       "FITME_DATABASE_URL",
       "BLOB_STORE_ID",
       "SUPABASE_URL",
+      "WINWINKIT_API_KEY",
     ]);
     expect(report).toHaveBeenCalledTimes(missing.length);
   });

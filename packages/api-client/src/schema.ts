@@ -203,6 +203,68 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/creators/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Look up a Creator by code
+     * @description Who a Creator code belongs to: an active Creator code answers its Creator, in any case. A code that doesn't exist, is switched off, isn't a Creator's, or can't be a code (4 to 12 letters and digits) answers 404. Cached for a few minutes; a 503 never is.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          code: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The Creator the code belongs to */
+        200: {
+          headers: {
+            "Cache-Control": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Creator"];
+          };
+        };
+        /** @description `not_found`: no active Creator has this code, or it can't be a code */
+        404: {
+          headers: {
+            "Cache-Control": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `creator_codes_unavailable`: who the code belongs to can't be told right now; try again */
+        503: {
+          headers: {
+            "Cache-Control": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/exercise-notes": {
     parameters: {
       query?: never;
@@ -3040,6 +3102,22 @@ export interface components {
         /** @example not_found */
         code: string;
         message: string;
+      };
+    };
+    Creator: {
+      data: {
+        /**
+         * @description The Creator code, always in capitals
+         * @example TESTMIKE
+         */
+        code: string;
+        /** @example Mike */
+        name: string;
+        /**
+         * @description The Creator's picture, or `null` without one
+         * @example https://example.com/mike.png
+         */
+        photo_url: string | null;
       };
     };
     /** @description The User's note on one Exercise (a Note): one per Exercise, the same in every Plan and Routine */

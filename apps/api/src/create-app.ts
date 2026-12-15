@@ -11,10 +11,13 @@ import { logger } from "hono/logger";
 
 import { BEARER_AUTH, requireCaller } from "./auth.js";
 import type { ApiEnv } from "./auth.js";
+import { creatorCodesFromEnv } from "./creator-codes.js";
+import type { CreatorCodes } from "./creator-codes.js";
 import { exerciseLibraryFromEnv } from "./exercise-library.js";
 import type { Library } from "./exercise-library.js";
 import { rateLimitCallers, rateLimiterFromEnv } from "./rate-limit.js";
 import type { RateLimiter } from "./rate-limit.js";
+import { creatorRoutes } from "./routes/creators.js";
 import { publicV1, userV1 } from "./routes/v1.js";
 import { invalidRequest } from "./schemas.js";
 import { createServicesFromEnv } from "./services.js";
@@ -23,6 +26,11 @@ import type { ServicesFactory } from "./services.js";
 export interface AppDeps {
   /** The Clerk instance's PEM public key session tokens are verified against. */
   clerkJwtKey: string | undefined;
+  /**
+   * Who Creator codes belong to (WinWinKit, ADR 0032; `creatorCodesFromEnv`
+   * over WINWINKIT_API_KEY unless given).
+   */
+  creatorCodes: CreatorCodes;
   /**
    * The new Library the Exercise routes read and every write checks its
    * Exercise slugs against (ADR 0022; `exerciseLibraryFromEnv` over
@@ -46,6 +54,7 @@ export interface AppDeps {
  */
 const defaultDeps = (): Omit<AppDeps, "exerciseLibrary" | "rateLimiter"> => ({
   clerkJwtKey: process.env.CLERK_JWT_KEY,
+  creatorCodes: creatorCodesFromEnv(process.env),
   createServices: createServicesFromEnv,
   identifyUser,
   reportError,
@@ -68,6 +77,7 @@ const health = createRoute({
 export const createApp = (deps: Partial<AppDeps> = {}) => {
   const {
     clerkJwtKey,
+    creatorCodes,
     createServices,
     identifyUser: identify,
     reportError: report,
@@ -95,6 +105,11 @@ export const createApp = (deps: Partial<AppDeps> = {}) => {
   // Registered before auth, so they answer without a token.
   app.openapi(health, (c) => c.json({ ok: true }, 200));
   app.route("/v1", publicV1);
+  // Not in publicV1: it's built over this app's own Creator codes and reporter.
+  app.route(
+    "/v1/creators",
+    creatorRoutes({ creatorCodes, reportError: report })
+  );
 
   // Every route from here on (unknown ones too) needs a verified caller.
   app.use(requireCaller({ clerkJwtKey, createServices }));

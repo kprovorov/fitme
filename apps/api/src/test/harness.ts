@@ -4,6 +4,7 @@ import { memoryRateLimiter } from "@fitme/rate-limit";
 
 import { createApp } from "../create-app.js";
 import type { AppDeps } from "../create-app.js";
+import type { CreatorCodes } from "../creator-codes.js";
 import type { Library } from "../exercise-library.js";
 import type { RateLimiter } from "../rate-limit.js";
 import type { UserServices } from "../services.js";
@@ -119,6 +120,8 @@ export const testApp = (
   options: {
     /** Explicitly `undefined` for an API without CLERK_JWT_KEY. */
     clerkJwtKey?: string;
+    /** Who Creator codes belong to; by default one that fails the request if asked. */
+    creatorCodes?: CreatorCodes;
     /** The new Library's bundle (ADR 0022); `exerciseBundleOf(exercises)` by default. */
     exerciseBundle?: LibraryBundle;
     /** How the new Library's loads go (ADR 0022); every one succeeds by default. */
@@ -158,6 +161,11 @@ export const testApp = (
 
   const deps: AppDeps = {
     clerkJwtKey,
+    creatorCodes: options.creatorCodes ?? {
+      findCreator: () => {
+        throw new Error("Unfaked Creator codes");
+      },
+    },
     createServices: (userId) => {
       servicesFor.push(userId);
 

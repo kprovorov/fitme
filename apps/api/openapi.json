@@ -143,6 +143,33 @@
         },
         "required": ["error"]
       },
+      "Creator": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "The Creator code, always in capitals",
+                "example": "TESTMIKE"
+              },
+              "name": {
+                "type": "string",
+                "example": "Mike"
+              },
+              "photo_url": {
+                "type": "string",
+                "nullable": true,
+                "description": "The Creator's picture, or `null` without one",
+                "example": "https://example.com/mike.png"
+              }
+            },
+            "required": ["code", "name", "photo_url"]
+          }
+        },
+        "required": ["data"]
+      },
       "ExerciseNote": {
         "type": "object",
         "properties": {
@@ -2208,6 +2235,83 @@
           },
           "404": {
             "description": "No such muscle group",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/creators/{code}": {
+      "get": {
+        "description": "Who a Creator code belongs to: an active Creator code answers its Creator, in any case. A code that doesn't exist, is switched off, isn't a Creator's, or can't be a code (4 to 12 letters and digits) answers 404. Cached for a few minutes; a 503 never is.",
+        "summary": "Look up a Creator by code",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{4,12}$",
+              "example": "TESTMIKE"
+            },
+            "required": true,
+            "name": "code",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Creator the code belongs to",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "public, max-age=300, s-maxage=300"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creator"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no active Creator has this code, or it can't be a code",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "public, max-age=300, s-maxage=300"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`creator_codes_unavailable`: who the code belongs to can't be told right now; try again",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                },
+                "required": true
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
