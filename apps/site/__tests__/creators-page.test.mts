@@ -44,6 +44,8 @@ void test("the page says what the program is", () => {
     /earns you\b[^.]*\$20/u,
     /every year it renews/u,
     /first month of Fitme Pro free on the annual plan/u,
+    // Apple gives an introductory offer once (ADR 0032)
+    /haven't had a free trial of it before/u,
     /Apply/u,
     /your code and your page/u,
     /every month once your balance reaches \$20/u,

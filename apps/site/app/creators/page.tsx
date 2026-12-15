@@ -135,7 +135,7 @@ const CreatorsPage = () => (
         </>
       }
       aside={<ExampleCard />}
-      description="For as long as the customer keeps paying. And your audience gets the first month of Fitme Pro free on the annual plan."
+      description="For as long as the customer keeps paying. And people new to Fitme Pro who use your code get their first month of Fitme Pro free on the annual plan."
       eyebrow="Fitme / Creators"
       note={<RulesNote />}
       title="Share your code."
@@ -167,7 +167,8 @@ const CreatorsPage = () => (
               plan, instead of the usual one-week trial.
             </p>
             <p>
-              The free month is for people who have never paid for Fitme Pro.
+              The free month is for people who have never paid for Fitme Pro and
+              haven’t had a free trial of it before.
             </p>
           </DealCard>
         </div>
