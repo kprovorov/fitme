@@ -83,11 +83,14 @@ void test("Apply sits beside the rules", () => {
 });
 
 void test("only CreatorApplyLink links to the form, and sends the event", () => {
-  const form = "https://fitme.wwk.link/affiliate-form";
-
+  // Any link to WinWinKit's hosted pages, the form's host included
   assert.deepEqual(
-    siteFiles.filter((file) => read(file).includes(form)),
+    siteFiles.filter((file) => /\bwwk\.link\b/u.test(read(file))),
     [path.join("lib", "creators.ts")]
+  );
+  assert.match(
+    read(path.join("lib", "creators.ts")),
+    /creatorApplyUrl = "https:\/\/fitme\.wwk\.link\/affiliate-form";/u
   );
   assert.deepEqual(
     siteFiles.filter((file) => /\bcreatorApplyUrl\b/u.test(read(file))),
