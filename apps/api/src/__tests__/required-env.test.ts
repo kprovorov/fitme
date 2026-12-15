@@ -18,6 +18,7 @@ describe("required environment variables", () => {
       "BLOB_STORE_ID",
       "SUPABASE_URL",
       "WINWINKIT_API_KEY",
+      "CLERK_SECRET_KEY",
     ]);
     expect(report).toHaveBeenCalledTimes(missing.length);
   });

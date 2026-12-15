@@ -4,6 +4,7 @@ import { memoryRateLimiter } from "@fitme/rate-limit";
 
 import { createApp } from "../create-app.js";
 import type { AppDeps } from "../create-app.js";
+import type { CreatorCodeStore } from "../creator-code-store.js";
 import type { CreatorCodes } from "../creator-codes.js";
 import type { Library } from "../exercise-library.js";
 import type { RateLimiter } from "../rate-limit.js";
@@ -41,6 +42,11 @@ export const fakeServices = (faked: Partial<UserServices>): UserServices =>
         throw new Error(`Unfaked service method: ${method}`);
       }),
   });
+
+/** A stand-in for a dependency a test didn't fake: asking it fails the request. */
+const unfaked = (what: string) => () => {
+  throw new Error(`Unfaked ${what}`);
+};
 
 /** An Exercise the test Library knows: its slug and primary muscle groups. */
 export interface TestExercise {
@@ -120,6 +126,8 @@ export const testApp = (
   options: {
     /** Explicitly `undefined` for an API without CLERK_JWT_KEY. */
     clerkJwtKey?: string;
+    /** Where Creator codes are kept; by default one that fails the request if asked. */
+    creatorCodeStore?: CreatorCodeStore;
     /** Who Creator codes belong to; by default one that fails the request if asked. */
     creatorCodes?: CreatorCodes;
     /** The new Library's bundle (ADR 0022); `exerciseBundleOf(exercises)` by default. */
@@ -161,10 +169,13 @@ export const testApp = (
 
   const deps: AppDeps = {
     clerkJwtKey,
+    creatorCodeStore: options.creatorCodeStore ?? {
+      read: unfaked("Creator code store"),
+      write: unfaked("Creator code store"),
+    },
     creatorCodes: options.creatorCodes ?? {
-      findCreator: () => {
-        throw new Error("Unfaked Creator codes");
-      },
+      claimCode: unfaked("Creator codes"),
+      findCreator: unfaked("Creator codes"),
     },
     createServices: (userId) => {
       servicesFor.push(userId);

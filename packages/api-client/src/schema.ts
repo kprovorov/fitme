@@ -3034,6 +3034,120 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/creator-code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Enter a Creator code
+     * @description Links the User to the Creator whose code this is, once and for good: the first Creator code a User enters is final and is never replaced. The code is taken in any case. Sending the User's own code again answers the same thing; any other code answers 409 `creator_code_already_set`, naming the code they have. The code and the Creator's name are kept on the User, where the app reads them.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * @description The Creator code, in any case
+             * @example TESTMIKE
+             */
+            code: string;
+          };
+        };
+      };
+      responses: {
+        /** @description The User's Creator code and its Creator */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["CreatorCode"];
+          };
+        };
+        /** @description `invalid_request`: the input fails its schema. Nothing was claimed */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `unknown_creator_code`: no active Creator has this code, or it can't be a code (4 to 12 letters and digits). Nothing was claimed */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `creator_code_already_set`: the User already has another Creator code, which the message names; it can't be changed */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description The body isn't `application/json` */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `creator_codes_unavailable`: the code couldn't be checked or kept right now; try again, the same code is safe to send again */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4171,6 +4285,20 @@ export interface components {
        * @example 4
        */
       set_count: number;
+    };
+    CreatorCode: {
+      data: {
+        /**
+         * @description The User's Creator code, always in capitals
+         * @example TESTMIKE
+         */
+        code: string;
+        /**
+         * @description The name of the Creator the code belongs to
+         * @example Mike
+         */
+        creator_name: string;
+      };
     };
   };
   responses: never;

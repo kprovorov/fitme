@@ -2097,6 +2097,28 @@
         },
         "required": ["exercise_slug", "set_count"],
         "description": "An Exercise trained in a Workout Session: one with at least one set with positive reps"
+      },
+      "CreatorCode": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "The User's Creator code, always in capitals",
+                "example": "TESTMIKE"
+              },
+              "creator_name": {
+                "type": "string",
+                "description": "The name of the Creator the code belongs to",
+                "example": "Mike"
+              }
+            },
+            "required": ["code", "creator_name"]
+          }
+        },
+        "required": ["data"]
       }
     },
     "parameters": {}
@@ -5910,6 +5932,129 @@
           },
           "503": {
             "description": "`library_unavailable`: the Exercise slug couldn't be checked; nothing was written, try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/creator-code": {
+      "put": {
+        "description": "Links the User to the Creator whose code this is, once and for good: the first Creator code a User enters is final and is never replaced. The code is taken in any case. Sending the User's own code again answers the same thing; any other code answers 409 `creator_code_already_set`, naming the code they have. The code and the Creator's name are kept on the User, where the app reads them.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Enter a Creator code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The Creator code, in any case",
+                    "example": "TESTMIKE"
+                  }
+                },
+                "required": ["code"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The User's Creator code and its Creator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: the input fails its schema. Nothing was claimed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid Clerk session token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_creator_code`: no active Creator has this code, or it can't be a code (4 to 12 letters and digits). Nothing was claimed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`creator_code_already_set`: the User already has another Creator code, which the message names; it can't be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body isn't `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this User; retry after `Retry-After`",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "description": "Seconds until the limit resets",
+                  "example": "30"
+                },
+                "required": true,
+                "description": "Seconds until the limit resets"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`creator_codes_unavailable`: the code couldn't be checked or kept right now; try again, the same code is safe to send again",
             "content": {
               "application/json": {
                 "schema": {
