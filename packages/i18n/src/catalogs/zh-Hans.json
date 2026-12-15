@@ -1154,6 +1154,34 @@
       "openSettings": "打开设置"
     }
   },
+  "promoCode": {
+    "title": "你有优惠码吗？",
+    "description": "如果有创作者给了你优惠码，请在这里输入。没有优惠码？直接跳过即可。",
+    "label": "优惠码",
+    "placeholder": "优惠码",
+    "apply": "使用",
+    "skip": "跳过",
+    "continue": "继续",
+    "applied": "已使用 {{name}} 的优惠码",
+    "freeMonth": "年度方案首月免费。",
+    "errors": {
+      "notFound": "找不到这个优惠码。请检查后重试。",
+      "alreadyHasCode": "你已经有一个优惠码，无法更改。",
+      "alreadyHasCodeFrom": "你已经有 {{name}} 的优惠码，无法更改。",
+      "unavailable": "无法验证你的优惠码。请检查网络连接后重试。",
+      "unavailableOnboarding": "无法验证你的优惠码。请重试，或先跳过，之后在“订阅”中添加。"
+    },
+    "sheet": {
+      "title": "优惠码",
+      "description": "如果有创作者给了你优惠码，请在这里输入。优惠码一经使用便无法更改。"
+    },
+    "addPromoCode": "添加优惠码",
+    "offer": "{{name}} 的优惠：首月免费",
+    "spoken": {
+      "checking": "正在验证优惠码",
+      "appliedCode": "优惠码 {{code}}，已使用"
+    }
+  },
   "resetPassword": {
     "screenTitle": "重置密码",
     "title": "设置新密码",

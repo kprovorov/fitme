@@ -1242,6 +1242,34 @@
       "openSettings": "Ouvrir les réglages"
     }
   },
+  "promoCode": {
+    "title": "Tu as un code promo ?",
+    "description": "Si on t'en a donné un, saisis-le ici. Pas de code ? Passe cette étape.",
+    "label": "Code promo",
+    "placeholder": "Code promo",
+    "apply": "Appliquer",
+    "skip": "Passer",
+    "continue": "Continuer",
+    "applied": "{{name}} : code appliqué",
+    "freeMonth": "Ton premier mois est offert avec le forfait annuel.",
+    "errors": {
+      "notFound": "Ce code est introuvable. Vérifie-le et réessaie.",
+      "alreadyHasCode": "Tu as déjà un code promo, et il ne peut pas être modifié.",
+      "alreadyHasCodeFrom": "Tu as déjà un code promo ({{name}}), et il ne peut pas être modifié.",
+      "unavailable": "Impossible de vérifier ton code. Vérifie ta connexion et réessaie.",
+      "unavailableOnboarding": "Impossible de vérifier ton code. Réessaie, ou passe cette étape et ajoute-le plus tard dans Abonnement."
+    },
+    "sheet": {
+      "title": "Code promo",
+      "description": "Si on t'a donné un code, saisis-le ici. Une fois appliqué, il ne peut plus être modifié."
+    },
+    "addPromoCode": "Ajouter un code promo",
+    "offer": "{{name}} : premier mois offert",
+    "spoken": {
+      "checking": "Vérification de ton code",
+      "appliedCode": "Code promo {{code}}, appliqué"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Réinitialiser le mot de passe",
     "title": "Choisis un nouveau mot de passe",

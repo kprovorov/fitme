@@ -1286,6 +1286,34 @@
       "openSettings": "Otwórz Ustawienia"
     }
   },
+  "promoCode": {
+    "title": "Masz kod promocyjny?",
+    "description": "Jeśli ktoś dał ci kod, wpisz go tutaj. Nie masz kodu? Po prostu pomiń ten krok.",
+    "label": "Kod promocyjny",
+    "placeholder": "Kod promocyjny",
+    "apply": "Zastosuj",
+    "skip": "Pomiń",
+    "continue": "Dalej",
+    "applied": "{{name}}: kod zastosowany",
+    "freeMonth": "Pierwszy miesiąc planu rocznego jest za darmo.",
+    "errors": {
+      "notFound": "Nie znaleźliśmy tego kodu. Sprawdź go i spróbuj ponownie.",
+      "alreadyHasCode": "Masz już kod promocyjny i nie można go zmienić.",
+      "alreadyHasCodeFrom": "Masz już kod promocyjny ({{name}}) i nie można go zmienić.",
+      "unavailable": "Nie udało się sprawdzić kodu. Sprawdź połączenie i spróbuj ponownie.",
+      "unavailableOnboarding": "Nie udało się sprawdzić kodu. Spróbuj ponownie albo pomiń ten krok i dodaj go później w sekcji Subskrypcja."
+    },
+    "sheet": {
+      "title": "Kod promocyjny",
+      "description": "Jeśli ktoś dał ci kod, wpisz go tutaj. Po zastosowaniu nie można go zmienić."
+    },
+    "addPromoCode": "Dodaj kod promocyjny",
+    "offer": "{{name}}: pierwszy miesiąc za darmo",
+    "spoken": {
+      "checking": "Sprawdzanie kodu",
+      "appliedCode": "Kod promocyjny {{code}}, zastosowany"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Zresetuj hasło",
     "title": "Ustaw nowe hasło",

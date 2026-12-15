@@ -1154,6 +1154,34 @@
       "openSettings": "開啟設定"
     }
   },
+  "promoCode": {
+    "title": "你有優惠碼嗎？",
+    "description": "如果有創作者給了你優惠碼，請在這裡輸入。沒有優惠碼？直接略過即可。",
+    "label": "優惠碼",
+    "placeholder": "優惠碼",
+    "apply": "套用",
+    "skip": "跳過",
+    "continue": "繼續",
+    "applied": "已套用 {{name}} 的優惠碼",
+    "freeMonth": "年度方案首月免費。",
+    "errors": {
+      "notFound": "找不到這個優惠碼。請檢查後再試一次。",
+      "alreadyHasCode": "你已經有一個優惠碼，無法更改。",
+      "alreadyHasCodeFrom": "你已經有 {{name}} 的優惠碼，無法更改。",
+      "unavailable": "無法驗證你的優惠碼。請檢查網路連線後再試一次。",
+      "unavailableOnboarding": "無法驗證你的優惠碼。請再試一次，或先跳過，之後在「訂閱」中新增。"
+    },
+    "sheet": {
+      "title": "優惠碼",
+      "description": "如果有創作者給了你優惠碼，請在這裡輸入。優惠碼一經套用便無法更改。"
+    },
+    "addPromoCode": "新增優惠碼",
+    "offer": "{{name}} 的優惠：首月免費",
+    "spoken": {
+      "checking": "正在驗證優惠碼",
+      "appliedCode": "優惠碼 {{code}}，已套用"
+    }
+  },
   "resetPassword": {
     "screenTitle": "重設密碼",
     "title": "設定新密碼",

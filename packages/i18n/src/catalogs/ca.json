@@ -1242,6 +1242,34 @@
       "openSettings": "Obre Configuració"
     }
   },
+  "promoCode": {
+    "title": "Tens un codi promocional?",
+    "description": "Si te n'han donat un, introdueix-lo aquí. No en tens cap? Omet aquest pas.",
+    "label": "Codi promocional",
+    "placeholder": "Codi promocional",
+    "apply": "Aplica",
+    "skip": "Omet",
+    "continue": "Continua",
+    "applied": "{{name}}: codi aplicat",
+    "freeMonth": "El primer mes és gratuït amb el pla anual.",
+    "errors": {
+      "notFound": "No hem trobat aquest codi. Comprova'l i torna-ho a provar.",
+      "alreadyHasCode": "Ja tens un codi promocional i no es pot canviar.",
+      "alreadyHasCodeFrom": "Ja tens un codi promocional ({{name}}) i no es pot canviar.",
+      "unavailable": "No hem pogut comprovar el codi. Comprova la connexió i torna-ho a provar.",
+      "unavailableOnboarding": "No hem pogut comprovar el codi. Torna-ho a provar, o omet aquest pas i afegeix-lo més tard a Subscripció."
+    },
+    "sheet": {
+      "title": "Codi promocional",
+      "description": "Si te n'han donat un, introdueix-lo aquí. Un cop aplicat, no es pot canviar."
+    },
+    "addPromoCode": "Afegeix un codi promocional",
+    "offer": "{{name}}: primer mes gratuït",
+    "spoken": {
+      "checking": "S'està comprovant el codi",
+      "appliedCode": "Codi promocional {{code}}, aplicat"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Restableix la contrasenya",
     "title": "Tria una contrasenya nova",
