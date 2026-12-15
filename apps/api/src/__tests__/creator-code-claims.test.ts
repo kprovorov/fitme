@@ -129,16 +129,22 @@ describe("claiming a Creator code at WinWinKit", () => {
     }
   );
 
-  it("fails as unavailable when a refused User holds no code", async () => {
-    const { fetch } = stubWinWinKit({
-      [CLAIM]: () => json(422, { errors: [] }),
-      [GET_USER]: () => json(200, { data: user(undefined) }),
-    });
+  it.each([
+    ["holds no code", () => json(200, { data: user(undefined) })],
+    ["isn't known", () => json(404, { errors: [] })],
+  ])(
+    "answers an unknown code when a refused User %s",
+    async (_why, getUser) => {
+      const { fetch } = stubWinWinKit({
+        [CLAIM]: () => json(422, { errors: [] }),
+        [GET_USER]: getUser,
+      });
 
-    await expect(claim(fetch)).rejects.toBeInstanceOf(
-      CreatorCodesUnavailableError
-    );
-  });
+      await expect(claim(fetch)).resolves.toStrictEqual({
+        status: "unknown_code",
+      });
+    }
+  );
 
   it.each([401, 429, 500, 503])(
     "fails as unavailable, without the key, when WinWinKit answers the claim %i",
@@ -158,7 +164,7 @@ describe("claiming a Creator code at WinWinKit", () => {
   it("fails as unavailable when the User can't be read after a refusal", async () => {
     const { fetch } = stubWinWinKit({
       [CLAIM]: () => json(400, { errors: [] }),
-      [GET_USER]: () => json(404, { errors: [] }),
+      [GET_USER]: () => json(500, { errors: [] }),
     });
 
     await expect(claim(fetch)).rejects.toBeInstanceOf(
@@ -186,5 +192,42 @@ describe("claiming a Creator code at WinWinKit", () => {
       )
     ).rejects.toBeInstanceOf(CreatorCodesUnavailableError);
     expect(sent).toStrictEqual([]);
+  });
+});
+
+describe("reading the code a User claimed at WinWinKit", () => {
+  const findClaimedCode = (fetch: ReturnType<typeof stubWinWinKit>["fetch"]) =>
+    winWinKitCreatorCodes({ apiKey: API_KEY, fetch }).findClaimedCode(USER_ID);
+
+  it.each([
+    [
+      "the code, in capitals",
+      () => json(200, { data: user("testmike") }),
+      { code: "TESTMIKE" },
+    ],
+    [
+      "a code it no longer names",
+      () => json(200, { data: user(null) }),
+      { code: null },
+    ],
+    [
+      "nothing before any claim",
+      () => json(200, { data: user(undefined) }),
+      null,
+    ],
+    ["nothing for a User it hasn't got", () => json(404, { errors: [] }), null],
+  ])("answers %s", async (_what, getUser, expected) => {
+    const { fetch, sent } = stubWinWinKit({ [GET_USER]: getUser });
+
+    await expect(findClaimedCode(fetch)).resolves.toStrictEqual(expected);
+    expect(sent.map((request) => request.method)).toStrictEqual(["GET"]);
+  });
+
+  it("fails as unavailable when WinWinKit fails", async () => {
+    const { fetch } = stubWinWinKit({ [GET_USER]: () => json(500, {}) });
+
+    await expect(findClaimedCode(fetch)).rejects.toBeInstanceOf(
+      CreatorCodesUnavailableError
+    );
   });
 });

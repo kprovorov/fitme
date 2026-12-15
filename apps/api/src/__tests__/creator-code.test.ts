@@ -76,6 +76,15 @@ const fakeWinWinKit = ({
 
       return Promise.resolve({ status: "claimed" });
     },
+    findClaimedCode: (userId) => {
+      if (failWith) {
+        return Promise.reject(failWith);
+      }
+
+      const holding = held.get(userId);
+
+      return Promise.resolve(holding === undefined ? null : { code: holding });
+    },
     findCreator: (code, options) => {
       if (failWith) {
         return Promise.reject(failWith);
@@ -266,7 +275,7 @@ describe("pUT /v1/creator-code", () => {
   );
 
   it.each(["ABC", "TEST-MIKE", "ABCDEFGHIJKLM", ""])(
-    "answers 404 for %j, which can't be a code, without asking WinWinKit",
+    "answers 404 for %j, which can't be a code, without looking it up or claiming it",
     async (code) => {
       const { app, wwk } = setUp();
 
@@ -274,6 +283,35 @@ describe("pUT /v1/creator-code", () => {
 
       expect(response.status).toBe(404);
       expect(wwk.looked).toStrictEqual([]);
+      expect(wwk.claimed).toStrictEqual([]);
+    }
+  );
+
+  it("keeps the code a lost answer claimed, even once it's switched off", async () => {
+    const { app, clerk, wwk } = setUp({
+      claims: { [USER_ID]: "TESTMIKE" },
+      switchedOff: ["TESTMIKE"],
+    });
+
+    const response = await enter(app, { code: "TESTMIKE" });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({
+      data: { code: "TESTMIKE", creator_name: "Test Creator" },
+    });
+    expect(clerk.stored.get(USER_ID)?.code).toBe("TESTMIKE");
+    expect(wwk.claimed).toStrictEqual([]);
+  });
+
+  it.each(["NOPE1234", "AB"])(
+    "answers %j with 409 for a User WinWinKit already holds a code for, keeping it",
+    async (code) => {
+      const { app, clerk, wwk } = setUp({ claims: { [USER_ID]: "TESTANNA" } });
+
+      const response = await enter(app, { code });
+
+      expect(response.status).toBe(409);
+      expect(clerk.stored.get(USER_ID)?.code).toBe("TESTANNA");
       expect(wwk.claimed).toStrictEqual([]);
     }
   );
@@ -379,6 +417,7 @@ describe("pUT /v1/creator-code", () => {
       creatorCodeStore: clerk.store,
       creatorCodes: {
         claimCode: () => Promise.resolve({ code: null, status: "held" }),
+        findClaimedCode: () => Promise.resolve({ code: null }),
         findCreator: () => Promise.resolve(MIKE),
       },
     });

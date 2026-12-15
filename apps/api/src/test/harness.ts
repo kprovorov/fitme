@@ -175,6 +175,7 @@ export const testApp = (
     },
     creatorCodes: options.creatorCodes ?? {
       claimCode: unfaked("Creator codes"),
+      findClaimedCode: unfaked("Creator codes"),
       findCreator: unfaked("Creator codes"),
     },
     createServices: (userId) => {

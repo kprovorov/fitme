@@ -22,6 +22,9 @@ const fakeCreatorCodes = (creators: readonly Creator[] = [MIKE]) => {
     claimCode: () => {
       throw new Error("A lookup never claims");
     },
+    findClaimedCode: () => {
+      throw new Error("A lookup never reads a User");
+    },
     findCreator: (code) => {
       asked.push(code);
 
@@ -37,6 +40,9 @@ const fakeCreatorCodes = (creators: readonly Creator[] = [MIKE]) => {
 /** A WinWinKit stand-in that always fails with `error`. */
 const failingCreatorCodes = (error: Error): CreatorCodes => ({
   claimCode: () => {
+    throw error;
+  },
+  findClaimedCode: () => {
     throw error;
   },
   findCreator: () => {

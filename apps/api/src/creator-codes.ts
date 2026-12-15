@@ -31,6 +31,11 @@ export type CreatorCodeClaim =
  */
 export interface CreatorCodes {
   claimCode: (userId: string, code: string) => Promise<CreatorCodeClaim>;
+  /**
+   * The code a User has claimed, in capitals (`code` `null` when WinWinKit no
+   * longer says which), or `null` before any claim.
+   */
+  findClaimedCode: (userId: string) => Promise<{ code: string | null } | null>;
   findCreator: (
     code: string,
     options?: { includeSwitchedOff?: boolean }
@@ -164,9 +169,15 @@ export const winWinKitCreatorCodes = ({
     }
   };
 
-  /** Get User's `referred_by` for a User WinWinKit refused a claim for. */
+  /** Get User's `referred_by`: `null` before any claim, or for a User WinWinKit hasn't got. */
   const referredBy = async (userId: string) => {
     const response = await ask(`/users/${encodeURIComponent(userId)}`);
+
+    if (response.status === 404) {
+      await response.body?.cancel();
+
+      return null;
+    }
 
     if (!response.ok) {
       await response.body?.cancel();
@@ -208,23 +219,34 @@ export const winWinKitCreatorCodes = ({
         return { status: "unknown_code" };
       }
 
-      if (response.status >= 500 || response.status === 401) {
+      if (
+        response.status >= 500 ||
+        response.status === 401 ||
+        response.status === 429
+      ) {
         throw new CreatorCodesUnavailableError(
           `WinWinKit answered ${response.status} to the claim`
         );
       }
 
       // Refused: WinWinKit's error codes aren't documented, so its User says
-      // whether it's because they already claimed one.
+      // whether it's because they already claimed one. Otherwise the code
+      // can't be claimed (switched off since, say), and trying again won't
+      // change that.
+      const claimed = await referredBy(userId);
+
+      return claimed ? claimOf(code, claimed) : { status: "unknown_code" };
+    },
+    findClaimedCode: async (userId) => {
       const claimed = await referredBy(userId);
 
       if (!claimed) {
-        throw new CreatorCodesUnavailableError(
-          `WinWinKit refused the claim (${response.status})`
-        );
+        return null;
       }
 
-      return claimOf(code, claimed);
+      return {
+        code: claimed.code === null ? null : normalizeCreatorCode(claimed.code),
+      };
     },
     findCreator: async (code, { includeSwitchedOff = false } = {}) => {
       const response = await ask(`/codes/${encodeURIComponent(code)}`);
@@ -286,7 +308,11 @@ export const creatorCodesFromEnv = (
         new CreatorCodesUnavailableError("WINWINKIT_API_KEY is not set")
       );
 
-    return { claimCode: missing, findCreator: missing };
+    return {
+      claimCode: missing,
+      findClaimedCode: missing,
+      findCreator: missing,
+    };
   }
 
   return winWinKitCreatorCodes({ apiKey, fetch });

@@ -113,7 +113,9 @@ const unknownCode = (c: Context) =>
 /**
  * `PUT /v1/creator-code` (ADR 0032), over the instance's Creator codes
  * (WinWinKit) and where each User's is kept (Clerk). In order: the code the
- * User already has answers again or refuses; the code is looked up; it's
+ * User already has answers again or refuses; the code is looked up (one that
+ * isn't an active Creator's is refused, unless WinWinKit already holds a code
+ * for the User, which is kept and answered by as below); it's
  * claimed at WinWinKit, which allows one claim per User and so decides which
  * came first; then it's kept on the User. When WinWinKit holds another code
  * for the User, that one is kept instead and the answer refuses, so a try
@@ -142,14 +144,39 @@ export const creatorCodeRoutes = ({
             : alreadySet(c, stored.code);
         }
 
-        if (!CREATOR_CODE_PATTERN.test(code)) {
-          return unknownCode(c);
-        }
+        /**
+         * Keeps the code WinWinKit holds for the User (`null`: it no longer
+         * says which), even a switched-off one, which still names its
+         * Creator, and answers by it: the code sent again, or another one.
+         */
+        const keepHeld = async (held: string | null) => {
+          const holder =
+            held === null
+              ? null
+              : await creatorCodes.findCreator(held, {
+                  includeSwitchedOff: true,
+                });
 
-        const creator = await creatorCodes.findCreator(code);
+          if (!holder) {
+            return held === code ? unknownCode(c) : alreadySet(c, held);
+          }
+
+          const kept = { code: holder.code, name: holder.name };
+
+          await creatorCodeStore.write(userId, kept);
+
+          return holder.code === code ? answer(c, kept) : alreadySet(c, held);
+        };
+
+        const creator = CREATOR_CODE_PATTERN.test(code)
+          ? await creatorCodes.findCreator(code)
+          : null;
 
         if (!creator) {
-          return unknownCode(c);
+          // A claim whose answer was lost may hold a code since switched off.
+          const claimed = await creatorCodes.findClaimedCode(userId);
+
+          return claimed ? await keepHeld(claimed.code) : unknownCode(c);
         }
 
         const claim = await creatorCodes.claimCode(userId, code);
@@ -158,31 +185,15 @@ export const creatorCodeRoutes = ({
           return unknownCode(c);
         }
 
-        if (claim.status === "claimed") {
-          const kept = { code: creator.code, name: creator.name };
-
-          await creatorCodeStore.write(userId, kept);
-
-          return answer(c, kept);
+        if (claim.status === "held") {
+          return await keepHeld(claim.code);
         }
 
-        // WinWinKit holds another code for the User: keep that one, even a
-        // switched-off one, which still names its Creator.
-        const holder =
-          claim.code === null
-            ? null
-            : await creatorCodes.findCreator(claim.code, {
-                includeSwitchedOff: true,
-              });
+        const kept = { code: creator.code, name: creator.name };
 
-        if (holder) {
-          await creatorCodeStore.write(userId, {
-            code: holder.code,
-            name: holder.name,
-          });
-        }
+        await creatorCodeStore.write(userId, kept);
 
-        return alreadySet(c, claim.code);
+        return answer(c, kept);
       } catch (error) {
         if (
           !(
