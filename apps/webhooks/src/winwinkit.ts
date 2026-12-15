@@ -16,6 +16,16 @@ const DELETE_TIMEOUT_MS = 20_000;
 const NOT_FOUND = 404;
 
 /**
+ * A Delete User request that got no answer. It carries the failure's kind
+ * only, never the failure as its `cause`: fetch's own message can quote a
+ * header value, the key included (an invalid one, such as with a newline),
+ * and the error is logged and sent to Sentry whole.
+ */
+export class WinWinKitUnreachableError extends Error {
+  override name = "WinWinKitUnreachableError";
+}
+
+/**
  * Deletes a User at WinWinKit through Delete User
  * (`DELETE /users/:app_user_id`, the secret key in `x-api-key`), the User id
  * being their app user id there (RevenueCat's customer id, which its webhook
@@ -46,9 +56,9 @@ export const winWinKitUserDeleter =
     } catch (error) {
       const kind = error instanceof Error ? error.name : "unknown";
 
-      throw new Error(`WinWinKit user deletion failed: no answer (${kind})`, {
-        cause: error,
-      });
+      throw new WinWinKitUnreachableError(
+        `WinWinKit user deletion failed: no answer (${kind})`
+      );
     }
 
     // Nothing in the answer is needed: dropping it frees the connection

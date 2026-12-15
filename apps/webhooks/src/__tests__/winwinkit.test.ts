@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { winWinKitConfig, winWinKitUserDeleter } from "../winwinkit.js";
+import {
+  WinWinKitUnreachableError,
+  winWinKitConfig,
+  winWinKitUserDeleter,
+} from "../winwinkit.js";
 
 const USER_ID = "user_2DeleteMe00000000000000";
 const API_KEY = "wwk_secret_test_key";
@@ -110,17 +114,24 @@ describe("winWinKit user deletion", () => {
     }
   );
 
-  it("fails on a network failure without fetch's message, which can quote the key", async () => {
+  it("fails on a network failure carrying nothing of fetch's error, which can quote the key", async () => {
     const { fetch } = fakeWinWinKit(() =>
       Promise.reject(new TypeError(`Invalid header value: ${API_KEY}`))
     );
 
-    const deletion = deleter(fetch)(USER_ID);
-
-    await expect(deletion).rejects.toThrow(
-      "WinWinKit user deletion failed: no answer (TypeError)"
+    const failure: unknown = await deleter(fetch)(USER_ID).catch(
+      (error: unknown) => error
     );
-    await expect(deletion).rejects.not.toThrow(API_KEY);
+
+    expect(failure).toBeInstanceOf(WinWinKitUnreachableError);
+    expect({
+      cause: (failure as Error).cause,
+      message: (failure as Error).message,
+    }).toStrictEqual({
+      cause: undefined,
+      message: "WinWinKit user deletion failed: no answer (TypeError)",
+    });
+    expect((failure as Error).stack).not.toContain(API_KEY);
   });
 
   it("fails on a timeout", async () => {

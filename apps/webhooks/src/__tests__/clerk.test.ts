@@ -912,19 +912,23 @@ describe("pOST /clerk deleting the WinWinKit User from the environment", () => {
     expect(String(reported[0])).not.toContain(API_KEY);
   });
 
-  it("reports a timeout without the key and answers 500", async () => {
+  it("reports a network failure carrying nothing of fetch's error and answers 500", async () => {
     const { app, reported } = setupWinWinKitFromEnv(configured, () =>
-      Promise.reject(
-        new DOMException("The operation timed out.", "TimeoutError")
-      )
+      Promise.reject(new TypeError(`Invalid header value: ${API_KEY}`))
     );
 
     const response = await app.request(signedRequest(userDeleted()));
 
     expect(response.status).toBe(500);
     expect(reported).toHaveLength(1);
-    expect(String(reported[0])).toContain("TimeoutError");
-    expect(String(reported[0])).not.toContain(API_KEY);
+    expect({
+      cause: (reported[0] as Error).cause,
+      message: (reported[0] as Error).message,
+    }).toStrictEqual({
+      cause: undefined,
+      message: "WinWinKit user deletion failed: no answer (TypeError)",
+    });
+    expect((reported[0] as Error).stack).not.toContain(API_KEY);
   });
 
   it("reports and answers 500 without the key, calling nothing", async () => {
