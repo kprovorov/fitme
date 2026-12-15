@@ -28,6 +28,9 @@
 //        (scripts/marketing-run.mjs has its contract), retrying a failed pair
 //        twice, and writes the pairs that passed and manifest.json to --out;
 //        exits 1 unless every pair was captured.
+//        node scripts/marketing-screenshots.mjs combine [filters] --from dir --out dir
+//        Joins the selected language artifacts for GITHUB_SHA into one
+//        run. Stage validates its files before delivery.
 //        node scripts/marketing-screenshots.mjs stage --from dir --report dir
 //        [--config file] [--root dir]
 //        Checks a run's output again (scripts/marketing-stage.mjs), applies it
@@ -46,6 +49,7 @@ import {
   appLanguages,
   resolveAppLanguage,
 } from "../packages/core/src/models.ts";
+import { combineRuns } from "./marketing-combine.mjs";
 import { sha256, textOf, writeAtomically } from "./marketing-files.mjs";
 import {
   bareProblems,
@@ -105,10 +109,11 @@ const USAGE = [
   "       node scripts/marketing-screenshots.mjs frame [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
   "       node scripts/marketing-screenshots.mjs check [--scenes a,b] [--languages x,y] [--config file] [--root dir]",
   "       node scripts/marketing-screenshots.mjs run [--scenes a,b] [--languages x,y] [--config file] --out dir --provenance file [--attempt-timeout seconds] -- command [args...]",
+  "       node scripts/marketing-screenshots.mjs combine --from dir --out dir [--scenes a,b] [--languages x,y] [--config file]",
   "       node scripts/marketing-screenshots.mjs stage --from dir --report dir [--config file] [--root dir]",
 ].join("\n");
 
-const COMMANDS = new Set(["check", "frame", "plan", "run", "stage"]);
+const COMMANDS = new Set(["check", "combine", "frame", "plan", "run", "stage"]);
 
 // An attempt timeout, in whole seconds.
 const SECONDS = /^[1-9]\d{0,5}$/u;
@@ -1031,9 +1036,22 @@ const fitsCommand = (command, { attemptCommand, values }) => {
     );
   }
 
+  if (attemptCommand !== null) {
+    return false;
+  }
+
+  if (command === "combine") {
+    return (
+      given("from") &&
+      given("out") &&
+      ["attempt-timeout", "report", "provenance", "root"].every(
+        (name) => !given(name)
+      )
+    );
+  }
+
   if (command === "stage") {
     return (
-      attemptCommand === null &&
       given("from") &&
       given("report") &&
       ["attempt-timeout", "languages", "out", "provenance", "scenes"].every(
@@ -1043,13 +1061,9 @@ const fitsCommand = (command, { attemptCommand, values }) => {
   }
 
   return (
-    attemptCommand === null &&
-    !given("from") &&
-    !given("report") &&
-    !given("out") &&
-    !given("provenance") &&
-    !given("attempt-timeout") &&
-    !(command === "plan" && given("root"))
+    ["from", "report", "out", "provenance", "attempt-timeout"].every(
+      (name) => !given(name)
+    ) && !(command === "plan" && given("root"))
   );
 };
 
@@ -1119,6 +1133,14 @@ const main = (args) => {
     report(problems);
 
     return 1;
+  }
+
+  if (command === "combine") {
+    return combineRuns({
+      from: parsed.values.from,
+      out: parsed.values.out,
+      plan,
+    });
   }
 
   if (command === "frame") {

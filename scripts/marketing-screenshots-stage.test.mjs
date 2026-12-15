@@ -99,6 +99,8 @@ const PROTECTED = {
 const EMAIL = "athlete.private@example.com";
 const TOKEN = ["library", "access", "0000", "screenshots"].join("-");
 
+const COMMIT = "5a911a50d3c0b2e9f1a4c7b8e6d5f4a3b2c1d0e9";
+
 const ENV = {
   PATH: process.env.PATH ?? "",
   SCREENSHOTS_LIBRARY_TOKEN: TOKEN,
@@ -292,7 +294,7 @@ const captureRun = ({
   filters = [],
   maestro,
   screens = {},
-  sourceCommit = "5a911a50d3c0b2e9f1a4c7b8e6d5f4a3b2c1d0e9",
+  sourceCommit = COMMIT,
 } = {}) => {
   const dir = tempDir();
   const out = path.join(dir, "out");
@@ -452,6 +454,21 @@ const replaceRunFile = (out, file, bytes) => {
   });
 };
 
+/**
+ * @param {string} from The downloaded language artifacts.
+ * @param {string[]} [filters] The dispatch selection.
+ */
+const combine = (from, filters = []) => {
+  const out = path.join(tempDir(), "run");
+
+  const result = runScript(
+    ["combine", "--config", config, "--from", from, "--out", out, ...filters],
+    { ...ENV, GITHUB_SHA: COMMIT }
+  );
+
+  return { ...result, out };
+};
+
 const FILTERS = ["--scenes", "library,bench-press", "--languages", "en,uk"];
 
 before(() => {
@@ -510,7 +527,18 @@ before(() => {
   git(november, "add", "-A");
   git(november, "commit", "-q", "-m", "November collection");
 
-  fullRun = captureRun();
+  // Exercise the same per-language split and join as a full dispatch.
+  const artifacts = tempDir();
+  const { languages } = JSON.parse(fs.readFileSync(config, "utf-8"));
+
+  for (const language of Object.keys(languages).toReversed()) {
+    const out = captureRun({ filters: ["--languages", language] });
+    fs.renameSync(out, path.join(artifacts, `marketing-language-${language}`));
+  }
+
+  const combined = combine(artifacts);
+  assert.equal(combined.status, 0, combined.stderr);
+  fullRun = combined.out;
   replaced = copyCheckout(november);
   const staged = stage(replaced, fullRun);
   replacement = {
@@ -521,6 +549,66 @@ before(() => {
     stdout: staged.stdout,
   };
   git(replaced, "commit", "-q", "-m", "first replacement");
+});
+
+void describe("language artifacts", () => {
+  void test("keeps a single filtered language intact when downloaded flat", () => {
+    const filters = ["--languages", "uk", "--scenes", "library"];
+    const from = captureRun({ filters });
+    const combined = combine(from, filters);
+    assert.equal(combined.status, 0, combined.stderr);
+    assert.equal(
+      fs.readFileSync(path.join(combined.out, "manifest.json"), "utf-8"),
+      fs.readFileSync(path.join(from, "manifest.json"), "utf-8")
+    );
+  });
+
+  void test("requires each selected language and accepts a retry beside the original successes", () => {
+    const from = tempDir();
+
+    const en = captureRun({
+      filters: ["--languages", "en", "--scenes", "library,bench-press"],
+    });
+
+    fs.renameSync(en, path.join(from, "marketing-language-en"));
+    assert.equal(combine(from, FILTERS).status, 1);
+
+    const uk = path.join(from, "marketing-language-uk");
+    const filters = ["--languages", "uk", "--scenes", "library,bench-press"];
+
+    const failed = captureRun({
+      filters,
+      screens: { "uk-UA/library": "fail" },
+    });
+
+    fs.renameSync(failed, uk);
+    assert.equal(combine(from, FILTERS).status, 1);
+    fs.renameSync(uk, failed);
+    fs.renameSync(captureRun({ filters }), uk);
+    const retry = combine(from, FILTERS);
+    assert.equal(retry.status, 0, retry.stderr);
+
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(retry.out, "manifest.json"), "utf-8")
+    );
+
+    assert.equal(manifest.complete, false);
+    assert.equal(manifest.counts.captured, 4);
+    assert.deepEqual(manifest.selection.languages, ["en", "uk"]);
+    assert.equal(
+      combine(from, ["--languages", "en,uk", "--scenes", "library"]).status,
+      1
+    );
+
+    editManifest(uk, (entry) => {
+      entry.provenance.tools.maestro = "other";
+    });
+    assert.match(combine(from, FILTERS).stderr, /tools differ/u);
+    editManifest(uk, (entry) => {
+      entry.provenance = provenance("a".repeat(40));
+    });
+    assert.equal(combine(from, FILTERS).status, 1);
+  });
 });
 
 void describe("the first complete replacement", () => {

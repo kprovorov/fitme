@@ -21,9 +21,9 @@
 //
 // On success it prints `key=value` lines for $GITHUB_OUTPUT: the selection
 // as the plan resolved it (`scenes`, `languages`: comma-separated, every
-// value of a blank filter), `complete`, `pairs` and `replacement` (whether
-// the run would be the first complete replacement). Every problem goes to
-// stderr, and it exits 1.
+// value of a blank filter), `matrix` (the same languages as JSON), `complete`,
+// `pairs` and `replacement` (whether the run would be the first complete
+// replacement). Every problem goes to stderr, and it exits 1.
 //
 // Node built-ins only: the scripts' CI job runs with no install.
 import { spawnSync } from "node:child_process";
@@ -276,6 +276,7 @@ export const outputLines = (dispatch) =>
   [
     `scenes=${dispatch.scenes.join(",")}`,
     `languages=${dispatch.languages.join(",")}`,
+    `matrix=${JSON.stringify(dispatch.languages)}`,
     `complete=${dispatch.complete}`,
     `pairs=${dispatch.pairs}`,
     `replacement=${dispatch.replacement}`,
