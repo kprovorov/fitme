@@ -11,6 +11,7 @@ const app = createApp({
     deleteUserData: () => Promise.reject(new Error("not called")),
     deletePosthogPerson: () => Promise.reject(new Error("not called")),
     deleteRevenueCatCustomer: () => Promise.reject(new Error("not called")),
+    deleteWinWinKitUser: () => Promise.reject(new Error("not called")),
     signingSecret: "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
   },
   reportError: (error) => {

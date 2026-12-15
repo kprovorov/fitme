@@ -16,6 +16,7 @@ import { posthogConfig, posthogPersonDeleter } from "./posthog.js";
 import { revenueCatConfig, revenueCatCustomerDeleter } from "./revenuecat.js";
 import { clerkRoutes } from "./routes/clerk.js";
 import type { ClerkWebhookDeps } from "./routes/clerk.js";
+import { winWinKitConfig, winWinKitUserDeleter } from "./winwinkit.js";
 
 export interface AppDeps {
   clerk: Omit<ClerkWebhookDeps, "reportError">;
@@ -25,7 +26,7 @@ export interface AppDeps {
 
 /**
  * The real dependencies: the database through withService, Arnold, PostHog,
- * RevenueCat, observability through the shared package, env. The Arnold
+ * RevenueCat, WinWinKit, observability through the shared package, env. The Arnold
  * session ids are read in withService: by then the User's id is retired, so
  * asUser would see none.
  */
@@ -41,6 +42,7 @@ const defaultDeps = (): AppDeps => ({
       revenueCatConfig(process.env)
     ),
     deleteUserData: (userId) => withService((tx) => deleteUserData(tx, userId)),
+    deleteWinWinKitUser: winWinKitUserDeleter(winWinKitConfig(process.env)),
     signingSecret: process.env.CLERK_WEBHOOK_SIGNING_SECRET,
   },
   reportError,
