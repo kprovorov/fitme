@@ -13,6 +13,7 @@ import {
 import { createApp } from "../create-app.js";
 import type { AppDeps } from "../create-app.js";
 import { posthogConfig, posthogPersonDeleter } from "../posthog.js";
+import { revenueCatConfig, revenueCatCustomerDeleter } from "../revenuecat.js";
 
 // A Standard Webhooks secret, as Clerk issues them: "whsec_" + base64
 const SIGNING_SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
@@ -63,6 +64,11 @@ const setup = (overrides: Partial<AppDeps["clerk"]> = {}) => {
       },
       deletePosthogPerson: (userId) => {
         steps.push(`posthog:${userId}`);
+
+        return Promise.resolve();
+      },
+      deleteRevenueCatCustomer: (userId) => {
+        steps.push(`revenuecat:${userId}`);
 
         return Promise.resolve();
       },
@@ -120,6 +126,7 @@ const setupFromEnv = (env: Record<string, string | undefined>) => {
         }),
       }),
       deletePosthogPerson: () => Promise.resolve(),
+      deleteRevenueCatCustomer: () => Promise.resolve(),
       deleteUserData: () => Promise.resolve(),
       signingSecret: SIGNING_SECRET,
     },
@@ -163,7 +170,7 @@ describe("pOST /clerk", () => {
     expect(deleted).toStrictEqual([USER_ID]);
   });
 
-  it("wipes the User's Conversations, then their PostHog person, after their data", async () => {
+  it("wipes the User's Conversations, PostHog person and RevenueCat customer, in that order, after their data", async () => {
     const { app, steps } = setup();
 
     const response = await app.request(signedRequest(userDeleted()));
@@ -173,6 +180,74 @@ describe("pOST /clerk", () => {
       `data:${USER_ID}`,
       `conversations:${USER_ID}`,
       `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
+    ]);
+  });
+
+  it("leaves the RevenueCat customer alone when the PostHog deletion fails", async () => {
+    const { app, steps } = setup({
+      deletePosthogPerson: () => Promise.reject(new Error("PostHog down")),
+    });
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    expect(steps).toStrictEqual([
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+    ]);
+  });
+
+  it("reports a failed RevenueCat deletion and answers 500 so Clerk retries", async () => {
+    const failure = new Error("RevenueCat customer deletion failed: HTTP 503");
+
+    const { app, reported, steps } = setup({
+      deleteRevenueCatCustomer: () => Promise.reject(failure),
+    });
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: { code: "cleanup_failed", message: "User data cleanup failed" },
+    });
+    expect(reported).toStrictEqual([failure]);
+    expect(steps).toStrictEqual([
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+      `posthog:${USER_ID}`,
+    ]);
+  });
+
+  it("runs every step again on the delivery after a failed RevenueCat deletion", async () => {
+    let failNext = true;
+
+    const { app, steps } = setup({
+      deleteRevenueCatCustomer: (userId) => {
+        if (failNext) {
+          failNext = false;
+
+          return Promise.reject(new Error("RevenueCat unreachable"));
+        }
+
+        steps.push(`revenuecat:${userId}`);
+
+        return Promise.resolve();
+      },
+    });
+
+    const failed = await app.request(signedRequest(userDeleted()));
+    const retried = await app.request(signedRequest(userDeleted()));
+
+    expect([failed.status, retried.status]).toStrictEqual([500, 200]);
+    expect(steps).toStrictEqual([
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+      `posthog:${USER_ID}`,
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+      `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
     ]);
   });
 
@@ -238,10 +313,11 @@ describe("pOST /clerk", () => {
       `data:${USER_ID}`,
       `conversations:${USER_ID}`,
       `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
     ]);
   });
 
-  it("leaves the Conversations and PostHog alone when the data deletion fails", async () => {
+  it("leaves the Conversations, PostHog and RevenueCat alone when the data deletion fails", async () => {
     const { app, steps } = setup({
       deleteUserData: () => Promise.reject(new Error("database unreachable")),
     });
@@ -354,6 +430,7 @@ describe("pOST /clerk", () => {
       clerk: {
         deleteArnoldConversations: () => Promise.resolve(),
         deletePosthogPerson: () => Promise.resolve(),
+        deleteRevenueCatCustomer: () => Promise.resolve(),
         deleteUserData: () => Promise.reject(failure),
         signingSecret: SIGNING_SECRET,
       },
@@ -395,7 +472,7 @@ describe("pOST /clerk", () => {
   });
 
   it.each(["user.created", "user.updated", "session.created"])(
-    "acknowledges %s without deleting anything or calling PostHog",
+    "acknowledges %s without deleting anything or calling PostHog or RevenueCat",
     async (type) => {
       const { app, steps } = setup();
 
@@ -424,6 +501,9 @@ describe("pOST /clerk", () => {
       `posthog:${USER_ID}`,
       `posthog:${USER_ID}`,
     ]);
+    expect(
+      steps.filter((step) => step.startsWith("revenuecat:"))
+    ).toStrictEqual([`revenuecat:${USER_ID}`, `revenuecat:${USER_ID}`]);
   });
 });
 
@@ -509,6 +589,7 @@ describe("pOST /clerk deleting the PostHog person from the environment", () => {
           ...posthogConfig(env),
           fetch,
         }),
+        deleteRevenueCatCustomer: () => Promise.resolve(),
         deleteUserData: () => Promise.resolve(),
         signingSecret: SIGNING_SECRET,
       },
@@ -542,6 +623,109 @@ describe("pOST /clerk deleting the PostHog person from the environment", () => {
     ["the project id unset", { POSTHOG_PERSONAL_API_KEY: API_KEY }],
   ])("reports and answers 500 with %s", async (_, env) => {
     const { app, reported, requests } = setupPosthogFromEnv(env);
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    expect(reported).toHaveLength(1);
+    expect(requests).toStrictEqual([]);
+  });
+});
+
+describe("pOST /clerk deleting the RevenueCat customer from the environment", () => {
+  afterEach(restoreMocks);
+
+  const API_KEY = "sk_v2DeleteKey0123456789abcdefghijklmnop";
+  const PROJECT_ID = "projd8c74340";
+
+  /** The real RevenueCat step over `env`, RevenueCat faked; the rest succeed. */
+  const setupRevenueCatFromEnv = (
+    env: Record<string, string | undefined>,
+    answer: () => Response = () =>
+      Response.json({ id: USER_ID, object: "customer" })
+  ) => {
+    const requests: Request[] = [];
+    const reported: unknown[] = [];
+
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      requests.push(new Request(input, init));
+
+      return Promise.resolve(answer());
+    };
+
+    const app = createApp({
+      clerk: {
+        deleteArnoldConversations: () => Promise.resolve(),
+        deletePosthogPerson: () => Promise.resolve(),
+        deleteRevenueCatCustomer: revenueCatCustomerDeleter({
+          ...revenueCatConfig(env),
+          fetch,
+        }),
+        deleteUserData: () => Promise.resolve(),
+        signingSecret: SIGNING_SECRET,
+      },
+      reportError: (error) => {
+        reported.push(error);
+
+        return Promise.resolve();
+      },
+    });
+
+    return { app, reported, requests };
+  };
+
+  const configured = {
+    REVENUECAT_CUSTOMER_DELETION_KEY: API_KEY,
+    REVENUECAT_PROJECT_ID: PROJECT_ID,
+  };
+
+  it("deletes the customer with REVENUECAT_CUSTOMER_DELETION_KEY and REVENUECAT_PROJECT_ID", async () => {
+    const { app, requests } = setupRevenueCatFromEnv(configured);
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(200);
+    expect(
+      requests.map((request) => `${request.method} ${request.url}`)
+    ).toStrictEqual([
+      `DELETE https://api.revenuecat.com/v2/projects/${PROJECT_ID}/customers/${USER_ID}`,
+    ]);
+    expect(requests[0]?.headers.get("authorization")).toBe(`Bearer ${API_KEY}`);
+  });
+
+  it("answers 200 for a customer RevenueCat doesn't have", async () => {
+    const { app, reported } = setupRevenueCatFromEnv(configured, () =>
+      Response.json({ type: "resource_missing" }, { status: 404 })
+    );
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(200);
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("reports a refused deletion without the key and answers 500", async () => {
+    const { app, reported } = setupRevenueCatFromEnv(configured, () =>
+      Response.json({ type: "authorization_error" }, { status: 403 })
+    );
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    expect(reported).toHaveLength(1);
+    expect(String(reported[0])).toContain("HTTP 403");
+    expect(String(reported[0])).not.toContain(API_KEY);
+  });
+
+  it.each([
+    ["the key unset", { REVENUECAT_PROJECT_ID: PROJECT_ID }],
+    ["the project id unset", { REVENUECAT_CUSTOMER_DELETION_KEY: API_KEY }],
+    [
+      "only Arnold's REVENUECAT_SECRET_KEY set",
+      { REVENUECAT_PROJECT_ID: PROJECT_ID, REVENUECAT_SECRET_KEY: API_KEY },
+    ],
+  ])("reports and answers 500 with %s", async (_, env) => {
+    const { app, reported, requests } = setupRevenueCatFromEnv(env);
 
     const response = await app.request(signedRequest(userDeleted()));
 
