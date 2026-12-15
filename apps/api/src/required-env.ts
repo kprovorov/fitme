@@ -14,4 +14,7 @@ export const REQUIRED_ENV: readonly RequiredEnv[] = [
   // The new Library's media origin (ADR 0022): without it every Exercise's
   // thumbnail and video URL points at a placeholder project.
   "SUPABASE_URL",
+  // WinWinKit's secret key (ADR 0032): without it every Creator code lookup
+  // answers 503.
+  "WINWINKIT_API_KEY",
 ];
