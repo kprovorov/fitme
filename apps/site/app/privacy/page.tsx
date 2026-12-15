@@ -113,6 +113,41 @@ const ArnoldSection = () => (
   </>
 );
 
+const SubscriptionsSection = () => (
+  <>
+    <h4>Subscriptions</h4>
+    <p>
+      Fitme Pro is sold through the App Store or Google Play, and Fitme uses
+      RevenueCat, based in the United States, to manage subscriptions. When You
+      sign in, the app sends RevenueCat Your account identifier, email address
+      and name:
+    </p>
+    <ul>
+      <li>
+        Your account identifier links Your purchases to Your Fitme account, so
+        that the app and Arnold can check whether You have Fitme Pro.
+      </li>
+      <li>
+        Your email address and name let Us recognise You when You contact Us
+        about Your subscription.
+      </li>
+    </ul>
+    <p>
+      RevenueCat also receives the details of Your purchases from the App Store
+      or Google Play, and technical information the app sends with each request,
+      such as the app version, Your Device&apos;s system version and Your IP
+      address. It never receives Your training records or Your messages to
+      Arnold.
+    </p>
+    <p>
+      When You delete Your Account, RevenueCat deletes Your customer record,
+      with Your email address, name and purchase history. Deleting Your Account
+      does not cancel a subscription: to stop paying, cancel it in the App Store
+      or Google Play.
+    </p>
+  </>
+);
+
 const WebsiteSection = () => (
   <>
     <h4>The Fitme website</h4>
@@ -366,10 +401,11 @@ const PersonalDataHandling = () => (
       the model You chose (OpenAI, Anthropic, Google, xAI, Microsoft Azure,
       Amazon Web Services or Google Cloud) are based, and may be processed there
       or in other countries where these providers operate. RevenueCat, also
-      based in the United States, processes Your account identifier to check
-      Your subscription. Visits to the Fitme website are processed by PostHog,
-      Vercel and Google in the United States, by Sentry, and by Usercentrics
-      (Cookiebot) in the European Union, as described under The Fitme website.
+      based in the United States, processes Your account identifier, email
+      address and name, as described under Subscriptions. Visits to the Fitme
+      website are processed by PostHog, Vercel and Google in the United States,
+      by Sentry, and by Usercentrics (Cookiebot) in the European Union, as
+      described under The Fitme website.
     </p>
     <p>
       Your consent to this Privacy Policy followed by Your submission of such
@@ -466,7 +502,7 @@ const PrivacyPolicyPage = () => (
   <LegalPage
     eyebrow="Fitme / App privacy"
     title="Privacy Policy"
-    updated="Last updated: December 12, 2026"
+    updated="Last updated: December 15, 2026"
   >
     <p>
       This Privacy Policy describes Our policies and procedures on the
@@ -613,6 +649,7 @@ const PrivacyPolicyPage = () => (
       support page for help with Your data.
     </p>
     <ArnoldSection />
+    <SubscriptionsSection />
     <h4>Analytics and connection logs</h4>
     <p>
       The mobile app sends product analytics to PostHog, which stores them in
