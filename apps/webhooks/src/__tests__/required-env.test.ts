@@ -21,6 +21,7 @@ describe("required environment variables", () => {
       "POSTHOG_PROJECT_ID",
       "REVENUECAT_CUSTOMER_DELETION_KEY",
       "REVENUECAT_PROJECT_ID",
+      "WINWINKIT_API_KEY",
     ]);
     expect(report).toHaveBeenCalledTimes(missing.length);
   });
@@ -39,6 +40,7 @@ describe("required environment variables", () => {
         REVENUECAT_CUSTOMER_DELETION_KEY: "sk_test",
         REVENUECAT_PROJECT_ID: "proj_test",
         VERCEL_ENV: "production",
+        WINWINKIT_API_KEY: "sk_test",
       },
       report,
     });

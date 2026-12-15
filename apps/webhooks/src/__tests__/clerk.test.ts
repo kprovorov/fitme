@@ -14,6 +14,7 @@ import { createApp } from "../create-app.js";
 import type { AppDeps } from "../create-app.js";
 import { posthogConfig, posthogPersonDeleter } from "../posthog.js";
 import { revenueCatConfig, revenueCatCustomerDeleter } from "../revenuecat.js";
+import { winWinKitConfig, winWinKitUserDeleter } from "../winwinkit.js";
 
 // A Standard Webhooks secret, as Clerk issues them: "whsec_" + base64
 const SIGNING_SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
@@ -78,6 +79,11 @@ const setup = (overrides: Partial<AppDeps["clerk"]> = {}) => {
 
         return Promise.resolve();
       },
+      deleteWinWinKitUser: (userId) => {
+        steps.push(`winwinkit:${userId}`);
+
+        return Promise.resolve();
+      },
       signingSecret: SIGNING_SECRET,
       ...overrides,
     },
@@ -128,6 +134,7 @@ const setupFromEnv = (env: Record<string, string | undefined>) => {
       deletePosthogPerson: () => Promise.resolve(),
       deleteRevenueCatCustomer: () => Promise.resolve(),
       deleteUserData: () => Promise.resolve(),
+      deleteWinWinKitUser: () => Promise.resolve(),
       signingSecret: SIGNING_SECRET,
     },
     reportError: (error) => {
@@ -170,7 +177,7 @@ describe("pOST /clerk", () => {
     expect(deleted).toStrictEqual([USER_ID]);
   });
 
-  it("wipes the User's Conversations, PostHog person and RevenueCat customer, in that order, after their data", async () => {
+  it("wipes the User's Conversations, PostHog person, RevenueCat customer and WinWinKit User, in that order, after their data", async () => {
     const { app, steps } = setup();
 
     const response = await app.request(signedRequest(userDeleted()));
@@ -181,6 +188,7 @@ describe("pOST /clerk", () => {
       `conversations:${USER_ID}`,
       `posthog:${USER_ID}`,
       `revenuecat:${USER_ID}`,
+      `winwinkit:${USER_ID}`,
     ]);
   });
 
@@ -248,6 +256,79 @@ describe("pOST /clerk", () => {
       `conversations:${USER_ID}`,
       `posthog:${USER_ID}`,
       `revenuecat:${USER_ID}`,
+      `winwinkit:${USER_ID}`,
+    ]);
+  });
+
+  it("leaves the WinWinKit User alone when the RevenueCat deletion fails", async () => {
+    const { app, steps } = setup({
+      deleteRevenueCatCustomer: () =>
+        Promise.reject(new Error("RevenueCat down")),
+    });
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    expect(steps).toStrictEqual([
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+      `posthog:${USER_ID}`,
+    ]);
+  });
+
+  it("reports a failed WinWinKit deletion and answers 500 so Clerk retries", async () => {
+    const failure = new Error("WinWinKit user deletion failed: HTTP 503");
+
+    const { app, reported, steps } = setup({
+      deleteWinWinKitUser: () => Promise.reject(failure),
+    });
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toStrictEqual({
+      error: { code: "cleanup_failed", message: "User data cleanup failed" },
+    });
+    expect(reported).toStrictEqual([failure]);
+    expect(steps).toStrictEqual([
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+      `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
+    ]);
+  });
+
+  it("runs every step again on the delivery after a failed WinWinKit deletion", async () => {
+    let failNext = true;
+
+    const { app, steps } = setup({
+      deleteWinWinKitUser: (userId) => {
+        if (failNext) {
+          failNext = false;
+
+          return Promise.reject(new Error("WinWinKit unreachable"));
+        }
+
+        steps.push(`winwinkit:${userId}`);
+
+        return Promise.resolve();
+      },
+    });
+
+    const failed = await app.request(signedRequest(userDeleted()));
+    const retried = await app.request(signedRequest(userDeleted()));
+
+    expect([failed.status, retried.status]).toStrictEqual([500, 200]);
+    expect(steps).toStrictEqual([
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+      `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
+      `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
+      `winwinkit:${USER_ID}`,
     ]);
   });
 
@@ -314,6 +395,7 @@ describe("pOST /clerk", () => {
       `conversations:${USER_ID}`,
       `posthog:${USER_ID}`,
       `revenuecat:${USER_ID}`,
+      `winwinkit:${USER_ID}`,
     ]);
   });
 
@@ -432,6 +514,7 @@ describe("pOST /clerk", () => {
         deletePosthogPerson: () => Promise.resolve(),
         deleteRevenueCatCustomer: () => Promise.resolve(),
         deleteUserData: () => Promise.reject(failure),
+        deleteWinWinKitUser: () => Promise.resolve(),
         signingSecret: SIGNING_SECRET,
       },
       reportError,
@@ -472,7 +555,7 @@ describe("pOST /clerk", () => {
   });
 
   it.each(["user.created", "user.updated", "session.created"])(
-    "acknowledges %s without deleting anything or calling PostHog or RevenueCat",
+    "acknowledges %s without deleting anything or calling PostHog, RevenueCat or WinWinKit",
     async (type) => {
       const { app, steps } = setup();
 
@@ -494,16 +577,18 @@ describe("pOST /clerk", () => {
     // Every step is idempotent, so there is no svix-id dedupe
     expect(response.status).toBe(200);
     expect(deleted).toStrictEqual([USER_ID, USER_ID]);
-    expect(
-      steps.filter((step) => step.startsWith("conversations:"))
-    ).toStrictEqual([`conversations:${USER_ID}`, `conversations:${USER_ID}`]);
-    expect(steps.filter((step) => step.startsWith("posthog:"))).toStrictEqual([
+    expect(steps).toStrictEqual([
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
       `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
+      `winwinkit:${USER_ID}`,
+      `data:${USER_ID}`,
+      `conversations:${USER_ID}`,
       `posthog:${USER_ID}`,
+      `revenuecat:${USER_ID}`,
+      `winwinkit:${USER_ID}`,
     ]);
-    expect(
-      steps.filter((step) => step.startsWith("revenuecat:"))
-    ).toStrictEqual([`revenuecat:${USER_ID}`, `revenuecat:${USER_ID}`]);
   });
 });
 
@@ -591,6 +676,7 @@ describe("pOST /clerk deleting the PostHog person from the environment", () => {
         }),
         deleteRevenueCatCustomer: () => Promise.resolve(),
         deleteUserData: () => Promise.resolve(),
+        deleteWinWinKitUser: () => Promise.resolve(),
         signingSecret: SIGNING_SECRET,
       },
       reportError: (error) => {
@@ -662,6 +748,7 @@ describe("pOST /clerk deleting the RevenueCat customer from the environment", ()
           fetch,
         }),
         deleteUserData: () => Promise.resolve(),
+        deleteWinWinKitUser: () => Promise.resolve(),
         signingSecret: SIGNING_SECRET,
       },
       reportError: (error) => {
@@ -726,6 +813,126 @@ describe("pOST /clerk deleting the RevenueCat customer from the environment", ()
     ],
   ])("reports and answers 500 with %s", async (_, env) => {
     const { app, reported, requests } = setupRevenueCatFromEnv(env);
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    expect(reported).toHaveLength(1);
+    expect(requests).toStrictEqual([]);
+  });
+});
+
+describe("pOST /clerk deleting the WinWinKit User from the environment", () => {
+  afterEach(restoreMocks);
+
+  const API_KEY = "wwk_secret_test_key";
+
+  /** The real WinWinKit step over `env`, WinWinKit faked; the rest succeed. */
+  const setupWinWinKitFromEnv = (
+    env: Record<string, string | undefined>,
+    answer: () => Promise<Response> = () =>
+      Promise.resolve(new Response(null, { status: 204 }))
+  ) => {
+    const requests: Request[] = [];
+    const reported: unknown[] = [];
+
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      requests.push(new Request(input, init));
+
+      return answer();
+    };
+
+    const app = createApp({
+      clerk: {
+        deleteArnoldConversations: () => Promise.resolve(),
+        deletePosthogPerson: () => Promise.resolve(),
+        deleteRevenueCatCustomer: () => Promise.resolve(),
+        deleteUserData: () => Promise.resolve(),
+        deleteWinWinKitUser: winWinKitUserDeleter({
+          ...winWinKitConfig(env),
+          fetch,
+        }),
+        signingSecret: SIGNING_SECRET,
+      },
+      reportError: (error) => {
+        reported.push(error);
+
+        return Promise.resolve();
+      },
+    });
+
+    return { app, reported, requests };
+  };
+
+  const configured = { WINWINKIT_API_KEY: API_KEY };
+
+  it("deletes the User with WINWINKIT_API_KEY", async () => {
+    const { app, requests } = setupWinWinKitFromEnv(configured);
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(200);
+    expect(
+      requests.map((request) => `${request.method} ${request.url}`)
+    ).toStrictEqual([`DELETE https://api.winwinkit.com/users/${USER_ID}`]);
+    expect(requests[0]?.headers.get("x-api-key")).toBe(API_KEY);
+  });
+
+  it("answers 200 for a User WinWinKit doesn't have", async () => {
+    const { app, reported } = setupWinWinKitFromEnv(configured, () =>
+      Promise.resolve(
+        Response.json(
+          { errors: [{ code: "not_found", status: 404 }] },
+          { status: 404 }
+        )
+      )
+    );
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(200);
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("reports a refused deletion without the key and answers 500", async () => {
+    const { app, reported } = setupWinWinKitFromEnv(configured, () =>
+      Promise.resolve(
+        Response.json(
+          { errors: [{ code: "unauthorized", status: 401 }] },
+          { status: 401 }
+        )
+      )
+    );
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    expect(reported).toHaveLength(1);
+    expect(String(reported[0])).toContain("HTTP 401");
+    expect(String(reported[0])).not.toContain(API_KEY);
+  });
+
+  it("reports a network failure carrying nothing of fetch's error and answers 500", async () => {
+    const { app, reported } = setupWinWinKitFromEnv(configured, () =>
+      Promise.reject(new TypeError(`Invalid header value: ${API_KEY}`))
+    );
+
+    const response = await app.request(signedRequest(userDeleted()));
+
+    expect(response.status).toBe(500);
+    expect(reported).toHaveLength(1);
+    expect({
+      cause: (reported[0] as Error).cause,
+      message: (reported[0] as Error).message,
+    }).toStrictEqual({
+      cause: undefined,
+      message: "WinWinKit user deletion failed: no answer (TypeError)",
+    });
+    expect((reported[0] as Error).stack).not.toContain(API_KEY);
+  });
+
+  it("reports and answers 500 without the key, calling nothing", async () => {
+    const { app, reported, requests } = setupWinWinKitFromEnv({});
 
     const response = await app.request(signedRequest(userDeleted()));
 

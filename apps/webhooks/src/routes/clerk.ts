@@ -10,6 +10,8 @@ export interface ClerkWebhookDeps {
   /** Deletes the User's customer, attributes included, in RevenueCat. */
   deleteRevenueCatCustomer: (userId: string) => Promise<void>;
   deleteUserData: (userId: string) => Promise<void>;
+  /** Deletes the User, their claimed code and purchases at WinWinKit. */
+  deleteWinWinKitUser: (userId: string) => Promise<void>;
   reportError: (error: Error) => Promise<void>;
   /** Unset fails every delivery with a reported 500, so Clerk keeps retrying. */
   signingSecret: string | undefined;
@@ -23,7 +25,9 @@ const errorBody = (code: string, message: string) => ({
  * Clerk's webhooks (Svix-signed). Only `user.deleted` acts: it wipes the
  * User's data, then (once that has committed and the id is retired) their
  * Arnold Conversations, then their person and events in PostHog, then their
- * customer in RevenueCat, each step only once the one before has succeeded.
+ * customer in RevenueCat, then the User at WinWinKit (after RevenueCat, which
+ * sends WinWinKit the purchases, so no late event brings them back there), each
+ * step only once the one before has succeeded.
  * Every other event is acknowledged so Clerk doesn't retry it. There is no
  * svix-id dedupe: every step is idempotent.
  */
@@ -32,6 +36,7 @@ export const clerkRoutes = ({
   deletePosthogPerson,
   deleteRevenueCatCustomer,
   deleteUserData,
+  deleteWinWinKitUser,
   reportError,
   signingSecret,
 }: ClerkWebhookDeps) =>
@@ -61,6 +66,7 @@ export const clerkRoutes = ({
         await deleteArnoldConversations(event.data.id);
         await deletePosthogPerson(event.data.id);
         await deleteRevenueCatCustomer(event.data.id);
+        await deleteWinWinKitUser(event.data.id);
       } catch (error) {
         await reportError(
           error instanceof Error
