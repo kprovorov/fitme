@@ -1,6 +1,6 @@
 // The rules for Creators (FIT-1214, ADR 0032): the page says what the program
-// decided, and stays unlinked and out of the sitemap until the creators page
-// launches.
+// decided, and stays out of the sitemap and linked from the creators page
+// alone until the program launches.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -71,10 +71,12 @@ const sourceFiles = (dir: string): string[] =>
     }
   );
 
-void test("no page links to it", () => {
+void test("no page but the creators page links to it", () => {
+  const creatorsPage = path.join("app", "creators", "page.tsx");
+
   const linking = ["app", "components", "lib", "blog"]
     .flatMap(sourceFiles)
-    .filter((file) => file !== pagePath)
+    .filter((file) => file !== pagePath && file !== creatorsPage)
     .filter((file) => read(file).includes("/creators/terms"));
 
   assert.deepEqual(linking, []);
