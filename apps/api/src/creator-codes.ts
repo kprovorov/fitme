@@ -86,9 +86,13 @@ export const winWinKitCreatorCodes = ({
         }
       );
     } catch (error) {
-      throw new CreatorCodesUnavailableError("WinWinKit didn't answer", {
-        cause: error,
-      });
+      // Only the failure's kind: fetch's own message can quote a header
+      // value, the key included (an invalid one, such as with a newline).
+      const kind = error instanceof Error ? error.name : "unknown";
+
+      throw new CreatorCodesUnavailableError(
+        `WinWinKit didn't answer (${kind})`
+      );
     }
 
     if (!response.ok) {

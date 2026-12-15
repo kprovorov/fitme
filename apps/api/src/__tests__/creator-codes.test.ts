@@ -201,6 +201,21 @@ describe(winWinKitCreatorCodes, () => {
     expect(errorText(error)).not.toContain(API_KEY);
   });
 
+  it("keeps the key out of the error when fetch quotes the header value", async () => {
+    // Node's own fetch refuses a header value with a newline before any
+    // request, quoting the whole value in its message.
+    const apiKey = "wwk_secret_test_key\nwith_a_newline";
+
+    const error = await failureOf(
+      winWinKitCreatorCodes({ apiKey, fetch: globalThis.fetch }).findCreator(
+        "TESTMIKE"
+      )
+    );
+
+    expect(error).toBeInstanceOf(CreatorCodesUnavailableError);
+    expect(errorText(error)).not.toContain("wwk_secret_test_key");
+  });
+
   it("gives up on WinWinKit after the timeout", async () => {
     const fetch = (_url: string, init: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
