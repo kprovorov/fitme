@@ -1242,6 +1242,34 @@
       "openSettings": "Abrir Ajustes"
     }
   },
+  "promoCode": {
+    "title": "Você tem um código promocional?",
+    "description": "Se alguém te deu um código, digite aqui. Não tem código? É só pular.",
+    "label": "Código promocional",
+    "placeholder": "Código promocional",
+    "apply": "Aplicar",
+    "skip": "Pular",
+    "continue": "Continuar",
+    "applied": "Código de {{name}} aplicado",
+    "freeMonth": "Seu primeiro mês é grátis no plano anual.",
+    "errors": {
+      "notFound": "Não encontramos esse código. Confira e tente novamente.",
+      "alreadyHasCode": "Você já tem um código promocional, e ele não pode ser trocado.",
+      "alreadyHasCodeFrom": "Você já tem o código promocional de {{name}}, e ele não pode ser trocado.",
+      "unavailable": "Não foi possível verificar seu código. Verifique sua conexão e tente novamente.",
+      "unavailableOnboarding": "Não foi possível verificar seu código. Tente novamente, ou pule e adicione depois em Assinatura."
+    },
+    "sheet": {
+      "title": "Código promocional",
+      "description": "Se alguém te deu um código, digite aqui. Depois de aplicado, ele não pode ser trocado."
+    },
+    "addPromoCode": "Adicionar código promocional",
+    "offer": "Oferta de {{name}}: primeiro mês grátis",
+    "spoken": {
+      "checking": "Verificando seu código",
+      "appliedCode": "Código promocional {{code}}, aplicado"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Redefinir senha",
     "title": "Defina uma nova senha",

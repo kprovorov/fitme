@@ -1198,6 +1198,34 @@
       "openSettings": "Open Settings"
     }
   },
+  "promoCode": {
+    "title": "Do you have a promo code?",
+    "description": "If a creator gave you one, enter it here. No code? Just skip.",
+    "label": "Promo code",
+    "placeholder": "Promo code",
+    "apply": "Apply",
+    "skip": "Skip",
+    "continue": "Continue",
+    "applied": "{{name}}'s code applied",
+    "freeMonth": "Your first month is free on the annual plan.",
+    "errors": {
+      "notFound": "We couldn't find that code. Check it and try again.",
+      "alreadyHasCode": "You already have a promo code, and it can't be changed.",
+      "alreadyHasCodeFrom": "You already have {{name}}'s promo code, and it can't be changed.",
+      "unavailable": "We couldn't check your code. Check your connection and try again.",
+      "unavailableOnboarding": "We couldn't check your code. Try again, or skip and add it later in Subscription."
+    },
+    "sheet": {
+      "title": "Promo Code",
+      "description": "If a creator gave you a code, enter it here. Once it's applied, it can't be changed."
+    },
+    "addPromoCode": "Add Promo Code",
+    "offer": "{{name}}'s offer: first month free",
+    "spoken": {
+      "checking": "Checking your code",
+      "appliedCode": "Promo code {{code}}, applied"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Reset Password",
     "title": "Set a new password",

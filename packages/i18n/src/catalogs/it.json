@@ -1242,6 +1242,34 @@
       "openSettings": "Apri Impostazioni"
     }
   },
+  "promoCode": {
+    "title": "Hai un codice promozionale?",
+    "description": "Se te ne hanno dato uno, inseriscilo qui. Nessun codice? Salta questo passaggio.",
+    "label": "Codice promozionale",
+    "placeholder": "Codice promozionale",
+    "apply": "Applica",
+    "skip": "Salta",
+    "continue": "Continua",
+    "applied": "Codice di {{name}} applicato",
+    "freeMonth": "Il primo mese è gratis con il piano annuale.",
+    "errors": {
+      "notFound": "Non abbiamo trovato questo codice. Controllalo e riprova.",
+      "alreadyHasCode": "Hai già un codice promozionale e non si può cambiare.",
+      "alreadyHasCodeFrom": "Hai già il codice promozionale di {{name}} e non si può cambiare.",
+      "unavailable": "Impossibile verificare il codice. Controlla la connessione e riprova.",
+      "unavailableOnboarding": "Impossibile verificare il codice. Riprova, oppure salta questo passaggio e aggiungilo più tardi in Abbonamento."
+    },
+    "sheet": {
+      "title": "Codice promozionale",
+      "description": "Se ti hanno dato un codice, inseriscilo qui. Una volta applicato, non si può cambiare."
+    },
+    "addPromoCode": "Aggiungi codice promozionale",
+    "offer": "Offerta di {{name}}: primo mese gratis",
+    "spoken": {
+      "checking": "Verifica del codice in corso",
+      "appliedCode": "Codice promozionale {{code}}, applicato"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Reimposta password",
     "title": "Imposta una nuova password",

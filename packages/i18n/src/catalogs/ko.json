@@ -1154,6 +1154,34 @@
       "openSettings": "설정 열기"
     }
   },
+  "promoCode": {
+    "title": "프로모션 코드가 있나요?",
+    "description": "크리에이터에게 받은 코드가 있다면 여기에 입력하세요. 코드가 없다면 건너뛰면 돼요.",
+    "label": "프로모션 코드",
+    "placeholder": "프로모션 코드",
+    "apply": "적용",
+    "skip": "건너뛰기",
+    "continue": "계속",
+    "applied": "{{name}}님의 코드가 적용되었어요",
+    "freeMonth": "연간 플랜의 첫 달이 무료예요.",
+    "errors": {
+      "notFound": "코드를 찾을 수 없어요. 확인하고 다시 시도해 주세요.",
+      "alreadyHasCode": "이미 프로모션 코드가 있어서 변경할 수 없어요.",
+      "alreadyHasCodeFrom": "이미 {{name}}님의 프로모션 코드가 있어서 변경할 수 없어요.",
+      "unavailable": "코드를 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+      "unavailableOnboarding": "코드를 확인하지 못했어요. 다시 시도하거나, 건너뛰고 나중에 구독에서 추가하세요."
+    },
+    "sheet": {
+      "title": "프로모션 코드",
+      "description": "크리에이터에게 받은 코드가 있다면 여기에 입력하세요. 한 번 적용하면 변경할 수 없어요."
+    },
+    "addPromoCode": "프로모션 코드 추가",
+    "offer": "{{name}}님의 혜택: 첫 달 무료",
+    "spoken": {
+      "checking": "코드를 확인하는 중",
+      "appliedCode": "프로모션 코드 {{code}}, 적용됨"
+    }
+  },
   "resetPassword": {
     "screenTitle": "비밀번호 재설정",
     "title": "새 비밀번호 설정",

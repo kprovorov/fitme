@@ -1198,6 +1198,34 @@
       "openSettings": "Instellingen openen"
     }
   },
+  "promoCode": {
+    "title": "Heb je een promocode?",
+    "description": "Heeft een creator je er een gegeven? Vul hem hier in. Geen code? Sla deze stap gewoon over.",
+    "label": "Promocode",
+    "placeholder": "Promocode",
+    "apply": "Toepassen",
+    "skip": "Overslaan",
+    "continue": "Doorgaan",
+    "applied": "Code van {{name}} toegepast",
+    "freeMonth": "Je eerste maand is gratis met het jaarabonnement.",
+    "errors": {
+      "notFound": "We kunnen die code niet vinden. Controleer hem en probeer het opnieuw.",
+      "alreadyHasCode": "Je hebt al een promocode, en die kan niet worden gewijzigd.",
+      "alreadyHasCodeFrom": "Je hebt al de promocode van {{name}}, en die kan niet worden gewijzigd.",
+      "unavailable": "We konden je code niet controleren. Controleer je verbinding en probeer het opnieuw.",
+      "unavailableOnboarding": "We konden je code niet controleren. Probeer het opnieuw, of sla deze stap over en voeg hem later toe bij Abonnement."
+    },
+    "sheet": {
+      "title": "Promocode",
+      "description": "Heeft een creator je een code gegeven? Vul hem hier in. Eenmaal toegepast kan hij niet meer worden gewijzigd."
+    },
+    "addPromoCode": "Promocode toevoegen",
+    "offer": "Aanbod van {{name}}: eerste maand gratis",
+    "spoken": {
+      "checking": "Je code wordt gecontroleerd",
+      "appliedCode": "Promocode {{code}}, toegepast"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Wachtwoord opnieuw instellen",
     "title": "Stel een nieuw wachtwoord in",

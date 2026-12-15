@@ -1242,6 +1242,34 @@
       "openSettings": "Abrir Definições"
     }
   },
+  "promoCode": {
+    "title": "Tens um código promocional?",
+    "description": "Se te deram um código, introduz-o aqui. Não tens código? É só saltar.",
+    "label": "Código promocional",
+    "placeholder": "Código promocional",
+    "apply": "Aplicar",
+    "skip": "Saltar",
+    "continue": "Continuar",
+    "applied": "Código de {{name}} aplicado",
+    "freeMonth": "O primeiro mês é grátis no plano anual.",
+    "errors": {
+      "notFound": "Não encontrámos esse código. Verifica-o e tenta novamente.",
+      "alreadyHasCode": "Já tens um código promocional, e não pode ser alterado.",
+      "alreadyHasCodeFrom": "Já tens o código promocional de {{name}}, e não pode ser alterado.",
+      "unavailable": "Não foi possível verificar o teu código. Verifica a tua ligação e tenta novamente.",
+      "unavailableOnboarding": "Não foi possível verificar o teu código. Tenta novamente, ou salta e adiciona-o mais tarde em Subscrição."
+    },
+    "sheet": {
+      "title": "Código promocional",
+      "description": "Se te deram um código, introduz-o aqui. Depois de aplicado, não pode ser alterado."
+    },
+    "addPromoCode": "Adicionar código promocional",
+    "offer": "Oferta de {{name}}: primeiro mês grátis",
+    "spoken": {
+      "checking": "A verificar o teu código",
+      "appliedCode": "Código promocional {{code}}, aplicado"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Repor palavra-passe",
     "title": "Define uma nova palavra-passe",

@@ -1198,6 +1198,34 @@
       "openSettings": "Einstellungen öffnen"
     }
   },
+  "promoCode": {
+    "title": "Hast du einen Promo-Code?",
+    "description": "Wenn dir ein Creator einen gegeben hat, gib ihn hier ein. Kein Code? Überspring diesen Schritt einfach.",
+    "label": "Promo-Code",
+    "placeholder": "Promo-Code",
+    "apply": "Einlösen",
+    "skip": "Überspringen",
+    "continue": "Weiter",
+    "applied": "Code von {{name}} eingelöst",
+    "freeMonth": "Dein erster Monat im Jahresabo ist gratis.",
+    "errors": {
+      "notFound": "Diesen Code gibt es nicht. Prüfe ihn und versuche es erneut.",
+      "alreadyHasCode": "Du hast schon einen Promo-Code, und er kann nicht geändert werden.",
+      "alreadyHasCodeFrom": "Du hast schon den Promo-Code von {{name}}, und er kann nicht geändert werden.",
+      "unavailable": "Dein Code konnte nicht geprüft werden. Prüfe deine Verbindung und versuche es erneut.",
+      "unavailableOnboarding": "Dein Code konnte nicht geprüft werden. Versuche es erneut, oder überspring den Schritt und füge ihn später unter Abo hinzu."
+    },
+    "sheet": {
+      "title": "Promo-Code",
+      "description": "Wenn dir ein Creator einen Code gegeben hat, gib ihn hier ein. Eingelöst kann er nicht mehr geändert werden."
+    },
+    "addPromoCode": "Promo-Code hinzufügen",
+    "offer": "Angebot von {{name}}: erster Monat gratis",
+    "spoken": {
+      "checking": "Code wird geprüft",
+      "appliedCode": "Promo-Code {{code}}, eingelöst"
+    }
+  },
   "resetPassword": {
     "screenTitle": "Passwort zurücksetzen",
     "title": "Neues Passwort festlegen",
