@@ -11,12 +11,15 @@ import { logger } from "hono/logger";
 
 import { BEARER_AUTH, requireCaller } from "./auth.js";
 import type { ApiEnv } from "./auth.js";
+import { creatorCodeStoreFromEnv } from "./creator-code-store.js";
+import type { CreatorCodeStore } from "./creator-code-store.js";
 import { creatorCodesFromEnv } from "./creator-codes.js";
 import type { CreatorCodes } from "./creator-codes.js";
 import { exerciseLibraryFromEnv } from "./exercise-library.js";
 import type { Library } from "./exercise-library.js";
 import { rateLimitCallers, rateLimiterFromEnv } from "./rate-limit.js";
 import type { RateLimiter } from "./rate-limit.js";
+import { creatorCodeRoutes } from "./routes/creator-code.js";
 import { creatorRoutes } from "./routes/creators.js";
 import { publicV1, userV1 } from "./routes/v1.js";
 import { invalidRequest } from "./schemas.js";
@@ -26,6 +29,12 @@ import type { ServicesFactory } from "./services.js";
 export interface AppDeps {
   /** The Clerk instance's PEM public key session tokens are verified against. */
   clerkJwtKey: string | undefined;
+  /**
+   * Where each User's Creator code is kept: their Clerk User's public
+   * metadata (ADR 0032; `creatorCodeStoreFromEnv` over CLERK_SECRET_KEY
+   * unless given).
+   */
+  creatorCodeStore: CreatorCodeStore;
   /**
    * Who Creator codes belong to (WinWinKit, ADR 0032; `creatorCodesFromEnv`
    * over WINWINKIT_API_KEY unless given).
@@ -54,6 +63,7 @@ export interface AppDeps {
  */
 const defaultDeps = (): Omit<AppDeps, "exerciseLibrary" | "rateLimiter"> => ({
   clerkJwtKey: process.env.CLERK_JWT_KEY,
+  creatorCodeStore: creatorCodeStoreFromEnv(process.env),
   creatorCodes: creatorCodesFromEnv(process.env),
   createServices: createServicesFromEnv,
   identifyUser,
@@ -77,6 +87,7 @@ const health = createRoute({
 export const createApp = (deps: Partial<AppDeps> = {}) => {
   const {
     clerkJwtKey,
+    creatorCodeStore,
     creatorCodes,
     createServices,
     identifyUser: identify,
@@ -130,6 +141,11 @@ export const createApp = (deps: Partial<AppDeps> = {}) => {
     type: "http",
   });
   app.route("/v1", userV1);
+  // Not in userV1: it's built over this app's own Creator codes and store.
+  app.route(
+    "/v1/creator-code",
+    creatorCodeRoutes({ creatorCodeStore, creatorCodes })
+  );
 
   app.notFound((c) =>
     c.json({ error: { code: "not_found", message: "Route not found" } }, 404)

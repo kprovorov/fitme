@@ -149,6 +149,19 @@ describe(winWinKitCreatorCodes, () => {
     ).resolves.toBeNull();
   });
 
+  it("answers a switched-off code's Creator when asked to include them", async () => {
+    const { fetch } = stubFetch(() =>
+      json(200, affiliateCode({ is_active: false }))
+    );
+
+    await expect(
+      winWinKitCreatorCodes({ apiKey: API_KEY, fetch }).findCreator(
+        "TESTMIKE",
+        { includeSwitchedOff: true }
+      )
+    ).resolves.toMatchObject({ code: "TESTMIKE", name: "Test Creator" });
+  });
+
   it.each([
     ["promo", { limit: 0 }],
     ["referral", { app_user_id: "user_42" }],

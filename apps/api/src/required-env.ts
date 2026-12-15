@@ -17,4 +17,7 @@ export const REQUIRED_ENV: readonly RequiredEnv[] = [
   // WinWinKit's secret key (ADR 0032): without it every Creator code lookup
   // answers 503.
   "WINWINKIT_API_KEY",
+  // Clerk's Backend API, where each User's Creator code is kept (ADR 0032):
+  // without it every PUT /v1/creator-code answers 503.
+  "CLERK_SECRET_KEY",
 ];
