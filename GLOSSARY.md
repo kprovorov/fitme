@@ -76,6 +76,12 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Coach**: A real person who trains Users through Fitme. Never Arnold. _Avoid_: Trainer, PT, personal trainer
 
+### Creators
+
+**Creator**: A person Fitme has accepted to promote it publicly in return for a share of the Fitme Pro payments they bring. Not a Coach, who trains Users, though one person can be both. _Avoid_: Influencer, affiliate, partner, ambassador
+
+**Creator code**: The short code a Creator gives their audience. A User who enters one before ever paying for Fitme Pro is linked to that Creator for good; a User has at most one and can't change it. Users read it as "promo code". _Avoid_: Affiliate code, referral code, discount code, coupon
+
 ### Public API
 
 **Public API**: The one HTTP contract (`apps/api`, `/v1`) every caller uses to read and write a User's data: Fitme's own apps and anyone else's alike. There is no separate internal API; a route may be restricted to First-party apps, but it is still part of the same contract. _Avoid_: REST API, internal API, BFF, backend
