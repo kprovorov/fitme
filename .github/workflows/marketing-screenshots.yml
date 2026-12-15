@@ -200,12 +200,6 @@ jobs:
       - name: Check production builds exclude the capture modules
         run: pnpm --filter @fitme/mobile capture:check-bundle
 
-      # Once, for every attempt. It carries no service key and no private
-      # input: the athlete's email and the Library reach the fixture server
-      # at run time, never the bundle.
-      - name: Build the capture app
-        run: apps/mobile/capture/build.sh
-
       - name: Plan the run
         env:
           SCENES: ${{ needs.guard.outputs.scenes }}
@@ -249,6 +243,12 @@ jobs:
             --cache "$MARKETING_TEMP/library-cache" \
             --media-url "$MEDIA_URL"
           rm -rf "$MARKETING_TEMP/fitme-library"
+
+      # Start the expensive build only after all media has been verified.
+      # The snapshot stays outside the checkout and only the fixture server
+      # gets its path, at capture time.
+      - name: Build the capture app
+        run: apps/mobile/capture/build.sh
 
       # Versions and names only: the run refuses a provenance holding any
       # SCREENSHOTS_* value.

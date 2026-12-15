@@ -37,6 +37,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -630,21 +631,82 @@ const cacheWrite = (cache, oid, bytes) => {
   return file;
 };
 
+const DELTA_SECONDS = /^\d+$/u;
+const MAX_THROTTLE_WAIT_MS = 120_000;
+
+/** @param {string | null} value Retry-After, in seconds or as an HTTP date. */
+const retryAfterMs = (value) => {
+  if (!value) {
+    return 0;
+  }
+
+  if (DELTA_SECONDS.test(value)) {
+    return Number(value) * 1000;
+  }
+
+  const date = Date.parse(value);
+
+  return Number.isNaN(date) ? 0 : date - Date.now();
+};
+
+/**
+ * One download at a time, so backing off here pauses the entire bucket.
+ * Never shorten a server's requested wait to fit the retry budget.
+ * @param {string} url The pinned media URL.
+ */
+const fetchFromBucket = async (url) => {
+  let remaining = MAX_THROTTLE_WAIT_MS;
+
+  for (let backoff = 1000; ; backoff *= 2) {
+    // oxlint-disable-next-line no-await-in-loop -- Retry only the throttled request.
+    const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+
+    if (response.status !== 429) {
+      return response;
+    }
+
+    // oxlint-disable-next-line no-await-in-loop -- Release the connection before waiting.
+    await response.body?.cancel();
+
+    const wait = Math.max(
+      backoff,
+      retryAfterMs(response.headers.get("retry-after"))
+    );
+
+    if (wait > remaining) {
+      return;
+    }
+
+    remaining -= wait;
+    // oxlint-disable-next-line no-await-in-loop -- Respect the bucket's cooldown.
+    await delay(wait);
+  }
+};
+
 /**
  * Fetches one media file from the public bucket.
  * @param {string} base The bucket's URL.
  * @param {string} slug The Exercise.
  * @param {MediaKind} kind Which file.
  * @param {string} oid Its oid.
- * @returns {Promise<{bytes: Buffer} | {problem: string}>} The bytes, or why not.
+ * @returns {Promise<{bytes: Buffer} | {problem: string, rateLimited?: boolean}>} The bytes, or why not.
  */
 const download = async (base, slug, kind, oid) => {
   const url = `${base.replace(TRAILING_SLASHES, "")}/${slug}/${oid}.${MEDIA_FILES[kind].extension}`;
 
   try {
-    const response = await fetch(url);
+    const response = await fetchFromBucket(url);
+
+    if (!response) {
+      return {
+        problem: "media bucket rate limited (HTTP 429)",
+        rateLimited: true,
+      };
+    }
 
     if (!response.ok) {
+      await response.body?.cancel();
+
       return { problem: `not at the media URL (HTTP ${response.status})` };
     }
 
@@ -680,7 +742,7 @@ const checkedOut = (file, media) => {
  * source's checked-out LFS content, or a download, each used only when its
  * sha256 and size are the pinned ones.
  * @param {{cache: string, kind: MediaKind, media: PinnedMedia, mediaUrl: string | undefined, slug: string, source: string}} options What to get.
- * @returns {Promise<{file: string, from: "cache" | "download" | "source"} | {problem: string}>} The cached file, or why not.
+ * @returns {Promise<{file: string, from: "cache" | "download" | "source"} | {problem: string, rateLimited?: boolean}>} The cached file, or why not.
  */
 const verifiedMedia = async ({
   cache,
@@ -988,18 +1050,18 @@ const fetchMedia = async (
 
   fs.mkdirSync(cache, { recursive: true });
 
-  const results = await Promise.all(
-    [...byOid.values()].map(async (want) => ({
-      got: await verifiedMedia({ cache, mediaUrl, source, ...want }),
-      want,
-    }))
-  );
+  for (const want of byOid.values()) {
+    // oxlint-disable-next-line no-await-in-loop -- Keep one bucket request in flight across all locales.
+    const got = await verifiedMedia({ cache, mediaUrl, source, ...want });
 
-  for (const { got, want } of results) {
     if ("problem" in got) {
       problems.push(
         `${want.slug}: ${want.kind} sha256:${short(want.media.oid)}: ${got.problem}`
       );
+
+      if (got.rateLimited) {
+        break;
+      }
     } else {
       verified.set(want.media.oid, got.file);
       counts[got.from] += 1;
