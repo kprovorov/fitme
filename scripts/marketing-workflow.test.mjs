@@ -381,7 +381,7 @@ void describe("the device", () => {
     );
   });
 
-  void test("builds the capture app once and checks production bundles first", () => {
+  void test("checks production bundles and prepares the Library before the one capture build", () => {
     const names = stepsOf(job("capture")).map((step) => step.name);
 
     const checkBundle = names.indexOf(
@@ -389,8 +389,9 @@ void describe("the device", () => {
     );
 
     const build = names.indexOf("Build the capture app");
+    const prepare = names.indexOf("Prepare the Library snapshot");
 
-    assert.ok(checkBundle !== -1 && build > checkBundle);
+    assert.ok(checkBundle !== -1 && checkBundle < prepare && prepare < build);
     assert.equal(WORKFLOW.split("apps/mobile/capture/build.sh").length - 1, 1);
   });
 });

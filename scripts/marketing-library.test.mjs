@@ -167,8 +167,9 @@ const fixtureLibrary = (exercises) => {
  * A loopback stand-in for the public media bucket: `/<slug>/<oid>.<ext>`
  * answers the content with that oid, unless `answers` overrides it.
  * @param {Map<string, Buffer>} media Content by oid.
+ * @param {(response: http.ServerResponse, count: number) => boolean} [intercept] Handle a request instead of serving its bytes.
  */
-const mediaHost = async (media) => {
+const mediaHost = async (media, intercept) => {
   /** @type {string[]} */
   const requests = [];
   /** @type {Map<string, Buffer | number>} By oid: other bytes, or a status. */
@@ -177,6 +178,11 @@ const mediaHost = async (media) => {
   const server = http.createServer((request, response) => {
     const url = request.url ?? "";
     requests.push(url);
+
+    if (intercept?.(response, requests.length)) {
+      return;
+    }
+
     const oid = /\/([0-9a-f]{64})\.\w+$/u.exec(url)?.[1] ?? "";
     const answer = answers.get(oid) ?? media.get(oid) ?? 404;
 
@@ -724,6 +730,68 @@ void describe("prepare: Scene requests", () => {
 });
 
 void describe("prepare: media integrity and the cache", () => {
+  void test("pauses the whole queue on 429 and retries only the throttled file", async () => {
+    const library = fixtureLibrary(englishOnly(6));
+    /** @type {number[]} */
+    const times = [];
+
+    const host = await mediaHost(library.media, (response, count) => {
+      times.push(Date.now());
+
+      if (count === 2) {
+        response.writeHead(429, { "Retry-After": "2" }).end("private response");
+
+        return true;
+      }
+
+      if (count === 3) {
+        response.writeHead(429).end();
+
+        return true;
+      }
+
+      return false;
+    });
+
+    const { stdout } = await prepare({
+      library,
+      mediaUrl: host.url,
+      plan: planFile(["--scenes", "library", "--languages", "en"]),
+    });
+
+    assert.match(stdout, /6 downloaded/u);
+    assert.equal(host.requests.length, 8);
+    assert.equal(host.requests[1], host.requests[2]);
+    assert.equal(host.requests[2], host.requests[3]);
+    assert.ok(times[2] - times[1] >= 1950);
+    assert.ok(times[3] - times[2] >= 1950);
+  });
+
+  void test("stops the queue when the bucket asks for too long a wait", async () => {
+    const library = fixtureLibrary(englishOnly(6));
+
+    const host = await mediaHost(library.media, (response) => {
+      const later = new Date(Date.now() + 3_600_000).toUTCString();
+      response.writeHead(429, { "Retry-After": later }).end("private response");
+
+      return true;
+    });
+
+    const out = path.join(tempDir(), "snapshot");
+
+    const stderr = await refused({
+      library,
+      mediaUrl: host.url,
+      out,
+      plan: planFile(["--scenes", "library", "--languages", "en"]),
+    });
+
+    assert.equal(host.requests.length, 1);
+    assert.match(stderr, /rate limited.*HTTP 429/u);
+    assert.doesNotMatch(stderr, /private response|127\.0\.0\.1/u);
+    assert.ok(!fs.existsSync(out));
+  });
+
   void test("downloads each oid once, then reuses the verified bytes across attempts and languages", async () => {
     const library = fixtureLibrary({
       "barbell-bench-press": { names: { en: "Bench", uk: "Жим" } },
@@ -828,6 +896,7 @@ void describe("prepare: media integrity and the cache", () => {
       plan: planFile(["--scenes", "bench-press", "--languages", "en"]),
     });
 
+    assert.equal(host.requests.length, 2);
     assert.match(
       stderr,
       new RegExp(
