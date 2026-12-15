@@ -6,7 +6,15 @@
       // The build uploads its source maps for the commit's release, so a new
       // commit never replays another commit's dist/ (whose upload never ran
       // for it).
-      "env": ["$TURBO_EXTENDS$", "VERCEL_GIT_COMMIT_SHA"]
+      "env": ["$TURBO_EXTENDS$", "VERCEL_GIT_COMMIT_SHA"],
+      // Set on this Vercel project only, so listed here rather than in the
+      // root list (which every workspace hashes): pass-through, so the cache
+      // keys don't change, and the build doesn't warn it's missing.
+      "passThroughEnv": [
+        "$TURBO_EXTENDS$",
+        "REVENUECAT_CUSTOMER_DELETION_KEY",
+        "REVENUECAT_PROJECT_ID"
+      ]
     }
   }
 }
