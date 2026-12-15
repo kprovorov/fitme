@@ -9,11 +9,10 @@ name: Generate marketing screenshots
 #
 # - guard refuses any ref but main and checks the selection before anything
 #   private is touched (scripts/marketing-dispatch.mjs).
-# - capture builds the capture app once on a Mac with Xcode 27.2, takes the
-#   private inputs from the marketing-screenshots environment (main only) and
-#   runs every pair through scripts/marketing-screenshots.mjs run. Any pair
-#   still failing after three attempts fails it: the pairs that passed and the
-#   run's manifest are uploaded, and no pull request is opened.
+# - build checks the bundles and shares one simulator app, with no secrets.
+# - capture runs one job per selected App language. Each prepares its own
+#   private Library snapshot and uploads its passing pairs and manifest,
+#   even when another language or one of its Scenes failed.
 # - deliver stages the run (scripts/marketing-screenshots.mjs stage) and,
 #   when an image changed, opens the pull request. It is the only job that
 #   can write to the repository. Nothing is approved, merged or published.
@@ -78,9 +77,7 @@ jobs:
     outputs:
       scenes: ${{ steps.dispatch.outputs.scenes }}
       languages: ${{ steps.dispatch.outputs.languages }}
-      complete: ${{ steps.dispatch.outputs.complete }}
-      pairs: ${{ steps.dispatch.outputs.pairs }}
-      replacement: ${{ steps.dispatch.outputs.replacement }}
+      matrix: ${{ steps.dispatch.outputs.matrix }}
     steps:
       # First, before any checkout: a run on another ref ends here, with no
       # environment, secret or private repository reached.
@@ -124,15 +121,73 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  capture:
+  build:
     needs: guard
     if: github.ref == 'refs/heads/main'
-    # The image with Xcode 27.2 and its iOS 27.2 simulators (iPhone 18 Pro).
     runs-on: xcode-27
-    # The Release build takes 30 to 50 minutes and each of the 135 pairs one
-    # to two, three attempts at most, each cut off after 8 minutes. As close
-    # to GitHub-hosted jobs' 6-hour limit as it can be.
-    timeout-minutes: 355
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Use Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+
+      - uses: pnpm/action-setup@v6
+
+      # The dependency cache holds public packages only; nothing of the
+      # Library, the content's email or a capture is ever cached.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The translated athlete, Plan and Conversations for every capture of
+      # the full plan: missing content stops every run, a filtered one too.
+      - name: Check the Scene content
+        run: node scripts/marketing-content.mjs check
+
+      # Exports the production and the capture bundles and fails unless the
+      # capture modules are in the capture bundle and nowhere else.
+      - name: Check production builds exclude the capture modules
+        run: pnpm --filter @fitme/mobile capture:check-bundle
+
+      # Only the keyless simulator app leaves this runner. Tar preserves
+      # the executable bits and framework symlinks across the artifact hop.
+      - name: Build the capture app
+        run: |
+          while sleep 60; do
+            echo "Building the capture app ($(( SECONDS / 60 )) min elapsed)"
+          done &
+          heartbeat=$!
+          trap 'kill "$heartbeat" 2>/dev/null || true' EXIT
+          apps/mobile/capture/build.sh
+          tar -cf "$RUNNER_TEMP/capture-app.tar" -C apps/mobile/node_modules/.cache/capture FitmeCapture.app
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: marketing-capture-app
+          path: ${{ runner.temp }}/capture-app.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  capture:
+    name: Capture ${{ matrix.language }}
+    needs: [guard, build]
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.guard.outputs.matrix) }}
+    runs-on: xcode-27
+    # Nine Scenes at up to three eight-minute attempts, plus setup.
+    timeout-minutes: 250
     environment: marketing-screenshots
     env:
       # Maestro, pinned as the E2E workflow pins it: the installer takes the
@@ -152,9 +207,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/marketing"
           echo "MARKETING_TEMP=$RUNNER_TEMP/marketing" >> "$GITHUB_ENV"
 
-      # The capture device is iPhone 18 Pro on iOS 27.2 and nothing else: the
-      # attempt refuses any other too, but a missing one is cheaper to find
-      # before the build.
+      # Verify the device on each fresh runner before touching private inputs.
       - name: Use Xcode 27.2 and check the device
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
@@ -185,25 +238,27 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: marketing-capture-app
+          path: ${{ runner.temp }}/marketing
+
+      - name: Restore the capture app
+        run: |
+          tar -xf "$MARKETING_TEMP/capture-app.tar" -C "$MARKETING_TEMP"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$MARKETING_TEMP/FitmeCapture.app/Info.plist")"
+          test -x "$MARKETING_TEMP/FitmeCapture.app/$executable"
+          echo "CAPTURE_APP=$MARKETING_TEMP/FitmeCapture.app" >> "$GITHUB_ENV"
+
       - name: Install Maestro CLI
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
-      # The translated athlete, Plan and Conversations for every capture of
-      # the full plan: missing content stops every run, a filtered one too.
-      - name: Check the Scene content
-        run: node scripts/marketing-content.mjs check
-
-      # Exports the production and the capture bundles and fails unless the
-      # capture modules are in the capture bundle and nowhere else.
-      - name: Check production builds exclude the capture modules
-        run: pnpm --filter @fitme/mobile capture:check-bundle
-
       - name: Plan the run
         env:
           SCENES: ${{ needs.guard.outputs.scenes }}
-          LANGUAGES: ${{ needs.guard.outputs.languages }}
+          LANGUAGES: ${{ matrix.language }}
         run: |
           node scripts/marketing-screenshots.mjs plan --scenes "$SCENES" --languages "$LANGUAGES" > "$MARKETING_TEMP/plan.json"
           node scripts/marketing-content.mjs requests > "$MARKETING_TEMP/requests.json"
@@ -244,12 +299,6 @@ jobs:
             --media-url "$MEDIA_URL"
           rm -rf "$MARKETING_TEMP/fitme-library"
 
-      # Start the expensive build only after all media has been verified.
-      # The snapshot stays outside the checkout and only the fixture server
-      # gets its path, at capture time.
-      - name: Build the capture app
-        run: apps/mobile/capture/build.sh
-
       # Versions and names only: the run refuses a provenance holding any
       # SCREENSHOTS_* value.
       - name: Record the provenance
@@ -279,11 +328,12 @@ jobs:
       - name: Capture the screenshots
         env:
           SCENES: ${{ needs.guard.outputs.scenes }}
-          LANGUAGES: ${{ needs.guard.outputs.languages }}
+          LANGUAGES: ${{ matrix.language }}
           SCREENSHOTS_ATHLETE_EMAIL: ${{ secrets.SCREENSHOTS_USER_EMAIL }}
           # Maestro builds and starts its XCTest driver on the first attempt,
           # which takes close to its 2-minute default on GitHub's Macs (ms).
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+          MARKETING_PROGRESS: "1"
         run: |
           export SCREENSHOTS_LIBRARY_SNAPSHOT="$MARKETING_TEMP/library-snapshot"
           node scripts/marketing-screenshots.mjs run \
@@ -291,7 +341,15 @@ jobs:
             --out "$MARKETING_TEMP/run" \
             --provenance "$MARKETING_TEMP/provenance.json" \
             --attempt-timeout 480 \
-            -- "$GITHUB_WORKSPACE/apps/mobile/capture/attempt.sh"
+            -- "$GITHUB_WORKSPACE/apps/mobile/capture/attempt.sh" > /dev/null
+
+      - name: Summarize the language
+        if: always()
+        run: |
+          file="$MARKETING_TEMP/run/manifest.json"
+          if [ -f "$file" ]; then
+            jq -r '"### \(.selection.languages[0]) — \(.counts.captured)/\(.counts.planned) captured in \(.counts.attempts) attempts", (.failures[] | "- \(.scene) — \(.reasons | join(", "))")' "$file" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # Why each failed attempt failed: a reason code per attempt, with a
       # message only for the reasons whose messages hold nothing private
@@ -309,15 +367,16 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: marketing-screenshots
+          name: marketing-language-${{ matrix.language }}
           path: ${{ runner.temp }}/marketing/run/
+          overwrite: true
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Remove the private inputs
         if: always()
         run: |
-          rm -rf "$MARKETING_TEMP/fitme-library" "$MARKETING_TEMP/library-snapshot" "$MARKETING_TEMP/library-cache"
+          rm -rf "$RUNNER_TEMP/marketing/fitme-library" "$RUNNER_TEMP/marketing/library-snapshot" "$RUNNER_TEMP/marketing/library-cache"
 
   deliver:
     needs: [guard, capture]
@@ -342,8 +401,17 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: marketing-screenshots
-          path: ${{ runner.temp }}/marketing/run
+          pattern: marketing-language-*
+          path: ${{ runner.temp }}/marketing/languages
+
+      - name: Combine the selected languages in plan order
+        env:
+          SCENES: ${{ needs.guard.outputs.scenes }}
+          LANGUAGES: ${{ needs.guard.outputs.languages }}
+        run: |
+          node scripts/marketing-screenshots.mjs combine \
+            --scenes "$SCENES" --languages "$LANGUAGES" \
+            --from "$RUNNER_TEMP/marketing/languages" --out "$RUNNER_TEMP/marketing/run"
 
       # Checks the run again from its files, applies it to the checkout's
       # collection and stages exactly the paths that change, then writes the
@@ -360,6 +428,14 @@ jobs:
           echo "changed=$(jq -r .changed "$RUNNER_TEMP/marketing/stage.json")" >> "$GITHUB_OUTPUT"
           echo "mode=$(jq -r .mode "$RUNNER_TEMP/marketing/stage.json")" >> "$GITHUB_OUTPUT"
           cat "$RUNNER_TEMP/marketing/report/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: marketing-screenshots
+          path: ${{ runner.temp }}/marketing/run/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
 
       - name: Nothing changed
         if: steps.stage.outputs.changed != 'true'

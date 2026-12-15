@@ -252,29 +252,41 @@ void describe("private inputs", () => {
     );
   });
 
-  void test("caches nothing but public packages, and uploads the run alone", () => {
+  void test("caches only packages and uploads only the app and screenshot runs", () => {
     assert.ok(!WORKFLOW.includes("actions/cache"));
 
     const caches = LINES.filter((line) => line.trim().startsWith("cache:"));
     assert.deepEqual(
       caches.map((line) => line.trim()),
-      ['cache: "pnpm"']
+      ['cache: "pnpm"', 'cache: "pnpm"']
     );
 
-    const uploads = stepsOf(job("capture")).filter((step) =>
-      step.lines.some((line) => line.includes("actions/upload-artifact"))
+    const uploads = [...JOBS].flatMap(([name, lines]) =>
+      stepsOf(lines)
+        .filter((step) =>
+          step.lines.some((line) => line.includes("actions/upload-artifact"))
+        )
+        .map(({ lines: upload }) => {
+          assert.ok(upload.includes("          overwrite: true"));
+
+          return [
+            name,
+            ...upload
+              .map((line) => line.trim())
+              .filter((line) => line.startsWith("path:")),
+          ];
+        })
     );
 
-    assert.equal(uploads.length, 1);
-    assert.ok(
-      uploads[0]?.lines.includes(
-        "          path: ${{ runner.temp }}/marketing/run/"
-      )
-    );
+    assert.deepEqual(uploads, [
+      ["build", "path: ${{ runner.temp }}/capture-app.tar"],
+      ["capture", "path: ${{ runner.temp }}/marketing/run/"],
+      ["deliver", "path: ${{ runner.temp }}/marketing/run/"],
+    ]);
   });
 
   void test("the checkout's credentials stay out of the jobs that read private inputs", () => {
-    for (const name of ["guard", "capture"]) {
+    for (const name of ["guard", "build", "capture"]) {
       const checkout = stepsOf(job(name)).find((step) =>
         step.name.includes("actions/checkout")
       );
@@ -381,17 +393,87 @@ void describe("the device", () => {
     );
   });
 
-  void test("checks production bundles and prepares the Library before the one capture build", () => {
-    const names = stepsOf(job("capture")).map((step) => step.name);
+  void test("builds the keyless simulator app once after checking production bundles", () => {
+    const build = job("build");
+    const names = stepsOf(build).map((step) => step.name);
 
-    const checkBundle = names.indexOf(
+    const check = names.indexOf(
       "Check production builds exclude the capture modules"
     );
 
-    const build = names.indexOf("Build the capture app");
-    const prepare = names.indexOf("Prepare the Library snapshot");
-
-    assert.ok(checkBundle !== -1 && checkBundle < prepare && prepare < build);
+    assert.ok(check !== -1 && check < names.indexOf("Build the capture app"));
+    assert.ok(
+      !build.some(
+        (line) => line.includes("environment:") || line.includes("secrets.")
+      )
+    );
+    assert.ok(
+      build.some(
+        (line) => line.includes("tar -cf") && line.endsWith(" FitmeCapture.app")
+      )
+    );
     assert.equal(WORKFLOW.split("apps/mobile/capture/build.sh").length - 1, 1);
+    assert.ok(job("capture").some((line) => line.includes("CAPTURE_APP=")));
+  });
+});
+
+void describe("parallel language jobs", () => {
+  void test("uses each guarded language for its private snapshot and its live capture", () => {
+    const capture = job("capture");
+    const settings = settingsOf(capture);
+    assert.ok(settings.includes("    needs: [guard, build]"));
+    assert.ok(settings.includes("      fail-fast: false"));
+    assert.ok(
+      settings.includes(
+        "        language: ${{ fromJSON(needs.guard.outputs.matrix) }}"
+      )
+    );
+    const steps = stepsOf(capture);
+
+    for (const name of ["Plan the run", "Capture the screenshots"]) {
+      const step = steps.find((item) => item.name === name);
+      assert.ok(
+        step?.lines.includes("          LANGUAGES: ${{ matrix.language }}")
+      );
+      assert.ok(
+        step.lines.some((line) => line.includes('--languages "$LANGUAGES"'))
+      );
+    }
+
+    assert.ok(capture.includes('          MARKETING_PROGRESS: "1"'));
+    const upload = steps.find((step) => step.name === "Upload the run");
+    assert.ok(upload?.lines.includes("        if: always()"));
+    assert.ok(
+      upload.lines.includes(
+        "          name: marketing-language-${{ matrix.language }}"
+      )
+    );
+  });
+
+  void test("combines only the language artifacts against the full dispatch before staging", () => {
+    const deliver = job("deliver");
+    assert.ok(deliver.includes("          pattern: marketing-language-*"));
+    const steps = stepsOf(deliver);
+
+    const combine = steps.findIndex((step) =>
+      step.lines.some((line) =>
+        line.includes("marketing-screenshots.mjs combine")
+      )
+    );
+
+    assert.ok(
+      combine !== -1 &&
+        combine < steps.findIndex((step) => step.name === "Stage the run")
+    );
+    assert.ok(
+      steps[combine]?.lines.includes(
+        "          LANGUAGES: ${{ needs.guard.outputs.languages }}"
+      )
+    );
+    assert.ok(
+      steps[combine]?.lines.includes(
+        "          SCENES: ${{ needs.guard.outputs.scenes }}"
+      )
+    );
   });
 });

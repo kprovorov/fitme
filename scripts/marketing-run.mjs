@@ -581,10 +581,10 @@ const attemptCapture = async ({ capture, env, number, run, seen }) => {
  * Captures one pair: up to MAX_ATTEMPTS attempts, stopping at the first that
  * passes, whose Bare screenshot is re-encoded (dropping any metadata), framed,
  * checked against its frame and written with it to the output.
- * @param {{capture: PlannedCapture, env: NodeJS.ProcessEnv, run: RunOptions, seen: Map<string, string>}} options The pair, and the pixel hashes captured so far.
+ * @param {{capture: PlannedCapture, env: NodeJS.ProcessEnv, progress: (message: string) => void, run: RunOptions, seen: Map<string, string>}} options The pair, and the pixel hashes captured so far.
  * @returns {Promise<CaptureResult>} Its result.
  */
-const capturePair = async ({ capture, env, run, seen }) => {
+const capturePair = async ({ capture, env, progress, run, seen }) => {
   /** @type {CaptureResult} */
   const result = {
     appLanguage: capture.appLanguage,
@@ -599,7 +599,16 @@ const capturePair = async ({ capture, env, run, seen }) => {
   };
 
   for (let number = 1; number <= MAX_ATTEMPTS; number += 1) {
-    // Attempts run one after another: they share one simulator.
+    const label = `attempt ${number}/${MAX_ATTEMPTS}`;
+    const start = performance.now();
+    const elapsed = () => `${Math.round((performance.now() - start) / 1000)}s`;
+    progress(`${label} started`);
+
+    const heartbeat = setInterval(() => {
+      progress(`${label} still running after ${elapsed()}`);
+    }, 60_000);
+
+    // One simulator per job. Never forward the driver's own output.
     // oxlint-disable-next-line no-await-in-loop
     const { attempt, image, pixels } = await attemptCapture({
       capture,
@@ -607,7 +616,7 @@ const capturePair = async ({ capture, env, run, seen }) => {
       number,
       run,
       seen,
-    });
+    }).finally(() => clearInterval(heartbeat));
 
     result.attempts.push(attempt);
 
@@ -629,9 +638,13 @@ const capturePair = async ({ capture, env, run, seen }) => {
       result.bare = { path: capture.bare, sha256: sha256(bareBytes) };
       result.framed = { path: capture.framed, sha256: sha256(framedBytes) };
       result.outcome = "captured";
+      progress(`${label} captured and framed in ${elapsed()}`);
 
       return result;
     }
+
+    const next = number < MAX_ATTEMPTS ? "retrying" : "no retries left";
+    progress(`${label} failed in ${elapsed()} (${attempt.reason}), ${next}`);
   }
 
   return result;
@@ -650,6 +663,52 @@ const removePairs = (captures, out) => {
       }
     }
   }
+};
+
+/**
+ * A single language and the combined run use the same deterministic report.
+ * @param {Plan} plan The selected pairs.
+ * @param {CaptureResult[]} captures The results in plan order.
+ * @param {Provenance} provenance The inputs and tools.
+ * @param {string} [node] The capture runner's Node version.
+ */
+export const runManifest = (
+  plan,
+  captures,
+  provenance,
+  node = process.version
+) => {
+  const failed = captures.filter(({ outcome }) => outcome === "failed");
+
+  return {
+    captures,
+    complete: plan.complete,
+    counts: {
+      attempts: captures.reduce(
+        (sum, { attempts }) => sum + attempts.length,
+        0
+      ),
+      captured: captures.length - failed.length,
+      failed: failed.length,
+      planned: captures.length,
+    },
+    failures: failed.map((result) => ({
+      appLanguage: result.appLanguage,
+      folder: result.folder,
+      reasons: result.attempts.flatMap(({ reason }) =>
+        reason === undefined ? [] : [reason]
+      ),
+      scene: result.scene,
+    })),
+    maxAttempts: MAX_ATTEMPTS,
+    ok: failed.length === 0,
+    provenance,
+    runner: { node },
+    selection: {
+      languages: plan.languages.map(({ appLanguage }) => appLanguage),
+      scenes: plan.scenes.map(({ id }) => id),
+    },
+  };
 };
 
 /**
@@ -678,9 +737,28 @@ export const runCaptures = async ({
   }
 
   try {
+    const started = performance.now();
+    const secrets = privateValues(env);
+    const total = plan.captures.length;
+
     for (const capture of plannedCaptures(plan)) {
+      const prefix = `[${capture.appLanguage} ${captures.length + 1}/${total}] ${capture.scene}`;
+
+      const progress = (/** @type {string} */ message) => {
+        const line = `${prefix} — ${message}`;
+
+        if (env.MARKETING_PROGRESS === "1" && !holdsPrivate(line, secrets)) {
+          console.error(line);
+        }
+      };
+
       // oxlint-disable-next-line no-await-in-loop
-      captures.push(await capturePair({ capture, env, run, seen }));
+      captures.push(await capturePair({ capture, env, progress, run, seen }));
+      const seconds = (performance.now() - started) / 1000;
+      const remaining = (seconds / captures.length) * (total - captures.length);
+      progress(
+        `${captures.length}/${total} processed in ${Math.round(seconds)}s, ~${Math.ceil(remaining / 60)} min left`
+      );
     }
   } finally {
     for (const signal of STOP_SIGNALS) {
@@ -688,38 +766,7 @@ export const runCaptures = async ({
     }
   }
 
-  const failed = captures.filter(({ outcome }) => outcome === "failed");
-
-  const manifest = {
-    captures,
-    complete: plan.complete,
-    counts: {
-      attempts: captures.reduce(
-        (sum, { attempts }) => sum + attempts.length,
-        0
-      ),
-      captured: captures.length - failed.length,
-      failed: failed.length,
-      planned: captures.length,
-    },
-    failures: failed.map((result) => ({
-      appLanguage: result.appLanguage,
-      folder: result.folder,
-      reasons: result.attempts.flatMap(({ reason }) =>
-        reason === undefined ? [] : [reason]
-      ),
-      scene: result.scene,
-    })),
-    maxAttempts: MAX_ATTEMPTS,
-    ok: failed.length === 0,
-    provenance,
-    runner: { node: process.version },
-    selection: {
-      languages: plan.languages.map(({ appLanguage }) => appLanguage),
-      scenes: plan.scenes.map(({ id }) => id),
-    },
-  };
-
+  const manifest = runManifest(plan, captures, provenance);
   const text = `${JSON.stringify(manifest, null, 2)}\n`;
 
   if (holdsPrivate(text, privateValues(env))) {

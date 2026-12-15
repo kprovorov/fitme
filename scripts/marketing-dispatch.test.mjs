@@ -177,6 +177,7 @@ void describe("the selection", () => {
     const printed = outputs(result.stdout);
     assert.equal(printed.complete, "true");
     assert.equal(printed.pairs, "135");
+    assert.deepEqual(JSON.parse(printed.matrix), printed.languages.split(","));
     assert.equal(printed.replacement, "true");
   });
 
@@ -249,10 +250,14 @@ void describe("the first complete replacement", () => {
     ]);
 
     assert.equal(result.status, 0, result.stderr);
+    const single = run(["--ref", MAIN, "--root", root, "--languages", "pt-PT"]);
+    assert.equal(single.status, 0, single.stderr);
+    assert.deepEqual(JSON.parse(outputs(single.stdout).matrix), ["pt-PT"]);
     // In the plan's order, whatever order they were asked in.
     assert.deepEqual(outputs(result.stdout), {
       complete: "false",
       languages: "en,uk",
+      matrix: '["en","uk"]',
       pairs: "4",
       replacement: "false",
       scenes: "arnold-warmup,library",

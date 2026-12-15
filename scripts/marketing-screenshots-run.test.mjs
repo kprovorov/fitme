@@ -426,7 +426,11 @@ const interruptRun = async (signal) => {
       fake,
       scriptFile,
     ],
-    { cwd: tempDir(), env: ENV, stdio: ["ignore", "ignore", "pipe"] }
+    {
+      cwd: tempDir(),
+      env: { ...ENV, MARKETING_PROGRESS: "1" },
+      stdio: ["ignore", "ignore", "pipe"],
+    }
   );
 
   let stderr = "";
@@ -441,9 +445,11 @@ const interruptRun = async (signal) => {
     await delay(50);
   }
 
+  const live = stderr;
   runner.kill(signal);
   const [code] = await exited;
 
+  assert.match(live, /\[en 1\/1\] library — attempt 1\/3 started/u);
   assert.equal(code, 128 + os.constants.signals[signal], stderr);
   assert.ok(stderr.includes(`interrupted by ${signal}`), stderr);
 
@@ -710,10 +716,16 @@ void describe("run", () => {
 
   void test("reports a reason outside the contract, and the command's words, as unreported", () => {
     const run = capture({
+      env: { ...ENV, MARKETING_PROGRESS: "1" },
       steps: { "en-US/library": [`gave up ${EMAIL}`, "app-crashed"] },
     });
 
     assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stderr, /\[en 1\/4\] library — attempt 1\/3 started/u);
+    assert.match(run.stderr, /failed in \d+s \(unreported\), retrying/u);
+    assert.match(run.stderr, /attempt 3\/3 captured and framed in \d+s/u);
+    assert.match(run.stderr, /4\/4 processed in \d+s, ~0 min left/u);
+    assert.deepEqual(JSON.parse(run.stdout), run.manifest);
     assert.deepEqual(captureOf(run.manifest, "en-US", "library").attempts, [
       { attempt: 1, outcome: "failed", reason: "unreported" },
       { attempt: 2, outcome: "failed", reason: "app-crashed" },
