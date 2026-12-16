@@ -56,7 +56,7 @@ These replace the earlier sets for two app updates: the new Library (ADR 0022), 
 
 - A dedicated Clerk development account on a local database, seeded with `seed/seed.sql`.
 - The seed has seven weeks of history with a weekly goal of 4, so History shows the chart and a streak.
-- Plan and routine names were translated per locale after seeding, and the routines were given Library Covers.
+- Plan and routine names were translated per locale after seeding.
 - The local API and Arnold served the new Library from a bundle built from `fitme-library` (then `LIBRARY_V2_BUNDLE`). Covers came from the Legacy Library's bundle (then `LIBRARY_BUNDLE`), and media came from the Supabase `library` bucket.
 
 ### How each scene was made

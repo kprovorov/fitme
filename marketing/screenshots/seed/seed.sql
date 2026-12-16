@@ -5,7 +5,7 @@
 --
 -- Creates (replacing anything the User had):
 --   * a Profile (male, 29, 182 cm, 81.5 kg, metric)
---   * the active Plan "Upper / Lower — 4 days" with four Workouts
+--   * the active Plan "Upper / Lower — 4 days" with four Routines
 --   * 27 finished Workout Sessions over the past ~7 weeks (four a week),
 --     weights progressing a little week to week
 --   * a Weekly goal of 4 recorded the day before the first session, so the
@@ -34,8 +34,8 @@ do $$
 declare
   uid text := current_setting('seed.user_id');
   v_plan_id uuid;
-  w_id uuid;
-  we_id uuid;
+  r_id uuid;
+  re_id uuid;
   s_id uuid;
   se_id uuid;
   e record;
@@ -51,7 +51,7 @@ declare
   ];
   -- the finished sessions: four a week for six weeks, then three this week.
   -- Each week's sessions are 4, 3, 1 and 0 days into its seven-day slot
-  -- before today, rotating through workouts 2, 3, 4, 1 (1-based).
+  -- before today, rotating through routines 2, 3, 4, 1 (1-based).
   n_finished constant int := 27;
   day_offset int[] := array[4, 3, 1, 0];
   wk_cycle int[] := array[2, 3, 4, 1];
@@ -71,7 +71,7 @@ begin
           now() - interval '50 days')
   returning id into v_plan_id;
 
-  -- workout -> exercises: slug, sets, reps, weight (kg), rest (s)
+  -- routine -> exercises: slug, sets, reps, weight (kg), rest (s)
   create temp table seed_plan (w int, pos int, slug text, sets int, reps int, weight numeric, rest int) on commit drop;
   insert into seed_plan values
     (1, 1, 'barbell-bench-press', 4, 6, 82.5, 150),
@@ -98,20 +98,20 @@ begin
     (4, 4, 'dumbbell-reverse-lunge', 3, 12, 18, 90),
     (4, 5, 'kneeling-cable-crunch', 3, 15, 35, 60);
 
-  create temp table seed_workouts (wnum int, id uuid) on commit drop;
+  create temp table seed_routines (rnum int, id uuid) on commit drop;
 
   -- Plan order after rotation: Upper A is up next (it's in progress today)
   for i in 1..4 loop
-    insert into workouts (plan_id, "order", name, description, created_at)
+    insert into routines (plan_id, "order", name, description, created_at)
     values (v_plan_id, i, w_names[i], w_descs[i], now() - interval '50 days')
-    returning id into w_id;
-    insert into seed_workouts values (i, w_id);
+    returning id into r_id;
+    insert into seed_routines values (i, r_id);
     for e in select sp.* from seed_plan sp where sp.w = i order by sp.pos loop
-      insert into workout_exercises (workout_id, exercise_slug, "order")
-      values (w_id, e.slug, e.pos) returning id into we_id;
+      insert into routine_exercises (routine_id, exercise_slug, "order")
+      values (r_id, e.slug, e.pos) returning id into re_id;
       for n in 1..e.sets loop
-        insert into workout_exercise_sets (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
-        values (we_id, n, e.reps, e.weight, e.rest);
+        insert into routine_exercise_sets (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
+        values (re_id, n, e.reps, e.weight, e.rest);
       end loop;
     end loop;
   end loop;
@@ -136,9 +136,9 @@ begin
       finish_ts := null;
       progress := 1;
     end if;
-    select id into w_id from seed_workouts where wnum = k;
-    insert into workout_sessions (workout_id, plan_id, user_id, started_at, finished_at, created_at)
-    values (w_id, v_plan_id, uid, start_ts, finish_ts, start_ts)
+    select id into r_id from seed_routines where rnum = k;
+    insert into workout_sessions (routine_id, plan_id, user_id, started_at, finished_at, created_at)
+    values (r_id, v_plan_id, uid, start_ts, finish_ts, start_ts)
     returning id into s_id;
     for e in select sp.* from seed_plan sp where sp.w = k order by sp.pos loop
       insert into workout_session_exercises (workout_session_id, exercise_slug, "order", created_at)
