@@ -5,6 +5,7 @@ Issues and specs (as projects) for this repo live in Linear, team **Fitme** (key
 ## Conventions
 
 - **Create an issue**: `save_issue` with `team: "Fitme"`, `title`, `description`, one type label (`feature`, `bug`, `improvement`, or `idea` for a raw idea that still needs specifying) and an area label for every app or area the issue is expected to change (see **Area labels**). Always pass `state: "Backlog"`, never `"Todo"` or `"Triage"`: moving an issue to `Todo` is the maintainer's call. When the skill knows its triage role (e.g. `/to-tickets` writing agent-ready tickets), add that role's label too (see `triage-labels.md`), still in `Backlog`.
+- **Link it to the T3 thread**: an agent running in T3 Code calls T3's `link_issue` for every issue it files or takes on, right after creating it (or on picking it up), so the issue shows on the thread. This holds when it files through the Linear MCP (`save_issue`) as much as through T3's own `create_issue`, and for every ticket of a batch. If `link_issue` isn't listed in the session, skip it and say so in the reply.
 - **Read an issue**: `get_issue` with the identifier (`FIT-55`) and `includeRelations: true`; `list_comments` for the conversation.
 - **List issues**: `list_issues` with `team: "Fitme"` and `label` / `state` / `parentId` filters.
 - **Make an issue a sub-issue of a parent**: `save_issue` with `parentId: "FIT-<parent>"`. Use it to split one issue into smaller pieces; a feature with a spec is a project, not a parent issue (see **Specs live in projects** below).
@@ -57,6 +58,7 @@ Every spec is broken into tickets the same way (`/to-tickets` and any hand-made 
 - **Small tickets.** Each one is a narrow slice a fresh agent can finish and verify in one session: one behaviour, its tests and its docs. Prefer more, smaller tickets with clear blockers over a few big ones. A test seam the later tickets need is its own first ticket.
 - **Hidden until done.** When the User-facing feature needs several tickets, keep it behind a flag that tests can switch on. The last ticket removes the flag, blocked by every ticket the feature needs.
 - **Labels.** Each ticket gets the area label of the app it changes. A package without a label of its own takes the label of the apps whose behaviour it affects (see **Area labels**). Add `mac` where it applies.
+- **Linked to the thread.** Link each ticket to the T3 thread as soon as it's created, inside the loop that files them, not once at the end (see **Link it to the T3 thread** under **Conventions**).
 
 ### The dependency diagram
 
@@ -80,7 +82,7 @@ An issue labelled `ready-for-human` (manual setup, dashboard config, secrets, de
 
 ## When a skill says "publish to the issue tracker"
 
-Create a Linear issue in the Fitme team. If what's being published is a spec, create a project instead (see **Specs live in projects**).
+Create a Linear issue in the Fitme team, then link it to the T3 thread (see **Link it to the T3 thread** under **Conventions**). If what's being published is a spec, create a project instead (see **Specs live in projects**).
 
 ## When a skill says "fetch the relevant ticket"
 
