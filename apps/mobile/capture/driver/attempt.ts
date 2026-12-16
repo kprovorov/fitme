@@ -12,6 +12,7 @@ import path from "node:path";
 import type { AppLanguage } from "@fitme/core";
 import { createI18n } from "@fitme/i18n";
 
+import { HOLD_TIMEOUT_MS } from "../contract";
 import type { FixtureServer, ScenePick } from "../server/fixture-server";
 import { SceneUnavailableError } from "../server/scene";
 import type { ExpectedVideo } from "../server/scene";
@@ -91,8 +92,11 @@ const SETTLED_SHOTS = 3;
  * clip to report itself held: it loads, seeks and draws first.
  */
 const MEDIA_TRIES = 10;
-const VIDEO_TRIES = 40;
 const MEDIA_INTERVAL_MS = 500;
+
+// Allow time for the final report to reach the fixture server.
+const VIDEO_TRIES =
+  Math.ceil(HOLD_TIMEOUT_MS / MEDIA_INTERVAL_MS) + MEDIA_TRIES;
 
 /** The tab titles in the App language: where the tab bar is. */
 const tabTitlesOf = (appLanguage: AppLanguage) => {
@@ -236,6 +240,16 @@ const awaitMedia = async (
   let problems = problemsNow();
 
   for (let tried = 1; tried < tries && problems.length > 0; tried += 1) {
+    // The player reports only once. A failed hold cannot recover this launch.
+    if (
+      problems.some(
+        ({ detail }) =>
+          detail === "video-load-failed" || detail === "video-hold-failed"
+      )
+    ) {
+      break;
+    }
+
     // oxlint-disable-next-line eslint/no-await-in-loop -- polls the ledger until the media has shown
     await sleep(MEDIA_INTERVAL_MS);
     problems = problemsNow();
@@ -379,8 +393,12 @@ const capture = async (
     video: expectation.video,
   });
 
-  const screenshot =
-    flowed.status === 0 ? await settledScreenshot(dependencies, udid) : null;
+  const canCapture =
+    flowed.status === 0 && media.length === 0 && screen.problems.length === 0;
+
+  const screenshot = canCapture
+    ? await settledScreenshot(dependencies, udid)
+    : null;
 
   problems.push(
     ...ledgerProblems(server.ledger(), launch),
@@ -390,12 +408,13 @@ const capture = async (
 
   if (flowed.status !== 0 && problems.length === 0) {
     problems.push({
+      detail: "flow-failed",
       message: `the Scene's flow failed (Maestro's output is in ${path.join(dir, "maestro")})`,
       reason: "missing-content",
     });
   }
 
-  if (flowed.status === 0 && screenshot === null) {
+  if (canCapture && screenshot === null) {
     problems.push({
       message: "the screen never stopped changing",
       reason: "loading",

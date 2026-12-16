@@ -11,7 +11,7 @@
   "arnold": {
     "planProposal": {
       "message": "Crée-moi un programme de salle sur 4 jours pour prendre du muscle. J'ai environ une heure par séance.",
-      "reply": "Voici un split haut/bas du corps sur 4 jours pour prendre du muscle. Chaque séance tient en une heure environ, et chaque muscle travaille deux fois par semaine."
+      "reply": "Voici comment répartir tes séances."
     },
     "warmup": {
       "message": "Quel échauffement faire avant ma séance haut du corps ?",

@@ -35,7 +35,7 @@ const DEFAULT_APP = path.join(CACHE_DIR, "FitmeCapture.app");
 /**
  * Every attempt's outcome, a line per problem, kept across runs. It keeps
  * the message only of the reasons whose messages hold nothing from the
- * Library snapshot (no slug, no path): the rest by their reason alone.
+ * Library snapshot (no slug, no path): the rest by reason and fixed diagnostic only.
  */
 const ATTEMPTS_LOG = path.join(CACHE_DIR, "attempts.log");
 
@@ -156,10 +156,10 @@ const main = async () => {
   }
 
   log(
-    result.problems.map(({ message, reason }) =>
+    result.problems.map(({ detail, message, reason }) =>
       LOGGED_MESSAGES.has(reason)
         ? `capture: ${where}: ${reason}: ${message}`
-        : `capture: ${where}: ${reason}`
+        : `capture: ${where}: ${reason}${detail ? `: ${detail}` : ""}`
     )
   );
 

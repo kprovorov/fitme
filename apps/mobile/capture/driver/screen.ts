@@ -111,6 +111,14 @@ export const visibleArea = (
     titles.has(label) && bounds.top > SCREEN.height / 2 ? [bounds.top] : []
   );
 
+  // The Conversation scrolls under the glass navigation bar and composer.
+  const title = elements.find(({ testId }) => testId === "arnold-title");
+  const composer = elements.find(({ testId }) => testId === "composer-field");
+
+  if (title && composer) {
+    tabTops.push(composer.bounds.top);
+  }
+
   return {
     bottom:
       tabTops.length > 0
@@ -118,7 +126,10 @@ export const visibleArea = (
         : SCREEN.height - HOME_INDICATOR_HEIGHT,
     left: 0,
     right: SCREEN.width,
-    top: STATUS_BAR_HEIGHT,
+    top:
+      title && composer
+        ? Math.max(STATUS_BAR_HEIGHT, title.bounds.bottom)
+        : STATUS_BAR_HEIGHT,
   };
 };
 
@@ -143,6 +154,19 @@ const overlaps = (a: Bounds, b: Bounds) =>
 
 const hasArea = ({ bottom, left, right, top }: Bounds) =>
   right > left && bottom > top;
+
+// iOS flattens a swipeable set row: its cells follow the empty row marker
+// as siblings in the scroll view. Keep the row boundary, even when two
+// Previous cells have identical text. A different branch (e.g. a sheet)
+// can never supply one of the row's cells.
+const setRow = /^set-row-(?<number>\d+)$/u;
+
+const isFlatCell = (row: ScreenElement, cell: ScreenElement) =>
+  setRow.test(row.testId) &&
+  row.index < cell.index &&
+  row.ancestors.at(-1) === cell.ancestors.at(-1) &&
+  hasArea(cell.bounds) &&
+  inside(cell.bounds, row.bounds);
 
 /** What a screen check found: its problems, and the media it shows. */
 export interface ScreenCheck {
@@ -181,7 +205,8 @@ const checkVisible = (
         overlaps(element.bounds, area) &&
         (item.within === undefined ||
           (container !== undefined &&
-            element.ancestors.includes(container.index)))
+            (element.ancestors.includes(container.index) ||
+              isFlatCell(container, element))))
     );
 
     const whole = found.find((element) => inside(element.bounds, area));
@@ -208,10 +233,32 @@ const checkVisible = (
   );
 
   // What each expected element found is drawn over on purpose (`over`).
+  const expectedCells = new Set(shown);
   const drawnOver = new Map<number, Set<number>>();
 
   for (const item of expected) {
     const overlay = foundById.get(item.id);
+
+    // The row's own fields and their children aren't overlays. The native
+    // 44 pt menu button extends slightly outside the 40 pt row.
+    const number = overlay && setRow.exec(overlay.testId)?.groups?.number;
+
+    if (overlay && number) {
+      const cells = elements.filter(
+        (cell) =>
+          (isFlatCell(overlay, cell) &&
+            (expectedCells.has(cell) ||
+              /^\d+(?:[.,]\d+)?$/u.test(cell.label) ||
+              cell.testId === `set-number-${number}` ||
+              cell.testId === `set-reps-input-${number}` ||
+              cell.testId === `set-weight-input-${number}`)) ||
+          (cell.testId === `set-menu-${number}` &&
+            cell.ancestors.at(-1) === overlay.ancestors.at(-1) &&
+            overlaps(cell.bounds, overlay.bounds))
+      );
+
+      drawnOver.set(overlay.index, new Set(cells.map((cell) => cell.index)));
+    }
 
     const target =
       item.over === undefined ? undefined : foundById.get(item.over);

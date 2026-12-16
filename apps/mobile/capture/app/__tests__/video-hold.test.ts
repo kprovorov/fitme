@@ -11,11 +11,12 @@ import type { VideoPlayerStatus } from "expo-video";
 import {
   HELD_CHECKS,
   HOLD_CHECK_INTERVAL_MS,
-  HOLD_TIMEOUT_MS,
   holdClip,
   markFrameRendered,
+  markViewReady,
 } from "~/capture/app/video-hold";
 import type { HoldablePlayer } from "~/capture/app/video-hold";
+import { HOLD_TIMEOUT_MS } from "~/capture/contract";
 import type { CaptureReport } from "~/capture/contract";
 
 const CLIP = "/storage/v1/object/public/library/example/clip.mp4";
@@ -83,8 +84,13 @@ class FakePlayer implements HoldablePlayer {
 
 let reports: CaptureReport[];
 
-const hold = (fake: FakePlayer, path: string | null = CLIP) => {
+const hold = (
+  fake: FakePlayer,
+  path: string | null = CLIP,
+  load = () => Promise.resolve()
+) => {
   holdClip(fake, {
+    load,
     path,
     report: (report) => reports.push(report),
     seconds: SECONDS,
@@ -101,6 +107,45 @@ afterEach(() => {
 });
 
 describe("holding a clip at the Scene's frame", () => {
+  it("loads the clip once its native view is attached, only once", () => {
+    const fake = new FakePlayer();
+    const load = jest.fn(() => Promise.resolve());
+    hold(fake, CLIP, load);
+    expect(load).not.toHaveBeenCalled();
+    markViewReady(fake);
+    markViewReady(fake);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a rejected load once, without waiting for a seek", async () => {
+    const fake = new FakePlayer();
+    hold(fake, CLIP, () => Promise.reject(new Error("load failed")));
+    markViewReady(fake);
+    await jest.advanceTimersByTimeAsync(HOLD_TIMEOUT_MS);
+    expect(reports).toEqual([
+      { kind: "video", path: CLIP, seconds: null, status: "failed" },
+    ]);
+    expect(fake.seeks).toEqual([]);
+  });
+
+  it("recovers an interrupted seek without moving a landed frame", () => {
+    const fake = new FakePlayer();
+    hold(fake);
+    markViewReady(fake);
+    fake.setStatus("readyToPlay");
+    jest.advanceTimersByTime(3500);
+    expect(fake.seeks).toEqual([SECONDS, SECONDS]);
+    fake.landSeek();
+    jest.advanceTimersByTime(3500);
+    expect(fake.seeks).toHaveLength(2);
+    expect(reports).toEqual([]);
+    markFrameRendered(fake);
+    jest.advanceTimersByTime(HOLD_CHECK_INTERVAL_MS * HELD_CHECKS);
+    expect(reports).toEqual([
+      { kind: "video", path: CLIP, seconds: SECONDS, status: "held" },
+    ]);
+  });
+
   it("pauses it with no seek tolerance, then seeks once it can show a frame", () => {
     const fake = new FakePlayer();
     hold(fake);

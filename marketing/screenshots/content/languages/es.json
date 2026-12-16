@@ -11,7 +11,7 @@
   "arnold": {
     "planProposal": {
       "message": "Hazme un plan de gimnasio de 4 días para ganar músculo. Tengo más o menos una hora por entrenamiento.",
-      "reply": "Aquí tienes una división torso/pierna de 4 días para ganar músculo. Cada entrenamiento dura alrededor de una hora y trabajas cada músculo dos veces por semana."
+      "reply": "Así repartiría los cuatro días."
     },
     "warmup": {
       "message": "¿Qué calentamiento me recomiendas antes de entrenar el tren superior?",

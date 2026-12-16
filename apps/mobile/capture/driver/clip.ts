@@ -101,6 +101,7 @@ export const blankClipProblems = (
   if (share === null) {
     return [
       {
+        detail: "video-no-area",
         message: `${path} has no area on the screenshot`,
         reason: "missing-media",
       },
@@ -109,5 +110,11 @@ export const blankClipProblems = (
 
   return share >= MIN_DETAIL_SHARE
     ? []
-    : [{ message: `${path} shows a blank player`, reason: "missing-media" }];
+    : [
+        {
+          detail: "video-blank",
+          message: `${path} shows a blank player`,
+          reason: "missing-media",
+        },
+      ];
 };

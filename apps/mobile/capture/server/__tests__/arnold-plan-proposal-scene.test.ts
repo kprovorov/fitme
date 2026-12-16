@@ -268,9 +268,14 @@ describe("the Arnold Plan Proposal Scene", () => {
       ([, id]) => id
     );
 
-    expect(new Set(ids)).toEqual(
-      new Set([PLAN_PROPOSAL_ACCEPT, PLAN_PROPOSAL_ROUTINE_OPEN])
-    );
+    // At launch either end of the card can be outside the viewport.
+    // Only require Save Plan by itself after the open Routine is folded.
+    expect(ids).toEqual([
+      `${PLAN_PROPOSAL_ROUTINE_OPEN}|${PLAN_PROPOSAL_ACCEPT}`,
+      PLAN_PROPOSAL_ROUTINE_OPEN,
+      PLAN_PROPOSAL_ROUTINE_OPEN,
+      PLAN_PROPOSAL_ACCEPT,
+    ]);
   });
 
   it("covers every App language", () => {

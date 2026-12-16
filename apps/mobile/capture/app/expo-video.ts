@@ -18,7 +18,7 @@ import { z } from "zod";
 import { CAPTURE_ORIGIN } from "../contract";
 import { reportQuietly } from "./report";
 import { captureStartup } from "./startup";
-import { holdClip, markFrameRendered } from "./video-hold";
+import { holdClip, markFrameRendered, markViewReady } from "./video-hold";
 
 export * from "expo-video";
 
@@ -51,14 +51,18 @@ export const capturePathOfVideo = (source: VideoSource): string | null => {
 export const useVideoPlayer = (
   source: VideoSource,
   setup?: (player: VideoPlayer) => void
-): VideoPlayer =>
-  useRealVideoPlayer(source, (player) => {
-    setup?.(player);
+): VideoPlayer => {
+  const seconds = captureStartup()?.media.videoSeconds ?? null;
 
-    const seconds = captureStartup()?.media.videoSeconds ?? null;
+  // ClipPlayer keys the player by URL. In a held Scene, attach its native
+  // view before loading the local file so the first frame can't beat the
+  // view's observer. A Scene without a hold keeps the usual autoplay.
+  return useRealVideoPlayer(seconds === null ? source : null, (player) => {
+    setup?.(player);
 
     if (seconds !== null) {
       holdClip(player, {
+        load: () => player.replaceAsync(source),
         path: capturePathOfVideo(source),
         report: (report) => {
           void reportQuietly(report);
@@ -67,6 +71,7 @@ export const useVideoPlayer = (
       });
     }
   });
+};
 
 type CaptureVideoViewProps = VideoViewProps & {
   readonly ref?: Ref<RealVideoView>;
@@ -75,10 +80,18 @@ type CaptureVideoViewProps = VideoViewProps & {
 /** The real view, telling a held clip when it has drawn its first frame. */
 export const VideoView = ({
   onFirstFrameRender,
+  onLayout,
   ...props
 }: CaptureVideoViewProps) =>
   createElement(RealVideoView, {
     ...props,
+    onLayout: (event) => {
+      if (props.player) {
+        markViewReady(props.player);
+      }
+
+      onLayout?.(event);
+    },
     onFirstFrameRender: () => {
       if (props.player) {
         markFrameRendered(props.player);

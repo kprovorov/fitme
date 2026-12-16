@@ -11,7 +11,7 @@
   "arnold": {
     "planProposal": {
       "message": "Fes-me un pla de gimnàs de 4 dies per guanyar múscul. Tinc més o menys una hora per entrenament.",
-      "reply": "Aquí tens una divisió tors/cames de 4 dies per guanyar múscul. Cada entrenament dura una hora aproximadament i treballes cada múscul dues vegades per setmana."
+      "reply": "Et proposo quatre sessions d’una hora."
     },
     "warmup": {
       "message": "Quin escalfament em recomanes abans d'entrenar el tren superior?",

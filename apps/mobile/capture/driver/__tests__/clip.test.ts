@@ -60,7 +60,11 @@ describe("a held clip on the screenshot", () => {
 
     for (const image of [white, black]) {
       expect(blankClipProblems(image, CLIP, PATH)).toEqual([
-        { message: `${PATH} shows a blank player`, reason: "missing-media" },
+        {
+          detail: "video-blank",
+          message: `${PATH} shows a blank player`,
+          reason: "missing-media",
+        },
       ]);
     }
   });
@@ -89,6 +93,7 @@ describe("a held clip on the screenshot", () => {
       )
     ).toEqual([
       {
+        detail: "video-no-area",
         message: `${PATH} has no area on the screenshot`,
         reason: "missing-media",
       },

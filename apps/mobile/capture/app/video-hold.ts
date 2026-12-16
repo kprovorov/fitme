@@ -8,12 +8,12 @@
  */
 import type { SeekTolerance, VideoPlayerStatus } from "expo-video";
 
-import { HALF_FRAME_SECONDS } from "../contract";
+import { HALF_FRAME_SECONDS, HOLD_TIMEOUT_MS } from "../contract";
 import type { CaptureReport } from "../contract";
 
-/** How often the hold checks the player, and how long it waits at most. */
+/** How often the hold checks the player. */
 export const HOLD_CHECK_INTERVAL_MS = 100;
-export const HOLD_TIMEOUT_MS = 20_000;
+const SEEK_RETRY_MS = 3000;
 
 /**
  * How many checks in a row must find it held before it's reported: a seek
@@ -45,6 +45,14 @@ export interface HoldablePlayer {
 
 /** Each held player's own state: whether its view has drawn a frame. */
 const holds = new WeakMap<HoldablePlayer, { rendered: boolean }>();
+const loads = new WeakMap<HoldablePlayer, () => void>();
+
+/** Layout can fire repeatedly, but only the first one starts the clip. */
+export const markViewReady = (player: HoldablePlayer) => {
+  const load = loads.get(player);
+  loads.delete(player);
+  load?.();
+};
 
 /** The player's view drew its first frame (`onFirstFrameRender`). */
 export const markFrameRendered = (player: HoldablePlayer) => {
@@ -56,6 +64,7 @@ export const markFrameRendered = (player: HoldablePlayer) => {
 };
 
 interface HoldOptions {
+  readonly load: () => Promise<void>;
   /** The clip's URL path on the fixture server, `null` for one off it. */
   readonly path: string | null;
   readonly report: (report: VideoReport) => void;
@@ -69,7 +78,7 @@ interface HoldOptions {
  */
 export const holdClip = (
   player: HoldablePlayer,
-  { path, report, seconds }: HoldOptions
+  { load, path, report, seconds }: HoldOptions
 ) => {
   const hold = { rendered: false };
   holds.set(player, hold);
@@ -79,7 +88,7 @@ export const holdClip = (
   player.muted = true;
   player.pause();
 
-  let seeked = false;
+  let lastSeek: number | null = null;
   let finished = false;
   let ticks = 0;
   let heldFor = 0;
@@ -91,6 +100,7 @@ export const holdClip = (
 
     // The ticker sees it and stops.
     finished = true;
+    loads.delete(player);
     report({
       kind: "video",
       path,
@@ -100,12 +110,11 @@ export const holdClip = (
   };
 
   const seek = () => {
-    if (seeked) {
+    if (finished || lastSeek !== null) {
       return;
     }
 
-    // Once: a seek on every status change could chase itself.
-    seeked = true;
+    lastSeek = ticks;
     player.pause();
     player.currentTime = seconds;
   };
@@ -113,18 +122,28 @@ export const holdClip = (
   const check = () => {
     ticks += 1;
 
-    const held =
-      seeked &&
-      hold.rendered &&
-      !player.playing &&
+    const atTarget =
       Math.abs(player.currentTime - seconds) <= HALF_FRAME_SECONDS;
+
+    const held =
+      lastSeek !== null && hold.rendered && !player.playing && atTarget;
 
     heldFor = held ? heldFor + 1 : 0;
 
     if (heldFor >= HELD_CHECKS) {
       finish("held", player.currentTime);
     } else if (ticks * HOLD_CHECK_INTERVAL_MS >= HOLD_TIMEOUT_MS) {
-      finish("failed", seeked ? player.currentTime : null);
+      finish("failed", lastSeek === null ? null : player.currentTime);
+    } else if (
+      !atTarget &&
+      lastSeek !== null &&
+      (ticks - lastSeek) * HOLD_CHECK_INTERVAL_MS >= SEEK_RETRY_MS &&
+      player.status === "readyToPlay"
+    ) {
+      // AVPlayer can interrupt a seek during startup. Don't chase status
+      // changes or disturb a frame that has already landed.
+      lastSeek = null;
+      seek();
     }
   };
 
@@ -162,7 +181,7 @@ export const holdClip = (
     }
   });
 
-  if (player.status === "readyToPlay") {
-    seek();
-  }
+  loads.set(player, () => {
+    load().catch(() => finish("failed", null));
+  });
 };

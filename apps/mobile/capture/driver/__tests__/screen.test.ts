@@ -103,6 +103,21 @@ describe("the screen check", () => {
     expect(visibleArea(parseHierarchy(hierarchy([])), TABS).bottom).toBe(840);
   });
 
+  it("keeps the proposal between Arnold's title and the composer", () => {
+    const nodes = [
+      { bounds: "[151,64][251,105]", id: "arnold-title" },
+      { bounds: "[12,734][390,779]", id: "composer-field" },
+      ...TAB_BAR,
+    ];
+
+    expect(visibleArea(parseHierarchy(hierarchy(nodes)), TABS)).toEqual({
+      bottom: 734,
+      left: 0,
+      right: 402,
+      top: 105,
+    });
+  });
+
   it("fails a required item cut off by the tab bar", () => {
     const result = check([TITLE, row("A", 600), row("B", 760), ...TAB_BAR]);
 
@@ -448,6 +463,60 @@ describe("the screen check", () => {
       { message: '"row-1" isn\'t on screen', reason: "missing-content" },
       { message: '"previous-1" isn\'t on screen', reason: "missing-content" },
     ]);
+  });
+
+  it("matches flattened iOS set cells to their own row and still rejects overlays", () => {
+    const sets: SceneExpectation = {
+      list: null,
+      video: null,
+      visible: [1, 2].flatMap((number) => [
+        { id: `row-${number}`, media: [], testId: `set-row-${number}` },
+        {
+          id: `previous-${number}`,
+          label: "Previous: 8",
+          media: [],
+          within: `row-${number}`,
+        },
+        {
+          id: `logged-${number}`,
+          label: `Set ${number}, logged`,
+          media: [],
+          testId: `set-number-${number}`,
+          within: `row-${number}`,
+        },
+      ]),
+    };
+
+    const cells = (number: number, y: number) => [
+      { bounds: `[32,${y}][370,${y + 40}]`, id: `set-row-${number}` },
+      { bounds: `[194,${y + 8}][204,${y + 30}]`, label: "8" },
+      {
+        bounds: `[334,${y - 2}][378,${y + 42}]`,
+        id: `set-menu-${number}`,
+        label: "More actions",
+      },
+      {
+        bounds: `[32,${y + 9}][60,${y + 31}]`,
+        id: `set-number-${number}`,
+        label: `Set ${number}, logged`,
+      },
+      { bounds: `[68,${y + 9}][148,${y + 31}]`, label: "Previous: 8" },
+    ];
+
+    const checkRows = (nodes: Node[]) =>
+      checkScreen(parseHierarchy(hierarchy(nodes)), sets, TABS).problems;
+
+    const rows = [...cells(1, 535), ...cells(2, 591)];
+    expect(checkRows(rows)).toEqual([]);
+    expect(checkRows(rows.slice(0, -1))).toEqual([
+      { message: '"previous-2" isn\'t on screen', reason: "missing-content" },
+    ]);
+    expect(
+      checkRows([...rows, { bounds: "[0,580][400,625]", label: "Rest" }])
+    ).toContainEqual(expect.objectContaining({ reason: "overlay" }));
+    expect(
+      checkRows([...rows, { bounds: "[211,600][255,620]", label: "Error" }])
+    ).toContainEqual(expect.objectContaining({ reason: "overlay" }));
   });
 
   it("fails an element the Scene must not show, anywhere in the visible area", () => {
