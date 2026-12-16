@@ -35,10 +35,15 @@ const unionOf = (name: string) => {
 
 const unique = (values: string[]) => [...new Set(values)].toSorted();
 
-void test("only CodeBlock writes to the clipboard", () => {
+void test("only the copy buttons write to the clipboard", () => {
+  // The MCP page's CodeBlock and a Creator's page's code (FIT-1221), each
+  // sending its own event once the copy has landed
   assert.deepEqual(
     sourceFiles.filter((file) => /navigator\.clipboard/u.test(read(file))),
-    [path.join("components", "mcp", "code-block.tsx")]
+    [
+      path.join("components", "creators", "code-copy.tsx"),
+      path.join("components", "mcp", "code-block.tsx"),
+    ]
   );
 });
 

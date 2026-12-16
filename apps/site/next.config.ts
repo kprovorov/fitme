@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Type", value: "application/json" }],
         source: "/.well-known/apple-app-site-association",
       },
+      // A Creator's page (/with/<code>) is for their audience: never indexed,
+      // whatever the page's own robots tag says
+      {
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+        source: "/with/:path*",
+      },
     ]);
   },
   images: {

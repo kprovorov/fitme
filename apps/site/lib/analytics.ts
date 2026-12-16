@@ -2,6 +2,7 @@ import { posthog } from "posthog-js";
 
 /** Where on the site an App Store link sits, sent as `location`. */
 export type AppStoreLinkLocation =
+  | "creator_page"
   | "download_cta"
   | "footer"
   | "header"
@@ -39,6 +40,11 @@ export type McpCodeBlock =
 interface SiteEvents {
   "App Store Clicked": { location: AppStoreLinkLocation };
   "Creator Apply Clicked": { location: CreatorApplyLocation };
+  /**
+   * The Creator code a follower copied on a Creator's page, in capitals: a
+   * Creator's public code, never anything about the visitor.
+   */
+  "Creator Code Copied": { code: string };
   /** `client` is the setup tab the snippet sits under, left out for none. */
   "MCP Setup Code Copied": { block: McpCodeBlock; client?: McpSetupClient };
   "MCP Setup Client Selected": { client: McpSetupClient };
