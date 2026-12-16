@@ -148,6 +148,45 @@ const SubscriptionsSection = () => (
   </>
 );
 
+const CreatorCodesSection = () => (
+  <>
+    <h4>Promo codes and Creators</h4>
+    <p>
+      Creators are people who recommend Fitme to their audience and share a
+      promo code. Fitme uses WinWinKit, run by Osta Ventures ApS in Denmark, to
+      track which Fitme Pro sales came from a Creator and to pay the Creator
+      their share. WinWinKit processes this data on Our behalf.
+    </p>
+    <ul>
+      <li>
+        RevenueCat sends WinWinKit the purchases of everyone who buys or tries
+        Fitme Pro, with their account identifier, email address and name,
+        whether or not they used a promo code. RevenueCat cannot leave anyone
+        out, so this includes You even if You never enter a code.
+      </li>
+      <li>
+        When You enter a promo code, We send WinWinKit Your account identifier
+        and the code, so that Your purchases count for that Creator.
+      </li>
+      <li>
+        A Creator sees totals, such as how many people used their code and what
+        they earned, never who those people are.
+      </li>
+      <li>
+        The promo code You entered and the Creator&apos;s name are kept with
+        Your account at Clerk, which handles sign-in for Fitme, so that the app
+        can show You whose code You used.
+      </li>
+    </ul>
+    <p>
+      WinWinKit stores this data in Ireland. Some of the providers it uses, for
+      example for hosting and for paying Creators, are in the United States.
+      When You delete Your Account, We delete You at WinWinKit too, with the
+      code You entered and Your purchases there.
+    </p>
+  </>
+);
+
 const WebsiteSection = () => (
   <>
     <h4>The Fitme website</h4>
@@ -402,10 +441,13 @@ const PersonalDataHandling = () => (
       Amazon Web Services or Google Cloud) are based, and may be processed there
       or in other countries where these providers operate. RevenueCat, also
       based in the United States, processes Your account identifier, email
-      address and name, as described under Subscriptions. Visits to the Fitme
-      website are processed by PostHog, Vercel and Google in the United States,
-      by Sentry, and by Usercentrics (Cookiebot) in the European Union, as
-      described under The Fitme website.
+      address and name, as described under Subscriptions. WinWinKit, based in
+      Denmark, stores Your account identifier, email address, name, purchases
+      and any promo code You entered in Ireland, and some of the providers it
+      uses are in the United States, as described under Promo codes and
+      Creators. Visits to the Fitme website are processed by PostHog, Vercel and
+      Google in the United States, by Sentry, and by Usercentrics (Cookiebot) in
+      the European Union, as described under The Fitme website.
     </p>
     <p>
       Your consent to this Privacy Policy followed by Your submission of such
@@ -502,7 +544,7 @@ const PrivacyPolicyPage = () => (
   <LegalPage
     eyebrow="Fitme / App privacy"
     title="Privacy Policy"
-    updated="Last updated: December 15, 2026"
+    updated="Last updated: December 16, 2026"
   >
     <p>
       This Privacy Policy describes Our policies and procedures on the
@@ -650,6 +692,7 @@ const PrivacyPolicyPage = () => (
     </p>
     <ArnoldSection />
     <SubscriptionsSection />
+    <CreatorCodesSection />
     <h4>Analytics and connection logs</h4>
     <p>
       The mobile app sends product analytics to PostHog, which stores them in

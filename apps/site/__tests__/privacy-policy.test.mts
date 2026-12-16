@@ -82,3 +82,57 @@ void test("no sentence says RevenueCat gets the account identifier alone", () =>
     "the transfer section says RevenueCat gets the account identifier alone"
   );
 });
+
+// RevenueCat is connected to WinWinKit directly and can't filter by customer,
+// so WinWinKit gets every customer's purchases, email and name; the Public API
+// claims a promo code there under the User id (`apps/api/src/creator-codes.ts`),
+// the code and the Creator's name go to the User's Clerk metadata, and account
+// deletion deletes the User there (`apps/webhooks/src/winwinkit.ts`). The
+// policy says all of it (FIT-1223).
+const creatorCodes = page.slice(
+  page.indexOf("const CreatorCodesSection"),
+  page.indexOf("const WebsiteSection")
+);
+
+void test("the policy says what WinWinKit gets, why, and from whom", () => {
+  assert.ok(creatorCodes.length > 0, "the policy has no CreatorCodesSection");
+  const text = prose(creatorCodes);
+  assert.match(text, /WinWinKit/u);
+  assert.match(text, /pay the Creator/u);
+  assert.match(
+    text,
+    /RevenueCat sends WinWinKit the purchases of everyone who buys or tries Fitme Pro, with their account identifier, email address and name, whether or not they used a promo code/u
+  );
+  assert.match(
+    text,
+    /When You enter a promo code, We send WinWinKit Your account identifier and the code/u
+  );
+  assert.match(text, /never who those people are/u);
+  assert.match(
+    text,
+    /Creator&apos;s name are kept with Your account at Clerk/u
+  );
+  assert.match(page, /<CreatorCodesSection \/>/u);
+});
+
+void test("the policy says account deletion deletes the User at WinWinKit", () => {
+  assert.match(
+    prose(creatorCodes),
+    /When You delete Your Account, We delete You at WinWinKit too/u
+  );
+});
+
+void test("the policy says where WinWinKit is based and stores data", () => {
+  const text = prose(creatorCodes);
+  assert.match(text, /Denmark/u);
+  assert.match(text, /stores this data in Ireland/u);
+
+  const transfer = prose(
+    page.slice(
+      page.indexOf("<h3>Transfer of Your Personal Data</h3>"),
+      page.indexOf("<h3>Delete Your Personal Data</h3>")
+    )
+  );
+
+  assert.match(transfer, /WinWinKit, based in Denmark/u);
+});
