@@ -296,5 +296,8 @@ void test("shared in a chat, its preview names the Creator", () => {
 
   assert.match(page, /openGraph: \{[^}]*title: shareTitle/u);
   assert.match(page, /twitter: \{[^}]*title: shareTitle/u);
+  // With the site's image, which overriding the root layout's would drop
+  assert.match(page, /images: "\/opengraph-image\.png"/u);
+  assert.match(page, /images: "\/twitter-image\.png"/u);
   assert.match(page, /`\$\{creator\.name\} sent you to Fitme`/u);
 });

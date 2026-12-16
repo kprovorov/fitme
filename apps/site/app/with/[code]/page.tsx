@@ -51,13 +51,21 @@ export const generateMetadata = async ({
     description,
     openGraph: {
       description,
+      // The site's own images: overriding `openGraph` and `twitter` here
+      // drops the ones the root layout's image files give every other page
+      images: "/opengraph-image.png",
       title: shareTitle,
       url: `/with/${creator?.code ?? code}`,
     },
     // A Creator's link is for their audience, never for search engines
     robots: { follow: false, index: false },
     title: { absolute: `${shareTitle} | Fitme` },
-    twitter: { description, title: shareTitle },
+    twitter: {
+      card: "summary_large_image",
+      description,
+      images: "/twitter-image.png",
+      title: shareTitle,
+    },
   };
 };
 
