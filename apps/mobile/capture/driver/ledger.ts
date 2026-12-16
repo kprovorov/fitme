@@ -131,7 +131,8 @@ export const ledgerProblems = (
       problems.push(
         path.startsWith(LIBRARY_MEDIA)
           ? {
-              message: `no Library file for ${method} ${path} (${status})`,
+              detail: `media-http-${status}`,
+              message: `Library request failed for ${method} ${path} (${status})`,
               reason: "missing-media",
             }
           : {

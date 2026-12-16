@@ -155,18 +155,47 @@ const overlaps = (a: Bounds, b: Bounds) =>
 const hasArea = ({ bottom, left, right, top }: Bounds) =>
   right > left && bottom > top;
 
-// iOS flattens a swipeable set row: its cells follow the empty row marker
-// as siblings in the scroll view. Keep the row boundary, even when two
-// Previous cells have identical text. A different branch (e.g. a sheet)
-// can never supply one of the row's cells.
 const setRow = /^set-row-(?<number>\d+)$/u;
 
-const isFlatCell = (row: ScreenElement, cell: ScreenElement) =>
-  setRow.test(row.testId) &&
-  row.index < cell.index &&
-  row.ancestors.at(-1) === cell.ancestors.at(-1) &&
+// iOS exposes a swipeable row's marker beside the cells. Maestro can
+// retain the anonymous swipe container as the marker's next sibling,
+// several levels above the actual fields. Only follow that exact branch.
+const followsRow = (
+  elements: readonly ScreenElement[],
+  row: ScreenElement,
+  cell: ScreenElement
+) => {
+  if (!setRow.test(row.testId) || cell.index <= row.index) {
+    return false;
+  }
+
+  const parent = row.ancestors.at(-1);
+
+  if (cell.ancestors.at(-1) === parent) {
+    return true;
+  }
+
+  const swipe = elements[row.index + 1];
+
+  return (
+    swipe !== undefined &&
+    swipe.ancestors.at(-1) === parent &&
+    swipe.testId === "" &&
+    swipe.label === "" &&
+    inside(swipe.bounds, row.bounds) &&
+    inside(row.bounds, swipe.bounds) &&
+    cell.ancestors.includes(swipe.index)
+  );
+};
+
+const isFlatCell = (
+  elements: readonly ScreenElement[],
+  row: ScreenElement,
+  cell: ScreenElement
+) =>
   hasArea(cell.bounds) &&
-  inside(cell.bounds, row.bounds);
+  inside(cell.bounds, row.bounds) &&
+  followsRow(elements, row, cell);
 
 /** What a screen check found: its problems, and the media it shows. */
 export interface ScreenCheck {
@@ -206,7 +235,7 @@ const checkVisible = (
         (item.within === undefined ||
           (container !== undefined &&
             (element.ancestors.includes(container.index) ||
-              isFlatCell(container, element))))
+              isFlatCell(elements, container, element))))
     );
 
     const whole = found.find((element) => inside(element.bounds, area));
@@ -246,14 +275,14 @@ const checkVisible = (
     if (overlay && number) {
       const cells = elements.filter(
         (cell) =>
-          (isFlatCell(overlay, cell) &&
+          (isFlatCell(elements, overlay, cell) &&
             (expectedCells.has(cell) ||
               /^\d+(?:[.,]\d+)?$/u.test(cell.label) ||
               cell.testId === `set-number-${number}` ||
               cell.testId === `set-reps-input-${number}` ||
               cell.testId === `set-weight-input-${number}`)) ||
           (cell.testId === `set-menu-${number}` &&
-            cell.ancestors.at(-1) === overlay.ancestors.at(-1) &&
+            followsRow(elements, overlay, cell) &&
             overlaps(cell.bounds, overlay.bounds))
       );
 

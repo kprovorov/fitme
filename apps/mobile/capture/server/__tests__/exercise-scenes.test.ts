@@ -84,12 +84,15 @@ const serveMedia: ServeMedia = (_request, response, media) => {
 
 let server: FixtureServer;
 
-const start = async (snapshot: LibrarySnapshot) => {
+const start = async (
+  snapshot: LibrarySnapshot,
+  serve: ServeMedia = serveMedia
+) => {
   server = await startFixtureServer({
     inputs: { content: () => CONTENT, library: snapshot },
     port: 0,
     scenes: captureScenes,
-    serveMedia,
+    serveMedia: serve,
   });
 };
 
@@ -216,6 +219,56 @@ describe("the Exercise detail Scenes", () => {
       true
     );
   });
+
+  it.each(["seek", "file error", "different clip"] as const)(
+    "accepts a cancelled range only for the expected clip (%s)",
+    async (cause) => {
+      await server.close();
+      const closed = Promise.withResolvers<undefined>();
+      await start(snapshotOf(exercisesWith()), (request, response) => {
+        response.writeHead(206, { "Content-Type": "video/mp4" });
+
+        if (request.headers.range === "bytes=2-") {
+          response.end("ip");
+
+          return;
+        }
+
+        response.once("close", () => closed.resolve(undefined));
+        response.write("c");
+
+        if (cause === "file error") {
+          response.destroy(new Error("read failed"));
+        }
+      });
+      server.pickScene("exercise-machine-pulldown", {
+        appLanguage: "en",
+        folder: "en-US",
+      });
+
+      const path = clipOf(cause === "different clip" ? 2 : 3);
+
+      const sent = http.get(`${server.origin}${path}`, {
+        headers: { Range: "bytes=0-" },
+      });
+
+      sent.on("response", (response) => response.destroy());
+      // The server can close the socket before the headers arrive.
+      sent.on("error", () => sent.destroy());
+      await closed.promise;
+
+      await expect(get(clipOf(3), { Range: "bytes=2-" })).resolves.toEqual({
+        body: "ip",
+        status: 206,
+      });
+      expect(server.ledger().requests).toMatchObject([
+        cause === "seek"
+          ? { expected: true, status: 206 }
+          : { expected: false, status: 500 },
+        { expected: true, status: 206 },
+      ]);
+    }
+  );
 
   it("refuses to start in a language the Exercise has no text in, rather than show English", () => {
     expect(() =>

@@ -508,6 +508,47 @@ describe("the screen check", () => {
 
     const rows = [...cells(1, 535), ...cells(2, 591)];
     expect(checkRows(rows)).toEqual([]);
+
+    // Maestro exposes an empty row marker followed by the same-sized
+    // swipe container. The cells sit several levels below that sibling.
+    const wrapped = (
+      number: number,
+      y: number,
+      wrapper: Partial<Node> = {}
+    ): Node[] => {
+      const [marker, ...fields] = cells(number, y);
+
+      if (!marker) {
+        throw new Error("Missing row marker");
+      }
+
+      const { bounds } = marker;
+
+      return [
+        marker,
+        {
+          bounds,
+          children: [{ bounds, children: [{ bounds, children: fields }] }],
+          ...wrapper,
+        },
+      ];
+    };
+
+    const first = wrapped(1, 535);
+    expect(checkRows([...first, ...wrapped(2, 591)])).toEqual([]);
+    // A different branch at the same coordinates cannot supply the cells.
+    expect(
+      checkRows([...first, ...wrapped(2, 591, { id: "sheet" })])
+    ).toContainEqual({
+      message: '"previous-2" isn\'t on screen',
+      reason: "missing-content",
+    });
+    expect(
+      checkRows([...first, ...wrapped(2, 591, { bounds: "[0,0][402,874]" })])
+    ).toContainEqual({
+      message: '"logged-2" isn\'t on screen',
+      reason: "missing-content",
+    });
     expect(checkRows(rows.slice(0, -1))).toEqual([
       { message: '"previous-2" isn\'t on screen', reason: "missing-content" },
     ]);

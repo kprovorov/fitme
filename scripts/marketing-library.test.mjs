@@ -1184,6 +1184,28 @@ void describe("serving a snapshot", () => {
     return { origin: `http://127.0.0.1:${port}`, snapshot };
   };
 
+  void test("a failed range read carries the file error to the response", async () => {
+    /** @type {any} */
+    const response = new Writable();
+    response.writeHead = () => response;
+
+    const closed = new Promise((resolve) => {
+      response.once("close", () => resolve(response.errored));
+      response.on("error", () => undefined);
+    });
+
+    serveMedia(
+      /** @type {any} */ ({ headers: { range: "bytes=0-" }, method: "GET" }),
+      response,
+      {
+        contentType: "video/mp4",
+        file: path.join(tempDir(), "gone.mp4"),
+        size: 4,
+      }
+    );
+    assert.match(String(await closed), /ENOENT/u);
+  });
+
   void test("closes the file when the client goes away mid-response", async () => {
     const file = path.join(tempDir(), "video.mp4");
     fs.writeFileSync(file, Buffer.alloc(4 * 1024 * 1024, 1));
