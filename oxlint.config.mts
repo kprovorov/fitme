@@ -144,6 +144,8 @@ export default defineConfig({
         "react-doctor/only-export-components": "off",
         "jest/no-conditional-expect": "off",
         "typescript/no-deprecated": "off",
+        // Handler tests hand Node's request and response classes plain fakes.
+        "typescript/no-unsafe-class-instance-assignment": "off",
         // Native auth stubs only read state; render helpers deliberately return components.
         "react/hook-use-state": "off",
         "react/function-component-definition": [
@@ -191,6 +193,9 @@ export default defineConfig({
     {
       files: ["apps/mobile/**"],
       rules: {
+        // React Compiler can't compile a try/finally without a catch (react/todo), so a
+        // busy flag is reset after an await that never rejects, not in a finally.
+        "react-doctor/no-loading-flag-reset-outside-finally": "off",
         // Native layout/animation values have no CSS equivalent; token checks run separately.
         "shadcn/no-inline-styles": "off",
         // These primitives expose className for contextual HIG text styles and colors.

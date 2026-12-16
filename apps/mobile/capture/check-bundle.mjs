@@ -61,6 +61,32 @@ const filesUnder = (directory) =>
   );
 
 /**
+ * The module paths a source map names.
+ *
+ * @param {string} file The source map's path.
+ * @returns {string[]} Its `sources`; a file that isn't a source map throws.
+ */
+const sourcesOf = (file) => {
+  /** @type {unknown} */
+  let map;
+
+  try {
+    map = JSON.parse(readFileSync(file, "utf-8"));
+  } catch (error) {
+    throw new Error(`${file} isn't a JSON source map`, { cause: error });
+  }
+
+  const sources =
+    map instanceof Object && "sources" in map ? map.sources : undefined;
+
+  if (!Array.isArray(sources)) {
+    throw new TypeError(`${file} names no sources`);
+  }
+
+  return sources.map(String);
+};
+
+/**
  * Exports the iOS bundle and reads back its modules and bytes.
  *
  * @param {"capture" | "production"} kind Which bundle.
@@ -102,9 +128,7 @@ const exportBundle = (kind) => {
   }
 
   const modules = maps.flatMap((file) =>
-    /** @type {{ sources: string[] }} */ (
-      JSON.parse(readFileSync(file, "utf-8"))
-    ).sources.map((source) =>
+    sourcesOf(file).map((source) =>
       // Expo's source maps name each module from the workspace root, as
       // `/apps/mobile/lib/capture.tsx` or `/node_modules/…`.
       path.relative(APP_DIR, path.join(WORKSPACE_ROOT, source))

@@ -195,12 +195,10 @@ export const creatorCodeRoutes = ({
 
         return answer(c, kept);
       } catch (error) {
-        if (
-          !(
-            error instanceof CreatorCodesUnavailableError ||
-            error instanceof CreatorCodeStoreUnavailableError
-          )
-        ) {
+        if (!(
+          error instanceof CreatorCodesUnavailableError ||
+          error instanceof CreatorCodeStoreUnavailableError
+        )) {
           throw error;
         }
 

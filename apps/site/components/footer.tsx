@@ -6,7 +6,8 @@ import { footerLinks, socialLinks } from "@/lib/site";
 import { AppStoreBadge } from "./app-store-badge";
 import { Container } from "./ui/container";
 
-const currentYear = new Date().getFullYear();
+/** The year for the copyright line: the build year, since the site is prerendered. */
+const thisYear = () => new Date().getFullYear();
 
 const Footer = () => (
   <footer className="bg-card w-full border-t pt-16 pb-10">
@@ -38,7 +39,7 @@ const Footer = () => (
           </nav>
         </div>
         <div className="text-footnote text-muted-foreground flex flex-col-reverse items-start justify-between gap-6 border-t pt-8 sm:flex-row sm:items-center">
-          <p>© {currentYear} Fitme. Made for your next workout.</p>
+          <p>© {thisYear()} Fitme. Made for your next workout.</p>
           {socialLinks.length > 0 ? (
             <ul className="flex items-center gap-2">
               {socialLinks.map((link) => (

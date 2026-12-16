@@ -567,11 +567,9 @@ void describe("check", () => {
     // The first pixel of the glass reflection: white, partly over the bezel.
     let reflection = 0;
 
-    while (
-      !(
-        overlay.pixels[reflection + 3] > 0 && overlay.pixels[reflection] === 255
-      )
-    ) {
+    while (!(
+      overlay.pixels[reflection + 3] > 0 && overlay.pixels[reflection] === 255
+    )) {
       reflection += 4;
     }
 

@@ -72,7 +72,10 @@ export default withSentryConfig(nextConfig, {
   },
   release: { name: process.env.VERCEL_GIT_COMMIT_SHA },
   silent: !process.env.CI,
-  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  sourcemaps: {
+    injectDebugIds: Boolean(process.env.SENTRY_AUTH_TOKEN),
+    upload: Boolean(process.env.SENTRY_AUTH_TOKEN),
+  },
   telemetry: false,
   webpack: {
     autoInstrumentAppDirectory: false,

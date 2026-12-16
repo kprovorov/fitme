@@ -1248,9 +1248,9 @@ const readLanguages = ({ contentDir, routineKeys }, problems) => {
   const supported = new Set(appLanguages);
 
   for (const file of files) {
-    if (
-      !(file.endsWith(".json") && supported.has(file.replace(JSON_FILE, "")))
-    ) {
+    if (!(
+      file.endsWith(".json") && supported.has(file.replace(JSON_FILE, ""))
+    )) {
       problems.push(
         `languages/${file}: not an App language's content (expected <App language>.json)`
       );

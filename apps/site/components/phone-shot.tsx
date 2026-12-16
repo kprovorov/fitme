@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 interface PhoneShotProps {
   alt: string;
   className?: string;
-  priority?: boolean;
+  preload?: boolean;
   /** The `sizes` hint for the rendered width; defaults to a feature-row phone. */
   sizes?: string;
   src: StaticImageData;
@@ -16,7 +16,7 @@ interface PhoneShotProps {
 const PhoneShot = ({
   alt,
   className,
-  priority,
+  preload,
   sizes = "(min-width: 1024px) 300px, 260px",
   src,
 }: PhoneShotProps) => (
@@ -24,7 +24,7 @@ const PhoneShot = ({
     alt={alt}
     className={cn("h-auto w-full select-none", className)}
     draggable={false}
-    priority={priority}
+    preload={preload}
     sizes={sizes}
     src={src}
   />

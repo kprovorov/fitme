@@ -17,9 +17,11 @@ const profile = {
 const failingApp = () => {
   const test = testApp();
   const crash = new Error("boom");
+
   test.app.get("/test/crash", () => {
     throw crash;
   });
+
   test.app.get("/test/teapot", () => {
     throw new HTTPException(418, { message: "I'm a teapot" });
   });

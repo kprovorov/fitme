@@ -62,13 +62,11 @@ export const useNativeSocialAuth = () => {
 
       const fields = [...attempt.missingFields, ...attempt.unverifiedFields];
 
-      if (
-        !(
-          fields.length > 0 &&
-          fields.every((field) => field === "email_address") &&
-          attempt.emailAddress
-        )
-      ) {
+      if (!(
+        fields.length > 0 &&
+        fields.every((field) => field === "email_address") &&
+        attempt.emailAddress
+      )) {
         return t("auth.social.incomplete");
       }
 

@@ -14,7 +14,7 @@ const Header = () => (
     <Container>
       <div className="flex h-16 items-center justify-between gap-6">
         <Link aria-label="Fitme home" className="shrink-0" href="/">
-          <Image alt="Fitme" height={30} priority src="/logo.svg" width={100} />
+          <Image alt="Fitme" height={30} preload src="/logo.svg" width={100} />
         </Link>
         <nav aria-label="Main" className="hidden md:block">
           <ul className="flex items-center gap-8">

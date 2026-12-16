@@ -27,7 +27,7 @@ if (posthogKey !== "" && process.env.NEXT_PUBLIC_VERCEL_ENV === "production") {
   });
   // Cookiebot, loaded by GTM, owns the choice: PostHog follows its statistics
   // consent, on load and on every change
-  followCookiebotConsent(window, posthog);
+  followCookiebotConsent(globalThis.window, posthog);
 }
 
 // Browser errors and page-load traces to fitme-site. next.config.ts inlines

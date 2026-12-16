@@ -115,7 +115,7 @@ const BlogPost = async (props: Props) => {
                 alt=""
                 className="rounded-card w-full"
                 height={400}
-                priority
+                preload
                 src={post.cover}
                 width={800}
               />

@@ -232,12 +232,10 @@ for (const name of ["same-user", "two-users"]) {
     throw new Error(`TLC could not check ${name}; see ${out}/${name}.out`);
   }
 
-  if (
-    !(
-      violation ||
-      log.includes("Model checking completed. No error has been found.")
-    )
-  ) {
+  if (!(
+    violation ||
+    log.includes("Model checking completed. No error has been found.")
+  )) {
     throw new Error(`Incomplete TLC result; see ${out}/${name}.out`);
   }
 

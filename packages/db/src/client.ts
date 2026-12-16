@@ -42,6 +42,10 @@ const readConfig = () => {
     throw new Error(`${DATABASE_URL_ENV} is not set`);
   }
 
+  if (!URL.canParse(connectionString)) {
+    throw new Error(`${DATABASE_URL_ENV} is not a URL`);
+  }
+
   const applicationName = new URL(connectionString).searchParams.get(
     "application_name"
   );

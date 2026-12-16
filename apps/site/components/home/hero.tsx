@@ -82,14 +82,14 @@ const Hero = () => (
               <PhoneShot
                 alt="Fitme’s Workout tab: the active Upper / Lower plan with its next routine, Lower A, ready to start"
                 className="mx-auto max-w-56 -rotate-3 sm:max-w-none"
-                priority
+                preload
                 sizes="(min-width: 1024px) 260px, 45vw"
                 src={homeShot}
               />
               <PhoneShot
                 alt="Arnold, Fitme’s AI, building a 3-day gym plan to gain muscle from a single message"
                 className="hidden translate-y-8 rotate-3 sm:block"
-                priority
+                preload
                 sizes="(min-width: 1024px) 260px, 45vw"
                 src={arnoldPlanShot}
               />

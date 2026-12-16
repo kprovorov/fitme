@@ -207,7 +207,7 @@ export const clerkDev = (secretKey: string) => {
 
         const location = response.headers.get("location");
 
-        if (!location) {
+        if (response.status < 300 || response.status >= 400 || !location) {
           throw new Error(
             `Expected a redirect from ${redact(target).href}, got ${response.status}: ${await response.text()}`
           );

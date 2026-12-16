@@ -115,7 +115,7 @@ const checkApi = async (
     return;
   }
 
-  if (response !== undefined) {
+  if (response !== undefined && !response.ok) {
     failure = `${response.status}: ${await response.text()}`;
   }
 
