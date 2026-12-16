@@ -186,13 +186,14 @@ jobs:
       matrix:
         language: ${{ fromJSON(needs.guard.outputs.matrix) }}
     runs-on: xcode-27
-    # Nine Scenes at up to three eight-minute attempts, plus setup.
-    timeout-minutes: 250
+    # Nine Scenes at up to three ten-minute attempts, plus setup.
+    timeout-minutes: 315
     environment: marketing-screenshots
     env:
       # Maestro, pinned as the E2E workflow pins it: the installer takes the
       # latest release otherwise.
       MAESTRO_VERSION: "2.11.0"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -226,14 +227,6 @@ jobs:
           fi
           echo "XCODE_VERSION=$(xcodebuild -version | tr '\n' ' ' | sed -E 's/Xcode ([0-9.]+) Build version ([0-9A-Za-z]+).*/\1 (\2)/')" >> "$GITHUB_ENV"
 
-      # Start the cold boot alongside dependency and fixture preparation.
-      # The driver finds this same device by name, type and runtime.
-      - name: Start the capture simulator
-        run: |
-          udid="$(xcrun simctl create 'Fitme Capture' com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
-          xcrun simctl boot "$udid"
-          echo "CAPTURE_UDID=$udid" >> "$GITHUB_ENV"
-
       - uses: pnpm/action-setup@v6
 
       # The dependency cache holds public packages only; nothing of the
@@ -245,6 +238,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # Keep the simulator cold boot out of cache restore and installation.
+      # The driver finds this same device by name, type and runtime.
+      - name: Start the capture simulator
+        run: |
+          udid="$(xcrun simctl create 'Fitme Capture' com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
+          xcrun simctl boot "$udid"
+          echo "CAPTURE_UDID=$udid" >> "$GITHUB_ENV"
 
       - uses: actions/download-artifact@v8
         with:
@@ -333,6 +334,18 @@ jobs:
         timeout-minutes: 8
         run: xcrun simctl bootstatus "$CAPTURE_UDID" -b
 
+      # The first locale change restarts iOS. Start XCTest after that
+      # restart, before the first Scene's deadline. A failed warmup can
+      # recover during capture, where every setting is checked again.
+      - name: Prepare the language and warm up Maestro
+        timeout-minutes: 12
+        continue-on-error: true
+        run: |
+          folder="$(jq -er '.languages[0].folder' "$MARKETING_TEMP/plan.json")"
+          pnpm --filter @fitme/mobile exec tsx capture/prepare-language.ts "$CAPTURE_UDID" "$folder"
+          echo "Starting Maestro on $folder"
+          maestro --device "$CAPTURE_UDID" hierarchy > /dev/null
+
       # Each pair in a fresh attempt (a clean fixture server, a fresh install
       # of the app, its storage emptied at launch), retried twice. The
       # athlete's email reaches the fixture server and nothing else; the run
@@ -342,9 +355,6 @@ jobs:
           SCENES: ${{ needs.guard.outputs.scenes }}
           LANGUAGES: ${{ matrix.language }}
           SCREENSHOTS_ATHLETE_EMAIL: ${{ secrets.SCREENSHOTS_USER_EMAIL }}
-          # Maestro builds and starts its XCTest driver on the first attempt,
-          # which takes close to its 2-minute default on GitHub's Macs (ms).
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
           MARKETING_PROGRESS: "1"
         run: |
           export SCREENSHOTS_LIBRARY_SNAPSHOT="$MARKETING_TEMP/library-snapshot"
@@ -352,7 +362,7 @@ jobs:
             --scenes "$SCENES" --languages "$LANGUAGES" \
             --out "$MARKETING_TEMP/run" \
             --provenance "$MARKETING_TEMP/provenance.json" \
-            --attempt-timeout 480 \
+            --attempt-timeout 600 \
             -- "$GITHUB_WORKSPACE/apps/mobile/capture/attempt.sh" > /dev/null
 
       - name: Summarize the language

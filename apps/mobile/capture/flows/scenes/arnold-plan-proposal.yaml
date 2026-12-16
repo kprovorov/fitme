@@ -24,11 +24,18 @@ name: Arnold Plan Proposal, fold the first Routine
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 10000
-# Drag the folded card clear of the composer, leaving the User's request
-# below the header. The driver checks the request, folded heads and buttons.
+# Folding changes the list height. iOS can preserve an offset from the
+# expanded card, especially with wrapped headings. Reset the folded list
+# before positioning the request between the header and the composer.
+- swipe:
+    start: 50%, 23%
+    end: 50%, 76%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 10000
 - swipe:
     start: 50%, 60%
-    end: 50%, 44%
+    end: 50%, 46%
     duration: 2000
 - extendedWaitUntil:
     visible:

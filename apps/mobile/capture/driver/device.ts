@@ -178,7 +178,11 @@ const isBooted = async (run: RunCommand, udid: string) => {
  * status bar included, starts in them. A device already in them, and
  * booted, is left running.
  */
-const setLanguage = async (run: RunCommand, udid: string, folder: string) => {
+export const setLanguage = async (
+  run: RunCommand,
+  udid: string,
+  folder: string
+) => {
   const { language, locale } = iosLocaleOf(folder);
   const booted = await isBooted(run, udid);
 

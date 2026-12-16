@@ -33,6 +33,8 @@ export interface AttemptProblem {
     | "video-wrong-source"
     | "video-blank"
     | "video-no-area"
+    | "request-clipped"
+    | "set-row-covered"
     | "flow-failed";
   readonly message: string;
   readonly reason: AttemptReason;
