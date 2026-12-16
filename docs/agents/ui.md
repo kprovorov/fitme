@@ -28,6 +28,13 @@ The other pages (Logo, Banners, Blog, AppStore Screenshots, Archive and the date
 
 A Screen that isn't in either file yet is built from the Tokens and Primitives below; say so in the pull request.
 
+## Juice
+
+Juice, the visual direction FIT-1156 is to establish, isn't available to agents: nothing of it is in the repo or in Figma yet, so no agent can open it.
+
+- When a ticket asks you to follow Juice, don't stop and don't guess at it: follow the design rules in this file and the Figma file the ticket names, and say in the pull request description that you skipped Juice.
+- A ready-for-agent ticket doesn't send the agent to Juice. Until FIT-1156 has put something in the repo or in Figma, say what the screen should look like in the ticket itself.
+
 ## See it before you ship it
 
 Code that compiles isn't done. Every UI change is looked at, by you and then by someone who didn't write it:
