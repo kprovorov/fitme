@@ -74,40 +74,47 @@ const SetSwipeRow = ({
   };
 
   return (
-    <SwipeableRow
-      actionWidth={REMOVE_ACTION_WIDTH}
-      enabled={enabled}
-      onClose={handleClose}
-      onFullSwipe={handleRemove}
-      onOpen={handleOpen}
-      ref={row}
-      renderActions={(armed) => (
-        <Pressable
-          accessibilityElementsHidden
-          className={cn(
-            "bg-destructive ml-xs flex-1 justify-center rounded-lg",
-            armed ? "px-sm items-start" : "px-xs items-center"
-          )}
-          importantForAccessibility="no-hide-descendants"
-          onPress={handleRemove}
-          testID={`remove-set-button-${number}`}
-        >
-          <Text
-            adjustsFontSizeToFit
-            className="text-body-emphasized text-destructive-foreground"
-            // As the table's numbers: past this the word won't fit the row.
-            maxFontSizeMultiplier={SET_TABLE_MAX_FONT_SCALE}
-            numberOfLines={1}
+    // The swipe row clips what it holds (`overflow: hidden`), and a Liquid
+    // Glass ✓ swells as it's pressed, past the row's last column. The row
+    // reaches `xs` into the card's padding, so the swell draws whole, and
+    // the content pads that back, so the table lines up as before.
+    <View className="-mr-xs">
+      <SwipeableRow
+        actionWidth={REMOVE_ACTION_WIDTH}
+        enabled={enabled}
+        onClose={handleClose}
+        onFullSwipe={handleRemove}
+        onOpen={handleOpen}
+        ref={row}
+        renderActions={(armed) => (
+          <Pressable
+            accessibilityElementsHidden
+            className={cn(
+              "bg-destructive mr-xs flex-1 justify-center rounded-lg",
+              armed ? "px-sm items-start" : "px-xs items-center"
+            )}
+            importantForAccessibility="no-hide-descendants"
+            onPress={handleRemove}
+            testID={`remove-set-button-${number}`}
           >
-            {t("sets.remove.button")}
-          </Text>
-        </Pressable>
-      )}
-      testID={`set-row-${number}`}
-    >
-      {/* The card's color, so the Remove button stays behind the row. */}
-      <View className="bg-card">{children}</View>
-    </SwipeableRow>
+            <Text
+              adjustsFontSizeToFit
+              className="text-body-emphasized text-destructive-foreground"
+              // As the table's numbers: past this the word won't fit the row.
+              maxFontSizeMultiplier={SET_TABLE_MAX_FONT_SCALE}
+              numberOfLines={1}
+            >
+              {t("sets.remove.button")}
+            </Text>
+          </Pressable>
+        )}
+        testID={`set-row-${number}`}
+      >
+        {/* The card's color, so the Remove button stays behind the row; its
+          trailing padding is the gap before the Remove button. */}
+        <View className="bg-card pr-xs">{children}</View>
+      </SwipeableRow>
+    </View>
   );
 };
 
