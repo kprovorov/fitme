@@ -38,6 +38,7 @@ export interface HoldablePlayer {
   loop: boolean;
   muted: boolean;
   readonly pause: () => void;
+  play: () => void;
   readonly playing: boolean;
   seekTolerance: SeekTolerance;
   readonly status: VideoPlayerStatus;
@@ -87,6 +88,10 @@ export const holdClip = (
   player.loop = false;
   player.muted = true;
   player.pause();
+  // Held means held: the app's own player starts its clip again whenever it
+  // is ready (`components/exercises/exercise-video.tsx`), which would undo a
+  // seek, so nothing can play a held clip.
+  player.play = () => undefined;
 
   let lastSeek: number | null = null;
   let finished = false;

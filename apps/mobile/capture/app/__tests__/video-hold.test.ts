@@ -66,6 +66,10 @@ class FakePlayer implements HoldablePlayer {
     this.playing = false;
   }
 
+  play() {
+    this.playing = true;
+  }
+
   emit(event: string, payload: Partial<Payload>) {
     for (const listener of this.listeners.get(event) ?? []) {
       listener({ isPlaying: this.playing, status: this.status, ...payload });
@@ -201,6 +205,17 @@ describe("holding a clip at the Scene's frame", () => {
     fake.emit("playingChange", { isPlaying: true });
 
     expect(fake.pauses).toBe(paused + 1);
+    expect(fake.playing).toBe(false);
+  });
+
+  it("never lets the app play a held clip again", () => {
+    const fake = new FakePlayer();
+    hold(fake);
+    markViewReady(fake);
+    fake.setStatus("readyToPlay");
+
+    fake.play();
+
     expect(fake.playing).toBe(false);
   });
 
