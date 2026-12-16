@@ -1,6 +1,8 @@
-import { useEvent } from "expo";
+import { useEvent, useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useWindowDimensions, View } from "react-native";
+import type { VideoPlayer } from "expo-video";
+import { useEffect } from "react";
+import { AppState, useWindowDimensions, View } from "react-native";
 import { withUniwind } from "uniwind";
 
 import { SymbolImage } from "~/components/symbol-image";
@@ -51,6 +53,31 @@ const ClipPlaceholder = ({ className }: { className?: string }) => {
   );
 };
 
+/**
+ * Keeps a clip playing: expo-video pauses every player when the app goes to
+ * the background and never starts it again (on both platforms), and a player
+ * iOS reloads on the way back (its decoder released meanwhile) comes back
+ * paused too. So the clip plays again whenever the app is active again, and
+ * whenever the player is ready while it is.
+ */
+const useKeepPlaying = (player: VideoPlayer) => {
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        player.play();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [player]);
+
+  useEventListener(player, "statusChange", ({ status }) => {
+    if (status === "readyToPlay" && AppState.currentState === "active") {
+      player.play();
+    }
+  });
+};
+
 /** One clip's player; a new URL gets a new one, its status starting over. */
 const ClipPlayer = ({ className, url }: ExerciseVideoProps) => {
   const player = useVideoPlayer(url, (videoPlayer) => {
@@ -63,6 +90,8 @@ const ClipPlayer = ({ className, url }: ExerciseVideoProps) => {
   const { status } = useEvent(player, "statusChange", {
     status: player.status,
   });
+
+  useKeepPlaying(player);
 
   if (status === "error") {
     return <ClipPlaceholder className={className} />;
@@ -82,8 +111,9 @@ const ClipPlayer = ({ className, url }: ExerciseVideoProps) => {
 };
 
 /**
- * The Exercise's clip: muted, looping, playing on its own, with no controls.
- * One that fails to load shows the placeholder instead.
+ * The Exercise's clip: muted, looping, playing on its own, with no controls,
+ * and playing again after the app comes back from the background. One that
+ * fails to load shows the placeholder instead.
  */
 const ExerciseVideo = ({ className, url }: ExerciseVideoProps) => (
   <ClipPlayer className={className} key={url} url={url} />
