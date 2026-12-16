@@ -95,6 +95,8 @@
         "capture/app/runtime.tsx",
         // Run by tsx from capture/attempt.sh and capture/smoke.sh.
         "capture/attempt.ts",
+        // Run by the marketing screenshots workflow before the first Scene.
+        "capture/prepare-language.ts",
         "capture/server/check-smoke.ts",
         // Each Scene module, which scenes/index.ts loads by its file name.
         "capture/server/scenes/*.ts",

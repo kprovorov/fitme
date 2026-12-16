@@ -374,13 +374,27 @@ void describe("delivery", () => {
 });
 
 void describe("the device", () => {
-  void test("keeps the first boot outside the first Scene's attempt timeout", () => {
+  void test("finishes installation before boot and warms up the selected language before capture", () => {
     const steps = stepsOf(job("capture")).map((step) => step.name);
     const start = steps.indexOf("Start the capture simulator");
     const install = steps.indexOf("Install dependencies");
     const ready = steps.indexOf("Wait for the capture simulator");
-    assert.ok(start !== -1 && start < install && install < ready);
-    assert.ok(ready < steps.indexOf("Capture the screenshots"));
+    const warm = steps.indexOf("Prepare the language and warm up Maestro");
+    assert.ok(install !== -1 && install < start && start < ready);
+    assert.ok(ready < warm && warm < steps.indexOf("Capture the screenshots"));
+
+    const preparation = stepsOf(job("capture"))[warm]?.lines.join("\n") ?? "";
+    assert.ok(preparation.includes(".languages[0].folder"));
+
+    const locale = preparation.indexOf(
+      'prepare-language.ts "$CAPTURE_UDID" "$folder"'
+    );
+
+    const driver = preparation.indexOf(
+      'maestro --device "$CAPTURE_UDID" hierarchy'
+    );
+
+    assert.ok(locale !== -1 && locale < driver);
   });
 
   void test("runs on the Xcode 27.2 image and checks the iPhone 18 Pro on iOS 27.2", () => {

@@ -6,6 +6,7 @@ import {
   iosLocaleOf,
   parseDefaultsValue,
   prepareDevice,
+  setLanguage,
   statusBarInstant,
 } from "~/capture/driver/device";
 import { attemptFlow, textPattern } from "~/capture/driver/flow";
@@ -170,12 +171,18 @@ describe("the capture device", () => {
       return ok();
     });
 
+    // A CI warmup and the following attempt share just one locale restart.
+    await setLanguage(device.run, "U", "uk-UA");
+    expect(device.calls).toContain("simctl shutdown U");
     await prepareDevice(device.run, {
       capturedAt: "2026-12-14T09:41:00.000Z",
       folder: "uk-UA",
       udid: "U",
     });
 
+    expect(
+      device.calls.filter((call) => call === "simctl shutdown U")
+    ).toHaveLength(1);
     expect(settings.get("AppleLanguages")).toBe('("uk-UA")');
     expect(settings.get("AppleLocale")).toBe("uk_UA");
     expect(device.calls).toEqual(

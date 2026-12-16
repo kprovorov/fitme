@@ -77,7 +77,10 @@ export type AttemptResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly problems: readonly AttemptProblem[] };
 
-const MAESTRO_TIMEOUT_MS = 300_000;
+// XCTest startup alone can take five minutes on a hosted Mac. Allow time
+// for the interactions and waits after the driver connects.
+const FLOW_TIMEOUT_MS = 420_000;
+const HIERARCHY_TIMEOUT_MS = 300_000;
 
 /**
  * How long the screen may take to stop moving, a screenshot a second, and
@@ -260,7 +263,7 @@ const awaitMedia = async (
 
 const readHierarchy = async (run: RunCommand, udid: string) => {
   const dumped = await run("maestro", ["--device", udid, "hierarchy"], {
-    timeoutMs: MAESTRO_TIMEOUT_MS,
+    timeoutMs: HIERARCHY_TIMEOUT_MS,
   });
 
   const start = dumped.stdout.indexOf("{");
@@ -277,6 +280,35 @@ const readHierarchy = async (run: RunCommand, udid: string) => {
       "Maestro's view of the screen is unreadable"
     );
   }
+};
+
+const runFlow = async (
+  run: RunCommand,
+  udid: string,
+  flow: string,
+  dir: string
+) => {
+  const flowed = await run(
+    "maestro",
+    [
+      "--device",
+      udid,
+      "test",
+      flow,
+      "--debug-output",
+      path.join(dir, "maestro"),
+    ],
+    { timeoutMs: FLOW_TIMEOUT_MS }
+  );
+
+  if (flowed.status === null) {
+    failAttempt(
+      "device-unavailable",
+      "Maestro timed out running the Scene flow"
+    );
+  }
+
+  return flowed;
 };
 
 /**
@@ -335,18 +367,7 @@ const capture = async (
     })
   );
 
-  const flowed = await run(
-    "maestro",
-    [
-      "--device",
-      udid,
-      "test",
-      flow,
-      "--debug-output",
-      path.join(dir, "maestro"),
-    ],
-    { timeoutMs: MAESTRO_TIMEOUT_MS }
-  );
+  const flowed = await runFlow(run, udid, flow, dir);
 
   const { launch } = startup;
   const launched = launchProblems(server.ledger(), launch);

@@ -359,6 +359,35 @@ describe("one attempt", () => {
     expect(settings.get("AppleLanguages")).toBe('("uk-UA")');
   });
 
+  it("reports a timed out Maestro flow without starting another driver for the hierarchy", async () => {
+    const commands: string[] = [];
+
+    const result = await runAttempt(TARGET, {
+      ...dependencies(),
+      run: (file, args, options) => {
+        if (file === "maestro") {
+          commands.push(args[2] ?? "");
+
+          return Promise.resolve({ status: null, stderr: "", stdout: "" });
+        }
+
+        return run(file, args, options);
+      },
+    });
+
+    expect(commands).toEqual(["test"]);
+    expect(result).toEqual({
+      ok: false,
+      problems: [
+        {
+          message: "Maestro timed out running the Scene flow",
+          reason: "device-unavailable",
+        },
+      ],
+    });
+    expect(existsSync(path.join(dir, "bare.png"))).toBe(false);
+  });
+
   it("waits for three screenshots in a row to match, past a pause in a change", async () => {
     let shot = 0;
 

@@ -252,7 +252,11 @@ const checkVisible = (
               message: `"${item.id}" isn't on screen`,
               reason: "missing-content",
             }
-          : { message: `"${item.id}" is cut off`, reason: "clipped" }
+          : {
+              detail: item.id === "request" ? "request-clipped" : undefined,
+              message: `"${item.id}" is cut off`,
+              reason: "clipped",
+            }
       );
     }
   }
@@ -513,6 +517,9 @@ const checkOverlays = (
     ? []
     : [
         {
+          detail: covered.some(({ testId }) => setRow.test(testId))
+            ? "set-row-covered"
+            : undefined,
           message: `${covered.length} expected elements are covered by something drawn over them`,
           reason: "overlay",
         },

@@ -118,6 +118,64 @@ describe("the screen check", () => {
     });
   });
 
+  it("reports a request under the header and accepts the repositioned proposal", () => {
+    const proposal = (request: string, save: string) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            { bounds: "[151,64][251,104]", id: "arnold-title" },
+            { bounds: "[12,733][390,779]", id: "composer-field" },
+            { bounds: request, label: "Build a plan" },
+            { bounds: save, id: "arnold-plan-proposal-accept" },
+          ])
+        ),
+        {
+          list: null,
+          video: null,
+          visible: [
+            { id: "request", label: "Build a plan", media: [] },
+            {
+              id: "save-plan",
+              testId: "arnold-plan-proposal-accept",
+              media: [],
+            },
+          ],
+        },
+        TABS
+      ).problems;
+
+    expect(proposal("[102,73][374,139]", "[205,549][370,599]")).toContainEqual(
+      expect.objectContaining({ reason: "clipped", detail: "request-clipped" })
+    );
+    expect(proposal("[102,160][374,226]", "[205,636][370,686]")).toEqual([]);
+  });
+
+  it("keeps the last set above a timer with a second line of controls", () => {
+    const bench = (lastRow: string) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            { bounds: lastRow, id: "set-row-4" },
+            { bounds: "[37,732][247,779]", label: "Rest" },
+          ])
+        ),
+        {
+          list: null,
+          video: null,
+          visible: [
+            { id: "row-4", testId: "set-row-4", media: [] },
+            { id: "rest", label: "Rest", media: [] },
+          ],
+        },
+        TABS
+      ).problems;
+
+    expect(bench("[32,702][370,742]")).toContainEqual(
+      expect.objectContaining({ reason: "overlay", detail: "set-row-covered" })
+    );
+    expect(bench("[32,676][370,716]")).toEqual([]);
+  });
+
   it("fails a required item cut off by the tab bar", () => {
     const result = check([TITLE, row("A", 600), row("B", 760), ...TAB_BAR]);
 
