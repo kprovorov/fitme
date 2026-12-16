@@ -22,7 +22,8 @@ const uploadSourceMaps = Boolean(process.env.SENTRY_AUTH_TOKEN);
 // (SENTRY_ORG / SENTRY_PROJECT) for the release: the commit, as
 // @fitme/observability reports it. Without SENTRY_AUTH_TOKEN (local, CI) the
 // build skips the upload, keeps the maps and still passes. A failed upload
-// (Sentry down, a wrong project) is logged, never blocks a deployment.
+// (Sentry down, a wrong project) is logged, never blocks a deployment;
+// with a token the maps leave the output whether or not the upload landed.
 const sentry = sentryRollupPlugin({
   authToken: process.env.SENTRY_AUTH_TOKEN,
   errorHandler: (error) => {

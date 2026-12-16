@@ -6,7 +6,7 @@ import { footerLinks, socialLinks } from "@/lib/site";
 import { AppStoreBadge } from "./app-store-badge";
 import { Container } from "./ui/container";
 
-/** The year the page is rendered in, for the copyright line. */
+/** The year for the copyright line: the build year, since the site is prerendered. */
 const thisYear = () => new Date().getFullYear();
 
 const Footer = () => (
