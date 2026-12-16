@@ -169,11 +169,12 @@ const pageUrlOf = (
     proto,
   }: { fallback: string; host: string | null; proto: string | null }
 ) => {
-  const origin = host
-    ? `${proto === "http" ? "http" : "https"}://${host}`
-    : fallback;
+  // A host that isn't one (a proxy chain, a bad port) falls back too
+  const origin = host ? `${proto === "http" ? "http" : "https"}://${host}` : "";
 
-  return new URL(path, origin).toString();
+  return URL.canParse(path, origin)
+    ? new URL(path, origin).toString()
+    : new URL(path, fallback).toString();
 };
 
 export {

@@ -252,10 +252,13 @@ void test("the QR code opens the same page on the host it was asked on", () => {
     }),
     "http://localhost:3001/with/MIKE"
   );
-  assert.equal(
-    pageUrlOf("/with/MIKE", { fallback, host: null, proto: null }),
-    "https://fitmeproject.com/with/MIKE"
-  );
+
+  for (const host of [null, "fitmeproject.com, edge.internal", "a b:99999"]) {
+    assert.equal(
+      pageUrlOf("/with/MIKE", { fallback, host, proto: "https" }),
+      "https://fitmeproject.com/with/MIKE"
+    );
+  }
 });
 
 const pagePath = path.join("app", "with", "[code]", "page.tsx");

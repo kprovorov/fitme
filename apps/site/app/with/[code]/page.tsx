@@ -49,12 +49,25 @@ export const generateMetadata = async ({
 
   return {
     description,
-    openGraph: { description, title: shareTitle, url: `/with/${code}` },
+    openGraph: {
+      description,
+      title: shareTitle,
+      url: `/with/${creator?.code ?? code}`,
+    },
     // A Creator's link is for their audience, never for search engines
     robots: { follow: false, index: false },
     title: { absolute: `${shareTitle} | Fitme` },
     twitter: { description, title: shareTitle },
   };
+};
+
+const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+/** A name's first character as the reader sees it, an emoji included. */
+const initialOf = (name: string) => {
+  const [first] = graphemes.segment(name);
+
+  return first?.segment.toUpperCase() ?? "";
 };
 
 /** The Creator's photo, or their initial in lime without one. */
@@ -74,7 +87,7 @@ const CreatorAvatar = ({ creator }: { creator: Creator }) =>
       aria-hidden="true"
       className="bg-primary text-primary-foreground text-title-1-emphasized inline-flex size-20 items-center justify-center rounded-full"
     >
-      {creator.name.slice(0, 1).toUpperCase()}
+      {initialOf(creator.name)}
     </span>
   );
 

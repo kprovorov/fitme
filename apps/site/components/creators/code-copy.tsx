@@ -71,7 +71,7 @@ const CodeCopy = ({ code }: CodeCopyProps) => {
     <div className="flex flex-col gap-3">
       <div className="bg-background flex items-center justify-between gap-3 rounded-2xl border py-3 pr-3 pl-5">
         <span
-          className="text-mono-title-2-semibold min-w-0 tracking-widest select-all"
+          className="text-mono-title-2-semibold min-w-0 select-all"
           ref={codeRef}
         >
           {code}
