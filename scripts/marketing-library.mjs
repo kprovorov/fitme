@@ -1395,7 +1395,9 @@ export const serveMedia = (request, response, found) => {
 
     // `pipe` leaves the file open when the client goes away mid-response.
     response.on("close", () => stream.destroy());
-    stream.on("error", () => response.destroy());
+    // Let the fixture server distinguish a read error from a client
+    // abandoning a range while seeking. Both emit close before finish.
+    stream.on("error", (error) => response.destroy(error));
     stream.pipe(response);
   }
 };

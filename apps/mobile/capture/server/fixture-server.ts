@@ -589,12 +589,27 @@ export const startFixtureServer = async ({
       });
 
       if (answer.media && serveMedia) {
-        // Recorded as it was answered: a range it can't serve (416) or a
-        // file gone from the snapshot (a stream cut short) is unexpected.
+        // AVPlayer can abandon a valid range when seeking to the held
+        // frame. Keep the 206 for that client close. A read error destroys
+        // the response with its error, and still fails the capture.
         const { launch } = state;
 
+        const clipRange =
+          method === "GET" &&
+          request.headers.range !== undefined &&
+          state.expectation?.video?.path === url.pathname;
+
         response.on("close", () => {
-          const status = response.writableFinished ? response.statusCode : 500;
+          const cancelledRange =
+            clipRange &&
+            response.statusCode === 206 &&
+            response.headersSent &&
+            response.errored === null;
+
+          const status =
+            response.writableFinished || cancelledRange
+              ? response.statusCode
+              : 500;
 
           state.record(
             method,

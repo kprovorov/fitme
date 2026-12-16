@@ -25,6 +25,7 @@ export type AttemptReason = (typeof attemptReasons)[number];
 export interface AttemptProblem {
   /** A fixed diagnostic safe for public CI, even when message has a private path. */
   readonly detail?:
+    | `media-http-${number}`
     | "video-unreported"
     | "video-load-failed"
     | "video-hold-failed"

@@ -140,6 +140,7 @@ describe("the launch's requests and reports", () => {
       "unexpected-request",
     ]);
     // The failure's own text never reaches a problem.
+    expect(problems[2]?.detail).toBe("media-http-404");
     expect(problems.map(({ message }) => message).join(" ")).not.toContain(
       "409"
     );
