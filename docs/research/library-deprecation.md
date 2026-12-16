@@ -128,7 +128,7 @@ Each loader reports the failed load to Sentry (`@fitme/library-bundle/library-in
 
 - AGENTS.md: the `apps/library`, `library-sdk` and `library-bundle` sections, and the mobile `lib/library.ts` / `useCovers` lines.
 - `GLOSSARY.md:61` (Cover), `:67` (Legacy Library), `:69` (Library API).
-- ADR 0007 and ADR 0008 (already "partly superseded"), ADR 0010, ADR 0014 (`:25`), ADR 0018 (exercise slugs), ADR 0022 (`:37`, `:55`: "The Library API, `fitme-exercises`, the legacy lists and catalog entries, and the Legacy Library's index go once Covers have moved or gone").
+- ADR 0007 and ADR 0008 (already "partly superseded"), ADR 0010, ADR 0014 (`:25`), ADR 0033 (exercise slugs), ADR 0022 (`:37`, `:55`: "The Library API, `fitme-exercises`, the legacy lists and catalog entries, and the Legacy Library's index go once Covers have moved or gone").
 - Skills: `refresh-marketing-screenshots`, `write-swift` and `verify-workout-session-exclusivity/VALIDATION.md` mention it.
 - `docs/agents/issue-tracker.md` (the `exercises` label), `secrets.md`.
 

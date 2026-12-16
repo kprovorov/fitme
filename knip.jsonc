@@ -76,9 +76,6 @@
       ],
       "vitest": false,
       "ignoreDependencies": [
-        // Runtime dep of @fitme/db, which tsdown keeps external: AGENTS.md
-        // requires it in the app's dependencies.
-        "@vercel/functions",
         // Runtime dep of @fitme/library-bundle/source, which tsdown keeps
         // external: AGENTS.md (packages/library-bundle) requires it in each
         // tsdown app's dependencies.
@@ -91,6 +88,16 @@
         "**/*.{android,ios,native,web}.{ts,tsx}",
         // docs/agents/ui.md keeps the Accordion Primitive with no call site yet.
         "components/ui/accordion.tsx",
+        // The capture build (ADR 0031, capture/README.md): the modules Metro
+        // swaps in for the packages they stand in for, with FITME_CAPTURE=1
+        // only (metro/capture.mjs, CAPTURE_ALIASES), so no import names them.
+        "capture/app/{clerk,clerk-sign-in,clerk-token-cache,expo-image,expo-video,posthog,purchases,purchases-ui}.ts",
+        "capture/app/runtime.tsx",
+        // Run by tsx from capture/attempt.sh and capture/smoke.sh.
+        "capture/attempt.ts",
+        "capture/server/check-smoke.ts",
+        // Each Scene module, which scenes/index.ts loads by its file name.
+        "capture/server/scenes/*.ts",
       ],
       "ignoreIssues": {
         // Primitives and their Props types are the design system's API

@@ -82,6 +82,10 @@ readonly SESSION_IDLE_MINUTES=30
 # driving it alike, pinned exactly: a new release can drop a flag the loop
 # passes (0.22 refused `open --foreground`).
 readonly AGENT_DEVICE_VERSION=0.22.0
+# EAS's CLI, pinned exactly as the release script pins it
+# (scripts/release-ios-local.sh): its simulator commands are experimental, so a
+# new release could change what the loop does with no commit here.
+readonly EAS_CLI_VERSION=27.2.0
 # The dev client opens straight on the app: no onboarding, menu or floating
 # button over it. Passed again whenever the loop relaunches it.
 DEV_MENU_ARGS=(-EXDevMenuIsOnboardingFinished 1 -EXDevMenuShowsAtLaunch 0
@@ -391,10 +395,10 @@ ensure_metro() {
 # --- Cloud (--cloud) -----------------------------------------------------------------
 
 # EAS's CLI, run from the app (its project, and where it keeps the session's
-# .env.eas-simulator, gitignored: it holds the session's token). Latest, since
-# the simulator commands are experimental and move with it.
+# .env.eas-simulator, gitignored: it holds the session's token), at
+# EAS_CLI_VERSION.
 eas_cli() {
-  (cd "$mobile" && npx --yes eas-cli@latest "$@")
+  (cd "$mobile" && npx --yes "eas-cli@$EAS_CLI_VERSION" "$@")
 }
 
 # Like ensure_metro, through Expo's tunnel, with the backend proxy: the app
@@ -758,7 +762,7 @@ Test User        ${email:-none yet}
 \`up --cloud\` leaves the app open on this Metro with the test User signed in,
 on the Workout tab (password $user_pw, should you sign in again).
 Drive it from $mobile with agent-device through the session (\$ad below
-is \`npx --yes eas-cli@latest simulator:exec npx --yes agent-device@$AGENT_DEVICE_VERSION\`,
+is \`npx --yes eas-cli@$EAS_CLI_VERSION simulator:exec npx --yes agent-device@$AGENT_DEVICE_VERSION\`,
 each command with --platform ios):
   \$ad snapshot -i                       what's on screen, with refs
   \$ad press 'id="<testID>"'             tap by test id (or a ref)
