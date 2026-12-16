@@ -1,27 +1,36 @@
-# The Arnold Plan Proposal Scene's final interaction (server/scenes/
-# arnold-plan-proposal.ts): the new Plan's card opens its first Routine, and
-# the User folds it through its head, the card's own control, so the request
-# and every Routine's head fit on screen together. The attempt runs it right
-# after launch and waits for the Scene's content after it: the Conversation
-# follows the open card to its end, past the request.
+# The Conversation can open at the request or at the end of the card. The
+# expanded Routine can put Save Plan below the screen, or its own heading
+# behind the glass navigation bar. Start the gesture from a known position.
 appId: com.fitmeproject.ios.capture
 name: Arnold Plan Proposal, fold the first Routine
 ---
-# The card has arrived, still waiting for an answer: the one control the
-# Conversation keeps on screen whatever it has scrolled past.
 - extendedWaitUntil:
     visible:
-      id: "arnold-plan-proposal-accept"
+      id: "arnold-plan-proposal-routine-open|arnold-plan-proposal-accept"
     timeout: 60000
-# The Conversation follows the card to its end: the open head can be above.
-- scrollUntilVisible:
-    element:
-      id: "arnold-plan-proposal-routine-open"
-    direction: UP
-    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 10000
+- swipe:
+    start: 50%, 23%
+    end: 50%, 76%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 10000
 - tapOn:
     id: "arnold-plan-proposal-routine-open"
 - extendedWaitUntil:
     notVisible:
       id: "arnold-plan-proposal-routine-open"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 10000
+# Drag the folded card clear of the composer, leaving the User's request
+# below the header. The driver checks the request, folded heads and buttons.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 44%
+    duration: 2000
+- extendedWaitUntil:
+    visible:
+      id: "arnold-plan-proposal-accept"
     timeout: 10000

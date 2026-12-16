@@ -193,6 +193,7 @@ export const videoProblems = (
 
   if (others.length > 0) {
     return others.map(({ path }) => ({
+      detail: "video-wrong-source",
       message: `the screen played ${path ?? "a clip off the fixture server"}, not ${expected.path}`,
       reason: "missing-media",
     }));
@@ -202,13 +203,19 @@ export const videoProblems = (
 
   if (report === undefined) {
     return [
-      { message: `${expected.path} was never held`, reason: "missing-media" },
+      {
+        detail: "video-unreported",
+        message: `${expected.path} was never held`,
+        reason: "missing-media",
+      },
     ];
   }
 
   if (report.status === "failed") {
     return [
       {
+        detail:
+          report.seconds === null ? "video-load-failed" : "video-hold-failed",
         message: `${expected.path} couldn't be held at ${expected.seconds}s`,
         reason: "missing-media",
       },
@@ -220,6 +227,7 @@ export const videoProblems = (
     ? []
     : [
         {
+          detail: "video-wrong-frame",
           message: `${expected.path} was held at ${report.seconds ?? "no position"}s, not ${expected.seconds}s`,
           reason: "missing-media",
         },

@@ -574,6 +574,30 @@ describe("one attempt at an Exercise detail", () => {
     expect(existsSync(path.join(dir, "bare.png"))).toBe(true);
   });
 
+  it("ends a failed hold without waiting for another report or screenshots", async () => {
+    device = {
+      ...device,
+      videos: [{ path: CURL_CLIP, seconds: 0, status: "failed" }],
+    };
+    const waits: number[] = [];
+
+    const result = await runAttempt(CURL_TARGET, {
+      ...exerciseDependencies(),
+      sleep: (ms) => {
+        waits.push(ms);
+
+        return Promise.resolve();
+      },
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      problems: [{ detail: "video-hold-failed", reason: "missing-media" }],
+    });
+    expect(waits).toEqual([]);
+    expect(existsSync(path.join(dir, "bare.png"))).toBe(false);
+  });
+
   it("fails a clip that never held, another clip, or one held elsewhere, as missing media", async () => {
     const other = CURL_CLIP.replace("cable-bar-curl", "machine-pulldown");
 
@@ -602,6 +626,7 @@ describe("one attempt at an Exercise detail", () => {
       ok: false,
       problems: [
         {
+          detail: "video-blank",
           message: `${CURL_CLIP} shows a blank player`,
           reason: "missing-media",
         },

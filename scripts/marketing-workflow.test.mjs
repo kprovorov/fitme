@@ -374,6 +374,15 @@ void describe("delivery", () => {
 });
 
 void describe("the device", () => {
+  void test("keeps the first boot outside the first Scene's attempt timeout", () => {
+    const steps = stepsOf(job("capture")).map((step) => step.name);
+    const start = steps.indexOf("Start the capture simulator");
+    const install = steps.indexOf("Install dependencies");
+    const ready = steps.indexOf("Wait for the capture simulator");
+    assert.ok(start !== -1 && start < install && install < ready);
+    assert.ok(ready < steps.indexOf("Capture the screenshots"));
+  });
+
   void test("runs on the Xcode 27.2 image and checks the iPhone 18 Pro on iOS 27.2", () => {
     const capture = job("capture");
 

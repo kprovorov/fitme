@@ -226,6 +226,14 @@ jobs:
           fi
           echo "XCODE_VERSION=$(xcodebuild -version | tr '\n' ' ' | sed -E 's/Xcode ([0-9.]+) Build version ([0-9A-Za-z]+).*/\1 (\2)/')" >> "$GITHUB_ENV"
 
+      # Start the cold boot alongside dependency and fixture preparation.
+      # The driver finds this same device by name, type and runtime.
+      - name: Start the capture simulator
+        run: |
+          udid="$(xcrun simctl create 'Fitme Capture' com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
+          xcrun simctl boot "$udid"
+          echo "CAPTURE_UDID=$udid" >> "$GITHUB_ENV"
+
       - uses: pnpm/action-setup@v6
 
       # The dependency cache holds public packages only; nothing of the
@@ -320,6 +328,10 @@ jobs:
               tools: { maestro: $maestro, node: $node, pnpm: $pnpm, xcode: $xcode }
             }' > "$MARKETING_TEMP/provenance.json"
           cat "$MARKETING_TEMP/provenance.json"
+
+      - name: Wait for the capture simulator
+        timeout-minutes: 8
+        run: xcrun simctl bootstatus "$CAPTURE_UDID" -b
 
       # Each pair in a fresh attempt (a clean fixture server, a fresh install
       # of the app, its storage emptied at launch), retried twice. The

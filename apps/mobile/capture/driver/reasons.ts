@@ -23,6 +23,16 @@ export type AttemptReason = (typeof attemptReasons)[number];
  * Scene shows, the Library's content or the athlete's email.
  */
 export interface AttemptProblem {
+  /** A fixed diagnostic safe for public CI, even when message has a private path. */
+  readonly detail?:
+    | "video-unreported"
+    | "video-load-failed"
+    | "video-hold-failed"
+    | "video-wrong-frame"
+    | "video-wrong-source"
+    | "video-blank"
+    | "video-no-area"
+    | "flow-failed";
   readonly message: string;
   readonly reason: AttemptReason;
 }

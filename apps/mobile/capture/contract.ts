@@ -39,6 +39,9 @@ export const CLIP_FRAMES_PER_SECOND = 30;
  */
 export const HALF_FRAME_SECONDS = 1 / (2 * CLIP_FRAMES_PER_SECOND);
 
+/** Deadline for the native player to draw and hold the requested frame. */
+export const HOLD_TIMEOUT_MS = 45_000;
+
 /** Where a Fitme Pro Subscription stands, as the fake RevenueCat has it. */
 export const captureProStates = [
   "free",
@@ -78,7 +81,7 @@ export const captureStartupSchema = z.strictObject({
   media: z.strictObject({
     /**
      * Where every Exercise clip is held paused, `null` to let it play: the
-     * player seeks there exactly once it can show a frame, and reports the
+     * player seeks there with zero tolerance when ready, and reports the
      * clip `held` there or `failed` (`captureReportSchema`'s `video`).
      */
     videoSeconds: z.number().nonnegative().nullable(),

@@ -178,7 +178,11 @@ describe("the launch's clip", () => {
   it("fails a clip never held, or held in another launch, as missing media", () => {
     for (const reports of [[], [video("held", 30.5 / 30, { launch: 2 })]]) {
       expect(videoProblems(ledger(reports), 1, EXPECTED_CLIP)).toEqual([
-        { message: `${CLIP} was never held`, reason: "missing-media" },
+        {
+          detail: "video-unreported",
+          message: `${CLIP} was never held`,
+          reason: "missing-media",
+        },
       ]);
     }
   });
@@ -188,6 +192,7 @@ describe("the launch's clip", () => {
       videoProblems(ledger([video("failed", null)]), 1, EXPECTED_CLIP)
     ).toEqual([
       {
+        detail: "video-load-failed",
         message: `${CLIP} couldn't be held at ${30.5 / 30}s`,
         reason: "missing-media",
       },
@@ -195,6 +200,7 @@ describe("the launch's clip", () => {
     expect(videoProblems(ledger([video("held", 2)]), 1, EXPECTED_CLIP)).toEqual(
       [
         {
+          detail: "video-wrong-frame",
           message: `${CLIP} was held at 2s, not ${30.5 / 30}s`,
           reason: "missing-media",
         },
@@ -213,6 +219,7 @@ describe("the launch's clip", () => {
       )
     ).toEqual([
       {
+        detail: "video-wrong-source",
         message: `the screen played ${other}, not ${CLIP}`,
         reason: "missing-media",
       },
@@ -236,6 +243,7 @@ describe("the launch's clip", () => {
       )
     ).toEqual([
       {
+        detail: "video-wrong-source",
         message: `the screen played a clip off the fixture server, not ${CLIP}`,
         reason: "missing-media",
       },

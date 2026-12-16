@@ -11,7 +11,7 @@
   "arnold": {
     "planProposal": {
       "message": "Erstell mir einen 4-Tage-Trainingsplan fürs Gym zum Muskelaufbau. Ich habe etwa eine Stunde pro Training.",
-      "reply": "Hier ist ein 4-Tage-Oberkörper-/Unterkörper-Split für Muskelaufbau. Jedes Training dauert etwa eine Stunde, und jeder Muskel wird zweimal pro Woche trainiert."
+      "reply": "So würde ich die vier Tage aufteilen."
     },
     "warmup": {
       "message": "Welches Aufwärmen passt vor meinem Oberkörpertraining?",
