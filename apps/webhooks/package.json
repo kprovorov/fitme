@@ -12,26 +12,26 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/backend": "^3.34.0",
+    "@clerk/backend": "^3.39.0",
     "@fitme/db": "workspace:*",
     "@fitme/observability": "workspace:*",
     "@fitme/services": "workspace:*",
-    "@hono/node-server": "^2.1.8",
-    "@sentry/node": "^11.23.0",
+    "@hono/node-server": "^2.1.13",
+    "@sentry/node": "^11.27.0",
     "@vercel/functions": "^3.10.1",
     "drizzle-orm": "^0.45.4",
-    "hono": "^5.0.0",
+    "hono": "^5.0.3",
     "pg": "^8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@fitme/typescript-config": "workspace:*",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.12",
     "standardwebhooks": "^1.4.1",
-    "tsdown": "^0.23.7",
-    "tsx": "^4.23.15",
+    "tsdown": "^0.23.10",
+    "tsx": "^4.23.16",
     "typescript": "6.0.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": "26.x"

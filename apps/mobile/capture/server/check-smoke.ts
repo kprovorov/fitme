@@ -9,6 +9,13 @@ import { smokeProblems } from "./smoke-check";
 // A function, not top-level await: the app's TypeScript runs as CommonJS.
 const main = async () => {
   const response = await fetch(`${CAPTURE_ORIGIN}${CAPTURE_PATHS.ledger}`);
+
+  if (!response.ok) {
+    throw new Error(
+      `The fixture server answered its ledger ${response.status}`
+    );
+  }
+
   // SAFETY: the ledger is the fixture server's own answer, written by
   // `CaptureState.ledger` from the same types.
   const ledger = (await response.json()) as CaptureLedger;

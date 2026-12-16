@@ -40,6 +40,6 @@ export default withSentryConfig(nextConfig, {
   project: process.env.SENTRY_PROJECT,
   release: { name: process.env.VERCEL_GIT_COMMIT_SHA },
   silent: !process.env.CI,
-  sourcemaps: { deleteSourcemapsAfterUpload: true },
+  sourcemaps: { delete: true },
   telemetry: false,
 });

@@ -6,8 +6,6 @@
     ".agents/**",
   ],
   "ignoreBinaries": [
-    // Installed by the E2E workflow (get.maestro.mobile.dev), not an npm package.
-    "maestro",
     // The @fitme/supabase devDependency, run through pnpm exec from the root.
     "supabase",
     // Installed with brew and run by .husky/pre-commit, not an npm package.
@@ -118,6 +116,9 @@
         "@expo-google-fonts/ibm-plex-mono",
         // Loaded by the Expo CLI for the Expo MCP server's local capabilities.
         "expo-mcp",
+        // babel.config.js's preset, which comes with expo at the SDK's own
+        // version: listing it would pin a second copy.
+        "babel-preset-expo",
       ],
     },
     "apps/site": {
@@ -160,10 +161,6 @@
       // See apps/api: vitest configs are parsed, never run.
       "entry": ["integration/**/*.test.ts"],
       "vitest": false,
-    },
-    "packages/typescript-config": {
-      // nextjs.json names Next's TypeScript plugin, resolved in each Next app.
-      "ignoreUnresolved": ["next"],
     },
   },
 }

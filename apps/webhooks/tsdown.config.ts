@@ -31,9 +31,7 @@ const sentry = sentryRollupPlugin({
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   release: { name: process.env.VERCEL_GIT_COMMIT_SHA },
-  sourcemaps: uploadSourceMaps
-    ? { filesToDeleteAfterUpload: ["dist/**/*.map"] }
-    : { disable: "disable-upload" },
+  sourcemaps: { delete: uploadSourceMaps, upload: uploadSourceMaps },
   telemetry: false,
 });
 

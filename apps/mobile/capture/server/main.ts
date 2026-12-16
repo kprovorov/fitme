@@ -2,8 +2,6 @@
  * Runs the fixture server on the capture build's port until it's stopped
  * (`capture/smoke.sh` starts and stops it): `tsx capture/server/main.ts`.
  */
-import { once } from "node:events";
-
 import { CAPTURE_PORT } from "../contract";
 import { startFixtureServer } from "./fixture-server";
 import { captureScenes } from "./scenes";
@@ -17,7 +15,10 @@ const main = async () => {
 
   console.log(`capture: fixture server on ${server.origin}`);
 
-  await Promise.race([once(process, "SIGINT"), once(process, "SIGTERM")]);
+  const stopped = Promise.withResolvers<NodeJS.Signals>();
+  process.once("SIGINT", (signal) => stopped.resolve(signal));
+  process.once("SIGTERM", (signal) => stopped.resolve(signal));
+  await stopped.promise;
   await server.close();
 };
 

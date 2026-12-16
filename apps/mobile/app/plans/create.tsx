@@ -82,9 +82,9 @@ const CreatePlanScreen = () => {
     frequencyError === undefined;
 
   const start = useCallback(() => {
-    if (
-      !(canContinue && isPlanNumberIn(frequency, MIN_FREQUENCY, MAX_FREQUENCY))
-    ) {
+    if (!(
+      canContinue && isPlanNumberIn(frequency, MIN_FREQUENCY, MAX_FREQUENCY)
+    )) {
       return;
     }
 
