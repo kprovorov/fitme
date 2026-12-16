@@ -9,6 +9,9 @@ export type AppStoreLinkLocation =
   | "mobile_menu"
   | "page_hero";
 
+/** Where on the creators page an Apply button sits, sent as `location`. */
+export type CreatorApplyLocation = "closing_cta" | "page_hero";
+
 /** An MCP page setup tab, by its id, sent as `client`. */
 export type McpSetupClient =
   | "chatgpt"
@@ -35,6 +38,7 @@ export type McpCodeBlock =
  */
 interface SiteEvents {
   "App Store Clicked": { location: AppStoreLinkLocation };
+  "Creator Apply Clicked": { location: CreatorApplyLocation };
   /** `client` is the setup tab the snippet sits under, left out for none. */
   "MCP Setup Code Copied": { block: McpCodeBlock; client?: McpSetupClient };
   "MCP Setup Client Selected": { client: McpSetupClient };
