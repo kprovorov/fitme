@@ -45,6 +45,7 @@ void test("every App Store link names a location of the tracking plan", () => {
   );
 
   assert.deepEqual([...locations].toSorted(), [
+    "creator_page",
     "download_cta",
     "footer",
     "header",

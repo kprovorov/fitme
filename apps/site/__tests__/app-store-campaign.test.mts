@@ -12,6 +12,7 @@ const url = "https://apps.apple.com/app/apple-store/id6741153628";
 // The locations of `AppStoreLinkLocation` (lib/analytics.ts), which
 // app-store-links.test.mts holds to the tracking plan.
 const locations = [
+  "creator_page",
   "download_cta",
   "footer",
   "header",

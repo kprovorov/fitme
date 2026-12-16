@@ -6,7 +6,15 @@
       // Both are inlined into the browser bundle (the Sentry environment and
       // release), and the build uploads its source maps for the commit's
       // release, so a commit never replays another commit's .next/.
-      "env": ["$TURBO_EXTENDS$", "VERCEL_ENV", "VERCEL_GIT_COMMIT_SHA"]
+      // PUBLIC_API_URL is read on the server when a Creator's page is asked
+      // for, never inlined; it's hashed so a build never replays another
+      // environment's output.
+      "env": [
+        "$TURBO_EXTENDS$",
+        "PUBLIC_API_URL",
+        "VERCEL_ENV",
+        "VERCEL_GIT_COMMIT_SHA"
+      ]
     }
   }
 }
