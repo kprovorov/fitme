@@ -65,6 +65,11 @@ overrides:
   # terser (GHSA-6jpm-p5cq-9q44): vite's optional minifier (build and tests)
   # and metro-minify-terser, which minifies mobile's release bundle.
   "terser@>=5.0.0 <5.51.3": ^5.51.3
+  # vite (GHSA-p4f5-76q4-ffq7, FIT-1236): a dev server reachable over the
+  # network runs remote code, fixed in 7.3.8. eve (Arnold, mobile), vitest and
+  # @sentry/nextjs's @sentry/cloudflare take vite as a peer (^6 || ^7 || ^8),
+  # which resolved 7.3.7. Drop the line once `pnpm audit` stays clean without it.
+  "vite@>=7.0.0 <7.3.8": ^7.3.8
   # fast-xml-parser (GHSA-7cfw-w2rf-f3jc): eve's just-bash, in Arnold.
   "fast-xml-parser@>=5.0.0 <5.12.1": ^5.12.1
   # dompurify (GHSA-hrxw-jjj6-2g2j, fixed in 3.5.0, and GHSA-qm7q-q8h9-jg8q,
