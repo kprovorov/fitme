@@ -24,7 +24,8 @@
  *
  * `fakeClerk` is the account behind it: `setUser` configures it (name,
  * photo, `createdAt`, email addresses, the primary first, linked providers,
- * whether it has a password), `calls` lists every call a screen made, in
+ * whether it has a password, the Creator code in its public metadata),
+ * `calls` lists every call a screen made, in
  * order and failed ones included, and each one is applied to the User, so a
  * mounted screen re-renders as it would over Clerk. `failNext(method,
  * failure)` fails the next such call with a Clerk API error (its `code`) or a
@@ -36,6 +37,9 @@
  * emailed code to the primary address, `prepareFirstFactorVerification`
  * sends the code and `attemptFirstFactorVerification` checks the password
  * or `FAKE_VERIFICATION_CODE`, each recorded and failable like the rest.
+ * The User's `publicMetadata` holds `creatorCode` (ADR 0032) as the app last
+ * read it: what the fake Public API writes (`fake-creator-codes.ts`) shows
+ * only once the app calls `user.reload()`, as on Clerk.
  * `after-each.ts` resets it.
  *
  * Only the members the app uses are implemented: a new one is missing rather
@@ -51,6 +55,8 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
+import type { CreatorCode } from "~/lib/creator-code";
+import { fakeCreatorCodes } from "~/test-utils/fake-creator-codes";
 import { FAKE_SESSION_TOKEN, FAKE_USER_ID } from "~/test-utils/fake-identity";
 import {
   onSignedInUserChange,
@@ -111,6 +117,8 @@ export type ClerkFailure =
 
 /** The User a test configures; everything left out takes its default. */
 export interface FakeUserConfig {
+  /** The Creator code in its public metadata (ADR 0032); none by default. */
+  readonly creatorCode?: CreatorCode | null;
   /** When the Clerk account was made (Profile's "Member since"). */
   readonly createdAt?: Date;
   /** Every email address, the primary first; all verified. */
@@ -148,6 +156,8 @@ interface ExternalAccountState {
 
 interface UserState {
   readonly createdAt: Date;
+  /** The Creator code in the public metadata the app has read. */
+  readonly creatorCode: CreatorCode | null;
   readonly emailAddresses: readonly EmailState[];
   readonly externalAccounts: readonly ExternalAccountState[];
   readonly firstName: string | null;
@@ -246,6 +256,7 @@ const userState = (config: FakeUserConfig = {}): UserState => {
 
   return {
     createdAt: config.createdAt ?? new Date("2025-03-14T12:00:00.000Z"),
+    creatorCode: config.creatorCode ?? null,
     emailAddresses,
     externalAccounts: (config.externalAccounts ?? []).map(
       ({ email, provider }) => ({
@@ -518,8 +529,15 @@ const userResource = () => {
     passwordEnabled: password !== null,
     primaryEmailAddress: primary ? emailResource(primary) : null,
     primaryEmailAddressId: user.primaryEmailAddressId,
+    publicMetadata:
+      user.creatorCode === null ? {} : { creatorCode: user.creatorCode },
     reload: async () => {
       await reach("reload");
+      // What Clerk's server holds now, the Public API's writes included.
+      setUserState({
+        ...user,
+        creatorCode: fakeCreatorCodes.heldBy(user.id),
+      });
 
       return currentUser();
     },
@@ -1042,6 +1060,8 @@ export const fakeClerk = {
   /** Replaces the User; whatever the config leaves out takes its default. */
   setUser: (config: FakeUserConfig) => {
     password = config.passwordEnabled === false ? null : FAKE_PASSWORD;
-    setUserState(userState(config));
+    const next = userState(config);
+    fakeCreatorCodes.hold(next.id, next.creatorCode);
+    setUserState(next);
   },
 };

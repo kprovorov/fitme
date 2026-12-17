@@ -15,13 +15,16 @@ import {
   useLogoutMutation,
 } from "~/hooks/mutations/auth";
 import { analytics } from "~/lib/analytics";
+import { getClerk } from "~/lib/clerk";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeClerk } from "~/test-utils/fake-clerk";
+import { fakeCreatorCodes } from "~/test-utils/fake-creator-codes";
 import {
   backend,
   FAKE_USER_ID,
   fakePublicApi,
 } from "~/test-utils/fake-public-api";
+import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 import { signInAs } from "~/test-utils/signed-in-user";
 
@@ -316,6 +319,40 @@ describe("AuthSync", () => {
         "user_bo",
       ]);
       expect(sentAnalytics.resets()).toBe(1);
+    });
+  });
+
+  describe("the Creator code in RevenueCat", () => {
+    it("sets the creator_code attribute for a User who has a code", async () => {
+      fakeClerk.setUser({
+        ...ADA,
+        creatorCode: { code: "TESTMIKE", name: "Mike" },
+      });
+
+      await renderAuthSync();
+
+      expect(fakeRevenueCat.attributes).toEqual({ creator_code: "TESTMIKE" });
+      // Once the customer is the User's, as RevenueCat's rule reads it.
+      expect(fakeRevenueCat.calls.indexOf("logIn")).toBeLessThan(
+        fakeRevenueCat.calls.indexOf("setAttributes")
+      );
+    });
+
+    it("sets no attribute for a User without one", async () => {
+      await renderAuthSync();
+
+      expect(fakeRevenueCat.attributes).toEqual({});
+    });
+
+    it("sets it once a reload brings a code the server already held", async () => {
+      const { after } = await renderAuthSync();
+
+      fakeCreatorCodes.hold(FAKE_USER_ID, { code: "TESTMIKE", name: "Mike" });
+      expect(fakeRevenueCat.attributes).toEqual({});
+
+      await after(() => getClerk().user?.reload());
+
+      expect(fakeRevenueCat.attributes).toEqual({ creator_code: "TESTMIKE" });
     });
   });
 });

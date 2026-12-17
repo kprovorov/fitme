@@ -32,6 +32,19 @@
  * `restores`, and `failNextRestore(failure?)` fails the next one (offline by
  * default, or the User cancelling or a store problem). Every change tells
  * the `addCustomerInfoUpdateListener` listeners, as the SDK does.
+ * `setLapsed()` makes it a customer who paid for Fitme Pro once and no longer
+ * has it (an expired, paid entitlement), as `hasPaidBefore` reads one.
+ *
+ * Offerings (ADR 0032, FIT-1215): `setAttributes` keeps the customer's
+ * attributes (`attributes`), and `syncAttributesAndOfferingsIfNeeded` and
+ * `getOfferings` serve the `creator` offering (its annual plan with a month
+ * free) to a customer whose `creator_code` isn't empty and `v2` otherwise,
+ * as RevenueCat's targeting rule does; `stopServingCreatorOffering()` serves
+ * `v2` to everyone, and `failOfferings()` fails the sync.
+ * `checkTrialOrIntroductoryPriceEligibility` answers every product
+ * `eligible` until `setTrialEligibility` says `ineligible` or `unknown`.
+ * `calls` lists those calls, and `logIn`, in order, so a test can see what
+ * happened before the paywall was asked for.
  * `after-each.ts` resets it.
  *
  * Only the members the app uses are implemented: a new one is missing rather
@@ -42,6 +55,9 @@ import type {
   CustomerInfo,
   PeriodType,
   PurchasesEntitlementInfo,
+  PurchasesOffering,
+  PurchasesOfferings,
+  PurchasesPackage,
   PurchasesStoreProduct,
   Store,
 } from "react-native-purchases";
@@ -154,6 +170,7 @@ const productFor = (state: ProState, billingPeriod: string | null) => {
 type Customer =
   | { readonly kind: "failing" }
   | { readonly kind: "free" }
+  | { readonly kind: "lapsed" }
   | {
       readonly kind: "pro";
       readonly pro: ProCustomer;
@@ -238,10 +255,59 @@ const entitlementOf = (
   };
 };
 
+/** A yearly subscription bought 400 days ago, paid, and expired 35 days ago. */
+const lapsedEntitlement = (): PurchasesEntitlementInfo => {
+  const purchasedAt = daysFromNow(-400);
+  const expiresAt = daysFromNow(-35);
+
+  return {
+    billingIssueDetectedAt: null,
+    billingIssueDetectedAtMillis: null,
+    expirationDate: expiresAt,
+    expirationDateMillis: millis(expiresAt),
+    identifier: proEntitlement,
+    isActive: false,
+    isSandbox: false,
+    latestPurchaseDate: purchasedAt,
+    latestPurchaseDateMillis: millis(purchasedAt),
+    originalPurchaseDate: purchasedAt,
+    originalPurchaseDateMillis: millis(purchasedAt),
+    ownershipType: "PURCHASED",
+    periodType: "NORMAL",
+    productIdentifier: "fitme_pro_yearly",
+    productPlanIdentifier: null,
+    store: "APP_STORE",
+    unsubscribeDetectedAt: null,
+    unsubscribeDetectedAtMillis: null,
+    verification: NOT_REQUESTED,
+    willRenew: false,
+  } as PurchasesEntitlementInfo;
+};
+
 /** The customer as `getCustomerInfo` answers it. */
 const customerInfoOf = (
   customer: Exclude<Customer, { kind: "failing" }>
 ): CustomerInfo => {
+  if (customer.kind === "lapsed") {
+    const expired = lapsedEntitlement();
+
+    return {
+      ...customerInfoOf({ kind: "free" }),
+      allExpirationDates: {
+        [expired.productIdentifier]: expired.expirationDate,
+      },
+      allPurchaseDates: {
+        [expired.productIdentifier]: expired.latestPurchaseDate,
+      },
+      allPurchasedProductIdentifiers: [expired.productIdentifier],
+      entitlements: {
+        active: {},
+        all: { [proEntitlement]: expired },
+        verification: NOT_REQUESTED,
+      },
+    };
+  }
+
   const entitlement = customer.kind === "pro" ? entitlementOf(customer) : null;
   const product = entitlement?.productIdentifier;
 
@@ -286,6 +352,15 @@ let appUserId: string | null = null;
 let logIns: string[] = [];
 let restores = 0;
 let restoreFailures: RestoreFailure[] = [];
+let attributes: Record<string, string | null> = {};
+let servesCreatorOffering = true;
+let offeringsFail = false;
+
+/** What the store answers about a product's trial for this customer. */
+export type TrialEligibility = "eligible" | "ineligible" | "unknown";
+
+let trialEligibility: TrialEligibility = "eligible";
+let calls: string[] = [];
 const listeners = new Set<(info: CustomerInfo) => void>();
 
 const setCustomer = (next: Customer) => {
@@ -333,6 +408,65 @@ const readCustomer = (): Promise<CustomerInfo> => {
     held.push(resolve);
   }).then(answerRead);
 };
+
+/** RevenueCat's `INTRO_ELIGIBILITY_STATUS`, which the SDK's module exports. */
+export const INTRO_ELIGIBILITY_STATUS = {
+  INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2,
+  INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1,
+  INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS: 3,
+  INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0,
+} as const;
+
+const ELIGIBILITY_STATUS: Readonly<Record<TrialEligibility, number>> = {
+  eligible: INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE,
+  ineligible: INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE,
+  unknown: INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_UNKNOWN,
+};
+
+/**
+ * The project's offerings (FIT-1215): `v2`, a year with a week free, and
+ * `creator`, a year with a month free; both with the same monthly plan.
+ * Only the identifiers the app reads are real.
+ */
+const OFFERING_PRODUCTS = {
+  creator: "ftm_9999_1y_1m0",
+  v2: "ftm_9999_1y_1w0",
+} as const;
+
+/** A package as the app reads it: its store product's identifier. */
+const packageOf = (identifier: string) =>
+  ({ product: { identifier } }) as PurchasesPackage | null;
+
+const offeringOf = (identifier: keyof typeof OFFERING_PRODUCTS) => {
+  const id: string = identifier;
+
+  return {
+    annual: packageOf(OFFERING_PRODUCTS[identifier]),
+    identifier: id,
+    monthly: packageOf("ftm_0999_1m_1w0"),
+  } as PurchasesOffering;
+};
+
+/** What RevenueCat serves this customer, by its targeting rule. */
+const offerings = (): PurchasesOfferings => {
+  const all: Record<string, PurchasesOffering> = {
+    creator: offeringOf("creator"),
+    v2: offeringOf("v2"),
+  };
+
+  return {
+    all,
+    current:
+      servesCreatorOffering && attributes.creator_code
+        ? offeringOf("creator")
+        : offeringOf("v2"),
+  };
+};
+
+const answerOfferings = (): Promise<PurchasesOfferings> =>
+  offeringsFail
+    ? Promise.reject(purchasesError())
+    : Promise.resolve(offerings());
 
 /** Each product's price by its billing period (`lifetime` for none). */
 const PRICES: Readonly<Record<string, number>> = {
@@ -384,6 +518,21 @@ const Purchases = {
   addCustomerInfoUpdateListener: (listener: (info: CustomerInfo) => void) => {
     listeners.add(listener);
   },
+  checkTrialOrIntroductoryPriceEligibility: (identifiers: string[]) => {
+    calls.push("checkTrialOrIntroductoryPriceEligibility");
+
+    return Promise.resolve(
+      Object.fromEntries(
+        identifiers.map((identifier) => [
+          identifier,
+          {
+            description: trialEligibility,
+            status: ELIGIBILITY_STATUS[trialEligibility],
+          },
+        ])
+      )
+    );
+  },
   configure: () => {
     // Nothing to set up: the customer is the fake's.
   },
@@ -395,6 +544,11 @@ const Purchases = {
           : (signedInUserId() ?? ANONYMOUS_APP_USER_ID))
     ),
   getCustomerInfo: readCustomer,
+  getOfferings: () => {
+    calls.push("getOfferings");
+
+    return answerOfferings();
+  },
   getProducts: (identifiers: string[]): Promise<PurchasesStoreProduct[]> =>
     Promise.resolve(
       identifiers.flatMap((identifier) => {
@@ -408,6 +562,7 @@ const Purchases = {
   logIn: (id: string) => {
     appUserId = id;
     logIns.push(id);
+    calls.push("logIn");
 
     return Promise.resolve({ created: false, customerInfo: customerInfoNow() });
   },
@@ -434,14 +589,45 @@ const Purchases = {
 
     return readCustomer();
   },
+  setAttributes: (next: Record<string, string | null>) => {
+    calls.push("setAttributes");
+    attributes = { ...attributes, ...next };
+
+    return Promise.resolve();
+  },
   setDisplayName: () => Promise.resolve(),
   setEmail: () => Promise.resolve(),
+  syncAttributesAndOfferingsIfNeeded: () => {
+    calls.push("syncAttributesAndOfferingsIfNeeded");
+
+    return answerOfferings();
+  },
 };
 
 /** The module a test file hands `jest.mock("react-native-purchases", …)`. */
-export const purchasesModule = { __esModule: true, default: Purchases };
+export const purchasesModule = {
+  __esModule: true,
+  default: Purchases,
+  INTRO_ELIGIBILITY_STATUS,
+};
 
 export const fakeRevenueCat = {
+  /** The customer's attributes, as `setAttributes` left them. */
+  get attributes(): Readonly<Record<string, string | null>> {
+    return attributes;
+  },
+  /**
+   * The offering and trial calls, and `logIn`, in order: `setAttributes`,
+   * `syncAttributesAndOfferingsIfNeeded`, `getOfferings`,
+   * `checkTrialOrIntroductoryPriceEligibility`, `logIn`.
+   */
+  get calls(): readonly string[] {
+    return calls;
+  },
+  /** Fails every offerings sync and read with RevenueCat's network error. */
+  failOfferings: () => {
+    offeringsFail = true;
+  },
   /** Fails every customer read until the customer is set again. */
   failReads: () => {
     setCustomer({ kind: "failing" });
@@ -485,6 +671,11 @@ export const fakeRevenueCat = {
     restores = 0;
     restoreFailures = [];
     listeners.clear();
+    attributes = {};
+    servesCreatorOffering = true;
+    offeringsFail = false;
+    trialEligibility = "eligible";
+    calls = [];
   },
   /** How many times `restorePurchases` was called, failed ones included. */
   get restores() {
@@ -497,6 +688,18 @@ export const fakeRevenueCat = {
   },
   setFree: () => {
     setCustomer({ kind: "free" });
+  },
+  /** A customer who paid for Fitme Pro once and doesn't have it now. */
+  setLapsed: () => {
+    setCustomer({ kind: "lapsed" });
+  },
+  /** What the store answers about every product's trial from now on. */
+  setTrialEligibility: (eligibility: TrialEligibility) => {
+    trialEligibility = eligibility;
+  },
+  /** RevenueCat serves `v2` to everyone, a `creator_code` or not. */
+  stopServingCreatorOffering: () => {
+    servesCreatorOffering = false;
   },
   /** Makes the customer Fitme Pro in `state`, its details overridden. */
   setPro: (state: ProState, overrides: Partial<ProCustomer> = {}) => {

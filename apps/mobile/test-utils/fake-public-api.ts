@@ -28,7 +28,8 @@
  * `fake-exercises.ts` serves), and the User's notes: their Exercise notes
  * (`GET /v1/exercise-notes`, `PUT /v1/exercise-notes/{slug}`) and a logged
  * set's (`PUT /v1/workout-session-sets/{id}/note`), which every set answered
- * carries as `note`. Routes are named as templates (`Route`), each request keeping its
+ * carries as `note`, and entering a Creator code (`PUT /v1/creator-code`,
+ * over `fake-creator-codes.ts`). Routes are named as templates (`Route`), each request keeping its
  * `path`. A route it doesn't implement answers 501 and fails the
  * test after it (`test-utils/after-each.ts`). `failNext` fails a route on
  * demand, `pause` holds it, and both (and `count`) can narrow to requests
@@ -75,6 +76,9 @@ import type {
 } from "@fitme/core";
 import { z } from "zod";
 
+import type { CreatorCode } from "~/lib/creator-code";
+
+import { fakeCreatorCodes } from "./fake-creator-codes";
 import {
   checkServedSlugs,
   fakeExercise,
@@ -2631,6 +2635,56 @@ const removeSessionSet = (_body: RequestBody, setId: string): Response => {
 const listWeeklyGoals = () =>
   json(200, { data: backend.weeklyGoalChanges, streak: backend.weeklyStreak });
 
+/** `apps/api`'s `CREATOR_CODE_PATTERN`: 4 to 12 letters and digits. */
+const CREATOR_CODE_PATTERN = /^[A-Z0-9]{4,12}$/u;
+
+/**
+ * `PUT /v1/creator-code` (ADR 0032): the code, trimmed and in capitals, is
+ * the User's for good. Their own code again answers the same; another one,
+ * while they hold one, is 409 `creator_code_already_set` naming theirs; a
+ * code no Creator `serveCreators` served has (or that can't be a code) is 404
+ * `unknown_creator_code`, nothing claimed. A claim is written where Clerk's
+ * server keeps the User's public metadata (`fake-creator-codes.ts`), which
+ * the fake Clerk User reads on `reload()`.
+ */
+const claimCreatorCode = (body: RequestBody): Response => {
+  const parsed = z.strictObject({ code: z.string() }).safeParse(body);
+
+  if (!parsed.success) {
+    return error(400, "invalid_request", "code: must be a string");
+  }
+
+  const code = parsed.data.code.trim().toUpperCase();
+  const held = fakeCreatorCodes.heldBy(FAKE_USER_ID);
+
+  const answer = (creatorCode: CreatorCode) =>
+    json(200, {
+      data: { code: creatorCode.code, creator_name: creatorCode.name },
+    });
+
+  if (held) {
+    return held.code === code
+      ? answer(held)
+      : error(
+          409,
+          "creator_code_already_set",
+          `You already have the Creator code ${held.code}, which can't be changed`
+        );
+  }
+
+  const creator = CREATOR_CODE_PATTERN.test(code)
+    ? fakeCreatorCodes.creatorOf(code)
+    : null;
+
+  if (!creator) {
+    return error(404, "unknown_creator_code", "No Creator has this code");
+  }
+
+  fakeCreatorCodes.hold(FAKE_USER_ID, creator);
+
+  return answer(creator);
+};
+
 /** `apps/api`'s answer, from the same list in `@fitme/core`. */
 const listArnoldModels = () =>
   json(200, {
@@ -2663,6 +2717,11 @@ const ROUTES: {
     isPublic: true,
     path: /^\/v1\/arnold\/models$/u,
     route: "GET /v1/arnold/models",
+  },
+  {
+    handler: claimCreatorCode,
+    path: /^\/v1\/creator-code$/u,
+    route: "PUT /v1/creator-code",
   },
   {
     handler: listExerciseNotes,

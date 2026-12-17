@@ -84,7 +84,7 @@ export const CreatePlanChoices = ({
       return;
     }
 
-    presentPaywall("create_plan");
+    void presentPaywall("create_plan");
   }, [isPro, onOpenPlanner]);
 
   return (

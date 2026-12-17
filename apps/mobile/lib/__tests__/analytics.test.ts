@@ -187,6 +187,14 @@ describe("analytics", () => {
         // @ts-expect-error: the Routines are counted as `routine_count` (ADR 0029)
         workout_count: 1,
       });
+      void analytics.send("Creator Code Refused", { reason: "unknown_code" });
+      void analytics.send("Creator Code Refused", {
+        reason: "unknown_code",
+        // @ts-expect-error: a refusal carries its reason, never the text
+        code: "MIKEE",
+      });
+      // @ts-expect-error: one of the refusals the step tells apart
+      void analytics.send("Creator Code Refused", { reason: "typo" });
       // @ts-expect-error: not one of the Plan Proposal's events
       void analytics.send("Plan Proposal Saved", {
         exercise_count: 3,

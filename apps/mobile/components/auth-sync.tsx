@@ -12,6 +12,7 @@ import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { AnalyticsTraits } from "~/lib/analytics";
 import { analytics } from "~/lib/analytics";
 import { IS_E2E } from "~/lib/constants";
+import { CREATOR_CODE_ATTRIBUTE, creatorCodeOf } from "~/lib/creator-code";
 
 /** The Profile's measurement system as it has it, or nothing for one unknown. */
 const knownMeasurementSystem = (
@@ -37,6 +38,9 @@ const sameTraits = (a: AnalyticsTraits, b: AnalyticsTraits): boolean =>
  * Keys Sentry, RevenueCat and analytics on the signed-in Clerk User, and on
  * sign-out clears the query cache, the Attachments picked for Arnold and the
  * sets added to a Workout Session but not logged, and logs out of RevenueCat.
+ * RevenueCat gets the User's email and name, and their Creator code as the
+ * `creator_code` attribute whenever they have one (ADR 0032), so a reinstall
+ * or a call that failed when the code was accepted puts it back.
  *
  * Analytics: whenever Clerk has loaded with nobody signed in (a log-out, a
  * deleted account, a session that ended on its own, now or before this
@@ -55,6 +59,7 @@ const AuthSync = () => {
   const userId = user?.id;
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
   const name = user?.fullName ?? "";
+  const creatorCode = creatorCodeOf(user)?.code;
 
   const profile = useProfileQuery({ enabled: Boolean(userId) });
   // Settled once read or failed: identify waits for it, so a User with a
@@ -121,10 +126,16 @@ const AuthSync = () => {
       if (name) {
         await Purchases.setDisplayName(name);
       }
+
+      if (creatorCode) {
+        await Purchases.setAttributes({
+          [CREATOR_CODE_ATTRIBUTE]: creatorCode,
+        });
+      }
     };
 
     identifyToRevenueCat().catch(Sentry.captureException);
-  }, [email, isLoaded, name, queryClient, userId]);
+  }, [creatorCode, email, isLoaded, name, queryClient, userId]);
 
   useEffect(() => {
     if (!(isLoaded && userId && profileSettled)) {

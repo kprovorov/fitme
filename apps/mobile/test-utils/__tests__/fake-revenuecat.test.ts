@@ -255,4 +255,61 @@ describe("fake RevenueCat customer", () => {
       })
     );
   });
+
+  describe("offerings and trials", () => {
+    const currentOffering = async () => {
+      const offerings = await Purchases.getOfferings();
+
+      return offerings.current?.identifier;
+    };
+
+    it("serves the Creator offering to a customer with a creator_code, v2 otherwise", async () => {
+      await expect(currentOffering()).resolves.toBe("v2");
+
+      await Purchases.setAttributes({ creator_code: "TESTMIKE" });
+      const offerings = await Purchases.syncAttributesAndOfferingsIfNeeded();
+
+      expect(offerings.current?.identifier).toBe("creator");
+      expect(offerings.current?.annual?.product.identifier).toBe(
+        "ftm_9999_1y_1m0"
+      );
+      expect(fakeRevenueCat.attributes).toEqual({ creator_code: "TESTMIKE" });
+      expect(fakeRevenueCat.calls).toEqual([
+        "getOfferings",
+        "setAttributes",
+        "syncAttributesAndOfferingsIfNeeded",
+      ]);
+
+      fakeRevenueCat.stopServingCreatorOffering();
+
+      await expect(currentOffering()).resolves.toBe("v2");
+    });
+
+    it("answers each product's trial eligibility as the test sets it", async () => {
+      const statusOf = async () => {
+        const eligibility =
+          await Purchases.checkTrialOrIntroductoryPriceEligibility([
+            "ftm_9999_1y_1m0",
+          ]);
+
+        return eligibility.ftm_9999_1y_1m0?.status;
+      };
+
+      await expect(statusOf()).resolves.toBe(2);
+
+      fakeRevenueCat.setTrialEligibility("ineligible");
+      await expect(statusOf()).resolves.toBe(1);
+
+      fakeRevenueCat.setTrialEligibility("unknown");
+      await expect(statusOf()).resolves.toBe(0);
+    });
+
+    it("fails the offerings on demand", async () => {
+      fakeRevenueCat.failOfferings();
+
+      await expect(
+        Purchases.syncAttributesAndOfferingsIfNeeded()
+      ).rejects.toThrow("Error performing request.");
+    });
+  });
 });
