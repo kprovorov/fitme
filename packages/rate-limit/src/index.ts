@@ -14,23 +14,36 @@ const MS_PER_SECOND = 1000;
  * blocked (a cold instance building the Library holds it for over a second),
  * not that the limiter was slow.
  */
-const STALL_TOLERANCE_MS = 100;
+const STALL_TOLERANCE_MS = 50;
+
+/**
+ * When a stall-tolerant timer last fired late: the end of the stall it saw.
+ * Shared, so every wait that was due during that stall (the race in
+ * `checkRateLimit` and Upstash's abort signal alike) decides the same way,
+ * whichever of them measured it.
+ */
+let lastStallEndedAt = Number.NEGATIVE_INFINITY;
 
 /**
  * Waits `ms`, but not through an event-loop stall. A synchronous stall delays
  * every timer, and Node runs due timers before it reads the sockets, so a
  * plain timer would end the wait with the limiter's answer already sitting
- * unread. A timer firing late gives the wait one more `ms`, in which that
- * answer is read; a limiter that's really down still times out.
+ * unread. A wait whose timer was due during a stall gets one more `ms`, in
+ * which that answer is read; a limiter that's really down still times out.
  */
 const stallTolerantDelay = async (
   ms: number,
   options: { ref?: boolean; signal?: AbortSignal } = {}
 ) => {
-  const start = performance.now();
+  const due = performance.now() + ms;
   await delay(ms, undefined, options);
+  const firedAt = performance.now();
 
-  if (performance.now() - start - ms > STALL_TOLERANCE_MS) {
+  if (firedAt - due > STALL_TOLERANCE_MS) {
+    lastStallEndedAt = firedAt;
+  }
+
+  if (due <= lastStallEndedAt && lastStallEndedAt <= firedAt) {
     await delay(ms, undefined, options);
   }
 };
