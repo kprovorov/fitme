@@ -1041,6 +1041,27 @@ void describe("sim-loop.sh agent-device pin", () => {
   });
 });
 
+void describe("sim-loop.sh locale", () => {
+  // CocoaPods refuses to run without a UTF-8 locale, and an agent's shell often
+  // starts with LANG unset (FIT-1237).
+  const script = fs.readFileSync(
+    fileURLToPath(new URL("sim-loop.sh", import.meta.url)),
+    "utf-8"
+  );
+
+  const firstPodInstall = script.indexOf("pod install\n");
+
+  for (const variable of ["LANG", "LC_ALL"]) {
+    void test(`exports a UTF-8 ${variable} before pod install, keeping one already set`, () => {
+      const line = `export ${variable}="\${${variable}:-en_US.UTF-8}"`;
+      const at = script.indexOf(`\n${line}\n`);
+
+      assert.notEqual(at, -1, `missing: ${line}`);
+      assert.ok(firstPodInstall > at, `${line} comes after pod install`);
+    });
+  }
+});
+
 void describe("sim-loop.sh dry run", () => {
   void test("up prints the whole loop and runs none of it", () => {
     const repo = dryRunRepo();
