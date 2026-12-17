@@ -4,8 +4,18 @@ import {
   checkRateLimit,
   memoryRateLimiter,
   rateLimiterFromEnv,
+  upstashRateLimiter,
 } from "../index";
-import type { RateLimiter } from "../index";
+import type { RateLimiter, RateLimitResult } from "../index";
+
+/** What the limiter left to `waitUntil` (Upstash's analytics writes). */
+const leftToWaitUntil = vi.hoisted((): Promise<unknown>[] => []);
+
+vi.mock(import("@vercel/functions"), () => ({
+  waitUntil: (promise: Promise<unknown>) => {
+    leftToWaitUntil.push(promise);
+  },
+}));
 
 const MINUTE_MS = 60_000;
 
@@ -52,6 +62,29 @@ const recorder = () => {
 
   return { reportError, reported };
 };
+
+/**
+ * Holds the event loop for `ms`, as a cold instance building the Library
+ * does: every timer due meanwhile fires late, and I/O answered meanwhile is
+ * read only after the timers.
+ */
+const blockEventLoop = (ms: number) => {
+  const end = performance.now() + ms;
+
+  while (performance.now() < end) {
+    // Busy: nothing else runs until this returns.
+  }
+};
+
+/** Settles in the check phase, after the timers: like an answer read off a socket. */
+const afterIo = async <T>(value: T, delayMs = 10) =>
+  await new Promise<T>((resolve) => {
+    setTimeout(() => {
+      setImmediate(() => {
+        resolve(value);
+      });
+    }, delayMs);
+  });
 
 describe("memory rate limiter", () => {
   it("allows the limit within a window, then refuses with the seconds left", async () => {
@@ -285,5 +318,171 @@ describe("rate limit checks", () => {
     expect(reported[0].cause).toStrictEqual(
       new Error("Rate limiter timed out after 50 ms")
     );
+  });
+});
+
+/** Whether a command is the fixed window's script, the call counting a request. */
+const isWindowScript = (command: unknown) =>
+  Array.isArray(command) && (command[0] === "evalsha" || command[0] === "eval");
+
+/**
+ * Upstash's answer to one command: the fixed window's script says this is
+ * the first request of 10, anything else answers 1.
+ */
+const upstashResult = (command: unknown) => ({
+  result: isWindowScript(command) ? [1, 10] : 1,
+});
+
+const isPipeline = (url: string) =>
+  url.endsWith("/pipeline") || url.endsWith("/multi-exec");
+
+/** The commands of one Upstash REST request. */
+const upstashCommands = (url: string, init: RequestInit): unknown[] => {
+  const body: unknown =
+    typeof init.body === "string" ? JSON.parse(init.body) : undefined;
+
+  return isPipeline(url) && Array.isArray(body) ? body : [body];
+};
+
+/** Upstash's REST answer: one result, or one per command of a pipeline. */
+const upstashAnswer = (url: string, init: RequestInit) => {
+  const results = upstashCommands(url, init).map(upstashResult);
+
+  return isPipeline(url) ? results : results[0];
+};
+
+/**
+ * Upstash's REST endpoint, answering after I/O unless the call is aborted
+ * first. Another request holds the instance while the request-counting call
+ * is in flight.
+ */
+const upstashDuringStall = async (url: string, init: RequestInit) =>
+  await new Promise<Response>((resolve, reject) => {
+    init.signal?.addEventListener("abort", () => {
+      reject(new Error("Upstash call aborted", { cause: init.signal?.reason }));
+    });
+
+    const answer = async () => {
+      await afterIo(undefined);
+      resolve(Response.json(upstashAnswer(url, init)));
+    };
+
+    void answer();
+
+    if (upstashCommands(url, init).some(isWindowScript)) {
+      blockEventLoop(300);
+    }
+  });
+
+describe("rate limit checks during an event-loop stall", () => {
+  afterEach(async () => {
+    // The analytics writes still use the stubbed `fetch`.
+    await Promise.allSettled(leftToWaitUntil.splice(0));
+    vi.unstubAllGlobals();
+  });
+
+  it("reads an answer that arrived while the event loop was blocked", async () => {
+    const { reportError, reported } = recorder();
+
+    const pending = checkRateLimit({
+      key: "user_alice",
+      limiter: {
+        limit: async () =>
+          await afterIo<RateLimitResult>({
+            allowed: false,
+            retryAfterSeconds: 30,
+          }),
+      },
+      reportError,
+      timeoutMs: 100,
+    });
+
+    blockEventLoop(300);
+
+    await expect(pending).resolves.toStrictEqual({
+      allowed: false,
+      retryAfterSeconds: 30,
+    });
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("waits again when another wait saw the stall its own timer barely felt", async () => {
+    const { reportError, reported } = recorder();
+
+    // Due at 100 ms, it fires 80 ms late and records the stall.
+    const hung = checkRateLimit({
+      key: "user_alice",
+      limiter: { limit: async () => await Promise.race([]) },
+      reportError,
+      timeoutMs: 100,
+    });
+
+    // Due at 140 ms, it fires only 40 ms late, under the tolerance.
+    const answered = checkRateLimit({
+      key: "user_bob",
+      limiter: {
+        limit: async () =>
+          await afterIo<RateLimitResult>({
+            allowed: false,
+            retryAfterSeconds: 30,
+          }),
+      },
+      reportError,
+      timeoutMs: 140,
+    });
+
+    blockEventLoop(180);
+
+    await expect(answered).resolves.toStrictEqual({
+      allowed: false,
+      retryAfterSeconds: 30,
+    });
+    await expect(hung).resolves.toStrictEqual({ allowed: true });
+    expect(reported.map(({ cause }) => cause)).toStrictEqual([
+      new Error("Rate limiter timed out after 100 ms"),
+    ]);
+  });
+
+  it("still times out a limiter that never answers", async () => {
+    const { reportError, reported } = recorder();
+
+    const pending = checkRateLimit({
+      key: "user_alice",
+      limiter: { limit: async () => await Promise.race([]) },
+      reportError,
+      timeoutMs: 100,
+    });
+
+    blockEventLoop(300);
+
+    await expect(pending).resolves.toStrictEqual({ allowed: true });
+    expect(reported).toHaveLength(1);
+    expect(reported[0].cause).toStrictEqual(
+      new Error("Rate limiter timed out after 100 ms")
+    );
+  });
+
+  it("doesn't abort an Upstash call answered while the event loop was blocked", async () => {
+    const { reportError, reported } = recorder();
+
+    vi.stubGlobal("fetch", upstashDuringStall);
+
+    const limiter = upstashRateLimiter({
+      ...perMinute(10),
+      prefix: "test:user",
+      timeoutMs: 100,
+      token: "token",
+      url: "https://example.upstash.io",
+    });
+
+    const pending = checkRateLimit({
+      key: "user_alice",
+      limiter,
+      reportError,
+      timeoutMs: 100,
+    });
+
+    await expect(pending).resolves.toStrictEqual({ allowed: true });
+    expect(reported).toStrictEqual([]);
   });
 });
