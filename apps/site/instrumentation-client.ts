@@ -3,7 +3,7 @@ import { browserTracingIntegration, init } from "@sentry/nextjs";
 import { posthog } from "posthog-js";
 
 import { followCookiebotConsent } from "@/lib/cookie-consent";
-import { ignoredBrowserErrors } from "@/lib/sentry-filters";
+import { ignoredBrowserErrors, ignoredScriptUrls } from "@/lib/sentry-filters";
 
 // Product analytics only from a production deployment with a key (ADR 0026,
 // the mobile app's rule): a preview, a local build or one without a key never
@@ -59,6 +59,9 @@ if (sentryConfig.enabled) {
       urlQueryParams: false,
       userInfo: false,
     },
+    // PostHog's own lazily loaded scripts aren't the site's code: an error
+    // thrown in one (a download cut short) isn't reported
+    denyUrls: ignoredScriptUrls,
     dsn: sentryConfig.dsn,
     environment: sentryConfig.environment,
     // Browser noise from script the site doesn't own
