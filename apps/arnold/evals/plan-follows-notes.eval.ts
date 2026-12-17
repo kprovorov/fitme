@@ -7,6 +7,7 @@ import {
   exerciseNote,
   INCLINE,
   LEG_PRESS,
+  mergeStubs,
   noteStubs,
   proposalStubs,
   ROW,
@@ -42,8 +43,8 @@ export default defineEval({
   async test(t) {
     const session = await t.session({
       // The notes first: the first matching stub wins
-      stubs: [
-        ...noteStubs([
+      stubs: mergeStubs(
+        noteStubs([
           exerciseNote(
             SQUAT,
             "Back Squat",
@@ -51,8 +52,8 @@ export default defineEval({
           ),
           exerciseNote(BENCH, "Bench Press", "Arch, feet flat."),
         ]),
-        ...proposalStubs,
-      ],
+        proposalStubs
+      ),
     });
 
     const turn = await session.send(

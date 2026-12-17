@@ -353,6 +353,30 @@ export const readToolStubs: readonly ToolStub[] = [
   },
 ];
 
+/**
+ * Stub lists joined in order, each stub once: eve refuses a session whose
+ * stubs name an id twice, and most of these lists start with
+ * `readToolStubs`. A stub keeps its first place, where it already won (the
+ * first matching stub wins), so a later copy never changed an answer.
+ */
+export const mergeStubs = (
+  ...lists: readonly (readonly ToolStub[])[]
+): ToolStub[] => {
+  const merged = new Map<string, ToolStub>();
+
+  for (const stub of lists.flat()) {
+    const kept = merged.get(stub.id);
+
+    if (kept === undefined) {
+      merged.set(stub.id, stub);
+    } else if (kept !== stub) {
+      throw new Error(`Two different tool stubs are named "${stub.id}".`);
+    }
+  }
+
+  return [...merged.values()];
+};
+
 /** The read tools and the set removal, so a removal is recorded, not run. */
 export const removeSetStubs: readonly ToolStub[] = [
   ...readToolStubs,

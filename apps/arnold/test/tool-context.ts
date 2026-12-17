@@ -25,6 +25,8 @@ export const contextFor = (
   abortSignal: new AbortController().signal,
   callId: "call_1",
   channel: { kind: "channel:eve", metadata: {} },
+  // eve 1.11's custom data events: no tool of Arnold's emits one.
+  emitData: unavailableInTest,
   getSandbox: unavailableInTest,
   getToken: unavailableInTest,
   messages: [{ content: "Hi Arnold", role: "user" }],

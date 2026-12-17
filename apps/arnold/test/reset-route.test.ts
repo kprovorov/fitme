@@ -68,6 +68,8 @@ const resetThrough = async (channel: typeof arnoldChannel) => {
       cancel: unexpectedOperation,
       clear: unexpectedOperation,
       compact: unexpectedOperation,
+      // eve 1.11's handle also posts a reply or custom data: neither is used.
+      emitData: unexpectedOperation,
       end: async (options) => {
         ended.push({ reason: options?.reason });
 
@@ -80,6 +82,7 @@ const resetThrough = async (channel: typeof arnoldChannel) => {
       },
       id: SESSION_ID,
       prewarm: unexpectedOperation,
+      reply: unexpectedOperation,
       respond: unexpectedOperation,
       send: unexpectedOperation,
       stream: unexpectedOperation,
