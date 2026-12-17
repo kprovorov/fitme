@@ -9,6 +9,50 @@ export const LIMITER_TIMEOUT_MS = 1000;
 
 const MS_PER_SECOND = 1000;
 
+/**
+ * A timer firing this much later than it was due means the event loop was
+ * blocked (a cold instance building the Library holds it for over a second),
+ * not that the limiter was slow.
+ */
+const STALL_TOLERANCE_MS = 100;
+
+/**
+ * Waits `ms`, but not through an event-loop stall. A synchronous stall delays
+ * every timer, and Node runs due timers before it reads the sockets, so a
+ * plain timer would end the wait with the limiter's answer already sitting
+ * unread. A timer firing late gives the wait one more `ms`, in which that
+ * answer is read; a limiter that's really down still times out.
+ */
+const stallTolerantDelay = async (
+  ms: number,
+  options: { ref?: boolean; signal?: AbortSignal } = {}
+) => {
+  const start = performance.now();
+  await delay(ms, undefined, options);
+
+  if (performance.now() - start - ms > STALL_TOLERANCE_MS) {
+    await delay(ms, undefined, options);
+  }
+};
+
+/**
+ * `AbortSignal.timeout(ms)`, but through `stallTolerantDelay`, so an Upstash
+ * call answered during a stall isn't aborted as it's read. Its timer doesn't
+ * keep the process alive.
+ */
+const stallTolerantTimeoutSignal = (ms: number) => {
+  const controller = new AbortController();
+
+  void (async () => {
+    await stallTolerantDelay(ms, { ref: false });
+    controller.abort(
+      new DOMException(`Signal timed out after ${ms} ms`, "TimeoutError")
+    );
+  })();
+
+  return controller.signal;
+};
+
 /** How many requests one bucket may make per fixed window. */
 export interface RateLimit {
   limit: number;
@@ -97,7 +141,7 @@ export const upstashRateLimiter = ({
       retry: false,
       // Each call gets its own signal, so a request served uncounted can't
       // still increment the window once Upstash answers.
-      signal: () => AbortSignal.timeout(timeoutMs),
+      signal: () => stallTolerantTimeoutSignal(timeoutMs),
       token,
       url,
     }),
@@ -169,7 +213,7 @@ const withTimeout = async <T>(promise: Promise<T>, ms: number) => {
   const controller = new AbortController();
 
   const timeout = async (): Promise<never> => {
-    await delay(ms, undefined, { signal: controller.signal });
+    await stallTolerantDelay(ms, { signal: controller.signal });
     throw new Error(`Rate limiter timed out after ${ms} ms`);
   };
 
@@ -183,7 +227,8 @@ const withTimeout = async <T>(promise: Promise<T>, ms: number) => {
 /**
  * Counts one request in `key`'s bucket. A limiter that throws or takes over
  * `timeoutMs` allows the request (fail open) and reports the failure, so a
- * store outage never locks anyone out.
+ * store outage never locks anyone out. Time the event loop spent blocked
+ * isn't counted against the limiter (see `stallTolerantDelay`).
  */
 export const checkRateLimit = async ({
   key,
