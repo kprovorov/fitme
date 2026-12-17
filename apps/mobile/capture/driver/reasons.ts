@@ -35,7 +35,7 @@ export interface AttemptProblem {
     | "video-no-area"
     | "request-clipped"
     | "set-row-covered"
-    | "flow-failed";
+    | "interaction-flow-failed";
   readonly message: string;
   readonly reason: AttemptReason;
 }

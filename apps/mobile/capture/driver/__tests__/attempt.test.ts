@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -388,6 +389,60 @@ describe("one attempt", () => {
     expect(existsSync(path.join(dir, "bare.png"))).toBe(false);
   });
 
+  it("waits for the app's startup report after a quick launch-only flow", async () => {
+    let started = false;
+
+    const result = await runAttempt(TARGET, {
+      ...dependencies(),
+      run: (file, args, options) =>
+        file === "maestro" && args[2] === "test"
+          ? Promise.resolve(ok())
+          : run(file, args, options),
+      sleep: async () => {
+        if (!started) {
+          started = true;
+          await launchApp();
+        }
+      },
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(started).toBe(true);
+  });
+
+  it.each([false, true])(
+    "rejects a failed Maestro command even if the app displays the expected content (interaction: %s)",
+    async (interaction) => {
+      const deps = dependencies();
+
+      if (interaction) {
+        mkdirSync(deps.flowsDir);
+        writeFileSync(path.join(deps.flowsDir, "library.yaml"), "test");
+      }
+
+      const result = await runAttempt(TARGET, {
+        ...deps,
+        run: async (file, args, options) => {
+          const answer = await run(file, args, options);
+
+          return file === "maestro" && args[2] === "test"
+            ? { ...answer, status: 1 }
+            : answer;
+        },
+      });
+
+      expect(result).toMatchObject({
+        ok: false,
+        problems: [
+          interaction
+            ? { detail: "interaction-flow-failed", reason: "missing-content" }
+            : { reason: "device-unavailable" },
+        ],
+      });
+      expect(existsSync(path.join(dir, "bare.png"))).toBe(false);
+    }
+  );
+
   it("waits for three screenshots in a row to match, past a pause in a change", async () => {
     let shot = 0;
 
@@ -601,6 +656,49 @@ describe("one attempt at an Exercise detail", () => {
       runAttempt(CURL_TARGET, exerciseDependencies())
     ).resolves.toEqual({ ok: true });
     expect(existsSync(path.join(dir, "bare.png"))).toBe(true);
+  });
+
+  it("waits for a late description in the same launch without replaying the flow", async () => {
+    const commands: string[] = [];
+
+    const result = await runAttempt(CURL_TARGET, {
+      ...exerciseDependencies(),
+      run: (file, args, options) => {
+        if (file === "maestro") {
+          commands.push(args[2] ?? "");
+          device.screen =
+            commands.length === 2 ? CURL_SCREEN.slice(0, 5) : CURL_SCREEN;
+        }
+
+        return run(file, args, options);
+      },
+    });
+
+    expect(commands).toEqual(["test", "hierarchy", "hierarchy"]);
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("bounds the wait and never combines incomplete screens into one passing capture", async () => {
+    let reads = 0;
+
+    const result = await runAttempt(CURL_TARGET, {
+      ...exerciseDependencies(),
+      run: (file, args, options) => {
+        if (file === "maestro" && args[2] === "hierarchy") {
+          reads += 1;
+          device.screen = CURL_SCREEN.filter((_, index) => index !== reads % 2);
+        }
+
+        return run(file, args, options);
+      },
+    });
+
+    expect(reads).toBe(3);
+    expect(result).toMatchObject({
+      ok: false,
+      problems: [{ reason: "missing-content" }],
+    });
+    expect(existsSync(path.join(dir, "bare.png"))).toBe(false);
   });
 
   it("ends a failed hold without waiting for another report or screenshots", async () => {
