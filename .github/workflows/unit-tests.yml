@@ -101,12 +101,12 @@ jobs:
 
       # New high advisories in production dependencies show on every pull
       # request without blocking it (FIT-345). Accepted ones are listed, with
-      # their reason, under auditConfig.ignoreGhsas in pnpm-workspace.yaml.
+      # their reason, under audit.ignore in pnpm-workspace.yaml.
       - name: Dependency audit (non-blocking)
         continue-on-error: true
         run: |
           if ! pnpm audit --prod --audit-level high; then
-            echo "::warning title=Dependency audit::pnpm audit --prod found a high advisory: fix it, or accept it with a reason under auditConfig.ignoreGhsas in pnpm-workspace.yaml"
+            echo "::warning title=Dependency audit::pnpm audit --prod found a high advisory: fix it, or accept it with a reason under audit.ignore in pnpm-workspace.yaml"
             exit 1
           fi
 
@@ -115,7 +115,7 @@ jobs:
       - name: Dependency audit, moderate and low (warning only)
         run: |
           if ! pnpm audit --prod --audit-level low; then
-            echo "::warning title=Dependency audit::pnpm audit --prod found a moderate or low advisory: fix it, or accept it with a reason under auditConfig.ignoreGhsas in pnpm-workspace.yaml"
+            echo "::warning title=Dependency audit::pnpm audit --prod found a moderate or low advisory: fix it, or accept it with a reason under audit.ignore in pnpm-workspace.yaml"
           fi
 
   # The backstop for the pre-commit scan (.husky/pre-commit), which a machine
