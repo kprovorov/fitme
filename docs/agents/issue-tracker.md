@@ -29,7 +29,7 @@ Branches and PRs reference the issue identifier (e.g. a PR titled `feat(mobile):
 
 ## Platform label
 
-Agents run on Linux unless an issue says otherwise. An issue that needs macOS to be done or verified (the iOS simulator, Xcode, a local iOS build, Maestro flows, or the `docs/agents/ui.md` screenshot loop on a mobile screen) also gets `mac`; agents on Linux skip it. Web, site and Figma-only work doesn't need it.
+Agents run on Linux unless an issue says otherwise. An issue that needs macOS itself to be done or verified (Xcode, a local iOS build (`expo run:ios`, `eas build --local`), or the marketing screenshots' capture build, `apps/mobile/capture/smoke.sh`) also gets `mac`; agents on Linux skip it. Work that only needs the iOS simulator (the `docs/agents/ui.md` screenshot loop on a mobile screen, clicking through a flow) doesn't: agents on Linux run it on an EAS cloud simulator (`scripts/sim-loop.sh up --cloud`). Web, site and Figma-only work doesn't need it either.
 
 ## Pull requests as a triage surface
 
