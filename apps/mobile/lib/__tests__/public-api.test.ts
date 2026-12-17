@@ -28,7 +28,9 @@ jest.unmock("~/lib/public-api");
 
 type Status = "loading" | "ready" | "degraded" | "error";
 
-type Session = { getToken: () => Promise<string | null> } | null;
+type Session = {
+  getToken: (options?: { skipCache?: boolean }) => Promise<string | null>;
+} | null;
 
 // The Clerk instance `getClerk()` answers: loading until the test emits a
 // status. Like Clerk's own event bus, it dispatches over its live list of
@@ -183,6 +185,57 @@ describe("publicApi", () => {
     ).toEqual([`Bearer ${FAKE_SESSION_TOKEN}`, `Bearer ${FAKE_SESSION_TOKEN}`]);
     expect(mockClerk.handlers).toHaveLength(0);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("sends a refused request again with a token past Clerk's cache", async () => {
+    // Clerk's cache still holds a token that expired while a request sat in a
+    // stalled connection; only a newly minted one is accepted.
+    const getToken = jest.fn((options?: { skipCache?: boolean }) =>
+      Promise.resolve(options?.skipCache ? FAKE_SESSION_TOKEN : "expired")
+    );
+
+    mockClerk.emit("ready", { getToken });
+
+    await expect(readProfile()).resolves.toMatchObject({
+      data: { data: null },
+    });
+    expect(
+      fakePublicApi.requests.map(({ authorization }) => authorization)
+    ).toEqual(["Bearer expired", `Bearer ${FAKE_SESSION_TOKEN}`]);
+    expect(getToken.mock.calls).toEqual([[], [{ skipCache: true }]]);
+  });
+
+  it("mints one fresh token for every request refused at once", async () => {
+    // The mint is held until both reads have been refused.
+    const minted = Promise.withResolvers<string>();
+
+    const getToken = jest.fn((options?: { skipCache?: boolean }) =>
+      options?.skipCache ? minted.promise : Promise.resolve("expired")
+    );
+
+    mockClerk.emit("ready", { getToken });
+
+    const reads = Promise.all([readProfile(), publicApi().GET("/v1/plans")]);
+
+    while (getToken.mock.calls.length < 3) {
+      // oxlint-disable-next-line no-await-in-loop -- Each tick lets the fake answer one more request.
+      await flush();
+    }
+
+    minted.resolve(FAKE_SESSION_TOKEN);
+    await reads;
+
+    expect(
+      getToken.mock.calls.filter(([options]) => options?.skipCache)
+    ).toHaveLength(1);
+    expect(
+      fakePublicApi.requests.map(({ authorization }) => authorization)
+    ).toEqual([
+      "Bearer expired",
+      "Bearer expired",
+      `Bearer ${FAKE_SESSION_TOKEN}`,
+      `Bearer ${FAKE_SESSION_TOKEN}`,
+    ]);
   });
 
   it("fails unsent when nobody is signed in", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError, createPublicApi, rateLimitedFor } from "../client";
-import type { PublicApiFetch } from "../client";
+import type { PublicApiFetch, PublicApiOptions } from "../client";
 
 const BASE_URL = "https://api.test";
 
@@ -146,6 +146,148 @@ describe("public API client", () => {
 
     expect(error).toMatchObject({ code: null, status: null });
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  describe("a 401", () => {
+    // The API takes only `fresh-token`; a token minted before the request sat
+    // in a stalled connection has expired by the time it lands.
+    const authorizing = () =>
+      vi.fn<PublicApiFetch>(async (_url, init) => {
+        const bearer = new Headers(init.headers).get("Authorization");
+
+        return await Promise.resolve(
+          bearer === "Bearer fresh-token"
+            ? Response.json({ data: { measurement_system: "us" } })
+            : errorResponse(401, "unauthorized")
+        );
+      });
+
+    const tokens = (fresh: string | null) =>
+      vi.fn<PublicApiOptions["token"]>(
+        async ({ fresh: isFresh }) =>
+          await Promise.resolve(isFresh ? fresh : "stale-token")
+      );
+
+    it("is sent again, body and all, with a freshly minted token", async () => {
+      const fetch = authorizing();
+      const token = tokens("fresh-token");
+
+      const { data } = await patchProfile(
+        createPublicApi({ baseUrl: () => BASE_URL, fetch, token })
+      );
+
+      expect(data).toStrictEqual({ data: { measurement_system: "us" } });
+      expect(token.mock.calls).toStrictEqual([
+        [{ fresh: false }],
+        [{ fresh: true }],
+      ]);
+      const [, [url, init]] = fetch.mock.calls;
+      expect([url, init.method, fetch.mock.calls.length]).toStrictEqual([
+        `${BASE_URL}/v1/profile`,
+        "PATCH",
+        2,
+      ]);
+      await expect(new Response(init.body).json()).resolves.toStrictEqual({
+        measurement_system: "us",
+      });
+    });
+
+    it("stands when the fresh token is the one that was refused", async () => {
+      const fetch = authorizing();
+
+      const error = await rejection(
+        patchProfile(
+          createPublicApi({
+            baseUrl: () => BASE_URL,
+            fetch,
+            token: tokens("stale-token"),
+          })
+        )
+      );
+
+      expect(error).toMatchObject({ code: "unauthorized", status: 401 });
+      expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it("is sent again only once", async () => {
+      const fetch = answering(() => errorResponse(401, "unauthorized"));
+
+      const error = await rejection(
+        patchProfile(
+          createPublicApi({
+            baseUrl: () => BASE_URL,
+            fetch,
+            token: tokens("fresh-token"),
+          })
+        )
+      );
+
+      expect(error).toMatchObject({ code: "unauthorized", status: 401 });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("stands for a request sent with no bearer", async () => {
+      const fetch = answering(() => errorResponse(401, "unauthorized"));
+
+      const error = await rejection(
+        patchProfile(
+          createPublicApi({
+            baseUrl: () => BASE_URL,
+            fetch,
+            token: async () => await Promise.resolve(null),
+          })
+        )
+      );
+
+      expect(error).toMatchObject({ status: 401 });
+      expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      [
+        "can't be minted",
+        async () => await Promise.reject(new Error("offline")),
+      ],
+      ["is none", async () => await Promise.resolve(null)],
+    ])("stands when a fresh token %s", async (_case, fresh) => {
+      const fetch = authorizing();
+
+      const error = await rejection(
+        patchProfile(
+          createPublicApi({
+            baseUrl: () => BASE_URL,
+            fetch,
+            token: async ({ fresh: isFresh }) =>
+              await (isFresh ? fresh() : Promise.resolve("stale-token")),
+          })
+        )
+      );
+
+      expect(error).toMatchObject({ code: "unauthorized", status: 401 });
+      expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it("is a network failure when the second request can't be sent", async () => {
+      const cause = new TypeError("Network request failed");
+
+      const fetch = vi
+        .fn<PublicApiFetch>()
+        .mockResolvedValueOnce(errorResponse(401, "unauthorized"))
+        .mockRejectedValueOnce(cause);
+
+      const error = await rejection(
+        patchProfile(
+          createPublicApi({
+            baseUrl: () => BASE_URL,
+            fetch,
+            token: tokens("fresh-token"),
+          })
+        )
+      );
+
+      expect(error).toMatchObject({ code: null, status: null });
+      expect(error.cause).toBe(cause);
+    });
   });
 
   it("throws without a request when the base URL is unset", async () => {
