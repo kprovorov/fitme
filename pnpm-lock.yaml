@@ -294,8 +294,8 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
       '@vercel/functions':
-        specifier: ^3.10.1
-        version: 3.10.1(ws@8.23.1)
+        specifier: ^4.0.1
+        version: 4.0.1(ws@8.23.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(@upstash/redis@1.41.1)(pg@8.23.1)(sql.js@1.14.2)
@@ -401,8 +401,8 @@ importers:
         specifier: ^11.27.0
         version: 11.27.0(rollup@4.68.3)
       '@vercel/functions':
-        specifier: ^3.10.1
-        version: 3.10.1(ws@8.23.1)
+        specifier: ^4.0.1
+        version: 4.0.1(ws@8.23.1)
       '@vercel/schedules':
         specifier: 0.0.4
         version: 0.0.4
@@ -471,8 +471,8 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
       '@vercel/functions':
-        specifier: ^3.10.1
-        version: 3.10.1(ws@8.23.1)
+        specifier: ^4.0.1
+        version: 4.0.1(ws@8.23.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(@upstash/redis@1.41.1)(pg@8.23.1)(sql.js@1.14.2)
@@ -1030,8 +1030,8 @@ importers:
         specifier: ^11.27.0
         version: 11.27.0(rollup@4.68.3)
       '@vercel/functions':
-        specifier: ^3.10.1
-        version: 3.10.1(ws@8.23.1)
+        specifier: ^4.0.1
+        version: 4.0.1(ws@8.23.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(@upstash/redis@1.41.1)(pg@8.23.1)(sql.js@1.14.2)
@@ -1101,8 +1101,8 @@ importers:
   packages/db:
     dependencies:
       '@vercel/functions':
-        specifier: ^3.10.1
-        version: 3.10.1(ws@8.23.1)
+        specifier: ^4.0.1
+        version: 4.0.1(ws@8.23.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(@upstash/redis@1.41.1)(pg@8.23.1)(sql.js@1.14.2)
@@ -1225,8 +1225,8 @@ importers:
         specifier: ^1.41.1
         version: 1.41.1
       '@vercel/functions':
-        specifier: ^3.10.1
-        version: 3.10.1(ws@8.23.1)
+        specifier: ^4.0.1
+        version: 4.0.1(ws@8.23.1)
     devDependencies:
       '@fitme/typescript-config':
         specifier: workspace:*
@@ -6646,13 +6646,20 @@ packages:
   '@vercel/cli-config@0.3.1':
     resolution: {integrity: sha512-sISbygqlFXYb8qfPu/+2Cf/A8IjrlAuZePdag3EDQr2PRA455s7UZtl9Ro674CWsB/saBRmz3jEkw0YsQs8OoQ==}
 
+  '@vercel/cli-config@0.5.1':
+    resolution: {integrity: sha512-vysmbQNNeR01xcp9DMZlKJusTHAQ7H6nwTKgOgIy5u6Q8gmjkRa/cW16wYOCABnMCqtgv1p8no9bDFUphsr6hA==}
+
   '@vercel/cli-exec@1.0.1':
     resolution: {integrity: sha512-g9XerViJ/paZujufXYcu5XYI2vU2rtB4sgdpjUHde5RnOkdmpu0ngH46LCFGHoPXO/C+qDPSczIHIRN+8Q2YKQ==}
     engines: {node: '>= 18'}
 
-  '@vercel/functions@3.10.1':
-    resolution: {integrity: sha512-Ca7peSyID6CW5a9Pyu6rDK2AC3n9hyJD0aTBuO74x9eL50Z+rgXIR0H0umI6j0gb9NMG7jvrx7DUhMGuuOFxsg==}
-    engines: {node: '>= 20'}
+  '@vercel/cli-exec@2.0.0':
+    resolution: {integrity: sha512-qB5O22IFMCOV5AC783P0SSIzn6+MNM8WJYkxDZP8TkAtn/sH03aJovyhRHMPk578kD8A/3RTJmCG4iSyB3JrPg==}
+    engines: {node: '>= 22'}
+
+  '@vercel/functions@4.0.1':
+    resolution: {integrity: sha512-NVX4pUEH8l+UxfnKuGpTPTLdhukEC3MD7GZaikzh24M4U5fVOb7+3fbYAz1YwfqPkS4Zw2ohiTeYdXSSDISG2g==}
+    engines: {node: '>= 22'}
     peerDependencies:
       '@aws-sdk/credential-provider-web-identity': '*'
       ws: ^8.23.0
@@ -6670,9 +6677,9 @@ packages:
     resolution: {integrity: sha512-sPw1kIfQEA6/2dB+zlAJHnhhNBRJ8t/t4HfFvKO+g0EPBA7NbCKyGovuhgAV6Mnl865ka7HqCEguIy596czdAw==}
     engines: {node: '>= 20'}
 
-  '@vercel/oidc@4.0.1':
-    resolution: {integrity: sha512-l//xMmDTj2WR6EMtfA2BEF2oR7ViKCD1SCxqFKCn1/8wOZBxgxhxkegSGi90ICTc1rB50ZbKuPIslc8aJxAqew==}
-    engines: {node: '>= 20'}
+  '@vercel/oidc@6.0.1':
+    resolution: {integrity: sha512-bpbK4/FEWrSi7FSBm0xHmthuh8ViVvstzdN2qTVC7gWHP4B+OgSeYPZ1aW9CdP2Iq2ybCIeYvmVbia6l0Lv3QA==}
+    engines: {node: '>= 22'}
 
   '@vercel/otel@2.3.0':
     resolution: {integrity: sha512-A9OSxGMeemIE2rUzw2zlj9dFXDCp54tzuY6kvKixR+WcxMDPSB/xVV4TDHkGqUXsHbKARR8aeenJm+Or/NSnTA==}
@@ -12755,6 +12762,10 @@ packages:
     resolution: {integrity: sha512-dDaoWzc9EP2fp9FS9PVZUkyvFxY4y1TOV9pcKaKLk++Ei/qb97XDFEVP7GnW7Osii/TzVABJ0jq2F+9/lq0TVA==}
     engines: {node: '>=14.17.0'}
 
+  xdg-app-paths@5.1.0:
+    resolution: {integrity: sha512-RAQ3WkPf4KTU1A8RtFx3gWywzVKe00tfOPFfl2NDGqbIFENQO4kqAJp7mhQjNj/33W5x5hiWWUdyfPq/5SU3QA==}
+    engines: {node: '>=6'}
+
   xdg-app-paths@5.5.1:
     resolution: {integrity: sha512-hI3flOB4PLZIy5prbtTpirobtPE2ZtZ52szO+2mM9Efp6ErM398La+C1lIpNWDfNoQk+6Lsi6nMcCwVB7pxeMQ==}
     engines: {node: '>= 6.0'}
@@ -17619,13 +17630,22 @@ snapshots:
       xdg-app-paths: 5.5.1
       zod: 4.6.7
 
+  '@vercel/cli-config@0.5.1':
+    dependencies:
+      xdg-app-paths: 5.1.0
+      zod: 4.6.7
+
   '@vercel/cli-exec@1.0.1':
     dependencies:
       execa: 5.1.1
 
-  '@vercel/functions@3.10.1(ws@8.23.1)':
+  '@vercel/cli-exec@2.0.0':
     dependencies:
-      '@vercel/oidc': 4.0.1
+      execa: 5.1.1
+
+  '@vercel/functions@4.0.1(ws@8.23.1)':
+    dependencies:
+      '@vercel/oidc': 6.0.1
     optionalDependencies:
       ws: 8.23.1
 
@@ -17637,11 +17657,10 @@ snapshots:
       '@vercel/cli-exec': 1.0.1
       jose: 5.10.0
 
-  '@vercel/oidc@4.0.1':
+  '@vercel/oidc@6.0.1':
     dependencies:
-      '@vercel/cli-config': 0.3.1
-      '@vercel/cli-exec': 1.0.1
-      jose: 5.10.0
+      '@vercel/cli-config': 0.5.1
+      '@vercel/cli-exec': 2.0.0
 
   '@vercel/otel@2.3.0(@opentelemetry/api-logs@0.223.0)(@opentelemetry/api@1.9.1)(@opentelemetry/instrumentation@0.223.0(@opentelemetry/api@1.9.1)(supports-color@10.2.2))(@opentelemetry/resources@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-logs@0.223.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-metrics@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))':
     dependencies:
@@ -24745,6 +24764,10 @@ snapshots:
   xcode@4.0.0:
     dependencies:
       simple-plist: 1.3.1
+
+  xdg-app-paths@5.1.0:
+    dependencies:
+      xdg-portable: 7.3.0
 
   xdg-app-paths@5.5.1:
     dependencies:

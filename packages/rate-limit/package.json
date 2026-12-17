@@ -17,7 +17,7 @@
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
-    "@vercel/functions": "^3.10.1"
+    "@vercel/functions": "^4.0.1"
   },
   "devDependencies": {
     "@fitme/typescript-config": "workspace:*",
