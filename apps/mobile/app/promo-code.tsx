@@ -17,7 +17,7 @@ import { Stack, usePreventRemove, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScopedVariables } from "uniwind";
 
@@ -104,16 +104,22 @@ const PromoCodeSheet = () => {
           unstable_headerLeftItems: isHeld ? undefined : cancelItems,
         }}
       />
-      <View
-        className={cn(
+      {/* The sheet's root, so it's sized to its contents and scrolls once
+          they outgrow it (the largest text sizes, with the keyboard up or a
+          refusal under the field), Apply and Continue staying reachable, as
+          the Confirm It's You sheet does. */}
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerClassName={cn(
           // iOS floats the sheet above the home indicator itself.
           process.env.EXPO_OS === "android" && "pb-(--promo-sheet-bottom)",
           GLASS_ENABLED && "pt-(--promo-sheet-top)"
         )}
+        keyboardShouldPersistTaps="handled"
         testID="promo-code-sheet"
       >
         <AndroidGrabber />
-        <View className="gap-sm px-sm pt-2 pb-2">
+        <View className="gap-sm px-sm pb-sm pt-2">
           {accepted ? (
             <View className="gap-xs">
               <Text
@@ -148,7 +154,7 @@ const PromoCodeSheet = () => {
             <ApplyButton form={form} />
           )}
         </View>
-      </View>
+      </ScrollView>
     </ScopedVariables>
   );
 };
