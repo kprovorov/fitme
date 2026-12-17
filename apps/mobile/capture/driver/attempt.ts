@@ -15,7 +15,7 @@ import { createI18n } from "@fitme/i18n";
 import { HOLD_TIMEOUT_MS } from "../contract";
 import type { FixtureServer, ScenePick } from "../server/fixture-server";
 import { SceneUnavailableError } from "../server/scene";
-import type { ExpectedVideo } from "../server/scene";
+import type { ExpectedVideo, SceneExpectation } from "../server/scene";
 import { blankClipProblems } from "./clip";
 import type { RunCommand } from "./commands";
 import {
@@ -81,6 +81,9 @@ export type AttemptResult =
 // for the interactions and waits after the driver connects.
 const FLOW_TIMEOUT_MS = 420_000;
 const HIERARCHY_TIMEOUT_MS = 300_000;
+const STARTUP_TIMEOUT_MS = 60_000;
+const STARTUP_POLL_MS = 500;
+const SCREEN_READS = 3;
 
 /**
  * How long the screen may take to stop moving, a screenshot a second, and
@@ -261,6 +264,31 @@ const awaitMedia = async (
   return problems;
 };
 
+// A launch-only flow can finish before the app even asks for its Scene.
+// The app reports its locale just before rendering the first route.
+const awaitStartup = async (
+  { sleep }: AttemptDependencies,
+  server: FixtureServer,
+  launch: number
+) => {
+  for (let ms = 0; ms < STARTUP_TIMEOUT_MS; ms += STARTUP_POLL_MS) {
+    if (
+      server
+        .ledger()
+        .reports.some(
+          (report) =>
+            report.launch === launch &&
+            (report.kind === "locale" || report.kind === "failure")
+        )
+    ) {
+      return;
+    }
+
+    // oxlint-disable-next-line eslint/no-await-in-loop -- wait for this launch's report
+    await sleep(STARTUP_POLL_MS);
+  }
+};
+
 const readHierarchy = async (run: RunCommand, udid: string) => {
   const dumped = await run("maestro", ["--device", udid, "hierarchy"], {
     timeoutMs: HIERARCHY_TIMEOUT_MS,
@@ -280,6 +308,38 @@ const readHierarchy = async (run: RunCommand, udid: string) => {
       "Maestro's view of the screen is unreadable"
     );
   }
+};
+
+/**
+ * A Conversation can still be streaming or a list mounting its rows.
+ * Recheck the whole screen without relaunching or repeating gestures.
+ * Never combine elements or media requirements from different reads.
+ */
+const awaitScreen = async (
+  { run, sleep }: AttemptDependencies,
+  udid: string,
+  expectation: SceneExpectation,
+  language: AppLanguage
+) => {
+  const tabs = tabTitlesOf(language);
+
+  const read = async () =>
+    checkScreen(await readHierarchy(run, udid), expectation, tabs);
+
+  let screen = await read();
+
+  for (let count = 1; count < SCREEN_READS; count += 1) {
+    if (!screen.problems.some(({ reason }) => reason === "missing-content")) {
+      break;
+    }
+
+    // oxlint-disable-next-line eslint/no-await-in-loop -- allow the route to finish rendering
+    await sleep(1000);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- check the new hierarchy on its own
+    screen = await read();
+  }
+
+  return screen;
 };
 
 const runFlow = async (
@@ -308,8 +368,23 @@ const runFlow = async (
     );
   }
 
-  return flowed;
+  return flowed.status;
 };
+
+const flowProblem = (
+  status: number,
+  interaction: string | null
+): AttemptProblem =>
+  interaction
+    ? {
+        detail: "interaction-flow-failed",
+        message: `Maestro's Scene flow ended with status ${status}`,
+        reason: "missing-content",
+      }
+    : {
+        message: `Maestro's launch flow ended with status ${status}`,
+        reason: "device-unavailable",
+      };
 
 /**
  * Runs the attempt to its end. A problem found on the way that makes the
@@ -358,28 +433,24 @@ const capture = async (
   await installApp(run, { app, bundleId: CAPTURE_BUNDLE_ID, udid });
 
   const sceneFlow = path.join(flowsDir, `${target.scene}.yaml`);
+  const interaction = existsSync(sceneFlow) ? sceneFlow : null;
   const flow = path.join(dir, "attempt.yaml");
-  await writeFile(
-    flow,
-    attemptFlow({
-      expectation,
-      sceneFlow: existsSync(sceneFlow) ? sceneFlow : null,
-    })
-  );
+  await writeFile(flow, attemptFlow(interaction));
 
-  const flowed = await runFlow(run, udid, flow, dir);
+  const status = await runFlow(run, udid, flow, dir);
 
   const { launch } = startup;
+
+  if (status === 0) {
+    await awaitStartup(dependencies, server, launch);
+  }
+
   const launched = launchProblems(server.ledger(), launch);
 
   if (launched.length > 0) {
-    return [
-      ...launched,
-      {
-        message: `Maestro's flow ended with status ${flowed.status}`,
-        reason: "device-unavailable",
-      },
-    ];
+    return status === 0
+      ? launched
+      : [...launched, flowProblem(status, interaction)];
   }
 
   const problems: AttemptProblem[] = [
@@ -400,10 +471,19 @@ const capture = async (
     ];
   }
 
-  const screen = checkScreen(
-    await readHierarchy(run, udid),
+  if (status !== 0) {
+    return [
+      ...problems,
+      ...ledgerProblems(server.ledger(), launch),
+      flowProblem(status, interaction),
+    ];
+  }
+
+  const screen = await awaitScreen(
+    dependencies,
+    udid,
     expectation,
-    tabTitlesOf(target.appLanguage)
+    target.appLanguage
   );
 
   // Every image on screen shown and the clip held before the screenshot,
@@ -414,8 +494,7 @@ const capture = async (
     video: expectation.video,
   });
 
-  const canCapture =
-    flowed.status === 0 && media.length === 0 && screen.problems.length === 0;
+  const canCapture = media.length === 0 && screen.problems.length === 0;
 
   const screenshot = canCapture
     ? await settledScreenshot(dependencies, udid)
@@ -426,14 +505,6 @@ const capture = async (
     ...screen.problems,
     ...media
   );
-
-  if (flowed.status !== 0 && problems.length === 0) {
-    problems.push({
-      detail: "flow-failed",
-      message: `the Scene's flow failed (Maestro's output is in ${path.join(dir, "maestro")})`,
-      reason: "missing-content",
-    });
-  }
 
   if (canCapture && screenshot === null) {
     problems.push({

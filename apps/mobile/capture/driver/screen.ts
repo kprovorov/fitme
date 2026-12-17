@@ -231,6 +231,7 @@ const checkVisible = (
     const found = elements.filter(
       (element) =>
         shows(element, item) &&
+        hasArea(element.bounds) &&
         overlaps(element.bounds, area) &&
         (item.within === undefined ||
           (container !== undefined &&
@@ -338,6 +339,7 @@ const matchRows = (
   const candidates = elements
     .filter(
       (element) =>
+        hasArea(element.bounds) &&
         overlaps(element.bounds, area) &&
         items.some((item) => shows(element, item))
     )

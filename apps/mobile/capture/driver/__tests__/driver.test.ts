@@ -9,7 +9,7 @@ import {
   setLanguage,
   statusBarInstant,
 } from "~/capture/driver/device";
-import { attemptFlow, textPattern } from "~/capture/driver/flow";
+import { attemptFlow } from "~/capture/driver/flow";
 import { AttemptFailureError, reasonOf } from "~/capture/driver/reasons";
 
 const ok = (stdout = ""): CommandResult => ({ status: 0, stderr: "", stdout });
@@ -231,100 +231,23 @@ describe("the capture device", () => {
 });
 
 describe("the attempt's flow", () => {
-  it("matches a label as written, alone or before a comma", () => {
-    const pattern = new RegExp(
-      `^${textPattern({ label: "Curl (Cable) 2.0" })}$`,
-      "u"
-    );
-
-    expect(pattern.test("Curl (Cable) 2.0")).toBe(true);
-    expect(pattern.test("Curl (Cable) 2.0, Biceps\nForearms")).toBe(true);
-    expect(pattern.test("Curl (Cable) 2x0")).toBe(false);
+  it("only launches a Scene without gestures, leaving localized content to the hierarchy check", () => {
+    expect(attemptFlow(null).split("\n")).toEqual([
+      "appId: com.fitmeproject.ios.capture",
+      "---",
+      "- launchApp:",
+      "    clearState: false",
+      "",
+    ]);
   });
 
-  it("launches without clearing, runs the Scene's own flow, then waits for all of its content", () => {
-    const flow = attemptFlow({
-      expectation: {
-        video: null,
-        list: {
-          items: [
-            { id: "a", label: "A", media: [] },
-            { id: "b", label: "B", media: [] },
-            { id: "c", label: "C", media: [] },
-          ],
-          required: 2,
-        },
-        visible: [{ id: "title", label: "Library", media: [] }],
-      },
-      sceneFlow: "/flows/scenes/library.yaml",
-    });
+  it("still requires the Scene's own interactions and lets them settle", () => {
+    const flow = attemptFlow("/flows/scenes/bench-press.yaml");
 
-    expect(flow).toContain("clearState: false");
-    expect(flow.match(/extendedWaitUntil/gu)).toHaveLength(3);
-    // What it must show can be what its flow brings on screen, its first
-    // element included: the flow waits for the app itself.
-    expect(flow.indexOf('runFlow: "/flows/scenes/library.yaml"')).toBeLessThan(
-      flow.indexOf('"Library(,')
+    expect(flow).toContain(
+      '    clearState: false\n- runFlow: "/flows/scenes/bench-press.yaml"\n- waitForAnimationToEnd:'
     );
-    expect(flow.indexOf('"Library(,')).toBeLessThan(flow.indexOf('"A(,'));
-    expect(flow.indexOf('"B(,')).toBeLessThan(
-      flow.indexOf("waitForAnimationToEnd")
-    );
-  });
-
-  it("waits for all of the content before the screen settles, for a Scene with no flow of its own", () => {
-    const flow = attemptFlow({
-      expectation: {
-        list: null,
-        video: null,
-        visible: [
-          { id: "request", label: "Hi", media: [] },
-          { id: "reply", label: "Hello", media: [] },
-        ],
-      },
-      sceneFlow: null,
-    });
-
-    expect(flow).not.toContain("runFlow");
-    expect(flow.match(/extendedWaitUntil/gu)).toHaveLength(2);
-    expect(flow.indexOf('"Hello(,')).toBeLessThan(
-      flow.indexOf("waitForAnimationToEnd")
-    );
-  });
-
-  it("waits for an element by its test id too, when it must have one", () => {
-    const flow = attemptFlow({
-      expectation: {
-        list: null,
-        video: null,
-        visible: [
-          { id: "request", label: "Hi", media: [] },
-          { id: "card", label: "Card", media: [], testId: "single-card" },
-        ],
-      },
-      sceneFlow: null,
-    });
-
-    expect(flow.match(/ {6}id: /gu)).toHaveLength(1);
-    expect(flow).toContain('      id: "single-card"');
-  });
-
-  it("waits for an element with no label by its id alone", () => {
-    const flow = attemptFlow({
-      expectation: {
-        list: null,
-        video: null,
-        visible: [
-          { id: "row", media: [], testId: "set-row-1" },
-          { id: "rest", label: "Rest", media: [] },
-        ],
-      },
-      sceneFlow: null,
-    });
-
-    expect(flow).toContain('      id: "set-row-1"');
-    // The row has no text to wait for: its id alone.
-    expect(flow.match(/ {6}text: /gu)).toHaveLength(1);
+    expect(flow).not.toContain("extendedWaitUntil");
   });
 });
 

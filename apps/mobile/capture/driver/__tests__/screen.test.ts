@@ -75,6 +75,20 @@ const check = (nodes: Node[]) =>
   checkScreen(parseHierarchy(hierarchy(nodes)), EXPECTATION, TABS);
 
 describe("the screen check", () => {
+  it("rejects matching labels with no drawable area in both the title and list", () => {
+    const result = check([
+      { ...TITLE, bounds: "[150,60][150,90]" },
+      row("A", 200),
+      { ...row("B", 280), bounds: "[16,280][386,280]" },
+      ...TAB_BAR,
+    ]);
+
+    expect(result.problems.map(({ reason }) => reason)).toEqual([
+      "missing-content",
+      "missing-content",
+    ]);
+  });
+
   it("passes the list from its first item, in order, with the media on screen", () => {
     const result = check([
       TITLE,
