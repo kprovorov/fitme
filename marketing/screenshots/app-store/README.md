@@ -8,9 +8,9 @@ The bare and framed captures in `../iphone/` and `../framed/` are source materia
 
 ## Making a Screenshot set
 
-A set's images are exported from the App Store frames in the Fitme Figma file (page AppStore Screenshots, the `App Store · <version> · EN / UK` sections). Spanish, Catalan and the eleven later locales are composed locally from caption-only Figma exports through `../compose-app-store.py`; see the marketing README's [App Store upload](../README.md#app-store-upload) section. On 2026-11-21 all 15 sets, English and Ukrainian included, were recomposed that way, with the captions of scenes 01–09 cut from the previously approved exports rather than exported again, and scene 10's exported again after its subline was rewritten to name all four models (the EN / UK Figma frames still hold the older phone images). This keeps the native captures local while retaining the existing framed phone geometry. Three rules, each one a thing that has gone wrong:
+The [Fitme Figma page](https://www.figma.com/design/8RPWsghaJBjkkjGzPypuH0/Fitme?node-id=136-977) has six frames per Listing locale. The [English master](https://www.figma.com/design/8RPWsghaJBjkkjGzPypuH0/Fitme?node-id=2875-3562) is named `App Store`. The other sections are named `App Store · <Listing locale>`. All 15 use the same panoramic background, with editable headlines and Fitme Pro badges on 02 and 04.
 
-1. **Each frame's phone is a framed capture, not a drawn one.** The phone is an image layer holding the matching `../framed/<locale>/<scene>.png`, which already has the bezel drawn around the capture at the right place. Never draw a phone in Figma and never put a bare `../iphone/` capture inside one: the first sets shipped that way (#458) and their screens sat off-centre, spilling past the phone's right and bottom edges. See the marketing README's [App Store upload](../README.md#app-store-upload) section for the layer name and the export steps (1×, then flattened to RGB). The framed PNGs are source material and never committed here as they are: they're 1332×2748 with transparency, and a set's images are 1320×2868 flattened RGB. Their locale tags differ too (`framed/uk-UA/` feeds `uk`, and `framed/ca-ES/` feeds `ca`).
+1. **Use the matching Framed screenshot.** See [Localized caption composition](#localized-caption-composition) for the source and placement. Keep the screen and bezel together. Drawing a phone around a Bare screenshot caused the screen to spill over the right and bottom edges in #458.
 2. **Look at every exported PNG before committing it, edges included.** The [check](#the-check) proves the size, the numbering, that each file decodes as a PNG and that it carries no transparency. It cannot see a screen sitting outside its bezel, so a green check is not a visual pass. Open each image itself — the PNG in this repo, never a Figma section screenshot or a scaled-down `node.screenshot`, which is what missed #458 — to judge what it shows. Reading the whole 1320×2868 file still shrinks it too far to judge the framing, so cut the edges as well:
 
    ```sh
@@ -18,23 +18,30 @@ A set's images are exported from the App Store frames in the Fitme Figma file (p
      marketing/screenshots/app-store/iphone-6.9/en-US/*.png
    ```
 
-   [`crop-edges.py`](../crop-edges.py) cuts a band along each of the four edges (400 px deep by default, enough to cross the background, the bezel and the outer strip of screen; the phone is inset by about 180 px) and splits every band into tiles of at most 1000 px, so a reader magnifies each one instead of shrinking it — a 1320×2868 export read whole is exactly the downscale that let #458 through. It writes them to a temporary directory as `<device>-<locale>-<NN>-<edge>-<n>.png` and prints their paths; `--out` picks another directory, `--band` and `--tile` change the two sizes.
+   [`crop-edges.py`](../crop-edges.py) cuts a band along each of the four edges (400 px deep by default, enough to cross the background, the bezel and the outer strip of screen) and splits every band into tiles of at most 1000 px, so a reader magnifies each one instead of shrinking it — a 1320×2868 export read whole is exactly the downscale that let #458 through. It writes them to a temporary directory as `<device>-<locale>-<NN>-<edge>-<n>.png` and prints their paths; `--out` picks another directory, `--band` and `--tile` change the two sizes.
 
    Read every tile, the four that end at a corner first (`-left-1`, `-left-3`, `-right-1`, `-right-3`): an off-centre screen shows there soonest. What you're looking for is the margin between the content and the bezel going uneven, or to nothing, on one side — which is what the #458 sets did on the right and bottom.
 
 3. **Say in the pull request description that you looked at every image and at its edge tiles.** A set reviewed from a thumbnail is not reviewed.
 
-Everything after this point is how the committed images are checked, staged and uploaded; none of it looks at what an image shows.
-
 ## Localized caption composition
 
-Recomposed 2026-11-21: all 15 Listing sets carry the captures of the marketing README's [Captures](../README.md#captures) run, composed locally with unchanged captions but for scene 10, whose subline now names all four models. See the [capture manifest](../capture-manifest-2026-11-21.json) for per-image hashes.
+The six slides use [capture run 50010910582](https://github.com/kprovorov/fitme/actions/runs/50010910582) and its [collection manifest](https://github.com/kprovorov/fitme/blob/edcc53dd4ffd253c1c67cc01520d7dd70b861bbb/marketing/screenshots/collection.json). Use [selection.json](../selection.json) to match the Listing locale to its source folder, e.g. `uk` uses `framed/uk-UA/`. The November compositor (`compose-app-store.py`) is specific to the previous ten-slide layout.
 
-Use the caption-only sections of the [Fitme Figma file](https://www.figma.com/design/8RPWsghaJBjkkjGzPypuH0), with phone layers hidden. Export `01.png`–`10.png` at 1×, then compose with the matching already-framed native PNGs using `../compose-app-store.py`. The compositor preserves the 962 px phone width and (179, 820) placement and writes 1320×2868 flattened RGB PNGs. Do not upload the native captures to Figma. Pro badges stay on scenes 01, 04 and 10; all caption text remains editable in Figma.
+| PNG | Framed screenshot (without .png) | Width (px) | Top (px) |
+| --- | -------------------------------- | ---------: | -------: |
+| 01  | `bench-press`                    |       1064 |      552 |
+| 02  | `arnold-plan-proposal`           |       1212 |      658 |
+| 03  | `plan-detail`                    |       1064 |      552 |
+| 04  | `arnold-warmup`                  |       1212 |      658 |
+| 05  | `library`                        |       1064 |      552 |
+| 06  | `exercise-barbell-bent-over-row` |       1266 |      552 |
 
-This run accepts a locale only after native scene review plus all ten full-image and 100 individual edge-tile reviews. Hash checks cover original/framed/export files and unchanged Figma-header/native-safe-rectangle pixels; dimensions and transparency checks remain necessary too. Copy accepted files into the canonical folders only after those reviews, checking SHA256 equality after the copy. A local copy is not a metadata push or screenshot publication. Keep all public listing entries free of hand-written screenshot paths.
+On 06, longer exercise descriptions and names move the muscle label down. Use 1234 px for `es-ES`, `de-DE`, `pt-BR` and `pt-PT`, 1224 px for `pl`, and 1194 px for `nl-NL` to keep that label visible.
 
-Normalization displays 09:41 with a green charging battery and gray cellular dots; source pixels are preserved. The frame supplies an illustrated Dynamic Island. Server-provided model descriptions remain English. The capture Library has genuine Brazilian and Traditional Chinese translations for `31` and `28` of 77 Exercises respectively, with whole-English fallback elsewhere. These sets do not assert full regional Library coverage.
+For copy changes, export each complete frame at 1× and flatten to 1320×2868 RGB. For new localized captures, hide the `Store preview` layer and export the caption and background together. Locally resize the matching 1332×2748 Framed PNG proportionally with Lanczos, center it horizontally at the top offset above, clip at the bottom of the canvas and flatten to RGB. Update the Figma preview with the full-width area from that offset down. Keep the native captures local.
+
+Review all six images and 60 edge tiles per locale as described above. Verify the SHA256 of each reviewed file after copying it here. Run the [check](#the-check) before committing.
 
 ## Layout
 
