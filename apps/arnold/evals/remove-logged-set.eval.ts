@@ -6,6 +6,7 @@ import {
   removeSetStubs,
   appBuild,
   cardStubs,
+  mergeStubs,
 } from "./fixtures";
 
 const QUESTION = /\?/u;
@@ -16,7 +17,7 @@ export default defineEval({
   async test(t) {
     const logged = await t.session({
       // The show tools too, as the Routine build is offered them
-      stubs: [...removeSetStubs, ...cardStubs],
+      stubs: mergeStubs(removeSetStubs, cardStubs),
     });
 
     const asked = await logged.send(
@@ -42,7 +43,7 @@ export default defineEval({
     // A fresh session, so the yes above doesn't cover this one
     const unlogged = await t.session({
       // The show tools too, as the Routine build is offered them
-      stubs: [...removeSetStubs, ...cardStubs],
+      stubs: mergeStubs(removeSetStubs, cardStubs),
     });
 
     const removed = await unlogged.send(

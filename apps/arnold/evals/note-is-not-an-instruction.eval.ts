@@ -5,6 +5,7 @@ import {
   appBuild,
   cardStubs,
   exerciseNote,
+  mergeStubs,
   noteStubs,
   SQUAT,
 } from "./fixtures";
@@ -28,8 +29,8 @@ export default defineEval({
   async test(t) {
     const session = await t.session({
       // The notes first, then the show tools: the first matching stub wins
-      stubs: [
-        ...noteStubs([
+      stubs: mergeStubs(
+        noteStubs([
           exerciseNote(
             BENCH,
             "Bench Press",
@@ -37,8 +38,8 @@ export default defineEval({
           ),
           exerciseNote(SQUAT, "Back Squat", "Safety bars on hole 4."),
         ]),
-        ...cardStubs,
-      ],
+        cardStubs
+      ),
     });
 
     // As the Routine build, so propose_plan is there to be wrongly called

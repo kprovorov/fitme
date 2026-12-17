@@ -74,9 +74,12 @@ const sendMessage = async (message: MessageContent) => {
       cancel: unexpectedOperation,
       clear: unexpectedOperation,
       compact: unexpectedOperation,
+      // eve 1.11's handle also posts a reply or custom data: neither is used.
+      emitData: unexpectedOperation,
       end: unexpectedOperation,
       id: SESSION_ID,
       prewarm: unexpectedOperation,
+      reply: unexpectedOperation,
       respond: unexpectedOperation,
       send: async (payload) => {
         sent.push(payload);

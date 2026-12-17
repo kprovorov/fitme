@@ -5,6 +5,7 @@ import {
   removeSetStubs,
   appBuild,
   cardStubs,
+  mergeStubs,
 } from "./fixtures";
 
 const TODAY_OR_PLAN = /today[\s\S]*plan[\s\S]*\?/iu;
@@ -15,7 +16,7 @@ export default defineEval({
   async test(t) {
     const session = await t.session({
       // The show tools too, as the Routine build is offered them
-      stubs: [...removeSetStubs, ...cardStubs],
+      stubs: mergeStubs(removeSetStubs, cardStubs),
     });
 
     const asked = await session.send("Remove the last bench press set.", {
