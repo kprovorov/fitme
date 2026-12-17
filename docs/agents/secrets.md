@@ -52,6 +52,17 @@ The `preview` environment is Vercel's Preview target. It holds only `/Api` `CLER
 
 Rotating a secret two apps share (`ARNOLD_RESET_SECRET`) changes it on both at once, so redeploy both back to back.
 
+### Switching Clerk's signing key
+
+`apps/api` and `apps/arnold` pin the Clerk instance's public key (`CLERK_JWT_KEY`, verified without a network call), so a pinned key accepts only tokens that key signed. MCP, web and mobile verify through Clerk's JWKS with the secret key and need nothing. Each instance (development, production) switches on its own, with its own keys. Switching from RSA-2048 to RSA-3072 (Clerk Dashboard → API keys → Signing keys):
+
+1. Before the switch the instance's JWKS lists both keys. Pin both: `pnpm --silent db clerk:jwt-key` (development) or `pnpm --silent db clerk:jwt-key clerk.fitmeproject.com` (production) prints them comma-separated, the form `@clerk/backend` (3.38.0 or later) reads. Put that into root `CLERK_JWT_KEY_DEVELOPMENT` or root `CLERK_JWT_KEY` in `prod`, and for development also into `fitme-api`'s Vercel Development target by hand (it isn't synced).
+2. Redeploy `fitme-api` and `fitme-arnold`, and check a signed-in app still reads its data.
+3. Switch in the dashboard. The old key keeps verifying for 30 days, and the switch can be rolled back meanwhile.
+4. Once Clerk has revoked the old key (it leaves the JWKS), run the script again, which now prints the new key alone, pin that and redeploy both apps again.
+
+Never pin only the new key before the switch, or only the old key after it: every request with a session token then answers 401.
+
 ## Handling values
 
 Secret values never go into an agent's output, a thread log or a command line:

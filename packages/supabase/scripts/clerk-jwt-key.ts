@@ -1,34 +1,43 @@
-// Prints the PEM public key of a Clerk instance on one line, the value of
-// apps/arnold's CLERK_JWT_KEY, which its channel verifies session tokens
-// with. Reads the instance's public JWKS, so it needs no credentials.
+// Prints the PEM public keys of a Clerk instance, the value of the
+// CLERK_JWT_KEY that apps/api and apps/arnold verify session tokens with.
+// Reads the instance's public JWKS, so it needs no credentials.
 //
 // Usage: clerk-jwt-key [frontend-api-domain]
-// The domain defaults to [auth.third_party.clerk] in supabase/config.toml (the
-// development instance); pass clerk.fitmeproject.com for production.
+// The domain defaults to the development instance; pass clerk.fitmeproject.com
+// for production.
+//
+// Each key is printed on one line, and several keys are joined with commas,
+// the form @clerk/backend reads a pinned CLERK_JWT_KEY in. An instance lists
+// more than one key while its signing key is being switched (RSA-2048 to
+// RSA-3072): both must be pinned until the old key is revoked, or tokens
+// signed with the other one are refused.
 
 import { createPublicKey } from "node:crypto";
-import { readFileSync } from "node:fs";
 
-const CLERK_DOMAIN =
-  /\[auth\.third_party\.clerk\][^[]*?domain\s*=\s*"(?<domain>[^"]+)"/u;
+// The development instance's Frontend API (public: it's in its publishable
+// key). The E2E Users and every local and preview Clerk session live on it.
+const DEVELOPMENT_DOMAIN = "fitting-rattler-3649.clerk.accounts.dev";
 
-const configuredDomain = (): string => {
-  const config = readFileSync(
-    new URL("../supabase/config.toml", import.meta.url),
-    "utf-8"
-  );
-
-  const domain = CLERK_DOMAIN.exec(config)?.groups?.domain;
-
-  if (domain === undefined || domain === "") {
-    throw new Error("No [auth.third_party.clerk] domain in config.toml");
+const pemOf = (key: unknown, domain: string): string => {
+  if (!(key instanceof Object)) {
+    throw new TypeError(`Expected a key object in the JWKS of ${domain}`);
   }
 
-  return domain;
+  return (
+    createPublicKey({
+      format: "jwk",
+      key: Object.fromEntries(Object.entries(key)),
+    })
+      .export({ format: "pem", type: "spki" })
+      .toString()
+      // One line, so it survives env files and Infisical; Clerk strips the
+      // line breaks before parsing the key anyway.
+      .replaceAll("\n", "")
+  );
 };
 
 const main = async () => {
-  const domain = process.argv[2] ?? configuredDomain();
+  const domain = process.argv[2] ?? DEVELOPMENT_DOMAIN;
   const response = await fetch(`https://${domain}/.well-known/jwks.json`);
 
   if (!response.ok) {
@@ -42,29 +51,15 @@ const main = async () => {
   if (
     !(jwks instanceof Object) ||
     !("keys" in jwks) ||
-    !Array.isArray(jwks.keys)
+    !Array.isArray(jwks.keys) ||
+    jwks.keys.length === 0
   ) {
-    throw new Error(`Expected one key in the JWKS of ${domain}`);
+    throw new Error(`Expected at least one key in the JWKS of ${domain}`);
   }
 
   const keys: unknown[] = jwks.keys;
-  // Clerk signs session tokens with a single RS256 instance key.
-  const [key] = keys;
 
-  if (keys.length !== 1 || !(key instanceof Object)) {
-    throw new Error(`Expected one key in the JWKS of ${domain}`);
-  }
-
-  const pem = createPublicKey({
-    format: "jwk",
-    key: Object.fromEntries(Object.entries(key)),
-  })
-    .export({ format: "pem", type: "spki" })
-    .toString();
-
-  // One line, so it survives `supabase secrets set` and dotenv files; Clerk
-  // strips the line breaks before parsing the key anyway.
-  console.log(pem.replaceAll("\n", ""));
+  console.log(keys.map((key) => pemOf(key, domain)).join(","));
 };
 
 try {

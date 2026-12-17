@@ -98,7 +98,7 @@ pnpm --filter @fitme/services test:integration # services inside withService/asU
 pnpm db start            # supabase start     (alias for pnpm --filter @fitme/supabase start; Supabase CLI v3 can't read a stack v2 started: "Unable to decode state … Missing key … pin" → scripts/destroy-stale-stacks.sh "$PWD" destroys it with v2, then start again)
 pnpm db types:generate   # regenerate packages/supabase/src/database.types.ts
 pnpm --filter @fitme/db schema:generate # regenerate packages/db's Drizzle schema (src/schema.ts, src/relations.ts) from the local stack
-pnpm --silent db clerk:jwt-key [domain] # print a Clerk instance's JWT public key (CLERK_JWT_KEY); defaults to the dev instance
+pnpm --silent db clerk:jwt-key [domain] # print a Clerk instance's JWT public keys (CLERK_JWT_KEY: every key its JWKS lists, comma-separated, two while a signing key switch is under way); defaults to the dev instance, clerk.fitmeproject.com for production
 
 # Single test file
 pnpm --filter @fitme/core exec vitest run src/__tests__/formatters.test.ts
@@ -748,7 +748,7 @@ Every value comes from Infisical (project Fitme, one folder per app, `dev` for l
 - `PORT` (default 3003)
 - `MIN_APP_VERSION` — minimum supported app version (`x.y.z`) for every platform, served by `GET /v1/client-config`; unset means no minimum.
 - `MIN_APP_VERSION_IOS`, `MIN_APP_VERSION_ANDROID`, `MIN_APP_VERSION_WEB` — a platform's own minimum, overriding `MIN_APP_VERSION` when set and valid. All four are set directly in the `fitme-api` Vercel project's Production, never in Infisical (a deliberate exception: an Infisical `prod` `/Api` copy would overwrite Vercel's on every sync); a change takes effect on the API's next deployment.
-- `CLERK_JWT_KEY` — the Clerk instance's PEM public key (`pnpm --silent db clerk:jwt-key`): the production instance's in Production, the development instance's everywhere else. Unset → every User-data route answers a reported 500
+- `CLERK_JWT_KEY` — the Clerk instance's PEM public key, or keys comma-separated (`pnpm --silent db clerk:jwt-key`; see `docs/agents/secrets.md`, Switching Clerk's signing key): the production instance's in Production, the development instance's everywhere else. Unset → every User-data route answers a reported 500
 - `FITME_DATABASE_URL` — see below, with `?application_name=api`; unset → every User-data route answers a reported 500
 - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — the Upstash Redis database each User's requests are counted in (Production only). Unset outside production or on a Vercel preview → an in-memory limiter; unset in production → startup fails
 - `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_WINDOW_SECONDS` — requests per User per fixed window, default 300 per 60 seconds; positive integers only, anything else fails at startup
@@ -787,7 +787,7 @@ Every value comes from Infisical (project Fitme, one folder per app, `dev` for l
 
 `apps/arnold` (see `apps/arnold/.env.example`; `eve dev` loads `apps/arnold/.env`; deployed, the Vercel project's environment):
 
-- `CLERK_JWT_KEY` — the Clerk instance's PEM public key (`pnpm --silent db clerk:jwt-key`); the channel verifies session tokens against it. Missing → requests with a token answer 500 (reported to Sentry once per instance, and at startup on production).
+- `CLERK_JWT_KEY` — the Clerk instance's PEM public key, or keys comma-separated (`pnpm --silent db clerk:jwt-key`; see `docs/agents/secrets.md`, Switching Clerk's signing key); the channel verifies session tokens against it. Missing → requests with a token answer 500 (reported to Sentry once per instance, and at startup on production).
 - `REVENUECAT_SECRET_KEY` — RevenueCat's secret API key (v1, `sk_…`), server-only; the channel checks the "Fitme Pro" entitlement with it. Missing → every request with a valid token answers 503 `arnold_pro_check_unavailable`.
 - `FITME_DATABASE_URL` — see below, with `?application_name=arnold`
 - `AI_GATEWAY_API_KEY` — local only (`pnpm dev:arnold`, `pnpm arnold eval`): a Vercel AI Gateway key (`provorovdev` team → AI Gateway → API Keys). Never set on Vercel: deployed, Arnold authenticates to the Gateway through OIDC. Without either, every Arnold turn fails at the model call.
