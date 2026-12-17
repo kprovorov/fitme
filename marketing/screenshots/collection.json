@@ -1,0 +1,1909 @@
+{
+  "captures": [
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/bench-press.png",
+        "sha256": "99591f514a98595f39238d9fd8728383642161f2940c866bfd40b84748da1d5d"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/bench-press.png",
+        "sha256": "52e0047bd32ba8c0c28c6797361a0da7acb843d6ffb5f96514dd1d4e961bd693"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/plan-detail.png",
+        "sha256": "c3f0b50a4ecb24ee962980d1c73459d08b37667a605c79c641d3695e6e1fa5c7"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/plan-detail.png",
+        "sha256": "f934856741a692f1f080a4ab99ab04a589d33c4223f4f2ebca50c2864811eaf8"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/arnold-plan-proposal.png",
+        "sha256": "0f5938a09efbd6fbfc2a06d1c2810d3c358421b3873d6c6670fe402a703118bf"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/arnold-plan-proposal.png",
+        "sha256": "669205d81abcb48462215b7bc183ba29ef0870772e38059fd70fa27ae1a89308"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/arnold-warmup.png",
+        "sha256": "553921b77edf5f1b3fd4e6cc1baf68a419a52d41e447ab6d70de17e4a0676ea7"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/arnold-warmup.png",
+        "sha256": "9a363d2b6b6472e0d4040858483de7ddad30c645f34b90ef2f9f2449b13fb12f"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/library.png",
+        "sha256": "c948ab0d9039bda5a603f796fbcf672787a82c8c2553e948a234a0ef5ef19228"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/library.png",
+        "sha256": "edfe115eae257b9f1c07a326c6e595057e792accf33cb25cc8acd12ecbdbf7aa"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/exercise-barbell-bent-over-row.png",
+        "sha256": "756bac99d8e83d266f0fc56c643cf876a933bd8f8d1b15fdcf43fd92876c4f0d"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/exercise-barbell-bent-over-row.png",
+        "sha256": "c9151c6db0934abb9ad7a029b62852d3a95e31dc7c6903124e8862cf79d99627"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/exercise-cable-bar-curl.png",
+        "sha256": "8477c1bdc44ce65a1393036b9e6af591af6cb6a5ab621f3c7d9a612fd5312903"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/exercise-cable-bar-curl.png",
+        "sha256": "272c5759fffa69bbb26f52ab17e3ede5716b7076cf2fe3a63a96134570bed7d0"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/exercise-kettlebell-single-arm-row.png",
+        "sha256": "ecbf9952b61ce09eb4acebc9918f6a115388a60abab9a79938dc06f9d1bcce70"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/exercise-kettlebell-single-arm-row.png",
+        "sha256": "e35585495ea1cacf7b2f87cc3ba50071e580be05cf42041eded17f23c4f80a0d"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "en",
+      "bare": {
+        "path": "marketing/screenshots/iphone/en-US/exercise-machine-pulldown.png",
+        "sha256": "78879e0b838cab4f475228c0b52cc200092db7170dd3290dd2e4978db19f53ce"
+      },
+      "folder": "en-US",
+      "framed": {
+        "path": "marketing/screenshots/framed/en-US/exercise-machine-pulldown.png",
+        "sha256": "3cf10b68e56649f5fd94748b6ab95b30d35e8bd39904a93d67a88e3896145211"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/bench-press.png",
+        "sha256": "11346ed01f4d883679281441e44bb7e1b3c8bea598d1cce8ca7de41417d4c275"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/bench-press.png",
+        "sha256": "c4e9cc37fd8ecd0efac96f46f01594238beffad4fcca75670ff8c6eb78b3fd7b"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/plan-detail.png",
+        "sha256": "1febaf6bfed2ce819b042c8a5151d2d6dce504d7812ec0bba8a28b77e2f942c7"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/plan-detail.png",
+        "sha256": "fbe400c80f12e00e4ad6af8d13dea2131d66a9102f20308fcc39b7acda515e2f"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/arnold-plan-proposal.png",
+        "sha256": "98f6ab7ce30a66c042b3fc7c45d56476a33b002584ae95f743fdea99c5f38f01"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/arnold-plan-proposal.png",
+        "sha256": "8b0a09f52247191b1a5e9351d24f52eea36d1ac4c0b4f1d3cc38c21681ab3aec"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/arnold-warmup.png",
+        "sha256": "a09aa0f4680ebd40f8cc6e937b204150dd219148b7ad2ed75bb28aa26dac77f4"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/arnold-warmup.png",
+        "sha256": "e848da87e20a85a3abaa58a72aa06a70258e20467decf81eacac7f9bf471a475"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/library.png",
+        "sha256": "64cef6bea48a7886a1ad7f1f925351e8da7e9378dc022fb39d8ba9371cf68503"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/library.png",
+        "sha256": "de3f61df51c17c8fdf37a515944168897628a0d3673f262883e0ebb5e8e07615"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/exercise-barbell-bent-over-row.png",
+        "sha256": "aa281152bc18bcd5c9f8edddd29202f0cf86fb9000ecc1661e799d05c1e9fc41"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/exercise-barbell-bent-over-row.png",
+        "sha256": "1b16f1454c96961d66f32d981e10b41ad0b9cd2519055767c56292f7403322db"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/exercise-cable-bar-curl.png",
+        "sha256": "1143fab8396590fde5d87ec4e6c12ad5764d415cfe8d690ce9e8faee598f0f35"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/exercise-cable-bar-curl.png",
+        "sha256": "e219dcb2a540a503b9767e97e0959a5a045e082b1c394d61c265178c7b2c6103"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/exercise-kettlebell-single-arm-row.png",
+        "sha256": "85d5fac9675716484494da479d481c28c1f851dca0f21ffe1c78da65835e9209"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/exercise-kettlebell-single-arm-row.png",
+        "sha256": "35b6a61f0d337c3ada23af3d101e74dce12f40cb7addea8fdc77052db2977165"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "uk",
+      "bare": {
+        "path": "marketing/screenshots/iphone/uk-UA/exercise-machine-pulldown.png",
+        "sha256": "4f03ec0a81e966865149212c217528a420ab84c3a8057936d0d535cdccb9311d"
+      },
+      "folder": "uk-UA",
+      "framed": {
+        "path": "marketing/screenshots/framed/uk-UA/exercise-machine-pulldown.png",
+        "sha256": "052196ebb155a8075341483433b12d5f38e7d82073b852048d5cdabc8cd1365e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/bench-press.png",
+        "sha256": "25c2f394e0db2a934e20bad70733b129a43ee6546d423f57a3a1b8534b4ee3d9"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/bench-press.png",
+        "sha256": "b6de7598e27aaab402de0b4f799d340adbb9fcc41aa3ef25a04ca0020bc5ccc8"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/plan-detail.png",
+        "sha256": "0a578f30a286c390078c3768be637d6b63c13009b614f100fd105fe234cb2d3e"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/plan-detail.png",
+        "sha256": "5546271636d478b5844fec3a4ac09f80588ac9ab76b79658169320f651398860"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/arnold-plan-proposal.png",
+        "sha256": "a7234941440fcabdbfe369d420fd41ad7beb1320f2884bc36f4c224b44e4619d"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/arnold-plan-proposal.png",
+        "sha256": "366665eba519834d0c612eb89f3128b829d3a9d2470222b9ce48a63caeb79a9e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/arnold-warmup.png",
+        "sha256": "3906742d20f6cc84f927a08b94222f02b3d16ca6610f9b21f29709b02da1998a"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/arnold-warmup.png",
+        "sha256": "2eb9828e7927f39f642893f72fe95cf627f851430a812d36a0a568564a87c3c7"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/library.png",
+        "sha256": "cf6ba22ac190528a07455495e66d8d35289b6a80fa5ac2171b5a1b34785473b5"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/library.png",
+        "sha256": "1f1a7ee60ee592f083e08b188d397ee83617eac526a6402a4e2d732fc819ffa2"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/exercise-barbell-bent-over-row.png",
+        "sha256": "6ec509af51abb50b4401cc8aaa64b8abab6b020c19c6491296147d3d8971ed79"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/exercise-barbell-bent-over-row.png",
+        "sha256": "e14edd0e13ce40076d06d40eb07f84fbbb1a594cb53eb977e079211ca75317ae"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/exercise-cable-bar-curl.png",
+        "sha256": "b7800760ca45d26833c7bf0d0177d76ae749d034b784cd4785bfa75382205424"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/exercise-cable-bar-curl.png",
+        "sha256": "1f7ab400d95f3b26a383ad0eb7bceaff6ef6b4ce5fbc859a7eda8859480d5c58"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/exercise-kettlebell-single-arm-row.png",
+        "sha256": "33c5caffa66af980b57e85d3ab94bdfca835ac33e87c12eabc16680ec1ae8709"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/exercise-kettlebell-single-arm-row.png",
+        "sha256": "9fa7c7eea8d747ea678795ad14ecf6667c64968c76d954c5bba720e7c5f7bcd5"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "es",
+      "bare": {
+        "path": "marketing/screenshots/iphone/es-ES/exercise-machine-pulldown.png",
+        "sha256": "60ef1b6057f50e8fa1d95f2c4a9b20bc425a83a18d62623894df9d9b9c1c09d1"
+      },
+      "folder": "es-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/es-ES/exercise-machine-pulldown.png",
+        "sha256": "5b85c713375eb2f74482b93078219c325d2fa16f3213e70c71dd28c8c114b762"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/bench-press.png",
+        "sha256": "789b8f61602d9341febba84c2d556750f5f9c44dabfc22d22d6f7f92bcccb939"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/bench-press.png",
+        "sha256": "74cae5467402e611348160cd94a5c04656617401959f4a86e54f04b78991a7d5"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/plan-detail.png",
+        "sha256": "442026606b2f9d3581553e80cf0f3f9d718f43b6f5886b2820e02f52247f402b"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/plan-detail.png",
+        "sha256": "d645604d58db5935e29d260c5b4aa6e52e97dc3aca67a6441dbce2f422b38d01"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/arnold-plan-proposal.png",
+        "sha256": "b5038736d8d5ebd946fe0528ab518b73ea897928ecf9475972cdf54a42adfa4a"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/arnold-plan-proposal.png",
+        "sha256": "1339f293d45328e395e1d66f7025cfaf6ceae2d2e3357e94b5f9546c4d4913ea"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/arnold-warmup.png",
+        "sha256": "495f2992c3d979a2bb6b6cae4fe5aa47eb3475e79a81d49a188bd6d0defb67b6"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/arnold-warmup.png",
+        "sha256": "5e7ef9249894c87e14e01e674922f950ae900b831b8f4c78568b7dd53c827447"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/library.png",
+        "sha256": "8fc49e52b12df7b8b50b3499b7183f2dbc682d3ab0f047249396b54831234360"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/library.png",
+        "sha256": "712b3b703f673a5a76e92de3ba8cbbcb62742d96b2950fdeed26ceafc8d01f59"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/exercise-barbell-bent-over-row.png",
+        "sha256": "21f8241c38de9c5dfc7292add7377b2d354d1c9819f66c0a55c1e80bf49bc638"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/exercise-barbell-bent-over-row.png",
+        "sha256": "17a77b834800fa90a59fc941bee58e5395a55760f60c984b2c303ca4556a1b24"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/exercise-cable-bar-curl.png",
+        "sha256": "016e0820eb12a6dc1af25d25c80e246adb091a70e5b86f9dc7b0f979ef19376e"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/exercise-cable-bar-curl.png",
+        "sha256": "cdf64d44dac40292d24260f6c7bca9234341eb6ed9adcaa8651200c13d787c00"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/exercise-kettlebell-single-arm-row.png",
+        "sha256": "50aef261860f252ec53f774295f3b03328e52f3129dc175d65ea928bdeb660de"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/exercise-kettlebell-single-arm-row.png",
+        "sha256": "0522764042ea809004bda1b6f5dbd5bb193d4ffcbcb8e741807c0b1bdfa819ea"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "ca",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ca-ES/exercise-machine-pulldown.png",
+        "sha256": "31fa8df4ddeb8c51da06cbd2f6e090c04060815362e25aef811f46145b080443"
+      },
+      "folder": "ca-ES",
+      "framed": {
+        "path": "marketing/screenshots/framed/ca-ES/exercise-machine-pulldown.png",
+        "sha256": "2b78da19f6098c38ae3034bf23b0f7daf2dd40dde0e394e0f00df515612d26fc"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/bench-press.png",
+        "sha256": "c2748a927bc8dbf12a089d47d58761b6f5b8802bd47fdbf903cd391de1c3cfd8"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/bench-press.png",
+        "sha256": "e01c5ae961b2b378f7b0b1026a7bd6df9aaa42984b35d0952870d2677f91a33c"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/plan-detail.png",
+        "sha256": "d2e8e3ff29347c1deb73acb9d2af7f0d2599f09f91407e58fc74914d7a81e7ed"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/plan-detail.png",
+        "sha256": "6115b5b3a5de53b5a447d41e086711c48cc4afe023da203a543487725265398c"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/arnold-plan-proposal.png",
+        "sha256": "b7f985960ed91cc2e264dce9ab7f9aa6f86fbb3c8bd1b8c6eefc30375480d155"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/arnold-plan-proposal.png",
+        "sha256": "9613b1a4a3625b82d05b75f1650d8034c788ddefb25b459029607b178b8646f5"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/arnold-warmup.png",
+        "sha256": "f4808596e7336061707675de1b9e8c2f9dc3b4300b3d444d1ab7e2986478bfdb"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/arnold-warmup.png",
+        "sha256": "cb63afa49361e4e271ff5eb9ccd54538c3b2611627b3d9956350776ccb7f6d17"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/library.png",
+        "sha256": "cbb92c48efa3077689c53a682ff9c1c631376191e68952ffe33d2cd06759b960"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/library.png",
+        "sha256": "7d94292590a4eeed6c1099b78a5e000519e812aeb62dd290bb8daf71662e4ef4"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/exercise-barbell-bent-over-row.png",
+        "sha256": "bc84ae5dbfb8c124a3faa4d26a0549495abd4a94ba9d864d69465ac9fa9cfe76"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/exercise-barbell-bent-over-row.png",
+        "sha256": "a5a917e71e20be95b01dec7295ba3447cb3a118e909153a3e25e8976cfbaf7cb"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/exercise-cable-bar-curl.png",
+        "sha256": "b16019b5c88e32fedfea90401e80997fceb0a25702740a710b4d3303f4386cbb"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/exercise-cable-bar-curl.png",
+        "sha256": "924e03cc542c383fcd35d953334a64586f57e24ab3e5f35c0dd8a6e6beae0270"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/exercise-kettlebell-single-arm-row.png",
+        "sha256": "a0ceff4bbff0432073f3da5ff9ef152e86adb39718f8c27f82be97f4dacaf0de"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/exercise-kettlebell-single-arm-row.png",
+        "sha256": "b2c63032e78352a2b05ca93a6043ff1e4f0480e7438a0e36c1f75f260b98cfa4"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "fr",
+      "bare": {
+        "path": "marketing/screenshots/iphone/fr-FR/exercise-machine-pulldown.png",
+        "sha256": "5e731366952eb68e30f47eac0cd6070e34c14a9dc55f1737cfa8c87bc4c68226"
+      },
+      "folder": "fr-FR",
+      "framed": {
+        "path": "marketing/screenshots/framed/fr-FR/exercise-machine-pulldown.png",
+        "sha256": "fc9e4af3a7b3104fd498a79f7ac4e40d77f1162ead26ad2aa7d826c3db6d31e6"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/bench-press.png",
+        "sha256": "ef9436210ebb1f40a68b43ed878c7385301ec44c0fb367a5350b5812f88f1498"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/bench-press.png",
+        "sha256": "9e3c03e4a6760a58a9e25553d75bc5e8d0a8999584b006cb5e91bb9f3cf1c321"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/plan-detail.png",
+        "sha256": "c5733fd88c04c3f2dda3ce05b44fd431ddc53d87966f48a4f3655b0671f224a9"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/plan-detail.png",
+        "sha256": "ffe4c205ee59ff31d6d2abc46877eea887476b25b083c009aa245875be55e6de"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/arnold-plan-proposal.png",
+        "sha256": "86fea1ef1a3579a6dc971451136ef586ce1a75873f6524b8e9808888cbc2045f"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/arnold-plan-proposal.png",
+        "sha256": "deffdf3f1ce121e968eae1eef79b60648c3fdefa1c42876d0961a6f9301c9890"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/arnold-warmup.png",
+        "sha256": "5ddfa975316f0bf531cb6440f107a0ab99dcb2b964eb8774699b137700adb9be"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/arnold-warmup.png",
+        "sha256": "26202ee27ff4426c215c650cec0a4919526760e02bc35048f554982774d27b22"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/library.png",
+        "sha256": "6040dfe5a0cb4d666d5a02f6e7cc2ce216c76506df22b44d6e8097622700dfbc"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/library.png",
+        "sha256": "8c9d9b024d655a0f434e646ed3a7da653357ace88495bf4f31fcc93849ef9fd6"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/exercise-barbell-bent-over-row.png",
+        "sha256": "3206c4e65917353eda88d24533441923da4407953a831a8892c5c223edf066dc"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/exercise-barbell-bent-over-row.png",
+        "sha256": "ed80b46ff343e41bde173cb9c6dd5c5827d9b96069d58051fde671ef2a441dd0"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/exercise-cable-bar-curl.png",
+        "sha256": "fbf9ea9295681dee16e3c20048953cabd1625473690915199010acf35e4be969"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/exercise-cable-bar-curl.png",
+        "sha256": "44fef3840b0da85c3b30807c4bc8d4057b14a0c971614eb7c8817e365e80889a"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/exercise-kettlebell-single-arm-row.png",
+        "sha256": "d53a034c9a4f1e1800bb31ee653f9719d334fb59ef3354fe78601234f4de6261"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/exercise-kettlebell-single-arm-row.png",
+        "sha256": "ed8ecc5459e18761cd02773d71561fa9c7c2d95834e84374d33c988f5a42715b"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "de",
+      "bare": {
+        "path": "marketing/screenshots/iphone/de-DE/exercise-machine-pulldown.png",
+        "sha256": "feb2cd444f63565a6237495d38b9d318642eabbef47b5d0d60cc7fa6dacff993"
+      },
+      "folder": "de-DE",
+      "framed": {
+        "path": "marketing/screenshots/framed/de-DE/exercise-machine-pulldown.png",
+        "sha256": "5a866984ffdba38bbad10873b25075439dd9b8172dfb98e9bfc13747cbae21de"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/bench-press.png",
+        "sha256": "f5ba1b36054ba04c7e98eb7a9df7da1a17f3013015f48e6fc28e768e0addf273"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/bench-press.png",
+        "sha256": "71109b563adf69c6b323784d29beebb5e995b61b0241c77d774d40fa9494c1f8"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/plan-detail.png",
+        "sha256": "8bb9f47df07fa05e4fe32f0e7f5f25d550c2780f45b852feddcf8aa154c6040d"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/plan-detail.png",
+        "sha256": "16c335e6a0c2a2e457cca213613c2061d24e3f74c0d2ed4748c8dbf9d7b3ade3"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/arnold-plan-proposal.png",
+        "sha256": "baf4b256b5456a93a7347123727f36ce23743dfd1bd705eb8d9a0d995d379b2a"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/arnold-plan-proposal.png",
+        "sha256": "f5da28134cc2acdc1c361dd407d4090fbcb47a2cd24bd5a81b722520c2f7b750"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/arnold-warmup.png",
+        "sha256": "d9753fe10bd3ce7fe58aafdb87a4d595fbba940e25e5ef9feed90cad0d8b774a"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/arnold-warmup.png",
+        "sha256": "754e5d76b1f70b52017923e9fbfd8a4cadc9a7a9878301345f6a4df4c09b2eb2"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/library.png",
+        "sha256": "f46de71c5412275ab3d9990d1277a49d8ee966d3f897b58b50fd2dcbc270a8e6"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/library.png",
+        "sha256": "8aa7ca9ce1a846fabb771e85adec46dda4e00a07032ef384df1acac9022d94ff"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/exercise-barbell-bent-over-row.png",
+        "sha256": "59883d8c0982f02491998ccf5878b90fbe68cc3870c2e751482b66de8f669f7a"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/exercise-barbell-bent-over-row.png",
+        "sha256": "34ddec84c9ea9bcd971636a7b79704ca8b324a356979a3e1119f5aa8477ee260"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/exercise-cable-bar-curl.png",
+        "sha256": "05ccb395735a5d8bbcf3f6b65e43a08c1886842464c3463d082070cb19b8deaa"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/exercise-cable-bar-curl.png",
+        "sha256": "b9690d34dbe6e5232df370d0d78d2903f92dd7bf6857037145b50cdef2a7549e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/exercise-kettlebell-single-arm-row.png",
+        "sha256": "09ada53a8ca1f3bd0855a54612b3ff4ca3ad506d04ffbbeca13c187b27695466"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/exercise-kettlebell-single-arm-row.png",
+        "sha256": "3bd4967ae01e9577296024fb8bcf169004685d1997c99d0e9ab7f06a49a3a66f"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "it",
+      "bare": {
+        "path": "marketing/screenshots/iphone/it-IT/exercise-machine-pulldown.png",
+        "sha256": "0d57a873d5d87ace6af36d00fc3567b72adc24e83cf9917b77d242ae1a1ae3c6"
+      },
+      "folder": "it-IT",
+      "framed": {
+        "path": "marketing/screenshots/framed/it-IT/exercise-machine-pulldown.png",
+        "sha256": "0536b8887272a51c5241c327bbe15802f5b33151ef39e315d9c86373a886e8dd"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/bench-press.png",
+        "sha256": "d109974006f4571707306f2b0d6d878d28133c89456a7fb3978237204349a678"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/bench-press.png",
+        "sha256": "b5ab7d12cbda6ee65135a4ae550136493626614de5e77254e38eec3de22a4859"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/plan-detail.png",
+        "sha256": "603da2b188b707a7b9c78d5d09881bc7ec8872d7c5c97050d228c697e729a193"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/plan-detail.png",
+        "sha256": "19453a0b0a00d5519e5115e910bf048bf3baa9d7c842f841f4b7251915147716"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/arnold-plan-proposal.png",
+        "sha256": "0d69c9b34cd7195e80e3b3359eac4217942a56210d14cf7fb735511f1c1b3f4b"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/arnold-plan-proposal.png",
+        "sha256": "4b383e71b46190595a30805c900e961e31800bd16264b65b13a7168bff2acfdd"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/arnold-warmup.png",
+        "sha256": "1266353632042507a02234c0e726f0af661bd2781fcdf31a43b8b906ba1f3d6f"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/arnold-warmup.png",
+        "sha256": "3ab2fa93a45b2abe9b97989958fc09c8106a46e4a13a209fb0e34bb7d6185644"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/library.png",
+        "sha256": "376dc5c56d5d5f39a64f6d6528c9536ee07f3c7580624408e006c6d95be058aa"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/library.png",
+        "sha256": "8d62251aa54da2524ca842b928fee938b554b9ed52d484937c5c202e03f2ff23"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/exercise-barbell-bent-over-row.png",
+        "sha256": "dca7eed17c3403d3ea2682a0eedf816aed1c46c240597041c2119e7e1acd5250"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/exercise-barbell-bent-over-row.png",
+        "sha256": "c27d4e9277adaa7220796a10150420e73ca059e7654d937f9344687a238ebb1a"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/exercise-cable-bar-curl.png",
+        "sha256": "48ece0254fc6e070f29056c0d609f88652ed020dfda6fe4ed57e72a48003ea80"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/exercise-cable-bar-curl.png",
+        "sha256": "8d2c75924608b737bfd580fab93c51e837b86090324fb068e64cd5150052033b"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/exercise-kettlebell-single-arm-row.png",
+        "sha256": "6d907ce063077b832500af08dc734a91f41a17750be2928cb3243360194a7d82"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/exercise-kettlebell-single-arm-row.png",
+        "sha256": "fa6e6a9211db94b1aa22705a3e64dfe9102d5f9d2a842a6cb1d5bdb84d5f8d25"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-BR/exercise-machine-pulldown.png",
+        "sha256": "d2b36eed2edd8cb7214680d4a7eebc9e83977195b761bb8d9845a45b3c5f4cf8"
+      },
+      "folder": "pt-BR",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-BR/exercise-machine-pulldown.png",
+        "sha256": "2bf174880018024bbcdd6d5db9424afba22392e56ac9854f65579078d6e25c2e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/bench-press.png",
+        "sha256": "6cb10dbf81baa7dfd3725e3caccbe52c080c011662d7d907956811e3c2015dc3"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/bench-press.png",
+        "sha256": "9f5fe1869ae95b652c117dfabf53a821b7f3aa2d12c06eab436c12ca2000ef6e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/plan-detail.png",
+        "sha256": "c5e9c28bf7772055e475ecf8c0387433447bfa8df334d2081f2b6721b36f72e7"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/plan-detail.png",
+        "sha256": "fa4bfd458115d606652b1e1ae6af03a2c34bf76c28ce27ef8538991bc325bdc8"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/arnold-plan-proposal.png",
+        "sha256": "317db382af5fb32bf6f16a36ba4f4a3574088c36ff8b3754e1b2576e447c61d6"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/arnold-plan-proposal.png",
+        "sha256": "ff146b9a517018cd4f489f4913754a7165cd290e73c4a1b53ecd5ed881da9791"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/arnold-warmup.png",
+        "sha256": "c497c3ed0d8ebaecd2ddc0ec6452ac487072ab3b1c2b7638dd7e26aa109ff225"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/arnold-warmup.png",
+        "sha256": "7cb8576f9600b3c2027f293f454b062e80a2f0fe9f5c0ee208d232c16d41799b"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/library.png",
+        "sha256": "0dfd5e229630a00e12dbcc402458ac418ae99dbf24d3cf3733ad2e2c185b107e"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/library.png",
+        "sha256": "3cbe9d7437aeb311921281803bb74bfcdc9cb64a516f3bc218883730b70b3886"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/exercise-barbell-bent-over-row.png",
+        "sha256": "b0cedf37820b5e88909401d4620e9e3a3ac7e44b4a22201bacfe50bd1011feed"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/exercise-barbell-bent-over-row.png",
+        "sha256": "8657ffba749875dc729be09e07a0f0ec48d01fdb076038ead2820565daf4ec6b"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/exercise-cable-bar-curl.png",
+        "sha256": "dc27bbc8806b2c51ceb8e12dfc8bb1a77a5f188dbfee70e6c651a3440831d326"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/exercise-cable-bar-curl.png",
+        "sha256": "1f609c99409d2f4ebd943ae1454b5a6a38e1fd409413b8fc9ed80de1ca7fcfb3"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/exercise-kettlebell-single-arm-row.png",
+        "sha256": "daf1ec39a3c7b79612170b9e89170840e227e728aeb88b6dbaa347aef5d83fb4"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/exercise-kettlebell-single-arm-row.png",
+        "sha256": "94d1672c0e9c3af1801cf202fe1954fc36d3d4fc340d28e629b6bc35607db79a"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pt-PT/exercise-machine-pulldown.png",
+        "sha256": "ff80a3bfd027bedfe41ad8231d1fd80e47c444355e9d97ccbd9df329cafc0492"
+      },
+      "folder": "pt-PT",
+      "framed": {
+        "path": "marketing/screenshots/framed/pt-PT/exercise-machine-pulldown.png",
+        "sha256": "f1862abb49e32d5246fd7867f9776e088a9254107a1de4536d1e51e1918f3ece"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/bench-press.png",
+        "sha256": "285c1093dc92db3ad5b420512178e2f56f146a42f67d4265249db3edf552a36a"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/bench-press.png",
+        "sha256": "c2946b9ddddaa5db36d2fe189211fda38ca3ab2bc4b8bd3ac4cd3820bffd651e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/plan-detail.png",
+        "sha256": "3aad7feb5ca7f6e7ec17db0a9af0de1081d8acbb67db5de89df6f9c8846d63d5"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/plan-detail.png",
+        "sha256": "eeef4cfe19576f7950d633cb276277894a5b4e4ef9406f64a5f1e01f07be469c"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/arnold-plan-proposal.png",
+        "sha256": "3adbc0e5a926aa1c3948d4f1bafcde54d3ed4d6ad04c6d84d90495a3da8ed583"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/arnold-plan-proposal.png",
+        "sha256": "ee677ec6792f7d6ca3814bcf0ad1a68bd9eec90c9fdbb45374c40e62db426ac7"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/arnold-warmup.png",
+        "sha256": "08a2361cd7228dffaa54368616229bafea03888a3a8cacf81cffa0c2f4d2bf43"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/arnold-warmup.png",
+        "sha256": "f6401c02965220c47039f0be493d4356004e5c88d14984bfcb4a277cc1afea40"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/library.png",
+        "sha256": "1c7079486d836b8307cf9f507b60dfe309ff54e3671b2a1ceb49e07d3f544283"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/library.png",
+        "sha256": "a765d72499ba90ce4b17b35a4c3e4049f620761854e71e559bb5aa51a4bc6f1f"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/exercise-barbell-bent-over-row.png",
+        "sha256": "baa1fa57564e5b01d10e159f704b87929cbe5094600593407d06df27f1f77beb"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/exercise-barbell-bent-over-row.png",
+        "sha256": "9ad419f2ebe38f6d978c8e1cef54675d27b80ca362956e6812de3d5afedb9f2e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/exercise-cable-bar-curl.png",
+        "sha256": "6380da563030a93839919201acec49dab781e4b46e8b15712e559a0c70286716"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/exercise-cable-bar-curl.png",
+        "sha256": "11bdf479a904da0bb8f594555d4e13b24d300e71bb0dde78d60e58e01645b62e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/exercise-kettlebell-single-arm-row.png",
+        "sha256": "98f64def861bf4b6cffac52db200283f42799c768ad68aee242622fb43794f97"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/exercise-kettlebell-single-arm-row.png",
+        "sha256": "b003253e2f51956807361bc8eb6f7a47638c59d0c12b105446cc17c266774b3a"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "pl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/pl-PL/exercise-machine-pulldown.png",
+        "sha256": "ada8998254aaa6f2493c163e6d3989dfbdeffca0e2db9457449950b0356a6dd1"
+      },
+      "folder": "pl-PL",
+      "framed": {
+        "path": "marketing/screenshots/framed/pl-PL/exercise-machine-pulldown.png",
+        "sha256": "adbbe36f24f96851e27bb912704062d56de478dc3d2e3106d1ca0d0e1385bfeb"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/bench-press.png",
+        "sha256": "517dd9bc331bccb604cfc2ededfb4af071730dda32a5c7ccd9a10a837fa210ee"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/bench-press.png",
+        "sha256": "4ae478ba8c163114dac1717eb7debff592e08e729a9804699e782cf19cb231d4"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/plan-detail.png",
+        "sha256": "dc4d29f76becb7c5827f8a0e7c6ce29a771f0665e5f0824f117a189104c28abe"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/plan-detail.png",
+        "sha256": "cc6463436cd45277cd39c5136f5d696e2eab9229b2e164b8ba83e2716be31748"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/arnold-plan-proposal.png",
+        "sha256": "64c8c6dd48ee4c66517922cf141045242c61d1aa322795dbfae46f36117df22f"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/arnold-plan-proposal.png",
+        "sha256": "adb666b47cf2195b03ccd0d7c8bb830db9ef1595a1e86e7ea7de979cbde42911"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/arnold-warmup.png",
+        "sha256": "f7a07fd1a9728dbfe63de922ce58b87cf71c378feedcb3b39bb1f60c2d60f2b7"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/arnold-warmup.png",
+        "sha256": "8ba2ed6e774b1cf1c46a74a348e2294f6653715c2ed2323f411b09aee6ba7495"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/library.png",
+        "sha256": "2c631736aa9a3ef9cf5b689c5843a37c4d1c4dbcda12a7f69508976769ea588a"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/library.png",
+        "sha256": "c69e980241992ff055791e1f4ff94cadee0a453217fc1ed6ffed59f65e5df550"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/exercise-barbell-bent-over-row.png",
+        "sha256": "2d0ce651c81bbf371badf006d69ba39a8ee7e176c64f1873f6dcdb8fa66711cc"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-barbell-bent-over-row.png",
+        "sha256": "33c5485e6a7d85413ca90d73cf1dd6bd56e3482085844e3f5559908045041221"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/exercise-cable-bar-curl.png",
+        "sha256": "9a84cee75aab93e6de2093c25e6ac139ad00eacc1ad34f553365a252f6fc2510"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-cable-bar-curl.png",
+        "sha256": "7208c505432b6499be89420458e636a4ea7dccee28c47680431b5889718c4fe2"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/exercise-kettlebell-single-arm-row.png",
+        "sha256": "e4dd7b69220cb76da082184f647592bff1cde69b50dc72706146c3a2fa8c4998"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-kettlebell-single-arm-row.png",
+        "sha256": "5600882c3fe85f8143fc08e35efc7f86d53bb1277ed4838c0e5be6c3e549930d"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hans-CN/exercise-machine-pulldown.png",
+        "sha256": "4891ddd36cc77814e6438171da0e91a21d595c97af8e9a4deb6b1165bd325354"
+      },
+      "folder": "zh-Hans-CN",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-machine-pulldown.png",
+        "sha256": "3f1f6f822b6851c2ebd33c942586a04ee78be05f82d0a95d13868b77e24dfa0d"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/bench-press.png",
+        "sha256": "0c3e6b1663ae3cd34fc028ba5f65100772959259cba78ea82bb9179c3d4a3ad3"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/bench-press.png",
+        "sha256": "729f2141bd1f3ce7dad6a1b2b42c4c854bb5d24c59366edc1c5e29033ee01580"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/plan-detail.png",
+        "sha256": "8f440130b396f8b9c030ef04c1c214c28d0e55c60f4a75cb6a623063057851de"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/plan-detail.png",
+        "sha256": "4c9399e19e77b16e78a2fc786884143e916ac168220eea0f1ab12fb46607f7aa"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/arnold-plan-proposal.png",
+        "sha256": "614801ecfbc54e71814537fe4863f0dccb5299c72be8b6338ec701a4acc26c17"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/arnold-plan-proposal.png",
+        "sha256": "e87460e216bb775e90bd8dc15179cf48992d6961253381d0297033a1534d10c7"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/arnold-warmup.png",
+        "sha256": "9cf784050514366433cbdae51a70ac69edc87b3deea7c053580426e4d52818cc"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/arnold-warmup.png",
+        "sha256": "1573b1b9ce889a2e7db2c488ab4b845f6960c840c0a991a9cf86593919ee4963"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/library.png",
+        "sha256": "b6d114e3ea448e3a8975ffc04cef2dd4010a140e25e63ad368eabfdd2bf328b7"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/library.png",
+        "sha256": "019c771d1565cdc306069af698d0ae982fa91873916a251fec3f471630bae060"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/exercise-barbell-bent-over-row.png",
+        "sha256": "872ea5d5a57c37f9e00f8fc9f17d76261ec3842b5e8f485c84a151462a742f15"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-barbell-bent-over-row.png",
+        "sha256": "00dab29d4a8f797c9e3cd83cb59e5f553d86013bf05a23517d0a929b24d24ef7"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/exercise-cable-bar-curl.png",
+        "sha256": "e826cce49537740bd7e6a405ba3e37557a9fb7ebb796fd00c10254e6ad2e9ea7"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-cable-bar-curl.png",
+        "sha256": "685e7e03636a116cb62b73abbea59da70233bab6bf10a2127274e1ca2a651dcc"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/exercise-kettlebell-single-arm-row.png",
+        "sha256": "27fb06f46fe02624b1d73395607c956802f2465ef4e1c7b6626c0a0113b70d30"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-kettlebell-single-arm-row.png",
+        "sha256": "59567774c95f14c6435bc5ad9b5bade42f8d7c4778f09cac25727c14136eab0b"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "bare": {
+        "path": "marketing/screenshots/iphone/zh-Hant-TW/exercise-machine-pulldown.png",
+        "sha256": "9ba972c507359d02e5d443eb070d0648502f6fbf2a3ce80d66cccba9725181ae"
+      },
+      "folder": "zh-Hant-TW",
+      "framed": {
+        "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-machine-pulldown.png",
+        "sha256": "ce592d42a52f42ad64b88f6db26f359f5bd22269c8cbf4a3fc245eac35f05485"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/bench-press.png",
+        "sha256": "85ba4d06500e07a1b72850555f0bbf6f28a9868ed5496003c7dd8bbcf86e7422"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/bench-press.png",
+        "sha256": "41fcd870dc697003d1843f67263436b36341d75506fa8a1957dfd9094651b288"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/plan-detail.png",
+        "sha256": "d84313e6c0a31d25250172f5ffdb3b6eaa599c90ce54e57ac5624c9d23f089aa"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/plan-detail.png",
+        "sha256": "f9dfc21bc2544af02f0fb16f82c3f51772caa550813557205ef7bfa1d755098b"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/arnold-plan-proposal.png",
+        "sha256": "7e6f1618c69abc334633327e3353c94f72425d4016b9b5a4990323007ae019a6"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/arnold-plan-proposal.png",
+        "sha256": "4c38c58b097861bfda8e256dd5be5fb397739953fe71239372bbcc5cac7a6594"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/arnold-warmup.png",
+        "sha256": "11253d0e61e1de2df10c84ff392ecffda248451623bcf206aca325aa9016c6a2"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/arnold-warmup.png",
+        "sha256": "1e08ab53dbd1be2b16997f6465d4e4d32886ffd9027c9a0c18c7775a340161a4"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/library.png",
+        "sha256": "43030548f577ed62d7dacac4bb2fec194af2ae355c3122baebf5a0af3fb2afc8"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/library.png",
+        "sha256": "acc6039543c136ad8ca55ea986098529c94ce345adf35a201d2bf58166daebf0"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/exercise-barbell-bent-over-row.png",
+        "sha256": "a6e4a5962f0b40d36f6801da625394cd7be2b7e5d88755d8948621c2c3adbbbc"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/exercise-barbell-bent-over-row.png",
+        "sha256": "6833242c0d964cade8fa4d9568683ef210e10f5752936f2b2e14ff45a48b056f"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/exercise-cable-bar-curl.png",
+        "sha256": "6d0f5f4dc2b1ee30d4c8030d887592db3cfe9e7ab70eb4431c512abf52f1bc8f"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/exercise-cable-bar-curl.png",
+        "sha256": "3d1644a9f4ad5e813f160c68ff51d312cce6699a488061705ddba211a8208f60"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/exercise-kettlebell-single-arm-row.png",
+        "sha256": "805d5e47aa978357ec31c7f724363c371cb12cff61be6494695c804a255d53a3"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/exercise-kettlebell-single-arm-row.png",
+        "sha256": "e9865db81929190ccdc5b9ce6c6a3c7311d26c7cd847676dcbbef1381d4410d4"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "ja",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ja-JP/exercise-machine-pulldown.png",
+        "sha256": "609cc57d6b6545bce96f26206aa1b94a607b6c4bbc6762c61121ebed2b485e0f"
+      },
+      "folder": "ja-JP",
+      "framed": {
+        "path": "marketing/screenshots/framed/ja-JP/exercise-machine-pulldown.png",
+        "sha256": "040b19a1507813d9385eab5e2f786a16822e7bf71cb23fb76da81b429ed017c3"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/bench-press.png",
+        "sha256": "238a3a96a9d7415b43b99b153cc84eef2f4e3990a11f00ed131f1b593aa3d50a"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/bench-press.png",
+        "sha256": "e13172e28fc8e6d14b6304bac7d09bac681596549c7cdd16244eea87d9208db8"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/plan-detail.png",
+        "sha256": "aeb3c45c330e8025f42f2ca263c8013aee766a73368a64cff8f06bd2ea1b1dc1"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/plan-detail.png",
+        "sha256": "f91ba0a1f9783b0b1de9906f46a8f9760cbdfa643984b83da49ce761b9b050a4"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/arnold-plan-proposal.png",
+        "sha256": "0a29d27edfa975fb2ffb2b1165ef10365debecad4ce0536a7cb7d81909988447"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/arnold-plan-proposal.png",
+        "sha256": "0989af29ae4d64c319af349f6b29a826b253edaa5ec0dee0f60b79b968ed446a"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/arnold-warmup.png",
+        "sha256": "808f9d7210286d789d7e3754a3f27eec9724c391d2affaf2715c55d332f70dce"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/arnold-warmup.png",
+        "sha256": "c03bf513500804755711cce1ee50edd5f2c0e0767a1606f6f57eb34ec81d5f94"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/library.png",
+        "sha256": "39636b886842432ebd912e17219ed33e0d553390979a2d4ccf3df4f51e017bc9"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/library.png",
+        "sha256": "1733a62a95ed4d8fb7883f462174429dd1f4c4e208dc8f557db1ff9f4da8ec64"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/exercise-barbell-bent-over-row.png",
+        "sha256": "06b5dfed2e94631b9e705c7754937fdb51199bafce2dd431141383cc8d256ff8"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/exercise-barbell-bent-over-row.png",
+        "sha256": "30b95c9a3a0f686dac7341cfb9618f3209de5f218e2438ea7e688e70a53b60e3"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/exercise-cable-bar-curl.png",
+        "sha256": "5b6f6c6ca59f8c883fae4be0b549eedb6b751d01eb07b5f258b4ec7ee41373a4"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/exercise-cable-bar-curl.png",
+        "sha256": "d9d4732fe43a06a89d49533ba7809e05388587ae5d464eca56818161d4117f2e"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/exercise-kettlebell-single-arm-row.png",
+        "sha256": "9044b01418fa7225379915fa974dee80f5cf3899eef7784733e43a7d2c47ee94"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/exercise-kettlebell-single-arm-row.png",
+        "sha256": "16790c8c2244679c5e565516cdd583e29571edc59fbeb0d26d0f47445106b4db"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "ko",
+      "bare": {
+        "path": "marketing/screenshots/iphone/ko-KR/exercise-machine-pulldown.png",
+        "sha256": "bd86b83f7c6931166e26e8c8e376d035b7e835624cf6fa813d5d074b3122cc91"
+      },
+      "folder": "ko-KR",
+      "framed": {
+        "path": "marketing/screenshots/framed/ko-KR/exercise-machine-pulldown.png",
+        "sha256": "1fd528806bfd7ed5c26d6979dfe850d4bd1d195ade315d5d0a80fe53b8682a12"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/bench-press.png",
+        "sha256": "4eaf196cbad7d0768587afc4b2e71e89bee0215bd9f2b0c95e06ba260ce7a60e"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/bench-press.png",
+        "sha256": "687866f79beb111846069c05ff0e7971018699386fb45639aacef09106f225f5"
+      },
+      "run": "695b70ab9d21",
+      "scene": "bench-press"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/plan-detail.png",
+        "sha256": "cb9859c0e4773858a63366da7d1c72ccebda0de05e072cb96c4f7d39e6fbb612"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/plan-detail.png",
+        "sha256": "8ff333e09ab56f1b2d8e0dd3a4d286334d6b607debea12b693a0a37c199839da"
+      },
+      "run": "695b70ab9d21",
+      "scene": "plan-detail"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/arnold-plan-proposal.png",
+        "sha256": "05a842b27985e6b534f135e2457f052308020ed404c62ed8ff42d40b7ff51648"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/arnold-plan-proposal.png",
+        "sha256": "af34c3cac6613be0a7df676150c42216e3c6949fca2194958db236dd38020e1d"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-plan-proposal"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/arnold-warmup.png",
+        "sha256": "792c1143b9b4ac9eb0df7e8fb0e3b61098d54c83f3447a782287c29b4e5db2c9"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/arnold-warmup.png",
+        "sha256": "0a2cc1c66de4367b569df6cc093ce580aa5c7a703d3fa535adb015d2414631c8"
+      },
+      "run": "695b70ab9d21",
+      "scene": "arnold-warmup"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/library.png",
+        "sha256": "6b0cb2ffbdecbf2318378f29e4c31f27f34345160026aadf3f80eaa74da188e3"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/library.png",
+        "sha256": "23f23194fa658252056a6c8753c878c3f0b630415b5b9887e5a488fe118b8018"
+      },
+      "run": "695b70ab9d21",
+      "scene": "library"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/exercise-barbell-bent-over-row.png",
+        "sha256": "744a82eda6201c64aeffdedd52257e4c9551c3e5d03d3fba41fc88e9952afabb"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/exercise-barbell-bent-over-row.png",
+        "sha256": "6c8af175234eb5bdab58dc8a242876bf8b29457285632a5d2ec9274243bc11d3"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-barbell-bent-over-row"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/exercise-cable-bar-curl.png",
+        "sha256": "2908ccff73559f85dc8e8858fd161dd18e2c0aa36c19860c8a7154f7fbefeeba"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/exercise-cable-bar-curl.png",
+        "sha256": "42bdda3609b3b8719d79b8abf9156a92a51e9f2c6a3f482909224960be761af0"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-cable-bar-curl"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/exercise-kettlebell-single-arm-row.png",
+        "sha256": "b80e2730befe140dd89ec54c495855370982a1f3212eb5933ac94bf72c0d7d3e"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/exercise-kettlebell-single-arm-row.png",
+        "sha256": "d8b931a78db802c8a8dce40798953c7a9808c9b41212317342d2035dc76e87e1"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-kettlebell-single-arm-row"
+    },
+    {
+      "appLanguage": "nl",
+      "bare": {
+        "path": "marketing/screenshots/iphone/nl-NL/exercise-machine-pulldown.png",
+        "sha256": "7f5501f6de779552f4b4cb49a4a3cd6b5ab28843a26322e6a53e3e7e28713201"
+      },
+      "folder": "nl-NL",
+      "framed": {
+        "path": "marketing/screenshots/framed/nl-NL/exercise-machine-pulldown.png",
+        "sha256": "aec370b64cb74fb863fa5b7eea8f605b96c321027adf5314e78ec8533f75b3cb"
+      },
+      "run": "695b70ab9d21",
+      "scene": "exercise-machine-pulldown"
+    }
+  ],
+  "previousCollection": "ccaca0bd2b7ac0b50f38a80c9619c68430a4be29",
+  "runs": {
+    "695b70ab9d21": {
+      "device": "iPhone 18 Pro (iOS 27.2)",
+      "fixtures": "marketing/screenshots/content at b761af88813c",
+      "media": "fitme-library 0dd4b350d00b",
+      "sourceCommit": "b761af88813ceedd21380556ed6102d700b6f025",
+      "tools": {
+        "maestro": "2.11.0",
+        "node": "v26.15.0",
+        "pnpm": "12.29.0",
+        "xcode": "27.2 (27B52)"
+      }
+    }
+  }
+}
