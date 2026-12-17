@@ -109,8 +109,11 @@ export interface PublicApiOptions {
   baseUrl: () => string;
   /** Defaults to the global `fetch`, looked up per request. */
   fetch?: PublicApiFetch;
-  /** The bearer, resolved per request; `null` sends none. */
-  token: () => Promise<string | null>;
+  /**
+   * The bearer, resolved per request; `null` sends none. `fresh` asks for a
+   * newly minted one, past any cache: the API refused the last one (401).
+   */
+  token: (options: { fresh: boolean }) => Promise<string | null>;
 }
 
 export type PublicApi = Client<paths>;
@@ -118,37 +121,61 @@ export type PublicApi = Client<paths>;
 /**
  * A getter for the Public API client (`openapi-fetch`, typed from
  * `apps/api/openapi.json`). Every call sends the token as the bearer and
- * resolves to the 2xx answer; anything else rejects with an `ApiError`. The
- * getter throws an `ApiError` when the base URL is unset: no write falls back
- * to another path.
+ * resolves to the 2xx answer; anything else rejects with an `ApiError`. A
+ * 401 is sent once more with a freshly minted token, when that's another
+ * one. The getter throws an `ApiError` when the base URL is unset: no write
+ * falls back to another path.
  */
 export const createPublicApi = ({
   baseUrl,
   fetch: fetchImpl,
   token,
 }: PublicApiOptions): (() => PublicApi) => {
+  const fetchFor = fetchImpl ?? ((url, init) => globalThis.fetch(url, init));
+
   // openapi-fetch builds a `Request`, which is passed on as a URL and an init
   // so any `fetch` (expo/fetch, a test's fake) can take it.
   const send = async (request: Request): Promise<Response> => {
-    const headers = new Headers(request.headers);
     const hasBody = request.method !== "GET" && request.method !== "HEAD";
-    let response: Response;
+    // Read once: a 401 sends it again.
+    let body: string | undefined;
 
-    try {
-      // Inside the `try`: Clerk failing to refresh the token offline is a
-      // network failure too.
-      const bearer = await token();
+    const attempt = async (bearer: string | null): Promise<Response> => {
+      const headers = new Headers(request.headers);
 
       if (bearer !== null && bearer !== "") {
         headers.set("Authorization", `Bearer ${bearer}`);
       }
 
-      response = await (fetchImpl ?? globalThis.fetch)(request.url, {
-        body: hasBody ? await request.text() : undefined,
+      return await fetchFor(request.url, {
+        body,
         headers,
         method: request.method,
         signal: request.signal,
       });
+    };
+
+    let response: Response;
+
+    // Inside the `try`: Clerk failing to refresh the token offline is a
+    // network failure too.
+    try {
+      body = hasBody ? await request.text() : undefined;
+      const bearer = await token({ fresh: false });
+      response = await attempt(bearer);
+
+      // A request held up on its way (a stalled connection, a phone waking
+      // from the background) can land after the short-lived token it was
+      // sent with has expired: the API refuses it before doing anything, so
+      // it's sent once more with a newly minted token. A token that comes
+      // back the same was refused for good.
+      if (response.status === 401 && bearer !== null && bearer !== "") {
+        const fresh = await token({ fresh: true });
+
+        if (fresh !== bearer) {
+          response = await attempt(fresh);
+        }
+      }
     } catch (error) {
       throw new ApiError("Network request failed", { cause: error });
     }

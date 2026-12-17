@@ -74,12 +74,19 @@ const clerkLoaded = (clerk: Clerk): Promise<void> => {
  * outside the tabs (a deep link) can ask before it has, and a request then
  * would go out with no bearer and answer 401. Rejects when Clerk doesn't
  * load in time or nobody is signed in, so the request is never sent (the
- * client turns it into an `ApiError` with no status).
+ * client turns it into an `ApiError` with no status). `fresh` skips Clerk's
+ * cache: the API refused the last token, which a request held up in a
+ * stalled connection can carry past its minute.
  */
-export const sessionToken = async (): Promise<string> => {
+export const sessionToken = async ({
+  fresh = false,
+}: { fresh?: boolean } = {}): Promise<string> => {
   const clerk = getClerk();
   await clerkLoaded(clerk);
-  const token = await clerk.session?.getToken();
+
+  const token = await clerk.session?.getToken(
+    fresh ? { skipCache: true } : undefined
+  );
 
   if (!token) {
     throw new Error("Not signed in");
