@@ -3,11 +3,11 @@
 ## Captures
 
 > [!IMPORTANT]
-> Two collections are described here. The **nine Scenes** (below, from [Run plan](#run-plan) on) are what the [Generate marketing screenshots](#generating-the-screenshots) workflow captures: 135 Bare and 135 Framed screenshots, one pair per Scene and App language. The **ten November scenes** described in this section are the historical inputs of the Store listing's Screenshot sets (`app-store/`): the compositor expects their ten filenames. Until the first complete replacement merges they're what `iphone/` and `framed/` hold; after it, they stay in Git at the commit `collection.json`'s `previousCollection` names, with the [November manifest](capture-manifest-2026-11-21.json), and are read from there for any recomposition. The Store listing's sets and the site's exports never change with a capture run.
+> The [App Store sets](app-store/README.md#localized-caption-composition) use six of the **nine Scenes** in the [run plan](#run-plan). The [capture workflow](#generating-the-screenshots) produces 135 Bare and 135 Framed screenshots. It leaves the Store and site exports alone. The **ten November scenes** below belong to the previous layout. After the first complete replacement, find them at the commit named by `collection.json`'s `previousCollection` and verify them against the [November manifest](capture-manifest-2026-11-21.json).
 
-`iphone/` holds one set per App language, captured 2026-11-21: `en-US`, `uk-UA`, `es-ES`, `ca-ES`, `de-DE`, `fr-FR`, `it-IT`, `ja-JP`, `ko-KR`, `nl-NL`, `pl-PL`, `pt-BR`, `pt-PT`, `zh-Hans-CN` and `zh-Hant-TW`. Each set has the same ten scenes, and the matching `framed/` folders hold black Pro-style frames. Filenames describe the screen or state. The captures are 1206×2622; the framed PNGs are 1332×2748 with transparent backgrounds. The [capture manifest](capture-manifest-2026-11-21.json) lists every file with its SHA256, including the App Store exports.
+In the November collection, `iphone/` holds one set per App language, captured 2026-11-21: `en-US`, `uk-UA`, `es-ES`, `ca-ES`, `de-DE`, `fr-FR`, `it-IT`, `ja-JP`, `ko-KR`, `nl-NL`, `pl-PL`, `pt-BR`, `pt-PT`, `zh-Hans-CN` and `zh-Hant-TW`. Each set has the same ten scenes, and the matching `framed/` folders hold black Pro-style frames. Filenames describe the screen or state. The captures are 1206×2622; the framed PNGs are 1332×2748 with transparent backgrounds. The [capture manifest](capture-manifest-2026-11-21.json) lists every file with its SHA256, including the November App Store exports.
 
-The ten November scenes (the Store listing's inputs) are:
+### November scenes
 
 - Arnold generating a plan.
 - Logging a set.
@@ -73,9 +73,9 @@ The frames are drawn illustrations, not official device mockups. [`frame.py`](fr
 
 The site's `apps/site/public/screens/` assets are separate exports: the framed `en-US` captures scaled to 776 px wide. `home.png` is `next-workout`, `arnold-plan.png` is `arnold-generated-plan` and `session-logging.png` is `workout-log-set`. Re-export them from `framed/en-US/` when the scenes change.
 
-### App Store sets
+### November App Store sets
 
-All 15 Listing sets in `app-store/iphone-6.9/` were recomposed with `compose-app-store.py` from these framed captures. Scenes 01–09 kept their captions, so those caption inputs were cut from the previously approved exports: their area above y = 820 is kept byte for byte, and everything below is the flat background. Scene 10's subline named only GPT and Claude, so it was rewritten in Figma in all 15 languages to name all four models ("GPT, Claude, Gemini or Grok") and that caption exported again; only its subline rows differ from the approved export. All 150 images pass `node scripts/app-store-screenshots.mjs check`. Nothing was uploaded to App Store Connect.
+The November sets used `compose-app-store.py` to combine these framed captures with the existing captions for scenes 01–09 and a new subline naming all four models on scene 10. The [November manifest](capture-manifest-2026-11-21.json) records those 150 exports.
 
 ### Known limits
 
@@ -252,22 +252,7 @@ Pounds are the kilograms × 2.20462 rounded to the US increment of each load: 5 
 
 ## App Store upload
 
-The App Store frames in the Fitme Figma file (page AppStore Screenshots, sections App Store · v2.4.1 · EN / UK) show these framed PNGs: each frame's phone is an image layer named after its source (`iPhone · framed/<locale>/<scene>.png`), 962 px wide. To refresh one, reframe the capture, replace that layer's image, then export the frame at 1× and flatten it to RGB. Never redraw a phone around a bare `iphone/` capture: that shipped misaligned once. The full build-and-review rules, including checking each export's edges with `crop-edges.py`, are in [Making a Screenshot set](app-store/README.md#making-a-screenshot-set).
-
-Spanish and Catalan use the same layout through a local composition: the Figma sections `App Store · ES · captions (local phones)` and `App Store · CA · captions (local phones)` retain editable localized captions, with the phone layers hidden. Export their ten frames at 1× as `01.png` through `10.png`, then combine those exports with the matching `framed/` captures:
-
-```sh
-python3 marketing/screenshots/compose-app-store.py /tmp/captions/es-ES \
-  marketing/screenshots/framed/es-ES marketing/screenshots/app-store/iphone-6.9/es-ES
-python3 marketing/screenshots/compose-app-store.py /tmp/captions/ca \
-  marketing/screenshots/framed/ca-ES marketing/screenshots/app-store/iphone-6.9/ca
-```
-
-The compositor refuses a caption export with its phone still visible, preserves the existing 962 px phone placement, and writes flattened RGB PNGs. Captures are not uploaded to Figma. Source locale `ca-ES` maps to Listing locale `ca`; Spanish uses `es-ES` for both. The listing config includes public text for both locales, so the normal screenshot check and release staging recognize the new sets. No App Store Connect upload was performed for these additions.
-
-The new 1206×2622 captures above are source material. They are not the 1320×2868 large-display exports discussed below; prepare and validate an appropriate App Store set separately before configuring an upload.
-
-Approved App Store exports live separately in [`marketing/screenshots/app-store/`](app-store/README.md), one Screenshot set per device and Listing locale (`iphone-6.9/en-US/01.png`, …), checked by `node scripts/app-store-screenshots.mjs check`. That directory's README holds the layout, naming and check rules; the findings below on how the pinned EAS CLI uploads screenshots are what that design is built around.
+Each of the 15 Listing locales has six 1320×2868 RGB images in [`app-store/iphone-6.9/`](app-store/iphone-6.9/), starting with bench press. See [Making a Screenshot set](app-store/README.md#making-a-screenshot-set) for the Figma source, phone placement and visual review. Run `node scripts/app-store-screenshots.mjs check` to validate the exports. Release CI stages the numbered images for upload as described in [Staging for upload](app-store/README.md#staging-for-upload).
 
 **Yes: EAS CLI 27.2.0 supports screenshot uploads from `apps/mobile/store.config.json`.** Verified 2026-11-01 for FIT-500 against the tagged source. Support and non-interactive ASC API-key auth arrived in [18.5.0](https://github.com/expo/eas-cli/blob/v27.2.0/CHANGELOG.md#1850---2026-04-02); [18.6.0](https://github.com/expo/eas-cli/blob/v27.2.0/CHANGELOG.md#1860---2026-04-10) fixed asset uploads stuck in `AWAITING_UPLOAD`. Use 18.6.0 or later for that fix; this investigation verifies 27.2.0 specifically. Release CI pins **27.2.0** in [`build-mobile.yml`](../../.github/workflows/build-mobile.yml); `eas.json`'s `>= 27.2.0` is only a minimum. The [web schema reference](https://docs.expo.dev/eas/metadata/schema/) currently omits screenshots; the [27.2.0 schema](https://github.com/expo/eas-cli/blob/v27.2.0/packages/eas-cli/schema/metadata-0.json#L319-L328) includes them, and [`createAppleTasks`](https://github.com/expo/eas-cli/blob/v27.2.0/packages/eas-cli/src/metadata/apple/tasks/index.ts) registers `ScreenshotsTask` for the [upload pipeline](https://github.com/expo/eas-cli/blob/v27.2.0/packages/eas-cli/src/metadata/upload.ts).
 
