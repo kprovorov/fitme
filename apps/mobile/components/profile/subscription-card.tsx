@@ -110,7 +110,9 @@ export const FreeCard = ({
       </View>
       <Button
         label={t("subscription.free.upgrade")}
-        onPress={() => presentPaywall(source)}
+        onPress={() => {
+          void presentPaywall(source);
+        }}
         size="lg"
       />
     </View>

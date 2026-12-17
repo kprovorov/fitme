@@ -2,11 +2,13 @@ import { useUser } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
 import type { MeasurementSystem } from "@fitme/core";
 import * as Sentry from "@sentry/react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocales } from "expo-localization";
 import { router, Stack } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView } from "react-native";
+import type { CustomerInfo } from "react-native-purchases";
 import { useResolveClassNames } from "uniwind";
 
 import ProfileForm, {
@@ -20,7 +22,9 @@ import { useStoreProfileMutation } from "~/hooks/mutations/profiles";
 import type { StoreProfileData } from "~/hooks/mutations/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
+import { useCustomerInfoQuery } from "~/hooks/revenueCat";
 import { analytics } from "~/lib/analytics";
+import { creatorCodeOf, shouldAskForCreatorCode } from "~/lib/creator-code";
 import { storage } from "~/lib/mmkv";
 import { genderOf, measurementSystemOf } from "~/lib/profile";
 
@@ -42,6 +46,12 @@ const ProfileScreen = () => {
   // a 429 giving the wait. A failed refresh keeps the Profile already read.
   const isLoadError = isProfileError && profile === undefined;
   const loadWaitSeconds = rateLimitedFor(profileError);
+
+  // Read ahead of the save: who has paid before isn't asked for a promo
+  // code. Read again when the save lands (a read that finished during the
+  // save counts); unread or failed by then, the step asks.
+  useCustomerInfoQuery();
+  const queryClient = useQueryClient();
 
   const locales = useLocales();
 
@@ -80,11 +90,21 @@ const ProfileScreen = () => {
         weight_unit: measurementSystem,
       });
 
-      // The Create Plan choice, as every other way of creating a Plan: Build it
-      // yourself is free, Ask Arnold is Pro (FIT-634).
-      router.dismissTo("/plans/create");
+      // The promo code step (ADR 0032), for a User who has no Creator code
+      // and has never paid; then, as for everyone else, the Create Plan
+      // choice, as every other way of creating a Plan: Build it yourself is
+      // free, Ask Arnold is Pro (FIT-634).
+      const customerInfo = queryClient.getQueryData<CustomerInfo | null>(
+        useCustomerInfoQuery.getKey()
+      );
+
+      if (shouldAskForCreatorCode(creatorCodeOf(user), customerInfo)) {
+        router.push("/onboarding/promo-code");
+      } else {
+        router.dismissTo("/plans/create");
+      }
     },
-    [measurementSystem, user]
+    [measurementSystem, queryClient, user]
   );
 
   // Title 1 rather than Large Title (34 pt), so the title fits a 375 pt wide

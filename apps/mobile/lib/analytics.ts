@@ -67,14 +67,27 @@ type NoteTarget = "exercise" | "set";
 /**
  * Where the paywall was opened from (`~/lib/paywall`): Profile's or the
  * Subscription screen's upgrade, Create Plan's Ask Arnold, Arnold's send
- * gate (a message, a starter or the planner's), or a turn Arnold refused.
+ * gate (a message, a starter or the planner's), a turn Arnold refused, or a
+ * Creator code accepted in onboarding's promo code step.
  */
 export type PaywallSource =
   | "arnold_refused_turn"
   | "arnold_send"
   | "create_plan"
+  | "onboarding_creator_code"
   | "profile"
   | "subscription";
+
+/**
+ * Why a Creator code wasn't taken: no active Creator has it, the User
+ * already has another, it couldn't be checked (the API or the connection),
+ * or the User sent too many requests. Never the text they typed.
+ */
+export type CreatorCodeRefusal =
+  | "already_has_code"
+  | "rate_limited"
+  | "unavailable"
+  | "unknown_code";
 
 /**
  * Every event the app sends, with its properties (`undefined` for none).
@@ -92,6 +105,10 @@ export interface AnalyticsEvents {
    * Never its text or its Attachments.
    */
   "Arnold Message Sent": undefined;
+  /** A Creator code the Public API took, in capitals as it answered it. */
+  "Creator Code Accepted": { code: string };
+  /** A Creator code that wasn't taken: the reason alone, never the text. */
+  "Creator Code Refused": { reason: CreatorCodeRefusal };
   "Exercise Added": { exercise_slug: string; session_id: string };
   "Exercise Deleted": { exercise_id: string; session_id: string };
   "Exercise Replaced": { exercise_slug: string; session_id: string };

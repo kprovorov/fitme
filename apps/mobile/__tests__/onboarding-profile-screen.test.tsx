@@ -22,6 +22,7 @@ import {
   FAKE_USER_ID,
   fakePublicApi,
 } from "~/test-utils/fake-public-api";
+import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
 import {
   createTestQueryClient,
   settle,
@@ -29,17 +30,41 @@ import {
 } from "~/test-utils/query-client";
 
 jest.mock("expo-router", () => ({
-  router: { dismissTo: jest.fn() },
+  router: { dismissTo: jest.fn(), push: jest.fn() },
   Stack: { Screen: () => null },
 }));
 
 jest.mock("@sentry/react-native", () => ({ captureException: jest.fn() }));
 
+// A free customer who has never paid, so a saved Profile goes on to the
+// promo code step (`onboarding-promo-code.test.tsx` covers who skips it).
+jest.mock(
+  "react-native-purchases",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesModule
+);
+
+/** The signed-in User's public metadata, which a test can give a Creator code. */
+let mockPublicMetadata: { creatorCode?: { code: string; name: string } } = {};
+
 jest.mock("@clerk/expo", () => ({
-  useUser: () => ({ isLoaded: true, user: { id: "user_test" } }),
+  useUser: () => ({
+    isLoaded: true,
+    user: { id: "user_test", publicMetadata: mockPublicMetadata },
+  }),
 }));
 
 jest.mock("~/lib/clerk", () => ({
+  // RevenueCat's customer reads are the signed-in User's.
+  getClerk: () => ({
+    user: {
+      id: jest.requireActual<typeof import("~/test-utils/fake-public-api")>(
+        "~/test-utils/fake-public-api"
+      ).FAKE_USER_ID,
+    },
+  }),
   getCurrentUserId: () =>
     jest.requireActual<typeof import("~/test-utils/fake-public-api")>(
       "~/test-utils/fake-public-api"
@@ -171,6 +196,7 @@ describe("onboarding ProfileScreen", () => {
     setDeviceLanguages(["en-GB"]);
     jest.clearAllMocks();
     backend.reset();
+    mockPublicMetadata = {};
   });
 
   it("starts from an empty form without a Profile", async () => {
@@ -253,14 +279,14 @@ describe("onboarding ProfileScreen", () => {
     await fireEvent.press(screen.getByText("Next"));
     await until(() => fakePublicApi.count(PROFILE_PUT) === 1);
 
-    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
 
     resume();
     await settle(queryClient);
-    expect(router.dismissTo).toHaveBeenCalledWith("/plans/create");
+    expect(router.push).toHaveBeenCalledWith("/onboarding/promo-code");
   });
 
-  it("creates the Profile through the Public API, then moves on to the Create Plan choice", async () => {
+  it("creates the Profile through the Public API, then moves on to the promo code step", async () => {
     await mount();
 
     await fillAndSubmit();
@@ -307,7 +333,47 @@ describe("onboarding ProfileScreen", () => {
         weight_unit: "metric",
       },
     });
-    expect(router.dismissTo).toHaveBeenCalledWith("/plans/create");
+    expect(router.push).toHaveBeenCalledWith("/onboarding/promo-code");
+  });
+
+  describe("who is asked for a promo code", () => {
+    it("goes straight on to Create Plan for a User who already has a code", async () => {
+      mockPublicMetadata = { creatorCode: { code: "TESTMIKE", name: "Mike" } };
+      await mount();
+
+      await fillAndSubmit();
+
+      expect(router.push).not.toHaveBeenCalled();
+      expect(router.dismissTo).toHaveBeenCalledWith("/plans/create");
+    });
+
+    it("goes straight on to Create Plan for a User who has paid before", async () => {
+      fakeRevenueCat.setLapsed();
+      await mount();
+
+      await fillAndSubmit();
+
+      expect(router.push).not.toHaveBeenCalled();
+      expect(router.dismissTo).toHaveBeenCalledWith("/plans/create");
+    });
+
+    it("asks a User in a free trial, who hasn't paid yet", async () => {
+      fakeRevenueCat.setPro("trial");
+      await mount();
+
+      await fillAndSubmit();
+
+      expect(router.push).toHaveBeenCalledWith("/onboarding/promo-code");
+    });
+
+    it("asks when RevenueCat can't say whether the User has paid", async () => {
+      fakeRevenueCat.failReads();
+      await mount();
+
+      await fillAndSubmit();
+
+      expect(router.push).toHaveBeenCalledWith("/onboarding/promo-code");
+    });
   });
 
   it("sends only the changed fields when onboarding runs again, never making a second Profile", async () => {
@@ -340,7 +406,7 @@ describe("onboarding ProfileScreen", () => {
         weight: 80,
       },
     ]);
-    expect(router.dismissTo).toHaveBeenCalledWith("/plans/create");
+    expect(router.push).toHaveBeenCalledWith("/onboarding/promo-code");
   });
 
   it("lets a value saved before today's bounds through a re-run", async () => {
@@ -356,7 +422,7 @@ describe("onboarding ProfileScreen", () => {
       age: 4,
       gender: "male",
     });
-    expect(router.dismissTo).toHaveBeenCalledWith("/plans/create");
+    expect(router.push).toHaveBeenCalledWith("/onboarding/promo-code");
   });
 
   it("says how long to wait when there were too many requests", async () => {
@@ -375,7 +441,7 @@ describe("onboarding ProfileScreen", () => {
     ).toBeTruthy();
     expect(Sentry.captureException).not.toHaveBeenCalled();
     expect(backend.profile(FAKE_USER_ID)).toBeUndefined();
-    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -393,7 +459,7 @@ describe("onboarding ProfileScreen", () => {
       expect(Sentry.captureException).toHaveBeenCalledTimes(1);
       expect(backend.profile(FAKE_USER_ID)).toBeUndefined();
       expect(sentAnalytics.events()).toEqual([]);
-      expect(router.dismissTo).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
     }
   );
 });
@@ -478,6 +544,6 @@ describe("onboarding ProfileScreen in Ukrainian", () => {
         "Не вдалося зберегти профіль. Забагато запитів: спробуйте ще раз через 42 с."
       )
     ).toBeTruthy();
-    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

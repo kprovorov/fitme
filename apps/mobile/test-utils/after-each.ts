@@ -18,6 +18,7 @@ import {
 } from "~/test-utils/fake-analytics";
 import { fakeArnold } from "~/test-utils/fake-arnold";
 import { fakeClerk } from "~/test-utils/fake-clerk";
+import { fakeCreatorCodes } from "~/test-utils/fake-creator-codes";
 import { fakePublicApi } from "~/test-utils/fake-public-api";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
 import { resetHaptics } from "~/test-utils/haptics-stub";
@@ -101,6 +102,12 @@ afterEach(() => {
 // which signs that User back in.
 afterEach(() => {
   fakeClerk.reset();
+});
+
+// Every test starts with no Creator served and no User holding a Creator
+// code, on the fake Public API's side and Clerk's.
+afterEach(() => {
+  fakeCreatorCodes.reset();
 });
 
 // Every test starts with the fake Public API's User signed in, whoever the

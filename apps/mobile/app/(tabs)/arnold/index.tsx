@@ -358,7 +358,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     }
 
     if (action === "paywall") {
-      presentPaywall("arnold_refused_turn");
+      void presentPaywall("arnold_refused_turn");
     }
   }, [composer, eveError]);
 
@@ -749,7 +749,7 @@ const ArnoldChat = ({
 
     if (isPro === false) {
       chat.setInput(initialMessage);
-      presentPaywall("arnold_send");
+      void presentPaywall("arnold_send");
 
       return;
     }
@@ -760,7 +760,7 @@ const ArnoldChat = ({
 
   const handleSend = useCallback(() => {
     if (isPro === false) {
-      presentPaywall("arnold_send");
+      void presentPaywall("arnold_send");
 
       return;
     }
@@ -775,7 +775,7 @@ const ArnoldChat = ({
     (text: string) => {
       if (isPro === false) {
         chat.setInput(text);
-        presentPaywall("arnold_send");
+        void presentPaywall("arnold_send");
 
         return;
       }
