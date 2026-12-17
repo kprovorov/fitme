@@ -246,6 +246,22 @@ const RootLayout = () => {
               }}
             />
             <Stack.Screen
+              name="promo-code"
+              // The Subscription screen's promo code form: sized to its
+              // contents, under a header that floats over them where there's
+              // glass (the sheet clears it itself), as the Profile Photo
+              // sheet does.
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                headerShown: true,
+                headerTransparent: GLASS_ENABLED,
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
+                sheetGrabberVisible: true,
+              }}
+            />
+            <Stack.Screen
               name="exercises/[exerciseSlug]/guide"
               // Its header is on from the start, like the Create Plan modal's
               // (FIT-628), so the sheet doesn't remount turning it on.

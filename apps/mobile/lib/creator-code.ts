@@ -13,7 +13,7 @@
 import { proEntitlement } from "@fitme/core";
 import * as Sentry from "@sentry/react-native";
 import Purchases, { INTRO_ELIGIBILITY_STATUS } from "react-native-purchases";
-import type { CustomerInfo } from "react-native-purchases";
+import type { CustomerInfo, PurchasesOfferings } from "react-native-purchases";
 import { z } from "zod";
 
 /** The customer attribute RevenueCat's targeting rule reads (FIT-1215). */
@@ -99,6 +99,55 @@ export const shouldAskForCreatorCode = (
 export type CreatorOffer = "free_month" | "no_trial" | "none" | "pro";
 
 /**
+ * What the offerings RevenueCat serves this customer hold for them: Fitme
+ * Pro already, the Creator offering with its annual plan's trial (the store
+ * asked whether it's still theirs), or not. Rejects with RevenueCat's error
+ * when the store can't be asked.
+ */
+const offerOf = async (
+  offerings: PurchasesOfferings,
+  customerInfo: CustomerInfo
+): Promise<CreatorOffer> => {
+  if (customerInfo.entitlements.active[proEntitlement] !== undefined) {
+    return "pro";
+  }
+
+  const offering = offerings.current;
+
+  if (offering?.identifier !== CREATOR_OFFERING) {
+    return "none";
+  }
+
+  const product = offering.annual?.product.identifier;
+
+  if (product === undefined) {
+    return "no_trial";
+  }
+
+  const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility([
+    product,
+  ]);
+
+  return eligibility[product]?.status ===
+    INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
+    ? "free_month"
+    : "no_trial";
+};
+
+/**
+ * What the User's Creator code offers them now, for the Subscription card's
+ * reminder (`useCreatorOfferQuery`): a read of the offerings RevenueCat
+ * already serves, with no attribute set and nothing synced (`auth-sync.tsx`
+ * sets the attribute on every identify, and `prepareCreatorOffer` syncs it
+ * when a code is accepted), so a refresh of the card costs none of
+ * RevenueCat's sync budget. Rejects with RevenueCat's error.
+ */
+export const readCreatorOffer = async (
+  customerInfo: CustomerInfo
+): Promise<CreatorOffer> =>
+  await offerOf(await Purchases.getOfferings(), customerInfo);
+
+/**
  * Sets the `creator_code` attribute and has RevenueCat sync it and fetch the
  * offerings it now serves, then asks the store whether the Creator
  * offering's annual plan still has its trial for this person. Never throws:
@@ -112,31 +161,11 @@ export const prepareCreatorOffer = async (
   try {
     await Purchases.setAttributes({ [CREATOR_CODE_ATTRIBUTE]: code });
     const offerings = await Purchases.syncAttributesAndOfferingsIfNeeded();
+    // After the sync, so a purchase it brought in counts.
+    // oxlint-disable-next-line react-doctor/server-sequential-independent-await -- the customer is read once the sync has landed, as it was before FIT-1224
     const customerInfo = await Purchases.getCustomerInfo();
 
-    if (customerInfo.entitlements.active[proEntitlement] !== undefined) {
-      return "pro";
-    }
-
-    const offering = offerings.current;
-
-    if (offering?.identifier !== CREATOR_OFFERING) {
-      return "none";
-    }
-
-    const product = offering.annual?.product.identifier;
-
-    if (product === undefined) {
-      return "no_trial";
-    }
-
-    const eligibility =
-      await Purchases.checkTrialOrIntroductoryPriceEligibility([product]);
-
-    return eligibility[product]?.status ===
-      INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
-      ? "free_month"
-      : "no_trial";
+    return await offerOf(offerings, customerInfo);
   } catch (error) {
     Sentry.captureException(error);
 
