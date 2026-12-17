@@ -6,6 +6,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -317,6 +319,107 @@ void describe("the commit", () => {
 });
 
 void describe("delivery", () => {
+  void test("keeps the staged replacement on current main but refuses a concurrent collection change", (t) => {
+    const steps = stepsOf(job("deliver"));
+
+    const prepare = steps.find(
+      (step) => step.name === "Prepare the review branch"
+    );
+
+    assert.ok(prepare);
+    assert.ok(
+      prepare.lines.includes(
+        "        if: steps.stage.outputs.changed == 'true'"
+      )
+    );
+    const stage = steps.findIndex((step) => step.name === "Stage the run");
+    assert.ok(stage !== -1 && stage < steps.indexOf(prepare));
+    assert.ok(
+      steps.indexOf(prepare) <
+        steps.findIndex((step) => step.name === "Open the review pull request")
+    );
+
+    const script = prepare.lines
+      .slice(prepare.lines.indexOf("        run: |") + 1)
+      .join("\n");
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "marketing-review-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const remote = path.join(dir, "remote");
+    const runner = path.join(dir, "runner");
+
+    const git = (
+      /** @type {string} */ cwd,
+      /** @type {string[]} */ ...args
+    ) => {
+      const result = spawnSync("git", args, { cwd, encoding: "utf-8" });
+      assert.equal(result.status, 0, result.stderr);
+
+      return result.stdout.trim();
+    };
+
+    const workflow = ".github/workflows/unit-tests.yml";
+    const record = "marketing/screenshots/collection.json";
+
+    const commit = () =>
+      git(
+        remote,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.com",
+        "commit",
+        "--no-gpg-sign",
+        "-qam",
+        "update"
+      );
+
+    git(dir, "init", "-q", "-b", "main", remote);
+    fs.mkdirSync(path.dirname(path.join(remote, workflow)), {
+      recursive: true,
+    });
+    fs.mkdirSync(path.dirname(path.join(remote, record)), { recursive: true });
+    fs.writeFileSync(path.join(remote, workflow), "original");
+    fs.writeFileSync(path.join(remote, record), "previous");
+    git(remote, "add", ".");
+    commit();
+    git(dir, "clone", "-q", "--no-local", "--depth=1", remote, runner);
+    const dispatch = git(runner, "rev-parse", "HEAD");
+    git(runner, "switch", "--detach", dispatch);
+    fs.writeFileSync(path.join(runner, record), "captured");
+    git(runner, "add", record);
+
+    const run = (/** @type {string} */ runId) =>
+      spawnSync("bash", ["-e", "-c", script], {
+        cwd: runner,
+        encoding: "utf-8",
+        env: { ...process.env, GITHUB_RUN_ID: runId, GITHUB_SHA: dispatch },
+      });
+
+    fs.writeFileSync(path.join(remote, workflow), "updated");
+    commit();
+    const ready = run("123");
+    assert.equal(ready.status, 0, ready.stderr);
+    assert.equal(
+      git(runner, "rev-parse", "HEAD"),
+      git(remote, "rev-parse", "main")
+    );
+    assert.equal(
+      git(runner, "branch", "--show-current"),
+      "marketing-screenshots/run-123"
+    );
+    assert.equal(git(runner, "diff", "--cached", "--name-only"), record);
+    assert.equal(git(runner, "show", `:${record}`), "captured");
+
+    git(runner, "switch", "--detach", dispatch);
+    fs.writeFileSync(path.join(remote, record), "newer capture");
+    commit();
+    const stale = run("124");
+    assert.equal(stale.status, 1);
+    assert.match(stale.stdout, /collection or selection changed/u);
+    assert.equal(git(runner, "rev-parse", "HEAD"), dispatch);
+  });
+
   void test("only the delivery job can write, and the workflow reads by default", () => {
     assert.ok(WORKFLOW.includes("permissions:\n  contents: read\n"));
 

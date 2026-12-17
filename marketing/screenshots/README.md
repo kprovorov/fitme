@@ -195,7 +195,9 @@ Open **Capture <language> → Capture the screenshots** for live progress. Each 
 
 Only the main-only `marketing-screenshots` environment supplies private inputs. Each language job passes `SCREENSHOTS_LIBRARY_TOKEN` to the fetch step alone and the athlete's email to the capture step alone. Delivery uses the email to check the staged report. The Library clone, snapshot and media cache stay in the runner's temp directory and are removed after the job. No private inputs or raw diagnostics go into artifacts.
 
-Dispatches have separate artifacts and review branches. Starting one leaves earlier runs alone. The workflow never approves, merges or publishes anything. A pull request opened with the workflow's token starts no checks of its own. Close and reopen it to run them.
+Dispatches have separate artifacts and review branches. Starting one leaves earlier runs alone. The app, fixtures, validation and report use the dispatch commit. Just before committing, delivery fetches current `main` and carries the staged screenshots onto it so unrelated workflow edits made during capture stay intact. If the selection, collection manifest or either screenshot directory changed on `main`, delivery stops before pushing. The validated `marketing-screenshots` artifact is still available for review. Check the intervening changes before starting a new run.
+
+The workflow never approves, merges or publishes anything. A pull request opened with the workflow's token starts no checks of its own. Close and reopen it to run them.
 
 ### The first replacement
 
