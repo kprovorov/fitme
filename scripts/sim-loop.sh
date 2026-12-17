@@ -49,6 +49,12 @@
 # (scripts/setup.sh) and `infisical login` (scripts/with-dev-env.sh).
 set -euo pipefail
 
+# CocoaPods (pod install, here and under expo prebuild) refuses to run without a
+# UTF-8 locale, and an agent's shell often starts with none: set one unless the
+# shell already has its own.
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+
 worktree="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 name="$(basename "$worktree")"
 cache="$worktree/node_modules/.cache/sim-loop"
