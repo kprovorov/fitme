@@ -1,6 +1,8 @@
+import { useUser } from "@clerk/expo";
 import { formatDate } from "@fitme/i18n";
 import * as Sentry from "@sentry/react-native";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useWindowDimensions, View } from "react-native";
@@ -14,11 +16,13 @@ import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
 import {
+  useCustomerInfoQuery,
   useProductPeriodQuery,
   useRestorePurchasesMutation,
   useSubscriptionQuery,
 } from "~/hooks/revenueCat";
 import { getClerk } from "~/lib/clerk";
+import { creatorCodeOf, shouldAskForCreatorCode } from "~/lib/creator-code";
 import { openUrl } from "~/lib/external-links";
 import { useI18n } from "~/lib/i18n";
 import {
@@ -209,6 +213,50 @@ const ManageSubscription = ({ managementURL }: { managementURL: string }) => {
   );
 };
 
+/**
+ * Whether the Subscription screen offers Add Promo Code (ADR 0032): to a
+ * User with no Creator code who has never paid, as onboarding's step asks
+ * (`shouldAskForCreatorCode`), once the customer info read has settled (one
+ * that failed asks). It goes once a code is accepted, as the reloaded Clerk
+ * User then has one.
+ */
+const useOffersPromoCode = (): boolean => {
+  const { user } = useUser();
+
+  // Not retried, as the Subscription read isn't: offline, the row shows as
+  // the card fails, not seconds after it.
+  const { data: customerInfo, isPending } = useCustomerInfoQuery({
+    retry: false,
+  });
+
+  return (
+    !isPending && shouldAskForCreatorCode(creatorCodeOf(user), customerInfo)
+  );
+};
+
+/**
+ * Add Promo Code (the iOS Figma file's Profile page, section "Promo Code"):
+ * a ghost button above Restore Purchases, opening the promo code sheet.
+ */
+const AddPromoCode = () => {
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  return (
+    <Button
+      contentColorClassName="text-primary"
+      fill
+      label={t("promoCode.addPromoCode")}
+      onPress={() => {
+        router.push("/promo-code");
+      }}
+      size="lg"
+      testID="add-promo-code"
+      variant="ghost"
+    />
+  );
+};
+
 /** The signed-in Clerk User's id, `null` once nobody is. */
 const signedInUserId = () => getClerk().user?.id ?? null;
 
@@ -287,8 +335,9 @@ const RestorePurchases = () => {
  * The Subscription screen, from RevenueCat's client `customerInfo` like the
  * Profile card: a skeleton while it loads, Free with the upgrade (Figma's
  * Subscription – Free, 1481:6372) or Fitme Pro's details, and Restore
- * Purchases on both. A failed read is the card's error with Try Again, with
- * Restore still there; a failed refresh keeps what was read.
+ * Purchases on both, with Add Promo Code above it on Free for a User who can
+ * still enter a Creator code. A failed read is the card's error with Try
+ * Again, with Restore still there; a failed refresh keeps what was read.
  */
 const SubscriptionView = () => {
   const {
@@ -320,6 +369,8 @@ const SubscriptionView = () => {
 
   // Restore needs no read of the Subscription, so a failed one keeps it.
   const showsRestore = subscription !== undefined || isError;
+  // A code is only for Free.
+  const showsPromoCode = useOffersPromoCode() && subscription?.kind === "free";
 
   const managementURL =
     subscription?.kind === "pro" ? subscription.managementURL : null;
@@ -332,6 +383,7 @@ const SubscriptionView = () => {
           {managementURL ? (
             <ManageSubscription managementURL={managementURL} />
           ) : null}
+          {showsPromoCode ? <AddPromoCode /> : null}
           <RestorePurchases />
         </View>
       ) : null}

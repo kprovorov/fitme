@@ -68,7 +68,8 @@ type NoteTarget = "exercise" | "set";
  * Where the paywall was opened from (`~/lib/paywall`): Profile's or the
  * Subscription screen's upgrade, Create Plan's Ask Arnold, Arnold's send
  * gate (a message, a starter or the planner's), a turn Arnold refused, or a
- * Creator code accepted in onboarding's promo code step.
+ * Creator code accepted in onboarding's promo code step or the Subscription
+ * screen's promo code sheet.
  */
 export type PaywallSource =
   | "arnold_refused_turn"
@@ -76,7 +77,8 @@ export type PaywallSource =
   | "create_plan"
   | "onboarding_creator_code"
   | "profile"
-  | "subscription";
+  | "subscription"
+  | "subscription_creator_code";
 
 /**
  * Why a Creator code wasn't taken: no active Creator has it, the User

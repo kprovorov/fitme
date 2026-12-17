@@ -1,3 +1,4 @@
+import { useUser } from "@clerk/expo";
 import { formatDate } from "@fitme/i18n";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,8 +7,9 @@ import { useWindowDimensions, View } from "react-native";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
-import { useSubscriptionQuery } from "~/hooks/revenueCat";
+import { useCreatorOfferQuery, useSubscriptionQuery } from "~/hooks/revenueCat";
 import type { PaywallSource } from "~/lib/analytics";
+import { creatorCodeOf } from "~/lib/creator-code";
 import { openUrl } from "~/lib/external-links";
 import { useI18n } from "~/lib/i18n";
 import { presentPaywall } from "~/lib/paywall";
@@ -89,7 +91,33 @@ export const SubscriptionError = ({
   );
 };
 
-/** Free (Figma's Profile – Free, 1476:3301): what Pro adds and the upgrade. */
+/**
+ * The Creator whose offer the User hasn't used yet (ADR 0032): their name
+ * while the User has a Creator code and RevenueCat serves its offering with
+ * the annual plan's free month still theirs to take. `null` otherwise: no
+ * code, a trial already used, a store that can't say, Fitme Pro, or a read
+ * that failed or hasn't landed.
+ */
+const useUnusedOfferCreator = (): string | null => {
+  const { user } = useUser();
+  const creatorCode = creatorCodeOf(user);
+
+  const { data: offer } = useCreatorOfferQuery({
+    enabled: creatorCode !== null,
+    variables: { code: creatorCode?.code ?? "" },
+  });
+
+  return creatorCode !== null && offer === "free_month"
+    ? creatorCode.name
+    : null;
+};
+
+/**
+ * Free (Figma's Profile – Free, 1476:3301): what Pro adds and the upgrade.
+ * With a Creator code whose free month is still theirs, the offer takes the
+ * description's place in `primary` (the iOS Figma file's Profile page,
+ * section "Promo Code"); the upgrade opens the paywall either way.
+ */
 export const FreeCard = ({
   source,
 }: {
@@ -97,6 +125,7 @@ export const FreeCard = ({
   source: Extract<PaywallSource, "profile" | "subscription">;
 }) => {
   const { t } = useTranslation();
+  const offerCreator = useUnusedOfferCreator();
 
   return (
     <View className={CARD_CLASS}>
@@ -104,9 +133,15 @@ export const FreeCard = ({
         <Text className="text-headline-emphasized text-foreground">
           {t("subscription.free.title")}
         </Text>
-        <Text className="text-subhead text-muted-foreground">
-          {t("subscription.free.description")}
-        </Text>
+        {offerCreator === null ? (
+          <Text className="text-subhead text-muted-foreground">
+            {t("subscription.free.description")}
+          </Text>
+        ) : (
+          <Text className="text-subhead text-primary" testID="creator-offer">
+            {t("promoCode.offer", { name: offerCreator })}
+          </Text>
+        )}
       </View>
       <Button
         label={t("subscription.free.upgrade")}

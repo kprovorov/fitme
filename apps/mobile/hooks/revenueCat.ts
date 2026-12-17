@@ -4,6 +4,8 @@ import type { CustomerInfo } from "react-native-purchases";
 import { createMutation, createQuery } from "react-query-kit";
 
 import { getClerk } from "~/lib/clerk";
+import { readCreatorOffer } from "~/lib/creator-code";
+import type { CreatorOffer } from "~/lib/creator-code";
 import { subscriptionOf } from "~/lib/subscription";
 import type { Subscription } from "~/lib/subscription";
 
@@ -67,6 +69,29 @@ export const useSubscriptionQuery = createQuery<Subscription>({
   queryKey: ["rc-customer-info", "subscription"],
   retry: false,
 });
+
+/**
+ * What the User's Creator code offers them now (`readCreatorOffer`, which
+ * sets and syncs nothing: `auth-sync.tsx` sets the attribute): the
+ * Subscription card names the offer only while it's `free_month`, RevenueCat
+ * serving the Creator offering and the store saying its trial is still
+ * theirs. Under the customer info key, so a purchase's update reads it
+ * again. Not retried: a failure only leaves the reminder out.
+ */
+export const useCreatorOfferQuery = createQuery<CreatorOffer, { code: string }>(
+  {
+    // The code is in the key, so another code reads again.
+    fetcher: async (): Promise<CreatorOffer> => {
+      if (IS_E2E) {
+        return "none";
+      }
+
+      return await readCreatorOffer(await readSignedInCustomer());
+    },
+    queryKey: ["rc-customer-info", "creator-offer"],
+    retry: false,
+  }
+);
 
 /**
  * The billing period (ISO 8601, `P1M`, `P1Y`) of the store product a
