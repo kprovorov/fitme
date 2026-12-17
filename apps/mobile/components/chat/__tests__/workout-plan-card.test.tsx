@@ -209,7 +209,7 @@ describe("WorkoutPlanCard", () => {
         },
       ],
     });
-    expect(screen.getByText("Plan Saved")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Plan Saved" })).toBeDisabled();
     expect(screen.getByText("Listed: Strength Plan (active)")).toBeTruthy();
     expect(screen.getByText("Listed: Old Plan")).toBeTruthy();
   });
@@ -316,7 +316,7 @@ describe("WorkoutPlanCard", () => {
       workouts: [{ dayLabel: "Day 1", exercises: [], name: "Push" }],
     });
 
-    expect(screen.getByText("Save Plan")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save Plan" })).toBeDisabled();
   });
 
   it("won't save a card from before Exercise slugs", async () => {
@@ -328,7 +328,7 @@ describe("WorkoutPlanCard", () => {
 
     await renderCard(legacy);
 
-    expect(screen.getByText("Save Plan")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save Plan" })).toBeDisabled();
   });
 
   it("says the plan has Exercises we don't know, saving nothing until they're known", async () => {
@@ -398,7 +398,7 @@ describe("WorkoutPlanCard", () => {
     await save(client);
 
     expect(screen.getByText("Couldn't save the plan. Try again.")).toBeTruthy();
-    expect(screen.getByText("Save Plan")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save Plan" })).toBeEnabled();
     expect(backend.plans).toEqual([]);
     expect(tracked()).toEqual([]);
   });
@@ -453,7 +453,9 @@ describe("workoutPlanCard in Ukrainian", () => {
     await saveInUkrainian(client);
 
     expect(backend.plans).toHaveLength(1);
-    expect(screen.getByText("План збережено")).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "План збережено" })
+    ).toBeDisabled();
   });
 
   it("says a card from before Exercise slugs can't be saved", async () => {
@@ -470,7 +472,9 @@ describe("workoutPlanCard in Ukrainian", () => {
         "Деякі вправи не знайдено в бібліотеці, тому план не можна зберегти. Попросіть Arnold створити план ще раз."
       )
     ).toBeTruthy();
-    expect(screen.getByText("Зберегти план")).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Зберегти план" })
+    ).toBeDisabled();
   });
 
   it("says the plan has Exercises we don't know", async () => {
@@ -525,6 +529,6 @@ describe("workoutPlanCard in Ukrainian", () => {
     expect(
       screen.getByText("Не вдалося зберегти план. Спробуйте ще раз.")
     ).toBeTruthy();
-    expect(screen.getByText("Зберегти план")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Зберегти план" })).toBeEnabled();
   });
 });
