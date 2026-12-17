@@ -123,7 +123,7 @@ export type PublicApi = Client<paths>;
  * `apps/api/openapi.json`). Every call sends the token as the bearer and
  * resolves to the 2xx answer; anything else rejects with an `ApiError`. A
  * 401 is sent once more with a freshly minted token, when that's another
- * one. The getter throws an `ApiError` when the base URL is unset: no write
+ * one; without one the 401 stands. The getter throws an `ApiError` when the base URL is unset: no write
  * falls back to another path.
  */
 export const createPublicApi = ({
@@ -155,29 +155,36 @@ export const createPublicApi = ({
       });
     };
 
+    let bearer: string | null;
     let response: Response;
 
     // Inside the `try`: Clerk failing to refresh the token offline is a
     // network failure too.
     try {
       body = hasBody ? await request.text() : undefined;
-      const bearer = await token({ fresh: false });
+      bearer = await token({ fresh: false });
       response = await attempt(bearer);
-
-      // A request held up on its way (a stalled connection, a phone waking
-      // from the background) can land after the short-lived token it was
-      // sent with has expired: the API refuses it before doing anything, so
-      // it's sent once more with a newly minted token. A token that comes
-      // back the same was refused for good.
-      if (response.status === 401 && bearer !== null && bearer !== "") {
-        const fresh = await token({ fresh: true });
-
-        if (fresh !== bearer) {
-          response = await attempt(fresh);
-        }
-      }
     } catch (error) {
       throw new ApiError("Network request failed", { cause: error });
+    }
+
+    // A request held up on its way (a stalled connection, a phone waking
+    // from the background) can land after the short-lived token it was sent
+    // with has expired: the API refuses it before doing anything, so it's
+    // sent once more with a newly minted token. No new token (the same one,
+    // none, or none to be had, signed out or offline) leaves the 401.
+    if (response.status === 401 && bearer !== null && bearer !== "") {
+      const fresh = await token({ fresh: true }).catch(() => null);
+
+      if (fresh !== null && fresh !== "" && fresh !== bearer) {
+        await response.body?.cancel().catch(() => undefined);
+
+        try {
+          response = await attempt(fresh);
+        } catch (error) {
+          throw new ApiError("Network request failed", { cause: error });
+        }
+      }
     }
 
     if (!response.ok) {

@@ -69,6 +69,29 @@ const clerkLoaded = (clerk: Clerk): Promise<void> => {
   return loading;
 };
 
+/** The one fresh token being minted, shared by every 401 asking meanwhile. */
+let freshToken: Promise<string | null | undefined> | null = null;
+
+/**
+ * A newly minted token, past Clerk's cache: several requests refused at once
+ * (the app waking with an expired token) share one mint.
+ */
+const mintFreshToken = (clerk: Clerk): Promise<string | null | undefined> => {
+  if (!freshToken) {
+    const minting = Promise.resolve(
+      clerk.session?.getToken({ skipCache: true })
+    ).finally(() => {
+      if (freshToken === minting) {
+        freshToken = null;
+      }
+    });
+
+    freshToken = minting;
+  }
+
+  return freshToken;
+};
+
 /**
  * The signed-in User's Clerk session token, once Clerk has loaded: a screen
  * outside the tabs (a deep link) can ask before it has, and a request then
@@ -84,9 +107,9 @@ export const sessionToken = async ({
   const clerk = getClerk();
   await clerkLoaded(clerk);
 
-  const token = await clerk.session?.getToken(
-    fresh ? { skipCache: true } : undefined
-  );
+  const token = await (fresh
+    ? mintFreshToken(clerk)
+    : clerk.session?.getToken());
 
   if (!token) {
     throw new Error("Not signed in");

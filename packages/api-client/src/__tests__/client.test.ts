@@ -243,26 +243,50 @@ describe("public API client", () => {
       expect(fetch).toHaveBeenCalledOnce();
     });
 
-    it("is a network failure when no fresh token can be minted", async () => {
+    it.each([
+      [
+        "can't be minted",
+        async () => await Promise.reject(new Error("offline")),
+      ],
+      ["is none", async () => await Promise.resolve(null)],
+    ])("stands when a fresh token %s", async (_case, fresh) => {
       const fetch = authorizing();
-      const offline = new Error("offline");
 
       const error = await rejection(
         patchProfile(
           createPublicApi({
             baseUrl: () => BASE_URL,
             fetch,
-            token: async ({ fresh }) =>
-              await (fresh
-                ? Promise.reject(offline)
-                : Promise.resolve("stale-token")),
+            token: async ({ fresh: isFresh }) =>
+              await (isFresh ? fresh() : Promise.resolve("stale-token")),
+          })
+        )
+      );
+
+      expect(error).toMatchObject({ code: "unauthorized", status: 401 });
+      expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it("is a network failure when the second request can't be sent", async () => {
+      const cause = new TypeError("Network request failed");
+
+      const fetch = vi
+        .fn<PublicApiFetch>()
+        .mockResolvedValueOnce(errorResponse(401, "unauthorized"))
+        .mockRejectedValueOnce(cause);
+
+      const error = await rejection(
+        patchProfile(
+          createPublicApi({
+            baseUrl: () => BASE_URL,
+            fetch,
+            token: tokens("fresh-token"),
           })
         )
       );
 
       expect(error).toMatchObject({ code: null, status: null });
-      expect(error.cause).toBe(offline);
-      expect(fetch).toHaveBeenCalledOnce();
+      expect(error.cause).toBe(cause);
     });
   });
 
