@@ -46,6 +46,9 @@ import { presentPaywall } from "~/lib/paywall";
 /** Where onboarding goes on to, whatever the step's outcome. */
 const CREATE_PLAN = "/plans/create";
 
+/** The `sm` spacing token in points: the footer's gutter under its buttons. */
+const FOOTER_GUTTER = 16;
+
 /** A refusal shown on the field, a 429 with its wait. */
 type Refusal =
   | { readonly reason: Exclude<CreatorCodeRefusal, "rate_limited"> }
@@ -115,6 +118,7 @@ const PromoCodeScreen = () => {
   const { t } = useTranslation();
   const { user } = useUser();
   const insets = useSafeAreaInsets();
+  const footerPadding = Math.max(insets.bottom, FOOTER_GUTTER);
 
   const [text, setText] = useState("");
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -335,10 +339,14 @@ const PromoCodeScreen = () => {
             />
           )}
         </KeyboardAwareScrollView>
-        <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
+        {/* Open, the keyboard takes the bottom inset's place, so the footer
+            moves down by all but the `sm` gutter it keeps above the keys. */}
+        <KeyboardStickyView
+          offset={{ closed: 0, opened: footerPadding - FOOTER_GUTTER }}
+        >
           <View
             className="gap-xs p-sm"
-            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+            style={{ paddingBottom: footerPadding }}
           >
             {accepted ? (
               <Button
