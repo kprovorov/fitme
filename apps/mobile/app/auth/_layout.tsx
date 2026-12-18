@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/expo";
-import { Redirect, Stack, usePathname } from "expo-router";
-import { useLayoutEffect } from "react";
+import { router, Stack, useFocusEffect, usePathname } from "expo-router";
+import { useCallback, useLayoutEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
@@ -8,6 +8,18 @@ import { invalidateAuthOperation } from "~/components/auth/operation";
 import { useScreenBackground } from "~/hooks/screen-background";
 
 export const unstable_settings = { initialRouteName: "index" };
+
+/**
+ * Leaves the auth screens once signed in. `dismissTo`, never a `Redirect`
+ * (a replace): a log-out from a screen over the tabs leaves them underneath,
+ * so replacing the auth screens would stack a second set of tabs, each with
+ * its own Home (FIT-1254). With no tabs underneath it replaces them.
+ */
+const ToWorkoutTab = () => {
+  useFocusEffect(useCallback(() => router.dismissTo("/"), []));
+
+  return null;
+};
 
 const Layout = () => {
   const { isLoaded, isSignedIn } = useAuth();
@@ -32,7 +44,7 @@ const Layout = () => {
   }
 
   if (isSignedIn) {
-    return <Redirect href="/" />;
+    return <ToWorkoutTab />;
   }
 
   return (

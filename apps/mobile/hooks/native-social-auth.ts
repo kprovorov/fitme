@@ -124,7 +124,8 @@ export const useNativeSocialAuth = () => {
       );
 
       if (current()) {
-        router.replace("/");
+        // To the tabs a log-out left underneath, never a second set of them.
+        router.dismissTo("/");
       }
     },
     [t]

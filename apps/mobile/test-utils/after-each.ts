@@ -11,6 +11,7 @@ import { closeOpenSetNote } from "~/hooks/open-set-note";
 import { resetPlanDrafts } from "~/hooks/plan-draft";
 import { resetAnalyticsIdentity } from "~/lib/analytics";
 import { overrideAnalyticsDecision } from "~/lib/analytics-decision";
+import { forgetOpenedOnboarding } from "~/lib/onboarding";
 import { resetDeviceLanguages } from "~/test-utils/device-locales";
 import {
   resetSentAnalytics,
@@ -82,6 +83,11 @@ afterEach(() => {
 // an added set lives in memory until it's logged, outliving its screen.
 afterEach(() => {
   clearAddedSets();
+});
+
+// Every test starts with onboarding not opened for anyone, as a launch does.
+afterEach(() => {
+  forgetOpenedOnboarding();
 });
 
 // Every test starts with no set's note open: which one is lives in memory,

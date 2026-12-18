@@ -110,7 +110,7 @@ jest.mock("@clerk/expo/google", () => ({
 jest.mock("@clerk/expo/token-cache", () => ({ tokenCache: {} }));
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn() },
+  router: { dismissTo: jest.fn(), push: jest.fn() },
 }));
 
 jest.mock("~/components/ui/button", () =>
@@ -270,7 +270,7 @@ describe("native social results", () => {
         screen.getByRole("button", { name: `Continue with ${provider}` })
       );
       expect(mockSetActive).toHaveBeenCalledWith({ session: "sess_social" });
-      expect(router.replace).toHaveBeenCalledWith("/");
+      expect(router.dismissTo).toHaveBeenCalledWith("/");
       expect(sentAnalytics.events()).toContainEqual({
         name: "User Logged In",
         properties: undefined,
@@ -294,7 +294,7 @@ describe("native social results", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Continue with Apple" })
     );
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
     expect(screen.queryByLabelText("Name")).toBeNull();
     expect(sentAnalytics.events()).toContainEqual({
       name: "User Registered",
@@ -307,7 +307,7 @@ describe("native social results", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Continue with Apple" })
     );
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
     expect(mockSetActive).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
@@ -425,7 +425,7 @@ describe("native social results", () => {
       finish({ createdSessionId: "sess_abandoned", setActive: mockSetActive });
     });
     expect(mockSetActive).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 });
 

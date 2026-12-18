@@ -38,7 +38,7 @@ import {
   useOpenWorkoutSessionQuery,
   useWorkoutSessionHistoryQuery,
 } from "~/hooks/queries/workout-sessions";
-import { storage } from "~/lib/mmkv";
+import { claimOnboarding } from "~/lib/onboarding";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
 
@@ -85,6 +85,7 @@ const renderHomeHeaderTitle = () => <HomeHeaderTitle />;
 const HomeScreen = () => {
   const { t } = useTranslation();
   const { user } = useUser();
+  const userId = user?.id;
   const { data: profile } = useProfileQuery();
   const { height } = useWindowDimensions();
   // The context rather than `useHeaderHeight`, which throws outside a
@@ -172,14 +173,11 @@ const HomeScreen = () => {
   useEffect(() => {
     // `null` means the Profile loaded and there is none; `undefined` means it
     // has not loaded (or failed), so do not send the User to onboarding yet.
-    if (user && profile === null) {
-      const hasSeen = storage.getBoolean(`onboarding.seen.${user.id}`) ?? false;
-
-      if (!hasSeen) {
-        router.push("/onboarding");
-      }
+    // Once per signed-in User, not per Clerk `user` object (FIT-1254).
+    if (userId && profile === null && claimOnboarding(userId)) {
+      router.push("/onboarding");
     }
-  }, [profile, user, router]);
+  }, [profile, userId, router]);
 
   const openProfile = useCallback(() => router.push("/profile"), [router]);
   const profilePhoto = useProfilePhoto();
