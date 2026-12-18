@@ -64,11 +64,12 @@
           "personal",
           "pesas",
           "hipertrofia",
-          "workout",
           "fuerza",
-          "ejercicios",
           "musculación",
-          "series"
+          "series",
+          "push",
+          "pull",
+          "legs"
         ],
         "releaseNotes": "Nueva pestaña Entreno: mira los días que has entrenado y tu racha en una franja semanal, los músculos que has trabajado esta semana y tarjetas de rutina con cada ejercicio, el tiempo y los grupos musculares de un vistazo.\n\n¿Tienes un código promocional de un creador? Añádelo al configurar la app o en Suscripción.\n\nAdemás, correcciones en los vídeos de ejercicios y el registro de series.",
         "marketingUrl": "https://fitmeproject.com",
@@ -113,10 +114,9 @@
           "fitness",
           "ganzkörper",
           "hantel",
-          "split",
           "gym",
           "übungen",
-          "log"
+          "hypertrophie"
         ],
         "releaseNotes": "Ein neuer Training-Tab: Sieh deine Trainingstage und deine Serie in einer Wochenleiste, die Muskeln, die du diese Woche trainiert hast, und Routine-Karten mit jeder Übung, der Zeit und den Muskelgruppen auf einen Blick.\n\nDu hast einen Promo-Code von einem Creator? Füge ihn bei der Einrichtung oder unter Abo hinzu.\n\nAußerdem Fehlerbehebungen bei Übungsvideos und der Satzerfassung.",
         "marketingUrl": "https://fitmeproject.com",
@@ -139,9 +139,11 @@
           "body",
           "séries",
           "entraînement",
-          "force",
           "exercices",
-          "muscu"
+          "muscu",
+          "push",
+          "pull",
+          "legs"
         ],
         "releaseNotes": "Nouvel onglet Entraînement : vois tes jours d’entraînement et tes semaines d’affilée dans un bandeau de la semaine, les muscles travaillés cette semaine et des cartes de routine avec chaque exercice, la durée et les groupes musculaires d’un coup d’œil.\n\nUn créateur t’a donné un code promo ? Ajoute-le pendant la configuration ou dans Abonnement.\n\nEt des corrections pour les vidéos d’exercices et le suivi des séries.",
         "marketingUrl": "https://fitmeproject.com",
@@ -162,10 +164,11 @@
           "personal",
           "trainer",
           "manubri",
-          "forza",
           "massa",
           "pesi",
-          "schede"
+          "push",
+          "pull",
+          "legs"
         ],
         "releaseNotes": "Una nuova tab Allenamento: vedi i tuoi giorni di allenamento e le settimane di fila in una barra della settimana, i muscoli allenati questa settimana e le schede con ogni esercizio, il tempo e i gruppi muscolari a colpo d’occhio.\n\nHai un codice promozionale di un creator? Aggiungilo durante la configurazione o in Abbonamento.\n\nInoltre, correzioni per i video degli esercizi e la registrazione delle serie.",
         "marketingUrl": "https://fitmeproject.com",
@@ -240,11 +243,13 @@
           "krachttraining",
           "workout",
           "spieropbouw",
-          "oefeningen",
           "personal",
           "trainer",
           "schema",
-          "logboek"
+          "logboek",
+          "push",
+          "pull",
+          "legs"
         ],
         "releaseNotes": "Een nieuw tabblad Training: zie de dagen dat je trainde en je weken op rij in een weekbalk, de spieren die je deze week trainde en routinekaarten met elke oefening, tijd en spiergroep in één oogopslag.\n\nEen promocode van een creator gekregen? Voeg hem toe tijdens het instellen of bij Abonnement.\n\nPlus verbeteringen voor oefenvideo’s en het loggen van sets.",
         "marketingUrl": "https://fitmeproject.com",
