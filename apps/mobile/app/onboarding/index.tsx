@@ -10,7 +10,7 @@ import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { H2 } from "~/components/ui/typography";
 import { VStack } from "~/components/ui/vstack";
-import { storage } from "~/lib/mmkv";
+import { markOnboardingSeen } from "~/lib/onboarding";
 
 const WelcomeScreen = () => {
   const { user } = useUser();
@@ -18,7 +18,7 @@ const WelcomeScreen = () => {
 
   const handleSkip = useCallback(() => {
     if (user) {
-      storage.set(`onboarding.seen.${user.id}`, true);
+      markOnboardingSeen(user.id);
     }
 
     router.dismissTo("/");

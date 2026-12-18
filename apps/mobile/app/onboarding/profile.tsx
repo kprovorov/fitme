@@ -25,7 +25,7 @@ import type { Profile } from "~/hooks/queries/profiles";
 import { useCustomerInfoQuery } from "~/hooks/revenueCat";
 import { analytics } from "~/lib/analytics";
 import { creatorCodeOf, shouldAskForCreatorCode } from "~/lib/creator-code";
-import { storage } from "~/lib/mmkv";
+import { markOnboardingSeen } from "~/lib/onboarding";
 import { genderOf, measurementSystemOf } from "~/lib/profile";
 
 const ProfileScreen = () => {
@@ -81,7 +81,7 @@ const ProfileScreen = () => {
   const handleSaved = useCallback(
     (_profile: Profile, variables: StoreProfileData) => {
       if (user) {
-        storage.set(`onboarding.seen.${user.id}`, true);
+        markOnboardingSeen(user.id);
       }
 
       void analytics.send("Profile Filled", {
