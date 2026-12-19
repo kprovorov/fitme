@@ -203,7 +203,7 @@ overrides:
 
 patchedDependencies:
   drizzle-kit@0.31.11: c53836d924e3d72967cb50f751b70d39504ec9bf80803d8a4c044fc0794b3f6f
-  eve@1.14.0: 90d23cef3d4108b81e75dd3cc998d5a8b1053aea1bb7f134cda5b5ca1c0272fd
+  eve@1.20.0: fb88511617c877092106f1b60f350f4d5c25ebf3d0761616868e05cf16d8478e
 
 importers:
 
@@ -364,8 +364,8 @@ importers:
         specifier: ^7.1.7
         version: 7.1.7(zod@4.6.7)
       eve:
-        specifier: 1.14.0
-        version: 1.14.0(patch_hash=90d23cef3d4108b81e75dd3cc998d5a8b1053aea1bb7f134cda5b5ca1c0272fd)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+        specifier: 1.20.0
+        version: 1.20.0(patch_hash=fb88511617c877092106f1b60f350f4d5c25ebf3d0761616868e05cf16d8478e)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       just-bash:
         specifier: ^3.6.4
         version: 3.6.4(supports-color@10.2.2)
@@ -517,8 +517,8 @@ importers:
   apps/mobile:
     dependencies:
       '@assistant-ui/eve':
-        specifier: 0.0.30
-        version: 0.0.30(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(eve@1.14.0(patch_hash=90d23cef3d4108b81e75dd3cc998d5a8b1053aea1bb7f134cda5b5ca1c0272fd)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(react@19.3.0)
+        specifier: 0.0.31
+        version: 0.0.31(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(eve@1.20.0(patch_hash=fb88511617c877092106f1b60f350f4d5c25ebf3d0761616868e05cf16d8478e)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(react@19.3.0)
       '@assistant-ui/react-native':
         specifier: 0.1.53
         version: 0.1.53(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
@@ -619,8 +619,8 @@ importers:
         specifier: 4.4.0
         version: 4.4.0
       eve:
-        specifier: 1.14.0
-        version: 1.14.0(patch_hash=90d23cef3d4108b81e75dd3cc998d5a8b1053aea1bb7f134cda5b5ca1c0272fd)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+        specifier: 1.20.0
+        version: 1.20.0(patch_hash=fb88511617c877092106f1b60f350f4d5c25ebf3d0761616868e05cf16d8478e)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       expo:
         specifier: 58.1.4
         version: 58.1.4(6b4a5ec18e0f716874801998c22989a9)
@@ -1326,11 +1326,11 @@ packages:
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
 
-  '@assistant-ui/core@0.3.41':
-    resolution: {integrity: sha512-LFqtRCdnmfc/+RQdJPMhLcvfanfmVY1Srx9jLsfWEp8kQanBguN1vToZzIdEOdCdRmKyaNz4QPqfFrJ9esAKdA==}
+  '@assistant-ui/core@0.3.42':
+    resolution: {integrity: sha512-bnKGUehIpUYJpNIlBAvxPFMVM4mgGJi99hMtKm0eqOOIFAaeFje/uT0yW/bj5Ii+tmzIZabGv5r4HLXRagqzWQ==}
     peerDependencies:
       '@assistant-ui/store': ^0.3.26
-      '@assistant-ui/tap': ^0.9.28
+      '@assistant-ui/tap': ^0.9.29
       '@types/react': '*'
       react: 19.3.0
     peerDependenciesMeta:
@@ -1339,11 +1339,11 @@ packages:
       react:
         optional: true
 
-  '@assistant-ui/eve@0.0.30':
-    resolution: {integrity: sha512-V41uIFJXXHYNAFATbm92PyjS7cIHQ0q/BgBimF5Z61bxRkvKK0SVrhM9ZHDyFGGwkI8wPLH/q0UIZMsm+a44Ww==}
+  '@assistant-ui/eve@0.0.31':
+    resolution: {integrity: sha512-BwQefdXEeMwPaO56JvAFbVXcmz6OrWnW/rK1ig0G5XSXwNWkIhUHPHkbT9ZNxITbLPnhOj1uzS6bjrFms99G9Q==}
     peerDependencies:
       '@assistant-ui/store': ^0.3.26
-      '@assistant-ui/tap': ^0.9.28
+      '@assistant-ui/tap': ^0.9.29
       '@types/react': '*'
       eve: '>=0.84.0'
       react: 19.3.0
@@ -1373,8 +1373,8 @@ packages:
       react:
         optional: true
 
-  '@assistant-ui/tap@0.9.28':
-    resolution: {integrity: sha512-DiVTUk6EeipM2ZzhUzB7uBBo6rjG1nYFlOl6B1GO4fnH2KZmAZR6U0ZsARwa1Abh7uc3GUxeTx3QYZyMGCv/0w==}
+  '@assistant-ui/tap@0.9.29':
+    resolution: {integrity: sha512-xmDNdFqYgb1AfdFw2gzIEnj24jXZNwqPoWqnj8Ubf8qLd0cJTlQdYAQaKjftn8503WjfuRoULDMSq9XWKNIiag==}
     peerDependencies:
       '@types/react': '*'
       react: 19.3.0
@@ -7001,8 +7001,8 @@ packages:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
 
-  assistant-cloud@0.3.2:
-    resolution: {integrity: sha512-sBPBTLIwPFRKVDdsEJJwb+zZ2+tZmYdS8C/aWm/Z2vn+YraSY5KefnNrwGLYXrVftvAxtSbwK3GY0VBAnqWMyg==}
+  assistant-cloud@0.3.3:
+    resolution: {integrity: sha512-JW2tCNHYSR5YuVtbsM1uuwwzFJmMvPV5Iqxtl9WlyqmrsjR1g4bKci8xAj6kjebMySVuB8ymmxWV1KlzcXpcmw==}
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
       '@opentelemetry/exporter-trace-otlp-http': '>=0.200.0'
@@ -7018,8 +7018,8 @@ packages:
       ai:
         optional: true
 
-  assistant-stream@0.3.60:
-    resolution: {integrity: sha512-2VH7GGAtUsfmYmnn6RZV8odWvmSf0pisl1RGYpaVfsg9MAVzMS3ymAnRMw+OWzA7d0Kp93YBEV5ZAur05vmtDQ==}
+  assistant-stream@0.3.61:
+    resolution: {integrity: sha512-4llLcMaTOQK7nwKj13BfjqOVcuhpHddyVlOlQpxwUGrzvggsQFc2NTYgV6F+Az5VNnj6ULFd/ZzCw+PXZVzSEQ==}
     peerDependencies:
       ai: ^6.0.0 || ^7.0.0
       ioredis: ^5.10.1 || ^6.0.0
@@ -8124,8 +8124,8 @@ packages:
     resolution: {integrity: sha512-aIL5Fx7mawVa300al2BnEE4iNvo1qETxLrPI/o05L7z6go7fCw1J6EQmbK4FmJ2AS7kgVF/KEZWufBfdClMcPg==}
     engines: {node: '>= 0.6'}
 
-  eve@1.14.0:
-    resolution: {integrity: sha512-kWVVXEh14QDBd36XLxXQrCFQLX8KiN18g1YfH8j55AEY/x3Cyof947XbLOILOgBtL8J0WTtXBHzIqxkheiqjyA==}
+  eve@1.20.0:
+    resolution: {integrity: sha512-Y5xBLdBYuVe3TK3pPJde95vvdWx2nVzAktVMUQnh9BD5PIC63ka5qFuzB+P4KXqGaHvA0JIdfdqsjSpiiWjL3g==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -8133,6 +8133,7 @@ packages:
       '@nuxt/kit': ^4.0.0
       '@nuxt/schema': ^4.0.0
       '@opentelemetry/api': ^1.0.0
+      '@workflow/world-postgres': '>=5.5.0 <5.9.0'
       ai: ^7.1.4
       braintrust: ^3.0.0
       chat: ^4.42.0
@@ -8152,6 +8153,8 @@ packages:
       '@nuxt/schema':
         optional: true
       '@opentelemetry/api':
+        optional: true
+      '@workflow/world-postgres':
         optional: true
       braintrust:
         optional: true
@@ -12965,12 +12968,12 @@ snapshots:
       '@csstools/css-tokenizer': 3.0.4
       lru-cache: 10.4.3
 
-  '@assistant-ui/core@0.3.41(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react@19.3.0)':
+  '@assistant-ui/core@0.3.42(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react@19.3.0)':
     dependencies:
-      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)
-      '@assistant-ui/tap': 0.9.28(@types/react@19.3.4)(react@19.3.0)
-      assistant-cloud: 0.3.2(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7))
-      assistant-stream: 0.3.60(ai@7.1.7(zod@4.6.7))
+      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)
+      '@assistant-ui/tap': 0.9.29(@types/react@19.3.4)(react@19.3.0)
+      assistant-cloud: 0.3.3(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7))
+      assistant-stream: 0.3.61(ai@7.1.7(zod@4.6.7))
       nanoid: 6.0.2
     optionalDependencies:
       '@types/react': 19.3.4
@@ -12983,13 +12986,13 @@ snapshots:
       - ioredis
       - redis
 
-  '@assistant-ui/eve@0.0.30(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(eve@1.14.0(patch_hash=90d23cef3d4108b81e75dd3cc998d5a8b1053aea1bb7f134cda5b5ca1c0272fd)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(react@19.3.0)':
+  '@assistant-ui/eve@0.0.31(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(eve@1.20.0(patch_hash=fb88511617c877092106f1b60f350f4d5c25ebf3d0761616868e05cf16d8478e)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(react@19.3.0)':
     dependencies:
-      '@assistant-ui/core': 0.3.41(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react@19.3.0)
-      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)
-      '@assistant-ui/tap': 0.9.28(@types/react@19.3.4)(react@19.3.0)
-      assistant-cloud: 0.3.2(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7))
-      eve: 1.14.0(patch_hash=90d23cef3d4108b81e75dd3cc998d5a8b1053aea1bb7f134cda5b5ca1c0272fd)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      '@assistant-ui/core': 0.3.42(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react@19.3.0)
+      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)
+      '@assistant-ui/tap': 0.9.29(@types/react@19.3.4)(react@19.3.0)
+      assistant-cloud: 0.3.3(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7))
+      eve: 1.20.0(patch_hash=fb88511617c877092106f1b60f350f4d5c25ebf3d0761616868e05cf16d8478e)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       react: 19.3.0
     optionalDependencies:
       '@types/react': 19.3.4
@@ -13003,11 +13006,11 @@ snapshots:
 
   '@assistant-ui/react-native@0.1.53(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
     dependencies:
-      '@assistant-ui/core': 0.3.41(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react@19.3.0)
-      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)
-      '@assistant-ui/tap': 0.9.28(@types/react@19.3.4)(react@19.3.0)
-      assistant-cloud: 0.3.2(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7))
-      assistant-stream: 0.3.60(ai@7.1.7(zod@4.6.7))
+      '@assistant-ui/core': 0.3.42(@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0))(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(ai@7.1.7(zod@4.6.7))(react@19.3.0)
+      '@assistant-ui/store': 0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)
+      '@assistant-ui/tap': 0.9.29(@types/react@19.3.4)(react@19.3.0)
+      assistant-cloud: 0.3.3(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7))
+      assistant-stream: 0.3.61(ai@7.1.7(zod@4.6.7))
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2)
     optionalDependencies:
@@ -13020,14 +13023,14 @@ snapshots:
       - ioredis
       - redis
 
-  '@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)':
+  '@assistant-ui/store@0.3.26(@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0))(@types/react@19.3.4)(react@19.3.0)':
     dependencies:
-      '@assistant-ui/tap': 0.9.28(@types/react@19.3.4)(react@19.3.0)
+      '@assistant-ui/tap': 0.9.29(@types/react@19.3.4)(react@19.3.0)
     optionalDependencies:
       '@types/react': 19.3.4
       react: 19.3.0
 
-  '@assistant-ui/tap@0.9.28(@types/react@19.3.4)(react@19.3.0)':
+  '@assistant-ui/tap@0.9.29(@types/react@19.3.4)(react@19.3.0)':
     optionalDependencies:
       '@types/react': 19.3.4
       react: 19.3.0
@@ -17959,9 +17962,9 @@ snapshots:
 
   assertion-error@2.0.1: {}
 
-  assistant-cloud@0.3.2(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7)):
+  assistant-cloud@0.3.3(@opentelemetry/api@1.9.1)(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(ai@7.1.7(zod@4.6.7)):
     dependencies:
-      assistant-stream: 0.3.60(ai@7.1.7(zod@4.6.7))
+      assistant-stream: 0.3.61(ai@7.1.7(zod@4.6.7))
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/sdk-trace-base': 2.12.0(@opentelemetry/api@1.9.1)
@@ -17970,7 +17973,7 @@ snapshots:
       - ioredis
       - redis
 
-  assistant-stream@0.3.60(ai@7.1.7(zod@4.6.7)):
+  assistant-stream@0.3.61(ai@7.1.7(zod@4.6.7)):
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
@@ -19212,7 +19215,7 @@ snapshots:
 
   etag@1.8.1: {}
 
-  eve@1.14.0(patch_hash=90d23cef3d4108b81e75dd3cc998d5a8b1053aea1bb7f134cda5b5ca1c0272fd)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)):
+  eve@1.20.0(patch_hash=fb88511617c877092106f1b60f350f4d5c25ebf3d0761616868e05cf16d8478e)(@opentelemetry/api@1.9.1)(ai@7.1.7(zod@4.6.7))(just-bash@3.6.4(supports-color@10.2.2))(next@16.5.1(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@7.3.8(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       ai: 7.1.7(zod@4.6.7)
       nitro: 3.0.261103-rc
