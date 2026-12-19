@@ -2,16 +2,66 @@
 
 Issues and specs (as projects) for this repo live in Linear, team **Fitme** (key `FIT`, so issues are `FIT-<n>`). Use the Linear MCP tools (`mcp__claude_ai_Linear__*`) for all operations. Pass markdown with real newlines, not `\n` escapes.
 
+## Ids and field names
+
+- **Writes take UUIDs, not `FIT-<n>` or names.** Every `{ id }` below is the UUID of the thing it names (an issue, a project, a user, a state). `RetrieveEntities` accepts an issue's identifier (`FIT-55`) and answers its `id`. The exceptions: a label can go by `{ name }`, the team by `{ key: "FIT" }` where this file shows it, and most states by `{ type }` (below).
+- **The team's id and its states' ids**: `RetrieveEntities` with `entities: [{ type: "Team", id: "FIT" }]` and `selectByType: { Team: { issueStates: true } }`.
+- **Your own user id**: `GetCurrentUser`.
+- **A state** is `{ type }` or `{ id }`. `{ type: "backlog" }`, `"triage"`, `"completed"` (`Done`), `"canceled"` and `"duplicate"` each name one state here, but `started` covers both `In Progress` and `In Review`, so pass those two by `{ id }`.
+- **Never guess a field name**: call `DescribeEntityTypes` with `types: ["Issue"]` (or `Project`, `Team`, `Comment`, …) before selecting or filtering on a field this file doesn't name. One unknown field fails the whole read. An issue has `status`, not `state`, and `gitBranchName`, not `branchName`.
+- **A project's description is its `content`.** Its `description` field is only the one-line summary, so where this repo says "project description" (the spec), read and write `content`.
+
 ## Conventions
 
-- **Create an issue**: `save_issue` with `team: "Fitme"`, `title`, `description`, one type label (`feature`, `bug`, `improvement`, or `idea` for a raw idea that still needs specifying) and an area label for every app or area the issue is expected to change (see **Area labels**). Always pass `state: "Backlog"`, never `"Todo"` or `"Triage"`: moving an issue to `Todo` is the maintainer's call. When the skill knows its triage role (e.g. `/to-tickets` writing agent-ready tickets), add that role's label too (see `triage-labels.md`), still in `Backlog`.
-- **Link it to the T3 thread**: an agent running in T3 Code calls T3's `link_issue` for every issue it files or takes on, right after creating it (or on picking it up), so the issue shows on the thread. This holds when it files through the Linear MCP (`save_issue`) as much as through T3's own `create_issue`, and for every ticket of a batch. If `link_issue` isn't listed in the session, skip it and say so in the reply.
-- **Read an issue**: `get_issue` with the identifier (`FIT-55`) and `includeRelations: true`; `list_comments` for the conversation.
-- **List issues**: `list_issues` with `team: "Fitme"` and `label` / `state` / `parentId` filters.
-- **Make an issue a sub-issue of a parent**: `save_issue` with `parentId: "FIT-<parent>"`. Use it to split one issue into smaller pieces; a feature with a spec is a project, not a parent issue (see **Specs live in projects** below).
-- **Comment on an issue**: `save_comment` with `issueId` and `body`.
-- **Apply / remove labels**: `save_issue` with `id` and `addLabels` / `removeLabels`. If your Linear tool lacks those, read the issue's current labels and pass the complete updated set as `labels`, which replaces the whole set; never send a partial `labels` array.
-- **Close**: comment first, then `save_issue` with `state: "Done"` (or `"Canceled"` for wontfix, `"Duplicate"` with `duplicateOf` for duplicates).
+- **Create an issue**: `CreateIssue` with `team: { key: "FIT" }`, `title`, `description` and `labels: [{ name: "<label>" }, …]`: one type label (`feature`, `bug`, `improvement`, or `idea` for a raw idea that still needs specifying) and an area label for every app or area the issue is expected to change (see **Area labels**). Always pass `state: { type: "backlog" }`, never `Todo` (`unstarted`) or `Triage` (`triage`): moving an issue to `Todo` is the maintainer's call. When the skill knows its triage role (e.g. `/to-tickets` writing agent-ready tickets), add that role's label too (see `triage-labels.md`), still in `Backlog`.
+- **Link it to the T3 thread**: an agent running in T3 Code calls T3's `link_issue` for every issue it files or takes on, right after creating it (or on picking it up), so the issue shows on the thread. This holds when it files through the Linear MCP (`CreateIssue`) as much as through T3's own `create_issue`, and for every ticket of a batch. If `link_issue` isn't listed in the session, skip it and say so in the reply.
+- **Read an issue**: `RetrieveEntities` with the identifier. This call works as written, conversation and relations included:
+
+  ```json
+  {
+    "entities": [{ "type": "Issue", "id": "FIT-55" }],
+    "selectByType": {
+      "Issue": {
+        "identifier": true,
+        "title": true,
+        "url": true,
+        "description": true,
+        "status": true,
+        "statusType": true,
+        "priority": true,
+        "assignee": true,
+        "labels": true,
+        "project": true,
+        "parentIssue": true,
+        "gitBranchName": true,
+        "comments": true,
+        "relations": {
+          "select": {
+            "relationType": true,
+            "direction": true,
+            "issue": {
+              "select": {
+                "identifier": true,
+                "title": true,
+                "status": true,
+                "statusType": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  ```
+
+- **List issues**: `ListIssues` with `view: { type: "Team", teamId: "<team id>", facet: "all" }` and a `filter` such as `{ labels: { $any: ["ready-for-agent"] }, status: { $is: "Backlog" } }` (`ReadSkillGuide` with `skill: "entity-filtering"` has the operators). It answers 25 issues by default and 50 at most: raise `skip` until you have `totalCount`. To find an issue by words, `SearchEntities` with `entityType: "Issue"` and `queries`. No filter takes a given parent: read its sub-issues with `RetrieveEntities` and the `subIssues` field.
+- **Make an issue a sub-issue of a parent**: `parent: { id }` on `CreateIssue` or `UpdateIssue`. Use it to split one issue into smaller pieces; a feature with a spec is a project, not a parent issue (see **Specs live in projects** below).
+- **Update an issue**: `UpdateIssue` with `issue: { id }` and only the fields that change.
+- **Relate issues**: `{ isBlockedBy: "<issue id>" }`, `{ isBlocking: … }`, `{ isRelatedTo: … }` or `{ isDuplicateOf: … }`, in a list called `relationships` on `CreateIssue` and `issueRelations` on `UpdateIssue`. `{ unrelatedTo: … }` removes every relation with that issue.
+- **Comment on an issue**: `PostComment` with `target: { type: "Issue", id }` and `body`.
+- **Apply / remove labels**: `UpdateIssue` with `labels: [{ type: "add", labels: [{ name: "mobile" }] }, { type: "remove", labels: [{ name: "web" }] }]`. These are changes to the current set: a label you don't name stays, so never resend the whole set. (Only `CreateIssue` takes a plain list.)
+- **Attach a file**: `PrepareFileUpload` with `filename`, `contentType` and `size` (the exact byte count), then `PUT` the raw bytes to `uploadRequest.url` with every returned header verbatim, within `expiresInSeconds`. Then put the returned `markdown` in a description or comment, or pass `assetUrl` to `CreateAttachmentFromUpload` with `issue: { id }` to list it under the issue's Resources.
+- **Close**: comment first, then `UpdateIssue` with `state: { type: "completed" }` (or `"canceled"` for wontfix, `"duplicate"` with an `isDuplicateOf` relation for duplicates).
 
 ## Area labels
 
@@ -21,8 +71,8 @@ Workflow states: `Triage` → `Backlog` → `Todo` → `In Progress` → `In Rev
 
 ## Gates and held issues
 
-- **Gates are `blockedBy` relations, not just prose.** When an issue must wait on another issue, a release or a deployment ("Only start when…"), give it a Linear `blockedBy` relation as well as the prose (`save_issue` with `id` and `blockedBy`): on that issue for another issue; for a release or a deployment, on a small `ready-for-human` gate issue ("v2.2.0 live in the App Store" for the release carrying FIT-n, assigned to the maintainer, closed by them when it holds). A gate that waits a further release ("one more release after the one with FIT-n") is a second gate issue, itself blocked by the first.
-- **Check the blockers before starting.** Read the issue with `get_issue` and `includeRelations: true`, then `get_issue` on each `blockedBy` issue: any blocker whose `statusType` isn't `completed`, `canceled` or `duplicate` is open, and an open blocker means don't start. Read the prose gates too, and treat one with no relation yet as open until it's checked.
+- **Gates are `blockedBy` relations, not just prose.** When an issue must wait on another issue, a release or a deployment ("Only start when…"), give it a Linear `blockedBy` relation as well as the prose (`UpdateIssue` with `issueRelations: [{ isBlockedBy: "<blocker id>" }]`): on that issue for another issue; for a release or a deployment, on a small `ready-for-human` gate issue ("v2.2.0 live in the App Store" for the release carrying FIT-n, assigned to the maintainer, closed by them when it holds). A gate that waits a further release ("one more release after the one with FIT-n") is a second gate issue, itself blocked by the first.
+- **Check the blockers before starting.** Read the issue as in **Read an issue**: each entry of `relations` whose `relationType` is `blockedBy` is a blocker, with its own `statusType`. Any blocker whose `statusType` isn't `completed`, `canceled` or `duplicate` is open, and an open blocker means don't start. Read the prose gates too, and treat one with no relation yet as open until it's checked.
 - **Holding an issue: `Backlog`, never `Todo`.** An agent that finds an issue isn't ready leaves it in `Backlog`, or moves it back there, adds the missing `blockedBy` relation, and comments what it's waiting for. It never sets `Todo`: that's the maintainer's call (see **Conventions**).
 
 Branches and PRs reference the issue identifier (e.g. a PR titled `feat(mobile): … (FIT-60)`), which links them in Linear.
@@ -37,9 +87,9 @@ Agents run on Linux unless an issue says otherwise. An issue that needs macOS it
 
 ## Specs live in projects
 
-A spec (e.g. from `/to-spec`) is a Linear **project**, not an issue: `save_project` with `addTeams: ["Fitme"]`, `lead: "me"`, `state: "Planned"`, a one-line `summary` and the whole spec as the project `description`. The implementation issues (e.g. from `/to-tickets`, including `ready-for-human` ones for manual setup) are created in that project with `save_issue` and `project: "<project name>"`. Read a spec with `get_project`; list its issues with `list_issues` and `project`. Prior art: "Migrate authentication to Clerk", "MCP OAuth through Clerk".
+A spec (e.g. from `/to-spec`) is a Linear **project**, not an issue: `CreateProject` with `name`, `teams: [{ id }]`, `lead: { id }` (your own user id), `status: { id }` of `Planned` (`SuggestProjectProperties` with `field: "status"` lists the ids), a one-line summary as `description` (255 characters at most) and the whole spec as `content`. The implementation issues (e.g. from `/to-tickets`, including `ready-for-human` ones for manual setup) are created in that project with `CreateIssue` and `project: { id }`. Find a project with `SearchEntities` and `entityType: "Project"`; read a spec with `RetrieveEntities`, type `Project`, selecting `content`; list its issues with `ListIssues` and `view: { type: "Project", projectId }`. Prior art: "Migrate authentication to Clerk", "MCP OAuth through Clerk".
 
-Projects carry no labels: never pass `labels` / `addLabels` to `save_project`, and ignore a skill's instruction to label the spec (e.g. `/to-spec`'s `ready-for-agent`). Triage labels go on the project's issues only.
+Projects carry no labels: never pass `labels` to `CreateProject` or `UpdateProject`, and ignore a skill's instruction to label the spec (e.g. `/to-spec`'s `ready-for-agent`). Triage labels go on the project's issues only.
 
 ## Splitting a spec into tickets
 
@@ -66,8 +116,8 @@ Every spec project's description starts with a **Tickets and their dependencies*
 
 1. Copy `docs/agents/ticket-dependencies.html` to your scratchpad and fill in its `TICKETS` list with each ticket's id, title, app or package, and blockers. The layout and arrows follow from that list.
 2. Render it to a PNG at its own width (760 px): T3's `html_preview` (the screenshot it saves), or any headless browser.
-3. Upload it with `prepare_file_upload`, then `PUT` the bytes with the signed headers verbatim, within 60 seconds.
-4. Put the returned markdown at the top of the project description, under `## Tickets and their dependencies`, with one line saying an arrow points from a blocker to the ticket it blocks. Use `save_project` with `patch`, so the spec below stays untouched.
+3. Upload it with `PrepareFileUpload` and a `PUT` (see **Attach a file** under **Conventions**).
+4. Put the returned markdown at the top of the project description, under `## Tickets and their dependencies`, with one line saying an arrow points from a blocker to the ticket it blocks. Use `UpdateProject` with `project: { id }` and `content: [{ type: "patch", value: "<v4a diff>" }]`, so the spec below stays untouched.
 
 When tickets or their blockers change, re-render and replace the image.
 
@@ -93,8 +143,8 @@ Read it as in **Read an issue** above.
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body.
-- **Child ticket**: a sub-issue of the map (`parentId: "<map>"`), labelled `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
-- **Blocking**: Linear's native blocking relations: `save_issue` with `id: "<child>"` and `blockedBy: ["FIT-<n>"]`. A ticket is unblocked when every blocker is closed. **Closed** means `statusType` is `completed`, `canceled` or `duplicate` (`Done`, `Canceled`, `Duplicate`); any other `statusType` is open.
-- **Frontier query**: `list_issues` with `parentId: "<map>"` (the default response carries `priority`, `status` and `assignee`; follow `cursor` while `hasNextPage`); keep open, unassigned children, and drop any with an open blocker (check each `blockedBy` from `get_issue` relations with `get_issue` on the blocker for its `statusType`). Linear's manual sort order isn't exposed to agents, so "map order" is: highest `priority` first (1 Urgent → 4 Low, with 0 No priority last), then lowest `FIT-<n>`. Set priorities on the children when the order matters.
-- **Claim**: `save_issue` with `assignee: "me"` and `state: "In Progress"`, the session's first write.
-- **Resolve**: `save_comment` with the answer, then `save_issue` with `state: "Done"`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Child ticket**: a sub-issue of the map (`parent: { id: "<map id>" }`), labelled `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
+- **Blocking**: Linear's native blocking relations: `UpdateIssue` on the child with `issueRelations: [{ isBlockedBy: "<blocker id>" }]`. A ticket is unblocked when every blocker is closed. **Closed** means `statusType` is `completed`, `canceled` or `duplicate` (`Done`, `Canceled`, `Duplicate`); any other `statusType` is open.
+- **Frontier query**: `RetrieveEntities` on the map, selecting `subIssues: { limit: 50, select: { identifier, title, priority, statusType, assignee, relations } }` (each field `true`, `relations` selected as in **Read an issue**; raise `offset` while `page.hasMore`); keep open, unassigned children, and drop any with an open blocker (a `blockedBy` relation whose issue's `statusType` is open). "Map order" is: highest `priority` first (Urgent, High, Medium, Low, with No priority last), then lowest `FIT-<n>`. Set priorities on the children when the order matters.
+- **Claim**: `UpdateIssue` with `assignee: { id }` (your own user id) and `state: { id }` of `In Progress`, the session's first write.
+- **Resolve**: `PostComment` with the answer, then `UpdateIssue` with `state: { type: "completed" }`, then append a context pointer (gist + link) to the map's Decisions-so-far.

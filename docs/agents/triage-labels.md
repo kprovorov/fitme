@@ -12,12 +12,12 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding entry from this table:
 
-An issue carries at most one state label. Every transition first removes all the other state labels (`needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) in the same `save_issue` call, leaving type labels (`bug`, `feature`, …) untouched:
+An issue carries at most one state label. Every transition first removes all the other state labels (`needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) in the same `UpdateIssue` call (its `labels` takes `add` and `remove` operations together: see **Apply / remove labels** in `issue-tracker.md`), leaving type labels (`bug`, `feature`, …) untouched:
 
-- **Apply `needs-triage`**: remove every state label and set `state: "Triage"`.
-- **Apply `needs-info`**: add `needs-info` and set `state: "Triage"` (moving the issue back if it had been accepted).
-- **Apply `ready-for-agent` / `ready-for-human`**: add the label and accept the issue out of Triage with `state: "Backlog"`. Never move an issue to `Todo`; that's the maintainer's call.
-- **Apply `wontfix`**: add the label and close with `state: "Canceled"`.
+- **Apply `needs-triage`**: remove every state label and set `state: { type: "triage" }`.
+- **Apply `needs-info`**: add `needs-info` and set `state: { type: "triage" }` (moving the issue back if it had been accepted).
+- **Apply `ready-for-agent` / `ready-for-human`**: add the label and accept the issue out of Triage with `state: { type: "backlog" }`. Never move an issue to `Todo`; that's the maintainer's call.
+- **Apply `wontfix`**: add the label and close with `state: { type: "canceled" }`.
 
 "Unlabeled / never triaged" means an issue in `Triage` with none of the labels above.
 
