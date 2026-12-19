@@ -13,6 +13,7 @@ import type { AnalyticsTraits } from "~/lib/analytics";
 import { analytics } from "~/lib/analytics";
 import { IS_E2E } from "~/lib/constants";
 import { CREATOR_CODE_ATTRIBUTE, creatorCodeOf } from "~/lib/creator-code";
+import { forgetOpenedOnboarding } from "~/lib/onboarding";
 
 /** The Profile's measurement system as it has it, or nothing for one unknown. */
 const knownMeasurementSystem = (
@@ -37,7 +38,8 @@ const sameTraits = (a: AnalyticsTraits, b: AnalyticsTraits): boolean =>
 /**
  * Keys Sentry, RevenueCat and analytics on the signed-in Clerk User, and on
  * sign-out clears the query cache, the Attachments picked for Arnold and the
- * sets added to a Workout Session but not logged, and logs out of RevenueCat.
+ * sets added to a Workout Session but not logged, forgets that onboarding was
+ * opened, and logs out of RevenueCat.
  * RevenueCat gets the User's email and name, and their Creator code as the
  * `creator_code` attribute whenever they have one (ADR 0032), so a reinstall
  * or a call that failed when the code was accepted puts it back.
@@ -89,6 +91,7 @@ const AuthSync = () => {
         // query cache: whoever signs in next never meets them.
         clearArnoldAttachments();
         clearAddedSets();
+        forgetOpenedOnboarding();
 
         if (!IS_E2E) {
           Purchases.logOut().catch(Sentry.captureException);

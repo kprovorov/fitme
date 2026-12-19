@@ -16,6 +16,7 @@ import {
 } from "~/hooks/mutations/auth";
 import { analytics } from "~/lib/analytics";
 import { getClerk } from "~/lib/clerk";
+import { claimOnboarding } from "~/lib/onboarding";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeClerk } from "~/test-utils/fake-clerk";
 import { fakeCreatorCodes } from "~/test-utils/fake-creator-codes";
@@ -118,6 +119,17 @@ describe("AuthSync", () => {
     await after(() => signInAs(null));
 
     expect(Sentry.setUser).toHaveBeenLastCalledWith(null);
+  });
+
+  it("lets onboarding open again for the same User after a sign-out", async () => {
+    const { after } = await renderAuthSync();
+    expect(claimOnboarding(FAKE_USER_ID)).toBe(true);
+    expect(claimOnboarding(FAKE_USER_ID)).toBe(false);
+
+    await after(() => signInAs(null));
+    await after(() => signInAs(FAKE_USER_ID));
+
+    expect(claimOnboarding(FAKE_USER_ID)).toBe(true);
   });
 
   describe("identify", () => {
