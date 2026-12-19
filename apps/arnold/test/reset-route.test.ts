@@ -135,6 +135,20 @@ describe("account deletion resetting a User's session (eve 1.10+)", () => {
     expect(ended).toStrictEqual([{ reason: "account deleted" }]);
   });
 
+  it("ends a session eve recorded a channel address for (eve 1.19+)", async () => {
+    sessionRuns().set(SESSION_ID, () => ({
+      attributes: {
+        "$eve.session_address": "eve:op:0123456789abcdef0123456789abcdef",
+        "$eve.session_readers": "clerk:user:user_alice",
+      },
+    }));
+
+    const response = await resetThrough(arnoldChannel);
+
+    expect(response.status).toBe(202);
+    expect(ended).toStrictEqual([{ reason: "account deleted" }]);
+  });
+
   it("would be refused as session_not_active without the channel's session access", async () => {
     const withoutAccess = eveChannel({ auth: [accountDeletionReset()] });
 

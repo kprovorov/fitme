@@ -134,14 +134,14 @@ patchedDependencies:
   # output alike) compiles the loop body into a `yield* _loop()`, in which
   # leaving the read early reconnects instead of ending it: in mobile's tests
   # every send after a Conversation's first hung (FIT-780). The patch only moves
-  # the closure out of the loop. 1.14.0 still has it: both files changed in
-  # 1.11 to 1.13 (abort and cancel races, Chromium's "network error"), and
+  # the closure out of the loop. 1.20.0 still has it (from 1.14.0, ndjson.js
+  # didn't change and open-stream.js only passes `credentials` on), and
   # without the patch mobile's fake-arnold, fake-arnold-runtime and
   # arnold-base-screen tests still hang or fail (FIT-946, FIT-1048, FIT-1070,
-  # FIT-1234): on a bump, compare those two files first; if either changed,
-  # try without the patch, and if mobile's fake-arnold, fake-arnold-runtime,
-  # arnold-base-screen or arnold-screen tests fail, make it again for the new
-  # version. Never test that by copying files
+  # FIT-1234, FIT-1260): on a bump, compare those two files first; if either
+  # changed, try without the patch, and if mobile's fake-arnold,
+  # fake-arnold-runtime, arnold-base-screen or arnold-screen tests fail, make
+  # it again for the new version. Never test that by copying files
   # over node_modules/eve: they are hard links into pnpm's store.
   # It also has eve's reader (dist/src/client/ndjson.js) take any failure of a
   # stream body's read for a disconnect, so it reads on from where it was: eve
@@ -153,7 +153,7 @@ patchedDependencies:
   # so a phone still offline when eve reads on failed at once. Keep that
   # part on a bump unless eve reconnects on any read failure itself; mobile's
   # arnold-base-screen "a turn's errors" tests fail without it.
-  eve@1.14.0: patches/eve@1.14.0.patch
+  eve@1.20.0: patches/eve@1.20.0.patch
 
 # Advisories accepted for `pnpm audit`, each with its reason. Drop each line
 # once it no longer shows up.
