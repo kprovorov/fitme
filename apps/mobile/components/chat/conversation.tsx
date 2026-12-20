@@ -297,31 +297,31 @@ export const Conversation = ({
   const SCROLL_THRESHOLD = 50;
 
   const bottomInset = useDerivedValue(() => {
-    const keyboard = Math.abs(keyboardHeight.value);
+    const keyboard = Math.abs(keyboardHeight.get());
 
-    return composerHeight.value + Math.max(insets.bottom, keyboard);
+    return composerHeight.get() + Math.max(insets.bottom, keyboard);
   });
 
   const isAtBottom = useDerivedValue(() => {
     const maxScrollY =
-      totalContentHeight.value - scrollViewHeight.value + bottomInset.value;
+      totalContentHeight.get() - scrollViewHeight.get() + bottomInset.get();
 
     if (maxScrollY <= 0) {
       return true;
     }
 
-    return maxScrollY - scrollY.value <= SCROLL_THRESHOLD;
+    return maxScrollY - scrollY.get() <= SCROLL_THRESHOLD;
   });
 
   const shouldShowScrollButton = useDerivedValue(() => {
     const maxScrollY =
-      totalContentHeight.value - scrollViewHeight.value + bottomInset.value;
+      totalContentHeight.get() - scrollViewHeight.get() + bottomInset.get();
 
     if (maxScrollY <= 50) {
       return false;
     }
 
-    return !isAtBottom.value;
+    return !isAtBottom.get();
   });
 
   // -- Callbacks -----------------------------------------------------------
@@ -342,21 +342,21 @@ export const Conversation = ({
 
   const onContentSizeChange = useCallback(
     (_width: number, height: number) => {
-      const wasAtBottom = isAtBottom.value;
-      const heightIncreased = height > lastContentHeight.value;
+      const wasAtBottom = isAtBottom.get();
+      const heightIncreased = height > lastContentHeight.get();
 
       totalContentHeight.set(height);
       lastContentHeight.set(height);
       // Derive message-only height by subtracting the last known footer height.
       // This is stable: when the footer resizes, totalContent changes but
       // messagesOnly stays the same, breaking the feedback loop.
-      messagesOnlyHeight.set(height - currentFooterHeight.value);
+      messagesOnlyHeight.set(height - currentFooterHeight.get());
 
       if (wasAtBottom && heightIncreased && listRef.current) {
         requestAnimationFrame(() => {
           void listRef.current?.scrollToEnd({
             animated: true,
-            viewOffset: -bottomInset.value,
+            viewOffset: -bottomInset.get(),
           });
         });
       }
@@ -374,7 +374,7 @@ export const Conversation = ({
   const scrollToBottom = useCallback(() => {
     void listRef.current?.scrollToEnd({
       animated: true,
-      viewOffset: -bottomInset.value,
+      viewOffset: -bottomInset.get(),
     });
   }, [bottomInset]);
 
@@ -382,7 +382,7 @@ export const Conversation = ({
     {
       onEnd: (e) => {
         "worklet";
-        const shouldScroll = e.height > 0 && !wasInteractive.value;
+        const shouldScroll = e.height > 0 && !wasInteractive.get();
         keyboardHeight.set(e.height);
         keyboardHeightForInset.set(withTiming(e.height, { duration: 250 }));
         wasInteractive.set(false);
@@ -408,7 +408,7 @@ export const Conversation = ({
         "worklet";
 
         // Track if keyboard is opening from a tap (not from interactive dismiss)
-        if (e.height > 0 && !wasInteractive.value) {
+        if (e.height > 0 && !wasInteractive.get()) {
           wasInteractive.set(false);
         }
       },
@@ -418,16 +418,16 @@ export const Conversation = ({
 
   // -- Animated styles -----------------------------------------------------
   const footerSpacerStyle = useAnimatedStyle(() => {
-    const scrollHeight = scrollViewHeight.value;
+    const scrollHeight = scrollViewHeight.get();
 
     if (scrollHeight <= 0) {
       return { height: 0 };
     }
 
-    const keyboard = Math.abs(keyboardHeight.value);
-    const bottom = composerHeight.value + Math.max(insets.bottom, keyboard);
+    const keyboard = Math.abs(keyboardHeight.get());
+    const bottom = composerHeight.get() + Math.max(insets.bottom, keyboard);
     // The messages' height includes the top space: it's the content's padding.
-    const blankSpace = scrollHeight - messagesOnlyHeight.value - bottom;
+    const blankSpace = scrollHeight - messagesOnlyHeight.get() - bottom;
     const footerHeight = Math.max(0, blankSpace);
 
     currentFooterHeight.set(footerHeight);
@@ -436,20 +436,20 @@ export const Conversation = ({
   });
 
   const promptInputStyle = useAnimatedStyle(() => ({
-    bottom: Math.max(insets.bottom, Math.abs(keyboardHeight.value)),
+    bottom: Math.max(insets.bottom, Math.abs(keyboardHeight.get())),
   }));
 
   const scrollButtonStyle = useAnimatedStyle(() => ({
     bottom:
-      composerHeight.value +
-      Math.max(insets.bottom, Math.abs(keyboardHeight.value)) +
+      composerHeight.get() +
+      Math.max(insets.bottom, Math.abs(keyboardHeight.get())) +
       12,
-    opacity: withTiming(shouldShowScrollButton.value ? 1 : 0, {
+    opacity: withTiming(shouldShowScrollButton.get() ? 1 : 0, {
       duration: 200,
     }),
     transform: [
       {
-        scale: withTiming(shouldShowScrollButton.value ? 1 : 0.8, {
+        scale: withTiming(shouldShowScrollButton.get() ? 1 : 0.8, {
           duration: 200,
         }),
       },
@@ -457,8 +457,8 @@ export const Conversation = ({
   }));
 
   const listAnimatedProps = useAnimatedProps(() => {
-    const keyboard = Math.abs(keyboardHeightForInset.value);
-    const bottom = composerHeight.value + Math.max(insets.bottom, keyboard);
+    const keyboard = Math.abs(keyboardHeightForInset.get());
+    const bottom = composerHeight.get() + Math.max(insets.bottom, keyboard);
 
     return {
       contentInset: { bottom, left: 0, right: 0, top: 0 },

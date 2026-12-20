@@ -25,22 +25,52 @@ jest.mock("@legendapp/list/react-native", () => ({
   },
 }));
 
+// Every read of a shared value outside a worklet. The list is a stand-in that
+// calls none of its callbacks, so what's left is React rendering.
+const mockRenderReads: unknown[] = [];
+
 // The animated props worked out once, as their worklet would on the UI thread.
 jest.mock("react-native-reanimated", () => {
   const { View } =
     jest.requireActual<typeof import("react-native")>("react-native");
 
+  let isInWorklet = false;
+
+  const runWorklet = <T,>(worklet: () => T): T => {
+    isInWorklet = true;
+    const result = worklet();
+    isInWorklet = false;
+
+    return result;
+  };
+
+  const sharedValue = <T,>(value: T) => {
+    const read = () => {
+      if (!isInWorklet) {
+        mockRenderReads.push(value);
+      }
+
+      return value;
+    };
+
+    return {
+      get: read,
+      set: () => undefined,
+      get value() {
+        return read();
+      },
+    };
+  };
+
   return {
     __esModule: true,
     createAnimatedComponent: <T,>(component: T) => component,
     default: { View },
-    useAnimatedProps: (worklet: () => unknown) => worklet(),
+    useAnimatedProps: runWorklet,
     useAnimatedStyle: () => ({}),
-    useDerivedValue: (worklet: () => unknown) => ({ value: worklet() }),
-    useSharedValue: <T,>(value: T) => ({
-      set: () => undefined,
-      value,
-    }),
+    useDerivedValue: (worklet: () => unknown) =>
+      sharedValue(runWorklet(worklet)),
+    useSharedValue: sharedValue,
     withTiming: <T,>(value: T) => value,
   };
 });
@@ -112,5 +142,20 @@ describe("the Conversation's list", () => {
 
     expect(props?.animatedProps.contentInset.top).toBe(0);
     expect(props?.contentContainerStyle.paddingTop).toBeGreaterThan(0);
+  });
+
+  // The React Compiler turns a `.value` read in a plain callback into a read on
+  // every render, which `.get()` avoids. Reanimated warns about each one, and
+  // every streamed chunk renders the Conversation again (FIT-1258).
+  it("reads no shared value while React renders it", async () => {
+    mockRenderReads.length = 0;
+
+    await render(
+      <ChatProvider value={chat}>
+        <Conversation emptyState={null} />
+      </ChatProvider>
+    );
+
+    expect(mockRenderReads).toEqual([]);
   });
 });

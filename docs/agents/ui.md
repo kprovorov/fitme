@@ -256,7 +256,7 @@ Load `animate-expo` for anything that moves; it holds the springs, curves and re
 - **Motion** is `react-native-reanimated`, short and quiet: press feedback 100–150 ms, small state changes 150–200 ms, sheets a ~300 ms spring, screen transitions the platform's default. Things enter with a fade plus a small translate (or a scale from 0.95), never `ease-in`, and springs don't overshoot (`dampingRatio: 1`) unless they follow a flick.
 - **Animate only `transform` and `opacity`**, never width, height or margin.
 - **Not everything animates**: what a User sees many times a session (tab switches, list rows as they scroll) doesn't. Never put an `entering` animation on list rows.
-- **Shared values**: the React Compiler is on (`reactCompiler` in `app.json`), so new code reads and writes them with `.get()` / `.set()`, not `.value`.
+- **Shared values**: the React Compiler is on (`reactCompiler` in `app.json`), so new code reads and writes them with `.get()` / `.set()`, not `.value`. The compiler turns a `.value` read in a plain callback into a read on every render, and Reanimated logs a warning for each one (FIT-1258).
 - **Text reflows** at large sizes: never give a text container a fixed height, and let rows grow.
 
 ## Accessibility
