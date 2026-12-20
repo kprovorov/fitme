@@ -36,6 +36,8 @@ const STORE_ERRORS = [
 const OTHER_ERRORS = [
   "Something unrelated broke",
   "There was a problem with the App Store.",
+  "[RevenueCat] 🍎‼️ There was a problem with the App Store. The purchase failed.",
+  `[RevenueCat] 🍎‼️ Error fetching offerings - The operation couldn’t be completed. (RevenueCat.OfferingsManager.Error error 1.)\n${NO_PRODUCTS}`,
   "[RevenueCat] 😿‼️ The receipt is not valid.",
   "[RevenueCat] 😿‼️ There is an issue with your configuration. Check the underlying error for more details.\nInvalid API Key.",
   "[RevenueCat] 🍎‼️ Error fetching offerings - The operation couldn’t be completed. (RevenueCat.OfferingsManager.Error error 0.)",

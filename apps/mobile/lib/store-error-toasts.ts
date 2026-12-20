@@ -1,10 +1,14 @@
 import { LogBox } from "react-native";
 
 // What RevenueCat logs when it can't reach the App Store, and so has no
-// products: the store's error itself, then each failure it causes.
+// products. Each ends where the captured message does, so one that goes on to
+// say more (a failed purchase, say) still shows its toast.
 const STORE_ERRORS = [
-  /^\[RevenueCat\] .*There was a problem with the App Store\./u,
-  /^\[RevenueCat\] [\s\S]*None of the products registered in the RevenueCat dashboard could be fetched/u,
+  // The store's error, alone or under "Error fetching offerings".
+  /^\[RevenueCat\] \S+ (?:Error fetching offerings [\s\S]*)?There was a problem with the App Store\.\s*$/u,
+  // The same failure without its cause. Products missing from App Store Connect
+  // read the same here, but their offerings error above still shows its toast.
+  /^\[RevenueCat\] \S+ There is an issue with your configuration\.[\s\S]*None of the products registered in the RevenueCat dashboard could be fetched[\s\S]*why-are-offerings-empty\s*$/u,
 ];
 
 /**
