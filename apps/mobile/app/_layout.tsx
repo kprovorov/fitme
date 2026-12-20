@@ -39,6 +39,7 @@ import { SCROLL_EDGE_EFFECTS } from "~/lib/constants";
 // Starts the translations in the App language before anything renders.
 import { useAppLanguageSync } from "~/lib/i18n";
 import { isTracedRequestUrl, templateRequestSpans } from "~/lib/request-spans";
+import { hideStoreErrorToasts } from "~/lib/store-error-toasts";
 import { getTabTitle } from "~/lib/tabs";
 
 // Back buttons over the tabs name the focused tab (see `getTabTitle`).
@@ -109,6 +110,7 @@ if (!IS_E2E) {
     web: process.env.EXPO_PUBLIC_REVENUECAT_WEB_API_KEY,
   });
 
+  hideStoreErrorToasts();
   Purchases.configure({ apiKey: revenueCatApiKey ?? "" });
 }
 
