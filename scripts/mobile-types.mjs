@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// Writes the two declaration files Metro generates in apps/mobile, both
+// Writes the declaration files Metro generates in apps/mobile, all
 // gitignored, so a checkout typechecks and lints the mobile app before Metro
 // has ever run (setup.sh, CI's `checks` job and the app's own `typecheck`
 // script call it):
@@ -14,11 +14,21 @@
 // A file already there (Metro's own) is left alone. Node in its own file, not a
 // heredoc in setup.sh (bash 3.2, see AGENTS.md Shell).
 //
-// Usage: node scripts/mobile-types.mjs [mobile app directory]
+// With --routes (all three callers above) it also has the Expo CLI write
+// .expo/types/router.d.ts, the typed routes `expo start` writes, which narrow
+// what router.push and Link take (FIT-1256). They're written again on every run,
+// since they go stale with each route added or removed (the CLI writes its own
+// expo-env.d.ts over the one here each time too), and need the workspace
+// installed. sim-loop.sh leaves them out: it starts Metro, which writes them.
+//
+// Usage: node scripts/mobile-types.mjs [--routes] [mobile app directory]
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 export const EXPO_ENV = '/// <reference types="expo/types" />\n';
 
@@ -64,12 +74,63 @@ export const writeMobileTypes = (mobileDir) => {
   return written;
 };
 
+export const ROUTER_TYPES = path.join(".expo", "types", "router.d.ts");
+
+/**
+ * Expo's own command for the typed routes without Metro
+ * (https://docs.expo.dev/router/reference/typed-routes/). It also writes
+ * expo-env.d.ts, and the tsconfig.json includes and .gitignore entry they need,
+ * which are there already.
+ *
+ * @param {string} mobileDir The apps/mobile directory.
+ */
+const runExpoCustomize = (mobileDir) => {
+  const { resolve } = createRequire(path.join(mobileDir, "package.json"));
+
+  execFileSync(
+    process.execPath,
+    [resolve("expo/bin/cli"), "customize", "tsconfig.json"],
+    { cwd: mobileDir, stdio: "inherit" }
+  );
+};
+
+/**
+ * Writes the app's typed routes, over any already there.
+ *
+ * @param {string} mobileDir The apps/mobile directory.
+ * @param {(mobileDir: string) => void} generate Runs the Expo CLI.
+ */
+export const writeTypedRoutes = (mobileDir, generate = runExpoCustomize) => {
+  const file = path.join(mobileDir, ROUTER_TYPES);
+  const writtenAt = () => fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs;
+  const before = writtenAt();
+
+  generate(mobileDir);
+
+  // The Expo CLI only logs a generation error and exits 0. Without the file
+  // every route is a plain string again, so the typecheck would pass on
+  // anything.
+  const after = writtenAt();
+
+  if (after === undefined || after === before) {
+    throw new Error(`The Expo CLI didn't write ${file}`);
+  }
+};
+
 if (process.argv[1] === import.meta.filename) {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { routes: { default: false, type: "boolean" } },
+  });
+
   const mobileDir =
-    process.argv[2] ??
-    fileURLToPath(new URL("../apps/mobile", import.meta.url));
+    positionals[0] ?? fileURLToPath(new URL("../apps/mobile", import.meta.url));
 
   for (const name of writeMobileTypes(mobileDir)) {
     console.log(`wrote ${path.join(mobileDir, name)}`);
+  }
+
+  if (values.routes) {
+    writeTypedRoutes(mobileDir);
   }
 }

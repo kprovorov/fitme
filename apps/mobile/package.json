@@ -16,7 +16,7 @@
     "test": "jest --ci --passWithNoTests && node --test \"metro/*.test.mjs\"",
     "test:e2e": "maestro test e2e/flows/**/*.yaml",
     "test:watch": "jest --watchAll",
-    "typecheck": "node ../../scripts/mobile-types.mjs && tsc --noEmit",
+    "typecheck": "node ../../scripts/mobile-types.mjs --routes && tsc --noEmit",
     "web": "expo start --web"
   },
   "dependencies": {
