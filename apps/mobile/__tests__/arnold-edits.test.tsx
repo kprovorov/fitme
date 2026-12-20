@@ -49,29 +49,9 @@ jest.mock("react-native-worklets", () =>
 );
 
 // Animations as plain views and values: the screen's layout isn't under test.
-jest.mock("react-native-reanimated", () => {
-  const { View } =
-    jest.requireActual<typeof import("react-native")>("react-native");
-
-  const transition = { duration: () => transition };
-
-  return {
-    __esModule: true,
-    default: {
-      createAnimatedComponent: <T,>(component: T) => component,
-      View,
-    },
-    createAnimatedComponent: <T,>(component: T) => component,
-    FadeIn: transition,
-    FadeOut: transition,
-    runOnJS: <T,>(fn: T) => fn,
-    useAnimatedProps: () => ({}),
-    useAnimatedStyle: () => ({}),
-    useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
-    useSharedValue: <T,>(value: T) => ({ value }),
-    withTiming: <T,>(value: T) => value,
-  };
-});
+jest.mock("react-native-reanimated", () =>
+  jest.requireActual("~/test-utils/reanimated-stub")
+);
 
 // The toasts' root view only: the real module's native bindings fail
 // against Reanimated mocked as plain values.
