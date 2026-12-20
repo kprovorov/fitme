@@ -7,7 +7,13 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { EXPO_ENV, UNIWIND_TYPES, writeMobileTypes } from "./mobile-types.mjs";
+import {
+  EXPO_ENV,
+  ROUTER_TYPES,
+  UNIWIND_TYPES,
+  writeMobileTypes,
+  writeTypedRoutes,
+} from "./mobile-types.mjs";
 
 const tempMobileDir = () =>
   fs.mkdtempSync(path.join(os.tmpdir(), "fitme-mobile-types-"));
@@ -39,6 +45,57 @@ void test("leaves a file Metro already wrote alone", () => {
     "metro's own\n"
   );
   assert.deepEqual(writeMobileTypes(dir), []);
+});
+
+/**
+ * An app directory whose router.d.ts an earlier run wrote, an hour ago.
+ */
+const mobileDirWithRoutes = () => {
+  const dir = tempMobileDir();
+  const file = path.join(dir, ROUTER_TYPES);
+  const anHourAgo = new Date(Date.now() - 3_600_000);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, "old routes\n");
+  fs.utimesSync(file, anHourAgo, anHourAgo);
+
+  return { dir, file };
+};
+
+void test("writes the typed routes into a fresh checkout", () => {
+  const dir = tempMobileDir();
+
+  writeTypedRoutes(dir, (mobileDir) => {
+    const file = path.join(mobileDir, ROUTER_TYPES);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "routes\n");
+  });
+
+  assert.equal(
+    fs.readFileSync(path.join(dir, ROUTER_TYPES), "utf-8"),
+    "routes\n"
+  );
+});
+
+void test("writes the typed routes again over an earlier run's", () => {
+  const { dir, file } = mobileDirWithRoutes();
+
+  writeTypedRoutes(dir, () => fs.writeFileSync(file, "new routes\n"));
+
+  assert.equal(fs.readFileSync(file, "utf-8"), "new routes\n");
+});
+
+// The Expo CLI logs a generation error and still exits 0.
+void test("fails when the Expo CLI wrote no typed routes", () => {
+  const nothing = () => {};
+
+  assert.throws(
+    () => writeTypedRoutes(tempMobileDir(), nothing),
+    /didn't write .*router\.d\.ts/u
+  );
+  assert.throws(
+    () => writeTypedRoutes(mobileDirWithRoutes().dir, nothing),
+    /didn't write .*router\.d\.ts/u
+  );
 });
 
 // uniwind's own generator, from the install: `pnpm test:scripts` runs without

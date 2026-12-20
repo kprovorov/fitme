@@ -37,12 +37,12 @@ pnpm install
 log "husky"
 pnpm run prepare
 
-# The expo-env.d.ts and uniwind-types.d.ts Metro writes (both gitignored), as
-# CI's `checks` job writes them: without them the type-aware lint in a full
-# `pnpm check` fails on apps/mobile. A file already there (Metro's own) is left
-# alone.
+# The expo-env.d.ts, uniwind-types.d.ts and typed routes
+# (.expo/types/router.d.ts) Metro writes (all gitignored), as CI's `checks` job
+# writes them: without them the type-aware lint in a full `pnpm check` fails on
+# apps/mobile. The script says which ones it writes again when already there.
 log "apps/mobile generated declaration files"
-node scripts/mobile-types.mjs
+node scripts/mobile-types.mjs --routes
 
 # The browser the web and site screenshot loop drives through the root
 # `playwright` devDependency. Cached outside the worktree, so after the first

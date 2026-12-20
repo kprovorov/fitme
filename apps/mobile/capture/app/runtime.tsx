@@ -24,6 +24,7 @@ import { Directory, Paths } from "expo-file-system";
 import { Image } from "expo-image";
 import { getCalendars, getLocales } from "expo-localization";
 import { router, useRootNavigationState } from "expo-router";
+import type { Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
@@ -232,9 +233,10 @@ const useSceneRoute = (route: string | null) => {
     opened.current = true;
 
     if (route !== "/") {
-      // SAFETY: a Scene names one of the app's own routes; a wrong one shows
-      // the not-found screen, which fails the capture.
-      router.push(route);
+      // SAFETY: the fixture's schema only checks that the route starts with a
+      // slash, but a Scene names one of the app's own routes; a wrong one
+      // shows the not-found screen, which fails the capture.
+      router.push(route as Href);
     }
   }, [navigatorKey, route]);
 };

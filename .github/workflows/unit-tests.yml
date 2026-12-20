@@ -59,9 +59,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Type-aware lint needs the same generated inputs as typecheck: the
-      # gitignored expo-env.d.ts and uniwind-types.d.ts Metro writes.
+      # gitignored expo-env.d.ts, uniwind-types.d.ts and typed routes
+      # (.expo/types/router.d.ts) Metro writes.
       - name: Write the declaration files Metro generates
-        run: node scripts/mobile-types.mjs
+        run: node scripts/mobile-types.mjs --routes
 
       - name: Lint and format (ultracite)
         run: pnpm check
