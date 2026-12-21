@@ -77,6 +77,24 @@ void describe("staleStacks", () => {
     );
   });
 
+  void test("never picks the main checkout's stacks, even when given", () => {
+    const exists = (dir) => dir === "/main/packages/supabase";
+
+    const stacks = [
+      stack("a", "/main/packages/supabase"),
+      stack("b", "/gone/packages/supabase"),
+    ];
+
+    assert.deepEqual(
+      staleStacks(listOutput(stacks), {
+        checkout: "/main",
+        exists,
+        main: "/main",
+      }).map((s) => s.id),
+      ["b"]
+    );
+  });
+
   void test("throws without a JSON line", () => {
     assert.throws(() => staleStacks("nothing\n"), NO_JSON);
   });

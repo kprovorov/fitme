@@ -54,3 +54,5 @@ next-env.d.ts
 
 # T3 worktree setup log (scripts/setup.sh)
 scripts/setup.log
+# T3 settle log, in the main checkout (scripts/settle.sh)
+scripts/settle.log
