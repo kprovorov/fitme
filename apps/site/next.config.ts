@@ -66,6 +66,7 @@ const nextConfig: NextConfig = {
 // server is instrumented.
 export default withSentryConfig(nextConfig, {
   authToken: process.env.SENTRY_AUTH_TOKEN,
+  autoInstrument: false,
   buildTimeInstrumentation: false,
   errorHandler: (error: Error) => {
     console.warn("Sentry source map upload failed:", error);
@@ -77,9 +78,4 @@ export default withSentryConfig(nextConfig, {
     upload: Boolean(process.env.SENTRY_AUTH_TOKEN),
   },
   telemetry: false,
-  webpack: {
-    autoInstrumentAppDirectory: false,
-    autoInstrumentMiddleware: false,
-    autoInstrumentServerFunctions: false,
-  },
 });
