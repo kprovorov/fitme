@@ -9,11 +9,13 @@
 #
 # Usage:
 #   scripts/sim-loop.sh [up] [--rebuild]   bring it up (reusing what's running)
-#   scripts/sim-loop.sh up --cloud [--build]
+#   scripts/sim-loop.sh up --cloud [--build | --dev-client <EAS build id>]
 #                                          the same on an EAS cloud simulator
 #                                          (no Mac needed), signed in on the
 #                                          Workout tab; --build starts an EAS
-#                                          dev client build when none matches
+#                                          dev client build when none matches;
+#                                          --dev-client installs that build,
+#                                          whatever its native fingerprint
 #   scripts/sim-loop.sh status             what's up, and how to sign in
 #   scripts/sim-loop.sh down [--delete]    stop the API and Metro and shut the
 #                                          simulator down (or stop the cloud
@@ -34,7 +36,11 @@
 # goes the same way when Infisical points it at localhost. The
 # dev client is an EAS build of the development-simulator profile matching the
 # project's native fingerprint; with none, --build starts one (~20 min, and it
-# counts towards the EAS build quota the releases use too). The session bills
+# counts towards the EAS build quota the releases use too). A change that only
+# looks native to the fingerprint (a pnpm-lock.yaml or patches/ change touching
+# JavaScript alone) can keep an existing build instead: --dev-client <id> skips
+# the match, installs that build and warns that the fingerprints differ (the
+# ids are in `eas build:list`). The session bills
 # until `down` stops it, or until it has been idle for 30 minutes.
 # The T3 device tools can't reach a cloud simulator, so there the loop drives
 # it itself, through agent-device on the session: Metro builds the bundle on
@@ -142,7 +148,13 @@ simctl_json() {
 }
 
 usage() {
-  sed -n '10,21p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '10,23p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+usage_error() {
+  echo "sim-loop: $*" >&2
+  usage >&2
+  exit 2
 }
 
 # Starts a long-running command in its own process group (so `down` stops its
@@ -468,10 +480,46 @@ prewarm_bundle() {
   say "bundle ready ($size)"
 }
 
+# The build pinned with --dev-client, installed whatever its native
+# fingerprint: for a change that only looks native to the fingerprint (a
+# lockfile or patches/ change touching JavaScript alone). It says so, with both
+# fingerprints, since a real native change needs a build that matches.
+use_pinned_dev_client() {
+  local fingerprint pinned
+  dev_build_id="$dev_client"
+  if [[ -n "$dry_run" ]]; then
+    run eas_cli build:view "$dev_client" --json
+    run eas_cli fingerprint:generate -p ios -e "$EAS_PROFILE" --json
+    say "dev client build $dev_build_id, pinned with --dev-client: its native fingerprint isn't matched"
+    return 0
+  fi
+  say "checking the EAS dev client build $dev_client, pinned with --dev-client"
+  if ! pinned="$(eas_cli build:view "$dev_client" --json 2>>"$cache/eas.log" |
+    node "$helper" pinned-dev-client "$dev_client" 2>"$cache/pinned-dev-client.err")"; then
+    die "can't use the build $dev_client: $(cat "$cache/pinned-dev-client.err" 2>/dev/null) (see $cache/eas.log)"
+  fi
+  fingerprint="$(eas_cli fingerprint:generate -p ios -e "$EAS_PROFILE" --json 2>>"$cache/eas.log" |
+    node "$helper" json-field hash)" || fingerprint=""
+  if [[ -n "$pinned" && "$pinned" == "$fingerprint" ]]; then
+    say "dev client build $dev_build_id, pinned with --dev-client (it matches the native fingerprint $fingerprint)"
+  else
+    say "warning: dev client build $dev_build_id, pinned with --dev-client, skips the fingerprint match:" \
+      "its native fingerprint ${pinned:-(none recorded)} differs from the project's" \
+      "${fingerprint:-(unknown: see $cache/eas.log)}." \
+      "JavaScript changes run on it; a native change needs a matching build (--build)"
+  fi
+  set_state dev_client_source="eas:$dev_build_id"
+}
+
 # The newest EAS simulator dev client build matching the project's native
-# fingerprint, as "<id> <artifact url>"; with none, --build starts one.
+# fingerprint, as "<id> <artifact url>"; with none, --build starts one, and
+# --dev-client pins one instead.
 ensure_cloud_dev_client() {
   local fingerprint found
+  if [[ -n "$dev_client" ]]; then
+    use_pinned_dev_client
+    return 0
+  fi
   if [[ -n "$dry_run" ]]; then
     run eas_cli fingerprint:generate -p ios -e "$EAS_PROFILE" --json
     run eas_cli build:list --platform ios --build-profile "$EAS_PROFILE" --status finished --json --limit 20 --non-interactive
@@ -515,18 +563,21 @@ stop_cloud_session() {
   run eas_cli simulator:stop --id "$id" --non-interactive || true
   # Forget it, so nothing later reuses a stopped session.
   [[ -n "$dry_run" ]] || printf '# managed by eas-cli\n' >"$mobile/.env.eas-simulator"
-  set_state cloud_session_id= cloud_session_tunnel=
+  set_state cloud_session_id= cloud_session_tunnel= cloud_session_build=
 }
 
-# A live session opened on this Metro is reused; anything else is stopped and
-# a new one started, which installs the dev client and opens it on Metro.
+# A live session opened on this Metro with this dev client build is reused;
+# anything else (another build, --dev-client included, or one from before the
+# build was recorded) is stopped and a new one started, which installs the dev
+# client and opens it on Metro.
 ensure_cloud_session() {
   local id link attempt phase start_args arg
   id="$(get cloud_session_id)"
   if [[ -n "$id" && -z "$dry_run" ]]; then
     if [[ "$(get cloud_session_tunnel)" == "$metro_tunnel" &&
+      "$(get cloud_session_build)" == "$dev_build_id" &&
       "$(cloud_session_phase "$id")" == live ]]; then
-      say "cloud simulator session $id already live on this Metro"
+      say "cloud simulator session $id already live on this Metro with build $dev_build_id"
       cloud_session_id="$id"
       return 0
     fi
@@ -559,7 +610,8 @@ ensure_cloud_session() {
   id="$(eas_cli simulator:get --json --non-interactive 2>>"$cache/eas.log" |
     node "$helper" json-field id)"
   [[ -n "$id" ]] || die "no session id from eas simulator:get: see $cache/eas.log"
-  set_state cloud_session_id="$id" cloud_session_tunnel="$metro_tunnel"
+  set_state cloud_session_id="$id" cloud_session_tunnel="$metro_tunnel" \
+    cloud_session_build="$dev_build_id"
   for attempt in $(seq 1 "$SESSION_START_POLLS"); do
     phase="$(cloud_session_phase "$id")"
     if [[ "$phase" == live ]]; then
@@ -851,6 +903,7 @@ rebuild=""
 delete=""
 cloud=""
 build=""
+dev_client=""
 dev_build_id=""
 metro_tunnel=""
 cloud_session_id=""
@@ -865,18 +918,25 @@ while [[ $# -gt 0 ]]; do
     --delete) delete=1 ;;
     --cloud) cloud=1 ;;
     --build) build=1 ;;
+    --dev-client)
+      [[ $# -ge 2 && -n "$2" && "$2" != -* ]] ||
+        usage_error "--dev-client takes an EAS build id"
+      dev_client="$2"
+      shift
+      ;;
     -h | --help)
       usage
       exit 0
       ;;
-    *)
-      echo "sim-loop: unknown argument '$1'" >&2
-      usage >&2
-      exit 2
-      ;;
+    *) usage_error "unknown argument '$1'" ;;
   esac
   shift
 done
+if [[ -n "$dev_client" ]]; then
+  [[ -n "$cloud" ]] || usage_error "--dev-client needs --cloud"
+  [[ -z "$build" ]] ||
+    usage_error "--dev-client and --build don't go together: --dev-client keeps that build, --build starts one"
+fi
 
 case "$command" in
   up) up ;;

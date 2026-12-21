@@ -37,6 +37,10 @@
 //   dev-client-build <fingerprint>   stdin `eas build:list --json`: "<id> <url>"
 //                                    of the newest simulator dev client for it
 //   dev-client-url <scheme> <tunnel> the dev client's link that opens Metro
+//   pinned-dev-client <id>           stdin `eas build:view <id> --json`: the
+//                                    fingerprint of that simulator dev client
+//                                    ("" for none), or fails saying why it
+//                                    can't be used
 //   session-phase                    stdin `eas simulator:get --json`: live,
 //                                    starting or ended
 //   json-field <key>                 stdin JSON: that top-level field's text
@@ -1151,6 +1155,44 @@ export const pickDevClientBuild = (builds, fingerprint, now) => {
 };
 
 /**
+ * Whether a build pinned with `--dev-client` can run on a cloud simulator, and
+ * the native fingerprint it was built from ("" when EAS recorded none).
+ *
+ * @param {unknown} build `eas build:view <id> --json`.
+ * @param {string} id The build id asked for.
+ * @param {number} now Epoch ms.
+ * @returns {{ fingerprint: string } | { problem: string }} Its fingerprint,
+ *   or why it can't be used.
+ */
+export const pinnedDevClientBuild = (build, id, now) => {
+  if (text(field(build, "id")) !== id) {
+    return { problem: `EAS's answer isn't the build ${id}` };
+  }
+
+  const status = text(field(build, "status"));
+
+  if (status !== "FINISHED") {
+    return {
+      problem: `the build ${id} hasn't finished (${status || "no status"})`,
+    };
+  }
+
+  if (field(build, "isForIosSimulator") !== true) {
+    return { problem: `the build ${id} isn't an iOS simulator build` };
+  }
+
+  if (!(Date.parse(text(field(build, "expirationDate"))) > now)) {
+    return { problem: `the build ${id} has expired` };
+  }
+
+  if (text(field(field(build, "artifacts"), "buildUrl")) === "") {
+    return { problem: `the build ${id} has no artifact to install` };
+  }
+
+  return { fingerprint: text(field(field(build, "fingerprint"), "hash")) };
+};
+
+/**
  * Where an EAS simulator session is, from `eas simulator:get --json`.
  *
  * @param {unknown} session The session.
@@ -1244,6 +1286,19 @@ const COMMANDS = {
   },
   "dev-client-url": ([scheme = "", tunnel = ""]) => {
     console.log(devClientUrl(scheme, tunnel));
+
+    return 0;
+  },
+  "pinned-dev-client": ([id = ""]) => {
+    const pinned = pinnedDevClientBuild(stdinJson(), id, Date.now());
+
+    if ("problem" in pinned) {
+      console.error(pinned.problem);
+
+      return 1;
+    }
+
+    console.log(pinned.fingerprint);
 
     return 0;
   },
