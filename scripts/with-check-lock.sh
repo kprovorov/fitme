@@ -2,14 +2,25 @@
 # Runs a local check (a turbo, jest or vitest run, ultracite) once one of a few
 # machine-wide check slots is free, so the worktrees on one box take turns
 # instead of fighting over its cores (FIT-887). The slots live outside every
-# worktree, so all of them share them.
+# worktree, so all of them share them. It also caps how far the check it runs
+# fans out, so the slots bound its memory too (FIT-1277).
 #
 # Usage: scripts/with-check-lock.sh [--] <command> [args ...]
 #
-#   scripts/with-check-lock.sh pnpm turbo run test typecheck --filter='...[origin/main]'
+# The check to run before pushing is `pnpm check:local`, which takes a slot by
+# itself (scripts/check-local.sh).
+#
+#   scripts/with-check-lock.sh pnpm check
 #   scripts/with-check-lock.sh pnpm --filter @fitme/mobile exec jest --runTestsByPath <file>
 #
 # FITME_CHECK_SLOTS     how many checks run at once (default 2)
+# FITME_CHECK_WORKERS   how many workers a test run has, and how many cores tsc
+#                       and tsgolint use (default 2): exported as
+#                       VITEST_MAX_WORKERS and GOMAXPROCS, and read by
+#                       apps/mobile/jest.config.js
+# TURBO_CONCURRENCY     how many tasks a turbo run has at once (default 2; the
+#                       mobile Jest suite, about 1 GB a worker, runs on one
+#                       worker under turbo, jest-expo's own rule)
 # FITME_CHECK_LOCK_DIR  where the slots live (default
 #                       ${XDG_RUNTIME_DIR:-/tmp}/fitme-check-locks-<uid>; never
 #                       $TMPDIR, which an agent session may set to its own
@@ -26,7 +37,8 @@
 # closed, so nothing it leaves running (a turbo daemon) keeps a slot. A check
 # run from inside another (the wrapper nested) runs at once. With neither
 # flock(1) nor perl, or no slot directory, it warns and runs the command
-# without a lock. The exit code is the command's.
+# without a lock, still capped. A cap already set (VITEST_MAX_WORKERS,
+# GOMAXPROCS, TURBO_CONCURRENCY) is kept. The exit code is the command's.
 set -uo pipefail
 
 if [[ "${1:-}" == "--" ]]; then
@@ -38,11 +50,26 @@ if [[ $# -eq 0 ]]; then
   exit 2
 fi
 
+workers="${FITME_CHECK_WORKERS:-2}"
+if ! [[ "$workers" =~ ^[1-9][0-9]*$ ]]; then
+  echo "with-check-lock: FITME_CHECK_WORKERS must be a positive whole number, not '$workers'" >&2
+  exit 2
+fi
+
+export FITME_CHECK_WORKERS="$workers"
+export VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-$workers}"
+export GOMAXPROCS="${GOMAXPROCS:-$workers}"
+export TURBO_CONCURRENCY="${TURBO_CONCURRENCY:-2}"
+
 # Already inside a check that holds a slot: taking a second would deadlock
 # once the slots run out.
 if [[ -n "${FITME_CHECK_LOCK_HELD:-}" ]]; then
   exec "$@"
 fi
+
+# Set before the runs without a lock below too: it's how a command that wraps
+# itself (scripts/check-local.sh) knows it already is.
+export FITME_CHECK_LOCK_HELD=1
 
 slots="${FITME_CHECK_SLOTS:-2}"
 if ! [[ "$slots" =~ ^[1-9][0-9]*$ ]]; then
@@ -123,8 +150,6 @@ if ! take_a_slot; then
   done
   echo "with-check-lock: got the lock after ${waited}s" >&2
 fi
-
-export FITME_CHECK_LOCK_HELD=1
 
 # In the background, so a signal reaches the trap while the command runs; with
 # its stdin kept (a background job's is /dev/null otherwise) and fd 9 closed.

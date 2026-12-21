@@ -1668,15 +1668,17 @@ const pipelines = (commands) => {
   return groups;
 };
 
-// Test runners: jest and vitest, and turbo running a test or typecheck task.
-const TEST_RUNNERS = new Set(["jest", "vitest"]);
+// Test runners: jest, vitest and scripts/check-local.sh, and turbo running a
+// test or typecheck task.
+const TEST_RUNNERS = new Set(["check-local.sh", "jest", "vitest"]);
 
 // Package managers running a tool (`pnpm exec vitest`, `npx jest`) or a
 // package script (`pnpm test`, `pnpm --filter @fitme/api test`).
 const PACKAGE_MANAGERS = new Set(["bunx", "npm", "npx", "pnpm", "yarn"]);
 
-// A test or typecheck package script: `test`, `test:hooks`, `typecheck`.
-const TEST_SCRIPT = /^(?:test(?::\S*)?|typecheck)$/u;
+// A test or typecheck package script: `test`, `test:hooks`, `typecheck`,
+// `check:local`.
+const TEST_SCRIPT = /^(?:test(?::\S*)?|typecheck|check:local)$/u;
 
 // Package manager options taking the next word as their value, and yarn's
 // `workspace <name>`.

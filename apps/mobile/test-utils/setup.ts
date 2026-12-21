@@ -1,5 +1,5 @@
 /**
- * Runs before every test file (`jest.setupFiles` in package.json).
+ * Runs before every test file (`setupFiles` in jest.config.js).
  *
  * The Public API clients (`~/lib/public-api`: `publicApi`, and `globalApi`,
  * sending no bearer) are the real one (`@fitme/api-client`, without the

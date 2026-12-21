@@ -60,6 +60,7 @@ Use `task: spawn` for the [project tasks](.zed/tasks.json): run individual apps,
 ## Checks
 
 ```bash
+pnpm check:local         # before pushing: lint, test and typecheck what changed since origin/main, capped to two heavy processes
 pnpm test                # unit tests in every workspace
 pnpm typecheck
 pnpm check               # Ultracite (Oxlint + Oxfmt); pnpm fix applies its fixes
