@@ -16,7 +16,7 @@
     "@fitme/services": "workspace:*",
     "@sentry/node": "^11.28.0",
     "@vercel/functions": "^4.0.1",
-    "@vercel/schedules": "0.0.4",
+    "@vercel/schedules": "0.1.0",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"
   },
