@@ -44,41 +44,12 @@ overrides:
   # @hono/node-server takes hono ^4 || ^5. Drop the line once the SDK accepts
   # hono 5.
   "@modelcontextprotocol/sdk>hono": ^5.0.0
-  # Arnold's undici (FIT-328): guarded-fetch (under just-bash) pins undici
-  # 7.29.0 / 7.30.0, open to the GHSA-xjj6-f33q-929c / GHSA-w293-vg96-wgc3
-  # advisories. Drop the line once a release of guarded-fetch pins a fixed
-  # undici (>= 7.30.1) and Arnold is on it.
-  "guarded-fetch>undici": 7.30.1
-  # Fixed releases for the 2026-12-02 audit (FIT-989), each only lifting the
-  # vulnerable versions, so a parent's later release moves past it on its own.
-  # Every one but viem's ws is inside its parents' range, but
-  # `pnpm update --depth Infinity` only moved eslint's cross-spawn. Drop each
-  # line once `pnpm audit` stays clean without it.
-  # cross-spawn's command injection when spawning batch files on Windows
-  # (GHSA-ghv9-86vm-4v8m): among others MCP's @modelcontextprotocol/sdk,
-  # @vercel/oidc's execa, Expo's @expo/spawn-async and eslint.
-  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
-  # ws (GHSA-37g9-w4hg-h9qr): viem under Clerk's Expo SDK pins 8.21.0 exactly,
-  # so this line stays until viem moves; among others jsdom (vitest),
+  # ws (GHSA-37g9-w4hg-h9qr; the 2026-12-02 audit, FIT-989): only lifts the
+  # vulnerable versions. viem under Clerk's Expo SDK pins 8.21.0 exactly, so
+  # this line stays until viem moves; among others jsdom (vitest),
   # @vercel/functions and Expo's CLI and tunnels take any 8.x.
   "ws@>=8.0.0 <8.23.0": ^8.23.0
-  # terser (GHSA-6jpm-p5cq-9q44): vite's optional minifier (build and tests)
-  # and metro-minify-terser, which minifies mobile's release bundle.
-  "terser@>=5.0.0 <5.51.3": ^5.51.3
-  # vite (GHSA-p4f5-76q4-ffq7, FIT-1236): a dev server reachable over the
-  # network runs remote code, fixed in 7.3.8. eve (Arnold, mobile), vitest and
-  # @sentry/nextjs's @sentry/cloudflare take vite as a peer (^6 || ^7 || ^8),
-  # which resolved 7.3.7. Drop the line once `pnpm audit` stays clean without it.
-  "vite@>=7.0.0 <7.3.8": ^7.3.8
-  # fast-xml-parser (GHSA-7cfw-w2rf-f3jc): eve's just-bash, in Arnold.
-  "fast-xml-parser@>=5.0.0 <5.12.1": ^5.12.1
-  # dompurify (GHSA-hrxw-jjj6-2g2j, fixed in 3.5.0, and GHSA-qm7q-q8h9-jg8q,
-  # fixed in 3.4.18; FIT-1042): the site's posthog-js and its
-  # @posthog/browser-common, which ask for ^3.4.13 (the latest posthog-js
-  # still only ^3.4.18, open to the first). Drop the line once posthog-js asks
-  # for dompurify ^3.5.0 or later and the site is on it.
-  "dompurify@>=3.0.0 <3.5.0": ^3.5.0
-  # The Sentry bundler plugins' glob and minimatch (FIT-1044), build time only.
+  # The Sentry bundler plugins' glob (FIT-1044), build time only.
   # glob (GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c, every release up to
   # 14.0.5): mobile's @sentry/react-native brings @sentry/bundler-plugins 10.x
   # (8.28.1 and 8.38.0, the latest, alike), which asks for glob ^13.0.6, and
@@ -86,11 +57,6 @@ overrides:
   # which glob 14 keeps as it was (bundler-plugins 11.x is on it). Drop the
   # line once @sentry/react-native is on bundler-plugins 11 or later.
   "@sentry/bundler-plugins@10>glob": ^14.0.7
-  # minimatch (GHSA-3924-r96c-gp9w, 11.0.6 to 11.0.9): glob 14 asks for
-  # ^11.0.5, so the lockfile kept 11.0.8; every @sentry/node and
-  # @sentry/nextjs app gets it through @sentry/bundler-plugins 11.x. Drop the
-  # line once `pnpm audit` stays clean without it.
-  "minimatch@>=11.0.6 <11.0.10": ^11.0.10
   # css-what 6 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff,
   # fixed in 8.1.0; FIT-1067): mobile's react-native-svg (15.16.2, the latest,
   # alike) asks for css-select ^5.1.0, which asks for css-what ^6. css-select 7
