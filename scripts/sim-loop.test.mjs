@@ -1098,6 +1098,30 @@ void describe("sim-loop.sh agent-device pin", () => {
   });
 });
 
+void describe("sim-loop.sh cloud session reuse", () => {
+  // A live session runs the build it was started with, so one started on
+  // another build (a --dev-client pin, or a newer match) is never reused.
+  const script = fs.readFileSync(
+    fileURLToPath(new URL("sim-loop.sh", import.meta.url)),
+    "utf-8"
+  );
+
+  void test("records the session's build and reuses it only for that build", () => {
+    assert.match(
+      script,
+      /set_state cloud_session_id="\$id" cloud_session_tunnel="\$metro_tunnel" \\\n\s+cloud_session_build="\$dev_build_id"/u
+    );
+    assert.match(
+      script,
+      /"\$\(get cloud_session_build\)" == "\$dev_build_id" &&\n\s+"\$\(cloud_session_phase "\$id"\)" == live/u
+    );
+    assert.match(
+      script,
+      /set_state cloud_session_id= cloud_session_tunnel= cloud_session_build=/u
+    );
+  });
+});
+
 void describe("sim-loop.sh locale", () => {
   // CocoaPods refuses to run without a UTF-8 locale, and an agent's shell often
   // starts with LANG unset (FIT-1237).

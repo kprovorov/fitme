@@ -563,18 +563,21 @@ stop_cloud_session() {
   run eas_cli simulator:stop --id "$id" --non-interactive || true
   # Forget it, so nothing later reuses a stopped session.
   [[ -n "$dry_run" ]] || printf '# managed by eas-cli\n' >"$mobile/.env.eas-simulator"
-  set_state cloud_session_id= cloud_session_tunnel=
+  set_state cloud_session_id= cloud_session_tunnel= cloud_session_build=
 }
 
-# A live session opened on this Metro is reused; anything else is stopped and
-# a new one started, which installs the dev client and opens it on Metro.
+# A live session opened on this Metro with this dev client build is reused;
+# anything else (another build, --dev-client included, or one from before the
+# build was recorded) is stopped and a new one started, which installs the dev
+# client and opens it on Metro.
 ensure_cloud_session() {
   local id link attempt phase start_args arg
   id="$(get cloud_session_id)"
   if [[ -n "$id" && -z "$dry_run" ]]; then
     if [[ "$(get cloud_session_tunnel)" == "$metro_tunnel" &&
+      "$(get cloud_session_build)" == "$dev_build_id" &&
       "$(cloud_session_phase "$id")" == live ]]; then
-      say "cloud simulator session $id already live on this Metro"
+      say "cloud simulator session $id already live on this Metro with build $dev_build_id"
       cloud_session_id="$id"
       return 0
     fi
@@ -607,7 +610,8 @@ ensure_cloud_session() {
   id="$(eas_cli simulator:get --json --non-interactive 2>>"$cache/eas.log" |
     node "$helper" json-field id)"
   [[ -n "$id" ]] || die "no session id from eas simulator:get: see $cache/eas.log"
-  set_state cloud_session_id="$id" cloud_session_tunnel="$metro_tunnel"
+  set_state cloud_session_id="$id" cloud_session_tunnel="$metro_tunnel" \
+    cloud_session_build="$dev_build_id"
   for attempt in $(seq 1 "$SESSION_START_POLLS"); do
     phase="$(cloud_session_phase "$id")"
     if [[ "$phase" == live ]]; then
