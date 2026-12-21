@@ -10,6 +10,10 @@ concurrency:
   group: integration-tests-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+# Read-only token: the jobs only check out the repository.
+permissions:
+  contents: read
+
 jobs:
   mcp:
     name: MCP server (local Supabase)
