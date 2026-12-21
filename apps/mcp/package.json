@@ -24,7 +24,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@posthog/mcp": "1.15.1",
     "@sentry/node": "^11.28.0",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "^3.0.0",
     "@vercel/functions": "^4.0.1",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.3",
