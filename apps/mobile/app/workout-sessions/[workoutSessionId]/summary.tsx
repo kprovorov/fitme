@@ -133,7 +133,9 @@ const WorkoutSessionSummaryScreen = () => {
     setBarHeight(event.nativeEvent.layout.height);
   }, []);
 
-  const handleContinue = useCallback(() => router.replace("/"), [router]);
+  // `dismissTo`, never a `replace`: the tabs are usually underneath, so a
+  // replace would stack a second set of them, each with its own Home.
+  const handleContinue = useCallback(() => router.dismissTo("/"), [router]);
 
   const goBack = useSummaryBack();
 
