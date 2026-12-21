@@ -20,6 +20,7 @@ import {
   requireConfig,
 } from "./auth.js";
 import type { AuthVariables } from "./auth.js";
+import { logBadRequests } from "./bad-request-log.js";
 import { createToolContext } from "./context.js";
 import type { ReportError } from "./context.js";
 import { libraryFromEnv } from "./library.js";
@@ -134,8 +135,11 @@ export const createApp = ({
 
   // The MCP endpoint lives at the root so the server is reachable directly at
   // https://mcp.fitmeproject.com. Every method needs a Clerk OAuth token.
+  // Every 400 it answers logs its reason first (`logBadRequests`), since none
+  // reaches Sentry.
   app.use(
     "/",
+    logBadRequests,
     requireConfig,
     requireBearerToken,
     clerkMiddleware(),
