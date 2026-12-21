@@ -108,7 +108,7 @@
   },
   {
     "label": "Check",
-    "command": "pnpm check && pnpm typecheck"
+    "command": "scripts/with-check-lock.sh pnpm check && scripts/with-check-lock.sh pnpm typecheck"
   },
   {
     // Runs automatically after Zed creates a new git worktree.

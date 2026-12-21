@@ -740,6 +740,8 @@ void describe("test output piped into tail or head", () => {
     "pnpm mcp test:integration 2>&1 | tail -20",
     "pnpm test:hooks | tail -5",
     "pnpm typecheck 2>&1 | head -40",
+    "pnpm check:local 2>&1 | tail -40",
+    "scripts/check-local.sh | tail",
     "pnpm run test | tail",
     "npx vitest run | tail",
     "npm test | tail",
@@ -780,6 +782,7 @@ void describe("test output piped into tail or head", () => {
     "pnpm --filter @fitme/api openapi | tail",
     'echo "pnpm test | tail"',
     "scripts/with-check-lock.sh pnpm test > /tmp/checks.log 2>&1",
+    "pnpm check:local > /tmp/checks.log 2>&1",
   ]) {
     void test(`allows ${JSON.stringify(command)}`, () => {
       assert.deepEqual(rulesBroken(command), []);

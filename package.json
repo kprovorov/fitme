@@ -9,6 +9,7 @@
     "arnold": "pnpm --filter @fitme/arnold",
     "build": "turbo run build",
     "check": "ultracite check",
+    "check:local": "scripts/check-local.sh",
     "db": "pnpm --filter @fitme/supabase",
     "dev": "turbo run dev",
     "dev:api": "turbo run dev --filter=@fitme/api",
@@ -53,7 +54,7 @@
     "ultracite": "8.3.2"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,json,jsonc,css,scss,md,mdx}": [
+    "*": [
       "pnpm exec ultracite fix --no-error-on-unmatched-pattern"
     ]
   },

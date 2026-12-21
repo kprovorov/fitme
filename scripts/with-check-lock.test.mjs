@@ -10,6 +10,14 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("with-check-lock.sh", import.meta.url));
 
+/** The variables the wrapper caps a check's fan-out with. */
+const CAPS = [
+  "FITME_CHECK_WORKERS",
+  "GOMAXPROCS",
+  "TURBO_CONCURRENCY",
+  "VITEST_MAX_WORKERS",
+];
+
 /** @param {string} command A command that may not be installed. */
 const has = (command) => {
   try {
@@ -62,6 +70,8 @@ const sandbox = (backend) => {
         FITME_CHECK_LOCK_DIR: lockDir,
         FITME_CHECK_LOCK_HELD: "",
         FITME_CHECK_SLOTS: "1",
+        // These tests may run wrapped themselves: start from no caps.
+        ...Object.fromEntries(CAPS.map((name) => [name, ""])),
         ...env,
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -257,6 +267,71 @@ void test("refuses a slot count that isn't a positive whole number", async () =>
 
   assert.equal(await result.exited, 2);
   assert.match(result.stderr(), /FITME_CHECK_SLOTS/u);
+});
+
+/**
+ * The caps the wrapped command sees, in `CAPS`' order.
+ *
+ * @param {Record<string, string>} env Environment overrides.
+ */
+const capsSeen = async (env) => {
+  const { dir, run } = sandbox(backends[0]);
+  const values = CAPS.map((name) => `$${name}`).join(" ");
+  const result = run(["sh", "-c", `echo ${values} > caps`], env);
+
+  assert.equal(await result.exited, 0);
+
+  return fs.readFileSync(path.join(dir, "caps"), "utf-8").trim();
+};
+
+void test("a check runs two turbo tasks at a time, on two workers", async () => {
+  assert.equal(await capsSeen({}), "2 2 2 2");
+});
+
+void test("FITME_CHECK_WORKERS sets every tool's workers", async () => {
+  assert.equal(await capsSeen({ FITME_CHECK_WORKERS: "3" }), "3 3 2 3");
+});
+
+void test("a cap that's already set is kept", async () => {
+  assert.equal(
+    await capsSeen({ GOMAXPROCS: "4", TURBO_CONCURRENCY: "1" }),
+    "2 4 1 2"
+  );
+});
+
+void test("a check without a lock is capped too", async () => {
+  const { dir, lockDir, run } = sandbox(backends[0]);
+
+  fs.writeFileSync(lockDir, "");
+
+  const result = run(["sh", "-c", "echo $TURBO_CONCURRENCY > caps"]);
+
+  assert.equal(await result.exited, 0);
+  assert.match(result.stderr(), /running without a lock/u);
+  assert.equal(fs.readFileSync(path.join(dir, "caps"), "utf-8").trim(), "2");
+});
+
+// Turbo's strict mode drops any variable turbo.json doesn't name, so a cap
+// missing there would silently do nothing in a turbo run.
+void test("turbo.json passes each tool's cap on to its task", () => {
+  const text = fs.readFileSync(
+    new URL("../turbo.json", import.meta.url),
+    "utf-8"
+  );
+
+  const { tasks } = JSON.parse(text.replaceAll(/^\s*\/\/.*$/gmu, ""));
+
+  assert.ok(tasks.typecheck.passThroughEnv.includes("GOMAXPROCS"));
+  assert.ok(tasks.test.passThroughEnv.includes("VITEST_MAX_WORKERS"));
+  assert.ok(tasks.test.passThroughEnv.includes("FITME_CHECK_WORKERS"));
+});
+
+void test("refuses a worker count that isn't a positive whole number", async () => {
+  const { run } = sandbox(backends[0]);
+  const result = run(["true"], { FITME_CHECK_WORKERS: "all" });
+
+  assert.equal(await result.exited, 2);
+  assert.match(result.stderr(), /FITME_CHECK_WORKERS/u);
 });
 
 void test("refuses to run without a command", async () => {

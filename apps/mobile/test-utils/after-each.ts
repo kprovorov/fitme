@@ -1,6 +1,6 @@
 /**
  * Runs in every test file after the framework is installed
- * (`jest.setupFilesAfterEnv` in package.json).
+ * (`setupFilesAfterEnv` in jest.config.js).
  */
 import { afterEach, beforeAll } from "@jest/globals";
 
