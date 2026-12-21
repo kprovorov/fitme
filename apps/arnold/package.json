@@ -19,7 +19,7 @@
     "@fitme/observability": "workspace:*",
     "@fitme/services": "workspace:*",
     "@sentry/node": "^11.28.0",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "^3.0.0",
     "@vercel/otel": "2.3.0",
     "ai": "^7.1.7",
     "eve": "1.20.0",
