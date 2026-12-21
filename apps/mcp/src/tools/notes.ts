@@ -49,7 +49,7 @@ const NOTE_WRITE_HINTS = {
 const noteTextSchema = (description: string) =>
   z
     .string()
-    .refine((text) => cleanNote(text).ok, { message: NOTE_REFUSED })
+    .refine((text) => cleanNote(text).ok, { error: NOTE_REFUSED })
     .describe(description);
 
 const nameNote = (note: ExerciseNote, known: KnownExercises) =>

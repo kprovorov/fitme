@@ -113,7 +113,7 @@ const ProfileChangesBody = z
   // The refine answers the 400; minProperties says the same in the OpenAPI
   // document, which can't see a refine.
   .refine((changes) => Object.keys(changes).length > 0, {
-    message: "Give at least one field to change",
+    error: "Give at least one field to change",
   })
   .openapi("ProfileChanges", { minProperties: 1 });
 
