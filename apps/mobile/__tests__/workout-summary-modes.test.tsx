@@ -18,7 +18,14 @@ import {
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { router, Slot, usePathname } from "expo-router";
+import {
+  Navigator,
+  router,
+  Slot,
+  TabRouter,
+  useNavigationContainerRef,
+  usePathname,
+} from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect } from "react";
 import { Alert, Platform, Text, View } from "react-native";
@@ -117,11 +124,17 @@ const DATE = "Wed, Oct 7, 2026";
 jest.setTimeout(60_000);
 
 let queryClient: QueryClient;
+let navigation: ReturnType<typeof useNavigationContainerRef>;
 let pathname: string;
 
 const HomeStub = () => <Text>Workout tab</Text>;
 
-const TabsStub = () => <Slot />;
+/** Real tab routing, showing the open tab only: native tabs can't mount. */
+const TabsStub = () => (
+  <Navigator router={TabRouter}>
+    <Slot />
+  </Navigator>
+);
 
 /** History's rows, each opening its Workout Summary as History's does. */
 const HistoryStub = () => {
@@ -151,11 +164,13 @@ const ArnoldStub = () => (
 );
 
 const Layout = () => {
+  const container = useNavigationContainerRef();
   const shown = usePathname();
 
   useEffect(() => {
+    navigation = container;
     pathname = shown;
-  }, [shown]);
+  }, [container, shown]);
 
   const { Stack } =
     jest.requireActual<typeof import("expo-router")>("expo-router");
@@ -236,6 +251,19 @@ const finishSeeded = () => {
 /** Finishes the open session through the app's own Finish button. */
 const finishInApp = async () => {
   await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
+  await settle(queryClient);
+};
+
+/** The screens open in the app's root stack, bottom to top. */
+const openScreens = () => {
+  // expo-router wraps the root layout's stack in a route of its own.
+  const [root] = navigation.getRootState().routes;
+
+  return root.state?.routes.map(({ name }) => name);
+};
+
+const pressContinue = async () => {
+  await fireEvent.press(screen.getByText("Continue"));
   await settle(queryClient);
 };
 
@@ -333,9 +361,54 @@ describe("the celebration", () => {
     await open("/", ROUTINE, SESSION);
     await finishInApp();
 
-    await fireEvent.press(screen.getByText("Continue"));
-    await settle(queryClient);
+    await pressContinue();
 
+    expect(pathname).toBe("/");
+    expect(screen.getByText("Workout tab")).toBeTruthy();
+  });
+
+  it("leaves one set of tabs on Continue, however many workouts were finished", async () => {
+    logEverySet();
+    await open("/", ROUTINE, SESSION);
+    await finishInApp();
+    await pressContinue();
+    expect(openScreens()).toEqual(["(tabs)"]);
+
+    backend.seed({
+      exercises: [{ name: "Squat", sets: [8] }],
+      id: "s2",
+      startedAt: "2026-10-08T10:00:00.000Z",
+      routineId: "routine-1",
+    });
+    await go(() => router.push(`${ROUTINE}/sessions/s2`));
+    await finishInApp();
+    expect(pathname).toBe("/workout-sessions/s2/summary");
+    await pressContinue();
+
+    expect(openScreens()).toEqual(["(tabs)"]);
+    expect(pathname).toBe("/");
+  });
+
+  it("goes to the Workout tab on Continue from another tab's workout", async () => {
+    logEverySet();
+    await open("/");
+    await go(() => router.navigate(ARNOLD));
+    await go(() => router.push(SESSION));
+    await finishInApp();
+    await pressContinue();
+
+    expect(openScreens()).toEqual(["(tabs)"]);
+    expect(pathname).toBe("/");
+    expect(screen.getByText("Workout tab")).toBeTruthy();
+  });
+
+  it("goes to the Workout tab on Continue with nothing underneath", async () => {
+    logEverySet();
+    finishSeeded();
+    await open(`${SUMMARY}?celebrate=true`);
+    await pressContinue();
+
+    expect(openScreens()).toEqual(["(tabs)"]);
     expect(pathname).toBe("/");
     expect(screen.getByText("Workout tab")).toBeTruthy();
   });
