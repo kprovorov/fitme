@@ -10,7 +10,9 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import type { JSONRPCRequest } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MockInstance } from "vitest";
 
+import { BAD_REQUEST_EVENT } from "../bad-request-log.js";
 import { createApp } from "../create-app.js";
 import type { ServicesFactory } from "../services.js";
 import { fakeServices, ignoreReports, recordingReporter } from "./harness.js";
@@ -781,6 +783,199 @@ describe("mcp app", () => {
         expect(response.status).toBe(200);
       }
     );
+  });
+
+  // FIT-1267: the 400s are unreported, so each logs one line saying why
+  describe("bad request log", () => {
+    const CLIENT = "openai-mcp/1.0.0";
+
+    let warn: MockInstance<typeof console.warn>;
+
+    beforeEach(() => {
+      warn = vi.spyOn(console, "warn").mockReturnValue(undefined);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    /** The bad request lines written, parsed. */
+    const loggedLines = () =>
+      warn.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes(BAD_REQUEST_EVENT))
+        .map((line) => JSON.parse(line) as unknown);
+
+    const post = (
+      body: string,
+      headers: Record<string, string> = {}
+    ): Request =>
+      new Request("http://localhost/", {
+        body,
+        headers: {
+          Accept: "application/json, text/event-stream",
+          Authorization: `Bearer ${clerkToken("user_alice")}`,
+          "Content-Type": "application/json",
+          "User-Agent": CLIENT,
+          ...headers,
+        },
+        method: "POST",
+      });
+
+    const toolsList = JSON.stringify({
+      id: 1,
+      jsonrpc: "2.0",
+      method: "tools/list",
+    });
+
+    it("logs an unsupported protocol version with the version the client sent", async () => {
+      signInAs("user_alice");
+      const { app, reported } = createTestApp();
+
+      const response = await app.request(
+        post(toolsList, { "Mcp-Protocol-Version": UNSUPPORTED_VERSION })
+      );
+
+      expect(response.status).toBe(400);
+      expect(loggedLines()).toStrictEqual([
+        {
+          event: BAD_REQUEST_EVENT,
+          protocol_version: UNSUPPORTED_VERSION,
+          reason: "unsupported_protocol_version",
+          user_agent: CLIENT,
+        },
+      ]);
+      expect(reported).toStrictEqual([]);
+    });
+
+    it("logs a batch over the transport's limit", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      const batch = JSON.stringify(
+        Array.from({ length: MAX_BATCH_SIZE + 1 }, (_, id) => ({
+          id,
+          jsonrpc: "2.0",
+          method: "tools/list",
+        }))
+      );
+
+      const response = await app.request(post(batch));
+
+      expect(response.status).toBe(400);
+      expect(loggedLines()).toStrictEqual([
+        {
+          event: BAD_REQUEST_EVENT,
+          reason: "batch_too_large",
+          user_agent: CLIENT,
+        },
+      ]);
+    });
+
+    it("logs a body that isn't JSON", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      const response = await app.request(post("{not json"));
+
+      expect(response.status).toBe(400);
+      expect(loggedLines()).toStrictEqual([
+        {
+          event: BAD_REQUEST_EVENT,
+          reason: "invalid_json",
+          user_agent: CLIENT,
+        },
+      ]);
+    });
+
+    it("logs any other 400 the transport answers", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      // JSON, but no JSON-RPC message
+      const response = await app.request(post(JSON.stringify({ hello: 1 })));
+
+      expect(response.status).toBe(400);
+      expect(loggedLines()).toStrictEqual([
+        {
+          event: BAD_REQUEST_EVENT,
+          reason: "transport_other",
+          user_agent: CLIENT,
+        },
+      ]);
+    });
+
+    it("logs no user agent when the client sends none", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+      const request = post("{not json");
+      request.headers.delete("User-Agent");
+
+      await app.request(request);
+
+      expect(loggedLines()).toStrictEqual([
+        { event: BAD_REQUEST_EVENT, reason: "invalid_json", user_agent: null },
+      ]);
+    });
+
+    it("cuts a long user agent and protocol version", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      await app.request(
+        post(toolsList, {
+          "Mcp-Protocol-Version": "9".repeat(500),
+          "User-Agent": "u".repeat(500),
+        })
+      );
+
+      expect(loggedLines()).toStrictEqual([
+        {
+          event: BAD_REQUEST_EVENT,
+          protocol_version: "9".repeat(64),
+          reason: "unsupported_protocol_version",
+          user_agent: "u".repeat(256),
+        },
+      ]);
+    });
+
+    it("logs nothing of the body, the token or the User", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+      const token = clerkToken("user_alice");
+
+      await app.request(post('{"secret": "squat 140kg"'));
+      await app.request(
+        post(toolsList, { "Mcp-Protocol-Version": UNSUPPORTED_VERSION })
+      );
+
+      const written = warn.mock.calls.flat().map(String).join("\n");
+
+      expect(loggedLines()).toHaveLength(2);
+      expect(written).not.toContain("squat");
+      expect(written).not.toContain("tools/list");
+      expect(written).not.toContain(token);
+      expect(written).not.toContain("user_alice");
+    });
+
+    it("logs nothing for an answer that isn't a 400", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      const answers = [
+        await app.request(post(toolsList)),
+        await app.request(oversized(UNSUPPORTED_VERSION)),
+        await requestMethod(app, "GET", clerkToken("user_alice")),
+      ];
+
+      rejectToken();
+      answers.push(await listTools(app, "oat_expired"));
+
+      expect(answers.map((response) => response.status)).toStrictEqual([
+        200, 413, 405, 401,
+      ]);
+      expect(loggedLines()).toStrictEqual([]);
+    });
   });
 
   describe("observability", () => {
