@@ -20,6 +20,7 @@ import {
   localBundleUrl,
   pickDevClientBuild,
   pickSimulatorType,
+  pinnedDevClientBuild,
   prewarmBundle,
   readState,
   seed,
@@ -938,6 +939,62 @@ void describe("the cloud loop", () => {
     assert.equal(pickDevClientBuild({}, "abc", now), undefined);
   });
 
+  void test("checks a pinned dev client build and reads its fingerprint", () => {
+    const now = Date.parse("2026-11-30T00:00:00Z");
+
+    const build = {
+      artifacts: { buildUrl: "https://expo.dev/artifacts/eas/pinned.tar.gz" },
+      expirationDate: "2026-12-20T00:00:00Z",
+      fingerprint: { hash: "abc" },
+      id: "pinned",
+      isForIosSimulator: true,
+      status: "FINISHED",
+    };
+
+    assert.deepEqual(pinnedDevClientBuild(build, "pinned", now), {
+      fingerprint: "abc",
+    });
+    // A build with no recorded fingerprint is still usable.
+    assert.deepEqual(
+      pinnedDevClientBuild({ ...build, fingerprint: null }, "pinned", now),
+      { fingerprint: "" }
+    );
+    assert.match(
+      pinnedDevClientBuild(build, "another", now).problem ?? "",
+      /isn't the build another/u
+    );
+    assert.match(
+      pinnedDevClientBuild({ ...build, status: "ERRORED" }, "pinned", now)
+        .problem ?? "",
+      /hasn't finished \(ERRORED\)/u
+    );
+    assert.match(
+      pinnedDevClientBuild(
+        { ...build, isForIosSimulator: false },
+        "pinned",
+        now
+      ).problem ?? "",
+      /isn't an iOS simulator build/u
+    );
+    assert.match(
+      pinnedDevClientBuild(
+        { ...build, expirationDate: "2026-11-29T00:00:00Z" },
+        "pinned",
+        now
+      ).problem ?? "",
+      /has expired/u
+    );
+    assert.match(
+      pinnedDevClientBuild({ ...build, artifacts: {} }, "pinned", now)
+        .problem ?? "",
+      /has no artifact/u
+    );
+    assert.match(
+      pinnedDevClientBuild({}, "pinned", now).problem ?? "",
+      /isn't the build pinned/u
+    );
+  });
+
   void test("a session is live once it runs with its connection", () => {
     assert.equal(
       simulatorSessionPhase({ remoteConfig: {}, status: "IN_PROGRESS" }),
@@ -1165,12 +1222,64 @@ void describe("sim-loop.sh dry run", () => {
     );
   });
 
+  void test("up --cloud --dev-client uses that build without matching fingerprints", () => {
+    const repo = dryRunRepo();
+    const result = runDry(repo, ["up", "--cloud", "--dev-client", "build-123"]);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.existsSync(repo.log), false, "a tripwire ran");
+    const output = `${result.stdout}${result.stderr}`;
+    assert.match(output, /eas_cli build:view build-123 --json/u);
+    // Its fingerprint is still worked out, to say how it differs.
+    assert.match(
+      output,
+      /eas_cli fingerprint:generate -p ios -e development-simulator --json/u
+    );
+    assert.doesNotMatch(output, /eas_cli build:list /u);
+    assert.doesNotMatch(output, /eas_cli build --platform/u);
+    assert.match(output, /pinned with --dev-client/u);
+    assert.match(
+      output,
+      /eas_cli simulator:start --platform ios --type agent-device --package-version \d+\.\d+\.\d+ --build-id build-123 /u
+    );
+  });
+
+  void test("--dev-client takes a build id, with --cloud and without --build", () => {
+    for (const args of [
+      ["up", "--cloud", "--dev-client"],
+      ["up", "--cloud", "--dev-client", "--build"],
+      ["up", "--dev-client", "build-123"],
+      ["up", "--cloud", "--build", "--dev-client", "build-123"],
+    ]) {
+      const repo = dryRunRepo();
+      const result = runDry(repo, args);
+
+      assert.equal(result.status, 2, `${args.join(" ")}: ${result.stderr}`);
+      assert.match(result.stderr, /--dev-client/u, args.join(" "));
+      assert.match(result.stderr, /Usage:/u, args.join(" "));
+      assert.equal(fs.existsSync(repo.log), false, "a tripwire ran");
+    }
+  });
+
   void test("down --delete with nothing running changes nothing", () => {
     const repo = dryRunRepo();
     const result = runDry(repo, ["down", "--delete"]);
 
     assert.equal(result.status, 0, result.stderr);
     assert.equal(fs.existsSync(repo.log), false, "a tripwire ran");
+  });
+
+  void test("--help prints the whole usage, --dev-client included", () => {
+    const result = runDry(dryRunRepo(), ["--help"]);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(
+      result.stdout,
+      /up --cloud \[--build \| --dev-client <EAS build id>\]/u
+    );
+    assert.match(result.stdout, /--dev-client installs that build/u);
+    // The last line of the usage block, so the printed range still ends there.
+    assert.match(result.stdout, /simulator and the test User\n$/u);
   });
 
   void test("an unknown argument is a usage error", () => {
