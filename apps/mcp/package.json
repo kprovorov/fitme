@@ -22,7 +22,7 @@
     "@fitme/services": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@posthog/mcp": "1.15.1",
+    "@posthog/mcp": "1.16.2",
     "@sentry/node": "^11.28.0",
     "@vercel/blob": "^3.0.0",
     "@vercel/functions": "^4.0.1",
