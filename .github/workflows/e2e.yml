@@ -4,6 +4,11 @@ on:
   workflow_call:
   workflow_dispatch:
 
+# Read-only token: the jobs only check out the repository and upload artifacts
+# (which use the runner's own artifact token, not this one).
+permissions:
+  contents: read
+
 jobs:
   e2e:
     # macOS 26 for its default Xcode (26.x): the Expo SDK's expo-modules-jsi

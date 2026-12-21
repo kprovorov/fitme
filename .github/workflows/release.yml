@@ -6,6 +6,12 @@ name: Release
 on:
   workflow_dispatch:
 
+# Read-only by default. The release job widens it to create the tag and the
+# GitHub release; the build job keeps it, which is all build-mobile.yml asks
+# for (a called workflow gets no more than its caller allows).
+permissions:
+  contents: read
+
 jobs:
   # unit-tests:
   #   uses: ./.github/workflows/unit-tests.yml
@@ -21,9 +27,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
+    # `gh release create` creates the tag and the release: contents: write.
     permissions:
       contents: write
-      id-token: write
     outputs:
       tag: v${{ steps.version.outputs.new_version }}
     steps:
