@@ -1,13 +1,15 @@
-// Set by scripts/with-check-lock.sh, so a local Jest run never fans out over
-// every core: a worker of this suite takes about 1 GB (FIT-1277). A turbo task
-// (TURBO_HASH), CI's included, keeps the one worker jest-expo's preset gives it.
-const workers = process.env.TURBO_HASH
-  ? 0
-  : Number(process.env.FITME_CHECK_WORKERS);
+// Set by scripts/with-check-lock.sh only, so CI keeps Jest's defaults. Unbounded,
+// this suite's workers fan out over every core and each grows to 2 GB, which
+// fills the agent box's swap (FIT-1277): cap their count, and restart one that
+// holds more than the limit after a test file. A turbo task (TURBO_HASH) keeps
+// the one worker jest-expo's preset gives it.
+const checkWorkers = Number(process.env.FITME_CHECK_WORKERS);
+const isLocalCheck = checkWorkers > 0;
 
 /** @type {import("jest").Config} */
 const config = {
-  ...(workers > 0 && { maxWorkers: workers }),
+  ...(isLocalCheck && { workerIdleMemoryLimit: "800MB" }),
+  ...(isLocalCheck && !process.env.TURBO_HASH && { maxWorkers: checkWorkers }),
   moduleNameMapper: {
     "^react-native-nitro-modules$": "<rootDir>/test-utils/nitro-modules.ts",
   },

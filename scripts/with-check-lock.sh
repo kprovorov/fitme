@@ -17,7 +17,8 @@
 # FITME_CHECK_WORKERS   how many workers a test run has, and how many cores tsc
 #                       and tsgolint use (default 2): exported as
 #                       VITEST_MAX_WORKERS and GOMAXPROCS, and read by
-#                       apps/mobile/jest.config.js
+#                       apps/mobile/jest.config.js, which also bounds each
+#                       worker's memory then
 # TURBO_CONCURRENCY     how many tasks a turbo run has at once (default 2; the
 #                       mobile Jest suite, about 1 GB a worker, runs on one
 #                       worker under turbo, jest-expo's own rule)

@@ -323,6 +323,7 @@ void test("turbo.json passes each tool's cap on to its task", () => {
 
   assert.ok(tasks.typecheck.passThroughEnv.includes("GOMAXPROCS"));
   assert.ok(tasks.test.passThroughEnv.includes("VITEST_MAX_WORKERS"));
+  assert.ok(tasks.test.passThroughEnv.includes("FITME_CHECK_WORKERS"));
 });
 
 void test("refuses a worker count that isn't a positive whole number", async () => {

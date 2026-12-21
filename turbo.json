@@ -53,7 +53,7 @@
     "lint": {
       "dependsOn": ["^lint"]
     },
-    // The caps scripts/with-check-lock.sh sets reach tsc and vitest
+    // The caps scripts/with-check-lock.sh sets reach tsc, vitest and Jest
     // (FIT-1277). Pass-through, never `env`, so they aren't in the cache keys.
     "typecheck": {
       "dependsOn": ["^typecheck"],
@@ -62,7 +62,7 @@
     "test": {
       "dependsOn": ["^test"],
       "outputs": [],
-      "passThroughEnv": ["VITEST_MAX_WORKERS"]
+      "passThroughEnv": ["FITME_CHECK_WORKERS", "VITEST_MAX_WORKERS"]
     },
     "prebuild": {
       "cache": false,
