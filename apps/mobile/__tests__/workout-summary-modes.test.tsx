@@ -255,13 +255,12 @@ const finishInApp = async () => {
 };
 
 /** The screens open in the app's root stack, bottom to top. */
-const openScreens = () =>
-  navigation
-    .getRootState()
-    .routes.flatMap(({ name, state }) =>
-      name === "__root" && state ? state.routes : [{ name }]
-    )
-    .map(({ name }) => name);
+const openScreens = () => {
+  // expo-router wraps the root layout's stack in a route of its own.
+  const [root] = navigation.getRootState().routes;
+
+  return root.state?.routes.map(({ name }) => name);
+};
 
 const pressContinue = async () => {
   await fireEvent.press(screen.getByText("Continue"));
