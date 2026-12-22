@@ -123,7 +123,10 @@ export interface FakeUserConfig {
   readonly createdAt?: Date;
   /** Every email address, the primary first; all verified. */
   readonly emailAddresses?: readonly string[];
-  /** Linked, verified sign-in providers. */
+  /**
+   * Linked, verified sign-in providers. One with the same email as an address
+   * links that address, which Clerk then refuses to delete.
+   */
   readonly externalAccounts?: readonly {
     readonly email: string;
     readonly provider: FakeProvider;
@@ -287,6 +290,9 @@ let needsReverification: string | null = null;
 let reverifications: readonly PendingReverification[] = [];
 let uploads = 0;
 
+/** Whether the app's copy of the User predates its addresses' links. */
+let staleLinks = false;
+
 /** Whether Clerk has loaded, as `useUser` and `useAuth` answer it. */
 let loaded = true;
 
@@ -360,6 +366,15 @@ const replaceEmail = (id: string, change: Partial<EmailState>) => {
   });
 };
 
+/** The linked providers an address belongs to, as Clerk's server has them. */
+const linksOf = (emailAddress: string) =>
+  user.externalAccounts
+    .filter(
+      (account) =>
+        account.status === "verified" && account.emailAddress === emailAddress
+    )
+    .map(({ id, provider }) => ({ id, type: `oauth_${provider}` }));
+
 /** One email address as Clerk's `EmailAddressResource` shows it. */
 const emailResource = ({ emailAddress, id, status }: EmailState) => ({
   destroy: async () => {
@@ -373,6 +388,15 @@ const emailResource = ({ emailAddress, id, status }: EmailState) => ({
       );
     }
 
+    if (linksOf(emailAddress).length > 0) {
+      throw new ClerkAPIResponseError({
+        code: "fake_linked_email_address",
+        longMessage:
+          "This email address is linked to one or more Connected Accounts. Remove the Connected Account before deleting this email address.",
+        status: 400,
+      });
+    }
+
     setUserState({
       ...user,
       emailAddresses: user.emailAddresses.filter((item) => item.id !== id),
@@ -380,7 +404,7 @@ const emailResource = ({ emailAddress, id, status }: EmailState) => ({
   },
   emailAddress,
   id,
-  linkedTo: [],
+  linkedTo: staleLinks ? [] : linksOf(emailAddress),
   attemptVerification: async ({ code }: { code: string }) => {
     await reach("attemptEmailVerification", { code, emailAddressId: id });
 
@@ -533,6 +557,7 @@ const userResource = () => {
       user.creatorCode === null ? {} : { creatorCode: user.creatorCode },
     reload: async () => {
       await reach("reload");
+      staleLinks = false;
       // What Clerk's server holds now, the Public API's writes included.
       setUserState({
         ...user,
@@ -1039,8 +1064,17 @@ export const fakeClerk = {
     needsReverification = null;
     reverifications = [];
     uploads = 0;
+    staleLinks = false;
     loaded = true;
     sessionVerification = null;
+    changed();
+  },
+  /**
+   * The app's copy of the User shows no address as linked until its next
+   * `reload()`, as when a provider was linked after it was read.
+   */
+  forgetLinks: () => {
+    staleLinks = true;
     changed();
   },
   /** The reverification Clerk is asking for (the oldest), or `null`. */

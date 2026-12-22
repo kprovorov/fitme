@@ -329,7 +329,8 @@
       "sameEmail": "Dat is al je e-mailadres.",
       "failed": "Je e-mailadres kon niet worden gewijzigd. Probeer het opnieuw."
     },
-    "success": "E-mailadres gewijzigd in {{email}}"
+    "success": "E-mailadres gewijzigd in {{email}}",
+    "successLinked": "E-mailadres gewijzigd in {{email}}. {{oldEmail}} blijft gekoppeld aan je login met {{provider}}."
   },
   "changePassword": {
     "title": "Wachtwoord wijzigen",

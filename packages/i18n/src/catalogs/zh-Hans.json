@@ -312,7 +312,8 @@
       "sameEmail": "这已经是你的邮箱。",
       "failed": "无法更改你的邮箱，请重试。"
     },
-    "success": "邮箱已更改为 {{email}}"
+    "success": "邮箱已更改为 {{email}}",
+    "successLinked": "邮箱已更改为 {{email}}。{{oldEmail}} 仍与你的 {{provider}} 登录关联。"
   },
   "changePassword": {
     "title": "修改密码",

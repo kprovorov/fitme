@@ -346,7 +346,8 @@
       "sameEmail": "Aquest ja és el teu correu.",
       "failed": "No s'ha pogut canviar el correu. Torna-ho a provar."
     },
-    "success": "Correu canviat a {{email}}"
+    "success": "Correu canviat a {{email}}",
+    "successLinked": "Correu canviat a {{email}}. {{oldEmail}} continua vinculat al teu inici de sessió amb {{provider}}."
   },
   "changePassword": {
     "title": "Canvia la contrasenya",

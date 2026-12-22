@@ -192,6 +192,32 @@ describe("fake Clerk User", () => {
     ]);
   });
 
+  it("refuses to delete an address linked to a provider until it's unlinked", async () => {
+    fakeClerk.setUser({
+      emailAddresses: ["tony@example.com", "ironman@example.com"],
+      externalAccounts: [{ email: "ironman@example.com", provider: "google" }],
+    });
+    const linked = () => currentUser().emailAddresses.at(1);
+
+    expect(linked()?.linkedTo).toEqual([
+      { id: expect.any(String), type: "oauth_google" },
+    ]);
+    expect(currentUser().emailAddresses.at(0)?.linkedTo).toEqual([]);
+
+    // A copy read before the link shows none; Clerk refuses all the same.
+    fakeClerk.forgetLinks();
+    expect(linked()?.linkedTo).toEqual([]);
+    await expect(
+      rejection(linked()?.destroy() ?? Promise.resolve())
+    ).resolves.toMatchObject({ status: 400 });
+    await currentUser().reload();
+    expect(linked()?.linkedTo).toHaveLength(1);
+
+    await currentUser().externalAccounts.at(0)?.destroy();
+    await linked()?.destroy();
+    expect(currentUser().emailAddresses).toHaveLength(1);
+  });
+
   it("changes the password, links and unlinks a provider", async () => {
     await expect(
       currentUser().updatePassword({

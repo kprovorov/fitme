@@ -346,7 +346,8 @@
       "sameEmail": "Ese ya es tu correo.",
       "failed": "No se ha podido cambiar tu correo. Inténtalo de nuevo."
     },
-    "success": "Correo cambiado a {{email}}"
+    "success": "Correo cambiado a {{email}}",
+    "successLinked": "Correo cambiado a {{email}}. {{oldEmail}} sigue vinculado a tu inicio de sesión con {{provider}}."
   },
   "changePassword": {
     "title": "Cambiar contraseña",
