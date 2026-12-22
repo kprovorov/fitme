@@ -4,7 +4,7 @@
 // holds more than the limit after a test file. A turbo task (TURBO_HASH) keeps
 // the one worker jest-expo's preset gives it. The limit is on the heap a file
 // leaves behind, not a cap: the largest file (arnold-plan-proposal-card) needs
-// over 900 MB by itself, so it has to start in a nearly empty worker for the
+// over 800 MB by itself, so it has to start in a nearly empty worker for the
 // process to stay around 1 GB (FIT-1276).
 const checkWorkers = Number(process.env.FITME_CHECK_WORKERS);
 const isLocalCheck = checkWorkers > 0;
