@@ -9,6 +9,9 @@ import { isLinkedAddress, linkedProviderNames } from "~/lib/email-addresses";
 import type { AccountAddress } from "~/lib/email-addresses";
 import { showToast } from "~/lib/toast";
 
+/** Where a changed email takes the User back to. */
+export const ACCOUNT_SECURITY_ROUTE = "/account-security";
+
 /**
  * What taking an address off the account ended in. `kept`: it's linked to
  * Apple or Google, and Clerk deletes no such address while they're
@@ -90,17 +93,14 @@ export const useEmailSwap = () => {
   };
 
   /** What the User is told once the change is done. */
-  const changedMessage = (kept?: AccountAddress) => {
-    const email = getClerk().user?.primaryEmailAddress?.emailAddress ?? "";
-
-    return kept
+  const changedMessage = (email: string, kept?: AccountAddress) =>
+    kept
       ? t("changeEmail.successLinked", {
           email,
           oldEmail: kept.emailAddress,
           provider: linkedProviderNames(kept),
         })
       : t("changeEmail.success", { email });
-  };
 
   /** The address a swap that landed has yet to take off the account. */
   const leftoverIn = (account: typeof user) =>
@@ -117,16 +117,19 @@ export const useEmailSwap = () => {
    */
   const removeLeftover = async (): Promise<"cancelled" | "done"> => {
     // As Clerk has the account now: a render can lag a removal just landed.
-    const leftover = leftoverIn(getClerk().user);
+    const account = getClerk().user;
+    const leftover = leftoverIn(account);
 
     if (!leftover) {
       return "done";
     }
 
+    const email = account?.primaryEmailAddress?.emailAddress ?? "";
+
     const removal = await removeAddress(leftover);
 
     if (removal.status === "kept") {
-      showToast(changedMessage(removal.address));
+      showToast(changedMessage(email, removal.address));
     }
 
     return removal.status === "cancelled" ? "cancelled" : "done";
@@ -158,7 +161,10 @@ export const useEmailSwap = () => {
      * Once swapped, calling it again only finishes the removal. Rejects
      * when the swap itself fails.
      */
-    swapTo: async (id: string): Promise<SwapResult> => {
+    swapTo: async ({
+      emailAddress,
+      id,
+    }: Pick<AccountAddress, "emailAddress" | "id">): Promise<SwapResult> => {
       const primaryId = getClerk().user?.primaryEmailAddressId ?? null;
       const leavingId = primaryId === id ? previousId : primaryId;
       setPreviousId(leavingId);
@@ -176,7 +182,7 @@ export const useEmailSwap = () => {
       const leaving = findAddress(leavingId);
 
       if (!leaving) {
-        return { message: changedMessage(), status: "changed" };
+        return { message: changedMessage(emailAddress), status: "changed" };
       }
 
       try {
@@ -188,6 +194,7 @@ export const useEmailSwap = () => {
 
         return {
           message: changedMessage(
+            emailAddress,
             removal.status === "kept" ? removal.address : undefined
           ),
           status: "changed",

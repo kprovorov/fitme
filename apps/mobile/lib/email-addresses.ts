@@ -3,9 +3,6 @@ import { captureException } from "@sentry/react-native";
 import { getClerk, isClerkNetworkFailure } from "~/lib/clerk";
 import { PROVIDER_NAMES } from "~/lib/sign-in-providers";
 
-/** Where a changed email takes the User back to. */
-export const ACCOUNT_SECURITY_ROUTE = "/account-security";
-
 /** One of the User's email addresses, as Clerk's User holds it. */
 export type AccountAddress = NonNullable<
   ReturnType<typeof getClerk>["user"]

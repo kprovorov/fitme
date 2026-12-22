@@ -11,13 +11,11 @@ import { getAuthErrorMessage } from "~/components/auth/error";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { Input } from "~/components/ui/input";
-import { useEmailSwap } from "~/hooks/email-swap";
+import { ACCOUNT_SECURITY_ROUTE, useEmailSwap } from "~/hooks/email-swap";
 import type { SwapResult } from "~/hooks/email-swap";
 import { useReverifiedCall } from "~/hooks/reverification";
-import {
-  ACCOUNT_SECURITY_ROUTE,
-  dropUnusedEmailAddress,
-} from "~/lib/email-addresses";
+import { dropUnusedEmailAddress } from "~/lib/email-addresses";
+import type { AccountAddress } from "~/lib/email-addresses";
 import { showToast } from "~/lib/toast";
 
 /** Clerk's answer for an address another account (or this one) already has. */
@@ -37,16 +35,6 @@ const isEmailInUse = (error: unknown) =>
   isClerkAPIResponseError(error) &&
   error.errors.some(({ code }) => EMAIL_IN_USE_CODES.has(code));
 
-/** One of the User's email addresses, as far as Change Email reads it. */
-interface AddedAddress {
-  readonly destroy: () => Promise<unknown>;
-  readonly emailAddress: string;
-  readonly id: string;
-  readonly prepareVerification: (params: {
-    strategy: "email_code";
-  }) => Promise<unknown>;
-}
-
 /** What sending the code ended in. */
 type CodeRequest =
   | { readonly error: unknown; readonly status: "failed" }
@@ -60,10 +48,10 @@ type CodeRequest =
 const requestCode = async (
   add: () => Promise<
     | { readonly status: "cancelled" }
-    | { readonly status: "done"; readonly value: AddedAddress | undefined }
+    | { readonly status: "done"; readonly value: AccountAddress | undefined }
   >
 ): Promise<CodeRequest> => {
-  let added: AddedAddress | undefined;
+  let added: AccountAddress | undefined;
 
   try {
     const result = await add();
@@ -116,9 +104,11 @@ const ChangeEmailView = () => {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [sending, setSending] = useState(false);
   const swap = useEmailSwap();
-  // A change back to an address already verified is running: it holds the
-  // form, since what it leaves behind is only known here.
-  const swapping = useRef(false);
+  // Changing to an address already verified holds the form: what it leaves
+  // behind is only known here. `busy` also covers taking that off on the way
+  // out, so neither runs twice.
+  const [changing, setChanging] = useState(false);
+  const busy = useRef(false);
   // Whether the form is still on screen: a code asked for by a form the
   // User has left opens nothing.
   const mounted = useRef(true);
@@ -131,7 +121,7 @@ const ChangeEmailView = () => {
   }, []);
 
   const addEmail = useReverifiedCall(
-    async (address: string): Promise<AddedAddress | undefined> =>
+    async (address: string): Promise<AccountAddress | undefined> =>
       await user?.createEmailAddress({ email: address })
   );
 
@@ -158,50 +148,65 @@ const ChangeEmailView = () => {
     [addEmail, user]
   );
 
+  const { hasLeftover, leave, swapTo } = swap;
+
+  // Once the form has changed the email, the old address goes before the
+  // User does, as on the code screen; until then it stays put.
+  const disablePrevention = usePreventRemove(
+    changing || hasLeftover,
+    ({ repeat }) => {
+      void (async () => {
+        if (busy.current) {
+          return;
+        }
+
+        busy.current = true;
+        const stays = await leave();
+        busy.current = false;
+
+        if (!stays) {
+          repeat();
+        }
+      })();
+    }
+  );
+
   /** Makes an address already verified on the account the primary one. */
   const changeTo = useCallback(
-    async (id: string) => {
-      swapping.current = true;
-      setSending(true);
+    async (address: AccountAddress) => {
+      if (busy.current) {
+        return;
+      }
+
+      busy.current = true;
+      setChanging(true);
       setFailure(null);
       let result: SwapResult | null = null;
 
       try {
-        result = await swap.swapTo(id);
+        result = await swapTo(address);
       } catch (error) {
         setFailure({ kind: "form", message: getAuthErrorMessage(error) });
       }
 
-      swapping.current = false;
+      busy.current = false;
 
       if (!mounted.current) {
         return;
       }
 
-      setSending(false);
+      setChanging(false);
 
       if (result?.status === "changed") {
         showToast(result.message);
+        disablePrevention();
         router.dismissTo(ACCOUNT_SECURITY_ROUTE);
       } else if (result?.status === "unfinished") {
         setFailure({ kind: "form", message: result.message });
       }
     },
-    [router, swap]
+    [disablePrevention, router, swapTo]
   );
-
-  const { hasLeftover, leave } = swap;
-
-  // Once the form has changed the email, the old address goes before the
-  // User does, as on the code screen. Leaving while a code is on its way
-  // goes through at once: there's nothing left over yet.
-  usePreventRemove(sending || hasLeftover, ({ repeat }) => {
-    void (async () => {
-      if (!(swapping.current || (await leave()))) {
-        repeat();
-      }
-    })();
-  });
 
   const sendCode = useCallback(async () => {
     const address = email.trim();
@@ -228,7 +233,7 @@ const ChangeEmailView = () => {
     }
 
     if (own?.verification.status === "verified") {
-      await changeTo(own.id);
+      await changeTo(own);
 
       return;
     }
@@ -263,6 +268,8 @@ const ChangeEmailView = () => {
     void sendCode();
   }, [sendCode]);
 
+  const pending = sending || changing;
+
   return (
     <AuthScreen
       action={
@@ -274,10 +281,10 @@ const ChangeEmailView = () => {
           ) : null}
           <Button
             accessibilityLabel={t(
-              sending ? "changeEmail.sending" : "changeEmail.submit"
+              pending ? "changeEmail.sending" : "changeEmail.submit"
             )}
-            disabled={sending || email.trim() === ""}
-            isLoading={sending}
+            disabled={pending || email.trim() === ""}
+            isLoading={pending}
             label={t("changeEmail.submit")}
             onPress={submit}
             size="lg"
@@ -299,7 +306,7 @@ const ChangeEmailView = () => {
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
-        editable={!(sending || hasLeftover)}
+        editable={!(pending || hasLeftover)}
         error={failure?.kind === "field" ? failure.field : undefined}
         keyboardType="email-address"
         onChangeText={changeEmail}

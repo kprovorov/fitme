@@ -19,13 +19,10 @@ import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { Text } from "~/components/ui/text";
 import { isWrongCodeError } from "~/hooks/confirm-identity";
-import { useEmailSwap } from "~/hooks/email-swap";
+import { ACCOUNT_SECURITY_ROUTE, useEmailSwap } from "~/hooks/email-swap";
 import { analytics } from "~/lib/analytics";
 import { getClerk, isClerkNetworkFailure } from "~/lib/clerk";
-import {
-  ACCOUNT_SECURITY_ROUTE,
-  dropUnusedEmailAddress,
-} from "~/lib/email-addresses";
+import { dropUnusedEmailAddress } from "~/lib/email-addresses";
 import { showToast } from "~/lib/toast";
 
 const RESEND_DELAY = 60_000;
@@ -340,7 +337,7 @@ const useChangeEmailVerification = (
         return;
       }
 
-      const swapped = await swap.swapTo(emailAddressId);
+      const swapped = await swap.swapTo(address);
 
       // Cancelled "Confirm it's you": the new address stays verified, and
       // Verify carries on without another code.
