@@ -2,7 +2,7 @@
  * Runs in every test file after the framework is installed
  * (`setupFilesAfterEnv` in jest.config.js).
  */
-import { afterEach, beforeAll } from "@jest/globals";
+import { afterEach, beforeAll, jest } from "@jest/globals";
 
 import { clearAddedSets } from "~/hooks/added-sets";
 import { resetEquipmentChoices } from "~/hooks/equipment-choice";
@@ -148,4 +148,12 @@ afterEach(() => {
 // Every test starts with no haptic recorded.
 afterEach(() => {
   resetHaptics();
+});
+
+// Every test starts with no mock call recorded, implementations kept. A mock
+// holds each call's arguments, so one a screen calls as it renders (the Arnold
+// screen's `useKeyboardHandler`) would keep every test's tree in memory until
+// the file ends (FIT-1278).
+afterEach(() => {
+  jest.clearAllMocks();
 });
