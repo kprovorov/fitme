@@ -312,7 +312,8 @@
       "sameEmail": "すでにお使いのメールアドレスです。",
       "failed": "メールアドレスを変更できませんでした。もう一度お試しください。"
     },
-    "success": "メールアドレスを {{email}} に変更しました"
+    "success": "メールアドレスを {{email}} に変更しました",
+    "successLinked": "メールアドレスを {{email}} に変更しました。{{oldEmail}} は引き続き {{provider}} でのサインインに連携されています。"
   },
   "changePassword": {
     "title": "パスワードを変更",

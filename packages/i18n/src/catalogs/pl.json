@@ -363,7 +363,8 @@
       "sameEmail": "To już jest Twój e-mail.",
       "failed": "Nie udało się zmienić e-maila. Spróbuj ponownie."
     },
-    "success": "E-mail zmieniony na {{email}}"
+    "success": "E-mail zmieniony na {{email}}",
+    "successLinked": "E-mail zmieniony na {{email}}. {{oldEmail}} pozostaje połączony z logowaniem przez {{provider}}."
   },
   "changePassword": {
     "title": "Zmień hasło",

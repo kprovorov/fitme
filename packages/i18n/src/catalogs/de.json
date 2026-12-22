@@ -329,7 +329,8 @@
       "sameEmail": "Das ist bereits deine E-Mail.",
       "failed": "Deine E-Mail konnte nicht geändert werden. Versuche es erneut."
     },
-    "success": "E-Mail geändert zu {{email}}"
+    "success": "E-Mail geändert zu {{email}}",
+    "successLinked": "E-Mail geändert zu {{email}}. {{oldEmail}} bleibt mit deiner Anmeldung über {{provider}} verknüpft."
   },
   "changePassword": {
     "title": "Passwort ändern",

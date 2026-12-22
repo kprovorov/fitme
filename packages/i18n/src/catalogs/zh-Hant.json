@@ -312,7 +312,8 @@
       "sameEmail": "這已經是你的電子信箱。",
       "failed": "無法變更你的電子信箱，請再試一次。"
     },
-    "success": "電子信箱已變更為 {{email}}"
+    "success": "電子信箱已變更為 {{email}}",
+    "successLinked": "電子信箱已變更為 {{email}}。{{oldEmail}} 仍與你的 {{provider}} 登入連結。"
   },
   "changePassword": {
     "title": "變更密碼",

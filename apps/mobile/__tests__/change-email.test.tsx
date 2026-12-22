@@ -13,6 +13,7 @@ import {
   it,
   jest,
 } from "@jest/globals";
+import { captureException } from "@sentry/react-native";
 import {
   act,
   fireEvent,
@@ -88,6 +89,9 @@ const STRINGS = {
     resent: "We sent you a new code.",
     sendCode: "Send Code",
     success: "Email changed to pepper@example.com",
+    successBack: "Email changed to tony@example.com",
+    successLinked:
+      "Email changed to pepper@example.com. tony@example.com stays linked to your Google sign-in.",
     title: "Check your email",
     verify: "Verify",
     wrongCode: "That code isn't right. Try again.",
@@ -107,6 +111,9 @@ const STRINGS = {
     resent: "Ми надіслали вам новий код.",
     sendCode: "Надіслати код",
     success: "Ел. пошту змінено на pepper@example.com",
+    successBack: "Ел. пошту змінено на tony@example.com",
+    successLinked:
+      "Ел. пошту змінено на pepper@example.com. Адреса tony@example.com лишається прив’язаною до входу через Google.",
     title: "Перевірте пошту",
     verify: "Підтвердити",
     wrongCode: "Код неправильний. Спробуй ще раз.",
@@ -179,6 +186,7 @@ describe.each(["en", "uk"] as const)("Change Email (%s)", (language) => {
   beforeEach(() => {
     jest.useFakeTimers();
     resetStubRouter();
+    jest.mocked(captureException).mockClear();
     setDeviceLanguages([language === "uk" ? "uk-UA" : "en-US"]);
   });
 
@@ -253,6 +261,18 @@ describe.each(["en", "uk"] as const)("Change Email (%s)", (language) => {
       methods().filter((m) => m === "attemptEmailVerification")
     ).toHaveLength(1);
     expect(screen.getByText(text.success)).toBeOnTheScreen();
+  });
+
+  it("reports a refusal that isn't about a link and keeps the User there", async () => {
+    await reachCodeScreen();
+    fakeClerk.failNext("destroyEmailAddress", { code: "internal_error" });
+
+    await enterCode(FAKE_VERIFICATION_CODE);
+
+    await expect(screen.findByText(text.failed)).resolves.toBeOnTheScreen();
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(dismissedToRoute()).toBeNull();
+    expect(addresses()).toHaveLength(2);
   });
 
   it("takes the old address off when the User leaves after its removal failed", async () => {
@@ -338,6 +358,172 @@ describe.each(["en", "uk"] as const)("Change Email (%s)", (language) => {
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
       "/change-email",
     ]);
+  });
+
+  describe("an old address linked to Google", () => {
+    const SWAPPED = [
+      { emailAddress: NEW_EMAIL, primary: true },
+      { emailAddress: OLD_EMAIL, primary: false },
+    ];
+
+    const destroys = () =>
+      methods().filter((method) => method === "destroyEmailAddress");
+
+    beforeEach(() => {
+      fakeClerk.setUser({
+        emailAddresses: [OLD_EMAIL],
+        externalAccounts: [{ email: OLD_EMAIL, provider: "google" }],
+      });
+    });
+
+    it("keeps it and finishes the change, saying so", async () => {
+      await reachCodeScreen();
+      await enterCode(FAKE_VERIFICATION_CODE);
+
+      await waitFor(() => expect(dismissedToRoute()).toBe("/account-security"));
+      expect(destroys()).toHaveLength(0);
+      expect(addresses()).toEqual(SWAPPED);
+      expect(screen.getByText(text.successLinked)).toBeOnTheScreen();
+      expect(
+        screen.getByRole("button", { name: text.email })
+      ).toHaveAccessibilityValue({ text: NEW_EMAIL });
+      expect(captureException).not.toHaveBeenCalled();
+    });
+
+    it("finishes the same way when only Clerk's refusal shows the link", async () => {
+      fakeClerk.forgetLinks();
+      await reachCodeScreen();
+      await enterCode(FAKE_VERIFICATION_CODE);
+
+      await waitFor(() => expect(dismissedToRoute()).toBe("/account-security"));
+      expect(destroys()).toHaveLength(1);
+      expect(addresses()).toEqual(SWAPPED);
+      expect(screen.getByText(text.successLinked)).toBeOnTheScreen();
+      expect(captureException).not.toHaveBeenCalled();
+    });
+
+    it.each(["back", "Change it"] as const)(
+      "lets the User go on %s after a failed removal",
+      async (way) => {
+        fakeClerk.forgetLinks();
+        await reachCodeScreen();
+        fakeClerk.failNext("destroyEmailAddress", "network");
+        await enterCode(FAKE_VERIFICATION_CODE);
+        await expect(screen.findByText(text.failed)).resolves.toBeOnTheScreen();
+
+        await (way === "back"
+          ? act(() => {
+              stubRouter.back();
+            })
+          : fireEvent.press(screen.getByRole("link", { name: text.changeIt })));
+
+        await expect(
+          screen.findByText(text.successLinked)
+        ).resolves.toBeOnTheScreen();
+        expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
+          "/change-email",
+        ]);
+        expect(addresses()).toEqual(SWAPPED);
+        expect(captureException).not.toHaveBeenCalled();
+      }
+    );
+
+    /** On the form, with the new address primary and the linked one kept. */
+    const openFormAfterChange = async () => {
+      fakeClerk.setUser({
+        emailAddresses: [NEW_EMAIL, OLD_EMAIL],
+        externalAccounts: [{ email: OLD_EMAIL, provider: "google" }],
+      });
+      await openForm();
+    };
+
+    it("makes it primary again with no code when the User changes back", async () => {
+      await openFormAfterChange();
+
+      await sendCodeTo("Tony@example.com");
+
+      await waitFor(() => expect(dismissedToRoute()).toBe("/account-security"));
+      expect(methods()).toEqual(["update", "destroyEmailAddress"]);
+      expect(addresses()).toEqual([{ emailAddress: OLD_EMAIL, primary: true }]);
+      expect(screen.getByText(text.successBack)).toBeOnTheScreen();
+      expect(screen.queryByText(text.emailInUse)).toBeNull();
+    });
+
+    it("changes nothing when the User cancels Confirm it's you on the way back", async () => {
+      await openFormAfterChange();
+      fakeClerk.requireReverification();
+
+      await sendCodeTo(OLD_EMAIL);
+      await fireEvent.press(
+        await screen.findByRole("button", { name: text.cancel })
+      );
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: text.sendCode })
+        ).toBeEnabled()
+      );
+      expect(addresses()).toEqual(SWAPPED);
+      expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
+        "/change-email",
+      ]);
+    });
+
+    it("stays on the form until the address changed away from is gone", async () => {
+      await openFormAfterChange();
+      fakeClerk.failNext("destroyEmailAddress", "network");
+      await sendCodeTo(OLD_EMAIL);
+      await expect(screen.findByText(text.failed)).resolves.toBeOnTheScreen();
+
+      // Back can't leave it behind either.
+      fakeClerk.failNext("destroyEmailAddress", "network");
+      await act(() => {
+        stubRouter.back();
+      });
+      await waitFor(() =>
+        expect(screen.getAllByText(text.failed).length).toBeGreaterThan(1)
+      );
+      expect(pushedRoutes()).toHaveLength(1);
+
+      // Sending again finishes the change.
+      await fireEvent.press(
+        screen.getByRole("button", { name: text.sendCode })
+      );
+      await waitFor(() => expect(dismissedToRoute()).toBe("/account-security"));
+      expect(addresses()).toEqual([{ emailAddress: OLD_EMAIL, primary: true }]);
+      expect(methods().filter((method) => method === "update")).toHaveLength(1);
+    });
+
+    it("takes the address changed away from off when the User leaves the form", async () => {
+      await openFormAfterChange();
+      fakeClerk.failNext("destroyEmailAddress", "network");
+      await sendCodeTo(OLD_EMAIL);
+      await expect(screen.findByText(text.failed)).resolves.toBeOnTheScreen();
+
+      await act(() => {
+        stubRouter.back();
+      });
+
+      await waitFor(() => expect(pushedRoutes()).toEqual([]));
+      expect(addresses()).toEqual([{ emailAddress: OLD_EMAIL, primary: true }]);
+    });
+
+    it("holds the form while the change back is on its way", async () => {
+      await openFormAfterChange();
+      const release = fakeClerk.holdNext("update");
+      await sendCodeTo(OLD_EMAIL);
+
+      await act(() => {
+        stubRouter.back();
+      });
+      expect(pushedRoutes()).toHaveLength(1);
+
+      await act(() => {
+        release();
+      });
+      await waitFor(() => expect(dismissedToRoute()).toBe("/account-security"));
+      expect(addresses()).toEqual([{ emailAddress: OLD_EMAIL, primary: true }]);
+    });
   });
 
   it("shows Email in use on the form for a taken address", async () => {

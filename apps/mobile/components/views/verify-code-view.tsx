@@ -19,7 +19,7 @@ import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { Text } from "~/components/ui/text";
 import { isWrongCodeError } from "~/hooks/confirm-identity";
-import { useReverifiedCall } from "~/hooks/reverification";
+import { ACCOUNT_SECURITY_ROUTE, useEmailSwap } from "~/hooks/email-swap";
 import { analytics } from "~/lib/analytics";
 import { getClerk, isClerkNetworkFailure } from "~/lib/clerk";
 import { dropUnusedEmailAddress } from "~/lib/email-addresses";
@@ -181,15 +181,12 @@ const useSignInVerification = (
   };
 };
 
-/** Where a changed email takes the User back to. */
-const ACCOUNT_SECURITY_ROUTE = "/account-security";
-
 /**
  * Change Email's code step (`purpose=change-email`): the code went to the
  * address the User is adding (`emailAddressId`). Once Clerk verifies it, it
  * becomes the primary address (through "Confirm it's you" when Clerk asks)
- * and the old one is destroyed, so reset codes never go to an address
- * the User has left. Then the User is back on Account & Security with a
+ * and the old one is destroyed, or kept when it's linked to Apple or Google
+ * (`useEmailSwap`). Then the User is back on Account & Security with a
  * toast. Leaving before that ("Change it", back, a swipe) takes the new
  * address off the account, leaving the old one primary.
  */
@@ -211,20 +208,7 @@ const useChangeEmailVerification = (
   const { t } = useTranslation();
   const settled = useRef(false);
   const address = user?.emailAddresses.find(({ id }) => id === emailAddressId);
-  // The address the User is leaving, kept across a retry: once the swap
-  // lands, it's no longer the primary one.
-  const [previousId, setPreviousId] = useState<string | null>(null);
-
-  // Removing an email address is a sensitive action too: "Change it" asks
-  // "Confirm it's you" when the session has gone stale on this Screen.
-  const removeAddress = useReverifiedCall(
-    async (target: { destroy: () => Promise<unknown> }) =>
-      await target.destroy()
-  );
-
-  const makePrimary = useReverifiedCall(
-    async (id: string) => await user?.update({ primaryEmailAddressId: id })
-  );
+  const swap = useEmailSwap();
 
   // Back and a swipe take the address off through `leave` first; this is
   // the fallback for any other way out (a deep link, a sign-out): the
@@ -247,39 +231,34 @@ const useChangeEmailVerification = (
 
   const isPrimary = user?.primaryEmailAddressId === emailAddressId;
 
-  // Swapped, but the old address is still on the account (its removal
-  // failed): leaving takes it off as well.
-  const oldAddress = isPrimary
-    ? user?.emailAddresses.find(
-        ({ id }) => id === previousId && id !== emailAddressId
-      )
-    : undefined;
-
   return {
     // Still shown once the address is primary, while the old one goes.
     available: !!user && !!address,
     email: address?.emailAddress ?? null,
-    guarded: !!address && (!isPrimary || !!oldAddress),
+    // Swapped, but the old address is still on the account (its removal
+    // failed): leaving takes it off as well.
+    guarded: !!address && (!isPrimary || swap.hasLeftover),
     id: address?.id ?? null,
     leave: async () => {
       // Whichever address the change would leave behind, as Clerk has the
       // account now (a render can lag a removal that just landed): the new
       // one before the swap, the old one after it.
       const current = getClerk().user;
-      const swapped = current?.primaryEmailAddressId === emailAddressId;
 
-      const target = current?.emailAddresses.find(({ id }) =>
-        swapped
-          ? id === previousId && id !== emailAddressId
-          : id === emailAddressId
+      if (current?.primaryEmailAddressId === emailAddressId) {
+        return await swap.leave();
+      }
+
+      const added = current?.emailAddresses.find(
+        ({ id }) => id === emailAddressId
       );
 
-      if (!target || (settled.current && !swapped)) {
+      if (!added || settled.current) {
         return false;
       }
 
       try {
-        const removed = await removeAddress(target);
+        const removed = await swap.removeAddress(added);
 
         if (removed.status === "cancelled") {
           return true;
@@ -291,12 +270,11 @@ const useChangeEmailVerification = (
           captureException(error);
         }
 
-        // After the swap the old address must go before the User does: once
-        // the Screen is gone, nothing knows it's left over, and it could
-        // still get a reset code. So they stay, told why, and try again.
         // A verified address the swap never reached (it failed, or "Confirm
-        // it's you" was cancelled) is the same: a code can't add it again.
-        if (swapped || target.verification.status === "verified") {
+        // it's you" was cancelled) must go before the User does: once the
+        // Screen is gone, nothing knows it's left over. So they stay, told
+        // why, and try again.
+        if (added.verification.status === "verified") {
           showToast(t("changeEmail.errors.failed"));
 
           return true;
@@ -316,13 +294,15 @@ const useChangeEmailVerification = (
       }
     },
     reset: async () => {
-      // After the swap the new address is primary and can't go: what's left
-      // to take off is the old one.
-      const target = isPrimary ? oldAddress : address;
-
       try {
-        if (target) {
-          const removed = await removeAddress(target);
+        // After the swap the new address is primary and can't go: what's
+        // left to take off is the old one.
+        if (isPrimary) {
+          if ((await swap.removeLeftover()) === "cancelled") {
+            return { cancelled: true, error: null };
+          }
+        } else if (address) {
+          const removed = await swap.removeAddress(address);
 
           if (removed.status === "cancelled") {
             return { cancelled: true, error: null };
@@ -357,49 +337,24 @@ const useChangeEmailVerification = (
         return;
       }
 
-      const leaving = previousId ?? user.primaryEmailAddressId;
-      setPreviousId(leaving);
+      const swapped = await swap.swapTo(address);
 
-      if (user.primaryEmailAddressId !== emailAddressId) {
-        const swapped = await makePrimary(emailAddressId);
-
-        // Cancelled "Confirm it's you": the new address stays verified, and
-        // Verify swaps it without another code.
-        if (swapped.status === "cancelled") {
-          return;
-        }
+      // Cancelled "Confirm it's you": the new address stays verified, and
+      // Verify carries on without another code.
+      if (swapped.status === "cancelled") {
+        return;
       }
 
-      settled.current = true;
-
-      // The change isn't done until the old address is gone: while it's on
-      // the account it can still receive a reset code. A failure keeps the
-      // User here to try again; nothing is reported done before that.
-      const previous = getClerk().user?.emailAddresses.find(
-        ({ id }) => id === leaving && id !== emailAddressId
-      );
-
-      if (previous) {
-        try {
-          const removed = await removeAddress(previous);
-
-          if (removed.status === "cancelled") {
-            return;
-          }
-        } catch (error) {
-          if (!isClerkNetworkFailure(error)) {
-            captureException(error);
-          }
-
-          return t("changeEmail.errors.failed");
-        }
+      // The old address couldn't go: the User stays here to try again.
+      if (swapped.status === "unfinished") {
+        return swapped.message;
       }
 
       if (!current()) {
         return;
       }
 
-      showToast(t("changeEmail.success", { email: address.emailAddress }));
+      showToast(swapped.message);
       router.dismissTo(ACCOUNT_SECURITY_ROUTE);
     },
   };

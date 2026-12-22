@@ -1,5 +1,5 @@
 import { isClerkAPIResponseError, useUser } from "@clerk/expo";
-import { useRouter } from "expo-router";
+import { usePreventRemove, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
@@ -11,8 +11,12 @@ import { getAuthErrorMessage } from "~/components/auth/error";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { Input } from "~/components/ui/input";
+import { ACCOUNT_SECURITY_ROUTE, useEmailSwap } from "~/hooks/email-swap";
+import type { SwapResult } from "~/hooks/email-swap";
 import { useReverifiedCall } from "~/hooks/reverification";
 import { dropUnusedEmailAddress } from "~/lib/email-addresses";
+import type { AccountAddress } from "~/lib/email-addresses";
+import { showToast } from "~/lib/toast";
 
 /** Clerk's answer for an address another account (or this one) already has. */
 const EMAIL_IN_USE_CODES = new Set([
@@ -31,16 +35,6 @@ const isEmailInUse = (error: unknown) =>
   isClerkAPIResponseError(error) &&
   error.errors.some(({ code }) => EMAIL_IN_USE_CODES.has(code));
 
-/** One of the User's email addresses, as far as Change Email reads it. */
-interface AddedAddress {
-  readonly destroy: () => Promise<unknown>;
-  readonly emailAddress: string;
-  readonly id: string;
-  readonly prepareVerification: (params: {
-    strategy: "email_code";
-  }) => Promise<unknown>;
-}
-
 /** What sending the code ended in. */
 type CodeRequest =
   | { readonly error: unknown; readonly status: "failed" }
@@ -54,10 +48,10 @@ type CodeRequest =
 const requestCode = async (
   add: () => Promise<
     | { readonly status: "cancelled" }
-    | { readonly status: "done"; readonly value: AddedAddress | undefined }
+    | { readonly status: "done"; readonly value: AccountAddress | undefined }
   >
 ): Promise<CodeRequest> => {
-  let added: AddedAddress | undefined;
+  let added: AccountAddress | undefined;
 
   try {
     const result = await add();
@@ -98,7 +92,9 @@ const requestCode = async (
  * the shared code screen (`purpose=change-email`), which makes it primary
  * once verified. An address already taken shows "Email in use" under the
  * field; an address the User added before and never verified is used again
- * rather than added twice. Open to every User, Apple-only ones included.
+ * rather than added twice. One already verified on the account (the old
+ * address, kept because it's linked to Apple or Google) needs no code: it
+ * becomes primary again right here. Open to every User, Apple-only ones included.
  */
 const ChangeEmailView = () => {
   const { t } = useTranslation();
@@ -107,6 +103,12 @@ const ChangeEmailView = () => {
   const [email, setEmail] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [sending, setSending] = useState(false);
+  const swap = useEmailSwap();
+  // Changing to an address already verified holds the form: what it leaves
+  // behind is only known here. `busy` also covers taking that off on the way
+  // out, so neither runs twice.
+  const [changing, setChanging] = useState(false);
+  const busy = useRef(false);
   // Whether the form is still on screen: a code asked for by a form the
   // User has left opens nothing.
   const mounted = useRef(true);
@@ -119,7 +121,7 @@ const ChangeEmailView = () => {
   }, []);
 
   const addEmail = useReverifiedCall(
-    async (address: string): Promise<AddedAddress | undefined> =>
+    async (address: string): Promise<AccountAddress | undefined> =>
       await user?.createEmailAddress({ email: address })
   );
 
@@ -146,6 +148,66 @@ const ChangeEmailView = () => {
     [addEmail, user]
   );
 
+  const { hasLeftover, leave, swapTo } = swap;
+
+  // Once the form has changed the email, the old address goes before the
+  // User does, as on the code screen; until then it stays put.
+  const disablePrevention = usePreventRemove(
+    changing || hasLeftover,
+    ({ repeat }) => {
+      void (async () => {
+        if (busy.current) {
+          return;
+        }
+
+        busy.current = true;
+        const stays = await leave();
+        busy.current = false;
+
+        if (!stays) {
+          repeat();
+        }
+      })();
+    }
+  );
+
+  /** Makes an address already verified on the account the primary one. */
+  const changeTo = useCallback(
+    async (address: AccountAddress) => {
+      if (busy.current) {
+        return;
+      }
+
+      busy.current = true;
+      setChanging(true);
+      setFailure(null);
+      let result: SwapResult | null = null;
+
+      try {
+        result = await swapTo(address);
+      } catch (error) {
+        setFailure({ kind: "form", message: getAuthErrorMessage(error) });
+      }
+
+      busy.current = false;
+
+      if (!mounted.current) {
+        return;
+      }
+
+      setChanging(false);
+
+      if (result?.status === "changed") {
+        showToast(result.message);
+        disablePrevention();
+        router.dismissTo(ACCOUNT_SECURITY_ROUTE);
+      } else if (result?.status === "unfinished") {
+        setFailure({ kind: "form", message: result.message });
+      }
+    },
+    [disablePrevention, router, swapTo]
+  );
+
   const sendCode = useCallback(async () => {
     const address = email.trim();
 
@@ -158,11 +220,20 @@ const ChangeEmailView = () => {
       return;
     }
 
-    if (
-      address.toLowerCase() ===
-      user?.primaryEmailAddress?.emailAddress.toLowerCase()
-    ) {
+    const own = user?.emailAddresses.find(
+      (item) => item.emailAddress.toLowerCase() === address.toLowerCase()
+    );
+
+    // Already primary, unless it became so here and the old one is still
+    // to go: sending again finishes that.
+    if (own && own.id === user?.primaryEmailAddressId && !hasLeftover) {
       setFailure({ field: t("changeEmail.errors.sameEmail"), kind: "field" });
+
+      return;
+    }
+
+    if (own?.verification.status === "verified") {
+      await changeTo(own);
 
       return;
     }
@@ -191,11 +262,13 @@ const ChangeEmailView = () => {
     } else if (outcome.status === "failed") {
       setFailure({ kind: "form", message: getAuthErrorMessage(outcome.error) });
     }
-  }, [addressFor, email, router, t, user]);
+  }, [addressFor, changeTo, email, hasLeftover, router, t, user]);
 
   const submit = useCallback(() => {
     void sendCode();
   }, [sendCode]);
+
+  const pending = sending || changing;
 
   return (
     <AuthScreen
@@ -208,10 +281,10 @@ const ChangeEmailView = () => {
           ) : null}
           <Button
             accessibilityLabel={t(
-              sending ? "changeEmail.sending" : "changeEmail.submit"
+              pending ? "changeEmail.sending" : "changeEmail.submit"
             )}
-            disabled={sending || email.trim() === ""}
-            isLoading={sending}
+            disabled={pending || email.trim() === ""}
+            isLoading={pending}
             label={t("changeEmail.submit")}
             onPress={submit}
             size="lg"
@@ -233,7 +306,7 @@ const ChangeEmailView = () => {
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
-        editable={!sending}
+        editable={!(pending || hasLeftover)}
         error={failure?.kind === "field" ? failure.field : undefined}
         keyboardType="email-address"
         onChangeText={changeEmail}

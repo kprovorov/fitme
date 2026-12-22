@@ -86,8 +86,8 @@ const toRoute = (href: Href): PushedRoute => {
 
 /**
  * Each pushed route's `usePreventRemove` guard, by route key: while it
- * prevents, `back` calls its callback instead of popping the route, and the
- * callback's `repeat` pops it.
+ * prevents, `back` and `dismissTo` call its callback instead of popping the
+ * route, and the callback's `repeat` pops it.
  */
 const removeGuards = new Map<
   number,
@@ -101,6 +101,30 @@ const removeGuards = new Map<
 >();
 
 const popTop = () => setRoutes(routes.slice(0, -1));
+
+/**
+ * Dismisses the routes, topmost first: one whose guard prevents it stops the
+ * dismissal, and its callback's `repeat` carries on past it.
+ */
+const dismissPast = (
+  remaining: readonly PushedRoute[],
+  dismiss: () => void
+): void => {
+  const index = remaining.findIndex(
+    ({ key }) => removeGuards.get(key)?.prevent
+  );
+
+  if (index === -1) {
+    dismiss();
+
+    return;
+  }
+
+  removeGuards.get(remaining[index]?.key ?? -1)?.callback?.({
+    data: { action: { type: "POP_TO" } },
+    repeat: () => dismissPast(remaining.slice(index + 1), dismiss),
+  });
+};
 
 /** `useRouter()`'s answer: pushes and pops the routes over the screen. */
 export const stubRouter = {
@@ -121,8 +145,10 @@ export const stubRouter = {
   },
   dismiss: (count = 1) => setRoutes(routes.slice(0, -count)),
   dismissTo: (href: Href) => {
-    dismissedTo = hrefSchema.parse(href).pathname;
-    setRoutes([]);
+    dismissPast(routes.toReversed(), () => {
+      dismissedTo = hrefSchema.parse(href).pathname;
+      setRoutes([]);
+    });
   },
   push: (href: Href) => setRoutes([...routes, toRoute(href)]),
   replace: (href: Href) => setRoutes([...routes.slice(0, -1), toRoute(href)]),

@@ -346,7 +346,8 @@
       "sameEmail": "Esse já é o seu e-mail.",
       "failed": "Não foi possível alterar seu e-mail. Tente novamente."
     },
-    "success": "E-mail alterado para {{email}}"
+    "success": "E-mail alterado para {{email}}",
+    "successLinked": "E-mail alterado para {{email}}. {{oldEmail}} continua vinculado ao seu login com {{provider}}."
   },
   "changePassword": {
     "title": "Alterar senha",
