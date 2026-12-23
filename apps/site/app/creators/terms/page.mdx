@@ -1,0 +1,67 @@
+import { LegalPage } from "@/components/legal-page";
+import { pageMetadata } from "@/lib/page-metadata";
+import { supportEmail } from "@/lib/site";
+
+export const metadata = pageMetadata({
+  // FIT-1214, ADR 0032: only the creators page links here, and it isn't in the
+  // sitemap until the program launches
+  description:
+    "The rules of the Fitme Creator program: what you earn, how you get paid, what isn't allowed and how to tell your audience.",
+  path: "/creators/terms",
+  title: "Creator program rules",
+});
+
+<LegalPage
+  eyebrow="Fitme / Creator program"
+  title="Rules for Creators"
+  updated="Last updated: 15 December 2026"
+>
+
+These rules are for Creators: people Fitme has accepted to share their own promo code with their audience. They take about two minutes to read. Applying to the program means you accept them.
+
+## What you earn
+
+- You earn **20% of the full price** of every Fitme Pro payment made by a customer who entered your code: the first payment and every renewal, monthly or annual.
+- You keep earning for as long as that customer keeps paying on the same Fitme account.
+- A free trial earns nothing until the customer pays for it.
+- Only people who have never paid for Fitme Pro can use a code. Each person can use one code, and the first one they enter is final.
+- If a payment is refunded, your share of it is taken back.
+- If a customer deletes their Fitme account, earnings from them that haven’t been paid out yet are lost, and their later renewals don’t count.
+
+## How you get paid
+
+- Payouts are monthly, through WinWinKit, once you have at least $20.
+- Earnings are held for 14 days before they can be paid out.
+- You choose to be paid by Stripe, Wise or PayPal.
+- Fitme confirms each payout before it is sent.
+- Taxes on your earnings are yours to pay.
+
+## If the program changes
+
+- If we lower the rate, the new rate applies only to customers who enter your code after the change. Customers you already brought stay at 20%.
+- If we close the program, you keep earning from the customers you already brought.
+
+## What isn’t allowed
+
+- Using your own code.
+- Posting your code on coupon or deal sites.
+- Running ads on the name Fitme.
+- Fake reviews.
+- Spam.
+- Promising health or weight-loss results.
+
+## Tell your audience you earn from it
+
+Say clearly, next to your code, that you earn money when people use it. Say it in the video or post itself and beside the link, not only in a hashtag. For example:
+
+> I earn a share when you subscribe with my code MIKE, at no extra cost to you.
+
+## Approval and removal
+
+Fitme approves each Creator. If you break these rules, we can remove you from the program. Your code then stops working and your earnings stop.
+
+## Contact us
+
+Questions about the program? Write to **{supportEmail}** or use [our support page](/support).
+
+</LegalPage>

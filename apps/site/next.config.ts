@@ -1,3 +1,4 @@
+import createMDX from "@next/mdx";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
@@ -26,6 +27,8 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ hostname: "github.com", protocol: "https" }],
   },
+  // `page.mdx` files are routes too (the policy pages)
+  pageExtensions: ["ts", "tsx", "mdx"],
   reactStrictMode: true,
   // The privacy policy moved to /privacy, where the app and its App Store
   // listing link.
@@ -59,12 +62,15 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@fitme/observability"],
 };
 
+// Named rather than imported: Turbopack takes only serializable options
+const withMDX = createMDX({ options: { remarkPlugins: ["remark-gfm"] } });
+
 // Source maps for the commit's release go to fitme-site (SENTRY_ORG,
 // SENTRY_PROJECT, SENTRY_AUTH_TOKEN, set on Vercel by the Sentry integration)
 // and are deleted from the output; without a token the upload is skipped and
 // the build still succeeds. Browser only: no server SDK, so nothing on the
 // server is instrumented.
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withMDX(nextConfig), {
   authToken: process.env.SENTRY_AUTH_TOKEN,
   autoInstrument: false,
   buildTimeInstrumentation: false,

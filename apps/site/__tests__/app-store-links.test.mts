@@ -11,7 +11,7 @@ import { test } from "node:test";
 
 const siteDir = path.join(import.meta.dirname, "..");
 const sourceDirs = ["app", "components", "lib"];
-const sourceFile = /\.(?:ts|tsx)$/u;
+const sourceFile = /\.(?:mdx|ts|tsx)$/u;
 
 const sourceFiles = sourceDirs.flatMap((dir) =>
   readdirSync(path.join(siteDir, dir), { recursive: true })

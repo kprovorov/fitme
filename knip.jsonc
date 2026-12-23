@@ -124,8 +124,9 @@
       ],
     },
     "apps/site": {
-      // Compile-only Button type cases, checked by tsc and the Next build.
-      "entry": ["components/ui/*.typecheck.tsx"],
+      // Blog posts are read from disk (app/blog/utils.ts); the rest are
+      // compile-only Button type cases, checked by tsc and the Next build.
+      "entry": ["blog/*.mdx", "components/ui/*.typecheck.tsx"],
       "ignoreIssues": {
         // Primitives are the design system's API (docs/agents/ui.md).
         "components/ui/**": ["exports", "types"],
