@@ -8,7 +8,9 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **User**: A person's identity as held by Clerk: id, email, name and sign-in methods. Fitme does not store Users; it stores data owned by a User, keyed by the User's Clerk id. _Avoid_: Account, auth user, member
 
-**Profile**: The fitness facts a User provides during onboarding: gender, age, height, weight and measurement system. A User has at most one Profile and may have none until onboarding completes. _Avoid_: User profile, user data, account details
+**Profile**: What a User tells Fitme about themselves for training: gender, age, height, weight and Training preferences, any of which may be left unset, and their measurement system, which is always set. A User has at most one Profile and may have none. _Avoid_: User profile, user data, account details
+
+**Training preferences**: How a User wants to train, kept in their Profile: goal, experience level, training days a week, workout duration and place, any of which may be left unset. A Plan has these details of its own, so changing a Training preference never changes a Plan, and the Weekly goal still comes from the active Plan. _Avoid_: Training settings, plan settings, questionnaire
 
 **App language**: The language Fitme speaks to a User in: one of the languages Fitme supports, taken from the User's device settings and never stored. Portuguese has Brazilian and European variants; Chinese has Simplified and Traditional scripts. How dates and numbers look follows the device's region. _Avoid_: Locale, lang, UI language
 
