@@ -15,7 +15,7 @@ const flatten = (text: string) =>
 
 const pagePath = path.join("app", "creators", "page.tsx");
 const applyPath = path.join("components", "creators", "apply-link.tsx");
-const termsPath = path.join("app", "creators", "terms", "page.tsx");
+const termsPath = path.join("app", "creators", "terms", "page.mdx");
 
 const page = read(pagePath);
 const prose = flatten(page);
@@ -131,7 +131,7 @@ void test("the page isn't in the sitemap", () => {
 void test("no other page links to it", () => {
   const linking = siteFiles
     .filter((file) => !file.startsWith(path.join("app", "creators")))
-    .filter((file) => /["'`]\/creators["'`/#?]/u.test(read(file)));
+    .filter((file) => /["'`(]\/creators["'`)/#?]/u.test(read(file)));
 
   assert.deepEqual(linking, []);
 });

@@ -9,7 +9,7 @@ import { test } from "node:test";
 const siteDir = path.join(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(siteDir, file), "utf-8");
 
-const pagePath = path.join("app", "creators", "terms", "page.tsx");
+const pagePath = path.join("app", "creators", "terms", "page.mdx");
 const page = read(pagePath);
 const prose = page.replaceAll(/\s+/gu, " ").replaceAll("’", "'");
 

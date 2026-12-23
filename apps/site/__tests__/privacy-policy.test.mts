@@ -10,12 +10,23 @@ import { test } from "node:test";
 const siteDir = path.join(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(siteDir, file), "utf-8");
 
-const page = read(path.join("app", "privacy", "page.tsx"));
+const page = read(path.join("app", "privacy", "page.mdx"));
+
+/** The policy's text from one of its headings up to a later one. */
+const between = (heading: string, nextHeading: string) => {
+  const start = page.indexOf(`\n${heading}\n`);
+  const end = page.indexOf(`\n${nextHeading}\n`);
+
+  assert.ok(start !== -1, `the policy has no "${heading}"`);
+  assert.ok(end > start, `the policy has no "${nextHeading}" after it`);
+
+  return page.slice(start, end);
+};
 
 // The website's own section: the app's sections name PostHog and Sentry too
-const policy = page.slice(
-  page.indexOf("const WebsiteSection"),
-  page.indexOf("const PersonalDataHandling")
+const policy = between(
+  "#### The Fitme website",
+  "### Use of Your Personal Data"
 );
 
 const loaded = `${read(path.join("app", "layout.tsx"))}\n${read("instrumentation-client.ts")}`;
@@ -30,8 +41,6 @@ const TOOLS = [
 ];
 
 void test("the policy names every tool the site loads", () => {
-  assert.ok(policy.length > 0, "the policy has no WebsiteSection");
-
   for (const { importedFrom, name } of TOOLS) {
     if (loaded.includes(`from "${importedFrom}`)) {
       assert.ok(policy.includes(name), `the policy doesn't name ${name}`);
@@ -51,20 +60,18 @@ void test("the policy offers the way to change the cookie choice", () => {
 // name (`components/auth-sync.tsx`), and account deletion deletes that
 // customer (`apps/webhooks/src/revenuecat.ts`, FIT-1208): the policy says so
 // wherever it names RevenueCat (FIT-1209).
-const subscriptions = page.slice(
-  page.indexOf("const SubscriptionsSection"),
-  page.indexOf("const WebsiteSection")
+const subscriptions = between(
+  "#### Subscriptions",
+  "#### Promo codes and Creators"
 );
 
 const prose = (text: string) => text.replaceAll(/\s+/gu, " ");
 
 void test("the policy says what RevenueCat gets and why", () => {
-  assert.ok(subscriptions.length > 0, "the policy has no SubscriptionsSection");
   const text = prose(subscriptions);
   assert.match(text, /RevenueCat/u);
   assert.match(text, /account identifier, email address and name/u);
   assert.match(text, /recognise You/u);
-  assert.match(page, /<SubscriptionsSection \/>/u);
 });
 
 void test("the policy says account deletion deletes the RevenueCat customer", () => {
@@ -89,13 +96,12 @@ void test("no sentence says RevenueCat gets the account identifier alone", () =>
 // the code and the Creator's name go to the User's Clerk metadata, and account
 // deletion deletes the User there (`apps/webhooks/src/winwinkit.ts`). The
 // policy says all of it (FIT-1223).
-const creatorCodes = page.slice(
-  page.indexOf("const CreatorCodesSection"),
-  page.indexOf("const WebsiteSection")
+const creatorCodes = between(
+  "#### Promo codes and Creators",
+  "#### Analytics and connection logs"
 );
 
 void test("the policy says what WinWinKit gets, why, and from whom", () => {
-  assert.ok(creatorCodes.length > 0, "the policy has no CreatorCodesSection");
   const text = prose(creatorCodes);
   assert.match(text, /WinWinKit/u);
   assert.match(text, /pay the Creator/u);
@@ -108,11 +114,7 @@ void test("the policy says what WinWinKit gets, why, and from whom", () => {
     /When You enter a promo code, We send WinWinKit Your account identifier and the code/u
   );
   assert.match(text, /never who those people are/u);
-  assert.match(
-    text,
-    /Creator&apos;s name are kept with Your account at Clerk/u
-  );
-  assert.match(page, /<CreatorCodesSection \/>/u);
+  assert.match(text, /Creator's name are kept with Your account at Clerk/u);
 });
 
 void test("the policy says account deletion deletes the User at WinWinKit", () => {
@@ -128,9 +130,9 @@ void test("the policy says where WinWinKit is based and stores data", () => {
   assert.match(text, /stores this data in Ireland/u);
 
   const transfer = prose(
-    page.slice(
-      page.indexOf("<h3>Transfer of Your Personal Data</h3>"),
-      page.indexOf("<h3>Delete Your Personal Data</h3>")
+    between(
+      "### Transfer of Your Personal Data",
+      "### Delete Your Personal Data"
     )
   );
 
