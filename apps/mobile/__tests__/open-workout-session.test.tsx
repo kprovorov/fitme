@@ -280,7 +280,7 @@ describe("the Open Workout Session's failed reads", () => {
 
     // The API resumed Legs' open session instead of starting another.
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-legs/sessions/open-session"
+      "/plans/plan-1/routines/routine-legs/workouts/open-session"
     );
     expect(backend.sessions).toHaveLength(1);
   });

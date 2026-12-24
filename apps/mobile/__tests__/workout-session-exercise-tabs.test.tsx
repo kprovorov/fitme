@@ -31,11 +31,11 @@ import { useEffect } from "react";
 import { Alert, Keyboard, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
-import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { Toaster } from "~/components/ui/toast";
 import {
   EXERCISE_TAB_DONE,
@@ -135,12 +135,12 @@ const READ = "GET /v1/workout-sessions/{id}";
 const ADD = "POST /v1/workout-sessions/{id}/exercises";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/sessions/s1` as const;
+const SESSION = `${ROUTINE}/workouts/s1` as const;
 const SQUAT = `${SESSION}/exercises/s1-e1` as const;
 const BENCH = `${SESSION}/exercises/s1-e2` as const;
 const DEADLIFT = `${SESSION}/exercises/s1-e3` as const;
-const SUMMARY = "/workout-sessions/s1/summary";
-const PICKER = "/workout-sessions/s1/exercise-picker";
+const SUMMARY = "/workouts/s1/summary";
+const PICKER = "/workouts/s1/exercise-picker";
 
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
@@ -196,15 +196,13 @@ const open = async (...pushed: Href[]) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
         WorkoutSessionExerciseScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
         PlanWorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]": WorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]/exercise-picker":
-        ExercisePickerScreen,
-      "workout-sessions/[workoutSessionId]/summary":
-        WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]": WorkoutSessionRoute,
+      "workouts/[workoutId]/exercise-picker": ExercisePickerScreen,
+      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
     },
     "/"
   );

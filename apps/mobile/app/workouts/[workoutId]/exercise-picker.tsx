@@ -58,12 +58,12 @@ const ExercisePickerScreen = () => {
     muscleGroup,
     opener,
     replaceExerciseId: replacingId,
-    workoutSessionId: sessionId,
+    workoutId: sessionId,
   } = useLocalSearchParams<{
     muscleGroup?: string;
     opener?: string;
     replaceExerciseId?: string;
-    workoutSessionId: string;
+    workoutId: string;
   }>();
 
   // Finished or deleted elsewhere: the session's screens move on, this sheet

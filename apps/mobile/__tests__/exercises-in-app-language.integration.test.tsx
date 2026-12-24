@@ -26,8 +26,8 @@ import LibraryScreen from "~/app/(tabs)/library/index";
 import ExerciseGuideScreen from "~/app/exercises/[exerciseSlug]/guide";
 import ExerciseScreen from "~/app/exercises/[exerciseSlug]/index";
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
+import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import { i18n, useAppLanguageSync } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -279,7 +279,7 @@ describe("a Workout Session", () => {
       ],
       id: "s1",
     });
-    await renderScreen(HistorySessionScreen, { workoutSessionId: "s1" });
+    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Присідання")).resolves.toBeTruthy();
     expect(screen.getByText("Lunge")).toBeTruthy();
@@ -356,7 +356,7 @@ const ADD_ROW = /^Додати вправу «/u;
 describe("searching the Library", () => {
   it("adds the Exercise found by its Ukrainian name to a Workout Session by slug", async () => {
     backend.seed({ exercises: [{ name: "Lunge", sets: [12] }], id: "s1" });
-    await renderScreen(ExercisePickerScreen, { workoutSessionId: "s1" });
+    await renderScreen(ExercisePickerScreen, { workoutId: "s1" });
     expect(screen.getByTestId("title")).toHaveTextContent("Додати вправу");
 
     await search("прис");

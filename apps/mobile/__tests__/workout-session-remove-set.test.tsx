@@ -25,7 +25,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
 import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -172,7 +172,7 @@ const mountExercise = () => {
   mockParams.current = {
     exerciseId: "s1-e1",
     planId: "plan-1",
-    sessionId: "s1",
+    workoutId: "s1",
     routineId: "routine-1",
   };
 
@@ -563,7 +563,7 @@ describe("a set saved from the other screen", () => {
     mockParams.current = {
       exerciseId: "s1-e1",
       planId: "plan-1",
-      sessionId: "s1",
+      workoutId: "s1",
       routineId: "routine-1",
     };
     await mount(
@@ -596,7 +596,7 @@ describe("a set saved from the other screen", () => {
     mockParams.current = {
       exerciseId: "s1-e1",
       planId: "plan-1",
-      sessionId: "s1",
+      workoutId: "s1",
       routineId: "routine-1",
     };
     backend.sets = backend.sets.filter(({ id }) => id === "s1-e1-s1");

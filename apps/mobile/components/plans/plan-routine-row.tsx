@@ -76,7 +76,7 @@ const PlanRoutineRow = ({
       <View className="py-sm gap-3">
         {openSession ? (
           <OpenSessionBar
-            href={`/plans/${planId}/routines/${routine.id}/sessions/${openSession.id}`}
+            href={`/plans/${planId}/routines/${routine.id}/workouts/${openSession.id}`}
             startedAt={openSession.started_at}
           />
         ) : null}

@@ -110,9 +110,9 @@ describe("WorkoutSessionHistoryRow", () => {
 
     // The badge is information only: the row still opens the Workout Summary.
     expect(
-      within(
-        screen.getByTestId("link:/workout-sessions/session-1/summary")
-      ).getByText("PR")
+      within(screen.getByTestId("link:/workouts/session-1/summary")).getByText(
+        "PR"
+      )
     ).toBeTruthy();
     await expect(
       screen.findByRole("button", {

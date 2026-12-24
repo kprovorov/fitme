@@ -100,7 +100,7 @@ const ContinueBar = ({
  */
 const WorkoutSessionSummaryScreen = () => {
   const params = useLocalSearchParams<SummaryParams & Record<string, string>>();
-  const { workoutSessionId } = params;
+  const { workoutId } = params;
   const celebrates = isCelebration(params);
 
   const router = useRouter();
@@ -116,7 +116,7 @@ const WorkoutSessionSummaryScreen = () => {
     refetch,
   } = useWorkoutSessionQuery({
     variables: {
-      sessionId: workoutSessionId,
+      sessionId: workoutId,
     },
   });
 

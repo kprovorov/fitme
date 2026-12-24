@@ -282,7 +282,7 @@ describe("home in Ukrainian", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Продовжити тренування" })
     );
-    expect(mockPush).toHaveBeenCalledWith("/workout-sessions/orphan");
+    expect(mockPush).toHaveBeenCalledWith("/workouts/orphan");
   });
 
   it("says the User is all set when the Plan has no Routines", async () => {

@@ -19,7 +19,7 @@ export const workoutSessionPath = (
   planId: string,
   routineId: string,
   sessionId: string
-) => `/plans/${planId}/routines/${routineId}/sessions/${sessionId}` as const;
+) => `/plans/${planId}/routines/${routineId}/workouts/${sessionId}` as const;
 
 /**
  * The screen of the User's open Workout Session: under its Routine, or on its
@@ -32,7 +32,7 @@ export const openSessionPath = ({
 }: Pick<OpenWorkoutSession, "id" | "plan" | "routine">) =>
   plan && routine
     ? workoutSessionPath(plan.id, routine.id, id)
-    : (`/workout-sessions/${id}` as const);
+    : (`/workouts/${id}` as const);
 
 /**
  * The Plan's Next Routine: the first of its rotation (finishing one moves it

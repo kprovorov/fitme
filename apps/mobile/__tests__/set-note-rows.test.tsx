@@ -25,9 +25,9 @@ import { useEffect } from "react";
 import { Alert, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -114,7 +114,7 @@ const SAVE = "PUT /v1/workout-session-sets/{id}/note";
 const READ = "GET /v1/workout-sessions/{id}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/sessions/s1` as const;
+const SESSION = `${ROUTINE}/workouts/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 
 const FELT_EASY = "Felt easy, add 2.5 kg next time";
@@ -166,12 +166,11 @@ const open = async (...pushed: Href[]) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
         WorkoutSessionExerciseScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
         PlanWorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]/summary":
-        WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
     },
     "/"
   );
@@ -502,7 +501,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
     });
     await settle(queryClient);
 
-    expect(pathname).toBe("/workout-sessions/s1/summary");
+    expect(pathname).toBe("/workouts/s1/summary");
     expect(alerts()).toEqual([]);
     expect(fakePublicApi.count(SAVE)).toBe(0);
     // The Workout Summary shows no note.
@@ -631,7 +630,7 @@ describe("one set note at a time", () => {
     await fireEvent.press(screen.getByTestId("finish-workout-button"));
     await settle(queryClient);
 
-    expect(pathname).toBe("/workout-sessions/s1/summary");
+    expect(pathname).toBe("/workouts/s1/summary");
     expect(alerts()).toEqual([]);
     expect(noteOf("s1-e1-s1")).toBeNull();
   });

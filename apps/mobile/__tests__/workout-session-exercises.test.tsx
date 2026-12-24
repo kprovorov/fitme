@@ -26,8 +26,8 @@ import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
 import MusclesSheet from "~/app/muscles";
-import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
+import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import { getMuscleChoice } from "~/hooks/muscle-choice";
 import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
@@ -157,7 +157,7 @@ jest.mock("~/components/ui/dropdown-menu", () => {
 const ADD_EXERCISE = "POST /v1/workout-sessions/{id}/exercises";
 const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
 const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
-const PICKER = "/workout-sessions/[workoutSessionId]/exercise-picker";
+const PICKER = "/workouts/[workoutId]/exercise-picker";
 
 /** A set row with a ✓ to log: one not logged yet. */
 const UNLOGGED_ROW = /^log-set-button-/u;
@@ -169,7 +169,7 @@ const lastRequestTo = (route: string) =>
 let queryClient: QueryClient;
 
 const renderSession = async () => {
-  mockParams.current = { workoutSessionId: "s1" };
+  mockParams.current = { workoutId: "s1" };
   queryClient = createTestQueryClient();
   await render(
     <QueryClientProvider client={queryClient}>
@@ -316,7 +316,7 @@ describe("the Exercise picker", () => {
 
     expect(pushedRoutes()).toEqual([
       expect.objectContaining({
-        params: { workoutSessionId: "s1" },
+        params: { workoutId: "s1" },
         pathname: PICKER,
       }),
     ]);
@@ -348,7 +348,7 @@ describe("the Exercise picker", () => {
         params: {
           muscleGroup: "quadriceps",
           replaceExerciseId: "s1-e1",
-          workoutSessionId: "s1",
+          workoutId: "s1",
         },
         pathname: PICKER,
       }),
@@ -432,7 +432,7 @@ describe("the Exercise picker", () => {
         params: {
           muscleGroup: "adductors",
           replaceExerciseId: "s1-e1",
-          workoutSessionId: "s1",
+          workoutId: "s1",
         },
         pathname: PICKER,
       }),

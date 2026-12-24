@@ -38,7 +38,7 @@ const WorkoutSessionSkeleton = () => (
 /** Where a tap goes: an open Workout Session's own screen, else its Summary. */
 const hrefOf = (session: WorkoutSession) =>
   session.status === "finished"
-    ? (`/workout-sessions/${session.id}/summary` as const)
+    ? (`/workouts/${session.id}/summary` as const)
     : openSessionPath(session);
 
 /** The Workout Session as it is now: History's row on a card. */

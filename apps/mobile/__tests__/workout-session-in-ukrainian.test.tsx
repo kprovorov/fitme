@@ -20,8 +20,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
 
-import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
+import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -52,7 +52,7 @@ jest.mock("expo-router", () => {
     Link: ({ children }: { children: unknown }) => children,
     Stack: { Screen: stub.StackScreenStub },
     useIsFocused: () => true,
-    useLocalSearchParams: () => stub.useStubParams({ workoutSessionId: "s1" }),
+    useLocalSearchParams: () => stub.useStubParams({ workoutId: "s1" }),
     useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),
     useRouter: () => stub.stubRouter,
   };
@@ -146,8 +146,7 @@ const renderSession = async () => {
         <HistorySessionScreen />
         <PushedRoutes
           screens={{
-            "/workout-sessions/[workoutSessionId]/exercise-picker":
-              ExercisePickerScreen,
+            "/workouts/[workoutId]/exercise-picker": ExercisePickerScreen,
           }}
         />
       </InAppLanguage>

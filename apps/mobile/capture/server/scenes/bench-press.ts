@@ -524,7 +524,7 @@ export const scene: CaptureScene = {
     const athlete = startAthlete(data, {
       backend,
       origin,
-      route: `/plans/${data.plan.id}/routines/${data.workoutSessionExercise.routineId}/sessions/${open.session.id}/exercises/${open.exercise.id}`,
+      route: `/plans/${data.plan.id}/routines/${data.workoutSessionExercise.routineId}/workouts/${open.session.id}/exercises/${open.exercise.id}`,
     });
 
     seedTraining(backend, data);

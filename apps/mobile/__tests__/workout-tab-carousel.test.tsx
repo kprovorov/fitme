@@ -390,7 +390,7 @@ describe("the Workout tab's carousel", () => {
 
     expect(within(cardOf("routine-legs")).getByText("Continue")).toBeTruthy();
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-legs/sessions/s1"
+      "/plans/plan-1/routines/routine-legs/workouts/s1"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -427,7 +427,7 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
     await pressAlertButton("Continue Legs");
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-legs/sessions/s1"
+      "/plans/plan-1/routines/routine-legs/workouts/s1"
     );
   });
 
@@ -464,7 +464,7 @@ describe("the Workout tab's carousel", () => {
     await fireEvent.press(
       push.getByRole("button", { name: "Continue Workout" })
     );
-    expect(mockPush).toHaveBeenCalledWith("/workout-sessions/orphan");
+    expect(mockPush).toHaveBeenCalledWith("/workouts/orphan");
     expect(fakePublicApi.count(START)).toBe(0);
 
     // The other cards keep their outlined Start.
@@ -508,7 +508,7 @@ describe("the Workout tab's carousel", () => {
       expect.anything()
     );
     await pressAlertButton("Continue Workout");
-    expect(mockPush).toHaveBeenCalledWith("/workout-sessions/orphan");
+    expect(mockPush).toHaveBeenCalledWith("/workouts/orphan");
   });
 
   it("alerts the wait when Start is rate limited", async () => {

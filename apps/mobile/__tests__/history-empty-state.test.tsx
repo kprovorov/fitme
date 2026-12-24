@@ -183,7 +183,7 @@ describe("the empty History", () => {
     expect(started?.routine_id).toBe("routine-1");
     expect(fakePublicApi.count(START)).toBe(1);
     expect(mockPush).toHaveBeenCalledWith(
-      `/plans/plan-1/routines/routine-1/sessions/${started?.id}`
+      `/plans/plan-1/routines/routine-1/workouts/${started?.id}`
     );
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(fakePublicApi.count(ACTIVE_PLAN)).toBeGreaterThan(0);
@@ -212,7 +212,7 @@ describe("the empty History", () => {
     await fireEvent.press(button("Resume Lower A"));
 
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-2/sessions/open-session"
+      "/plans/plan-1/routines/routine-2/workouts/open-session"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -224,7 +224,7 @@ describe("the empty History", () => {
     expect(screen.queryByRole("button", { name: "Create a Plan" })).toBeNull();
     await fireEvent.press(button("Resume Workout"));
 
-    expect(mockPush).toHaveBeenCalledWith("/workout-sessions/open-session");
+    expect(mockPush).toHaveBeenCalledWith("/workouts/open-session");
   });
 
   it.each([

@@ -76,9 +76,9 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | --- | --- | --- |
 | Arnold Attachment Sent | `count` | `apps/mobile/app/(tabs)/arnold/index.tsx` |
 | Arnold Message Sent | none (never the message's text or its photos) | `apps/mobile/app/(tabs)/arnold/index.tsx` (once Arnold has taken the message: typed, a starter prompt or the planner's) |
-| Exercise Added | `exercise_slug`, `session_id` | `apps/mobile/app/workout-sessions/[workoutSessionId]/exercise-picker.tsx` |
+| Exercise Added | `exercise_slug`, `session_id` | `apps/mobile/app/workouts/[workoutId]/exercise-picker.tsx` |
 | Exercise Deleted | `exercise_id`, `session_id` | `apps/mobile/components/views/workout-session-view.tsx` |
-| Exercise Replaced | `exercise_slug`, `session_id` | `apps/mobile/app/workout-sessions/[workoutSessionId]/exercise-picker.tsx` |
+| Exercise Replaced | `exercise_slug`, `session_id` | `apps/mobile/app/workouts/[workoutId]/exercise-picker.tsx` |
 | Note Cleared | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-session-set-notes.ts` |
 | Note Saved | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-session-set-notes.ts` |
 | Paywall Opened | `source` (`profile`, `subscription`, `create_plan`, `arnold_send` or `arnold_refused_turn`) | `apps/mobile/lib/paywall.ts` (each time the app presents the paywall, from those screens) |

@@ -25,11 +25,11 @@ import { useEffect } from "react";
 import { Alert, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
-import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -139,10 +139,10 @@ const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
 const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/sessions/s1` as const;
+const SESSION = `${ROUTINE}/workouts/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
-const SUMMARY = "/workout-sessions/s1/summary";
-const PICKER = "/workout-sessions/s1/exercise-picker" as const;
+const SUMMARY = "/workouts/s1/summary";
+const PICKER = "/workouts/s1/exercise-picker" as const;
 
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
@@ -197,15 +197,13 @@ const open = async (path: string, ...pushed: Href[]) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
         WorkoutSessionExerciseScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
         PlanWorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]": WorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]/exercise-picker":
-        ExercisePickerScreen,
-      "workout-sessions/[workoutSessionId]/summary":
-        WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]": WorkoutSessionRoute,
+      "workouts/[workoutId]/exercise-picker": ExercisePickerScreen,
+      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
     },
     path
   );

@@ -18,9 +18,9 @@ import { router, Slot } from "expo-router";
 import type { Href } from "expo-router";
 import { Text } from "react-native";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -94,7 +94,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 );
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/sessions/s1` as const;
+const SESSION = `${ROUTINE}/workouts/s1` as const;
 const SQUAT = `${SESSION}/exercises/s1-e1` as const;
 const BENCH = `${SESSION}/exercises/s1-e2` as const;
 
@@ -140,12 +140,11 @@ const open = async (...pushed: Href[]) => {
       "(tabs)/_layout": TabsStub,
       "(tabs)/index": HomeStub,
       _layout: Layout,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
         WorkoutSessionExerciseScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
         PlanWorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]/summary":
-        WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
     },
     "/"
   );

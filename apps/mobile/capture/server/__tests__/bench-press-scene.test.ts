@@ -120,7 +120,7 @@ describe("the bench press Scene", () => {
     const { expect: expectation, startup } = pick(fixture);
 
     expect(startup.route).toBe(
-      `/plans/plan-upper-lower/routines/routine-upper-a/sessions/${OPEN_SESSION_ID}/exercises/${BENCH_ENTRY_ID}`
+      `/plans/plan-upper-lower/routines/routine-upper-a/workouts/${OPEN_SESSION_ID}/exercises/${BENCH_ENTRY_ID}`
     );
     expect(startup.now).toBe("2026-12-14T09:41:00.000Z");
     expect(startup.media.videoSeconds).toBe(BENCH_PRESS_FRAME);

@@ -24,7 +24,7 @@ import {
   within,
 } from "@testing-library/react-native";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
 import { advanceHeldClock, holdClock, startClockAt } from "~/capture/app/clock";
 import type { ExpectedElement, SceneExpectation } from "~/capture/server/scene";
 import { LOGGED_BY_FLOW, scene } from "~/capture/server/scenes/bench-press";
@@ -128,7 +128,7 @@ const LOG_ROUTE = "PATCH /v1/workout-session-sets/{id}";
 
 /** The Workout Session Exercise screen's route, read for its params. */
 const ROUTE =
-  /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/sessions\/(?<sessionId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u;
+  /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/workouts\/(?<workoutId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u;
 
 let queryClient: QueryClient;
 
@@ -229,7 +229,7 @@ describe.each(["en", "uk"] as const)(
         exerciseId: route.exerciseId ?? "",
         planId: route.planId ?? "",
         routineId: route.routineId ?? "",
-        sessionId: route.sessionId ?? "",
+        workoutId: route.workoutId ?? "",
       };
 
       startClockAt(Date.parse(startup.now));

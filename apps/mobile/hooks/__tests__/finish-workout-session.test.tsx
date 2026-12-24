@@ -284,7 +284,7 @@ describe("useFinishWorkoutSession", () => {
     mockFinishRpc.mockResolvedValue({});
     Object.assign(mockNavigationState, {
       index: 2,
-      routes: [{}, { params: { sessionId: "session-1" } }, {}],
+      routes: [{}, { params: { workoutId: "session-1" } }, {}],
     });
     const { result, settled } = await setup(1);
 
@@ -799,7 +799,7 @@ describe("useFinishWorkoutSession", () => {
     it("asks when finishing from a screen above the session, then closes it", async () => {
       Object.assign(mockNavigationState, {
         index: 1,
-        routes: [{ params: { sessionId: "session-1" } }, {}],
+        routes: [{ params: { workoutId: "session-1" } }, {}],
       });
       mockFinishRpc.mockResolvedValue({});
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
