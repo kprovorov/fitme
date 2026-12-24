@@ -76,7 +76,7 @@ const DaysQuestionScreen = () => {
           >
             {formatNumber(i18n, days)}
           </Text>
-          <Text className="text-title-3 text-muted-foreground">
+          <Text className="text-title-3 text-muted-foreground text-center">
             {t("onboarding.questions.days.unit", { count: days })}
           </Text>
         </View>
