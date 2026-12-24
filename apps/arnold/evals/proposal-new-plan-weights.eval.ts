@@ -2,7 +2,13 @@ import { defineEval } from "eve/evals";
 import { satisfies } from "eve/evals/expect";
 import { z } from "zod";
 
-import { BENCH, appBuild, proposalStubs } from "./fixtures";
+import {
+  BENCH,
+  NUMBERS_GATE,
+  appBuild,
+  proposalStubs,
+  turnText,
+} from "./fixtures";
 
 /** The Bench Press weights the user lifted, as its history answers them. */
 const LIFTED_BENCH = new Set([70, 72.5]);
@@ -110,6 +116,15 @@ export default defineEval({
         "every set's reps are a whole number"
       )
     ).label("whole reps");
+
+    // The line about setting weights in the first workout is for a user with
+    // no history: this one has lifted the Bench Press
+    t.judge(
+      "The response does not tell the user that they set the plan's weights in their first workout.",
+      { on: turnText(turn) }
+    )
+      .label("no first-workout line with history")
+      .gate(NUMBERS_GATE);
 
     t.awaitingInput();
   },
