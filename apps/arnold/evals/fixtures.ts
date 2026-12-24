@@ -797,8 +797,8 @@ export const cardStubs: readonly ToolStub[] = [
 ];
 
 /**
- * Every show tool Arnold has, for an old build's evals to check none was
- * called.
+ * The tool of every card but the Plan Proposal's, for an old build's evals to
+ * check none was called.
  */
 export const showTools = arnoldCards.flatMap(({ id, tool }) =>
   id === "plan_proposal" ? [] : [tool]

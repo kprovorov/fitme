@@ -33,7 +33,7 @@ export const arnoldCardIds: readonly ArnoldCardId[] = arnoldCards.map(
 );
 
 /**
- * Every tool Arnold has, the only list: the mobile status line and its
+ * Every tool name of Arnold's, the only list: the mobile status line and its
  * catalog strings are keyed by it. Each file in `apps/arnold/agent/tools` has
  * its name here: the older tools, then the cards' tools, then the reads the
  * redesign added. Four names have no file yet, each listed after the tool it
