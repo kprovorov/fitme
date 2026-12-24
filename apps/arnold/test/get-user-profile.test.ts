@@ -25,11 +25,31 @@ const tx = { fake: "transaction" };
 
 const profile: ProfileServices.ProfileWithUnits = {
   age: 30,
+  experience_level: "intermediate",
+  frequency: 3,
   gender: "female",
+  goal: "muscle-gain",
   height: 170,
   measurement_system: "metric",
+  place: "gym",
   units: { height: "cm", weight: "kg" },
   weight: 60,
+  workout_duration: 60,
+};
+
+/** Only the measurement system set (ADR 0035): every other answer empty. */
+const emptyProfile: ProfileServices.ProfileWithUnits = {
+  age: null,
+  experience_level: null,
+  frequency: null,
+  gender: null,
+  goal: null,
+  height: null,
+  measurement_system: "us",
+  place: null,
+  units: { height: "in", weight: "lbs" },
+  weight: null,
+  workout_duration: null,
 };
 
 describe("get_user_profile", () => {
@@ -51,6 +71,42 @@ describe("get_user_profile", () => {
     expect(result).toStrictEqual(profile);
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
     expect(services.getProfile).toHaveBeenCalledWith(tx, "user_alice");
+  });
+
+  it("answers null for every answer the User hasn't given", async () => {
+    services.getProfile.mockResolvedValue(emptyProfile);
+
+    await expect(
+      getUserProfile.execute({}, contextFor("user_alice"))
+    ).resolves.toStrictEqual(emptyProfile);
+  });
+
+  it("answers null for a Training preference a Profile carries no field for", async () => {
+    const {
+      experience_level,
+      frequency,
+      goal,
+      place,
+      workout_duration,
+      ...older
+    } = profile;
+
+    services.getProfile.mockResolvedValue(older);
+
+    await expect(
+      getUserProfile.execute({}, contextFor("user_alice"))
+    ).resolves.toStrictEqual({
+      ...older,
+      experience_level: null,
+      frequency: null,
+      goal: null,
+      place: null,
+      workout_duration: null,
+    });
+  });
+
+  it("says an empty answer means the User hasn't said", () => {
+    expect(getUserProfile.description).toContain("hasn't said");
   });
 
   it("ignores any User id in its input", async () => {
