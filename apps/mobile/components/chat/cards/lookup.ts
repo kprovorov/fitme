@@ -30,8 +30,8 @@ const isRegisteredTool = (
 
 /**
  * The registered card a tool draws, if the build registers it: looked up by
- * the tool's name alone, so a saved-only card (`show_workout`) is drawn
- * whether or not `@fitme/core`'s lists still name its tool.
+ * the tool's name alone, so a saved-only card (`show_workout`, the Routine
+ * card here) is drawn whatever `@fitme/core`'s lists say the name means.
  */
 export const arnoldCardFor = (toolName: string): ArnoldCardEntry | undefined =>
   isRegisteredTool(toolName) ? arnoldCardRegistry[toolName] : undefined;

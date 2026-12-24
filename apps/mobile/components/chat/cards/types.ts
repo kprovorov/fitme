@@ -45,8 +45,9 @@ export interface ArnoldCardEntry {
 /**
  * The tools whose card the build only draws for a result a saved
  * Conversation already holds, never announcing it (ADR 0029): `show_workout`,
- * the Routine card under its old name. Named here rather than read from
- * `@fitme/core`'s lists, so the card stays drawn once those drop the tool.
+ * the Routine card under its old name. Named here on its own because in
+ * `@fitme/core`'s lists that tool is a Workout's card (ADR 0036): this type
+ * keeps the build from announcing it while it still draws a Routine.
  */
 export type SavedOnlyCardTool = "show_workout";
 

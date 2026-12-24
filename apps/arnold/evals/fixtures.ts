@@ -623,12 +623,13 @@ export const setNoteStubs: readonly ToolStub[] = [
 /**
  * The client context of the Routine build, the minimum supported version
  * (ADR 0029): it draws every card, the Plan Proposal included (ADR 0027), and
- * announces the Routine card as `routine`. Arnold is offered every show tool
- * and propose_plan. A session sent no `cards` is an old build, which is
+ * announces the Routine card as `routine`, but not `workout`, which no build
+ * announces yet (ADR 0036). Arnold is offered every show tool he has and
+ * propose_plan. A session sent no `cards` is an old build, which is
  * offered none of them.
  */
 export const appBuild = {
-  cards: [...arnoldCardIds],
+  cards: arnoldCardIds.filter((id) => id !== "workout"),
   language: "en",
   timeZone: "Europe/Kyiv",
 } as const;

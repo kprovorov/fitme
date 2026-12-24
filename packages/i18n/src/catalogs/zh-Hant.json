@@ -108,6 +108,7 @@
         "get_exercise_guide": "正在搜尋動作…",
         "get_exercise_history": "正在讀取你的紀錄…",
         "get_lifetime_totals": "正在讀取你的紀錄…",
+        "get_open_workout": "正在讀取你的紀錄…",
         "get_open_workout_session": "正在讀取你的紀錄…",
         "get_plan": "正在讀取你的計畫…",
         "get_plans": "正在讀取你的計畫…",
@@ -116,10 +117,12 @@
         "get_workouts_history": "正在讀取你的紀錄…",
         "list_exercise_notes": "處理中…",
         "propose_plan": "處理中…",
+        "remove_set_from_workout": "正在儲存…",
         "remove_set_from_workout_session": "正在儲存…",
         "search_exercises": "正在搜尋動作…",
         "set_exercise_note": "正在儲存…",
         "set_workout_session_set_note": "正在儲存…",
+        "set_workout_set_note": "正在儲存…",
         "show_exercise_history": "正在讀取你的紀錄…",
         "show_exercises": "正在搜尋動作…",
         "show_lifetime_totals": "正在讀取你的紀錄…",
@@ -127,6 +130,7 @@
         "show_profile": "正在讀取你的資料…",
         "show_routine": "正在讀取你的訓練模板…",
         "show_weekly_goal": "正在讀取你的紀錄…",
+        "show_workout": "正在讀取你的紀錄…",
         "show_workout_session": "正在讀取你的紀錄…",
         "update_user_profile": "正在儲存…"
       }

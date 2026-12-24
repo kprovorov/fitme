@@ -111,6 +111,7 @@
         "get_exercise_guide": "Oefeningen zoeken…",
         "get_exercise_history": "Je geschiedenis lezen…",
         "get_lifetime_totals": "Je geschiedenis lezen…",
+        "get_open_workout": "Je geschiedenis lezen…",
         "get_open_workout_session": "Je geschiedenis lezen…",
         "get_plan": "Je plan lezen…",
         "get_plans": "Je plan lezen…",
@@ -119,10 +120,12 @@
         "get_workouts_history": "Je geschiedenis lezen…",
         "list_exercise_notes": "Bezig…",
         "propose_plan": "Bezig…",
+        "remove_set_from_workout": "Bewaren…",
         "remove_set_from_workout_session": "Bewaren…",
         "search_exercises": "Oefeningen zoeken…",
         "set_exercise_note": "Bewaren…",
         "set_workout_session_set_note": "Bewaren…",
+        "set_workout_set_note": "Bewaren…",
         "show_exercise_history": "Je geschiedenis lezen…",
         "show_exercises": "Oefeningen zoeken…",
         "show_lifetime_totals": "Je geschiedenis lezen…",
@@ -130,6 +133,7 @@
         "show_profile": "Je profiel lezen…",
         "show_routine": "Je routine lezen…",
         "show_weekly_goal": "Je geschiedenis lezen…",
+        "show_workout": "Je geschiedenis lezen…",
         "show_workout_session": "Je geschiedenis lezen…",
         "update_user_profile": "Bewaren…"
       }
