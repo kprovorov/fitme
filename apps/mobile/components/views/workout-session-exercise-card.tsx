@@ -107,6 +107,7 @@ const WorkoutSessionExerciseCard = ({
         />
         <WorkoutSessionExerciseSetsTableView
           exerciseId={workoutSessionExercise.id}
+          exerciseName={exercise.name}
           noteLines={CARD_NOTE_LINES}
           previousSets={workoutSessionExercise.previous_sets}
           readOnly={readOnly}

@@ -206,6 +206,7 @@ const WorkoutSessionExerciseScreen = () => {
           <Card>
             <WorkoutSessionExerciseSetsTableView
               exerciseId={exerciseId}
+              exerciseName={exercise.name}
               onSetLogged={handleSetLogged}
               previousSets={workoutSessionExercise.previous_sets}
               readOnly={isFinished}

@@ -61,6 +61,7 @@ const renderTable = async (sets: WorkoutSessionSet[]) => {
     <QueryClientProvider client={client}>
       <WorkoutSessionExerciseSetsTableView
         exerciseId="s1-e1"
+        exerciseName="Squat"
         sessionId="s1"
         weightUnit="kg"
         workoutSessionExerciseSets={sets}
