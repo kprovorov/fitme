@@ -17,7 +17,7 @@ Everything here is decided (Kirill, 2026-12-23 and 2026-12-24) and recorded in [
 - **Arnold's card id `workout` is free.** Every build from 2.11.0, the current minimum, announces `routine` instead. `show_workout` can be reused too, if a saved result carrying `plan_id` is never read as a Workout.
 - **The analytics clash is small and closed.** Of the 59 events where `workout_id` is a Routine's id, 53 are `Workout Started` and `Workout Completed` and 6 are Plan Update events, the last on 2026-12-09. The import of Mixpanel's history was cancelled (FIT-883), so none will be added.
 
-The ChatGPT and Claude listings are both live. The status line in `integrations/chatgpt/README.md:3` is out of date.
+The ChatGPT and Claude listings are both live. The status line in `integrations/chatgpt/README.md` said otherwise when this note was written; #1160 has corrected it since.
 
 ## Summary
 
