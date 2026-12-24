@@ -40,8 +40,6 @@ const openAccountSecurity = () => router.push("/account-security");
 
 const openSubscription = () => router.push("/subscription");
 
-const openUnits = () => router.push("/measurement-system");
-
 const openSupport = () => router.push("/support");
 
 const openLegal = () => router.push("/legal");
@@ -135,6 +133,12 @@ const ProfileView = () => {
   const language = useAppLanguage();
   const labels = useChoiceLabels();
   const { data: profile } = useProfileQuery();
+
+  // With no Profile there are no units to switch yet: Edit Profile creates
+  // one. Loading or a failed first read (`undefined`) is never taken for
+  // that: the Units screen shows its own spinner or load error.
+  const openUnits = () =>
+    router.push(profile === null ? "/edit-profile" : "/measurement-system");
 
   // Clearing the cache and RevenueCat happens in AuthSync once Clerk signs out.
   // On a failure the User is still signed in: say so, and report anything
