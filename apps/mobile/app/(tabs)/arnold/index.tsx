@@ -62,11 +62,14 @@ import { useArnoldEdits } from "~/hooks/arnold-edits";
 import { useArnoldPlanProposals } from "~/hooks/arnold-plan-proposals";
 import {
   claimKeptArnoldRequest,
+  confirmArnoldAccess,
   failKeptArnoldRequest,
+  forgetArnoldAccess,
   forgetKeptArnoldRequest,
   isAfterPurchaseParam,
   keepArnoldRequest,
   retryKeptArnoldRequest,
+  useArnoldAccessConfirmed,
   useKeptArnoldRequest,
 } from "~/hooks/arnold-request";
 import { useLiveEveError } from "~/hooks/live-eve-error";
@@ -80,6 +83,7 @@ import {
   clearSavedArnoldConversation,
   echoedAttachmentNames,
   echoedMessageCount,
+  echoedMessageTexts,
   getArnoldUrl,
   isRefusedSend,
   loadSavedArnoldConversation,
@@ -236,8 +240,13 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   // Conversation, with what Arnold had echoed before it. Apart from the
   // last send, so its echo is recognised even once the send was counted
   // failed (a turn settling before its echo was seen), never offering
-  // again what Arnold took.
-  const keptSendRef = useRef<{ echoedBefore: number; id: number } | null>(null);
+  // again what Arnold took. Recognised by its text, so the echo of a
+  // message the User typed after it failed never counts as its own.
+  const keptSendRef = useRef<{
+    echoedBefore: number;
+    id: number;
+    text: string;
+  } | null>(null);
 
   // Arnold took a kept request, so the User has Fitme Pro, which the app's
   // own read may not know yet: read again once his answer has settled (a
@@ -250,10 +259,18 @@ const useArnoldChat = (userId: string, composer: Composer) => {
 
     const keptSend = keptSendRef.current;
 
-    if (keptSend && echoed > keptSend.echoedBefore) {
+    if (
+      keptSend &&
+      echoed > keptSend.echoedBefore &&
+      echoedMessageTexts(events)
+        .slice(keptSend.echoedBefore)
+        .includes(keptSend.text)
+    ) {
       keptSendRef.current = null;
       refreshProRef.current = true;
       forgetKeptArnoldRequest(userId, keptSend.id);
+      // Arnold checked their Fitme Pro and let them through.
+      confirmArnoldAccess(userId);
     }
 
     if (lastSentRef.current && echoed > lastSentRef.current.echoedBefore) {
@@ -267,7 +284,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       // or its photos.
       void analytics.send("Arnold Message Sent");
     }
-  }, [echoed, userId]);
+  }, [echoed, events, userId]);
 
   useEffect(() => {
     if (!isRunning && refreshProRef.current) {
@@ -422,6 +439,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     // your plan" and Try Again, whatever stopped it: never the composer, and
     // never a second paywall for someone who has just paid (FIT-1321).
     if (refused && refused.kept !== null) {
+      // Refused before Arnold took it: no echo of it is coming.
+      keptSendRef.current = null;
       failKeptArnoldRequest(userId, refused.kept);
 
       return;
@@ -434,6 +453,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     }
 
     if (action === "paywall") {
+      // Arnold says no Pro after all: the app's own read stands again.
+      forgetArnoldAccess(userId);
       void presentPaywall("arnold_refused_turn");
     }
   }, [composer, eveError, userId]);
@@ -572,7 +593,11 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       }
 
       if (kept !== null) {
-        keptSendRef.current = { echoedBefore: sent.echoedBefore, id: kept };
+        keptSendRef.current = {
+          echoedBefore: sent.echoedBefore,
+          id: kept,
+          text,
+        };
       }
 
       // From here the Conversation carries them: its own count, synced
@@ -804,7 +829,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
 
 const ArnoldChat = ({
   composer,
-  isPro,
+  isPro: isProRead,
   isProFetching,
   userId,
 }: {
@@ -823,6 +848,10 @@ const ArnoldChat = ({
   // disabled and the composer offers a new Conversation (ADR 0018).
   const isConversationFull = useIsConversationFull();
   const { t } = useTranslation();
+  // Pro once Arnold has let the User through, even while the app's own read
+  // still lags their purchase: no paywall answers their next message then.
+  const accessConfirmed = useArnoldAccessConfirmed(userId);
+  const isPro = accessConfirmed || isProRead;
 
   const { afterPurchase, initialMessage } = useLocalSearchParams<{
     afterPurchase?: string;

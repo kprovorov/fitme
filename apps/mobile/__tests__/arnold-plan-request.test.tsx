@@ -328,6 +328,7 @@ describe.each([
     description: "Your answers are kept. Try again in a moment.",
     device: "en-US",
     name: "English",
+    send: "Send message",
     title: "Couldn’t start your plan",
     tryAgain: "Try Again",
   },
@@ -336,6 +337,7 @@ describe.each([
     description: "Ваші відповіді збережено. Спробуйте ще раз за мить.",
     device: "uk-UA",
     name: "Ukrainian",
+    send: "Надіслати повідомлення",
     title: "Не вдалося почати складати план",
     tryAgain: "Спробувати ще раз",
   },
@@ -359,6 +361,13 @@ describe.each([
     });
 
     expect(screen.getByText(copy.description)).toBeTruthy();
+  };
+
+  const typeAndSend = async (text: string) => {
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText(copy.composer), text);
+    await user.press(screen.getByLabelText(copy.send));
+    await settle(queryClient);
   };
 
   const tryAgain = async () => {
@@ -416,6 +425,36 @@ describe.each([
 
     expect(sentTexts()).toEqual([REQUEST]);
     expect(mockPresentPaywall).not.toHaveBeenCalled();
+
+    // Arnold let them through, so the app's still-free read doesn't put a
+    // paywall in front of their next message either.
+    await typeAndSend("Thanks");
+    await waitFor(() => {
+      expect(sentTexts()).toEqual([REQUEST, "Thanks"]);
+    });
+
+    expect(mockPresentPaywall).not.toHaveBeenCalled();
+  });
+
+  it("keeps it when another message goes out after it failed", async () => {
+    fakeRevenueCat.setPro("renewing");
+    fakeArnold.failNextSend("network");
+    await mountWithRequest();
+    await shownFailed();
+    await typeAndSend("Hi");
+    await answered();
+
+    expect(sentTexts()).toEqual(["Hi"]);
+    // That message's echo isn't the kept request's.
+    expect(screen.getByText(copy.title)).toBeTruthy();
+
+    await tryAgain();
+    await waitFor(() => {
+      expect(sentTexts()).toEqual(["Hi", REQUEST]);
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(copy.title)).toBeNull();
   });
 
   it("sends it once when the app learns of the purchase after Try Again", async () => {

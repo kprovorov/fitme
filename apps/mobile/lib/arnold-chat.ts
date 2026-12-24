@@ -448,6 +448,34 @@ export const echoedMessageCount = (
   return count;
 };
 
+/**
+ * The text of each message Arnold has echoed, in order, one per
+ * `delivery.consumed` (its text parts joined by a line break; empty for a
+ * message of photos alone): what tells a send's own echo from the echo of
+ * another message sent after it.
+ */
+export const echoedMessageTexts = (
+  events: readonly SessionStreamEvent[]
+): string[] => {
+  const texts: string[] = [];
+
+  for (const event of events) {
+    if (event.type === "delivery.consumed") {
+      const parts: string[] = [];
+
+      for (const part of event.data.parts) {
+        if (part.kind === "text") {
+          parts.push(part.text);
+        }
+      }
+
+      texts.push(parts.join("\n"));
+    }
+  }
+
+  return texts;
+};
+
 /** The User's current Conversation, enough for eve to resume it. */
 export interface SavedArnoldConversation {
   /** An ordered prefix of the session's stream, to render before resuming. */

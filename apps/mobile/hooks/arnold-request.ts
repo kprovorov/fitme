@@ -141,9 +141,37 @@ export const forgetKeptArnoldRequest = (owner: string, id: number) => {
   }
 };
 
-/** On sign-out: whoever signs in next never meets it. */
-export const clearKeptArnoldRequest = () => {
-  if (kept) {
-    set(null);
+/**
+ * The User Arnold took a request kept after a purchase from, so has Fitme
+ * Pro as far as he's concerned, while the app's own read can still lag the
+ * purchase: the screen doesn't answer their next message with a paywall on
+ * that read alone. In memory only, for the one User, until a refusal of
+ * Arnold's says otherwise or they sign out.
+ */
+let confirmedOwner: string | null = null;
+
+/** Arnold took `owner`'s kept request: his own check let them through. */
+export const confirmArnoldAccess = (owner: string) => {
+  if (confirmedOwner !== owner) {
+    confirmedOwner = owner;
+    set(kept);
   }
+};
+
+/** Arnold refused `owner` for no Pro after all: the app's read stands. */
+export const forgetArnoldAccess = (owner: string) => {
+  if (confirmedOwner === owner) {
+    confirmedOwner = null;
+    set(kept);
+  }
+};
+
+/** Whether Arnold has let `owner` through since the app last knew. */
+export const useArnoldAccessConfirmed = (owner: string) =>
+  useSyncExternalStore(subscribe, () => confirmedOwner === owner);
+
+/** On sign-out: whoever signs in next never meets either. */
+export const clearKeptArnoldRequest = () => {
+  confirmedOwner = null;
+  set(null);
 };
