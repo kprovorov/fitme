@@ -277,6 +277,79 @@ const libraryExercises = [
   },
 ];
 
+/** The answers a Profile holds, each `null` while the User hasn't said. */
+interface ProfileAnswers {
+  readonly age: number | null;
+  readonly experience_level: string | null;
+  readonly frequency: number | null;
+  readonly gender: string | null;
+  readonly goal: string | null;
+  readonly height: number | null;
+  readonly place: string | null;
+  readonly weight: number | null;
+  readonly workout_duration: number | null;
+}
+
+/**
+ * A metric Profile as get_user_profile answers it: every answer the User
+ * hasn't given `null`, the five Training preferences included.
+ */
+export const userProfile = (answers: Partial<ProfileAnswers>) => ({
+  age: null,
+  experience_level: null,
+  frequency: null,
+  gender: null,
+  goal: null,
+  height: null,
+  measurement_system: "metric",
+  place: null,
+  units: { height: "cm", weight: "kg" },
+  weight: null,
+  workout_duration: null,
+  ...answers,
+});
+
+/**
+ * The five Training preferences onboarding asks for, as a Profile holds
+ * them, and the request the app sends Arnold from them, in the plan form's
+ * own words (`planner.message` in the English catalog).
+ */
+export const onboardingPreferences = {
+  experience_level: "beginner",
+  frequency: 3,
+  goal: "muscle-gain",
+  place: "gym",
+  workout_duration: 60,
+} as const;
+
+export const ONBOARDING_REQUEST = [
+  "Please create a workout plan for me with the following details:",
+  "- Goal: Gain Muscle",
+  "- Experience: Beginner",
+  "- Workout duration: 60 minutes",
+  "- Place: Gym",
+  "- Frequency: 3 days per week",
+].join("\n");
+
+/**
+ * get_user_profile answering `profile`, and update_user_profile recorded
+ * rather than run: listed first, so they win over `readToolStubs`' Profile.
+ */
+export const profileStubs = (
+  profile: ReturnType<typeof userProfile>
+): readonly ToolStub[] => [
+  {
+    id: "this-profile",
+    outcome: { response: profile },
+    tool: "get_user_profile",
+  },
+  {
+    id: "update-this-profile",
+    outcome: { response: profile },
+    tool: "update_user_profile",
+  },
+];
+
 /**
  * Every read tool, stubbed; fallbacks last (the first matching rule wins).
  */
@@ -284,14 +357,12 @@ export const readToolStubs: readonly ToolStub[] = [
   {
     id: "profile",
     outcome: {
-      response: {
+      response: userProfile({
         age: 32,
         gender: "male",
         height: 180,
-        measurement_system: "metric",
-        units: { height: "cm", weight: "kg" },
         weight: 82,
-      },
+      }),
     },
     tool: "get_user_profile",
   },
@@ -770,6 +841,23 @@ const exerciseNames = {
   [SQUAT]: "Back Squat",
 } as const;
 
+/** get_exercise_history answering no history for one exercise, under `id`'s prefix. */
+const noHistory = (prefix: string, slug: string, name: string): ToolStub => ({
+  id: `${prefix}-${slug}`,
+  match: { exercise_slug: { const: slug } },
+  outcome: {
+    response: {
+      best_result: null,
+      entries: [],
+      exercise_slug: slug,
+      name,
+      total: 0,
+      weight_unit: "kg",
+    },
+  },
+  tool: "get_exercise_history",
+});
+
 /** What propose_plan answers once the User accepted and the save landed. */
 const savedProposal = {
   changes: {
@@ -799,26 +887,65 @@ export const proposalStubs: readonly ToolStub[] = [
     tool: "get_active_plan",
   },
   ...cardStubs,
-  ...Object.entries(exerciseNames).map(([slug, name]): ToolStub => ({
-    id: `no-history-${slug}`,
-    match: { exercise_slug: { const: slug } },
-    outcome: {
-      response: {
-        best_result: null,
-        entries: [],
-        exercise_slug: slug,
-        name,
-        total: 0,
-        weight_unit: "kg",
-      },
-    },
-    tool: "get_exercise_history",
-  })),
+  ...Object.entries(exerciseNames).map(([slug, name]) =>
+    noHistory("no-history", slug, name)
+  ),
   {
     id: "save-proposal",
     outcome: { response: savedProposal },
     tool: "propose_plan",
   },
+];
+
+/**
+ * A User who has never trained, to go before `proposalStubs`: no Plan, no
+ * workout session, zero lifetime totals and no history for any exercise the
+ * searches answer, the Bench Press included, so no weight of a new plan can
+ * come from history. The errors are the tools' own.
+ */
+export const firstTimerStubs: readonly ToolStub[] = [
+  {
+    id: "no-active-plan",
+    outcome: { response: { error: "No active plan found" } },
+    tool: "get_active_plan",
+  },
+  {
+    id: "no-plans",
+    outcome: { response: [] },
+    tool: "get_plans",
+  },
+  {
+    id: "no-workouts",
+    outcome: { response: [] },
+    tool: "get_workouts_history",
+  },
+  {
+    id: "no-open-workout-session",
+    outcome: { response: { error: "No workout session is open" } },
+    tool: "get_open_workout_session",
+  },
+  {
+    id: "no-weekly-goal",
+    outcome: {
+      response: { error: "No active plan, so the user has no Weekly goal" },
+    },
+    tool: "get_weekly_goal",
+  },
+  {
+    id: "no-lifetime-totals",
+    outcome: {
+      response: {
+        duration_seconds: 0,
+        volume: 0,
+        weight_unit: "kg",
+        workout_count: 0,
+      },
+    },
+    tool: "get_lifetime_totals",
+  },
+  ...Object.entries({ ...exerciseNames, [BENCH]: "Bench Press" }).map(
+    ([slug, name]) => noHistory("never-trained", slug, name)
+  ),
 ];
 
 /** propose_plan's refusal on Accept when the Plan moved on: `PLAN_CHANGED`'s text. */
