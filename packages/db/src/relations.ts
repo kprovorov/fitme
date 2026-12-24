@@ -17,9 +17,15 @@ import {
 export const personalRecordsRelations = relations(
   personalRecords,
   ({ one }) => ({
-    workoutSession: one(workoutSessions, {
+    workoutSession_workoutId: one(workoutSessions, {
+      fields: [personalRecords.workoutId],
+      references: [workoutSessions.id],
+      relationName: "personalRecords_workoutId_workoutSessions_id",
+    }),
+    workoutSession_workoutSessionId: one(workoutSessions, {
       fields: [personalRecords.workoutSessionId],
       references: [workoutSessions.id],
+      relationName: "personalRecords_workoutSessionId_workoutSessions_id",
     }),
   })
 );
@@ -103,7 +109,12 @@ export const workoutSessionProgressRelations = relations(
 export const workoutSessionsRelations = relations(
   workoutSessions,
   ({ one, many }) => ({
-    personalRecords: many(personalRecords),
+    personalRecords_workoutId: many(personalRecords, {
+      relationName: "personalRecords_workoutId_workoutSessions_id",
+    }),
+    personalRecords_workoutSessionId: many(personalRecords, {
+      relationName: "personalRecords_workoutSessionId_workoutSessions_id",
+    }),
     plan: one(plans, {
       fields: [workoutSessions.planId],
       references: [plans.id],

@@ -115,6 +115,7 @@ export const personalRecords = pgTable(
     reps: integer().notNull(),
     userId: text("user_id").notNull(),
     weight: numeric({ precision: 8, scale: 2 }).notNull(),
+    workoutId: uuid("workout_id"),
     workoutSessionId: uuid("workout_session_id").notNull(),
   },
   (table) => [
@@ -123,6 +124,11 @@ export const personalRecords = pgTable(
       table.userId.asc().nullsLast().op("text_ops")
     ),
     foreignKey({
+      columns: [table.workoutId],
+      foreignColumns: [workoutSessions.id],
+      name: "personal_records_workout_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
       columns: [table.workoutSessionId],
       foreignColumns: [workoutSessions.id],
       name: "personal_records_workout_session_id_fkey",
@@ -130,6 +136,10 @@ export const personalRecords = pgTable(
     unique("personal_records_session_exercise_key").on(
       table.workoutSessionId,
       table.exerciseSlug
+    ),
+    unique("personal_records_workout_exercise_key").on(
+      table.exerciseSlug,
+      table.workoutId
     ),
     pgPolicy("personal_records_backend_delete", {
       as: "permissive",
@@ -166,6 +176,10 @@ export const personalRecords = pgTable(
     ),
     check("personal_records_reps_check", sql`reps > 0`),
     check("personal_records_weight_check", sql`weight >= (0)::numeric`),
+    check(
+      "personal_records_workout_id_matches",
+      sql`NOT (workout_id IS DISTINCT FROM workout_session_id)`
+    ),
   ]
 );
 export const plans = pgTable(
