@@ -3,7 +3,7 @@ import { rateLimitedFor } from "@fitme/api-client";
 import { useCalendars } from "expo-localization";
 import { Stack, useRouter } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
@@ -28,6 +28,7 @@ import {
 } from "~/components/profile/profile-photo-button";
 import { Text } from "~/components/ui/text";
 import HomeView from "~/components/views/home-view";
+import { useOpenOnboarding } from "~/hooks/open-onboarding";
 import {
   useActivePlanQuery,
   usePlanSummariesQuery,
@@ -38,7 +39,6 @@ import {
   useOpenWorkoutSessionQuery,
   useWorkoutSessionHistoryQuery,
 } from "~/hooks/queries/workout-sessions";
-import { claimOnboarding } from "~/lib/onboarding";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
 
@@ -170,14 +170,8 @@ const HomeScreen = () => {
 
   const router = useRouter();
 
-  useEffect(() => {
-    // `null` means the Profile loaded and there is none; `undefined` means it
-    // has not loaded (or failed), so do not send the User to onboarding yet.
-    // Once per signed-in User, not per Clerk `user` object (FIT-1254).
-    if (userId && profile === null && claimOnboarding(userId)) {
-      router.push("/onboarding");
-    }
-  }, [profile, userId, router]);
+  // Once per signed-in User, not per Clerk `user` object (FIT-1254).
+  useOpenOnboarding(userId, profile);
 
   const openProfile = useCallback(() => router.push("/profile"), [router]);
   const profilePhoto = useProfilePhoto();

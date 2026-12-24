@@ -10,7 +10,13 @@
  * client (no PostHog provider in the tree, so no touch autocapture), and sends
  * nothing unless `shouldSendAnalytics` (`~/lib/analytics-decision`) says so.
  */
-import type { Gender, MeasurementSystem } from "@fitme/core";
+import type {
+  ExperienceLevel,
+  Gender,
+  Goal,
+  MeasurementSystem,
+  Place,
+} from "@fitme/core";
 import { PostHog } from "posthog-react-native";
 import type {
   PostHogCustomStorage,
@@ -129,10 +135,19 @@ export interface AnalyticsEvents {
   "Plan Update Accepted": PlanUpdateProperties;
   "Plan Update Declined": PlanUpdateProperties;
   "Plan Update Suggested": PlanChangeCounts & PlanUpdateProperties;
+  /**
+   * A Profile filled in by onboarding: each answer given, an answer the User
+   * didn't give left out, and the measurement system as `weight_unit`.
+   */
   "Profile Filled": {
-    age: number;
-    gender: Gender;
+    age?: number;
+    experience_level?: ExperienceLevel;
+    frequency?: number;
+    gender?: Gender;
+    goal?: Goal;
+    place?: Place;
     weight_unit: MeasurementSystem;
+    workout_duration?: number;
   };
   "Set Removed": { exercise_id: string; logged: boolean; session_id: string };
   /** A logged set, never its reps or weight: training results stay ours. */

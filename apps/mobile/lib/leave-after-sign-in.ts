@@ -83,3 +83,7 @@ export const leaveAfterSignIn = (): void => {
   router.dismissTo(AFTER_QUESTIONS);
   router.replace(AFTER_SIGN_IN);
 };
+
+/** Whether onboarding's landing is open, saving the answers. */
+export const isOnboardingLandingOpen = (): boolean =>
+  onboardingScreens().includes(LANDING);
