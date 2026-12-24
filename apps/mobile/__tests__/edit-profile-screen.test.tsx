@@ -41,9 +41,14 @@ import {
 } from "~/test-utils/query-client";
 import { signInAs } from "~/test-utils/signed-in-user";
 
+// The header's Done is a button here, as its native item is.
 jest.mock("expo-router", () => ({
   router: { back: jest.fn() },
-  Stack: { Screen: () => null },
+  Stack: {
+    Screen: jest.requireActual<typeof import("~/test-utils/router-stub")>(
+      "~/test-utils/router-stub"
+    ).StackScreenStub,
+  },
 }));
 
 jest.mock("@sentry/react-native", () => ({ captureException: jest.fn() }));
@@ -169,6 +174,10 @@ const pick = async (field: string, value: number) => {
   await fireEvent.press(screen.getByRole("button", { name: field }));
   await fireEvent.press(screen.getByTestId(`wheel-${value}`));
 };
+
+/** The header's Done, there while a wheel is open. */
+const pressDone = () =>
+  fireEvent.press(screen.getByRole("button", { name: "Done" }));
 
 const FIRST_NAME = "edit-profile-first-name-input";
 const LAST_NAME = "edit-profile-last-name-input";
@@ -652,6 +661,19 @@ describe("EditProfileScreen", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
+  it("fills an answer as its wheel opens when creating a Profile, Done or not", async () => {
+    await mount();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Age" }));
+    expect(screen.getByText("25 y.o.")).toBeTruthy();
+    await pressDone();
+    expect(screen.getByText("25 y.o.")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Weight" }));
+    await fireEvent.press(screen.getByText("Gender"));
+    expect(screen.getByText("80 kg")).toBeTruthy();
+  });
+
   it.each([
     ["a 5xx", { status: 503 }],
     ["a network failure", "network"],
@@ -722,6 +744,38 @@ describe("EditProfileScreen", () => {
     });
     expect(router.back).toHaveBeenCalledTimes(1);
   });
+
+  // The decimals a units conversion leaves, which the wheel shows rounded.
+  it.each([
+    ["metric", "Age", "32 y.o.", { age: 32 }],
+    ["metric", "Weight", "82.55 kg", { weight: 82.55 }],
+    ["metric", "Height", "180.34 cm", { height: 180.34 }],
+    ["us", "Weight", "181.88 lbs", { weight: 181.88 }],
+    ["us", "Height", "5′ 5″", { height: 65.35 }],
+  ])(
+    "changes nothing on Done over a saved value: %s %s",
+    async (system, field, shown, saved) => {
+      backend.seedProfile(FAKE_USER_ID, {
+        measurement_system: system,
+        ...saved,
+      });
+      await mount();
+
+      await fireEvent.press(screen.getByRole("button", { name: field }));
+      await pressDone();
+
+      expect(
+        screen.getByRole("button", { name: field })
+      ).toHaveAccessibilityValue({ text: shown });
+      expect(screen.getByTestId(SAVE)).toBeDisabled();
+
+      await fireEvent.changeText(screen.getByTestId(FIRST_NAME), "Pepper");
+      await save();
+
+      expect(writes()).toEqual([]);
+      expect(backend.profile(FAKE_USER_ID)).toMatchObject(saved);
+    }
+  );
 
   it("only offers values inside the shared bounds", async () => {
     backend.seedProfile(FAKE_USER_ID);
@@ -970,17 +1024,29 @@ describe("editProfileScreen with answers missing", () => {
     expect(writes().map(({ body }) => body)).toEqual([{ gender: "female" }]);
   });
 
-  it("keeps an answer empty when its wheel is opened and closed without a pick", async () => {
+  // Every way of closing a wheel but Done, which takes its number.
+  it.each([
+    [
+      "a tap on the field again",
+      () => fireEvent.press(screen.getByRole("button", { name: "Age" })),
+    ],
+    ["a tap outside", () => fireEvent.press(screen.getByText("Gender"))],
+    [
+      "moving to a name",
+      () => fireEvent(screen.getByTestId(FIRST_NAME), "focus"),
+    ],
+  ])("keeps an answer empty when %s closes its wheel", async (_way, close) => {
     seedEmptyProfile();
     await mount();
 
-    const age = screen.getByRole("button", { name: "Age" });
-    await fireEvent.press(age);
+    await fireEvent.press(screen.getByRole("button", { name: "Age" }));
     // The wheel stands on a value, but nothing was picked.
     expect(screen.getByTestId("wheel-25")).toBeTruthy();
-    await fireEvent.press(age);
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    await close();
 
-    expect(age).toHaveAccessibilityValue({ text: "Not Set" });
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(screen.getAllByText("Not Set")).toHaveLength(3);
     expect(screen.getByTestId(SAVE)).toBeDisabled();
 
     await fireEvent.changeText(screen.getByTestId(FIRST_NAME), "Pepper");
@@ -989,6 +1055,74 @@ describe("editProfileScreen with answers missing", () => {
     expect(writes()).toEqual([]);
     expect(backend.profile(FAKE_USER_ID)?.age).toBeNull();
   });
+
+  it("takes only the open wheel's number on Done after moving between fields", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Age" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Height" }));
+    expect(screen.getAllByText("Not Set")).toHaveLength(3);
+    expect(screen.getByTestId(SAVE)).toBeDisabled();
+
+    await pressDone();
+    await save();
+
+    expect(writes().map(({ body }) => body)).toEqual([{ height: 176 }]);
+  });
+
+  it("writes nothing when the screen is left with an untouched wheel open", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Age" }));
+    await screen.unmount();
+    await settle(queryClient);
+
+    expect(writes()).toEqual([]);
+    expect(backend.profile(FAKE_USER_ID)?.age).toBeNull();
+  });
+
+  it("keeps the number the User picked on Done", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    await pick("Age", 41);
+    await pressDone();
+    await save();
+
+    expect(writes().map(({ body }) => body)).toEqual([{ age: 41 }]);
+  });
+
+  it.each([
+    ["metric", "Age", "25 y.o.", { age: 25 }],
+    ["metric", "Weight", "80 kg", { weight: 80 }],
+    ["metric", "Height", "176 cm", { height: 176 }],
+    ["us", "Age", "25 y.o.", { age: 25 }],
+    ["us", "Weight", "176 lbs", { weight: 176 }],
+    ["us", "Height", "5′ 0″", { height: 60 }],
+  ])(
+    "takes the number an untouched wheel shows on Done: %s %s",
+    async (system, field, shown, body) => {
+      seedEmptyProfile({ measurement_system: system });
+      await mount();
+
+      await fireEvent.press(screen.getByRole("button", { name: field }));
+      expect(screen.getByTestId(SAVE)).toBeDisabled();
+      await pressDone();
+
+      expect(
+        screen.getByRole("button", { name: field })
+      ).toHaveAccessibilityValue({ text: shown });
+      expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+      expect(screen.getAllByText("Not Set")).toHaveLength(2);
+
+      await save();
+
+      expect(writes().map((write) => write.body)).toEqual([body]);
+      expect(backend.profile(FAKE_USER_ID)).toMatchObject(body);
+    }
+  );
 
   it("sends every missing answer the User gives, and nothing else", async () => {
     seedEmptyProfile();
