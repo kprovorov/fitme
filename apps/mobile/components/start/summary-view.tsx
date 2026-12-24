@@ -18,7 +18,7 @@ import { H1 } from "~/components/ui/typography";
 import { useNavigateOnce } from "~/hooks/navigate-once";
 import { changeProfile, saveProfileChanges } from "~/hooks/profile-changes";
 import type { Profile } from "~/hooks/queries/profiles";
-import { shouldAskForPromoCode } from "~/hooks/revenueCat";
+import { shouldAskBeforePaywall } from "~/hooks/revenueCat";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { shownBodyValue, spokenBodyValue } from "~/lib/body-values";
 import { useChoiceLabels } from "~/lib/choices";
@@ -142,7 +142,7 @@ interface SummaryViewProps {
  * scrolls when it doesn't fit. A change shows at once and is saved as it's
  * made (`~/hooks/profile-changes`). Get my plan waits for what's still being
  * saved and for whether this User is asked for a promo code
- * (`shouldAskForPromoCode`, a few seconds at most); opening a wheel meanwhile
+ * (`shouldAskBeforePaywall`, a few seconds at most); opening a wheel meanwhile
  * takes it back. A failed save says so over
  * it, as the Profile form does (a rate limit gives the wait), with Try Again;
  * Get my plan tries again too, and goes on only once everything is saved. At
@@ -189,7 +189,7 @@ export const SummaryView = ({
     waitingFor.current = press;
     setIsWaiting(true);
 
-    const asking = shouldAskForPromoCode();
+    const asking = shouldAskBeforePaywall();
     let isSaved = await saveProfileChanges(queryClient);
     const isAsked = isSaved && (await asking);
 

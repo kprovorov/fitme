@@ -2,12 +2,14 @@
  * Where the app reads a Creator code from, and who has paid before, over
  * the fake RevenueCat customer's own customer info.
  */
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import Purchases from "react-native-purchases";
 
 import {
+  CREATOR_OFFER_WAIT_MS,
   creatorCodeOf,
   hasPaidBefore,
+  prepareCreatorOffer,
   shouldAskForCreatorCode,
 } from "~/lib/creator-code";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
@@ -82,5 +84,28 @@ describe("shouldAskForCreatorCode", () => {
     expect(
       shouldAskForCreatorCode(null, await Purchases.getCustomerInfo())
     ).toBe(false);
+  });
+});
+
+describe("prepareCreatorOffer", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("promises nothing when the store never answers, rather than wait forever", async () => {
+    jest.useFakeTimers();
+    fakeRevenueCat.holdTrialChecks();
+    const offer = prepareCreatorOffer(MIKE.code);
+    await jest.advanceTimersByTimeAsync(CREATOR_OFFER_WAIT_MS);
+
+    await expect(offer).resolves.toBe("none");
+    expect(fakeRevenueCat.attributes).toEqual({ creator_code: MIKE.code });
+  });
+
+  it("answers the free month, and leaves no timer behind", async () => {
+    jest.useFakeTimers();
+
+    await expect(prepareCreatorOffer(MIKE.code)).resolves.toBe("free_month");
+    expect(jest.getTimerCount()).toBe(0);
   });
 });

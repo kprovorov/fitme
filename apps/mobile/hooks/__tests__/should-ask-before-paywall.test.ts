@@ -14,8 +14,8 @@ import {
 } from "@jest/globals";
 
 import {
-  PROMO_CODE_ANSWER_WAIT_MS,
-  shouldAskForPromoCode,
+  ASK_BEFORE_PAYWALL_WAIT_MS,
+  shouldAskBeforePaywall,
 } from "~/hooks/revenueCat";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
 
@@ -40,7 +40,7 @@ const ask = () => {
   const said: { answer: boolean | null } = { answer: null };
 
   const listen = async () => {
-    said.answer = await shouldAskForPromoCode();
+    said.answer = await shouldAskBeforePaywall();
   };
 
   void listen();
@@ -62,7 +62,7 @@ describe("the wait for who is asked for a promo code", () => {
   it("asks after a few seconds when the App Store never answers", async () => {
     fakeRevenueCat.holdTrialChecks();
     const said = ask();
-    await pass(PROMO_CODE_ANSWER_WAIT_MS - 1);
+    await pass(ASK_BEFORE_PAYWALL_WAIT_MS - 1);
 
     expect(said.answer).toBeNull();
 
@@ -71,22 +71,12 @@ describe("the wait for who is asked for a promo code", () => {
     expect(said.answer).toBe(true);
   });
 
-  it("waits only once when neither answers", async () => {
+  it("asks as soon when RevenueCat never answers", async () => {
     fakeRevenueCat.holdReads();
-    fakeRevenueCat.holdTrialChecks();
     const said = ask();
-    await pass(PROMO_CODE_ANSWER_WAIT_MS);
+    await pass(ASK_BEFORE_PAYWALL_WAIT_MS);
 
     expect(said.answer).toBe(true);
-  });
-
-  it("goes by the App Store's answer when RevenueCat's never comes", async () => {
-    fakeRevenueCat.holdReads();
-    fakeRevenueCat.setTrialEligibility("ineligible");
-    const said = ask();
-    await pass(PROMO_CODE_ANSWER_WAIT_MS);
-
-    expect(said.answer).toBe(false);
   });
 
   it("doesn't wait for the App Store about someone who has paid", async () => {

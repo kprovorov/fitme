@@ -1,7 +1,7 @@
 /**
  * Onboarding's promo code sheet (ADR 0032, FIT-1333; the iOS Figma file,
  * Onboarding v2 / Promo Sheet), which Get my plan opens over the summary for
- * a User who may have a code (`shouldAskForPromoCode`). Users read "promo
+ * a User who may have a code (`shouldAskBeforePaywall`). Users read "promo
  * code"; the code is a Creator code.
  *
  * The form is `usePromoCodeForm`, shared with the Subscription screen's
@@ -17,8 +17,9 @@
 import { router, Stack, useFocusEffect, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
+import { KeyboardEvents } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AndroidGrabber } from "~/components/grabber";
@@ -31,6 +32,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { H2 } from "~/components/ui/typography";
+import { useNavigateOnce } from "~/hooks/navigate-once";
 import { useChangedProfile } from "~/hooks/profile-changes";
 import { usePromoCodeForm } from "~/hooks/promo-code";
 import type { AcceptedCreatorCode } from "~/hooks/promo-code";
@@ -62,12 +64,12 @@ const useFormAboveKeyboard = () => {
   }, [height, insets.top]);
 
   useEffect(() => {
-    const shown = Keyboard.addListener("keyboardDidShow", (event) => {
-      keyboardHeight.current = event.endCoordinates.height;
+    const shown = KeyboardEvents.addListener("keyboardDidShow", (event) => {
+      keyboardHeight.current = event.height;
       showForm();
     });
 
-    const hidden = Keyboard.addListener("keyboardDidHide", () => {
+    const hidden = KeyboardEvents.addListener("keyboardDidHide", () => {
       keyboardHeight.current = 0;
     });
 
@@ -153,18 +155,13 @@ const OnboardingPromoCodeSheet = () => {
     }, [isMissing, release])
   );
 
-  // Set at once on the first press, so a double tap leaves once.
-  const leaving = useRef(false);
+  const navigateOnce = useNavigateOnce();
 
-  const leave = useCallback(() => {
-    if (leaving.current) {
-      return;
-    }
-
-    leaving.current = true;
-    release();
-    leaveForWorkoutTab();
-  }, [release]);
+  const leave = () =>
+    navigateOnce(() => {
+      release();
+      leaveForWorkoutTab();
+    });
 
   return (
     <>
@@ -181,10 +178,14 @@ const OnboardingPromoCodeSheet = () => {
         }
         keyboardShouldPersistTaps="handled"
         ref={scrollView}
+        stickyHeaderIndices={[0]}
         testID="onboarding-promo-code-sheet"
       >
-        <AndroidGrabber />
-        <View className="gap-md px-sm pb-sm pt-9.5">
+        {/* Behind the grabber, so what scrolls under it doesn't show there. */}
+        <View className="bg-background h-6">
+          <AndroidGrabber />
+        </View>
+        <View className="gap-md px-sm pb-sm pt-3.5">
           {accepted ? (
             <>
               <Accepted {...accepted} />

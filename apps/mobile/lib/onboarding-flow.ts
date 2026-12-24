@@ -55,7 +55,7 @@ export const SUMMARY_WHEELS = {
 
 /**
  * "Got a promo code?", the sheet Get my plan opens over the summary for a
- * User who may have one (`shouldAskForPromoCode`).
+ * User who may have one (`shouldAskBeforePaywall`).
  */
 export const ONBOARDING_PROMO_CODE =
   `${ONBOARDING_SUMMARY}/promo-code` as const;

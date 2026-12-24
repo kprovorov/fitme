@@ -14,6 +14,7 @@ import {
 import type { CreatorOffer } from "~/lib/creator-code";
 import { subscriptionOf } from "~/lib/subscription";
 import type { Subscription } from "~/lib/subscription";
+import { withinTime } from "~/lib/within-time";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
 
@@ -100,10 +101,10 @@ export const useCreatorOfferQuery = createQuery<CreatorOffer, { code: string }>(
 );
 
 /**
- * How long Get my plan waits for RevenueCat and the store before it goes on
- * without their answer.
+ * How long Get my plan waits for RevenueCat and the App Store before it goes
+ * on without their answer.
  */
-export const PROMO_CODE_ANSWER_WAIT_MS = 4000;
+export const ASK_BEFORE_PAYWALL_WAIT_MS = 4000;
 
 /** What `read` answers, or `undefined` when it fails, which is reported. */
 const answerOrNone = async <T>(
@@ -116,52 +117,29 @@ const answerOrNone = async <T>(
   }
 };
 
+/** Whether nothing known rules out a free month for a User with no code. */
+const mayTakeFreeMonth = async (): Promise<boolean> =>
+  shouldAskForCreatorCode(null, await answerOrNone(readSignedInCustomer)) &&
+  (await answerOrNone(isFreeTrialUsed)) !== true;
+
 /**
  * Whether onboarding asks the signed-in User for a promo code before the
  * paywall (`app/start/summary/promo-code.tsx`): not one who has a code, has
  * paid before or has used the free trial, who could only be promised a free
  * month they can't have. Whatever can't be read, or takes longer than
- * `PROMO_CODE_ANSWER_WAIT_MS`, counts as not known, and then they're asked.
+ * `ASK_BEFORE_PAYWALL_WAIT_MS`, counts as not known, and then they're asked.
  * The Subscription screen's rule is its own (`shouldAskForCreatorCode`).
  * Never rejects: a failure is reported.
  */
-export const shouldAskForPromoCode = async (): Promise<boolean> => {
-  const creatorCode = creatorCodeOf(getClerk().user);
-
-  if (creatorCode !== null) {
+export const shouldAskBeforePaywall = async (): Promise<boolean> => {
+  if (creatorCodeOf(getClerk().user) !== null) {
     return false;
   }
 
-  if (IS_E2E) {
-    return true;
-  }
-
-  const tooLong = Promise.withResolvers<undefined>();
-
-  const timer = setTimeout(
-    tooLong.resolve,
-    PROMO_CODE_ANSWER_WAIT_MS,
-    undefined
+  return (
+    IS_E2E ||
+    (await withinTime(mayTakeFreeMonth(), ASK_BEFORE_PAYWALL_WAIT_MS, true))
   );
-
-  // Both asked at once, sharing the one wait.
-  const customerInfo = Promise.race([
-    answerOrNone(readSignedInCustomer),
-    tooLong.promise,
-  ]);
-
-  const trialUsed = Promise.race([
-    answerOrNone(isFreeTrialUsed),
-    tooLong.promise,
-  ]);
-
-  const isAsked =
-    shouldAskForCreatorCode(creatorCode, await customerInfo) &&
-    (await trialUsed) !== true;
-
-  clearTimeout(timer);
-
-  return isAsked;
 };
 
 /**

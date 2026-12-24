@@ -43,10 +43,8 @@ import { renderRouter } from "~/test-utils/render-router";
 import { signInAs } from "~/test-utils/signed-in-user";
 
 // Jest's window answers a text scale of 2, an accessibility size.
-let mockStacked = false;
-
 jest.mock("~/hooks/stacked-layout", () => ({
-  useStackedLayout: () => mockStacked,
+  useStackedLayout: () => false,
 }));
 
 // The real router; only a screen's native header is drawn, as plain views.
@@ -259,7 +257,6 @@ const press = async (testID: string) => {
 const getMyPlan = () => press("get-my-plan-button");
 
 beforeEach(() => {
-  mockStacked = false;
   backend.reset();
   overrideNewOnboarding(true);
   fakeClerk.setUser({ id: FAKE_USER_ID });
