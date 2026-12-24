@@ -975,7 +975,9 @@
       "options": {
         "fat-loss": "体重を減らす",
         "muscle-gain": "筋肉をつける",
-        "general-health-fitness": "健康を改善する"
+        "general-health-fitness": "健康を改善する",
+        "recomposition": "脂肪を減らして筋肉をつける",
+        "strength-performance": "筋力を高める"
       }
     },
     "experience": {
@@ -1115,6 +1117,12 @@
     "weight": "体重",
     "height": "身長",
     "notSet": "未設定",
+    "training": {
+      "title": "トレーニング",
+      "daysAWeek": "週の日数",
+      "workoutLength": "ワークアウト時間",
+      "menuHint": "メニューを開きます"
+    },
     "done": "完了",
     "ageValue_other": "{{count, number}}歳",
     "feet_other": "{{count, number}}フィート",

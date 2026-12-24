@@ -1049,7 +1049,9 @@
       "options": {
         "fat-loss": "Perdre pes",
         "muscle-gain": "Guanyar múscul",
-        "general-health-fitness": "Millorar la salut"
+        "general-health-fitness": "Millorar la salut",
+        "recomposition": "Perdre greix i guanyar múscul",
+        "strength-performance": "Guanyar força"
       }
     },
     "experience": {
@@ -1197,6 +1199,12 @@
     "weight": "Pes",
     "height": "Alçada",
     "notSet": "Sense definir",
+    "training": {
+      "title": "Entrenament",
+      "daysAWeek": "Dies per setmana",
+      "workoutLength": "Durada de l'entrenament",
+      "menuHint": "Obre un menú"
+    },
     "done": "Fet",
     "ageValue_one": "{{count, number}} any",
     "ageValue_other": "{{count, number}} anys",

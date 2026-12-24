@@ -1012,7 +1012,9 @@
       "options": {
         "fat-loss": "Lose weight",
         "muscle-gain": "Gain muscle",
-        "general-health-fitness": "Improve health"
+        "general-health-fitness": "Improve health",
+        "recomposition": "Lose fat, gain muscle",
+        "strength-performance": "Build strength"
       }
     },
     "experience": {
@@ -1156,6 +1158,12 @@
     "weight": "Weight",
     "height": "Height",
     "notSet": "Not Set",
+    "training": {
+      "title": "Training",
+      "daysAWeek": "Days a week",
+      "workoutLength": "Workout length",
+      "menuHint": "Opens a menu"
+    },
     "done": "Done",
     "ageValue_one": "{{count, number}} y.o.",
     "ageValue_other": "{{count, number}} y.o.",

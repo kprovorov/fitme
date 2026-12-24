@@ -1086,7 +1086,9 @@
       "options": {
         "fat-loss": "Скинути вагу",
         "muscle-gain": "Набрати м’язи",
-        "general-health-fitness": "Тримати форму"
+        "general-health-fitness": "Тримати форму",
+        "recomposition": "Скинути жир і набрати м’язи",
+        "strength-performance": "Розвинути силу"
       }
     },
     "experience": {
@@ -1238,6 +1240,12 @@
     "weight": "Вага",
     "height": "Зріст",
     "notSet": "Не вказано",
+    "training": {
+      "title": "Тренування",
+      "daysAWeek": "Днів на тиждень",
+      "workoutLength": "Тривалість тренування",
+      "menuHint": "Відкриває меню"
+    },
     "done": "Готово",
     "ageValue_one": "{{count, number}} рік",
     "ageValue_few": "{{count, number}} роки",

@@ -975,7 +975,9 @@
       "options": {
         "fat-loss": "减重",
         "muscle-gain": "增肌",
-        "general-health-fitness": "改善健康"
+        "general-health-fitness": "改善健康",
+        "recomposition": "减脂增肌",
+        "strength-performance": "提升力量"
       }
     },
     "experience": {
@@ -1115,6 +1117,12 @@
     "weight": "体重",
     "height": "身高",
     "notSet": "未设置",
+    "training": {
+      "title": "训练",
+      "daysAWeek": "每周天数",
+      "workoutLength": "训练时长",
+      "menuHint": "打开菜单"
+    },
     "done": "完成",
     "ageValue_other": "{{count, number}}岁",
     "feet_other": "{{count, number}}英尺",
