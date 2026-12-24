@@ -5,8 +5,11 @@
  * Tapping one switches to it in place, so back goes to the Workout Session
  * however often the User switched; an unsaved note asks first, a rest keeps
  * counting, a save failing after the switch says so in a toast, and a
- * Workout Session finished elsewhere still moves on without asking. A
- * Workout Session with one Exercise has no tabs, open or finished.
+ * Workout Session finished elsewhere still moves on without asking. While
+ * the Workout Session is open the row ends with "+" (FIT-1294), which opens
+ * the Exercise picker and lands on the Exercise it adds, with one blank set;
+ * so it shows with a single Exercise too. A finished Workout Session has no
+ * "+", and no row with a single Exercise.
  *
  * Mounts the real screens on the real expo-router over the fake Public API,
  * with the app's Toaster beside them.
@@ -31,6 +34,7 @@ import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
 import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
 import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
+import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import { Toaster } from "~/components/ui/toast";
 import {
@@ -40,6 +44,7 @@ import {
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
+import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import {
   backend,
@@ -78,6 +83,8 @@ jest.mock("~/lib/clerk", () => ({
     typeof import("~/test-utils/signed-in-user")
   >("~/test-utils/signed-in-user").getCurrentUserId,
 }));
+
+jest.mock("@sentry/react-native", () => ({ captureException: jest.fn() }));
 
 jest.mock("react-native-keyboard-controller", () => {
   const { ScrollView } =
@@ -124,6 +131,8 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 );
 
 const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
+const READ = "GET /v1/workout-sessions/{id}";
+const ADD = "POST /v1/workout-sessions/{id}/exercises";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
 const SESSION = `${ROUTINE}/sessions/s1` as const;
@@ -131,6 +140,7 @@ const SQUAT = `${SESSION}/exercises/s1-e1` as const;
 const BENCH = `${SESSION}/exercises/s1-e2` as const;
 const DEADLIFT = `${SESSION}/exercises/s1-e3` as const;
 const SUMMARY = "/workout-sessions/s1/summary";
+const PICKER = "/workout-sessions/s1/exercise-picker";
 
 const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
 
@@ -191,6 +201,8 @@ const open = async (...pushed: Href[]) => {
       "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
         PlanWorkoutSessionRoute,
       "workout-sessions/[workoutSessionId]": WorkoutSessionRoute,
+      "workout-sessions/[workoutSessionId]/exercise-picker":
+        ExercisePickerScreen,
       "workout-sessions/[workoutSessionId]/summary":
         WorkoutSessionSummaryScreen,
     },
@@ -257,6 +269,11 @@ beforeEach(() => {
       muscle_groups: ["hamstrings"],
       name: "Deadlift",
       translations: { uk: { name: "Станова тяга" } },
+    }),
+    fakeExercise("lunge", {
+      muscle_groups: ["glutes"],
+      name: "Lunge",
+      translations: { uk: { name: "Випад" } },
     }),
   ]);
   backend.seedPlan({
@@ -557,20 +574,305 @@ describe("a finished Workout Session", () => {
 });
 
 describe("a Workout Session with one Exercise", () => {
-  it.each([
-    ["open", false],
-    ["finished", true],
-  ])("has no tabs while %s", async (_, finished) => {
+  const seedOne = (finished: boolean) =>
     backend.seed({
       exercises: [{ name: "Squat", sets: [8, null] }],
       finished,
       id: "s1",
       routineId: "routine-1",
     });
+
+  it('shows its tab and "+" while open', async () => {
+    seedOne(false);
+    await open(SQUAT);
+
+    expect(tabNames()).toEqual(["Squat, sets logged: 1 of 2"]);
+    expect(screen.getByRole("button", { name: "Add Exercise" })).toBeTruthy();
+  });
+
+  it("has no row once finished", async () => {
+    seedOne(true);
     await open(SQUAT);
 
     expect(screen.getByRole("header", { name: "Squat" })).toBeTruthy();
     expect(screen.queryAllByRole("tab")).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Add Exercise" })).toBeNull();
+  });
+});
+
+/** The Workout Session Exercise the session's Lunge is, once added. */
+const addedLunge = () =>
+  backend.exercises.find(({ exercise_slug }) => exercise_slug === "lunge");
+
+const pickerOpen = () => pathname === PICKER;
+
+/** Presses "+" on the tabs. */
+const pressAdd = async (name = "Add Exercise") => {
+  await fireEvent.press(screen.getByRole("button", { name }));
+  await settle(queryClient);
+};
+
+/** Picks `row` in the open picker, which adds it and closes. */
+const pick = async (row = "Add Lunge") => {
+  const button = await screen.findByRole("button", { name: row });
+  await act(async () => {
+    await fireEvent.press(button);
+  });
+  await settle(queryClient);
+};
+
+const addedEvents = () =>
+  sentAnalytics.events().filter(({ name }) => name === "Exercise Added");
+
+describe('"+" on the tabs', () => {
+  beforeEach(() => {
+    seedSession();
+  });
+
+  it("ends the row while open, read as a button", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+
+    expect(tabNames()).toEqual([SQUAT_TAB, BENCH_TAB, DEADLIFT_TAB]);
+    expect(screen.getByRole("button", { name: "Add Exercise" })).toBeTruthy();
+  });
+
+  it("is gone from a finished Workout Session", async () => {
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID);
+    seedSession(true);
+    await open(SQUAT);
+
+    expect(tabNames()).toEqual([SQUAT_TAB, BENCH_TAB, DEADLIFT_TAB]);
+    expect(screen.queryByRole("button", { name: "Add Exercise" })).toBeNull();
+  });
+
+  it("lands on the Exercise picked, with one blank set and its tab last; one back goes to the Workout Session", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+
+    await pressAdd();
+
+    expect(pickerOpen()).toBe(true);
+    expect(screen.getByRole("header", { name: "Add Exercise" })).toBeTruthy();
+
+    await pick();
+
+    const lunge = addedLunge();
+
+    expect(lunge).toBeTruthy();
+    expect(pathname).toBe(`${SESSION}/exercises/${lunge?.id}`);
+    expect(screen.getByRole("header", { name: "Lunge" })).toBeTruthy();
+    expect(tabNames()).toEqual([
+      SQUAT_TAB,
+      BENCH_TAB,
+      DEADLIFT_TAB,
+      "Lunge, sets logged: 0 of 1",
+    ]);
+    expect(
+      screen.getByRole("tab", {
+        name: "Lunge, sets logged: 0 of 1",
+        selected: true,
+      })
+    ).toBeTruthy();
+    expect(screen.getByTestId("log-set-button-1")).toBeTruthy();
+    expect(addedEvents()).toHaveLength(1);
+
+    await navigate(() => router.back());
+
+    expect(pathname).toBe(SESSION);
+  });
+
+  it("logs the blank set on the Exercise added", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+    await pick();
+
+    await fireEvent.changeText(screen.getByTestId("set-reps-input-1"), "10");
+    await fireEvent.press(screen.getByTestId("log-set-button-1"));
+    await settle(queryClient);
+
+    expect(
+      backend.sets.filter(
+        ({ workout_session_exercise_id }) =>
+          workout_session_exercise_id === addedLunge()?.id
+      )
+    ).toEqual([expect.objectContaining({ reps_completed: 10 })]);
+    expect(tabNames()).toContain("Lunge, sets logged: 1 of 1");
+  });
+
+  it("shows loading, never the load error, while the read after the add is held", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+    const resume = fakePublicApi.pause(READ);
+    const added = fakePublicApi.count(ADD);
+    const lunge = await screen.findByRole("button", { name: "Add Lunge" });
+    await act(async () => {
+      await fireEvent.press(lunge);
+    });
+    await until(() => fakePublicApi.count(ADD) > added);
+    await until(() => pathname.endsWith(addedLunge()?.id ?? "none"));
+
+    expect(screen.queryByText("Couldn't Load Exercise")).toBeNull();
+    expect(screen.queryByRole("header", { name: "Lunge" })).toBeNull();
+    expect(screen.getByTestId("workout-session-exercise-loading")).toBeTruthy();
+
+    resume();
+    await settle(queryClient);
+
+    expect(screen.queryByText("Couldn't Load Exercise")).toBeNull();
+    expect(screen.getByRole("header", { name: "Lunge" })).toBeTruthy();
+  });
+
+  it("shows the load error with Try Again when the read after the add fails", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+    fakePublicApi.failNext(READ, { status: 500 });
+    await pick();
+
+    expect(screen.getByText("Couldn't Load Exercise")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
+    await settle(queryClient);
+
+    expect(screen.getByRole("header", { name: "Lunge" })).toBeTruthy();
+  });
+
+  it("leaves the same Exercise on screen when the picker closes without a pick", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await settle(queryClient);
+
+    expect(pathname).toBe(SQUAT);
+    expect(screen.getByRole("header", { name: "Squat" })).toBeTruthy();
+    expect(addedLunge()).toBeUndefined();
+  });
+
+  it("stays on the same Exercise when the picker is closed while the add is on its way", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+    const resume = fakePublicApi.pause(ADD);
+    const added = fakePublicApi.count(ADD);
+    const lunge = await screen.findByRole("button", { name: "Add Lunge" });
+    await act(async () => {
+      await fireEvent.press(lunge);
+    });
+    await until(() => fakePublicApi.count(ADD) > added);
+
+    // The add is still held, so nothing settles: wait for the pop alone.
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await until(() => pathname === SQUAT);
+
+    resume();
+    await settle(queryClient);
+
+    // Added all the same, its tab last, but the User stays where they are.
+    expect(pathname).toBe(SQUAT);
+    expect(screen.getByRole("header", { name: "Squat" })).toBeTruthy();
+    expect(tabNames().at(-1)).toBe("Lunge, sets logged: 0 of 1");
+  });
+
+  it("keeps the picker open after a failed add, then leaves the same Exercise on screen", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+    fakePublicApi.failNext(ADD, { status: 500 });
+
+    await pick();
+
+    expect(alerts()).toEqual(["Couldn't add exercise"]);
+    expect(pickerOpen()).toBe(true);
+    expect(addedEvents()).toEqual([]);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await settle(queryClient);
+
+    expect(pathname).toBe(SQUAT);
+    expect(tabNames()).toEqual([SQUAT_TAB, BENCH_TAB, DEADLIFT_TAB]);
+  });
+
+  it("asks about an unsaved note first: keeping it opens nothing, discarding it opens the picker", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await fireEvent.press(screen.getByTestId("exercise-note-add"));
+    await fireEvent.changeText(
+      screen.getByTestId("exercise-note-field"),
+      "Seat on hole 4."
+    );
+
+    await pressAdd();
+
+    expect(alerts()).toEqual(["Discard your note?"]);
+    expect(pickerOpen()).toBe(false);
+
+    await answerAlert("Keep Editing");
+
+    expect(pickerOpen()).toBe(false);
+    expect(screen.getByTestId("exercise-note-field").props.value).toBe(
+      "Seat on hole 4."
+    );
+
+    await pressAdd();
+    await answerAlert("Discard");
+
+    expect(pickerOpen()).toBe(true);
+
+    // The note went: closing the picker finds it gone, never saved.
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await settle(queryClient);
+
+    expect(pathname).toBe(SQUAT);
+    expect(screen.queryByTestId("exercise-note-field")).toBeNull();
+    expect(backend.exerciseNotes).toEqual([]);
+  });
+
+  it("asks about a set's unsaved note first, and drops it on Discard", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await fireEvent.press(screen.getByTestId("set-menu-1"));
+    await fireEvent.press(screen.getByRole("menuitem", { name: "Add Note" }));
+    await fireEvent.changeText(
+      screen.getByTestId("set-note-1-field"),
+      "Felt easy."
+    );
+
+    await pressAdd();
+
+    expect(alerts()).toEqual(["Discard your note?"]);
+
+    await answerAlert("Discard");
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await settle(queryClient);
+
+    expect(screen.queryByTestId("set-note-1-field")).toBeNull();
+    expect(setOf("s1-e1-s1")?.note).toBeNull();
+  });
+
+  it("keeps a running rest counting after adding", async () => {
+    Object.assign(setOf("s1-e2-s1") ?? {}, { rest_recommended: 60 });
+    await open(ROUTINE, SESSION, BENCH);
+    await fireEvent.press(screen.getByTestId("log-set-button-1"));
+    await settle(queryClient);
+
+    expect(screen.getByText("Resting, then set 2")).toBeTruthy();
+
+    await pressAdd();
+    await pick();
+
+    expect(screen.getByRole("header", { name: "Lunge" })).toBeTruthy();
+    // It names the next set of the Exercise on screen: Lunge's first.
+    expect(screen.getByText("Resting, then set 1")).toBeTruthy();
+  });
+
+  it("closes the picker and the screen when the session finishes elsewhere", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+
+    Object.assign(backend.sessions[0], {
+      finished_at: "2026-10-08T11:00:00.000Z",
+    });
+    await readSessionAgain();
+    await until(() => pathname === SUMMARY);
+
+    expect(pathname).toBe(SUMMARY);
+    expect(alerts()).toEqual([]);
   });
 });
 
@@ -610,5 +912,17 @@ describe("in Ukrainian", () => {
         selected: true,
       })
     ).toBeTruthy();
+  });
+
+  it('adds from "+" in the App language', async () => {
+    setDeviceLanguages(["uk-UA"]);
+    seedSession();
+    await open(ROUTINE, SESSION, SQUAT);
+
+    await pressAdd("Додати вправу");
+    await pick("Додати вправу «Випад»");
+
+    expect(screen.getByRole("header", { name: "Випад" })).toBeTruthy();
+    expect(tabNames()).toContain("Випад, записано підходів: 0 з 1");
   });
 });

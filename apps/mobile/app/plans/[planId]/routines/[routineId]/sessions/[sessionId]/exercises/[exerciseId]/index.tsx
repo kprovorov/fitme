@@ -4,7 +4,11 @@ import {
   useNavigation,
   useRouter,
 } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import type {
+  NavigationProp,
+  ParamListBase,
+} from "expo-router/react-navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
 import type {
@@ -33,11 +37,17 @@ import SessionUnavailable from "~/components/workout-sessions/session-unavailabl
 import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
 import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
 import { isSessionMovingOn } from "~/hooks/ending-workout-session";
+import {
+  newPickerOpenerKey,
+  useExerciseAddedListener,
+} from "~/hooks/exercise-picker-adds";
 import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
 import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
 import { nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
 import { UnsavedNotesProvider, useUnsavedNotes } from "~/hooks/unsaved-notes";
+
+const LOADING = "workout-session-exercise-loading";
 
 /** Gap between the end of the content and the floating rest timer. */
 const REST_TIMER_GAP = 16;
@@ -78,7 +88,48 @@ const useExerciseSwitch = () => {
     [askBeforeDroppingNotes, navigation, router]
   );
 
-  return { switchTo, unsavedNotes: notes };
+  return { askBeforeDroppingNotes, switchTo, unsavedNotes: notes };
+};
+
+/**
+ * "+" on the tabs: opens the Exercise picker over this screen (asking about
+ * an unsaved note first, as a switch does) and switches to the Exercise it
+ * adds, in this route, so back still goes to the Workout Session. The
+ * picker reads the Workout Session again once it has added, so the new
+ * Exercise is `addedId` until that read has it: the screen shows loading for
+ * it while the read runs, not the load error it shows for one that's gone.
+ */
+const useAddExercise = ({
+  askBeforeDroppingNotes,
+  sessionId,
+}: {
+  askBeforeDroppingNotes: (change: () => void) => void;
+  sessionId: string;
+}) => {
+  const router = useRouter();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  // One per mount, as the picker keeps its own choice keys.
+  const opener = useMemo(() => newPickerOpenerKey(), []);
+  const [addedId, setAddedId] = useState<string | null>(null);
+
+  useExerciseAddedListener(opener, (id) => {
+    setAddedId(id);
+    // This route's own, though the picker is still over it.
+    navigation.setParams({ exerciseId: id });
+  });
+
+  const addExercise = useCallback(() => {
+    askBeforeDroppingNotes(() => {
+      if (navigation.isFocused()) {
+        router.push({
+          params: { opener, workoutSessionId: sessionId },
+          pathname: "/workout-sessions/[workoutSessionId]/exercise-picker",
+        });
+      }
+    });
+  }, [askBeforeDroppingNotes, navigation, opener, router, sessionId]);
+
+  return { addExercise, addedId };
 };
 
 const WorkoutSessionExerciseScreen = () => {
@@ -109,6 +160,7 @@ const WorkoutSessionExerciseScreen = () => {
     data: workoutSession,
     error,
     isError,
+    isFetching,
     refetch,
   } = useWorkoutSessionQuery({
     variables: { sessionId },
@@ -183,7 +235,18 @@ const WorkoutSessionExerciseScreen = () => {
 
   const endRest = useCallback(() => setRest(null), []);
 
-  const { switchTo, unsavedNotes } = useExerciseSwitch();
+  const { askBeforeDroppingNotes, switchTo, unsavedNotes } =
+    useExerciseSwitch();
+
+  const { addExercise, addedId } = useAddExercise({
+    askBeforeDroppingNotes,
+    sessionId,
+  });
+
+  // Just added from "+": loading while the read after the add runs. One
+  // that lands without it, or fails, is the load error.
+  const isAwaitingAdded =
+    !workoutSessionExercise && addedId === exerciseId && isFetching;
 
   // The Exercise whose content has scrolled: a line under the tabs then.
   const [scrolledExerciseId, setScrolledExerciseId] = useState<string | null>(
@@ -278,7 +341,7 @@ const WorkoutSessionExerciseScreen = () => {
       );
     }
 
-    if (isError || workoutSession) {
+    if (!isAwaitingAdded && (isError || workoutSession)) {
       return (
         <SessionUnavailable
           error={error}
@@ -289,7 +352,7 @@ const WorkoutSessionExerciseScreen = () => {
     }
 
     return (
-      <View className="pt-lg items-center">
+      <View className="pt-lg items-center" testID={LOADING}>
         <ActivityIndicator colorClassName="accent-foreground" />
       </View>
     );
@@ -313,10 +376,11 @@ const WorkoutSessionExerciseScreen = () => {
           title: workoutSessionExercise ? exercise.name : "",
         }}
       />
-      {workoutSession && workoutSessionExercise ? (
+      {workoutSession && (workoutSessionExercise || isAwaitingAdded) ? (
         <ExerciseTabs
           currentId={exerciseId}
           isScrolled={isScrolled}
+          onAdd={isFinished ? undefined : addExercise}
           onSelect={switchTo}
           workoutSession={workoutSession}
         />

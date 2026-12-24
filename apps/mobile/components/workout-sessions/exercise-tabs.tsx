@@ -6,6 +6,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
 
 import ExerciseImage from "~/components/exercises/exercise-image";
+import { SymbolImage } from "~/components/symbol-image";
 import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
 import type { ShownExercise } from "~/hooks/queries/library";
@@ -18,6 +19,7 @@ const THUMBNAIL_RADIUS = 12;
 
 export const EXERCISE_TAB_PROGRESS = "exercise-tab-progress";
 export const EXERCISE_TAB_DONE = "exercise-tab-done";
+export const ADD_EXERCISE_TAB = "exercise-tab-add";
 
 /** Where a tab sits in the row, once laid out. */
 interface TabFrame {
@@ -105,11 +107,40 @@ const ExerciseTab = ({
   );
 };
 
+/**
+ * The row's last item while the Workout Session is open (Figma's
+ * `ExerciseTabAdd`): a hollow tile the size of a thumbnail with a muted plus,
+ * adding an Exercise.
+ */
+const AddExerciseTab = ({ onPress }: { onPress: () => void }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Pressable
+      accessibilityLabel={t("workoutSession.addExercise")}
+      accessibilityRole="button"
+      className="p-1.5"
+      onPress={onPress}
+      testID={ADD_EXERCISE_TAB}
+    >
+      {/* size-14: the thumbnail's 56 pt. */}
+      <View className="border-input border-continuous size-14 items-center justify-center rounded-xl border">
+        <SymbolImage
+          className="text-body-emphasized text-muted-foreground"
+          name="plus"
+        />
+      </View>
+    </Pressable>
+  );
+};
+
 interface ExerciseTabsProps {
   /** The Workout Session Exercise on screen. */
   currentId: string;
   /** Whether the content under the row has scrolled: a line under it then. */
   isScrolled: boolean;
+  /** Adds an Exercise: the "+" ending the row, none without it. */
+  onAdd?: () => void;
   /** Switches to another Workout Session Exercise. */
   onSelect: (exerciseId: string) => void;
   workoutSession: WorkoutSession;
@@ -121,11 +152,14 @@ interface ExerciseTabsProps {
  * logged, counted from the rows its sets table shows: the added ones in, the
  * ones being removed out. The row scrolls to keep the one on screen in view.
  * Pinned on the Screen's own color over the content, with a line under it
- * once that has scrolled. None with a single Exercise.
+ * once that has scrolled. Given `onAdd` (an open Workout Session), it ends
+ * with "+" and shows with a single Exercise too; without it, none with a
+ * single Exercise.
  */
 export const ExerciseTabs = ({
   currentId,
   isScrolled,
+  onAdd,
   onSelect,
   workoutSession: readSession,
 }: ExerciseTabsProps) => {
@@ -171,7 +205,7 @@ export const ExerciseTabs = ({
     []
   );
 
-  if (exercises.length < 2) {
+  if (exercises.length < 2 && !onAdd) {
     return null;
   }
 
@@ -203,6 +237,7 @@ export const ExerciseTabs = ({
             progress={exerciseProgress(exercise.sets)}
           />
         ))}
+        {onAdd ? <AddExerciseTab onPress={onAdd} /> : null}
       </ScrollView>
       {/* Always laid out, so the content never shifts as it appears. */}
       <View

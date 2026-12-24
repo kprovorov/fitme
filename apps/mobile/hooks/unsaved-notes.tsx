@@ -5,16 +5,25 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
 } from "react";
 import type { ReactNode } from "react";
 
 import { useAskToDiscardNote } from "~/hooks/note-editing";
 
+/** A note editor as its Screen knows it. */
+interface ReportedNote {
+  /** Whether it holds text not saved yet. */
+  isChanged: boolean;
+  /** Drops that text, closing the editor. */
+  discard: () => void;
+}
+
 /**
- * Which of a Screen's note editors hold text not saved yet, by editor. Read
- * only when asked: a change re-renders nothing, so never read it in render.
+ * The Screen's note editors, by editor. Read only when asked: a change
+ * re-renders nothing, so never read it in render.
  */
-type UnsavedNotes = Map<string, boolean>;
+type UnsavedNotes = Map<string, ReportedNote>;
 
 const UnsavedNotesContext = createContext<UnsavedNotes | null>(null);
 
@@ -37,19 +46,31 @@ export const UnsavedNotesProvider = ({
 
 /**
  * A note editor saying whether it holds unsaved text, to the Screen around
- * it (nothing outside an `UnsavedNotesProvider`). It stops counting once it
- * closes or goes.
+ * it (nothing outside an `UnsavedNotesProvider`), and how to drop it, should
+ * the User discard it for a change that leaves the editor on screen (the
+ * picker opening over it). It stops counting once it closes or goes.
  */
-export const useReportUnsavedNote = (isChanged: boolean): void => {
+export const useReportUnsavedNote = (
+  isChanged: boolean,
+  discard: () => void
+): void => {
   const notes = useContext(UnsavedNotesContext);
   const editor = useId();
+  const latestDiscard = useRef(discard);
+
+  useEffect(() => {
+    latestDiscard.current = discard;
+  }, [discard]);
 
   useEffect(() => {
     if (!notes) {
       return;
     }
 
-    notes.set(editor, isChanged);
+    notes.set(editor, {
+      discard: () => latestDiscard.current(),
+      isChanged,
+    });
 
     return () => {
       notes.delete(editor);
@@ -61,7 +82,8 @@ export const useReportUnsavedNote = (isChanged: boolean): void => {
  * A Screen's note editors (wrap its content in `UnsavedNotesProvider` with
  * `notes`), and `askBeforeDroppingNotes`, which runs a change once none of
  * them would lose unsaved text by it, asking "Discard your note?" first when
- * one would (Keep Editing changes nothing).
+ * one would: Discard drops the text, closing its editor, then runs the
+ * change; Keep Editing changes nothing.
  */
 export const useUnsavedNotes = () => {
   const notes = useMemo<UnsavedNotes>(() => new Map(), []);
@@ -69,11 +91,21 @@ export const useUnsavedNotes = () => {
 
   const askBeforeDroppingNotes = useCallback(
     (change: () => void) => {
-      if ([...notes.values()].some(Boolean)) {
-        askToDiscard(change);
-      } else {
+      const changed = [...notes.values()].filter(({ isChanged }) => isChanged);
+
+      if (changed.length === 0) {
         change();
+
+        return;
       }
+
+      askToDiscard(() => {
+        for (const note of changed) {
+          note.discard();
+        }
+
+        change();
+      });
     },
     [askToDiscard, notes]
   );

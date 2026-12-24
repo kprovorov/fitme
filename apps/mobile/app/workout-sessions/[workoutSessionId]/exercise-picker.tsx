@@ -12,6 +12,7 @@ import {
   newEquipmentChoiceKey,
   useEquipmentChoiceOpening,
 } from "~/hooks/equipment-choice";
+import { reportExerciseAdded } from "~/hooks/exercise-picker-adds";
 import { useHeaderSearch } from "~/hooks/header-search";
 import {
   isMuscleGroup,
@@ -39,6 +40,9 @@ import { sessionEditFailureMessage } from "~/lib/session-edit-failure";
  * narrows the list by Muscle group and Equipment through the same pills and
  * sheets as the Library tab, each choice its own per opening.
  * It closes once saved; a failure says so in an alert and keeps it open.
+ * Given `opener` (`hooks/exercise-picker-adds.ts`), it tells the Screen that
+ * opened it which Workout Session Exercise it added, before closing, but not
+ * once it was closed while the add was on its way.
  * It moves on with its Workout Session when that ends elsewhere.
  */
 const ExercisePickerScreen = () => {
@@ -52,10 +56,12 @@ const ExercisePickerScreen = () => {
 
   const {
     muscleGroup,
+    opener,
     replaceExerciseId: replacingId,
     workoutSessionId: sessionId,
   } = useLocalSearchParams<{
     muscleGroup?: string;
+    opener?: string;
     replaceExerciseId?: string;
     workoutSessionId: string;
   }>();
@@ -158,8 +164,10 @@ const ExercisePickerScreen = () => {
           session_id: sessionId,
         });
       } else {
+        let added: { id: string };
+
         try {
-          await addExercise({
+          added = await addExercise({
             data: { exercise_slug: exercise.slug },
             sessionId,
           });
@@ -183,6 +191,12 @@ const ExercisePickerScreen = () => {
           exercise_slug: exercise.slug,
           session_id: sessionId,
         });
+
+        // Only while the picker is still open: closed while the add was on
+        // its way, the User has moved on, and the opener stays where it is.
+        if (!left.current) {
+          reportExerciseAdded(opener, added.id);
+        }
       }
 
       close();
@@ -190,6 +204,7 @@ const ExercisePickerScreen = () => {
     [
       addExercise,
       close,
+      opener,
       queryClient,
       replaceExercise,
       replacingId,

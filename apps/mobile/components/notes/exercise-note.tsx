@@ -175,9 +175,14 @@ export const ExerciseNote = ({
 
   const askToDiscard = useAskToDiscardNote();
 
+  const stopEditing = useCallback(() => {
+    setFailure(null);
+    setDraft(null);
+  }, []);
+
   // A change of Exercise in place (its Screen's tabs) isn't a navigation, so
   // the Screen asks itself.
-  useReportUnsavedNote(isChanged);
+  useReportUnsavedNote(isChanged, stopEditing);
 
   // Held while a save is on its way too: it can still fail, and the text
   // would go with the Screen.
@@ -193,11 +198,6 @@ export const ExerciseNote = ({
     setFailure(null);
     setDraft(note ?? "");
   }, [note]);
-
-  const stopEditing = useCallback(() => {
-    setFailure(null);
-    setDraft(null);
-  }, []);
 
   const cancel = useCallback(() => {
     if (isChanged) {
