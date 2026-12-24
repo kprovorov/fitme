@@ -237,35 +237,36 @@ describe("creating the first Profile", () => {
   });
 
   it.each([
-    ["us", inPounds],
-    ["uk", inPounds],
-    ["metric", inKilograms],
-  ] as const)(
-    "in %s converts the weights logged in kilograms",
-    async (system, weights) => {
-      const userId = newUser(`Create${system}`);
-      await seedUserWithoutProfile(userId);
-      const profile = wholeProfile(system);
+    ["us", "converts the weights logged in kilograms", inPounds],
+    ["uk", "converts the weights logged in kilograms", inPounds],
+    [
+      "metric",
+      "leaves the weights logged in kilograms as they are",
+      inKilograms,
+    ],
+  ] as const)("in %s %s", async (system, _outcome, weights) => {
+    const userId = newUser(`Create${system}`);
+    await seedUserWithoutProfile(userId);
+    const profile = wholeProfile(system);
 
-      const result = await replace(userId, profile);
+    const result = await replace(userId, profile);
 
-      expect(result.created).toBeTruthy();
-      // The new Profile's own height and weight are saved as sent
-      expect(result.profile).toMatchObject({
-        height: profile.height,
-        measurement_system: system,
-        weight: profile.weight,
-      });
-      await expect(storedValues(userId)).resolves.toStrictEqual({
-        ...weightsAs(weights),
-        profile: {
-          height: profile.height.toFixed(2),
-          measurementSystem: system,
-          weight: profile.weight.toFixed(2),
-        },
-      });
-    }
-  );
+    expect(result.created).toBeTruthy();
+    // The new Profile's own height and weight are saved as sent
+    expect(result.profile).toMatchObject({
+      height: profile.height,
+      measurement_system: system,
+      weight: profile.weight,
+    });
+    await expect(storedValues(userId)).resolves.toStrictEqual({
+      ...weightsAs(weights),
+      profile: {
+        height: profile.height.toFixed(2),
+        measurementSystem: system,
+        weight: profile.weight.toFixed(2),
+      },
+    });
+  });
 
   it("converts nothing more when it runs again", async () => {
     const userId = newUser("Repeat");
