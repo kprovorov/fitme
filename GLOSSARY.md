@@ -1,6 +1,6 @@
 # Fitme
 
-A personal workout planner: a person signs up, fills in a fitness profile, builds workout plans by hand or with Arnold, and logs workout sessions against them.
+A personal workout planner: a person signs up, fills in a fitness profile, builds workout plans by hand or with Arnold, and logs workouts against them.
 
 ## Language
 
@@ -18,37 +18,37 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Subscription**: Whether a User has Fitme Pro, which unlocks Arnold and AI-built Plans, or is on Free. Pro is billed through an app store and may be a trial, renewing or cancelled-but-still-active. _Avoid_: Plan, tier, membership
 
-**User id**: The Clerk identifier of a User. The single key under which all User-owned data (Profile, Plans, Workout Sessions, Conversations) is stored and authorised. _Avoid_: UUID, auth uid, sub
+**User id**: The Clerk identifier of a User. The single key under which all User-owned data (Profile, Plans, Workouts, Conversations) is stored and authorised. _Avoid_: UUID, auth uid, sub
 
 ### Training
 
-**Plan**: A training programme of several Routines owned by one User, built by the User or by Arnold; a Plan doesn't record which. It always has a name and a training frequency; its goal, place, experience level and workout duration may be left unset. At most one Plan is active per User at a time. A deleted Plan is gone from the User's Plans for good; the Workout Sessions done from it stay. _Avoid_: Archive (for deleting a Plan)
+**Plan**: A training programme of several Routines owned by one User, built by the User or by Arnold; a Plan doesn't record which. It always has a name and a training frequency; its goal, place, experience level and workout duration may be left unset. At most one Plan is active per User at a time. A deleted Plan is gone from the User's Plans for good; the Workouts done from it stay. _Avoid_: Archive (for deleting a Plan)
 
-**Routine**: A single training day inside a Plan: an ordered list of exercises with target sets. The Muscle groups a Routine trains are the primary Muscle groups of its Exercises, the ones with the most sets first. _Avoid_: Workout (what Users read as a workout is a Workout Session), template, training day
+**Routine**: A single training day inside a Plan: an ordered list of exercises with target sets. The Muscle groups a Routine trains are the primary Muscle groups of its Exercises, the ones with the most sets first. _Avoid_: Workout (the training itself, never the plan for it), template, training day
 
-**Next Routine**: The Routine a User should do next: the Routine of their open Workout Session when it's in their active Plan, else the first Routine in their active Plan's rotation. Finishing a Workout Session moves its Routine to the end of the rotation. _Avoid_: Next Workout, today's workout, upcoming workout, current workout
+**Next Routine**: The Routine a User should do next: the Routine of their open Workout when it's in their active Plan, else the first Routine in their active Plan's rotation. Finishing a Workout moves its Routine to the end of the rotation. _Avoid_: Next Workout, today's workout, upcoming workout, current workout
 
-**Workout Session**: One occurrence of a User performing a Routine, with the sets actually completed. What Users read calls it a workout. At most one Workout Session per User can be open at a time: another Routine can't be started until it's finished or discarded. _Avoid_: Session (ambiguous with a sign-in session), training log
+**Workout**: One occurrence of a User performing a Routine, with the sets actually completed. At most one Workout per User can be open at a time: another Routine can't be started until it's finished or discarded. _Avoid_: Workout Session, session (a sign-in session), training log
 
-**Discard**: Ending an open Workout Session without keeping it, as if it had never been started: its logged sets are gone for good and its Routine keeps its place in the Plan. Only an open Workout Session can be discarded; removing a finished one is deleting it. _Avoid_: Cancel, abandon, delete (for an open Workout Session)
+**Discard**: Ending an open Workout without keeping it, as if it had never been started: its logged sets are gone for good and its Routine keeps its place in the Plan. Only an open Workout can be discarded; removing a finished one is deleting it. _Avoid_: Cancel, abandon, delete (for an open Workout)
 
-**Forgotten Workout Session**: An open Workout Session in which no set has been logged for 3 hours, counted from its start when none has been logged at all. Fitme finishes it automatically, as finished at the moment its last set was logged, or discards it when no set was logged. Never reopened; its Plan Update isn't offered. _Avoid_: Abandoned session, expired session, auto-stopped session
+**Forgotten Workout**: An open Workout in which no set has been logged for 3 hours, counted from its start when none has been logged at all. Fitme finishes it automatically, as finished at the moment its last set was logged, or discards it when no set was logged. Never reopened; its Plan Update isn't offered. _Avoid_: Abandoned workout, expired workout, auto-stopped workout
 
-**Weekly goal**: The number of Workout Sessions a User aims to complete in a Monday–Sunday week, taken from their active Plan's training frequency and retained for that week; frequency changes apply from the following Monday. Only finished Workout Sessions with at least one set containing positive reps count toward it. _Avoid_: Weekly target, workout quota
+**Weekly goal**: The number of Workouts a User aims to complete in a Monday–Sunday week, taken from their active Plan's training frequency and retained for that week; frequency changes apply from the following Monday. Only finished Workouts with at least one set containing positive reps count toward it. _Avoid_: Weekly target, workout quota
 
 **Weekly streak**: Consecutive weeks in which a User meets their Weekly goal; a first partial week may start a streak without a penalty for missing that partial week's goal. Meeting the current week's goal extends the streak immediately, an unfinished current week preserves it until the week ends, and a missed completed week or a completed week without a known goal breaks it. _Avoid_: Daily streak, training streak
 
-**Lifetime totals**: How much a User has trained since joining: the number of their Workout Sessions that count (finished, with at least one set containing positive reps, the Weekly goal's rule), the time those took and the volume lifted in them, in the User's unit. History's month overview counts the same Workout Sessions for one month. _Avoid_: Stats, all-time stats, lifetime stats
+**Lifetime totals**: How much a User has trained since joining: the number of their Workouts that count (finished, with at least one set containing positive reps, the Weekly goal's rule), the time those took and the volume lifted in them, in the User's unit. History's month overview counts the same Workouts for one month. _Avoid_: Stats, all-time stats, lifetime stats
 
-**Personal record (PR)**: A logged set with positive reps that exceeds the User's highest weight for the same Exercise in earlier finished Workout Sessions, or exceeds the highest reps recorded at that highest weight; explicit zero weight allows bodyweight rep records while missing weight does not. First-ever results establish a baseline, ties earn no record, and an earned record is retained when the User changes measurement system. _Avoid_: Workout record, best workout
+**Personal record (PR)**: A logged set with positive reps that exceeds the User's highest weight for the same Exercise in earlier finished Workouts, or exceeds the highest reps recorded at that highest weight; explicit zero weight allows bodyweight rep records while missing weight does not. First-ever results establish a baseline, ties earn no record, and an earned record is retained when the User changes measurement system. _Avoid_: Workout record, best workout
 
-**Previous set**: What a User did last time in a set: the set with the same number in the most recent earlier-started Workout Session in which they logged the same Exercise with positive reps, in any Plan or Routine. Sets with zero reps don't count, and the Workout Session being looked at never counts itself; when the earlier Workout Session had the Exercise more than once, the first one counts. _Avoid_: Last set (the final set of an Exercise), history, previous result
+**Previous set**: What a User did last time in a set: the set with the same number in the most recent earlier-started Workout in which they logged the same Exercise with positive reps, in any Plan or Routine. Sets with zero reps don't count, and the Workout being looked at never counts itself; when the earlier Workout had the Exercise more than once, the first one counts. _Avoid_: Last set (the final set of an Exercise), history, previous result
 
-**Plan Update**: The Exercise changes a finished Workout Session suggests to its Routine: Exercises replaced, added or removed, an Exercise whose every set was removed counting as removed. Sets added to or removed from an Exercise that stays are never part of it. The User accepts or declines it once. Accepted, the Routine takes those changes, a replaced or added Exercise with what the User logged as its targets. _Avoid_: Plan changes, plan diff
+**Plan Update**: The Exercise changes a finished Workout suggests to its Routine: Exercises replaced, added or removed, an Exercise whose every set was removed counting as removed. Sets added to or removed from an Exercise that stays are never part of it. The User accepts or declines it once. Accepted, the Routine takes those changes, a replaced or added Exercise with what the User logged as its targets. _Avoid_: Plan changes, plan diff
 
-**Note**: A short plain text a User keeps on one thing they train with: an Exercise (shown wherever they do that Exercise, in any Plan) or a logged set of a Workout Session (shown with that set from then on). Each has at most one, and it can be changed or cleared at any time. Notes are private: no other User ever sees them. A Plan also carries a note of its own, older and longer. _Avoid_: Comment (kept for what Users will say to each other), memo
+**Note**: A short plain text a User keeps on one thing they train with: an Exercise (shown wherever they do that Exercise, in any Plan) or a logged set of a Workout (shown with that set from then on). Each has at most one, and it can be changed or cleared at any time. Notes are private: no other User ever sees them. A Plan also carries a note of its own, older and longer. _Avoid_: Comment (kept for what Users will say to each other), memo
 
-**Exercise**: A named movement from the Library, independent of any User, identified by its Exercise slug. Plans and Workout Sessions refer to Exercises; they never own them.
+**Exercise**: A named movement from the Library, independent of any User, identified by its Exercise slug. Plans and Workouts refer to Exercises; they never own them.
 
 **Exercise slug**: The readable identifier of an Exercise (`bench-press`): lowercase letters and digits joined by single hyphens. It doesn't change when the Exercise's name does. Only replacing the Library changes slugs. When it does, every stored slug is rewritten to its replacement, and the old slug stops existing. _Avoid_: Exercise id, exercise uuid
 
@@ -72,7 +72,7 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **Attachment**: An image a User adds to a message to Arnold. It belongs to the Conversation it was sent in and lives exactly as long as that Conversation. _Avoid_: Upload, file, media, photo
 
-**Plan Proposal**: A new Plan, or changes to an existing Plan, that Arnold suggests in a Conversation. Nothing is saved until the User accepts it, and every change Arnold makes to a Plan goes through one. The User accepts it, declines it, or asks Arnold for something different, which replaces it with a new one; only the newest can be accepted. It belongs to the Conversation it was made in. Never the Plan Update, which a finished Workout Session suggests. _Avoid_: Plan Update, draft, suggestion, plan card
+**Plan Proposal**: A new Plan, or changes to an existing Plan, that Arnold suggests in a Conversation. Nothing is saved until the User accepts it, and every change Arnold makes to a Plan goes through one. The User accepts it, declines it, or asks Arnold for something different, which replaces it with a new one; only the newest can be accepted. It belongs to the Conversation it was made in. Never the Plan Update, which a finished Workout suggests. _Avoid_: Plan Update, draft, suggestion, plan card
 
 ### Coaching
 

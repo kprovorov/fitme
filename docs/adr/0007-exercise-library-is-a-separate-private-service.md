@@ -5,7 +5,7 @@ date: 2026-10-17
 
 # The Library is a separate private service keyed by Exercise slug
 
-A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+A Workout here is now a Routine (ADR 0029), and a Workout Session is now a Workout (ADR 0036).
 
 Partly superseded by ADR 0022: a new Library in `fitme-library`, served by the Public API, replaces this one, which lives on as the Legacy Library (Covers and older builds) until it's deleted. Replacing the Library rewrites stored slugs, so a slug is permanent only between replacements.
 

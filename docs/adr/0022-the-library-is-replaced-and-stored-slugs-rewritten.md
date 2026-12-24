@@ -5,7 +5,7 @@ date: 2026-11-18
 
 # A new Library, served by the Public API, replaces the old one, and stored Exercise slugs are rewritten
 
-A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+A Workout here is now a Routine (ADR 0029), and a Workout Session is now a Workout (ADR 0036).
 
 This partly supersedes ADR 0007 ("an Exercise is identified by its permanent Exercise slug … Exercises are never removed"), ADR 0008 (the Library API in `apps/library` serves the Library) and ADR 0033 ("the Library only grows, so a stale index can only be missing slugs"). Each still holds for the Legacy Library while it lives.
 
