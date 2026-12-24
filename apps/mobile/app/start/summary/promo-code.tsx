@@ -15,9 +15,10 @@
  * shown here or nowhere.
  */
 import { router, Stack, useFocusEffect, usePreventRemove } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { Keyboard, ScrollView, useWindowDimensions, View } from "react-native";
+import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AndroidGrabber } from "~/components/grabber";
@@ -35,6 +36,57 @@ import { usePromoCodeForm } from "~/hooks/promo-code";
 import type { AcceptedCreatorCode } from "~/hooks/promo-code";
 import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
 import { ONBOARDING_SUMMARY } from "~/lib/onboarding-flow";
+
+/** The grabber's room over the form, and the `sm` gutter under it. */
+const SHEET_EDGES = 32;
+
+/**
+ * Keeps the field and the buttons under it all above the keyboard once they
+ * outgrow the sheet (the largest text sizes, a refusal on a small iPhone): the
+ * sheet scrolls to its end as the keyboard opens and as the form grows. When
+ * even they don't fit, iOS keeps the field in view and the rest scrolls.
+ */
+const useFormAboveKeyboard = () => {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const scrollView = useRef<ScrollViewInstance>(null);
+  const formHeight = useRef(0);
+  const keyboardHeight = useRef(0);
+
+  const showForm = useCallback(() => {
+    const room = height - insets.top - keyboardHeight.current - SHEET_EDGES;
+
+    if (keyboardHeight.current > 0 && formHeight.current <= room) {
+      scrollView.current?.scrollToEnd();
+    }
+  }, [height, insets.top]);
+
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", (event) => {
+      keyboardHeight.current = event.endCoordinates.height;
+      showForm();
+    });
+
+    const hidden = Keyboard.addListener("keyboardDidHide", () => {
+      keyboardHeight.current = 0;
+    });
+
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [showForm]);
+
+  const handleFormLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      formHeight.current = event.nativeEvent.layout.height;
+      showForm();
+    },
+    [showForm]
+  );
+
+  return { handleFormLayout, scrollView };
+};
 
 /** The sheet's title and the line under it, centered as Figma draws them. */
 const Heading = ({
@@ -83,6 +135,7 @@ const OnboardingPromoCodeSheet = () => {
   const insets = useSafeAreaInsets();
   const { profile } = useChangedProfile();
   const isMissing = !profile;
+  const { handleFormLayout, scrollView } = useFormAboveKeyboard();
 
   const form = usePromoCodeForm("sheet");
   const { accepted, isChecking } = form;
@@ -127,6 +180,7 @@ const OnboardingPromoCodeSheet = () => {
             : undefined
         }
         keyboardShouldPersistTaps="handled"
+        ref={scrollView}
         testID="onboarding-promo-code-sheet"
       >
         <AndroidGrabber />
@@ -147,17 +201,19 @@ const OnboardingPromoCodeSheet = () => {
                 description={t("onboarding.promoCode.description")}
                 title={t("onboarding.promoCode.title")}
               />
-              <PromoCodeField form={form} />
-              <View className="gap-3">
-                <ApplyButton form={form} />
-                <Button
-                  disabled={isChecking}
-                  label={t("onboarding.promoCode.continueWithoutCode")}
-                  onPress={leave}
-                  size="lg"
-                  testID="promo-code-without"
-                  variant="secondary"
-                />
+              <View className="gap-md" onLayout={handleFormLayout}>
+                <PromoCodeField form={form} />
+                <View className="gap-3">
+                  <ApplyButton form={form} />
+                  <Button
+                    disabled={isChecking}
+                    label={t("onboarding.promoCode.continueWithoutCode")}
+                    onPress={leave}
+                    size="lg"
+                    testID="promo-code-without"
+                    variant="secondary"
+                  />
+                </View>
               </View>
             </>
           )}
