@@ -71,12 +71,25 @@ describe("the wait for who is asked for a promo code", () => {
     expect(said.answer).toBe(true);
   });
 
-  it("asks as soon when RevenueCat never answers", async () => {
+  it("asks after the same wait when RevenueCat never answers", async () => {
     fakeRevenueCat.holdReads();
     const said = ask();
     await pass(ASK_BEFORE_PAYWALL_WAIT_MS);
 
     expect(said.answer).toBe(true);
+  });
+
+  it("tells RevenueCat who the User is before it asks about the trial", async () => {
+    fakeRevenueCat.startAnonymous();
+    const said = ask();
+    await pass(0);
+
+    expect(said.answer).toBe(true);
+    expect(fakeRevenueCat.calls).toEqual([
+      "logIn",
+      "getOfferings",
+      "checkTrialOrIntroductoryPriceEligibility",
+    ]);
   });
 
   it("doesn't wait for the App Store about someone who has paid", async () => {
