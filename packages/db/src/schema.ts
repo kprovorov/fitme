@@ -227,16 +227,21 @@ export const profiles = pgTable(
       mode: "string",
       withTimezone: true,
     }).defaultNow(),
+    experienceLevel: text("experience_level"),
+    frequency: integer(),
     gender: text().notNull(),
+    goal: text(),
     height: numeric({ precision: 8, scale: 2 }).notNull(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     measurementSystem: text("measurement_system").default("metric").notNull(),
+    place: text(),
     updatedAt: timestamp("updated_at", {
       mode: "string",
       withTimezone: true,
     }).defaultNow(),
     userId: text("user_id").notNull(),
     weight: numeric({ precision: 8, scale: 2 }).notNull(),
+    workoutDuration: integer("workout_duration"),
   },
   (table) => [
     unique("profiles_user_id_unique").on(table.userId),
@@ -247,6 +252,26 @@ export const profiles = pgTable(
       using: sql`(user_id = ( SELECT current_user_id() AS current_user_id))`,
       withCheck: sql`(user_id = ( SELECT current_user_id() AS current_user_id))`,
     }),
+    check(
+      "profiles_experience_level_check",
+      sql`experience_level = ANY (ARRAY['beginner'::text, 'intermediate'::text, 'advanced'::text])`
+    ),
+    check(
+      "profiles_frequency_check",
+      sql`(frequency >= 1) AND (frequency <= 7)`
+    ),
+    check(
+      "profiles_goal_check",
+      sql`goal = ANY (ARRAY['muscle-gain'::text, 'fat-loss'::text, 'recomposition'::text, 'strength-performance'::text, 'general-health-fitness'::text])`
+    ),
+    check(
+      "profiles_place_check",
+      sql`place = ANY (ARRAY['gym'::text, 'home'::text])`
+    ),
+    check(
+      "profiles_workout_duration_check",
+      sql`(workout_duration >= 1) AND (workout_duration <= 600)`
+    ),
   ]
 );
 export const retiredUserIdsInPrivate = privateSchema.table("retired_user_ids", {
