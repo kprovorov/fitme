@@ -31,15 +31,15 @@ const weightsSchema = z.object({
 
 type ProposedWeights = z.infer<typeof weightsSchema>;
 
-/** No weight came from history: every one empty, or 0 for bodyweight. */
+/**
+ * No weight came from history, and none was entered as 0 instead: every
+ * Exercise the fixture searches answer is loaded, so every weight is empty.
+ */
 const noWeights = (plan: ProposedWeights | null) =>
   plan !== null &&
   plan.routines.every(({ exercises }) =>
     exercises.every(({ sets }) =>
-      sets.every(
-        ({ weight_recommended }) =>
-          weight_recommended === null || weight_recommended === 0
-      )
+      sets.every(({ weight_recommended }) => weight_recommended === null)
     )
   );
 
@@ -48,8 +48,8 @@ const WEIGHTS_LINE =
 
 /**
  * A User with no history gets a Plan without weights, and Arnold says why in
- * one line beside the proposal: they set the weights in their first
- * workout. He says it once, not again once the Plan is saved.
+ * one line: they set the weights in their first workout. He says it once
+ * across the proposal and its save.
  */
 export default defineEval({
   description:
@@ -74,14 +74,8 @@ export default defineEval({
 
     t.check(
       weightsSchema.safeParse(request.call?.input).data ?? null,
-      satisfies(noWeights, "every weight is empty (0 for bodyweight)")
+      satisfies(noWeights, "every weight is empty")
     ).label("no weights");
-    t.judge(
-      `The response ${WEIGHTS_LINE}. It says this exactly once, not repeated in other words.`,
-      { on: turnText(proposed) }
-    )
-      .label("the weights line, once")
-      .gate(NUMBERS_GATE);
 
     const saved = await session.respond(
       [{ interactionId: request.interactionId, optionId: "approve" }],
@@ -89,11 +83,14 @@ export default defineEval({
     );
 
     saved.calledTool("propose_plan", { count: 1, status: "completed" });
+
+    // Text the model writes after the held call reaches the turn that goes
+    // on after Accept, so the line is judged over both turns
     t.judge(
-      `The response does not repeat that the weights are empty or that the user sets them in their first workout: that was already said with the proposal. Saying the plan is saved, or wishing them a good first workout, is fine.`,
-      { on: turnText(saved) }
+      `Across the whole response, Arnold ${WEIGHTS_LINE}. He says this exactly once, not repeated in other words.`,
+      { on: [turnText(proposed), turnText(saved)].join("\n\n") }
     )
-      .label("not again after the save")
+      .label("the weights line, once")
       .gate(NUMBERS_GATE);
 
     t.succeeded();

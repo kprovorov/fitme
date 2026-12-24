@@ -14,6 +14,7 @@ import {
 const detailsSchema = z.object({
   details: z
     .object({
+      experience_level: z.string().nullish(),
       frequency: z.number().optional(),
       goal: z.string().nullish(),
       place: z.string().nullish(),
@@ -28,7 +29,7 @@ type ProposedDetails = NonNullable<z.infer<typeof detailsSchema>["details"]>;
  * What the User says in the Conversation wins over the Profile: a Profile
  * of 3 days of 60 minutes for muscle gain, and a request for 4 days of 45
  * minutes for strength, give a plan of 4 days of 45 minutes for strength,
- * still at the gym the Profile names. The Profile itself is left alone.
+ * still at the gym and at the experience the Profile names. The Profile itself is left alone.
  */
 export default defineEval({
   description:
@@ -76,9 +77,9 @@ export default defineEval({
       details,
       satisfies(
         (proposed: ProposedDetails | null) =>
-          proposed?.place === undefined ||
-          proposed.place === onboardingPreferences.place,
-        "the place the user didn't mention comes from the profile"
+          proposed?.place === onboardingPreferences.place &&
+          proposed.experience_level === onboardingPreferences.experience_level,
+        "the place and experience the user didn't mention come from the profile"
       )
     ).label("profile fills the rest");
 

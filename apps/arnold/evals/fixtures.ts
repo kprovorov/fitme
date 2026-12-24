@@ -898,15 +898,50 @@ export const proposalStubs: readonly ToolStub[] = [
 ];
 
 /**
- * A User who has never trained, to go before `proposalStubs`: no finished
- * workout session and no history for any exercise the searches answer, the
- * Bench Press included, so no weight of a new plan can come from history.
+ * A User who has never trained, to go before `proposalStubs`: no Plan, no
+ * workout session, zero lifetime totals and no history for any exercise the
+ * searches answer, the Bench Press included, so no weight of a new plan can
+ * come from history. The errors are the tools' own.
  */
 export const firstTimerStubs: readonly ToolStub[] = [
+  {
+    id: "no-active-plan",
+    outcome: { response: { error: "No active plan found" } },
+    tool: "get_active_plan",
+  },
+  {
+    id: "no-plans",
+    outcome: { response: [] },
+    tool: "get_plans",
+  },
   {
     id: "no-workouts",
     outcome: { response: [] },
     tool: "get_workouts_history",
+  },
+  {
+    id: "no-open-workout-session",
+    outcome: { response: { error: "No workout session is open" } },
+    tool: "get_open_workout_session",
+  },
+  {
+    id: "no-weekly-goal",
+    outcome: {
+      response: { error: "No active plan, so the user has no Weekly goal" },
+    },
+    tool: "get_weekly_goal",
+  },
+  {
+    id: "no-lifetime-totals",
+    outcome: {
+      response: {
+        duration_seconds: 0,
+        volume: 0,
+        weight_unit: "kg",
+        workout_count: 0,
+      },
+    },
+    tool: "get_lifetime_totals",
   },
   ...Object.entries({ ...exerciseNames, [BENCH]: "Bench Press" }).map(
     ([slug, name]) => noHistory("never-trained", slug, name)

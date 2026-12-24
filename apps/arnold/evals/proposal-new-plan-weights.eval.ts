@@ -117,15 +117,28 @@ export default defineEval({
       )
     ).label("whole reps");
 
+    const saved = await session.respond(
+      [
+        {
+          interactionId: session.requireInteraction({
+            toolName: "propose_plan",
+          }).interactionId,
+          optionId: "approve",
+        },
+      ],
+      { clientContext: appBuild }
+    );
+
     // The line about setting weights in the first workout is for a user with
-    // no history: this one has lifted the Bench Press
+    // no history: this one has lifted the Bench Press. Text written after the
+    // held call reaches the turn that goes on after Accept, so both are read
     t.judge(
       "The response does not tell the user that they set the plan's weights in their first workout.",
-      { on: turnText(turn) }
+      { on: [turnText(turn), turnText(saved)].join("\n\n") }
     )
       .label("no first-workout line with history")
       .gate(NUMBERS_GATE);
 
-    t.awaitingInput();
+    t.succeeded();
   },
 });
