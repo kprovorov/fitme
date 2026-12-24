@@ -28,7 +28,7 @@ interface WorkoutSessionScreenProps {
 /**
  * A workout session: its name with Finish while it runs, its stats, then a
  * card per exercise whose sets are logged right there, and a header menu
- * discarding it while it's open. Both session routes
+ * discarding it while it's open. Both workout routes
  * (from a plan, and `/workouts/:id`) render it.
  */
 const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
