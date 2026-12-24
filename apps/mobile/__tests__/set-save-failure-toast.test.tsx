@@ -363,6 +363,21 @@ describe("a set's save failing after the Workout Session Exercise screen is left
     expect(toasts(TOAST)).toEqual([]);
   });
 
+  it("shows the row's own error when editing an added set it just logged fails", async () => {
+    await open(ROUTINE, SESSION, EXERCISE);
+    await fireEvent.press(screen.getByTestId("log-set-button-2"));
+    await settle(queryClient);
+    await fireEvent.press(screen.getByRole("button", { name: "Add Set" }));
+    await fireEvent.press(screen.getByTestId("log-set-button-3"));
+    await settle(queryClient);
+    await editSet(3);
+    const fail = await holdSave(LOG_SET, 3);
+    await fail("network");
+
+    expect(screen.getAllByText(ROW_ERROR)).toHaveLength(1);
+    expect(toasts(TOAST)).toEqual([]);
+  });
+
   it("says nothing for a Workout Session finished elsewhere, and moves on", async () => {
     await open(ROUTINE, SESSION, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
