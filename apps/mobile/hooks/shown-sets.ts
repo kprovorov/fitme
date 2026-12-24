@@ -5,6 +5,7 @@ import {
   forgetUnreadRemovedSets,
   useAddedSets,
   useHiddenSets,
+  withAddedSetsOf,
 } from "~/hooks/added-sets";
 import type { WorkoutSessionSet } from "~/hooks/queries/workout-sessions";
 
@@ -54,32 +55,29 @@ export const useShownSets = (
 
   return useMemo(() => {
     const added = isReadOnly ? [] : addedSets;
-    const readIds = new Set(sets.map(({ id }) => id));
+    const blankIds = new Set<string>();
 
-    // A set being removed, or removed and still in the read, is gone.
-    const saved = sets.filter(({ id }) => !hiddenSets.has(id));
-    const unlogged: Omit<ShownSet, "number">[] = [];
-
-    for (const addedSet of added) {
-      if (!addedSet.saved) {
-        unlogged.push({ id: addedSet.id, order: addedSet.order, set: null });
-      } else if (
-        !readIds.has(addedSet.saved.id) &&
-        !hiddenSets.has(addedSet.saved.id)
-      ) {
-        // Just logged: it stays in its place until a read has it.
-        saved.push(addedSet.saved);
+    for (const { id, saved } of added) {
+      if (!saved) {
+        blankIds.add(id);
       }
     }
 
-    const rows = [
-      ...saved
-        .toSorted((a, b) => a.order - b.order)
-        .map((set) => ({ id: set.id, order: set.order, set })),
-      ...unlogged,
-    ];
+    const rows: ShownSet[] = [];
 
-    return rows.map((row, index) => ({ ...row, number: index + 1 }));
+    for (const set of withAddedSetsOf(sets, added)) {
+      // A set being removed, or removed and still in the read, is gone.
+      if (!hiddenSets.has(set.id)) {
+        rows.push({
+          id: set.id,
+          number: rows.length + 1,
+          order: set.order,
+          set: blankIds.has(set.id) ? null : set,
+        });
+      }
+    }
+
+    return rows;
   }, [addedSets, hiddenSets, isReadOnly, sets]);
 };
 

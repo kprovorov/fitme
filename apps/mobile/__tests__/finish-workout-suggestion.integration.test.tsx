@@ -1259,6 +1259,169 @@ describe.each(ENTRY_ROUTES)(
       expect(isSuggestionShown()).toBe(true);
       expect(mockPresentations.count).toBe(2);
     });
+
+    // A set added with Add Set lives on the phone until it's logged, yet the
+    // Workout Session's progress, Finish and the suggestion count it (FIT-1290).
+    describe.each([
+      {
+        allLogged: "1/1",
+        allLoggedDone: "1 of 1 exercises done",
+        blankOpen: "1/2",
+        blankOpenDone: "0 of 1 exercises done",
+        finish: "Finish workout?",
+        language: "English",
+        locales: ["en-US"],
+        oneUnlogged: "1 planned set isn't logged.",
+        twoLogged: "2/2",
+      },
+      {
+        allLogged: "1/1",
+        allLoggedDone: "Виконано 1 з 1 вправи",
+        blankOpen: "1/2",
+        blankOpenDone: "Виконано 0 з 1 вправи",
+        finish: "Завершити тренування?",
+        language: "Ukrainian",
+        locales: ["uk-UA"],
+        oneUnlogged: "1 запланований підхід не записано.",
+        twoLogged: "2/2",
+      },
+    ])(
+      "with an added set still to log, in $language",
+      ({
+        allLogged,
+        allLoggedDone,
+        blankOpen,
+        blankOpenDone,
+        finish,
+        locales,
+        oneUnlogged,
+        twoLogged,
+      }) => {
+        const addSetLabel =
+          locales[0] === "uk-UA" ? "Додати підхід" : "Add Set";
+
+        const addBlankSet = async () => {
+          await fireEvent.press(focused().getByText(addSetLabel));
+          await settle();
+        };
+
+        const pressFinish = async () => {
+          await fireEvent.press(focused().getByTestId("finish-workout-button"));
+          await settle();
+        };
+
+        const finishQuestions = () =>
+          jest
+            .mocked(Alert.alert)
+            .mock.calls.filter(([title]) => title === finish)
+            .map(([, message]) => message);
+
+        beforeEach(() => {
+          setDeviceLanguages(locales);
+        });
+
+        it("counts it in the session's sets and Exercises done", async () => {
+          await startApp({
+            exercises: [{ name: "Squat", sets: [10] }],
+            id: "s1",
+          });
+          expect(focused().getByText(allLogged)).toBeTruthy();
+          expect(focused().getByText(allLoggedDone)).toBeTruthy();
+
+          await addBlankSet();
+
+          expect(focused().getByText(blankOpen)).toBeTruthy();
+          expect(focused().getByText(blankOpenDone)).toBeTruthy();
+          // Nothing is sent for it.
+          expect(fakePublicApi.count(ADD_SET)).toBe(0);
+        });
+
+        it("asks before finishing, naming it among the unlogged sets", async () => {
+          await startApp({
+            exercises: [{ name: "Squat", sets: [10] }],
+            id: "s1",
+          });
+          await openExercise("Squat");
+          await addBlankSet();
+          await back();
+
+          await pressFinish();
+
+          expect(finishQuestions()).toEqual([oneUnlogged]);
+          expect(fakePublicApi.count(FINISH)).toBe(0);
+        });
+
+        it("finishes without asking once it's removed", async () => {
+          await startApp({
+            exercises: [{ name: "Squat", sets: [10] }],
+            id: "s1",
+          });
+          await addBlankSet();
+          await fireEvent.press(focused().getByTestId("set-row-2-full-swipe"));
+          await settle();
+          expect(focused().getByText(allLogged)).toBeTruthy();
+          // Removing it suggests nothing.
+          expect(isSuggestionShown()).toBe(false);
+
+          await pressFinish();
+
+          expect(finishQuestions()).toEqual([]);
+          expect(fakePublicApi.count(FINISH)).toBe(1);
+        });
+
+        it("waits to suggest finishing until every added set is logged", async () => {
+          await startApp({
+            exercises: [
+              { name: "Squat", sets: [10] },
+              { name: "Bench Press", sets: [] },
+            ],
+            id: "s1",
+          });
+          await openExercise("Bench Press");
+          await addBlankSet();
+          await addBlankSet();
+          await addBlankSet();
+
+          // Every set the server has is logged, but two added ones aren't.
+          await trackSet(1);
+          expect(isSuggestionShown()).toBe(false);
+          await trackSet(2);
+          expect(isSuggestionShown()).toBe(false);
+
+          await trackSet(3);
+
+          expect(fakePublicApi.count(ADD_SET)).toBe(3);
+          expect(isSuggestionShown()).toBe(true);
+          expect(mockPresentations.count).toBe(1);
+        });
+
+        it("counts it once when logged, also while the session's read is held", async () => {
+          await startApp({
+            exercises: [{ name: "Squat", sets: [10] }],
+            id: "s1",
+          });
+          await addBlankSet();
+          expect(focused().getByText(blankOpen)).toBeTruthy();
+
+          const resume = fakePublicApi.pause(READ_SESSION);
+          await fireEvent.press(focused().getByTestId("log-set-button-2"));
+          await until(() => fakePublicApi.count(ADD_SET) === 1);
+          await until(() => focused().queryByText(twoLogged) !== null);
+
+          // The logged set, not it and its blank stand-in both.
+          expect(focused().getByText(allLoggedDone)).toBeTruthy();
+          expect(focused().queryByText("2/3")).toBeNull();
+
+          await act(() => resume());
+          await settle();
+
+          expect(focused().getByText(twoLogged)).toBeTruthy();
+          expect(focused().getByText(allLoggedDone)).toBeTruthy();
+          expect(isSuggestionShown()).toBe(true);
+          expect(mockPresentations.count).toBe(1);
+        });
+      }
+    );
   }
 );
 

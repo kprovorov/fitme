@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
+import type { WorkoutSessionSet } from "~/hooks/queries/workout-sessions";
 
 /**
  * A set added with Add Set in an open Workout Session and not read back yet.
@@ -260,6 +261,87 @@ export const withoutRemovedSets = <Session extends SessionWithSets>(
 export const useWithoutRemovedSets = <Session extends SessionWithSets>(
   session: Session
 ): Session => withoutRemovedSets(session, useHiddenSets());
+
+const getAddedSets = () => addedSets;
+
+/** An added set not logged yet, as a set with nothing logged on it. */
+const blankSet = ({ id, order }: AddedSet): WorkoutSessionSet => ({
+  id,
+  logged_at: null,
+  note: null,
+  order,
+  reps_completed: null,
+  reps_recommended: null,
+  rest_recommended: null,
+  weight_completed: null,
+  weight_recommended: null,
+});
+
+/**
+ * A Workout Session Exercise's sets with its added ones: the read sets and
+ * the ones logging an added set created that the read hasn't got yet, by
+ * their `order`, then the added sets not logged yet, blank, oldest first.
+ * A logged added set the read has is counted once, as the read's.
+ */
+export const withAddedSetsOf = (
+  sets: readonly WorkoutSessionSet[],
+  added: readonly AddedSet[]
+): WorkoutSessionSet[] => {
+  const readIds = new Set(sets.map(({ id }) => id));
+  const saved = [...sets];
+  const blank: WorkoutSessionSet[] = [];
+
+  for (const addedSet of added) {
+    if (!addedSet.saved) {
+      blank.push(blankSet(addedSet));
+    } else if (!readIds.has(addedSet.saved.id)) {
+      // Just logged: it stays in its place until a read has it.
+      saved.push(addedSet.saved);
+    }
+  }
+
+  return [...saved.toSorted((a, b) => a.order - b.order), ...blank];
+};
+
+interface SessionWithAddableSets {
+  exercises: readonly { id: string; sets: readonly WorkoutSessionSet[] }[];
+  finished_at?: string | null;
+}
+
+/**
+ * The Workout Session with its added sets (`withAddedSetsOf`), the blank ones
+ * as sets nothing is logged on: what its stats, Finish and the finish prompt
+ * count, so they agree with the sets tables. A finished Workout Session has
+ * none. Leaves the sets being removed in: `withoutRemovedSets` takes them out.
+ */
+export const withAddedSets = <Session extends SessionWithAddableSets>(
+  session: Session,
+  added: ReadonlyMap<string, readonly AddedSet[]> = addedSets
+): Session =>
+  added.size === 0 || session.finished_at
+    ? session
+    : {
+        ...session,
+        exercises: session.exercises.map((exercise) => {
+          const exerciseAdded = added.get(exercise.id);
+
+          return exerciseAdded
+            ? {
+                ...exercise,
+                sets: withAddedSetsOf(exercise.sets, exerciseAdded),
+              }
+            : exercise;
+        }),
+      };
+
+/** `withAddedSets`, following the sets added and logged. */
+export const useWithAddedSets = <Session extends SessionWithAddableSets>(
+  session: Session
+): Session =>
+  withAddedSets(
+    session,
+    useSyncExternalStore(subscribe, getAddedSets, getAddedSets)
+  );
 
 /** Forgets every added set (a sign-out, and after each test). */
 export const clearAddedSets = (): void => {
