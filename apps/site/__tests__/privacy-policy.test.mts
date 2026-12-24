@@ -56,6 +56,16 @@ void test("the policy offers the way to change the cookie choice", () => {
   assert.match(policy, /<CookieSettingsButton\b/u);
 });
 
+// The footer keeps the cookie choice within reach on every page, so the site
+// doesn't need Cookiebot's own floating button
+void test("every page's footer offers the way to change the cookie choice", () => {
+  assert.match(
+    read(path.join("components", "footer.tsx")),
+    /<CookieSettingsLink\b/u
+  );
+  assert.match(read(path.join("app", "layout.tsx")), /<Footer\b/u);
+});
+
 // The mobile app sends RevenueCat the User's account identifier, email and
 // name (`components/auth-sync.tsx`), and account deletion deletes that
 // customer (`apps/webhooks/src/revenuecat.ts`, FIT-1208): the policy says so

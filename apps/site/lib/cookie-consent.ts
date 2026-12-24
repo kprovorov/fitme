@@ -152,4 +152,16 @@ const openCookieSettings = (page: CookiebotWindow) => {
   return true;
 };
 
-export { followCookiebotConsent, openCookieSettings, statisticsConsentOf };
+/** The id of the privacy policy's Cookie Settings button. */
+const COOKIE_SETTINGS_ID = "cookie-settings";
+
+/** Where that button is, for a page that can't open the banner itself. */
+const cookieSettingsHref = `/privacy#${COOKIE_SETTINGS_ID}`;
+
+export {
+  COOKIE_SETTINGS_ID,
+  cookieSettingsHref,
+  followCookiebotConsent,
+  openCookieSettings,
+  statisticsConsentOf,
+};

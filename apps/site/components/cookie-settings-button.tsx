@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { openCookieSettings } from "@/lib/cookie-consent";
+import { COOKIE_SETTINGS_ID, openCookieSettings } from "@/lib/cookie-consent";
 
 /**
  * Reopens Cookiebot's banner, where a visitor changes or withdraws their
@@ -16,7 +16,10 @@ const CookieSettingsButton = () => {
   const [failedTries, setFailedTries] = useState(0);
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div
+      className="flex scroll-mt-24 flex-col items-start gap-2"
+      id={COOKIE_SETTINGS_ID}
+    >
       <Button
         onClick={() => {
           const opened = openCookieSettings(window);
