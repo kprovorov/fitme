@@ -24,6 +24,7 @@ import { rememberProfileWrite, seedProfile } from "~/hooks/mutations/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useUpdateMeasurementSystemMutation } from "~/hooks/queries/settings";
 import { i18n } from "~/lib/i18n";
+import { NO_TRAINING_PREFERENCES } from "~/lib/training-preferences";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { DEFAULT_IMAGE_URL, fakeClerk } from "~/test-utils/fake-clerk";
 import {
@@ -324,6 +325,7 @@ describe("EditProfileScreen", () => {
     // The answer shows as the Profile, with no second read.
     expect(fakePublicApi.count(PROFILE_GET)).toBe(1);
     expect(queryClient.getQueryData(["profile"])).toEqual({
+      ...NO_TRAINING_PREFERENCES,
       age: 31,
       gender: "male",
       height: 170,
@@ -477,6 +479,7 @@ describe("EditProfileScreen", () => {
     // read again instead.
     expect(fakePublicApi.count(PROFILE_GET)).toBe(reads + 1);
     expect(queryClient.getQueryData(useProfileQuery.getKey())).toEqual({
+      ...NO_TRAINING_PREFERENCES,
       age: 31,
       gender: "female",
       height: 66.93,
@@ -632,6 +635,7 @@ describe("EditProfileScreen", () => {
       },
     ]);
     expect(backend.profile(FAKE_USER_ID)).toEqual({
+      ...NO_TRAINING_PREFERENCES,
       age: 28,
       gender: "female",
       height: 168,

@@ -7,6 +7,15 @@ import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
 import { getClerk } from "~/lib/clerk";
 import { publicApi } from "~/lib/public-api";
+import {
+  NO_TRAINING_PREFERENCES,
+  trainingPreferenceChanges,
+  trainingPreferencesOf,
+} from "~/lib/training-preferences";
+import type {
+  TrainingPreferenceChanges,
+  TrainingPreferences,
+} from "~/lib/training-preferences";
 import { rememberWriteStarter, seedWriteAnswer } from "~/lib/write-answers";
 import type { WriteStarter } from "~/lib/write-answers";
 
@@ -28,7 +37,8 @@ type CompleteAnswers = {
   [Field in keyof ProfileAnswers]-?: NonNullable<ProfileAnswers[Field]>;
 };
 
-export type ProfileChanges = Partial<CompleteAnswers>;
+export type ProfileChanges = Partial<CompleteAnswers> &
+  TrainingPreferenceChanges;
 
 /**
  * The answers as a whole Profile needs them, or `null` while one is missing.
@@ -76,6 +86,11 @@ export interface StoreProfileData extends ProfileAnswers {
   measurementSystem: MeasurementSystem;
   /** The saved Profile the form started from, or `null` without one. */
   profile: Profile | null;
+  /**
+   * The Training preferences as the form holds them (ADR 0034), `null` for
+   * one Not Set; left out, the save touches none of them.
+   */
+  training?: TrainingPreferences;
 }
 
 /**
@@ -84,7 +99,10 @@ export interface StoreProfileData extends ProfileAnswers {
  * there's never a second one) and needs every answer; with one, only the
  * changed answers through `PATCH /v1/profile` (no request when nothing
  * changed), the way edit-profile and a re-run onboarding alike keep a value
- * saved before today's bounds and an answer still missing. Answers the saved
+ * saved before today's bounds and an answer still missing. The Training
+ * preferences go the same way: a new Profile takes the ones given (one Not
+ * Set is left out, so a Profile created meanwhile keeps its own), and a saved
+ * one gets the changed ones, `null` clearing one. Answers the saved
  * Profile: the API's answer, or the saved one as it was when nothing
  * changed. A failure rejects with its `ApiError`, and a new Profile missing
  * an answer (which the form never submits) with a plain `Error`, sending
@@ -93,6 +111,7 @@ export interface StoreProfileData extends ProfileAnswers {
 const saveProfile = async ({
   measurementSystem,
   profile,
+  training,
   ...values
 }: StoreProfileData): Promise<Profile> => {
   if (!profile) {
@@ -104,7 +123,11 @@ const saveProfile = async ({
     }
 
     const { data } = await publicApi().PUT("/v1/profile", {
-      body: { ...answers, measurement_system: measurementSystem },
+      body: {
+        ...answers,
+        ...trainingPreferenceChanges(NO_TRAINING_PREFERENCES, training ?? {}),
+        measurement_system: measurementSystem,
+      },
     });
 
     if (!data) {
@@ -114,7 +137,13 @@ const saveProfile = async ({
     return data.data;
   }
 
-  const changes = profileChanges(profile, values);
+  const changes: ProfileChanges = {
+    ...profileChanges(profile, values),
+    ...trainingPreferenceChanges(
+      trainingPreferencesOf(profile),
+      training ?? {}
+    ),
+  };
 
   if (Object.keys(changes).length === 0) {
     return profile;
