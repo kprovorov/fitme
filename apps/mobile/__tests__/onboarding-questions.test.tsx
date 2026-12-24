@@ -3,12 +3,15 @@
  * (FIT-1320), for days a week and workout length (FIT-1324), and the nine
  * end to end with age, height and weight (FIT-1328), behind its
  * flag, on the real expo-router over the fake Clerk User: Get started opens
- * the first one, each is picked and confirmed with
+ * the first one after the intro, each is picked and confirmed with
  * Continue, back shows what was picked, a restart keeps the answers and Get
  * started goes on from the first one not confirmed. The answers go into the
  * onboarding draft, and each question sends its own screen event with no
  * answer in it. In English and Ukrainian.
  */
+// Gesture Handler's own stand-ins for its native module, before it loads:
+// the intro's screens swipe.
+import "react-native-gesture-handler/jestSetup";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -22,6 +25,7 @@ import {
 } from "expo-router";
 import { useEffect } from "react";
 import { Text } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import AuthLayout from "~/app/auth/_layout";
 import StartLayout from "~/app/start/_layout";
@@ -32,6 +36,9 @@ import GenderQuestionScreen from "~/app/start/gender";
 import GoalQuestionScreen from "~/app/start/goal";
 import HeightQuestionScreen from "~/app/start/height";
 import WelcomeScreen from "~/app/start/index";
+import ArnoldIntroScreen from "~/app/start/intro/arnold";
+import PlanBuilderIntroScreen from "~/app/start/intro/plan-builder";
+import TrackingIntroScreen from "~/app/start/intro/tracking";
 import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
 import WeightQuestionScreen from "~/app/start/weight";
@@ -146,6 +153,12 @@ const AGE = "start/age";
 const HEIGHT = "start/height";
 const WEIGHT = "start/weight";
 
+const INTRO = [
+  "start/intro/tracking",
+  "start/intro/plan-builder",
+  "start/intro/arnold",
+];
+
 let queryClient: QueryClient;
 let navigation: ReturnType<typeof useNavigationContainerRef>;
 let pathname: string;
@@ -172,11 +185,13 @@ const Layout = () => {
   }, [container, shown]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <InAppLanguage>
-        <Stack screenOptions={{ headerShown: false }} />
-      </InAppLanguage>
-    </QueryClientProvider>
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <InAppLanguage>
+          <Stack screenOptions={{ headerShown: false }} />
+        </InAppLanguage>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 };
 
@@ -200,6 +215,9 @@ const launch = async () => {
       "start/goal": GoalQuestionScreen,
       "start/height": HeightQuestionScreen,
       "start/index": WelcomeScreen,
+      "start/intro/arnold": ArnoldIntroScreen,
+      "start/intro/plan-builder": PlanBuilderIntroScreen,
+      "start/intro/tracking": TrackingIntroScreen,
       "start/length": LengthQuestionScreen,
       "start/place": PlaceQuestionScreen,
       "start/weight": WeightQuestionScreen,
@@ -252,9 +270,22 @@ const continueButton = () => screen.getByRole("button", { name: "Continue" });
 const isChecked = (name: string | RegExp) =>
   screen.getByRole("radio", { name }).props.accessibilityState?.checked;
 
+/**
+ * Get started, then on through the intro to the questions, as a User with no
+ * answers yet goes (`onboarding-intro.test.tsx` covers the intro itself).
+ */
+const getStarted = async (label = "Get started") => {
+  await press(label);
+
+  while (pathname.startsWith("/start/intro/")) {
+    // oxlint-disable-next-line no-await-in-loop -- each Continue opens the next screen.
+    await press(/^(?:Continue|Продовжити)$/u);
+  }
+};
+
 /** Answers the nine questions as a User would, from Get started. */
 const answerAll = async () => {
-  await press("Get started");
+  await getStarted();
   await pick("Gain Muscle");
   await press("Continue");
   await pick(/^Intermediate/u);
@@ -279,7 +310,7 @@ beforeEach(() => {
 describe("the questions", () => {
   it("opens the goal question from Get started, with nothing picked", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
 
     expect(pathname).toBe("/start/goal");
     expect(
@@ -296,7 +327,7 @@ describe("the questions", () => {
 
   it("keeps Continue off, saying why, until something is picked", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
 
     expect(continueButton()).toBeDisabled();
     expect(continueButton().props.accessibilityHint).toBe(
@@ -315,7 +346,7 @@ describe("the questions", () => {
 
   it("reads the progress, counting all nine questions", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     expect(screen.getByLabelText("Question 1 of 9")).toBeTruthy();
     expect(screen.getByText("1/9")).toBeTruthy();
 
@@ -340,7 +371,7 @@ describe("the questions", () => {
 
   it("reads each option with its line", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     await pick("Gain Muscle");
     await press("Continue");
 
@@ -367,6 +398,7 @@ describe("the questions", () => {
     expect(pathname).toBe("/auth/register");
     expect(openScreens()).toEqual([
       WELCOME,
+      ...INTRO,
       GOAL,
       EXPERIENCE,
       DAYS,
@@ -395,7 +427,7 @@ describe("the questions", () => {
 
   it("opens the next question once for a double tap on Continue", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     await pick("Gain Muscle");
 
     const button = continueButton();
@@ -408,10 +440,10 @@ describe("the questions", () => {
     });
     await settle(queryClient);
 
-    expect(openScreens()).toEqual([WELCOME, GOAL, EXPERIENCE]);
+    expect(openScreens()).toEqual([WELCOME, ...INTRO, GOAL, EXPERIENCE]);
   });
 
-  it("opens the questions once for a double tap on Get started", async () => {
+  it("opens the intro once for a double tap on Get started", async () => {
     await launch();
 
     const button = screen.getByRole("button", { name: "Get started" });
@@ -424,12 +456,12 @@ describe("the questions", () => {
     });
     await settle(queryClient);
 
-    expect(openScreens()).toEqual([WELCOME, GOAL]);
+    expect(openScreens()).toEqual([WELCOME, INTRO[0]]);
   });
 
   it("keeps a pick unconfirmed until Continue", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     await pick("Recomposition");
 
     expect(readOnboardingDraft(null)?.answers.goal).toEqual({
@@ -447,7 +479,7 @@ describe("the questions", () => {
 
   it("goes back to the question before with its answer still picked", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     await pick("Strength & Performance");
     await press("Continue");
     await pick(/^Advanced/u);
@@ -462,12 +494,12 @@ describe("the questions", () => {
     expect(isChecked("Strength & Performance")).toBe(true);
 
     await goBack();
-    expect(pathname).toBe("/start");
+    expect(pathname).toBe("/start/intro/arnold");
   });
 
   it("confirms a changed answer when Continue is tapped again", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     await pick("Gain Muscle");
     await press("Continue");
     await goBack();
@@ -485,7 +517,7 @@ describe("the questions", () => {
 
   it("keeps the answers through a restart, and goes on from the first not confirmed", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     await pick("Gain Muscle");
     await press("Continue");
     await pick(/^Intermediate/u);
@@ -496,7 +528,7 @@ describe("the questions", () => {
 
     await launch();
     expect(pathname).toBe("/start");
-    await press("Get started");
+    await getStarted();
 
     expect(pathname).toBe("/start/place");
     expect(isChecked(/^Home/u)).toBe(true);
@@ -522,7 +554,7 @@ describe("the questions", () => {
     await launch();
     await answerAll();
     await launch();
-    await press("Get started");
+    await getStarted();
 
     expect(openScreens()).toEqual([
       WELCOME,
@@ -564,6 +596,9 @@ describe("the questions", () => {
     await answerAll();
 
     expect(sentAnalytics.screens().slice(before)).toEqual([
+      "/start/intro/tracking",
+      "/start/intro/plan-builder",
+      "/start/intro/arnold",
       "/start/goal",
       "/start/experience",
       "/start/days",
@@ -582,13 +617,13 @@ describe("the questions", () => {
 
   it("sends one screen event for a resume, not one per screen under it", async () => {
     await launch();
-    await press("Get started");
+    await getStarted();
     await pick("Gain Muscle");
     await press("Continue");
     await launch();
     const before = sentAnalytics.screens().length;
 
-    await press("Get started");
+    await getStarted();
 
     expect(sentAnalytics.screens().slice(before)).toEqual([
       "/start/experience",
@@ -598,7 +633,7 @@ describe("the questions", () => {
   it("reads in Ukrainian", async () => {
     setDeviceLanguages(["uk-UA"]);
     await launch();
-    await press("Почати");
+    await getStarted("Почати");
 
     expect(
       screen.getByRole("heading", { name: "Яка ваша головна мета?" })
@@ -618,7 +653,7 @@ const SLIDER = "days-slider";
 
 /** Opens the days question, answering the two before it. */
 const toDays = async () => {
-  await press("Get started");
+  await getStarted();
   await pick("Gain Muscle");
   await press("Continue");
   await pick(/^Intermediate/u);
@@ -787,7 +822,7 @@ describe("days a week and workout length", () => {
     await slide(6);
 
     await launch();
-    await press("Get started");
+    await getStarted();
 
     expect(openScreens()).toEqual([WELCOME, GOAL, EXPERIENCE, DAYS]);
     expect(shownDays()).toBe("6");
@@ -796,7 +831,7 @@ describe("days a week and workout length", () => {
   it("reads in Ukrainian", async () => {
     setDeviceLanguages(["uk-UA"]);
     await launch();
-    await press("Почати");
+    await getStarted("Почати");
     await pick("Набір м’язової маси");
     await press("Продовжити");
     await pick(/^Середній/u);

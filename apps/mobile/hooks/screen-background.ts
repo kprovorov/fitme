@@ -18,6 +18,21 @@ import { useResolveClassNames } from "uniwind";
  * what keeps both tokens in the app's stylesheet.
  */
 export const useScreenBackground = (): ViewStyle => {
+  const { from, to } = useScreenBackgroundColors();
+
+  return useMemo(
+    () => ({
+      experimental_backgroundImage: `linear-gradient(to bottom, ${String(from)}, ${String(to)})`,
+    }),
+    [from, to]
+  );
+};
+
+/**
+ * The Screen background's two colors, its top and its bottom, for something
+ * drawn over it that has to end in its color at a given height.
+ */
+export const useScreenBackgroundColors = () => {
   const { backgroundColor: from } = useResolveClassNames(
     "bg-background-gradient-from"
   );
@@ -26,10 +41,5 @@ export const useScreenBackground = (): ViewStyle => {
     "bg-background-gradient-to"
   );
 
-  return useMemo(
-    () => ({
-      experimental_backgroundImage: `linear-gradient(to bottom, ${String(from)}, ${String(to)})`,
-    }),
-    [from, to]
-  );
+  return { from: String(from), to: String(to) };
 };

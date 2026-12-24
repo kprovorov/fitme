@@ -266,7 +266,7 @@ Load `animate-expo` for anything that moves; it holds the springs, curves and re
 - Tap targets are at least 44×44 pt. A standalone circle `Button` is `size="lg"` (50 pt): `default` (34 pt) and `sm` (28 pt) circles are for rows that are themselves the target and dense toolbars, like `sm` pills (28 pt). A small `Pressable` (a `SymbolImage` you tap) gets `hitSlop` up to 44 pt instead of a bigger visual.
 - Every icon-only control has an `accessibilityLabel` (a circle `Button` won't type-check without one). Headings come from `H1`–`H4`, so VoiceOver finds them.
 - Information is never color alone: a failed or completed set says so in text or a symbol too.
-- Reduced motion ships with the animation, not later: `useReducedMotion()` or `reduceMotion: ReduceMotion.System`. Fewer and gentler, not zero: keep the opacity change, drop the movement.
+- Reduced motion ships with the animation, not later: `useReducedMotion()` or `reduceMotion: ReduceMotion.System` for a Reanimated animation, and `useReduceMotion()` (`hooks/reduce-motion.ts`, React Native's own, following the setting while the app runs) for a native one such as a stack's push. Fewer and gentler, not zero: keep the opacity change, drop the movement.
 
 ## Reference
 
