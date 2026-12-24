@@ -21,7 +21,7 @@ import {
 } from "~/lib/onboarding-draft";
 import { ONBOARDING_SUMMARY } from "~/lib/onboarding-flow";
 import {
-  emptyAnswersFilled,
+  answersForEmptyFields,
   isProfileOf,
   onboardingProfileOf,
   profileFilledProperties,
@@ -145,7 +145,7 @@ const saveOnboardingAnswers = async ({
 
     // Another Profile: what it has stays, and only its empty answers are
     // filled, in its own units. With none to fill, nothing is sent.
-    const { age, gender, height, weight, ...training } = emptyAnswersFilled(
+    const { age, gender, height, weight, ...training } = answersForEmptyFields(
       profile,
       draft
     );
@@ -213,7 +213,7 @@ const saveOnboardingAnswers = async ({
  * Whether there is a Profile is read first, fresh: a failed read is never
  * taken for none. A Profile there already keeps everything it has: only its
  * empty answers are filled from the draft, in its own units
- * (`emptyAnswersFilled`), then the draft goes and it's the Workout tab, with
+ * (`answersForEmptyFields`), then the draft goes and it's the Workout tab, with
  * no summary and no event. The landing is held meanwhile
  * (`usePreventRemove`), so only the run itself, or a sign-out (`release`),
  * takes it away. With none, the confirmed answers and their units go in one

@@ -2,7 +2,10 @@ import { useRouter } from "expo-router";
 import { useEffect } from "react";
 
 import type { Profile } from "~/hooks/queries/profiles";
-import { isOnboardingLandingOpen } from "~/lib/leave-after-sign-in";
+import {
+  isNewOnboardingOpen,
+  isOnboardingLandingOpen,
+} from "~/lib/leave-after-sign-in";
 import { isNewOnboardingOn } from "~/lib/new-onboarding";
 import { claimAnswersCheck, claimOnboarding } from "~/lib/onboarding";
 import {
@@ -21,8 +24,9 @@ import { hasAnswersToSave } from "~/lib/onboarding-profile";
  * first, once per sign-in or launch (`claimAnswersCheck`): given before
  * logging in from Welcome, or left by a failed save when the app closed. Its
  * landing saves them, a whole new Profile's or an existing one's empty ones,
- * unless it's open already. A draft with nothing for the Profile there is
- * done with, and goes.
+ * unless it's open already. A draft with nothing for the Profile there, or
+ * left behind before Edit Profile created one, goes, so it never fills in an
+ * answer they left Not Set.
  *
  * Otherwise a User with no Profile gets onboarding, once per launch and never
  * after skipping today's (`claimOnboarding`): the new one's questions, from
@@ -43,21 +47,25 @@ export const useOpenOnboarding = (
     const isNew = isNewOnboardingOn();
     const draft = isNew ? readOnboardingDraft(userId) : null;
 
-    if (isNew && claimAnswersCheck(userId)) {
-      if (hasAnswersToSave(profile, draft)) {
-        // The landing deals with them: no questions over or after it.
-        claimOnboarding(userId);
+    if (
+      isNew &&
+      claimAnswersCheck(userId) &&
+      hasAnswersToSave(profile, draft)
+    ) {
+      // The landing deals with them: no questions over or after it.
+      claimOnboarding(userId);
 
-        if (!isOnboardingLandingOpen()) {
-          router.push(AFTER_SIGN_IN);
-        }
-
-        return;
+      if (!isOnboardingLandingOpen()) {
+        router.push(AFTER_SIGN_IN);
       }
 
-      if (draft && profile !== null && !isOnboardingLandingOpen()) {
-        forgetOnboardingDraft();
-      }
+      return;
+    }
+
+    // A Profile with nothing to take from the draft, or created since they
+    // left the questions (Edit Profile), is as they want it.
+    if (draft && profile !== null && !isNewOnboardingOpen()) {
+      forgetOnboardingDraft();
     }
 
     if (profile !== null || !claimOnboarding(userId)) {

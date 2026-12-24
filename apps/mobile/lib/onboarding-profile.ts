@@ -78,7 +78,7 @@ export const onboardingProfileOf = (
 };
 
 /** Whether the draft's confirmed answers make a whole Profile, in any units. */
-export const makesWholeProfile = (draft: OnboardingDraft | null): boolean =>
+const makesWholeProfile = (draft: OnboardingDraft | null): boolean =>
   onboardingProfileOf(draft, "metric") !== null;
 
 /**
@@ -136,7 +136,7 @@ export const isProfileOf = (
  * has is never among them, a different one included, and its units stay: a
  * height or weight comes converted into them.
  */
-export const emptyAnswersFilled = (
+export const answersForEmptyFields = (
   profile: SavedProfile,
   draft: OnboardingDraft | null
 ): Partial<OnboardingAnswerValues> => {
@@ -169,4 +169,4 @@ export const hasAnswersToSave = (
 ): boolean =>
   profile === null
     ? makesWholeProfile(draft)
-    : Object.keys(emptyAnswersFilled(profile, draft)).length > 0;
+    : Object.keys(answersForEmptyFields(profile, draft)).length > 0;

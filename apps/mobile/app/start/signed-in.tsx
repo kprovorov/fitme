@@ -33,12 +33,14 @@ const failureMessage = (t: TFunction, { error, step }: Failure) => {
 
 /**
  * The one place in onboarding everyone lands once signed in from its account
- * step, whichever way they signed up or in (`~/lib/leave-after-sign-in`), and
- * where Home sends a User whose answers weren't saved yet. It takes the
- * account step's place, so there's no going back to it, and the swipe back
- * is off, as is Android's back while it's working. It saves the answers to
- * the new Profile (`useSaveOnboardingAnswers`), then goes on to the summary;
- * a failed read or save says so with Try Again, the app's own load and save
+ * step, whichever way they signed up or in (`~/lib/leave-after-sign-in`),
+ * after the last question for a User signed in already, and where Home sends
+ * a User whose answers weren't saved yet. It takes the account step's place
+ * when there was one, so there's no going back to it, and the swipe back is
+ * off, as is Android's back while it's working. It saves the answers to the
+ * new Profile and goes on to the summary, or fills an existing Profile's
+ * empty ones and goes to the Workout tab (`useSaveOnboardingAnswers`); a
+ * failed read or save says so with Try Again, the app's own load and save
  * errors. Signed out (a link), it's Welcome.
  */
 const SignedInScreen = () => {

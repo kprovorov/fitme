@@ -33,8 +33,10 @@ export type QuestionRoute = (typeof QUESTION_ROUTES)[BuiltQuestion];
 export const AFTER_QUESTIONS = "/start/account" as const;
 
 /**
- * The one place in onboarding everyone lands once signed in from the account
- * step, whichever way they signed up or in (`~/lib/leave-after-sign-in`).
+ * The one place in onboarding everyone with an account lands to have their
+ * answers saved: once signed in from the account step, whichever way they
+ * signed up or in (`~/lib/leave-after-sign-in`), and after the last question
+ * for a User signed in already.
  */
 export const AFTER_SIGN_IN = "/start/signed-in" as const;
 

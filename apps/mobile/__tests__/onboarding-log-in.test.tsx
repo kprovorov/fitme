@@ -845,6 +845,30 @@ describe("a User with no Profile", () => {
     expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
   });
 
+  it("never fills in later what they left Not Set in Edit Profile", async () => {
+    signInAs(FAKE_USER_ID);
+    updateOnboardingDraft(FAKE_USER_ID, (current) =>
+      withAnswer(current, "goal", "muscle-gain", { confirmed: true })
+    );
+    await launch();
+    await goBack();
+    await goBack();
+    expect(openScreens()).toEqual([HOME]);
+
+    // Edit Profile creates the Profile, with no goal.
+    backend.seedProfile(FAKE_USER_ID);
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["profile"] });
+    });
+    await settle(queryClient);
+    expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+
+    await relaunch();
+    expect(openScreens()).toEqual([HOME]);
+    expect(fills()).toBe(0);
+    expect(profile()).toMatchObject({ goal: null });
+  });
+
   it("still gets today's onboarding with the flag off", async () => {
     overrideNewOnboarding(false);
     signInAs(FAKE_USER_ID);
