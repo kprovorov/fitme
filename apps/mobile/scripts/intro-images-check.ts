@@ -26,6 +26,11 @@ interface IntroImageCheck {
   readFile: (workspacePath: string) => Uint8Array | undefined;
   /** The intro's Scenes. */
   scenes: readonly string[];
+  /**
+   * Each App language's folder of marketing screenshots, as
+   * `marketing/screenshots/selection.json` names it.
+   */
+  screenshotFolders: Readonly<Partial<Record<string, string>>>;
 }
 
 const sha256 = (bytes: Uint8Array) =>
@@ -37,9 +42,26 @@ export const introImagePath = (appLanguage: string, scene: string) =>
 
 const imageProblem = (
   entry: IntroManifestEntry,
-  readFile: IntroImageCheck["readFile"]
+  { readFile, screenshotFolders }: IntroImageCheck
 ): string | undefined => {
   const fix = `Run \`${INTRO_IMAGES_COMMAND}\`.`;
+  const path = introImagePath(entry.appLanguage, entry.scene);
+  const folder = screenshotFolders[entry.appLanguage];
+
+  if (entry.image !== path) {
+    return `${path}: the manifest names ${entry.image} instead. ${fix}`;
+  }
+
+  if (!folder) {
+    return `${path}: marketing/screenshots/selection.json has no screenshots for the App language "${entry.appLanguage}". Add them, then run \`${INTRO_IMAGES_COMMAND}\`.`;
+  }
+
+  const screenshot = `marketing/screenshots/framed/${folder}/${entry.scene}.png`;
+
+  if (entry.source !== screenshot) {
+    return `${path}: it was made from ${entry.source}, not ${screenshot}. ${fix}`;
+  }
+
   const image = readFile(entry.image);
 
   if (!image) {
@@ -69,13 +91,8 @@ const imageProblem = (
  * language has every Scene's image, made from the marketing screenshot as it
  * is now.
  */
-export const introImageProblems = ({
-  appLanguages,
-  lookup,
-  manifest,
-  readFile,
-  scenes,
-}: IntroImageCheck): string[] => {
+export const introImageProblems = (check: IntroImageCheck): string[] => {
+  const { appLanguages, lookup, manifest, scenes } = check;
   const problems: string[] = [];
 
   for (const appLanguage of appLanguages) {
@@ -87,7 +104,7 @@ export const introImageProblems = ({
 
       const problem =
         entry && lookup[appLanguage]?.[scene] !== undefined
-          ? imageProblem(entry, readFile)
+          ? imageProblem(entry, check)
           : `${introImagePath(appLanguage, scene)}: the App language "${appLanguage}" has no ${scene} image. Run \`${INTRO_IMAGES_COMMAND}\`.`;
 
       if (problem) {

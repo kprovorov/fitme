@@ -15,10 +15,12 @@ import {
 } from "~/scripts/intro-images-check";
 import type { IntroManifestEntry } from "~/scripts/intro-images-check";
 
+import selection from "../../../../marketing/screenshots/selection.json";
+
 // Jest runs in the app's own directory.
 const WORKSPACE_ROOT = path.join(process.cwd(), "..", "..");
 
-/** About 5 MB: what the 45 images may add to the app. */
+/** About 5 MB: what the intro's images may add to the app (45 of them so far). */
 const MAX_TOTAL_BYTES = 5_000_000;
 
 const sha256 = (bytes: Uint8Array) =>
@@ -61,6 +63,7 @@ const fixture = () => {
         manifest: entries,
         readFile: (file) => files.get(file),
         scenes: ["bench-press", "plan-detail"],
+        screenshotFolders: { en: "en", uk: "uk" },
       }),
     entries,
     files,
@@ -135,6 +138,25 @@ describe("the intro images' check", () => {
       `apps/mobile/assets/intro/uk/plan-detail.webp: its marketing screenshot marketing/screenshots/framed/uk/plan-detail.png is gone. Run \`${INTRO_IMAGES_COMMAND}\`.`,
     ]);
   });
+
+  it("fails for an image made from another folder than selection.json names", () => {
+    const { check, entries, files } = fixture();
+
+    const entry = entries.find(
+      ({ appLanguage, scene }) =>
+        appLanguage === "en" && scene === "bench-press"
+    );
+
+    if (entry) {
+      entry.source = "marketing/screenshots/framed/en-old/bench-press.png";
+      files.set(entry.source, bytesOf("an old folder's screenshot"));
+      entry.sourceSha256 = sha256(bytesOf("an old folder's screenshot"));
+    }
+
+    expect(check()).toEqual([
+      `apps/mobile/assets/intro/en/bench-press.webp: it was made from marketing/screenshots/framed/en-old/bench-press.png, not marketing/screenshots/framed/en/bench-press.png. Run \`${INTRO_IMAGES_COMMAND}\`.`,
+    ]);
+  });
 });
 
 describe("the intro images", () => {
@@ -152,6 +174,12 @@ describe("the intro images", () => {
         manifest: manifest.images,
         readFile,
         scenes: INTRO_SCENES,
+        screenshotFolders: Object.fromEntries(
+          Object.entries(selection.languages).map(([language, { folder }]) => [
+            language,
+            folder,
+          ])
+        ),
       })
     ).toEqual([]);
   });

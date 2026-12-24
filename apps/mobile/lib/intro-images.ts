@@ -3,14 +3,7 @@ import type { AppLanguage } from "@fitme/core";
 import type { IntroScene } from "~/assets/intro/images";
 import { introImages } from "~/assets/intro/images";
 
-export type { IntroScene } from "~/assets/intro/images";
-
-/** The intro's Scenes, in the order it shows them. */
-export const INTRO_SCENES = [
-  "bench-press",
-  "plan-detail",
-  "arnold-plan-proposal",
-] as const satisfies readonly IntroScene[];
+export { INTRO_SCENES, type IntroScene } from "~/assets/intro/images";
 
 /**
  * The intro's image of a Scene in an App language, as Metro's asset id: the

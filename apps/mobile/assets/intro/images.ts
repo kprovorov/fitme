@@ -2,8 +2,15 @@
 /* oxlint-disable unicorn/prefer-module, node/global-require, typescript/no-unsafe-assignment -- Metro requires a static asset require, whose id is a number. */
 import type { AppLanguage } from "@fitme/core";
 
+/** The intro's Scenes, in the order it shows them. */
+export const INTRO_SCENES = [
+  "bench-press",
+  "plan-detail",
+  "arnold-plan-proposal",
+] as const;
+
 /** A Scene the onboarding intro shows. */
-export type IntroScene = "arnold-plan-proposal" | "bench-press" | "plan-detail";
+export type IntroScene = (typeof INTRO_SCENES)[number];
 
 /** Each intro image, by App language and Scene, as Metro's asset id. */
 export const introImages: Record<AppLanguage, Record<IntroScene, number>> = {

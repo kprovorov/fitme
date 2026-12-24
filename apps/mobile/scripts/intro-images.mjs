@@ -21,7 +21,8 @@
  * - `images.ts`, the static `require` of every image the lookup
  *   (`lib/intro-images.ts`) answers from.
  *
- * Anything else in that folder is removed, and the same screenshots always
+ * Anything else in that folder is removed. With the same sharp (the pinned
+ * version, its prebuilt libvips), the same screenshots always
  * give the same files. The App languages and their screenshot folders are the
  * marketing run plan's (`marketing/screenshots/selection.json`), which its own
  * check holds equal to `@fitme/core`'s App languages.
@@ -149,12 +150,13 @@ const lookupSource = (languages) => {
 /* oxlint-disable unicorn/prefer-module, node/global-require, typescript/no-unsafe-assignment -- Metro requires a static asset require, whose id is a number. */
 import type { AppLanguage } from "@fitme/core";
 
+/** The intro's Scenes, in the order it shows them. */
+export const INTRO_SCENES = [
+${INTRO_SCENES.map((scene) => `  ${JSON.stringify(scene)},`).join("\n")}
+] as const;
+
 /** A Scene the onboarding intro shows. */
-export type IntroScene = ${INTRO_SCENES.toSorted((a, b) =>
-    a.localeCompare(b, "en")
-  )
-    .map((scene) => JSON.stringify(scene))
-    .join(" | ")};
+export type IntroScene = (typeof INTRO_SCENES)[number];
 
 /** Each intro image, by App language and Scene, as Metro's asset id. */
 export const introImages: Record<AppLanguage, Record<IntroScene, number>> = {
@@ -163,10 +165,36 @@ ${entries.join("\n")}
 `;
 };
 
+/**
+ * @typedef {{file: string, language: string, scene: string, source: string}} Job
+ */
+
+/**
+ * @param {Job} job An image to make, from its screenshot.
+ */
+const make = async ({ file, language, scene, source }) => {
+  const framed = readFileSync(source);
+  const image = await introImageOf(framed);
+
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, image);
+
+  return {
+    appLanguage: language,
+    bytes: image.length,
+    image: workspacePath(file),
+    scene,
+    sha256: sha256(image),
+    source: workspacePath(source),
+    sourceSha256: sha256(framed),
+  };
+};
+
 const main = async () => {
   const languages = languageFolders();
 
-  const jobs = languages.flatMap(([language, folder]) =>
+  /** @type {Job[][]} */
+  const jobsByLanguage = languages.map(([language, folder]) =>
     INTRO_SCENES.map((scene) => ({
       file: path.join(OUT_DIR, language, `${scene}.webp`),
       language,
@@ -182,25 +210,15 @@ const main = async () => {
     }))
   );
 
-  const images = await Promise.all(
-    jobs.map(async ({ file, language, scene, source }) => {
-      const framed = readFileSync(source);
-      const image = await introImageOf(framed);
+  const jobs = jobsByLanguage.flat();
+  /** @type {Awaited<ReturnType<typeof make>>[]} */
+  const images = [];
 
-      mkdirSync(path.dirname(file), { recursive: true });
-      writeFileSync(file, image);
-
-      return {
-        appLanguage: language,
-        bytes: image.length,
-        image: workspacePath(file),
-        scene,
-        sha256: sha256(image),
-        source: workspacePath(source),
-        sourceSha256: sha256(framed),
-      };
-    })
-  );
+  for (const languageJobs of jobsByLanguage) {
+    // One App language at a time: each screenshot decodes to about 15 MB.
+    // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- bounds the memory the run holds.
+    images.push(...(await Promise.all(languageJobs.map(make))));
+  }
 
   const written = new Set(jobs.map(({ file }) => file));
 
