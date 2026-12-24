@@ -3,9 +3,19 @@ import {
   MAX_BODY_DECIMALS,
   MAX_BODY_HEIGHT,
   MAX_BODY_WEIGHT,
+  MAX_FREQUENCY,
+  MAX_WORKOUT_DURATION_MINUTES,
   MIN_AGE,
+  MIN_FREQUENCY,
 } from "@fitme/core/limits";
-import { genders, measurementSystems } from "@fitme/core/models";
+import {
+  experienceLevels,
+  genders,
+  goals,
+  measurementSystems,
+  places,
+} from "@fitme/core/models";
+import type { ProfileWithUnits } from "@fitme/services/profile";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 import { bearerSecurity, requires } from "../auth.js";
@@ -18,11 +28,33 @@ import {
   unauthorizedResponse,
 } from "../schemas.js";
 
+const TRAINING_PREFERENCE =
+  "One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile";
+
 // Inline rather than a named component: OpenAPI 3.0 can only mark an inline
 // schema nullable (a nullable $ref would make every use of it nullable).
 const Profile = z.object({
   age: z.number().openapi({ example: 30 }),
+  experience_level: z
+    .string()
+    .nullable()
+    .openapi({
+      description: `\`beginner\`, \`intermediate\` or \`advanced\`. ${TRAINING_PREFERENCE}`,
+      example: "intermediate",
+    }),
+  frequency: z
+    .number()
+    .int()
+    .nullable()
+    .openapi({
+      description: `Workouts a week. ${TRAINING_PREFERENCE}`,
+      example: 3,
+    }),
   gender: z.string().openapi({ example: "female" }),
+  goal: z
+    .string()
+    .nullable()
+    .openapi({ description: TRAINING_PREFERENCE, example: "muscle-gain" }),
   height: z.number().openapi({
     description: "In `units.height`",
     example: 170.5,
@@ -31,6 +63,13 @@ const Profile = z.object({
     description: "`metric`, `us` or `uk`",
     example: "metric",
   }),
+  place: z
+    .string()
+    .nullable()
+    .openapi({
+      description: `\`gym\` or \`home\`. ${TRAINING_PREFERENCE}`,
+      example: "gym",
+    }),
   units: z
     .object({
       height: z.string().openapi({
@@ -50,6 +89,28 @@ const Profile = z.object({
     description: "In `units.weight`",
     example: 60.25,
   }),
+  workout_duration: z
+    .number()
+    .int()
+    .nullable()
+    .openapi({
+      description: `Minutes. ${TRAINING_PREFERENCE}`,
+      example: 60,
+    }),
+});
+
+/**
+ * A Profile as the contract answers it: a Training preference the services
+ * didn't carry (a Profile built without them) is `null`, the User not having
+ * given it, rather than a field missing from the answer.
+ */
+const shownProfile = (profile: ProfileWithUnits) => ({
+  ...profile,
+  experience_level: profile.experience_level ?? null,
+  frequency: profile.frequency ?? null,
+  goal: profile.goal ?? null,
+  place: profile.place ?? null,
+  workout_duration: profile.workout_duration ?? null,
 });
 
 const ProfileResponse = z.object({
@@ -107,8 +168,50 @@ const profileFields = {
     }),
 };
 
+const CLEARS_TRAINING_PREFERENCE =
+  "One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal";
+
+/**
+ * The User's Training preferences as a write takes them, each nullable: `null`
+ * empties it. Apart from `profileFields`, whose fields are never `null`.
+ */
+const trainingPreferenceFields = {
+  experience_level: z
+    .enum(experienceLevels)
+    .nullable()
+    .openapi({ description: CLEARS_TRAINING_PREFERENCE }),
+  frequency: z
+    .number()
+    .int()
+    .min(MIN_FREQUENCY)
+    .max(MAX_FREQUENCY)
+    .nullable()
+    .openapi({
+      description: `Workouts a week. ${CLEARS_TRAINING_PREFERENCE}`,
+      example: 4,
+    }),
+  goal: z
+    .enum(goals)
+    .nullable()
+    .openapi({ description: CLEARS_TRAINING_PREFERENCE }),
+  place: z
+    .enum(places)
+    .nullable()
+    .openapi({ description: CLEARS_TRAINING_PREFERENCE }),
+  workout_duration: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_WORKOUT_DURATION_MINUTES)
+    .nullable()
+    .openapi({
+      description: `Minutes. ${CLEARS_TRAINING_PREFERENCE}`,
+      example: 60,
+    }),
+};
+
 const ProfileChangesBody = z
-  .strictObject(profileFields)
+  .strictObject({ ...profileFields, ...trainingPreferenceFields })
   .partial()
   // The refine answers the 400; minProperties says the same in the OpenAPI
   // document, which can't see a refine.
@@ -121,7 +224,7 @@ const UpdatedProfileResponse = z.object({ data: Profile });
 
 const updateProfile = createRoute({
   description:
-    "Changes only the given fields. A new `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
+    "Changes only the given fields. A Training preference (`goal`, `place`, `experience_level`, `frequency`, `workout_duration`) sent as `null` is cleared; `age`, `gender`, `height`, `weight` and `measurement_system` can be changed but never cleared. Changing a Training preference never changes a Plan or the Weekly goal. A new `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
   method: "patch",
   middleware: [requires("write")] as const,
   path: "/",
@@ -156,11 +259,22 @@ const updateProfile = createRoute({
   summary: "Update the User's Profile",
 });
 
-const WholeProfileBody = z.strictObject(profileFields).openapi("WholeProfile");
+// The Training preferences optional, so an older build's whole Profile, which
+// has none, still is one.
+const WholeProfileBody = z
+  .strictObject({ ...profileFields, ...trainingPreferenceFields })
+  .partial({
+    experience_level: true,
+    frequency: true,
+    goal: true,
+    place: true,
+    workout_duration: true,
+  })
+  .openapi("WholeProfile");
 
 const replaceProfile = createRoute({
   description:
-    "Creates the User's Profile (201): every weight stored without a Profile is in kg, so a first Profile in `us` or `uk` converts the User's stored weights (every Plan's set targets and every Workout Session's weights) to pounds, while the given `height` and `weight` are written as they are. Or replaces the one they have (200) exactly as `PATCH /v1/profile` with every field would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
+    "`age`, `gender`, `height`, `weight` and `measurement_system` are required. The Training preferences (`goal`, `place`, `experience_level`, `frequency`, `workout_duration`) are optional: one left out is empty on a new Profile and stays as it is on an existing one, so a client that doesn't know them never clears one, while `null` leaves it empty. Creates the User's Profile (201): every weight stored without a Profile is in kg, so a first Profile in `us` or `uk` converts the User's stored weights (every Plan's set targets and every Workout Session's weights) to pounds, while the given `height` and `weight` are written as they are. Or replaces the one they have (200) exactly as `PATCH /v1/profile` with every field would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
   method: "put",
   middleware: [requires("write")] as const,
   path: "/",
@@ -197,7 +311,10 @@ export const profile = new OpenAPIHono<ApiEnv>({
     const found = await c.var.getServices().getProfile();
 
     // Parsed through the contract, so fields beyond it never go out.
-    return c.json(ProfileResponse.parse({ data: found }), 200);
+    return c.json(
+      ProfileResponse.parse({ data: found && shownProfile(found) }),
+      200
+    );
   })
   .openapi(updateProfile, async (c) => {
     const updated = await c.var
@@ -216,14 +333,17 @@ export const profile = new OpenAPIHono<ApiEnv>({
       );
     }
 
-    return c.json(UpdatedProfileResponse.parse({ data: updated }), 200);
+    return c.json(
+      UpdatedProfileResponse.parse({ data: shownProfile(updated) }),
+      200
+    );
   })
   .openapi(replaceProfile, async (c) => {
     const { created, profile: written } = await c.var
       .getServices()
       .replaceProfile(c.req.valid("json"));
 
-    const body = UpdatedProfileResponse.parse({ data: written });
+    const body = UpdatedProfileResponse.parse({ data: shownProfile(written) });
 
     if (created) {
       return c.json(body, 201);

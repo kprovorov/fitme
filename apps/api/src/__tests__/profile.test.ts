@@ -2,6 +2,23 @@ import { describe, expect, it } from "vitest";
 
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 
+/** Training preferences the User hasn't given. */
+const noTrainingPreferences = {
+  experience_level: null,
+  frequency: null,
+  goal: null,
+  place: null,
+  workout_duration: null,
+};
+
+const trainingPreferences = {
+  experience_level: "intermediate",
+  frequency: 4,
+  goal: "muscle-gain",
+  place: "gym",
+  workout_duration: 60,
+};
+
 const profile = {
   age: 30,
   gender: "female",
@@ -9,6 +26,7 @@ const profile = {
   measurement_system: "metric",
   units: { height: "cm", weight: "kg" },
   weight: 60.25,
+  ...noTrainingPreferences,
 };
 
 describe("gET /v1/profile", () => {
@@ -24,6 +42,69 @@ describe("gET /v1/profile", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({ data: profile });
     expect(servicesFor).toStrictEqual(["user_alice"]);
+  });
+
+  it("answers the User's Training preferences", async () => {
+    const withPreferences = { ...profile, ...trainingPreferences };
+
+    const { app } = testApp({
+      services: fakeServices({
+        getProfile: () => Promise.resolve(withPreferences),
+      }),
+    });
+
+    const response = await app.request("/v1/profile", {
+      headers: signedInAs("user_alice"),
+    });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({
+      data: withPreferences,
+    });
+  });
+
+  it("answers a stored value outside today's lists as it is", async () => {
+    const outside = {
+      ...profile,
+      experience_level: "elite",
+      goal: "flexibility",
+      place: "park",
+    };
+
+    const { app } = testApp({
+      services: fakeServices({ getProfile: () => Promise.resolve(outside) }),
+    });
+
+    const response = await app.request("/v1/profile", {
+      headers: signedInAs("user_alice"),
+    });
+
+    await expect(response.json()).resolves.toStrictEqual({ data: outside });
+  });
+
+  it("answers each Training preference a Profile doesn't carry as null", async () => {
+    const {
+      experience_level: _level,
+      frequency: _frequency,
+      goal: _goal,
+      place: _place,
+      workout_duration: _duration,
+      ...withoutPreferences
+    } = profile;
+
+    const { app, reported } = testApp({
+      services: fakeServices({
+        getProfile: () => Promise.resolve(withoutPreferences),
+      }),
+    });
+
+    const response = await app.request("/v1/profile", {
+      headers: signedInAs("user_alice"),
+    });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({ data: profile });
+    expect(reported).toStrictEqual([]);
   });
 
   it("answers { data: null } before onboarding", async () => {
@@ -155,6 +236,53 @@ describe("pATCH /v1/profile", () => {
     expect(changes).toStrictEqual([every]);
   });
 
+  it("sets the Training preferences given and answers them", async () => {
+    const changes: unknown[] = [];
+
+    const { app } = testApp({
+      services: fakeServices({
+        updateProfile: (given) => {
+          changes.push(given);
+
+          return Promise.resolve({ ...profile, ...trainingPreferences });
+        },
+      }),
+    });
+
+    const response = await patchProfile(
+      app,
+      JSON.stringify(trainingPreferences)
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({
+      data: { ...profile, ...trainingPreferences },
+    });
+    expect(changes).toStrictEqual([trainingPreferences]);
+  });
+
+  it("passes null through to clear a Training preference", async () => {
+    const changes: unknown[] = [];
+
+    const { app } = testApp({
+      services: fakeServices({
+        updateProfile: (given) => {
+          changes.push(given);
+
+          return Promise.resolve(profile);
+        },
+      }),
+    });
+
+    const response = await patchProfile(
+      app,
+      JSON.stringify({ goal: null, workout_duration: null })
+    );
+
+    expect(response.status).toBe(200);
+    expect(changes).toStrictEqual([{ goal: null, workout_duration: null }]);
+  });
+
   it("answers 404 profile_not_found without a Profile, unreported", async () => {
     const { app, reported } = testApp({
       services: fakeServices({ updateProfile: () => Promise.resolve(null) }),
@@ -194,7 +322,21 @@ describe("pATCH /v1/profile", () => {
     ["a weight over the maximum", { weight: 1001 }],
     ["more than 2 decimals", { weight: 60.255 }],
     ["a string number", { age: "30" }],
-    ["a null field", { weight: null }],
+    ["a null weight", { weight: null }],
+    ["a null age", { age: null }],
+    ["a null gender", { gender: null }],
+    ["a null height", { height: null }],
+    ["a null measurement system", { measurement_system: null }],
+    ["an unknown goal", { goal: "get_famous" }],
+    ["an unknown place", { place: "park" }],
+    ["an unknown experience level", { experience_level: "elite" }],
+    ["a frequency of 0", { frequency: 0 }],
+    ["a frequency over 7", { frequency: 8 }],
+    ["a fractional frequency", { frequency: 3.5 }],
+    ["a workout duration of 0", { workout_duration: 0 }],
+    ["a workout duration over 600", { workout_duration: 601 }],
+    ["a fractional workout duration", { workout_duration: 45.5 }],
+    ["a string frequency", { frequency: "3" }],
     ["an empty body", {}],
     ["an unknown field", { age: 30, user_id: "user_bob" }],
     ["an array", [{ age: 30 }]],
@@ -309,6 +451,7 @@ describe("pUT /v1/profile", () => {
       measurement_system: "us",
       units: { height: "in", weight: "lbs" },
       weight: 140,
+      ...trainingPreferences,
     };
 
     const { app } = testApp({
@@ -349,6 +492,58 @@ describe("pUT /v1/profile", () => {
     await expect(response.json()).resolves.toStrictEqual({ data: profile });
   });
 
+  it("takes the Training preferences, and null for one left empty", async () => {
+    const given: unknown[] = [];
+
+    const { app } = testApp({
+      services: fakeServices({
+        replaceProfile: (whole) => {
+          given.push(whole);
+
+          return Promise.resolve({
+            created: true,
+            profile: { ...profile, ...trainingPreferences, place: null },
+          });
+        },
+      }),
+    });
+
+    const body = { ...wholeProfile, ...trainingPreferences, place: null };
+
+    const response = await putProfile(app, JSON.stringify(body));
+
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toStrictEqual({
+      data: { ...profile, ...trainingPreferences, place: null },
+    });
+    expect(given).toStrictEqual([body]);
+  });
+
+  it("leaves out the Training preferences an older build doesn't send", async () => {
+    const given: unknown[] = [];
+
+    const { app } = testApp({
+      services: fakeServices({
+        replaceProfile: (whole) => {
+          given.push(whole);
+
+          return Promise.resolve({
+            created: false,
+            profile: { ...profile, ...trainingPreferences },
+          });
+        },
+      }),
+    });
+
+    const response = await putProfile(app, JSON.stringify(wholeProfile));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toStrictEqual({
+      data: { ...profile, ...trainingPreferences },
+    });
+    expect(given).toStrictEqual([wholeProfile]);
+  });
+
   const { age: _age, ...withoutAge } = wholeProfile;
   const { measurement_system: _system, ...withoutSystem } = wholeProfile;
 
@@ -369,7 +564,20 @@ describe("pUT /v1/profile", () => {
     ["a height over the maximum", { ...wholeProfile, height: 301 }],
     ["a weight over the maximum", { ...wholeProfile, weight: 1001 }],
     ["more than 2 decimals", { ...wholeProfile, weight: 60.255 }],
-    ["a null field", { ...wholeProfile, weight: null }],
+    ["a null weight", { ...wholeProfile, weight: null }],
+    ["a null age", { ...wholeProfile, age: null }],
+    ["a null gender", { ...wholeProfile, gender: null }],
+    ["a null height", { ...wholeProfile, height: null }],
+    ["an unknown goal", { ...wholeProfile, goal: "get_famous" }],
+    ["an unknown place", { ...wholeProfile, place: "park" }],
+    [
+      "an unknown experience level",
+      { ...wholeProfile, experience_level: "elite" },
+    ],
+    ["a frequency of 0", { ...wholeProfile, frequency: 0 }],
+    ["a frequency over 7", { ...wholeProfile, frequency: 8 }],
+    ["a workout duration of 0", { ...wholeProfile, workout_duration: 0 }],
+    ["a workout duration over 600", { ...wholeProfile, workout_duration: 601 }],
     ["an array", [wholeProfile]],
   ])("answers 400 invalid_request for %s, writing nothing", async (_, body) => {
     const { app, reported } = testApp({ services: fakeServices({}) });

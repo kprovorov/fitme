@@ -34,6 +34,15 @@ const app = createApp({
 const testUserId = (label: string) =>
   `user_${label}${randomBytes(16).toString("hex")}`;
 
+/** Training preferences the User hasn't given, as every read answers them. */
+const noTrainingPreferences = {
+  experience_level: null,
+  frequency: null,
+  goal: null,
+  place: null,
+  workout_duration: null,
+};
+
 const withProfile = testUserId("profile");
 const imperial = testUserId("imperial");
 const withoutProfile = testUserId("noprofile");
@@ -89,6 +98,7 @@ describe("gET /v1/profile against the local stack", () => {
           measurement_system: "metric",
           units: { height: "cm", weight: "kg" },
           weight: 60.25,
+          ...noTrainingPreferences,
         },
       },
       status: 200,
@@ -102,6 +112,7 @@ describe("gET /v1/profile against the local stack", () => {
           measurement_system: "us",
           units: { height: "in", weight: "lbs" },
           weight: 180,
+          ...noTrainingPreferences,
         },
       },
       status: 200,
@@ -234,6 +245,7 @@ describe("pATCH /v1/profile against the local stack", () => {
           measurement_system: "metric",
           units: { height: "cm", weight: "kg" },
           weight: 60,
+          ...noTrainingPreferences,
         },
       },
       status: 200,
@@ -254,6 +266,7 @@ describe("pATCH /v1/profile against the local stack", () => {
           measurement_system: "us",
           units: { height: "in", weight: "lbs" },
           weight: 132.28,
+          ...noTrainingPreferences,
         },
       },
       status: 200,
@@ -269,6 +282,7 @@ describe("pATCH /v1/profile against the local stack", () => {
       measurement_system: "metric",
       units: { height: "cm", weight: "kg" },
       weight: 60,
+      ...noTrainingPreferences,
     });
     await expect(storedSetWeight(bystanderSet)).resolves.toBe("60.00");
   });
@@ -285,6 +299,7 @@ describe("pATCH /v1/profile against the local stack", () => {
       measurement_system: "uk",
       units: { height: "in", weight: "lbs" },
       weight: 140,
+      ...noTrainingPreferences,
     });
     // The Plan's weights converted, the given ones written as they are
     await expect(storedSetWeight(ukConverterSet)).resolves.toBe("132.28");
@@ -366,6 +381,7 @@ describe("pUT /v1/profile against the local stack", () => {
   const metricBody = {
     ...metric,
     units: { height: "cm", weight: "kg" },
+    ...noTrainingPreferences,
   };
 
   it("creates a Profile (201), and a repeat replaces it without a second one (200)", async () => {
@@ -411,6 +427,7 @@ describe("pUT /v1/profile against the local stack", () => {
           measurement_system: "us",
           units: { height: "in", weight: "lbs" },
           weight: 140,
+          ...noTrainingPreferences,
         },
       },
       status: 200,
@@ -434,5 +451,155 @@ describe("pUT /v1/profile against the local stack", () => {
     const { status } = await putProfile(invalid, partial);
     expect(status).toBe(400);
     await expect(profileCount(invalid)).resolves.toBe(0);
+  });
+});
+
+const setter = testUserId("prefsetter");
+const keeper = testUserId("prefkeeper");
+const newcomer = testUserId("prefnewcomer");
+const oldBuild = testUserId("prefoldbuild");
+const preferenceUsers = [setter, keeper, newcomer, oldBuild];
+
+const trainingPreferences = {
+  experience_level: "intermediate",
+  frequency: 4,
+  goal: "muscle-gain",
+  place: "gym",
+  workout_duration: 60,
+} as const;
+
+/** The Plan `seedMetricUser` made for `userId`: the details a Plan keeps. */
+const storedPlanDetails = (userId: string) =>
+  withService(async (tx) => {
+    const [plan] = await tx
+      .select({
+        frequency: plans.frequency,
+        goal: plans.goal,
+        place: plans.place,
+      })
+      .from(plans)
+      .where(eq(plans.userId, userId));
+
+    return plan;
+  });
+
+describe("training preferences in /v1/profile against the local stack", () => {
+  beforeAll(async () => {
+    await seedMetricUser(setter);
+    await seedMetricUser(keeper);
+  });
+
+  afterAll(async () => {
+    await deleteTestUsers(preferenceUsers);
+  });
+
+  it("sets them with PATCH, reads them back and leaves the Plan alone", async () => {
+    await expect(
+      patchProfile(setter, trainingPreferences)
+    ).resolves.toMatchObject({
+      body: { data: { age: 30, ...trainingPreferences } },
+      status: 200,
+    });
+    await expect(getProfile(setter)).resolves.toMatchObject({
+      body: { data: trainingPreferences },
+    });
+    await expect(storedPlanDetails(setter)).resolves.toStrictEqual({
+      frequency: 3,
+      goal: "strength",
+      place: "gym",
+    });
+  });
+
+  it("clears one with null and keeps the rest", async () => {
+    const { body } = await patchProfile(setter, { place: null });
+
+    expect(body.data).toMatchObject({ ...trainingPreferences, place: null });
+  });
+
+  it.each([
+    ["an unknown goal", { goal: "get_famous" }],
+    ["a frequency over 7", { frequency: 8 }],
+    ["a workout duration over 600", { workout_duration: 601 }],
+    ["an unknown experience level", { age: 31, experience_level: "elite" }],
+  ])("writes nothing for %s", async (_, changes) => {
+    const before = await getProfile(setter);
+
+    const response = await app.request("/v1/profile", {
+      body: JSON.stringify(changes),
+      headers: { ...signedInAs(setter), "content-type": "application/json" },
+      method: "PATCH",
+    });
+
+    expect(response.status).toBe(400);
+    await expect(getProfile(setter)).resolves.toStrictEqual(before);
+  });
+
+  it("creates a Profile with them through PUT", async () => {
+    await expect(
+      putProfile(newcomer, {
+        age: 25,
+        gender: "female",
+        height: 165,
+        measurement_system: "metric",
+        weight: 58,
+        ...trainingPreferences,
+        place: null,
+      })
+    ).resolves.toStrictEqual({
+      body: {
+        data: {
+          age: 25,
+          gender: "female",
+          height: 165,
+          measurement_system: "metric",
+          units: { height: "cm", weight: "kg" },
+          weight: 58,
+          ...trainingPreferences,
+          place: null,
+        },
+      },
+      status: 201,
+    });
+  });
+
+  it("creates a Profile without them, as an older build sends it, with each one empty", async () => {
+    const { body, status } = await putProfile(oldBuild, {
+      age: 25,
+      gender: "male",
+      height: 180,
+      measurement_system: "metric",
+      weight: 75,
+    });
+
+    expect(status).toBe(201);
+    expect(body.data).toMatchObject(noTrainingPreferences);
+  });
+
+  it("keeps them through a PUT that leaves them out, as an older build sends it", async () => {
+    await patchProfile(keeper, trainingPreferences);
+
+    const { body, status } = await putProfile(keeper, {
+      age: 31,
+      gender: "female",
+      height: 171,
+      measurement_system: "metric",
+      weight: 61,
+    });
+
+    expect(status).toBe(200);
+    expect(body.data).toMatchObject({ age: 31, ...trainingPreferences });
+  });
+
+  it("empties one a PUT sends as null", async () => {
+    const { body } = await putProfile(keeper, {
+      age: 31,
+      gender: "female",
+      height: 171,
+      goal: null,
+      measurement_system: "metric",
+      weight: 61,
+    });
+
+    expect(body.data).toMatchObject({ ...trainingPreferences, goal: null });
   });
 });
