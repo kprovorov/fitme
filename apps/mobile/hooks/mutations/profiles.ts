@@ -86,7 +86,9 @@ export interface StoreProfileData extends ProfileAnswers {
  * changed), the way edit-profile and a re-run onboarding alike keep a value
  * saved before today's bounds and an answer still missing. Answers the saved
  * Profile: the API's answer, or the saved one as it was when nothing
- * changed. A failure rejects with its `ApiError`.
+ * changed. A failure rejects with its `ApiError`, and a new Profile missing
+ * an answer (which the form never submits) with a plain `Error`, sending
+ * nothing.
  */
 const saveProfile = async ({
   measurementSystem,

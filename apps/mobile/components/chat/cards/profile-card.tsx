@@ -84,28 +84,25 @@ const ProfileCardBody = ({ profile }: { profile: Profile }) => {
   const isMetric = system === "metric";
 
   const notSet = t("profileForm.notSet");
+
+  // An answer as shown, or Not Set while the User hasn't given it.
+  const shown = (value: number | null, format: (given: number) => string) =>
+    value === null ? notSet : format(value);
+
   const { age: givenAge, height: givenHeight, weight: givenWeight } = profile;
 
-  const age =
-    givenAge === null ? notSet : t("profileForm.ageValue", { count: givenAge });
-
-  const height =
-    givenHeight === null ? notSet : formatHeight(i18n, givenHeight, system);
-
-  const weight =
-    givenWeight === null ? notSet : formatWeight(i18n, givenWeight, system);
-
+  const age = shown(givenAge, (count) => t("profileForm.ageValue", { count }));
+  const height = shown(givenHeight, (h) => formatHeight(i18n, h, system));
+  const weight = shown(givenWeight, (w) => formatWeight(i18n, w, system));
   const units = choices.measurementSystem(system);
 
-  const spokenHeight =
-    givenHeight === null
-      ? notSet
-      : spokenUnit(i18n, givenHeight, isMetric ? "cm" : "in");
+  const spokenHeight = shown(givenHeight, (h) =>
+    spokenUnit(i18n, h, isMetric ? "cm" : "in")
+  );
 
-  const spokenWeight =
-    givenWeight === null
-      ? notSet
-      : spokenUnit(i18n, givenWeight, isMetric ? "kg" : "lbs");
+  const spokenWeight = shown(givenWeight, (w) =>
+    spokenUnit(i18n, w, isMetric ? "kg" : "lbs")
+  );
 
   const spoken = [
     t("profile.title"),

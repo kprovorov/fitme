@@ -122,6 +122,10 @@ const ProfileScreen = () => {
       const answers = completeAnswers(values);
 
       if (!answers) {
+        Sentry.captureException(
+          new Error("Onboarding submitted a Profile missing an answer")
+        );
+
         return;
       }
 

@@ -684,13 +684,7 @@ const HeightWheel = ({ measurementSystem, ...props }: WheelProps) => {
  */
 const ParameterWheel = ({ field, ...props }: ParameterWheelProps) => {
   if (field === "age") {
-    return (
-      <AgeWheel
-        control={props.control}
-        fillsEmpty={props.fillsEmpty}
-        onChange={props.onChange}
-      />
-    );
+    return <AgeWheel {...props} />;
   }
 
   if (field === "weight") {
@@ -837,8 +831,9 @@ const ProfileForm = ({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
 
-  // The saved values the form starts from; later changes to `defaultValues`
-  // don't reset the form either.
+  // The saved values the form starts from, and whether answers are required;
+  // later changes to either don't reset the form (Edit Profile goes back once
+  // a save lands, so a Profile it creates never meets this form again).
   const [resolver] = useReducer(
     (initialResolver: Resolver<ProfileFormValues>) => initialResolver,
     defaultValues,
