@@ -504,6 +504,24 @@ describe("show_profile", () => {
     expect(profile.getProfile).toHaveBeenCalledWith(tx, "user_alice");
   });
 
+  it("answers success for a Profile with answers missing", async () => {
+    profile.getProfile.mockResolvedValue({
+      age: null,
+      experience_level: null,
+      frequency: null,
+      gender: null,
+      goal: null,
+      height: null,
+      measurement_system: "metric",
+      place: null,
+      units: { height: "cm", weight: "kg" },
+      weight: null,
+      workout_duration: null,
+    });
+
+    await expect(tool.execute({}, alice)).resolves.toStrictEqual({});
+  });
+
   it("throws for a User with no Profile", async () => {
     // RLS hides every other User's Profile, so only the owner's is read
     profile.getProfile.mockResolvedValue(null);

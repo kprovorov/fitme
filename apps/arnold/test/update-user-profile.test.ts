@@ -96,7 +96,90 @@ describe("update_user_profile", () => {
     });
   });
 
+  it("sets each Training preference, and leaves out what wasn't given", async () => {
+    const changes = {
+      experience_level: "beginner",
+      frequency: 3,
+      goal: "fat-loss",
+      place: "home",
+      workout_duration: 45,
+    } as const;
+
+    const input = inputSchemaOf(updateUserProfile).parse(changes);
+    await updateUserProfile.execute(input, contextFor("user_alice"));
+
+    expect(input).toStrictEqual(changes);
+    expect(services.updateProfile).toHaveBeenCalledWith(
+      tx,
+      "user_alice",
+      changes
+    );
+  });
+
+  it("changes one Training preference without naming any other field", async () => {
+    const input = inputSchemaOf(updateUserProfile).parse({ frequency: 3 });
+    await updateUserProfile.execute(input, contextFor("user_alice"));
+
+    expect(services.updateProfile).toHaveBeenCalledWith(tx, "user_alice", {
+      frequency: 3,
+    });
+  });
+
+  it("clears each Training preference with null", async () => {
+    const cleared = {
+      experience_level: null,
+      frequency: null,
+      goal: null,
+      place: null,
+      workout_duration: null,
+    };
+
+    const input = inputSchemaOf(updateUserProfile).parse(cleared);
+    await updateUserProfile.execute(input, contextFor("user_alice"));
+
+    expect(input).toStrictEqual(cleared);
+    expect(services.updateProfile).toHaveBeenCalledWith(
+      tx,
+      "user_alice",
+      cleared
+    );
+  });
+
   it.each([
+    { frequency: 1 },
+    { frequency: 7 },
+    { workout_duration: 1 },
+    { workout_duration: 600 },
+    { goal: "general-health-fitness" },
+    { experience_level: "advanced" },
+    { place: "gym" },
+  ])(
+    "takes a Training preference at the edge of a Plan's lists: %j",
+    (edge) => {
+      expect(inputSchemaOf(updateUserProfile).parse(edge)).toStrictEqual(edge);
+    }
+  );
+
+  it("says an empty answer means the User hasn't said, and never touches a Plan", () => {
+    expect(updateUserProfile.description).toContain("hasn't said");
+    expect(updateUserProfile.description).toContain("never changes a plan");
+  });
+
+  it.each([
+    { frequency: 0 },
+    { frequency: 8 },
+    { frequency: 3.5 },
+    { workout_duration: 0 },
+    { workout_duration: 601 },
+    { workout_duration: 45.5 },
+    { goal: "bulk" },
+    { experience_level: "expert" },
+    { place: "park" },
+    { age: null },
+    { gender: null },
+    { height: null },
+    { weight: null },
+    { measurement_system: null },
     { age: 9 },
     { age: 30.5 },
     { gender: "other" },
