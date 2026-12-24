@@ -27,6 +27,12 @@ const SCENE_ID = "bench-press";
 export const LOGGED_BY_FLOW = 2;
 
 /**
+ * How many Exercise tabs fit across the screen whole: the "+" ending the row
+ * runs off its edge past five, so it isn't expected, and a sixth tab would.
+ */
+const TABS_ACROSS = 5;
+
+/**
  * Where the clip is held: a frame of the bench press's own clip, as the
  * Exercise detail Scenes hold theirs (`clipFrame`).
  */
@@ -195,6 +201,10 @@ const openBenchPress = ({
     return refuse(`has no open session with ${state.exerciseSlug}`);
   }
 
+  if (session.exercises.length > TABS_ACROSS) {
+    return refuse(`needs at most ${TABS_ACROSS} Exercises in the open session`);
+  }
+
   const starting = new Map(
     state.starting.loggedSets.map((set) => [set.number, set])
   );
@@ -290,12 +300,6 @@ const snapshotBenchPress = (
 type ExerciseElement = ReturnType<typeof snapshotExercises>;
 
 /**
- * How many Exercise tabs fit across the screen whole: the "+" ending the row
- * runs off its edge past five, so it isn't expected, and a sixth tab would.
- */
-const TABS_ACROSS = 5;
-
-/**
  * The Exercise tabs pinned at the top of the screen
  * (`components/workout-sessions/exercise-tabs.tsx`): one per Exercise of the
  * open session in its order, each its thumbnail, read as its name and how
@@ -307,12 +311,8 @@ const tabElements = (
   i18n: Translator,
   { exercise: bench, loggedSet, session }: OpenBenchPress,
   exerciseElement: ExerciseElement
-) => {
-  if (session.exercises.length > TABS_ACROSS) {
-    return refuse(`needs at most ${TABS_ACROSS} Exercises in the open session`);
-  }
-
-  return session.exercises
+) =>
+  session.exercises
     .toSorted((a, b) => a.order - b.order)
     .map((exercise, index): ExpectedElement => {
       const { element } = exerciseElement(exercise.exercise_slug);
@@ -337,7 +337,6 @@ const tabElements = (
         media: element.media,
       };
     });
-};
 
 /** What a row shows of its state: its ✓, its Log button or its fields. */
 const rowState = (

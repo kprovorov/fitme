@@ -545,7 +545,7 @@ describe("the screen check", () => {
       ],
     };
 
-    const shown = (badgeTop: number) =>
+    const checked = (badgeTop: number) =>
       checkScreen(
         parseHierarchy(
           hierarchy([
@@ -570,12 +570,21 @@ describe("the screen check", () => {
         ),
         badge,
         TABS
-      ).problems;
+      );
 
-    expect(shown(360)).toEqual([]);
-    expect(shown(190)).toEqual([
+    expect(checked(360).problems).toEqual([]);
+    expect(checked(190).problems).toEqual([
       { message: '"chest" is cut off', reason: "clipped" },
     ]);
+
+    // The clip's detail is looked for where it's drawn, below the tabs: the
+    // thumbnails above it would pass for a frame of a blank player.
+    expect(checked(360).bounds.get("clip")).toEqual({
+      bottom: 400,
+      left: 16,
+      right: 386,
+      top: 200,
+    });
   });
 
   it("finds an element with no label by its test id, and what sits inside it", () => {

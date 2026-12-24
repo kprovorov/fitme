@@ -199,7 +199,10 @@ const isFlatCell = (
 
 /** What a screen check found: its problems, and the media it shows. */
 export interface ScreenCheck {
-  /** Where each `visible` element found whole is, by its id, in points. */
+  /**
+   * Where each `visible` element found whole is drawn (`drawnBounds`), by its
+   * id, in points.
+   */
   readonly bounds: ReadonlyMap<string, Bounds>;
   /** The paths of the images the expected elements on screen show. */
   readonly media: readonly string[];
@@ -268,8 +271,13 @@ const checkVisible = (
     }
   }
 
+  // Where each is drawn: a clip scrolled partly under a pinned row is
+  // checked for detail below it only.
   const bounds = new Map(
-    [...foundById].map(([id, element]) => [id, element.bounds] as const)
+    [...foundById].map(
+      ([id, element]) =>
+        [id, drawnBounds(elements, element) ?? element.bounds] as const
+    )
   );
 
   // What each expected element found is drawn over on purpose (`over`).
