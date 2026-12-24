@@ -18,13 +18,7 @@ const Layout = () => {
 
   return (
     <Stack
-      screenOptions={{
-        contentStyle: screenBackground,
-        headerBackButtonDisplayMode: "minimal",
-        headerShown: false,
-        headerTitle: "",
-        headerTransparent: true,
-      }}
+      screenOptions={{ contentStyle: screenBackground, headerShown: false }}
     />
   );
 };

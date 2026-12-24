@@ -36,5 +36,5 @@ export const NEW_ONBOARDING_START = "/start" as const;
  * Where a signed-out User starts: the new Welcome while the flag is on,
  * today's auth Welcome otherwise.
  */
-export const signedOutStart = (): "/auth" | "/start" =>
+export const signedOutStart = (): "/auth" | typeof NEW_ONBOARDING_START =>
   isNewOnboardingOn() ? NEW_ONBOARDING_START : "/auth";

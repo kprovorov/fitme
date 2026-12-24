@@ -29,9 +29,10 @@ const HEADLINE_MAX_FONT_SCALE = 60 / 34;
 
 /**
  * Figma ends the buttons 50 pt above the screen's bottom edge: the home
- * indicator's 34 pt inset and 16 more.
+ * indicator's 34 pt inset and 16 more (the `sm` gap), and when the text
+ * scrolls, it starts as far below the status bar.
  */
-const BOTTOM_GAP = 16;
+const EDGE_GAP = 16;
 
 /**
  * Figma's fade: from the photo to the screen's color, over the lower 568 pt
@@ -61,7 +62,7 @@ const WelcomeView = () => {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [textHeight, setTextHeight] = useState(0);
-  const bottomPadding = insets.bottom + BOTTOM_GAP;
+  const bottomPadding = insets.bottom + EDGE_GAP;
 
   const fadeHeight = Math.max(
     height * FADE_SHARE,
@@ -93,7 +94,7 @@ const WelcomeView = () => {
         contentContainerStyle={{
           minHeight: height,
           paddingBottom: bottomPadding,
-          paddingTop: insets.top + BOTTOM_GAP,
+          paddingTop: insets.top + EDGE_GAP,
         }}
         contentInsetAdjustmentBehavior="never"
       >
