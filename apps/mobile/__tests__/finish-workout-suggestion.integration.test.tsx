@@ -1129,9 +1129,9 @@ describe.each(ENTRY_ROUTES)(
       expect(backend.exercises).toHaveLength(1);
       expect(isSuggestionShown()).toBe(false);
 
-      // Tracking a set of the added exercise completes the session.
+      // Tracking the blank set the added exercise starts with (FIT-1292)
+      // completes the session.
       await openExercise("Lunge");
-      await fireEvent.press(focused().getByText("Add Set"));
       await trackSet(1);
 
       expect(isSuggestionShown()).toBe(true);
