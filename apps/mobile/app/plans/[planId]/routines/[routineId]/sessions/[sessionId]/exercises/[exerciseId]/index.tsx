@@ -1,10 +1,15 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Stack,
   useLocalSearchParams,
   useNavigation,
   useRouter,
 } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import type {
+  NavigationProp,
+  ParamListBase,
+} from "expo-router/react-navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
 import type {
@@ -33,6 +38,10 @@ import SessionUnavailable from "~/components/workout-sessions/session-unavailabl
 import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
 import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
 import { isSessionMovingOn } from "~/hooks/ending-workout-session";
+import {
+  newPickerOpenerKey,
+  useExerciseAddedListener,
+} from "~/hooks/exercise-picker-adds";
 import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
 import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
@@ -78,7 +87,79 @@ const useExerciseSwitch = () => {
     [askBeforeDroppingNotes, navigation, router]
   );
 
-  return { switchTo, unsavedNotes: notes };
+  return { askBeforeDroppingNotes, switchTo, unsavedNotes: notes };
+};
+
+/** The read's update counts, to tell a read landing after a moment. */
+interface ReadCounts {
+  data: number;
+  error: number;
+}
+
+/**
+ * "+" on the tabs: opens the Exercise picker over this screen (asking about
+ * an unsaved note first, as a switch does) and switches to the Exercise it
+ * adds, in this route, so back still goes to the Workout Session. The
+ * Workout Session's read is fetched again after the add, so until a read
+ * lands after it the new Exercise is `awaitedId`: the screen shows loading
+ * for it, not the load error it shows for one that's gone.
+ */
+const useAddExercise = ({
+  askBeforeDroppingNotes,
+  sessionId,
+}: {
+  askBeforeDroppingNotes: (change: () => void) => void;
+  sessionId: string;
+}) => {
+  const router = useRouter();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  const queryClient = useQueryClient();
+  const opener = useMemo(() => newPickerOpenerKey(), []);
+
+  const [added, setAdded] = useState<{
+    id: string;
+    since: ReadCounts;
+  } | null>(null);
+
+  const readCounts = useCallback((): ReadCounts => {
+    const state = queryClient.getQueryState(
+      useWorkoutSessionQuery.getKey({ sessionId })
+    );
+
+    return {
+      data: state?.dataUpdateCount ?? 0,
+      error: state?.errorUpdateCount ?? 0,
+    };
+  }, [queryClient, sessionId]);
+
+  useExerciseAddedListener(opener, (id) => {
+    setAdded({ id, since: readCounts() });
+    // This route's own, though the picker is still over it.
+    navigation.setParams({ exerciseId: id });
+  });
+
+  const addExercise = useCallback(() => {
+    askBeforeDroppingNotes(() => {
+      if (navigation.isFocused()) {
+        router.push({
+          params: { opener, workoutSessionId: sessionId },
+          pathname: "/workout-sessions/[workoutSessionId]/exercise-picker",
+        });
+      }
+    });
+  }, [askBeforeDroppingNotes, navigation, opener, router, sessionId]);
+
+  const now = added ? readCounts() : null;
+
+  const awaitedId =
+    added &&
+    now &&
+    now.data === added.since.data &&
+    now.error === added.since.error
+      ? added.id
+      : null;
+
+  return { addExercise, awaitedId };
 };
 
 const WorkoutSessionExerciseScreen = () => {
@@ -105,9 +186,13 @@ const WorkoutSessionExerciseScreen = () => {
   // The Exercise comes from its Workout Session's read: a failed refresh
   // keeps it on screen, and with none read yet it's the load error. One the
   // session no longer has (removed elsewhere) is the load error too.
+  // Its update times are read so a read landing re-renders the screen even
+  // when it answers the same: an Exercise just added waits for one.
   const {
     data: workoutSession,
+    dataUpdatedAt: _dataUpdatedAt,
     error,
+    errorUpdatedAt: _errorUpdatedAt,
     isError,
     refetch,
   } = useWorkoutSessionQuery({
@@ -183,7 +268,16 @@ const WorkoutSessionExerciseScreen = () => {
 
   const endRest = useCallback(() => setRest(null), []);
 
-  const { switchTo, unsavedNotes } = useExerciseSwitch();
+  const { askBeforeDroppingNotes, switchTo, unsavedNotes } =
+    useExerciseSwitch();
+
+  const { addExercise, awaitedId } = useAddExercise({
+    askBeforeDroppingNotes,
+    sessionId,
+  });
+
+  // Just added from "+": loading until a read lands that has it, or fails.
+  const isAwaitingAdded = !workoutSessionExercise && awaitedId === exerciseId;
 
   // The Exercise whose content has scrolled: a line under the tabs then.
   const [scrolledExerciseId, setScrolledExerciseId] = useState<string | null>(
@@ -278,7 +372,7 @@ const WorkoutSessionExerciseScreen = () => {
       );
     }
 
-    if (isError || workoutSession) {
+    if (!isAwaitingAdded && (isError || workoutSession)) {
       return (
         <SessionUnavailable
           error={error}
@@ -313,10 +407,11 @@ const WorkoutSessionExerciseScreen = () => {
           title: workoutSessionExercise ? exercise.name : "",
         }}
       />
-      {workoutSession && workoutSessionExercise ? (
+      {workoutSession && (workoutSessionExercise || isAwaitingAdded) ? (
         <ExerciseTabs
           currentId={exerciseId}
           isScrolled={isScrolled}
+          onAdd={isFinished ? undefined : addExercise}
           onSelect={switchTo}
           workoutSession={workoutSession}
         />
