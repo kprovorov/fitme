@@ -436,6 +436,32 @@ describe.each([
     expect(mockPresentPaywall).not.toHaveBeenCalled();
   });
 
+  it("resumes Arnold's answer on a screen opened again while the app still reads free", async () => {
+    await mountWithRequest();
+    await shownFailed();
+
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_plans", output: [] },
+      { narration: "Looking at your plans" }
+    );
+
+    await tryAgain();
+    await waitFor(() => {
+      expect(screen.getByText(/Looking at your plans/u)).toBeTruthy();
+    });
+
+    // The screen goes mid-answer, after Arnold took the request.
+    await screen.unmount();
+    release();
+
+    await mount();
+    await answered();
+
+    expect(sentTexts()).toEqual([REQUEST]);
+    expect(screen.queryByText(copy.title)).toBeNull();
+    expect(mockPresentPaywall).not.toHaveBeenCalled();
+  });
+
   it("keeps it when another message goes out after it failed", async () => {
     fakeRevenueCat.setPro("renewing");
     fakeArnold.failNextSend("network");

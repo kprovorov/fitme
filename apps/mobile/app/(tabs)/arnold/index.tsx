@@ -1121,6 +1121,12 @@ const ArnoldScreen = () => {
   // leave it neither taken nor failed (FIT-1321). The same User's new key
   // waits until it has landed.
   const keptSending = useKeptArnoldRequest(userId)?.status === "sending";
+  // Arnold let the User through (`confirmArnoldAccess`) while the app's own
+  // read may still say free: a runtime mounted now may resume, so an answer
+  // still streaming when the screen went comes back. Read by eve only as the
+  // runtime mounts, so it isn't part of the key: confirming access never
+  // remounts the runtime mid-answer.
+  const accessConfirmed = useArnoldAccessConfirmed(userId);
   const key = `${userId}:${canResume}`;
   const [runtimeKey, setRuntimeKey] = useState(key);
 
@@ -1139,7 +1145,7 @@ const ArnoldScreen = () => {
 
   return (
     <ArnoldRuntime
-      canResume={runtimeKey.endsWith(":true")}
+      canResume={runtimeKey.endsWith(":true") || accessConfirmed}
       key={runtimeKey}
       userId={user.id}
     >
