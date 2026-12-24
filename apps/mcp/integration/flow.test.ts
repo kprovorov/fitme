@@ -75,8 +75,13 @@ describe("plan and routine flow against the local stack", () => {
     const profile = await callOk<ProfileWithUnits>(client, "get_profile");
 
     expect(profile).toMatchObject({
+      experience_level: null,
+      frequency: null,
+      goal: null,
       measurement_system: "us",
+      place: null,
       units: { height: "in", weight: "lbs" },
+      workout_duration: null,
     });
   });
 
