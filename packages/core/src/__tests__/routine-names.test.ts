@@ -115,7 +115,7 @@ describe("Workout types", () => {
     expectTypeOf<core.WorkoutExerciseSet>().toEqualTypeOf<WorkoutExerciseSet>();
   });
 
-  it("have no Workout Session name left (ADR 0036)", () => {
+  it("are gone under their old Workout Session names (ADR 0036)", () => {
     // @ts-expect-error: the old name of `Workout` is gone
     expectTypeOf<core.WorkoutSession>().not.toBeNever();
     // @ts-expect-error: the old name of `WorkoutExercise` is gone

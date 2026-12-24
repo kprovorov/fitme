@@ -321,7 +321,7 @@ export type RoutineExerciseSet = Model & {
   rest_recommended: number;
 };
 
-/** The training a User does, usually from a Routine (ADR 0036). */
+/** One occurrence of a User performing a Routine (ADR 0036). */
 export type Workout = Model & {
   routine_id: string | null;
   plan_id: string | null;
