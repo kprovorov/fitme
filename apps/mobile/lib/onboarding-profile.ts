@@ -69,6 +69,10 @@ export const onboardingProfileOf = (
   };
 };
 
+/** Whether the draft's confirmed answers make a whole Profile, in any units. */
+export const makesWholeProfile = (draft: OnboardingDraft | null): boolean =>
+  onboardingProfileOf(draft, "metric") !== null;
+
 /**
  * `Profile Filled`'s properties for the Profile onboarding saved: every
  * answer given, one not given left out, the units as `weight_unit`.

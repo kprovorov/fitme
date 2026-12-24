@@ -7,21 +7,14 @@ import { isNewOnboardingOn } from "~/lib/new-onboarding";
 import { claimOnboarding } from "~/lib/onboarding";
 import { readOnboardingDraft } from "~/lib/onboarding-draft";
 import { AFTER_SIGN_IN } from "~/lib/onboarding-flow";
-import { onboardingProfileOf } from "~/lib/onboarding-profile";
-
-/**
- * Whether the signed-in User's onboarding answers are still on the phone,
- * unsaved: a draft of theirs that makes a whole Profile. The units don't
- * change whether it does.
- */
-const hasUnsavedAnswers = (userId: string) =>
-  onboardingProfileOf(readOnboardingDraft(userId), "metric") !== null;
+import { makesWholeProfile } from "~/lib/onboarding-profile";
 
 /**
  * Home's onboarding for a signed-in User with no Profile, once per launch
  * (`claimOnboarding`): with the new onboarding on and its answers still
- * unsaved on the phone (a failed save, then the app closed), its landing,
- * which saves them, unless it's open already; otherwise today's onboarding.
+ * unsaved on the phone (a failed save, then the app closed: a draft of
+ * theirs that makes a whole Profile), its landing, which saves them, unless
+ * it's open already; otherwise today's onboarding.
  * `profile` is `null` only once it was read and there is none: still
  * loading, or failed, it's `undefined`, and nothing opens yet.
  */
@@ -36,7 +29,7 @@ export const useOpenOnboarding = (
       return;
     }
 
-    if (isNewOnboardingOn() && hasUnsavedAnswers(userId)) {
+    if (isNewOnboardingOn() && makesWholeProfile(readOnboardingDraft(userId))) {
       if (!isOnboardingLandingOpen()) {
         router.push(AFTER_SIGN_IN);
       }

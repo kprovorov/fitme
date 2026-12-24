@@ -22,6 +22,8 @@ import {
   onboardingProfileOf,
   profileFilledProperties,
 } from "~/lib/onboarding-profile";
+import type { OnboardingProfile } from "~/lib/onboarding-profile";
+import { trainingPreferencesOf } from "~/lib/training-preferences";
 
 /**
  * Where the save stands: under way, or stopped on a failed read of the
@@ -30,29 +32,32 @@ import {
 export type SaveOnboardingAnswers =
   | { readonly status: "working" }
   | {
-      readonly error: Error;
+      readonly error: unknown;
       readonly status: "failed";
       readonly step: "read" | "save";
     };
 
 const WORKING: SaveOnboardingAnswers = { status: "working" };
 
-/** A 429 is the User's to wait out, not a bug. */
-const report = (error: unknown) => {
-  if (rateLimitedFor(error) === null) {
-    Sentry.captureException(error);
-  }
-};
-
-const asError = (error: unknown) =>
-  error instanceof Error ? error : new Error(String(error));
-
 interface SaveRun {
   readonly queryClient: QueryClient;
   readonly region: string | null;
+  /**
+   * The Users this screen sent a save for: a Profile read after one is that
+   * save's, whose answer was lost on the way back.
+   */
+  readonly sentFor: Set<string>;
   readonly storeProfile: (data: StoreProfileData) => Promise<Profile>;
   readonly userId: string;
 }
+
+/** The answers saved: the draft goes, onboarding is done with, and it's told. */
+const finishSaved = (userId: string, answers: OnboardingProfile) => {
+  markOnboardingSeen(userId);
+  forgetOnboardingDraft();
+  void analytics.send("Profile Filled", profileFilledProperties(answers));
+  leaveForWorkoutTab();
+};
 
 /**
  * One run of the save, outside React: answers the failure to show, or none
@@ -61,20 +66,27 @@ interface SaveRun {
 const saveOnboardingAnswers = async ({
   queryClient,
   region,
+  sentFor,
   storeProfile,
   userId,
 }: SaveRun): Promise<SaveOnboardingAnswers | null> => {
   const isStillTheirs = () => getClerk().user?.id === userId;
 
+  // Signed out or switched meanwhile, a failure (the token gone) is nobody's
+  // to see or report; a 429 is the User's to wait out, not a bug.
   const fail = (
     step: "read" | "save",
     error: unknown
   ): SaveOnboardingAnswers | null => {
-    report(error);
+    if (!isStillTheirs()) {
+      return null;
+    }
 
-    return isStillTheirs()
-      ? { error: asError(error), status: "failed", step }
-      : null;
+    if (rateLimitedFor(error) === null) {
+      Sentry.captureException(error);
+    }
+
+    return { error, status: "failed", step };
   };
 
   let profile: Profile | null;
@@ -93,21 +105,26 @@ const saveOnboardingAnswers = async ({
     return null;
   }
 
+  const answers = onboardingProfileOf(
+    readOnboardingDraft(userId),
+    deviceMeasurementSystem(region)
+  );
+
   if (profile !== null) {
-    if (readOnboardingDraft(userId) !== null) {
-      forgetOnboardingDraft();
+    // This screen's own save, whose answer was lost: it landed.
+    if (answers !== null && sentFor.has(userId)) {
+      finishSaved(userId, answers);
+
+      return null;
     }
 
+    // Another Profile, left exactly as it is, and the draft with it for
+    // filling its empty answers later.
     markOnboardingSeen(userId);
     leaveForWorkoutTab();
 
     return null;
   }
-
-  const answers = onboardingProfileOf(
-    readOnboardingDraft(userId),
-    deviceMeasurementSystem(region)
-  );
 
   if (answers === null) {
     leaveForWorkoutTab();
@@ -115,23 +132,18 @@ const saveOnboardingAnswers = async ({
     return null;
   }
 
-  const { measurementSystem, ...given } = answers;
+  const { age, gender, height, measurementSystem, weight } = answers;
+  sentFor.add(userId);
 
   try {
     await storeProfile({
-      age: given.age,
-      gender: given.gender,
-      height: given.height,
+      age,
+      gender,
+      height,
       measurementSystem,
       profile: null,
-      training: {
-        experience_level: given.experience_level ?? null,
-        frequency: given.frequency ?? null,
-        goal: given.goal ?? null,
-        place: given.place ?? null,
-        workout_duration: given.workout_duration ?? null,
-      },
-      weight: given.weight,
+      training: trainingPreferencesOf(answers),
+      weight,
     });
   } catch (error) {
     return fail("save", error);
@@ -141,10 +153,7 @@ const saveOnboardingAnswers = async ({
     return null;
   }
 
-  markOnboardingSeen(userId);
-  forgetOnboardingDraft();
-  void analytics.send("Profile Filled", profileFilledProperties(answers));
-  leaveForWorkoutTab();
+  finishSaved(userId, answers);
 
   return null;
 };
@@ -154,16 +163,16 @@ const saveOnboardingAnswers = async ({
  * account (project "New onboarding", Answers before there is an account),
  * then on to the Workout tab. Whether there is a Profile is read first,
  * fresh: a failed read is never taken for none. A Profile there already
- * (another phone's, or this save's whose answer never came back) is left
- * exactly as it is and the draft goes. With none, the confirmed answers and
- * their units go in one `PUT /v1/profile`, then the draft goes, onboarding
- * is done with on this phone and `Profile Filled` is sent. A failure stops
- * with the draft kept, for `retry` to run it all once more (a save whose
- * answer was lost then finds its Profile). Every step after an await checks
- * the User who started it is still signed in, and stops quietly when not,
- * so another User never gets these answers or this navigation. A draft that
- * doesn't make a whole Profile (`onboardingProfileOf`) is never saved: it's
- * the Workout tab, where today's onboarding asks.
+ * (another phone's) is left exactly as it is, draft and all. With none, the
+ * confirmed answers and their units go in one `PUT /v1/profile`, then the
+ * draft goes, onboarding is done with on this phone and `Profile Filled` is
+ * sent. A failure stops with the draft kept, for `retry` to run it all once
+ * more: a save whose answer was lost then finds its Profile and finishes.
+ * Every step after an await checks the User who started it is still signed
+ * in, and stops quietly when not, so another User never gets these answers
+ * or this navigation; a User signed in meanwhile gets a run of their own. A
+ * draft that doesn't make a whole Profile (`onboardingProfileOf`) is never
+ * saved: it's the Workout tab, where today's onboarding asks.
  */
 export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
   const queryClient = useQueryClient();
@@ -171,41 +180,53 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
   const { mutateAsync: storeProfile } = useStoreProfileMutation();
   const [state, setState] = useState<SaveOnboardingAnswers>(WORKING);
   const running = useRef(false);
+  // A state too, so a run ending lets the effect start the next User's.
+  const [isRunning, setIsRunning] = useState(false);
   const started = useRef<string | null>(null);
+  const sentFor = useRef(new Set<string>());
 
-  const run = useCallback(async () => {
-    if (!userId || running.current) {
-      return;
-    }
+  const run = useCallback(
+    async (forUser: string) => {
+      if (running.current) {
+        return;
+      }
 
-    running.current = true;
-    setState(WORKING);
+      running.current = true;
+      setIsRunning(true);
+      setState(WORKING);
 
-    const failed = await saveOnboardingAnswers({
-      queryClient,
-      region,
-      storeProfile,
-      userId,
-    });
+      const failed = await saveOnboardingAnswers({
+        queryClient,
+        region,
+        sentFor: sentFor.current,
+        storeProfile,
+        userId: forUser,
+      });
 
-    running.current = false;
+      running.current = false;
+      setIsRunning(false);
 
-    if (failed) {
-      setState(failed);
-    }
-  }, [queryClient, region, storeProfile, userId]);
+      if (failed) {
+        setState(failed);
+      }
+    },
+    [queryClient, region, storeProfile]
+  );
 
-  // Once per User the screen opens for; after that only `retry` runs it.
+  // Once per User the screen opens for, a User signed in while another's
+  // ran included; after that only `retry` runs it.
   useEffect(() => {
-    if (userId && started.current !== userId) {
+    if (userId && started.current !== userId && !isRunning) {
       started.current = userId;
-      void run();
+      void run(userId);
     }
-  }, [run, userId]);
+  }, [isRunning, run, userId]);
 
   const retry = useCallback(() => {
-    void run();
-  }, [run]);
+    if (userId) {
+      void run(userId);
+    }
+  }, [run, userId]);
 
   return { retry, state };
 };

@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
 import { Redirect, Stack } from "expo-router";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
@@ -16,22 +17,18 @@ type Failure = Extract<SaveOnboardingAnswers, { status: "failed" }>;
  * What a failed read or save says, as the Profile form's load and save
  * errors say it: the wait when rate limited.
  */
-const useFailureMessage = () => {
-  const { t } = useTranslation();
+const failureMessage = (t: TFunction, { error, step }: Failure) => {
+  const seconds = rateLimitedFor(error);
 
-  return ({ error, step }: Failure) => {
-    const seconds = rateLimitedFor(error);
-
-    if (step === "save") {
-      return seconds === null
-        ? t("profileForm.errors.saveFailed")
-        : t("profileForm.errors.saveRateLimited", { seconds });
-    }
-
+  if (step === "save") {
     return seconds === null
-      ? t("onboarding.profile.loadError")
-      : t("common.rateLimited", { seconds });
-  };
+      ? t("profileForm.errors.saveFailed")
+      : t("profileForm.errors.saveRateLimited", { seconds });
+  }
+
+  return seconds === null
+    ? t("onboarding.profile.loadError")
+    : t("common.rateLimited", { seconds });
 };
 
 /**
@@ -50,8 +47,6 @@ const SignedInScreen = () => {
 
   const { retry, state } = useSaveOnboardingAnswers(isSignedIn ? userId : null);
 
-  const failureMessage = useFailureMessage();
-
   if (isLoaded && !isSignedIn) {
     return <Redirect href={NEW_ONBOARDING_START} />;
   }
@@ -65,7 +60,7 @@ const SignedInScreen = () => {
           contentInsetAdjustmentBehavior="automatic"
         >
           <ErrorMessage className="text-center">
-            {failureMessage(state)}
+            {failureMessage(t, state)}
           </ErrorMessage>
           <Button
             label={t("common.tryAgain")}

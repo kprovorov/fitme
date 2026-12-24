@@ -59,6 +59,10 @@ export const isSigningInFromOnboarding = (): boolean => {
   return screens.includes(ACCOUNT) || screens.includes(LANDING);
 };
 
+/** Whether onboarding's landing is open, saving the answers. */
+export const isOnboardingLandingOpen = (): boolean =>
+  onboardingScreens().includes(LANDING);
+
 /**
  * Leaves the sign-in screens once the User is signed in: for onboarding's
  * landing (`AFTER_SIGN_IN`) when they signed in from its account step, for
@@ -74,7 +78,7 @@ export const leaveAfterSignIn = (): void => {
     return;
   }
 
-  if (onboardingScreens().includes(LANDING)) {
+  if (isOnboardingLandingOpen()) {
     return;
   }
 
@@ -83,7 +87,3 @@ export const leaveAfterSignIn = (): void => {
   router.dismissTo(AFTER_QUESTIONS);
   router.replace(AFTER_SIGN_IN);
 };
-
-/** Whether onboarding's landing is open, saving the answers. */
-export const isOnboardingLandingOpen = (): boolean =>
-  onboardingScreens().includes(LANDING);

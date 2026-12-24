@@ -15,7 +15,7 @@ import type { MeasurementSystem } from "@fitme/core";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Slot, Stack, useNavigationContainerRef } from "expo-router";
 import { useEffect } from "react";
 import { Text } from "react-native";
@@ -300,6 +300,30 @@ const press = async (name: string | RegExp) => {
 
 const saves = () => fakePublicApi.count("PUT /v1/profile");
 
+/**
+ * Waits, a macrotask at a time, until `route` has been asked once: `settle`
+ * can't, since the request is held and so never stops fetching.
+ */
+const untilAsked = async (
+  route: "GET /v1/profile" | "PUT /v1/profile",
+  ticks = 200
+): Promise<void> => {
+  if (fakePublicApi.count(route) > 0) {
+    return;
+  }
+
+  if (ticks === 0) {
+    throw new Error(`${route} never asked`);
+  }
+
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
+  await untilAsked(route, ticks - 1);
+};
+
 const profileFilled = () =>
   sentAnalytics.events().filter(({ name }) => name === "Profile Filled");
 
@@ -488,11 +512,14 @@ describe("saving the answers", () => {
     ).toBeTruthy();
     expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
 
+    expect(profileFilled()).toEqual([]);
+
     await press("Try Again");
 
     expect(saves()).toBe(1);
     expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
     expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+    expect(profileFilled()).toHaveLength(1);
     expect(openScreens()).toEqual([HOME]);
     expect(screen.queryByText("Today’s onboarding")).toBeNull();
   });
@@ -563,7 +590,8 @@ describe("saving the answers", () => {
     expect(saves()).toBe(0);
     expect(fakePublicApi.count("PATCH /v1/profile")).toBe(0);
     expect(backend.profile(FAKE_USER_ID)).toEqual(before);
-    expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+    // Kept for filling the Profile's empty answers later.
+    expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
     expect(profileFilled()).toEqual([]);
     expect(openScreens()).toEqual([HOME]);
   });
@@ -573,9 +601,7 @@ describe("saving the answers", () => {
     answerAll();
     const resume = fakePublicApi.pause("GET /v1/profile");
     await launch("/start/signed-in", { settles: false });
-    await waitFor(() => {
-      expect(fakePublicApi.count("GET /v1/profile")).toBe(1);
-    });
+    await untilAsked("GET /v1/profile");
 
     await act(async () => {
       fakeClerk.setUser({ id: "user_other" });
@@ -588,6 +614,9 @@ describe("saving the answers", () => {
     expect(saves()).toBe(0);
     expect(profileFilled()).toEqual([]);
     expect(readOnboardingDraft("user_other")).toBeNull();
+    // Their own run, with nothing of theirs to save: the Workout tab, where
+    // today's onboarding asks them, since they have no Profile.
+    expect(openScreens()).toEqual([HOME, "onboarding/index"]);
   });
 
   it("sends nothing and goes nowhere for someone who signed out during the save", async () => {
@@ -595,9 +624,7 @@ describe("saving the answers", () => {
     answerAll();
     const resume = fakePublicApi.pause("PUT /v1/profile");
     await launch("/start/signed-in", { settles: false });
-    await waitFor(() => {
-      expect(saves()).toBe(1);
-    });
+    await untilAsked("PUT /v1/profile");
 
     await act(async () => {
       signInAs(null);

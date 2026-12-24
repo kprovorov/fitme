@@ -7,9 +7,8 @@
  * the Workout tab with nothing left under it. A cancelled or failed sign-up
  * stays on the account step with the answers kept, back returns to weight,
  * the code survives leaving the app, and the Terms and the privacy policy
- * open. Signing up outside
- * onboarding still goes straight to the Workout tab. In English and
- * Ukrainian.
+ * open. Signing up outside onboarding still goes straight to the Workout
+ * tab. In English and Ukrainian.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
