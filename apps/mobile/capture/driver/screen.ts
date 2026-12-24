@@ -473,6 +473,32 @@ const scrollViewOf = (
 };
 
 /**
+ * The part of `element` drawn on screen: within the frame of the scroll view
+ * it scrolls in, if any, since content scrolled past that frame's edge
+ * (under a row pinned above the scroll view) isn't drawn there. `null` when
+ * none of it is.
+ */
+const drawnBounds = (
+  elements: readonly ScreenElement[],
+  element: ScreenElement
+): Bounds | null => {
+  const frame = elements[scrollViewOf(elements, element) ?? -1]?.bounds;
+
+  if (frame === undefined) {
+    return element.bounds;
+  }
+
+  const drawn = {
+    bottom: Math.min(element.bounds.bottom, frame.bottom),
+    left: Math.max(element.bounds.left, frame.left),
+    right: Math.min(element.bounds.right, frame.right),
+    top: Math.max(element.bounds.top, frame.top),
+  };
+
+  return hasArea(drawn) ? drawn : null;
+};
+
+/**
  * Something drawn over an expected element: a later element with text of
  * its own, outside it, its ancestors and the scroll view it scrolls in,
  * over any part of it (an alert, a sheet, a toast, the keyboard over its
@@ -480,7 +506,8 @@ const scrollViewOf = (
  * toolbar spanning it whole, or the list's own scroll indicators; nor an
  * expected element the Scene shows `over` it on purpose (a badge over a
  * clip), or what's inside one. `drawnOver` holds those, by the index of the
- * element they're over.
+ * element they're over. Only the part of it drawn counts (`drawnBounds`):
+ * content scrolled under a row pinned above its scroll view isn't over it.
  */
 const checkOverlays = (
   elements: readonly ScreenElement[],
@@ -500,19 +527,25 @@ const checkOverlays = (
   const covered = shown.filter((target) => {
     const scrollView = scrollViewOf(elements, target);
 
-    return elements.some(
-      (other) =>
-        other.index > target.index &&
-        other.label !== "" &&
-        !isDrawnOver(target, other) &&
-        !other.ancestors.includes(target.index) &&
-        !target.ancestors.includes(other.index) &&
-        (scrollView === null || !other.ancestors.includes(scrollView)) &&
-        hasArea(other.bounds) &&
-        !coversScreen(other.bounds) &&
-        overlaps(other.bounds, target.bounds) &&
-        !isScrollIndicator(elements, other)
-    );
+    return elements.some((other) => {
+      if (
+        other.index <= target.index ||
+        other.label === "" ||
+        isDrawnOver(target, other) ||
+        other.ancestors.includes(target.index) ||
+        target.ancestors.includes(other.index) ||
+        (scrollView !== null && other.ancestors.includes(scrollView)) ||
+        !hasArea(other.bounds) ||
+        coversScreen(other.bounds) ||
+        isScrollIndicator(elements, other)
+      ) {
+        return false;
+      }
+
+      const drawn = drawnBounds(elements, other);
+
+      return drawn !== null && overlaps(drawn, target.bounds);
+    });
   });
 
   return covered.length === 0

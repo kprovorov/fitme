@@ -18,6 +18,7 @@ import type { BenchPressContent } from "~/capture/server/scenes/bench-press";
 import {
   BENCH_CLIP,
   BENCH_ENTRY_ID,
+  BENCH_SLUG,
   benchPressContent,
   benchPressExercises,
   benchPressSnapshot,
@@ -26,6 +27,10 @@ import {
 import { FAKE_SESSION_TOKEN } from "~/test-utils/fake-identity";
 
 const AS_USER = { Authorization: `Bearer ${FAKE_SESSION_TOKEN}` };
+
+/** A made-up Exercise's thumbnail on the Library's render endpoint. */
+const thumbnailOf = (slug: string) =>
+  `/storage/v1/render/image/public/library/${slug}/${"a".repeat(64)}.webp`;
 
 /** Serves a clip whole, as the real `serveMedia` does without a range. */
 const serveMedia: ServeMedia = (_request, response, media) => {
@@ -181,13 +186,24 @@ describe("the bench press Scene", () => {
     ]);
   });
 
-  it("expects each row's Previous set and state, the clip and the rest's time left", async () => {
+  it("expects the Exercise tabs, each row's Previous set and state, the clip and the rest's time left", async () => {
     const fixture = await start();
     const { expect: expectation } = pick(fixture);
 
     expect(expectation?.visible).toEqual([
+      // One tab per Exercise of the open session, its thumbnail displayed:
+      // the bench press's with the flow's set logged, the row's untouched.
+      {
+        id: "tab-1",
+        label: "Example Bench, sets logged: 2 of 4",
+        media: [thumbnailOf(BENCH_SLUG)],
+      },
+      {
+        id: "tab-2",
+        label: "Example Row, sets logged: 0 of 3",
+        media: [thumbnailOf("example-row")],
+      },
       { id: "clip", media: [], testId: "exercise-video" },
-      { id: "how-to", label: "How to?", media: [], over: "clip" },
       { id: "muscle-group-chest", label: "Chest", media: [], over: "clip" },
       {
         id: "muscle-group-triceps",
@@ -268,6 +284,7 @@ describe("the bench press Scene", () => {
     const { expect: expectation } = pick(fixture, "uk");
     const labels = expectation?.visible.map(({ label }) => label);
 
+    expect(labels).toContain("Приклад жиму, записано підходів: 2 з 4");
     expect(labels).toContain("Попередній: 7 повторень по 80 кг");
     expect(labels).toContain("Підхід 1 записано");
     expect(labels).toContain("Записати підхід 3");
@@ -289,6 +306,27 @@ describe("the bench press Scene", () => {
     });
 
     expect(() => pick(withoutRow)).toThrow("example-row");
+  });
+
+  it("refuses to start without an Exercise of the open session in the snapshot", async () => {
+    // An Exercise added to the session, outside the Plan: its tab shows it.
+    const content = benchPressContent();
+
+    const open = content.workoutSessions.find(
+      ({ id }) => id === OPEN_SESSION_ID
+    );
+
+    open?.exercises.push({
+      exercise_slug: "example-added",
+      id: "session-open-added",
+      order: 3,
+      previous_sets: [],
+      sets: [],
+    });
+
+    const fixture = await start({ content });
+
+    expect(() => pick(fixture)).toThrow("example-added");
   });
 
   it("refuses content its flow can't play: another set to log", async () => {

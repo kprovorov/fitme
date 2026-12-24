@@ -1,4 +1,4 @@
-import { formatElapsed, isAppLanguage } from "@fitme/core";
+import { exerciseProgress, formatElapsed, isAppLanguage } from "@fitme/core";
 import type { AppLanguage, MuscleGroup } from "@fitme/core";
 import {
   createI18n,
@@ -245,14 +245,17 @@ const openBenchPress = ({
 type OpenBenchPress = ReturnType<typeof openBenchPress>;
 
 /**
- * The bench press in the snapshot, with its clip's path. The Workout tab
- * under the screen shows every Routine's Exercises, each by its name in the
- * App language, so the snapshot must have them all too.
+ * The bench press in the snapshot, with its clip's path, and the element
+ * showing each Exercise. The Workout tab under the screen shows every
+ * Routine's Exercises, and the Exercise tabs over it every Exercise of the
+ * open session, each by its name in the App language, so the snapshot must
+ * have them all too.
  */
 const snapshotBenchPress = (
   snapshot: LibrarySnapshot,
   appLanguage: AppLanguage,
-  { plan, workoutSessionExercise: state }: BenchPressContentData
+  { plan, workoutSessionExercise: state }: BenchPressContentData,
+  { session }: OpenBenchPress
 ) => {
   const bundle = LibraryBundle.safeParse(snapshot.bundle);
 
@@ -272,14 +275,53 @@ const snapshotBenchPress = (
 
   const exerciseElement = snapshotExercises(snapshot, appLanguage);
 
-  for (const routine of plan.routines) {
-    for (const { exercise_slug: slug } of routine.exercises) {
-      exerciseElement(slug);
-    }
+  const slugs = [
+    ...plan.routines.flatMap(({ exercises }) => exercises),
+    ...session.exercises,
+  ].map(({ exercise_slug: slug }) => slug);
+
+  for (const slug of slugs) {
+    exerciseElement(slug);
   }
 
-  return { bench, videoPath };
+  return { bench, exerciseElement, videoPath };
 };
+
+type ExerciseElement = ReturnType<typeof snapshotExercises>;
+
+/**
+ * The Exercise tabs pinned at the top of the screen
+ * (`components/workout-sessions/exercise-tabs.tsx`): one per Exercise of the
+ * open session in its order, each its thumbnail, read as its name and how
+ * many of its sets are logged. The bench press's tab is the selected one,
+ * its sets counted as the flow leaves them; the others' as seeded. The "+"
+ * ending the row runs off the screen's edge past five, so it isn't expected.
+ */
+const tabElements = (
+  i18n: Translator,
+  { exercise: bench, loggedRows, session }: OpenBenchPress,
+  exerciseElement: ExerciseElement
+) =>
+  session.exercises
+    .toSorted((a, b) => a.order - b.order)
+    .map((exercise, index): ExpectedElement => {
+      const { element } = exerciseElement(exercise.exercise_slug);
+
+      const { logged, total } =
+        exercise.id === bench.id
+          ? { logged: loggedRows.size, total: exercise.sets.length }
+          : exerciseProgress(exercise.sets);
+
+      return {
+        id: `tab-${index + 1}`,
+        label: i18n.t("workoutSessionExercise.tab", {
+          exercise: element.label,
+          logged,
+          total,
+        }),
+        media: element.media,
+      };
+    });
 
 /** What a row shows of its state: its ✓, its Log button or its fields. */
 const rowState = (
@@ -398,24 +440,21 @@ const absentElements = (
       : [];
   });
 
-/** How to? and the Muscle groups, drawn over the clip on purpose. */
+/**
+ * The Muscle groups, drawn over the clip's foot on purpose. How to?, at the
+ * clip's top, isn't expected: the flow's drag takes it under the Exercise
+ * tabs, since the four rows can't clear the rest timer otherwise.
+ */
 const overClip = (
   i18n: Translator,
   muscleGroups: readonly MuscleGroup[]
-): ExpectedElement[] => [
-  {
-    id: "how-to",
-    label: i18n.t("workoutSessionExercise.howTo"),
-    media: [],
-    over: CLIP_ELEMENT,
-  },
-  ...muscleGroups.map((muscleGroup) => ({
+): ExpectedElement[] =>
+  muscleGroups.map((muscleGroup) => ({
     id: `muscle-group-${muscleGroup}`,
     label: i18n.t(`choices.muscleGroup.${muscleGroup}`),
     media: [],
     over: CLIP_ELEMENT,
-  })),
-];
+  }));
 
 /**
  * The bench press mid-Workout: the Workout Session Exercise screen of the
@@ -423,9 +462,10 @@ const overClip = (
  * capture's units. The content seeds its first set logged; the Scene's flow
  * logs the second through its row's own Log button, which starts the rest,
  * and the clock holds once that write is answered, then moves on to the
- * content's time left (`clockHold`). It shows the four rows with their
- * Previous sets, the two logged, the third current and the fourth locked,
- * the rest's countdown and the clip held at its frame.
+ * content's time left (`clockHold`). It shows the Exercise tabs, the bench
+ * press's at two of four, the four rows with their Previous sets, the two
+ * logged, the third current and the fourth locked, the rest's countdown and
+ * the clip held at its frame, its top under the tabs.
  */
 export const scene: CaptureScene = {
   id: SCENE_ID,
@@ -450,10 +490,11 @@ export const scene: CaptureScene = {
     const open = openBenchPress(data);
     const snapshot = library();
 
-    const { bench, videoPath } = snapshotBenchPress(
+    const { bench, exerciseElement, videoPath } = snapshotBenchPress(
       snapshot,
       appLanguage,
-      data
+      data,
+      open
     );
 
     const i18n = createI18n(appLanguage);
@@ -484,6 +525,7 @@ export const scene: CaptureScene = {
           seconds: BENCH_PRESS_FRAME,
         },
         visible: [
+          ...tabElements(i18n, open, exerciseElement),
           { id: CLIP_ELEMENT, media: [], testId: EXERCISE_VIDEO },
           ...overClip(i18n, bench.muscle_groups),
           // The unit the session's weights are in, as its table names it.

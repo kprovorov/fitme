@@ -498,6 +498,41 @@ describe("the screen check", () => {
     expect(result.problems).toEqual([]);
   });
 
+  it("never takes content scrolled under a row pinned above its scroll view for an overlay", () => {
+    // The Exercise tabs pinned over the content's scroll view, its top (a
+    // label over the clip) scrolled up past the scroll view's frame, under
+    // them: not drawn there. Reaching into the frame over a tab, it is.
+    const tabs: SceneExpectation = {
+      list: null,
+      video: null,
+      visible: [{ id: "tab-1", label: "Bench, 2 of 4", media: [] }],
+    };
+
+    const shown = (label: Node) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            { bounds: "[10,124][78,204]", label: "Bench, 2 of 4" },
+            {
+              bounds: "[0,200][402,874]",
+              children: [{ bounds: "[0,100][402,1200]", children: [label] }],
+              id: "scroll",
+            },
+            ...TAB_BAR,
+          ])
+        ),
+        tabs,
+        TABS
+      ).problems;
+
+    expect(shown({ bounds: "[16,130][300,160]", label: "How to?" })).toEqual(
+      []
+    );
+    expect(shown({ bounds: "[16,180][300,210]", label: "How to?" })).toEqual([
+      expect.objectContaining({ reason: "overlay" }),
+    ]);
+  });
+
   it("finds an element with no label by its test id, and what sits inside it", () => {
     // A set's row: a container with no text of its own, its cells inside.
     const rows: SceneExpectation = {
