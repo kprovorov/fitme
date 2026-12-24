@@ -748,6 +748,30 @@ describe('"+" on the tabs', () => {
     expect(addedLunge()).toBeUndefined();
   });
 
+  it("stays on the same Exercise when the picker is closed while the add is on its way", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await pressAdd();
+    const resume = fakePublicApi.pause(ADD);
+    const added = fakePublicApi.count(ADD);
+    const lunge = await screen.findByRole("button", { name: "Add Lunge" });
+    await act(async () => {
+      await fireEvent.press(lunge);
+    });
+    await until(() => fakePublicApi.count(ADD) > added);
+
+    // The add is still held, so nothing settles: wait for the pop alone.
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    await until(() => pathname === SQUAT);
+
+    resume();
+    await settle(queryClient);
+
+    // Added all the same, its tab last, but the User stays where they are.
+    expect(pathname).toBe(SQUAT);
+    expect(screen.getByRole("header", { name: "Squat" })).toBeTruthy();
+    expect(tabNames().at(-1)).toBe("Lunge, sets logged: 0 of 1");
+  });
+
   it("keeps the picker open after a failed add, then leaves the same Exercise on screen", async () => {
     await open(ROUTINE, SESSION, SQUAT);
     await pressAdd();

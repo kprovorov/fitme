@@ -41,7 +41,8 @@ import { sessionEditFailureMessage } from "~/lib/session-edit-failure";
  * sheets as the Library tab, each choice its own per opening.
  * It closes once saved; a failure says so in an alert and keeps it open.
  * Given `opener` (`hooks/exercise-picker-adds.ts`), it tells the Screen that
- * opened it which Workout Session Exercise it added, before closing.
+ * opened it which Workout Session Exercise it added, before closing, but not
+ * once it was closed while the add was on its way.
  * It moves on with its Workout Session when that ends elsewhere.
  */
 const ExercisePickerScreen = () => {
@@ -191,7 +192,11 @@ const ExercisePickerScreen = () => {
           session_id: sessionId,
         });
 
-        reportExerciseAdded(opener, added.id);
+        // Only while the picker is still open: closed while the add was on
+        // its way, the User has moved on, and the opener stays where it is.
+        if (!left.current) {
+          reportExerciseAdded(opener, added.id);
+        }
       }
 
       close();
