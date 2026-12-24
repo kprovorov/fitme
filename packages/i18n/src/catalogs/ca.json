@@ -1322,7 +1322,9 @@
     },
     "errors": {
       "save": "No s'ha pogut desar aquesta sèrie. Torna-ho a provar.",
-      "rateLimited": "Massa sol·licituds. Torna-ho a provar d'aquí a {{seconds, number}} s."
+      "rateLimited": "Massa sol·licituds. Torna-ho a provar d'aquí a {{seconds, number}} s.",
+      "saveNamed": "No s'ha pogut desar la teva sèrie de «{{exercise}}». Torna-ho a provar.",
+      "rateLimitedNamed": "No s'ha pogut desar la teva sèrie de «{{exercise}}». Torna-ho a provar d'aquí a {{seconds, number}} s."
     },
     "remove": {
       "button": "Elimina",
@@ -1554,7 +1556,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "No s'ha pogut carregar l'exercici",
     "howTo": "Com es fa?",
-    "guideHint": "Obre la guia de l'exercici"
+    "guideHint": "Obre la guia de l'exercici",
+    "tab": "{{exercise}}, sèries registrades: {{logged, number}} de {{total, number}}"
   },
   "workoutSummary": {
     "title": "Entrenament completat!",

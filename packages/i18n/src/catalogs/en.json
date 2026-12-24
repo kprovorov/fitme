@@ -1276,7 +1276,9 @@
     },
     "errors": {
       "save": "Couldn't save this set. Try again.",
-      "rateLimited": "Too many requests. Try again in {{seconds, number}} s."
+      "rateLimited": "Too many requests. Try again in {{seconds, number}} s.",
+      "saveNamed": "Couldn't save your {{exercise}} set. Try again.",
+      "rateLimitedNamed": "Couldn't save your {{exercise}} set. Try again in {{seconds, number}} s."
     },
     "remove": {
       "button": "Remove",
@@ -1498,7 +1500,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "Couldn't Load Exercise",
     "howTo": "How to?",
-    "guideHint": "Opens the exercise guide"
+    "guideHint": "Opens the exercise guide",
+    "tab": "{{exercise}}, sets logged: {{logged, number}} of {{total, number}}"
   },
   "workoutSummary": {
     "title": "Workout Complete!",

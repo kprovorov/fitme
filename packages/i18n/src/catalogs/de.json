@@ -1276,7 +1276,9 @@
     },
     "errors": {
       "save": "Dieser Satz konnte nicht gespeichert werden. Versuche es erneut.",
-      "rateLimited": "Zu viele Anfragen. Versuche es in {{seconds, number}} s erneut."
+      "rateLimited": "Zu viele Anfragen. Versuche es in {{seconds, number}} s erneut.",
+      "saveNamed": "Dein Satz bei „{{exercise}}“ konnte nicht gespeichert werden. Versuche es erneut.",
+      "rateLimitedNamed": "Dein Satz bei „{{exercise}}“ konnte nicht gespeichert werden. Versuche es in {{seconds, number}} s erneut."
     },
     "remove": {
       "button": "Entfernen",
@@ -1498,7 +1500,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "Übung konnte nicht geladen werden",
     "howTo": "Wie geht das?",
-    "guideHint": "Öffnet die Übungsanleitung"
+    "guideHint": "Öffnet die Übungsanleitung",
+    "tab": "{{exercise}}, protokollierte Sätze: {{logged, number}} von {{total, number}}"
   },
   "workoutSummary": {
     "title": "Training abgeschlossen!",

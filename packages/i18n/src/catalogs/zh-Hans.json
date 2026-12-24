@@ -1230,7 +1230,9 @@
     },
     "errors": {
       "save": "无法保存此组，请重试。",
-      "rateLimited": "请求过于频繁，请在{{seconds, number}}秒后重试。"
+      "rateLimited": "请求过于频繁，请在{{seconds, number}}秒后重试。",
+      "saveNamed": "无法保存“{{exercise}}”的这一组，请重试。",
+      "rateLimitedNamed": "无法保存“{{exercise}}”的这一组，请在{{seconds, number}}秒后重试。"
     },
     "remove": {
       "button": "移除",
@@ -1442,7 +1444,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "无法加载动作",
     "howTo": "如何练习？",
-    "guideHint": "打开动作指南"
+    "guideHint": "打开动作指南",
+    "tab": "{{exercise}}，已记录{{logged, number}}组，共{{total, number}}组"
   },
   "workoutSummary": {
     "title": "训练完成！",
