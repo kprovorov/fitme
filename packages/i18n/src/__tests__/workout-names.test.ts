@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import { catalogs } from "..";
 
-// The word each language had for a Workout Session beside its word for a
-// workout. French's "séance" is its word for a workout, so what goes there is
-// "entraînement".
-const sessionWords: Readonly<Record<AppLanguage, RegExp>> = {
+// What each language called the training beside its one word for a workout:
+// mostly its "session", and in some another word (French's "séance" is its
+// word for a workout, so there it was "entraînement").
+const retiredWords: Readonly<Record<AppLanguage, RegExp>> = {
   ca: /sessi/iu,
   de: /einheit/iu,
   en: /session/iu,
@@ -31,7 +31,7 @@ const sessionWords: Readonly<Record<AppLanguage, RegExp>> = {
 describe.each(appLanguages)("the %s Workout strings", (language) => {
   const { arnold, workout, workoutExercise, ...catalog } = catalogs[language];
 
-  it("say what the Workout Session strings say", () => {
+  it("have a twin for every Workout Session string, the same outside Arnold's card", () => {
     const { sessionFinished, ...editFailed } =
       catalog.workoutSession.editFailed;
 
@@ -40,18 +40,18 @@ describe.each(appLanguages)("the %s Workout strings", (language) => {
       editFailed: { ...editFailed, workoutFinished: sessionFinished },
     });
     expect(workoutExercise).toStrictEqual(catalog.workoutSessionExercise);
-    expect(Object.keys(arnold.cards.workout)).toStrictEqual(
-      Object.keys(arnold.cards.workoutSession)
+    expect(Object.keys(arnold.cards.workout).toSorted()).toStrictEqual(
+      Object.keys(arnold.cards.workoutSession).toSorted()
     );
   });
 
   it("never call the training a session", () => {
     const texts = JSON.stringify([
       arnold.cards.workout,
-      Object.values(workout),
-      Object.values(workoutExercise),
+      workout,
+      workoutExercise,
     ]);
 
-    expect(texts).not.toMatch(sessionWords[language]);
+    expect(texts).not.toMatch(retiredWords[language]);
   });
 });
