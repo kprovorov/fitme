@@ -147,6 +147,7 @@ const MeasurementSystemScreen = () => {
     data: profile,
     error: profileError,
     isError: isProfileError,
+    isFetching: isProfileFetching,
     refetch,
   } = useProfileQuery();
 
@@ -277,10 +278,9 @@ const MeasurementSystemScreen = () => {
   // Edit Profile creates one, in the phone's system. Replaced rather than
   // pushed, so going back skips this Screen. Only a read that answered
   // `null` leads there (one kept through a failed refresh included), never a
-  // Profile still loading or a failed first read (FIT-1309).
-  if (profile === null) {
-    return <Redirect href="/edit-profile" />;
-  }
+  // Profile still loading or a failed first read, and not while a newer read
+  // is on its way, which may find a Profile made elsewhere (FIT-1309).
+  const hasNoProfile = profile === null && !isProfileFetching;
 
   return (
     <>
@@ -296,6 +296,7 @@ const MeasurementSystemScreen = () => {
           title: t("measurementSystem.unitsTitle"),
         }}
       />
+      {hasNoProfile ? <Redirect href="/edit-profile" /> : null}
       {!(isLoaded || isProfileError) && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator
@@ -304,7 +305,7 @@ const MeasurementSystemScreen = () => {
           />
         </View>
       )}
-      {!isLoaded && isProfileError && (
+      {!(isLoaded || hasNoProfile) && isProfileError && (
         <View className="flex flex-1 flex-col items-stretch justify-center gap-4 p-6">
           <ErrorMessage className="text-center">
             {loadWaitSeconds === null

@@ -271,6 +271,27 @@ describe("Units without a Profile", () => {
   });
 });
 
+describe("Units with a Profile made elsewhere", () => {
+  beforeEach(() => {
+    backend.reset();
+    fakeClerk.setUser({
+      emailAddresses: ["kirill@example.com"],
+      firstName: "Kirill",
+    });
+  });
+
+  it('waits for the newer read rather than leaving on a stale "no Profile"', async () => {
+    await open("/profile");
+    // Made on another device after this one read there was none.
+    backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
+
+    await go(() => router.push("/measurement-system"));
+
+    expect(pathname).toBe("/measurement-system");
+    expect(screen.getByTestId("picker-value")).toHaveTextContent("us");
+  });
+});
+
 describe("Units with a Profile", () => {
   beforeEach(() => {
     backend.reset();
