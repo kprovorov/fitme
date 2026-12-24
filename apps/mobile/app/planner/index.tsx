@@ -2,8 +2,7 @@ import { experienceLevels, goals, places } from "@fitme/core";
 import type { Goal } from "@fitme/core";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router, Stack } from "expo-router";
-import type { TFunction } from "i18next";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type {
   ControllerFieldState,
@@ -28,33 +27,18 @@ import { Text } from "~/components/ui/text";
 import { Textarea } from "~/components/ui/textarea";
 import { H4, Muted } from "~/components/ui/typography";
 import { VStack } from "~/components/ui/vstack";
-import { choiceLabels, useChoiceLabels } from "~/lib/choices";
+import { useProfileQuery } from "~/hooks/queries/profiles";
+import { useStackedLayout } from "~/hooks/stacked-layout";
+import { useChoiceLabels } from "~/lib/choices";
 import { numberInRange } from "~/lib/form-schemas";
 import { i18n } from "~/lib/i18n";
+import {
+  planFormStartOf,
+  planRequestMessage,
+  WORKOUT_DURATION_SLIDER,
+} from "~/lib/plan-request";
+import { trainingPreferencesOf } from "~/lib/training-preferences";
 import { cn } from "~/lib/utils";
-
-// The message is sent to Arnold as the User's own text, so it's in the App
-// language, as the User would write it; Arnold answers in it.
-const buildPlanMessage = (data: PlanFormValues, t: TFunction): string => {
-  const labels = choiceLabels(t);
-
-  const lines = [
-    t("planner.message.intro"),
-    t("planner.message.goal", { goal: labels.goal(data.goal) }),
-    t("planner.message.experience", {
-      experience: labels.experienceLevel(data.experience_level),
-    }),
-    t("planner.message.duration", { count: data.workout_duration }),
-    t("planner.message.place", { place: labels.place(data.place) }),
-    t("planner.message.frequency", { count: data.frequency }),
-  ];
-
-  if (data.note) {
-    lines.push(t("planner.message.note", { note: data.note }));
-  }
-
-  return lines.join("\n");
-};
 
 export type PlanFormValues = z.infer<typeof formSchema>;
 
@@ -70,13 +54,15 @@ const formSchema = z.object({
   workout_duration: numberInRange(1, 120, required),
 });
 
-// The goals the planner offers, each with the planner's own short wording
-// (`planner.goal.options`, by enum id).
-const goalOptions = [
-  "fat-loss",
-  "muscle-gain",
-  "general-health-fitness",
-] as const satisfies readonly Goal[];
+// The goals, each with the planner's own short wording (`planner.goal.options`,
+// by enum id), two tiles to a row, in core's order.
+const GOAL_TILES_PER_ROW = 2;
+
+const goalRows: Goal[][] = [];
+
+for (let index = 0; index < goals.length; index += GOAL_TILES_PER_ROW) {
+  goalRows.push(goals.slice(index, index + GOAL_TILES_PER_ROW));
+}
 
 const frequencyOptions = [1, 2, 3, 4, 5, 6, 7];
 
@@ -134,6 +120,8 @@ const RadioGroupItemWithLabel = ({
 
   return (
     <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isSelected, disabled }}
       className={`bg-card flex flex-1 flex-row items-center justify-start gap-2 rounded-lg border-2 p-4 ${
         isSelected ? "border-primary" : "border-transparent"
       } ${disabled ? "opacity-50" : ""}`}
@@ -162,6 +150,7 @@ const RadioGroupItemTileWithIcon = ({
   disabled,
   isSelected,
   onSelect,
+  testID,
 }: {
   value: string;
   label: string;
@@ -169,6 +158,7 @@ const RadioGroupItemTileWithIcon = ({
   disabled: boolean;
   isSelected: boolean;
   onSelect: (value: string) => void;
+  testID?: string;
 }) => {
   const handlePress = useCallback(() => {
     if (!disabled) {
@@ -178,10 +168,13 @@ const RadioGroupItemTileWithIcon = ({
 
   return (
     <Pressable
-      className={`bg-card flex flex-1 flex-col items-center justify-start gap-2 rounded-lg border-2 p-4 ${
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isSelected, disabled }}
+      className={`bg-card flex min-h-28 flex-1 flex-col items-center justify-start gap-2 rounded-lg border-2 p-4 ${
         isSelected ? "border-primary" : "border-transparent"
       } ${disabled ? "opacity-50" : ""}`}
       onPress={handlePress}
+      testID={testID}
     >
       {icon ? (
         <SymbolImage
@@ -227,6 +220,8 @@ const RadioGroupItemTile = ({
 
   return (
     <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isSelected, disabled }}
       className={`bg-card flex flex-1 flex-col items-center justify-start gap-2 rounded-lg border-2 py-1 ${
         isSelected ? "border-primary" : "border-transparent"
       } ${disabled ? "opacity-50" : ""}`}
@@ -249,19 +244,34 @@ const GoalOptions = ({
   field: { onChange, value },
 }: PlanFieldProps<"goal">) => {
   const { t } = useTranslation();
+  // At the accessibility text sizes a tile a row, so no label is squeezed.
+  const stacked = useStackedLayout();
+  const rows = stacked ? goals.map((goal) => [goal]) : goalRows;
 
   return (
-    <View className="flex flex-row items-stretch justify-stretch gap-4">
-      {goalOptions.map((option) => (
-        <RadioGroupItemTileWithIcon
-          disabled={false}
-          icon={goalSymbol(option)}
-          isSelected={option === value}
-          key={option}
-          label={t(`planner.goal.options.${option}`)}
-          onSelect={onChange}
-          value={option}
-        />
+    <View className="flex flex-col items-stretch justify-stretch gap-4">
+      {rows.map((row) => (
+        <View
+          className="flex flex-row items-stretch justify-stretch gap-4"
+          key={row.join(",")}
+        >
+          {row.map((option) => (
+            <RadioGroupItemTileWithIcon
+              disabled={false}
+              icon={goalSymbol(option)}
+              isSelected={option === value}
+              key={option}
+              label={t(`planner.goal.options.${option}`)}
+              onSelect={onChange}
+              testID={`goal-${option}`}
+              value={option}
+            />
+          ))}
+          {/* A last row short of a tile keeps its tile as wide as the rest. */}
+          {stacked || row.length === GOAL_TILES_PER_ROW ? null : (
+            <View className="flex-1" />
+          )}
+        </View>
       ))}
     </View>
   );
@@ -293,7 +303,14 @@ const ExperienceLevelOptions = ({
 const renderWorkoutDurationField = ({
   field: { onChange, value },
 }: PlanFieldProps<"workout_duration">) => (
-  <Slider max={120} min={30} onValueChange={onChange} step={10} value={value} />
+  <Slider
+    max={WORKOUT_DURATION_SLIDER.max}
+    min={WORKOUT_DURATION_SLIDER.min}
+    onValueChange={onChange}
+    step={WORKOUT_DURATION_SLIDER.step}
+    testID="workout-duration-slider"
+    value={value}
+  />
 );
 
 const PlaceOptions = ({
@@ -371,14 +388,89 @@ const renderNoteField = (props: PlanFieldProps<"note">) => (
   <NoteField {...props} />
 );
 
-const PlannerScreen = () => {
+type PlanField = keyof PlanFormValues;
+
+/**
+ * The plan form starts on the User's Training preferences (ADR 0034): from
+ * the Profile already read, at once, and from each newer answer as it lands
+ * (the first read, or the refresh of one read before a change made through
+ * Arnold or elsewhere). It never waits for the Profile: a Profile that can't
+ * be read, or none, leaves the form as it starts without one. A Profile
+ * landing late fills in only what the User hasn't changed, so it never moves
+ * an answer of theirs. Nothing here is saved to the Profile: the form's
+ * answers are for this request.
+ */
+const usePlanFormFromProfile = () => {
+  const { data: profile } = useProfileQuery();
+
   const form = useForm<PlanFormValues>({
-    defaultValues: {
-      place: "gym",
-      workout_duration: 60,
-    },
+    defaultValues: planFormStartOf(trainingPreferencesOf(profile)),
     resolver: zodResolver(formSchema),
   });
+
+  // The Profile the form was last filled in from: the one already read when
+  // it opened. A refresh answering the same keeps its object (react-query's
+  // structural sharing), so only a changed Profile fills it in again.
+  const filledFrom = useRef(profile);
+  // The fields the User changed, whatever they picked (a place picked equal
+  // to where the form started is still theirs).
+  const changedByUser = useRef(new Set<string>());
+
+  useEffect(
+    () =>
+      form.subscribe({
+        callback: ({ name, type }) => {
+          // Only a field's own `onChange` is a change; filling in isn't.
+          if (name && type === "change") {
+            changedByUser.current.add(name);
+          }
+        },
+        formState: { values: true },
+      }),
+    [form]
+  );
+
+  useEffect(() => {
+    if (profile === undefined || profile === filledFrom.current) {
+      return;
+    }
+
+    filledFrom.current = profile;
+
+    const start = planFormStartOf(trainingPreferencesOf(profile));
+    const untouched = (field: PlanField) => !changedByUser.current.has(field);
+
+    // A missing answer is left as the form has it.
+    if (start.goal && untouched("goal")) {
+      form.resetField("goal", { defaultValue: start.goal });
+    }
+
+    if (start.experience_level && untouched("experience_level")) {
+      form.resetField("experience_level", {
+        defaultValue: start.experience_level,
+      });
+    }
+
+    if (start.frequency !== undefined && untouched("frequency")) {
+      form.resetField("frequency", { defaultValue: start.frequency });
+    }
+
+    if (untouched("place")) {
+      form.resetField("place", { defaultValue: start.place });
+    }
+
+    if (untouched("workout_duration")) {
+      form.resetField("workout_duration", {
+        defaultValue: start.workout_duration,
+      });
+    }
+  }, [form, profile]);
+
+  return form;
+};
+
+const PlannerScreen = () => {
+  const form = usePlanFormFromProfile();
 
   const workoutDuration = useWatch({
     control: form.control,
@@ -511,7 +603,7 @@ const PlannerScreen = () => {
                     void form.handleSubmit((data) => {
                       router.dismissTo({
                         params: {
-                          initialMessage: buildPlanMessage(data, t),
+                          initialMessage: planRequestMessage(data, t),
                         },
                         pathname: "/(tabs)/arnold",
                       });
