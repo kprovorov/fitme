@@ -51,13 +51,10 @@ const Profile = z.object({
       example: 3,
     }),
   gender: z.string().openapi({ example: "female" }),
-  goal: z
-    .string()
-    .nullable()
-    .openapi({
-      description: TRAINING_PREFERENCE_DESCRIPTION,
-      example: "muscle-gain",
-    }),
+  goal: z.string().nullable().openapi({
+    description: TRAINING_PREFERENCE_DESCRIPTION,
+    example: "muscle-gain",
+  }),
   height: z.number().openapi({
     description: "In `units.height`",
     example: 170.5,
