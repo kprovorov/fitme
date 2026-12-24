@@ -177,6 +177,11 @@
         "gone": "이 루틴은 더 이상 사용할 수 없습니다.",
         "failed": "루틴을 불러오지 못했습니다"
       },
+      "workout": {
+        "gone": "이 운동은 더 이상 사용할 수 없습니다.",
+        "failed": "운동을 불러오지 못했습니다",
+        "loading": "운동을 불러오는 중"
+      },
       "workoutSession": {
         "gone": "이 운동 세션은 더 이상 사용할 수 없습니다.",
         "failed": "운동 세션을 불러오지 못했습니다",
@@ -489,7 +494,6 @@
     "minutes_other": "{{count, number}}분",
     "reps_other": "{{count, number}}회",
     "sets_other": "{{count, number}}세트",
-    "workoutSessions_other": "운동 {{count, number}}회",
     "workouts_other": "운동 {{count, number}}개",
     "routines_other": "루틴 {{count, number}}개"
   },
@@ -1527,6 +1531,47 @@
     "expired": "인증이 만료됐어요. 새 코드를 받으려면 다시 시작해 주세요.",
     "startOver": "다시 시작",
     "changeEmailTitle": "새 이메일 확인"
+  },
+  "workout": {
+    "finish": "마치기",
+    "loadErrorTitle": "운동을 불러오지 못했어요",
+    "stats": {
+      "duration": "시간",
+      "volume": "볼륨",
+      "sets": "세트",
+      "exercisesDone_other": "{{count, number}}개 종목 중 {{done, number}}개 완료"
+    },
+    "addExercise": "종목 추가",
+    "picker": {
+      "addExercise": "{{name}} 추가",
+      "replaceWith": "{{name}} 종목으로 교체",
+      "close": "닫기",
+      "addTitle": "종목 추가",
+      "replaceTitle": "종목 교체"
+    },
+    "exercise": {
+      "openHint": "종목을 엽니다",
+      "moreOptions": "{{name}} 추가 옵션",
+      "replace": "교체",
+      "remove": "삭제"
+    },
+    "editFailed": {
+      "addTitle": "종목을 추가하지 못했어요",
+      "replaceTitle": "종목을 교체하지 못했어요",
+      "removeTitle": "종목을 삭제하지 못했어요",
+      "removeSetTitle": "세트를 삭제하지 못했어요",
+      "libraryUnavailable": "지금은 종목 라이브러리를 이용할 수 없어요. 다시 시도해 주세요.",
+      "workoutFinished": "이미 마친 운동이에요.",
+      "rateLimited": "요청이 너무 많아요. {{seconds, number}}초 후에 다시 시도해 주세요.",
+      "generic": "연결 상태를 확인하고 다시 시도해 주세요."
+    },
+    "toWorkout": "운동으로 이동"
+  },
+  "workoutExercise": {
+    "loadErrorTitle": "종목을 불러오지 못했어요",
+    "howTo": "운동 방법",
+    "guideHint": "종목 가이드를 엽니다",
+    "tab": "{{exercise}}, 기록한 세트: {{total, number}}세트 중 {{logged, number}}세트"
   },
   "workoutSession": {
     "finish": "마치기",

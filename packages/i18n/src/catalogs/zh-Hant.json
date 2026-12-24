@@ -177,6 +177,11 @@
         "gone": "此訓練模板已無法使用。",
         "failed": "無法載入此訓練模板"
       },
+      "workout": {
+        "gone": "此訓練已無法使用。",
+        "failed": "無法載入此訓練",
+        "loading": "正在載入訓練"
+      },
       "workoutSession": {
         "gone": "此訓練紀錄已無法使用。",
         "failed": "無法載入此訓練紀錄",
@@ -489,7 +494,6 @@
     "minutes_other": "{{count, number}}分鐘",
     "reps_other": "{{count, number}}次",
     "sets_other": "{{count, number}}組",
-    "workoutSessions_other": "{{count, number}}次訓練",
     "workouts_other": "{{count, number}}項訓練",
     "routines_other": "{{count, number}}個訓練模板"
   },
@@ -1527,6 +1531,47 @@
     "expired": "此次驗證已過期。請重新開始以獲取新的驗證碼。",
     "startOver": "重新開始",
     "changeEmailTitle": "確認你的新電子信箱"
+  },
+  "workout": {
+    "finish": "結束",
+    "loadErrorTitle": "無法載入訓練",
+    "stats": {
+      "duration": "時間",
+      "volume": "訓練總量",
+      "sets": "組數",
+      "exercisesDone_other": "已完成{{done, number}}個動作，共{{count, number}}個"
+    },
+    "addExercise": "新增動作",
+    "picker": {
+      "addExercise": "新增{{name}}",
+      "replaceWith": "替換為{{name}}",
+      "close": "關閉",
+      "addTitle": "新增動作",
+      "replaceTitle": "替換動作"
+    },
+    "exercise": {
+      "openHint": "開啟動作",
+      "moreOptions": "{{name}}的更多選項",
+      "replace": "替換",
+      "remove": "移除"
+    },
+    "editFailed": {
+      "addTitle": "無法新增動作",
+      "replaceTitle": "無法替換動作",
+      "removeTitle": "無法移除動作",
+      "removeSetTitle": "無法移除該組",
+      "libraryUnavailable": "動作庫目前無法使用，請再試一次。",
+      "workoutFinished": "此訓練已經結束。",
+      "rateLimited": "請求過於頻繁，請在{{seconds, number}}秒後再試一次。",
+      "generic": "請檢查網路連線後再試一次。"
+    },
+    "toWorkout": "前往訓練"
+  },
+  "workoutExercise": {
+    "loadErrorTitle": "無法載入動作",
+    "howTo": "怎麼練？",
+    "guideHint": "開啟動作指南",
+    "tab": "{{exercise}}，已紀錄{{logged, number}}組，共{{total, number}}組"
   },
   "workoutSession": {
     "finish": "結束",

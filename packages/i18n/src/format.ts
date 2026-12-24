@@ -20,7 +20,6 @@ export type CountKind =
   | "reps"
   | "routines"
   | "sets"
-  | "workoutSessions"
   | "workouts";
 
 /**
