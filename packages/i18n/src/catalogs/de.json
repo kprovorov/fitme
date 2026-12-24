@@ -454,12 +454,18 @@
     "place": {
       "gym": "Fitnessstudio",
       "home": "Zu Hause"
+    },
+    "placeDescription": {
+      "gym": "Geräte, Langhanteln und Kurzhanteln",
+      "home": "Eigengewicht und deine Ausrüstung"
     }
   },
   "common": {
     "back": "Zurück",
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
+    "continue": "Weiter",
+    "skip": "Überspringen",
     "tryAgain": "Erneut versuchen",
     "genericError": "Etwas ist schiefgelaufen. Bitte versuche es später erneut.",
     "rateLimited": "Zu viele Anfragen. Bitte versuche es in {{seconds, number}} s erneut.",
@@ -883,6 +889,93 @@
       "description": "Mit diesen Angaben passen wir die App an dich an.",
       "next": "Weiter",
       "loadError": "Dein Profil konnte nicht geladen werden. Bitte prüfe deine Verbindung und versuche es erneut."
+    },
+    "start": {
+      "headline": "Dein Plan,\ndein Protokoll,\ndein Fortschritt.",
+      "description": "Ein Trainingsplan, ein Trainingsprotokoll und ein klarer Blick darauf, was wirkt.",
+      "getStarted": "Loslegen",
+      "alreadyRegistered": "Bereits registriert"
+    },
+    "intro": {
+      "position": "Seite {{current, number}} von {{total, number}}",
+      "tracking": {
+        "title": "Protokolliere jeden Satz",
+        "description": "Wiederholungen, Gewicht und Pause an einem Ort, mit deinem letzten Training direkt daneben."
+      },
+      "planBuilder": {
+        "title": "Erstelle deinen Plan",
+        "description": "Stell deine eigenen Routinen aus der Übungsbibliothek zusammen."
+      },
+      "arnold": {
+        "title": "Lerne Arnold kennen, deinen KI-Trainer",
+        "description": "Er schreibt einen Plan nach deinen Antworten und passt ihn an, wann immer du willst."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Frage {{current, number}} von {{total, number}}",
+      "changeLater": "Du kannst das später im Profil ändern.",
+      "goal": {
+        "title": "Was ist dein Hauptziel?",
+        "caption": "Arnold baut deinen Plan darauf auf."
+      },
+      "experience": {
+        "title": "Wie lange trainierst du schon?",
+        "caption": "Damit der Plan zu deinem Level passt."
+      },
+      "days": {
+        "title": "Wie viele Tage pro Woche kannst du trainieren?",
+        "caption": "Wähle einen Rhythmus, den du durchhältst.",
+        "unit_one": "Tag pro Woche",
+        "unit_other": "Tage pro Woche",
+        "spokenValue_one": "{{count, number}} Tag pro Woche",
+        "spokenValue_other": "{{count, number}} Tage pro Woche"
+      },
+      "length": {
+        "title": "Wie lange dauert ein Training?",
+        "caption": "Aufwärmen und Pausen inklusive.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Wo trainierst du?",
+        "caption": "Arnold wählt Übungen für die Ausrüstung, die du dort hast."
+      },
+      "gender": {
+        "title": "Was ist dein Geschlecht?",
+        "caption": "So kann Arnold den Plan an dich anpassen."
+      },
+      "age": {
+        "title": "Wie alt bist du?",
+        "unit_one": "Jahr",
+        "unit_other": "Jahre",
+        "spokenValue_one": "{{count, number}} Jahr alt",
+        "spokenValue_other": "{{count, number}} Jahre alt"
+      },
+      "height": {
+        "title": "Wie groß bist du?",
+        "feetUnit": "ft",
+        "feetLabel": "Fuß",
+        "inchesLabel": "Zoll",
+        "spokenFeet_one": "{{count, number}} Fuß",
+        "spokenFeet_other": "{{count, number}} Fuß"
+      },
+      "weight": {
+        "title": "Wie viel wiegst du?",
+        "caption": "Du kannst es jederzeit im Profil ändern."
+      },
+      "units": {
+        "feetInches": "ft, Zoll",
+        "spoken": {
+          "cm": "Zentimeter",
+          "feetInches": "Fuß und Zoll",
+          "kg": "Kilogramm",
+          "lbs": "Pfund"
+        }
+      }
+    },
+    "account": {
+      "title": "Lass uns dein Konto erstellen",
+      "description": "Es hält deine Antworten und dein Training sicher."
     }
   },
   "planBuilder": {

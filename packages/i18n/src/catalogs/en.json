@@ -454,12 +454,18 @@
     "place": {
       "gym": "Gym",
       "home": "Home"
+    },
+    "placeDescription": {
+      "gym": "Machines, barbells and dumbbells",
+      "home": "Bodyweight and the gear you have"
     }
   },
   "common": {
     "back": "Back",
     "cancel": "Cancel",
     "confirm": "Confirm",
+    "continue": "Continue",
+    "skip": "Skip",
     "tryAgain": "Try Again",
     "genericError": "Something went wrong. Please try again later.",
     "rateLimited": "Too many requests: please try again in {{seconds, number}} s.",
@@ -883,6 +889,93 @@
       "description": "We'll use this information to personalize your experience.",
       "next": "Next",
       "loadError": "Couldn't load your profile. Please check your connection and try again."
+    },
+    "start": {
+      "headline": "Your plan,\nyour log,\nyour progress.",
+      "description": "A training plan, a workout log, and a clear view of what’s working.",
+      "getStarted": "Get started",
+      "alreadyRegistered": "Already registered"
+    },
+    "intro": {
+      "position": "Page {{current, number}} of {{total, number}}",
+      "tracking": {
+        "title": "Log every set",
+        "description": "Reps, weight and rest in one place, with your last workout right next to it."
+      },
+      "planBuilder": {
+        "title": "Build your plan",
+        "description": "Put your own routines together from the exercise library."
+      },
+      "arnold": {
+        "title": "Meet Arnold, your AI trainer",
+        "description": "He writes a plan around your answers and updates it whenever you ask."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Question {{current, number}} of {{total, number}}",
+      "changeLater": "You can change this later in Profile.",
+      "goal": {
+        "title": "What’s your main goal?",
+        "caption": "Arnold builds your plan around it."
+      },
+      "experience": {
+        "title": "How long have you been training?",
+        "caption": "So the plan fits your level."
+      },
+      "days": {
+        "title": "How many days a week can you train?",
+        "caption": "Pick a schedule you can keep.",
+        "unit_one": "day a week",
+        "unit_other": "days a week",
+        "spokenValue_one": "{{count, number}} day a week",
+        "spokenValue_other": "{{count, number}} days a week"
+      },
+      "length": {
+        "title": "How long is a workout?",
+        "caption": "Warm-up and rest included.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Where do you train?",
+        "caption": "Arnold picks exercises for the equipment you have there."
+      },
+      "gender": {
+        "title": "What’s your gender?",
+        "caption": "This helps Arnold fit the plan to you."
+      },
+      "age": {
+        "title": "How old are you?",
+        "unit_one": "year",
+        "unit_other": "years",
+        "spokenValue_one": "{{count, number}} year old",
+        "spokenValue_other": "{{count, number}} years old"
+      },
+      "height": {
+        "title": "How tall are you?",
+        "feetUnit": "ft",
+        "feetLabel": "Feet",
+        "inchesLabel": "Inches",
+        "spokenFeet_one": "{{count, number}} foot",
+        "spokenFeet_other": "{{count, number}} feet"
+      },
+      "weight": {
+        "title": "What’s your weight?",
+        "caption": "You can update it anytime in Profile."
+      },
+      "units": {
+        "feetInches": "ft, in",
+        "spoken": {
+          "cm": "Centimeters",
+          "feetInches": "Feet and inches",
+          "kg": "Kilograms",
+          "lbs": "Pounds"
+        }
+      }
+    },
+    "account": {
+      "title": "Let’s create your account",
+      "description": "It keeps your answers and your workouts safe."
     }
   },
   "planBuilder": {

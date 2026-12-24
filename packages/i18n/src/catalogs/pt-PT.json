@@ -471,12 +471,18 @@
     "place": {
       "gym": "Ginásio",
       "home": "Casa"
+    },
+    "placeDescription": {
+      "gym": "Máquinas, barras e halteres",
+      "home": "Peso corporal e o equipamento que tens"
     }
   },
   "common": {
     "back": "Voltar",
     "cancel": "Cancelar",
     "confirm": "Confirmar",
+    "continue": "Continuar",
+    "skip": "Saltar",
     "tryAgain": "Tentar novamente",
     "genericError": "Ocorreu um erro. Tenta novamente mais tarde.",
     "rateLimited": "Demasiados pedidos: tenta novamente dentro de {{seconds, number}} s.",
@@ -920,6 +926,98 @@
       "description": "Vamos usar estas informações para personalizar a tua experiência.",
       "next": "Próximo",
       "loadError": "Não foi possível carregar o teu perfil. Verifica a tua ligação e tenta novamente."
+    },
+    "start": {
+      "headline": "O teu plano,\no teu registo,\no teu progresso.",
+      "description": "Um plano de treino, um registo dos treinos e uma visão clara do que está a resultar.",
+      "getStarted": "Começar",
+      "alreadyRegistered": "Já tenho conta"
+    },
+    "intro": {
+      "position": "Página {{current, number}} de {{total, number}}",
+      "tracking": {
+        "title": "Regista cada série",
+        "description": "Repetições, peso e descanso num só lugar, com o teu último treino mesmo ao lado."
+      },
+      "planBuilder": {
+        "title": "Cria o teu plano",
+        "description": "Monta as tuas próprias rotinas com a biblioteca de exercícios."
+      },
+      "arnold": {
+        "title": "Conhece o Arnold, o teu treinador pessoal com IA",
+        "description": "Cria um plano a partir das tuas respostas e atualiza-o sempre que pedires."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Pergunta {{current, number}} de {{total, number}}",
+      "changeLater": "Podes alterar isto mais tarde no Perfil.",
+      "goal": {
+        "title": "Qual é o teu principal objetivo?",
+        "caption": "O Arnold cria o teu plano à volta desse objetivo."
+      },
+      "experience": {
+        "title": "Há quanto tempo treinas?",
+        "caption": "Para que o plano se adapte ao teu nível."
+      },
+      "days": {
+        "title": "Quantos dias por semana consegues treinar?",
+        "caption": "Escolhe uma frequência que consigas manter.",
+        "unit_one": "dia por semana",
+        "unit_many": "dias por semana",
+        "unit_other": "dias por semana",
+        "spokenValue_one": "{{count, number}} dia por semana",
+        "spokenValue_many": "{{count, number}} dias por semana",
+        "spokenValue_other": "{{count, number}} dias por semana"
+      },
+      "length": {
+        "title": "Quanto tempo dura um treino?",
+        "caption": "Aquecimento e descanso incluídos.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Onde treinas?",
+        "caption": "O Arnold escolhe exercícios para o equipamento que tens lá."
+      },
+      "gender": {
+        "title": "Qual é o teu género?",
+        "caption": "Isto ajuda o Arnold a adaptar o plano a ti."
+      },
+      "age": {
+        "title": "Quantos anos tens?",
+        "unit_one": "ano",
+        "unit_many": "anos",
+        "unit_other": "anos",
+        "spokenValue_one": "{{count, number}} ano",
+        "spokenValue_many": "{{count, number}} anos",
+        "spokenValue_other": "{{count, number}} anos"
+      },
+      "height": {
+        "title": "Qual é a tua altura?",
+        "feetUnit": "pés",
+        "feetLabel": "Pés",
+        "inchesLabel": "Polegadas",
+        "spokenFeet_one": "{{count, number}} pé",
+        "spokenFeet_many": "{{count, number}} pés",
+        "spokenFeet_other": "{{count, number}} pés"
+      },
+      "weight": {
+        "title": "Qual é o teu peso?",
+        "caption": "Podes atualizá-lo quando quiseres no Perfil."
+      },
+      "units": {
+        "feetInches": "pés, pol",
+        "spoken": {
+          "cm": "Centímetros",
+          "feetInches": "Pés e polegadas",
+          "kg": "Quilogramas",
+          "lbs": "Libras"
+        }
+      }
+    },
+    "account": {
+      "title": "Vamos criar a tua conta",
+      "description": "Guarda as tuas respostas e os teus treinos em segurança."
     }
   },
   "planBuilder": {

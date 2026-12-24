@@ -488,12 +488,18 @@
     "place": {
       "gym": "Спортзал",
       "home": "Вдома"
+    },
+    "placeDescription": {
+      "gym": "Тренажери, штанги й гантелі",
+      "home": "Власна вага та ваше спорядження"
     }
   },
   "common": {
     "back": "Назад",
     "cancel": "Скасувати",
     "confirm": "Підтвердити",
+    "continue": "Продовжити",
+    "skip": "Пропустити",
     "tryAgain": "Спробувати ще раз",
     "genericError": "Щось пішло не так. Спробуйте пізніше.",
     "rateLimited": "Забагато запитів: спробуйте ще раз через {{seconds, number}} с.",
@@ -957,6 +963,103 @@
       "description": "Ми використаємо ці дані, щоб підлаштувати Fitme під вас.",
       "next": "Далі",
       "loadError": "Не вдалося завантажити профіль. Перевірте з’єднання й спробуйте ще раз."
+    },
+    "start": {
+      "headline": "Ваш план,\nваш журнал,\nваш прогрес.",
+      "description": "План тренувань, журнал підходів і чітка картина того, що працює.",
+      "getStarted": "Почати",
+      "alreadyRegistered": "Уже маю акаунт"
+    },
+    "intro": {
+      "position": "Сторінка {{current, number}} з {{total, number}}",
+      "tracking": {
+        "title": "Записуйте кожен підхід",
+        "description": "Повторення, вага й відпочинок в одному місці, а поруч — ваше минуле тренування."
+      },
+      "planBuilder": {
+        "title": "Складіть свій план",
+        "description": "Збирайте власні комплекси з вправ бібліотеки."
+      },
+      "arnold": {
+        "title": "Знайомтеся: Arnold, ваш ШІ-тренер",
+        "description": "Він складає план за вашими відповідями й оновлює його, щойно ви попросите."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Запитання {{current, number}} з {{total, number}}",
+      "changeLater": "Це можна змінити пізніше в профілі.",
+      "goal": {
+        "title": "Яка ваша головна мета?",
+        "caption": "Arnold побудує план довкола неї."
+      },
+      "experience": {
+        "title": "Як довго ви тренуєтеся?",
+        "caption": "Щоб план відповідав вашому рівню."
+      },
+      "days": {
+        "title": "Скільки днів на тиждень ви можете тренуватися?",
+        "caption": "Оберіть графік, якого зможете дотримуватися.",
+        "unit_one": "день на тиждень",
+        "unit_few": "дні на тиждень",
+        "unit_many": "днів на тиждень",
+        "unit_other": "дня на тиждень",
+        "spokenValue_one": "{{count, number}} день на тиждень",
+        "spokenValue_few": "{{count, number}} дні на тиждень",
+        "spokenValue_many": "{{count, number}} днів на тиждень",
+        "spokenValue_other": "{{count, number}} дня на тиждень"
+      },
+      "length": {
+        "title": "Скільки триває тренування?",
+        "caption": "З розминкою та відпочинком.",
+        "unit": "хв"
+      },
+      "place": {
+        "title": "Де ви тренуєтеся?",
+        "caption": "Arnold підбере вправи під обладнання, яке там є."
+      },
+      "gender": {
+        "title": "Яка ваша стать?",
+        "caption": "Це допоможе Arnold підлаштувати план під вас."
+      },
+      "age": {
+        "title": "Скільки вам років?",
+        "unit_one": "рік",
+        "unit_few": "роки",
+        "unit_many": "років",
+        "unit_other": "року",
+        "spokenValue_one": "{{count, number}} рік",
+        "spokenValue_few": "{{count, number}} роки",
+        "spokenValue_many": "{{count, number}} років",
+        "spokenValue_other": "{{count, number}} року"
+      },
+      "height": {
+        "title": "Який у вас зріст?",
+        "feetUnit": "фут",
+        "feetLabel": "Фути",
+        "inchesLabel": "Дюйми",
+        "spokenFeet_one": "{{count, number}} фут",
+        "spokenFeet_few": "{{count, number}} фути",
+        "spokenFeet_many": "{{count, number}} футів",
+        "spokenFeet_other": "{{count, number}} фута"
+      },
+      "weight": {
+        "title": "Яка ваша вага?",
+        "caption": "Її можна змінити будь-коли в профілі."
+      },
+      "units": {
+        "feetInches": "фут, дюйм",
+        "spoken": {
+          "cm": "Сантиметри",
+          "feetInches": "Фути й дюйми",
+          "kg": "Кілограми",
+          "lbs": "Фунти"
+        }
+      }
+    },
+    "account": {
+      "title": "Створімо ваш акаунт",
+      "description": "Він зберігає ваші відповіді й тренування."
     }
   },
   "planBuilder": {

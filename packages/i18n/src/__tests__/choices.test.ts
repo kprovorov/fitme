@@ -38,6 +38,7 @@ const choiceSections = {
   movementPattern: movementPatterns,
   muscleGroup: union(legacyMuscleGroups, muscleGroups),
   place: places,
+  placeDescription: places,
 } satisfies Record<string, readonly string[]>;
 
 describe.each(appLanguages)("the %s catalog", (language) => {

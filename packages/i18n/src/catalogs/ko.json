@@ -437,12 +437,18 @@
     "place": {
       "gym": "헬스장",
       "home": "집"
+    },
+    "placeDescription": {
+      "gym": "머신, 바벨, 덤벨",
+      "home": "맨몸 운동과 가지고 있는 장비"
     }
   },
   "common": {
     "back": "뒤로",
     "cancel": "취소",
     "confirm": "확인",
+    "continue": "계속",
+    "skip": "건너뛰기",
     "tryAgain": "다시 시도",
     "genericError": "문제가 발생했어요. 나중에 다시 시도해 주세요.",
     "rateLimited": "요청이 너무 많아요. {{seconds, number}}초 후에 다시 시도해 주세요.",
@@ -846,6 +852,88 @@
       "description": "이 정보로 회원님에게 맞는 운동 경험을 제공해요.",
       "next": "다음",
       "loadError": "프로필을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요."
+    },
+    "start": {
+      "headline": "나의 플랜,\n나의 기록,\n나의 성장.",
+      "description": "운동 플랜과 운동 기록, 그리고 무엇이 효과적인지 한눈에 보여 줘요.",
+      "getStarted": "시작하기",
+      "alreadyRegistered": "이미 가입했어요"
+    },
+    "intro": {
+      "position": "{{total, number}}페이지 중 {{current, number}}페이지",
+      "tracking": {
+        "title": "모든 세트를 기록하세요",
+        "description": "반복 횟수, 무게, 휴식을 한곳에서 지난 운동 기록과 나란히 확인하세요."
+      },
+      "planBuilder": {
+        "title": "나만의 플랜 만들기",
+        "description": "운동 라이브러리에서 나만의 루틴을 구성하세요."
+      },
+      "arnold": {
+        "title": "AI 트레이너 Arnold를 만나 보세요",
+        "description": "답변을 바탕으로 플랜을 만들고, 요청할 때마다 업데이트해요."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "질문 {{total, number}}개 중 {{current, number}}번째",
+      "changeLater": "나중에 프로필에서 바꿀 수 있어요.",
+      "goal": {
+        "title": "주요 목표가 무엇인가요?",
+        "caption": "Arnold가 목표에 맞춰 플랜을 만들어요."
+      },
+      "experience": {
+        "title": "운동한 지 얼마나 되었나요?",
+        "caption": "실력에 맞는 플랜을 만들기 위해서예요."
+      },
+      "days": {
+        "title": "일주일에 며칠 운동할 수 있나요?",
+        "caption": "꾸준히 지킬 수 있는 일정을 골라 주세요.",
+        "unit_other": "일 / 주",
+        "spokenValue_other": "주 {{count, number}}일"
+      },
+      "length": {
+        "title": "운동 한 번에 얼마나 걸리나요?",
+        "caption": "워밍업과 휴식 시간을 포함해요.",
+        "unit": "분"
+      },
+      "place": {
+        "title": "어디서 운동하나요?",
+        "caption": "Arnold가 그곳에 있는 장비에 맞춰 운동을 골라요."
+      },
+      "gender": {
+        "title": "성별이 어떻게 되나요?",
+        "caption": "Arnold가 나에게 맞는 플랜을 만드는 데 도움이 돼요."
+      },
+      "age": {
+        "title": "나이가 어떻게 되나요?",
+        "unit_other": "세",
+        "spokenValue_other": "{{count, number}}세"
+      },
+      "height": {
+        "title": "키가 어떻게 되나요?",
+        "feetUnit": "피트",
+        "feetLabel": "피트",
+        "inchesLabel": "인치",
+        "spokenFeet_other": "{{count, number}}피트"
+      },
+      "weight": {
+        "title": "체중이 어떻게 되나요?",
+        "caption": "프로필에서 언제든지 바꿀 수 있어요."
+      },
+      "units": {
+        "feetInches": "피트·인치",
+        "spoken": {
+          "cm": "센티미터",
+          "feetInches": "피트 및 인치",
+          "kg": "킬로그램",
+          "lbs": "파운드"
+        }
+      }
+    },
+    "account": {
+      "title": "계정을 만들어 볼까요?",
+      "description": "답변과 운동 기록을 안전하게 보관해요."
     }
   },
   "planBuilder": {

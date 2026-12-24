@@ -471,12 +471,18 @@
     "place": {
       "gym": "Palestra",
       "home": "Casa"
+    },
+    "placeDescription": {
+      "gym": "Macchine, bilancieri e manubri",
+      "home": "Corpo libero e l'attrezzatura che hai"
     }
   },
   "common": {
     "back": "Indietro",
     "cancel": "Annulla",
     "confirm": "Conferma",
+    "continue": "Continua",
+    "skip": "Salta",
     "tryAgain": "Riprova",
     "genericError": "Qualcosa è andato storto. Riprova più tardi.",
     "rateLimited": "Troppe richieste: riprova tra {{seconds, number}} s.",
@@ -920,6 +926,98 @@
       "description": "Useremo queste informazioni per personalizzare la tua esperienza.",
       "next": "Avanti",
       "loadError": "Impossibile caricare il profilo. Controlla la connessione e riprova."
+    },
+    "start": {
+      "headline": "Il tuo piano,\nil tuo diario,\ni tuoi progressi.",
+      "description": "Un piano di allenamento, un diario degli allenamenti e una visione chiara di cosa funziona.",
+      "getStarted": "Inizia",
+      "alreadyRegistered": "Ho già un account"
+    },
+    "intro": {
+      "position": "Pagina {{current, number}} di {{total, number}}",
+      "tracking": {
+        "title": "Registra ogni serie",
+        "description": "Ripetizioni, peso e recupero in un unico posto, con il tuo ultimo allenamento proprio accanto."
+      },
+      "planBuilder": {
+        "title": "Crea il tuo piano",
+        "description": "Componi le tue schede con la libreria di esercizi."
+      },
+      "arnold": {
+        "title": "Ecco Arnold, il tuo trainer IA",
+        "description": "Scrive un piano in base alle tue risposte e lo aggiorna ogni volta che glielo chiedi."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Domanda {{current, number}} di {{total, number}}",
+      "changeLater": "Puoi cambiarlo più tardi nel Profilo.",
+      "goal": {
+        "title": "Qual è il tuo obiettivo principale?",
+        "caption": "Arnold costruisce il tuo piano intorno a questo."
+      },
+      "experience": {
+        "title": "Da quanto tempo ti alleni?",
+        "caption": "Così il piano è adatto al tuo livello."
+      },
+      "days": {
+        "title": "Quanti giorni a settimana puoi allenarti?",
+        "caption": "Scegli un ritmo che riesci a mantenere.",
+        "unit_one": "giorno a settimana",
+        "unit_many": "giorni a settimana",
+        "unit_other": "giorni a settimana",
+        "spokenValue_one": "{{count, number}} giorno a settimana",
+        "spokenValue_many": "{{count, number}} giorni a settimana",
+        "spokenValue_other": "{{count, number}} giorni a settimana"
+      },
+      "length": {
+        "title": "Quanto dura un allenamento?",
+        "caption": "Riscaldamento e recupero inclusi.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Dove ti alleni?",
+        "caption": "Arnold sceglie esercizi per l'attrezzatura che hai lì."
+      },
+      "gender": {
+        "title": "Qual è il tuo genere?",
+        "caption": "Aiuta Arnold ad adattare il piano a te."
+      },
+      "age": {
+        "title": "Quanti anni hai?",
+        "unit_one": "anno",
+        "unit_many": "anni",
+        "unit_other": "anni",
+        "spokenValue_one": "{{count, number}} anno",
+        "spokenValue_many": "{{count, number}} anni",
+        "spokenValue_other": "{{count, number}} anni"
+      },
+      "height": {
+        "title": "Qual è la tua altezza?",
+        "feetUnit": "ft",
+        "feetLabel": "Piedi",
+        "inchesLabel": "Pollici",
+        "spokenFeet_one": "{{count, number}} piede",
+        "spokenFeet_many": "{{count, number}} piedi",
+        "spokenFeet_other": "{{count, number}} piedi"
+      },
+      "weight": {
+        "title": "Quanto pesi?",
+        "caption": "Puoi aggiornarlo quando vuoi nel Profilo."
+      },
+      "units": {
+        "feetInches": "ft, in",
+        "spoken": {
+          "cm": "Centimetri",
+          "feetInches": "Piedi e pollici",
+          "kg": "Chilogrammi",
+          "lbs": "Libbre"
+        }
+      }
+    },
+    "account": {
+      "title": "Creiamo il tuo account",
+      "description": "Tiene al sicuro le tue risposte e i tuoi allenamenti."
     }
   },
   "planBuilder": {
