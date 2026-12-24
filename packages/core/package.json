@@ -20,7 +20,7 @@
     "./formatters": "./src/formatters.ts",
     "./weekly-goals": "./src/weekly-goals.ts",
     "./utils": "./src/utils.ts",
-    "./workout-sessions": "./src/workout-sessions.ts",
+    "./workouts": "./src/workouts.ts",
     "./finish-suggestion": "./src/finish-suggestion.ts"
   },
   "scripts": {

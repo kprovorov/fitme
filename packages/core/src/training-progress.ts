@@ -1,9 +1,9 @@
 /**
- * What a Workout Session needs to count toward training progress: when it
+ * What a Workout needs to count toward training progress: when it
  * started and finished, the reps it completed and the weight × reps it
- * moved, as the Public API's Workout Session summaries carry them.
+ * moved, as the Public API's Workout summaries carry them.
  */
-export interface ProgressSession {
+export interface ProgressWorkout {
   completed_rep_count: number;
   finished_at: string | null;
   started_at: string;
@@ -11,18 +11,18 @@ export interface ProgressSession {
 }
 
 /**
- * Whether a Workout Session counts toward progress (monthly totals, Weekly
+ * Whether a Workout counts toward progress (monthly totals, Weekly
  * goals): it's finished and at least one set has positive reps. An empty
  * completion stays in History but earns nothing.
  */
-export const qualifiesForProgress = (session: ProgressSession): boolean =>
-  session.finished_at !== null && session.completed_rep_count > 0;
+export const qualifiesForProgress = (workout: ProgressWorkout): boolean =>
+  workout.finished_at !== null && workout.completed_rep_count > 0;
 
-/** A calendar month's training: qualifying sessions, their time and volume. */
+/** A calendar month's training: qualifying Workouts, their time and volume. */
 export interface MonthlyTotals {
-  /** The full start-to-finish time of every qualifying session, summed. */
+  /** The full start-to-finish time of every qualifying Workout, summed. */
   elapsedMs: number;
-  /** Weight × reps, in the unit the sessions' volumes are in. */
+  /** Weight × reps, in the unit the Workouts' volumes are in. */
   volume: number;
   workouts: number;
 }
@@ -33,37 +33,37 @@ const isSameLocalMonth = (date: Date, other: Date) =>
 
 /**
  * The totals of the calendar month `now` falls in, on the device's clock:
- * each qualifying session counts wholly toward the month it started in, its
+ * each qualifying Workout counts wholly toward the month it started in, its
  * elapsed time measured between the two instants (so a daylight-saving
  * change in between doesn't stretch or shrink it).
  */
 export const monthlyTotals = (
-  sessions: ProgressSession[],
+  workouts: ProgressWorkout[],
   now: Date = new Date()
 ): MonthlyTotals => {
   let elapsedMs = 0;
   let volume = 0;
-  let workouts = 0;
+  let count = 0;
 
-  for (const session of sessions) {
-    const startedAt = new Date(session.started_at);
+  for (const workout of workouts) {
+    const startedAt = new Date(workout.started_at);
 
-    // `finished_at` again only for the type: a qualifying session has one.
+    // `finished_at` again only for the type: a qualifying Workout has one.
     if (
-      session.finished_at === null ||
-      !qualifiesForProgress(session) ||
+      workout.finished_at === null ||
+      !qualifiesForProgress(workout) ||
       !isSameLocalMonth(startedAt, now)
     ) {
       continue;
     }
 
-    workouts += 1;
+    count += 1;
     elapsedMs += Math.max(
       0,
-      new Date(session.finished_at).getTime() - startedAt.getTime()
+      new Date(workout.finished_at).getTime() - startedAt.getTime()
     );
-    volume += session.volume;
+    volume += workout.volume;
   }
 
-  return { elapsedMs, volume: Math.round(volume * 100) / 100, workouts };
+  return { elapsedMs, volume: Math.round(volume * 100) / 100, workouts: count };
 };

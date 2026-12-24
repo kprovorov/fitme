@@ -1,15 +1,15 @@
-import type { WorkoutSessionExerciseSet } from "./models";
+import type { WorkoutExerciseSet } from "./models";
 
-type TrackableSet = Pick<WorkoutSessionExerciseSet, "reps_completed">;
+type TrackableSet = Pick<WorkoutExerciseSet, "reps_completed">;
 
 interface TrackableExercise {
   sets: TrackableSet[];
 }
 
-/** The subset of a workout session that decides whether it is fully tracked. */
-export interface TrackableWorkoutSession {
+/** The subset of a Workout that decides whether it is fully tracked. */
+export interface TrackableWorkout {
   exercises: TrackableExercise[];
-  // The column is nullable in the database: an active session has no finish time yet.
+  // The column is nullable in the database: an open Workout has no finish time yet.
   finished_at: string | null | undefined;
 }
 
@@ -20,48 +20,46 @@ const isExerciseTracked = (exercise: TrackableExercise): boolean =>
   exercise.sets.length > 0 && exercise.sets.every(isSetTracked);
 
 /**
- * Whether every set of an active workout session has been tracked, i.e. the
- * session is ready to be finished. Requires at least one exercise, at least one
+ * Whether every set of an open Workout has been tracked, i.e. the Workout
+ * is ready to be finished. Requires at least one exercise, at least one
  * set per exercise, and `reps_completed` recorded on every set (zero counts as
- * tracked). Finished sessions are never eligible. Exercise and set order is
+ * tracked). Finished Workouts are never eligible. Exercise and set order is
  * irrelevant.
  */
-export const isWorkoutFullyTracked = (
-  session: TrackableWorkoutSession
-): boolean => {
-  if ((session.finished_at ?? "") !== "") {
+export const isWorkoutFullyTracked = (workout: TrackableWorkout): boolean => {
+  if ((workout.finished_at ?? "") !== "") {
     return false;
   }
 
   return (
-    session.exercises.length > 0 && session.exercises.every(isExerciseTracked)
+    workout.exercises.length > 0 && workout.exercises.every(isExerciseTracked)
   );
 };
 
 /**
  * The exercises with at least one set logged (`reps_completed` recorded; zero
- * counts), in their given order. A finished session's skipped exercises are
+ * counts), in their given order. A finished Workout's skipped exercises are
  * left out of its summary and history.
  */
 export const loggedExercises = <T extends TrackableExercise>(
   exercises: T[]
 ): T[] => exercises.filter((exercise) => exercise.sets.some(isSetTracked));
 
-/** How many sets of a session have no `reps_completed` recorded yet. */
+/** How many of a Workout's sets have no `reps_completed` recorded yet. */
 export const countUnloggedSets = (
-  session: Pick<TrackableWorkoutSession, "exercises">
+  workout: Pick<TrackableWorkout, "exercises">
 ): number =>
-  session.exercises.reduce(
+  workout.exercises.reduce(
     (total, exercise) =>
       total + exercise.sets.filter((set) => !isSetTracked(set)).length,
     0
   );
 
-/** How many sets of a session have `reps_completed` recorded. */
+/** How many of a Workout's sets have `reps_completed` recorded. */
 export const countLoggedSets = (
-  session: Pick<TrackableWorkoutSession, "exercises">
+  workout: Pick<TrackableWorkout, "exercises">
 ): number =>
-  session.exercises.reduce(
+  workout.exercises.reduce(
     (total, exercise) => total + exercise.sets.filter(isSetTracked).length,
     0
   );
@@ -75,7 +73,7 @@ export interface ExerciseProgress {
 }
 
 /**
- * Where an exercise of a session stands: `done` once it has sets and every
+ * Where a Workout's exercise stands: `done` once it has sets and every
  * one is logged, `in-progress` once some are, `todo` otherwise (an exercise
  * without sets included).
  */
@@ -91,7 +89,7 @@ export const exerciseProgress = (sets: TrackableSet[]): ExerciseProgress => {
 };
 
 type ResultSet = Pick<
-  WorkoutSessionExerciseSet,
+  WorkoutExerciseSet,
   "reps_completed" | "weight_completed"
 >;
 
@@ -99,7 +97,7 @@ type ResultSet = Pick<
  * Total weight moved: weight × reps over every logged set, in the unit the
  * weights are stored in. Sets without a weight count as zero.
  */
-export const sessionVolume = (exercises: { sets: ResultSet[] }[]): number => {
+export const workoutVolume = (exercises: { sets: ResultSet[] }[]): number => {
   let volume = 0;
 
   for (const exercise of exercises) {

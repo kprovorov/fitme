@@ -292,7 +292,7 @@ export type Plan = Model & {
   routines: Routine[];
 };
 
-/** One of a Plan's training days (ADR 0029), once called a Workout. */
+/** One of a Plan's training days (ADR 0029). The training itself is a `Workout`. */
 export type Routine = Model & {
   plan_id: string;
   plan: Plan;
@@ -321,28 +321,31 @@ export type RoutineExerciseSet = Model & {
   rest_recommended: number;
 };
 
-export type WorkoutSession = Model & {
+/** One occurrence of a User performing a Routine (ADR 0036). */
+export type Workout = Model & {
   routine_id: string | null;
   plan_id: string | null;
   user_id: string;
   started_at: string;
-  /** `null` while the Workout Session is open. */
+  /** `null` while the Workout is open. */
   finished_at: string | null;
-  exercises: WorkoutSessionExercise[];
+  exercises: WorkoutExercise[];
   /** The Routine it was started from, `null` once that is gone. */
   routine: Routine | null;
 };
 
-export type WorkoutSessionExercise = Model & {
-  workout_session_id: string;
+/** An Exercise in a Workout, with its sets. */
+export type WorkoutExercise = Model & {
+  workout_id: string;
   /** The Exercise, by its Exercise slug: details come from the Library. */
   exercise_slug: string;
   order: number;
-  sets: WorkoutSessionExerciseSet[];
+  sets: WorkoutExerciseSet[];
 };
 
-export type WorkoutSessionExerciseSet = Model & {
-  workout_session_exercise_id: string;
+/** A set of a Workout Exercise: its targets and its logged result. */
+export type WorkoutExerciseSet = Model & {
+  workout_exercise_id: string;
   order: number;
   reps_recommended: number | null;
   weight_recommended: number | null;

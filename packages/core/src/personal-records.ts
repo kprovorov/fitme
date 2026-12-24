@@ -1,10 +1,10 @@
 /**
  * Personal records (ADR 0015): a logged set beating the User's results for
- * the same Exercise in earlier finished Workout Sessions. Weights are all in
- * one unit, the User's.
+ * the same Exercise in earlier finished Workouts. Weights are all in one
+ * unit, the User's.
  */
 
-/** A logged set, as a Workout Session stores it. */
+/** A logged set, as a Workout stores it. */
 export interface RecordSet {
   reps_completed: number | null;
   /** `0` is an explicit bodyweight set; `null` was never weighed. */
@@ -78,10 +78,10 @@ export const recordResult = (
 };
 
 /**
- * The Personal record a Workout Session's sets of one Exercise earn against
+ * The Personal record a Workout's sets of one Exercise earn against
  * `earlier`, the best result (`recordResult`) of that Exercise in the User's
- * earlier finished Workout Sessions, or `null` for none. Without an earlier
- * result the session sets the baseline and earns nothing; a tie earns
+ * earlier finished Workouts, or `null` for none. Without an earlier
+ * result the Workout sets the baseline and earns nothing; a tie earns
  * nothing; fewer reps at a higher weight is a weight record; more reps at a
  * lower weight (bodyweight under a weighted record included) never is one.
  */

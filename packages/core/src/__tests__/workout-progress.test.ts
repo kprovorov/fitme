@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatElapsed } from "../formatters";
-import {
-  countLoggedSets,
-  exerciseProgress,
-  sessionVolume,
-} from "../workout-sessions";
+import { countLoggedSets, exerciseProgress, workoutVolume } from "../workouts";
 
 const set = (
   order: number,
@@ -44,10 +40,10 @@ describe("logged set counts", () => {
   });
 });
 
-describe("session volume", () => {
+describe("Workout volume", () => {
   it("sums weight × reps of logged sets", () => {
     expect(
-      sessionVolume([
+      workoutVolume([
         { sets: [set(1, 10, 60), set(2, 8, 62.5)] },
         { sets: [set(1, 12, 17.5), set(2, null, 20)] },
       ])
@@ -55,7 +51,7 @@ describe("session volume", () => {
   });
 
   it("counts sets without a weight as zero", () => {
-    expect(sessionVolume([{ sets: [set(1, 15, null)] }])).toBe(0);
+    expect(workoutVolume([{ sets: [set(1, 15, null)] }])).toBe(0);
   });
 });
 

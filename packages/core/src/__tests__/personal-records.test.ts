@@ -8,7 +8,7 @@ const set = (weight: number | null, reps: number | null) => ({
 });
 
 describe("personal record awards", () => {
-  it("earns none for the first Workout Session with usable results: it's the baseline", () => {
+  it("earns none for the first Workout with usable results: it's the baseline", () => {
     expect(personalRecordFor(null, [set(100, 5), set(110, 3)])).toBeNull();
   });
 
@@ -24,7 +24,7 @@ describe("personal record awards", () => {
     ).toStrictEqual({ kind: "reps", reps: 6, weight: 100 });
   });
 
-  it("names the session's best set when several beat the record", () => {
+  it("names the Workout's best set when several beat the record", () => {
     expect(
       personalRecordFor({ reps: 5, weight: 100 }, [
         set(105, 3),

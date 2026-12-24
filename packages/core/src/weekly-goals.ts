@@ -1,5 +1,5 @@
 import { qualifiesForProgress } from "./training-progress";
-import type { ProgressSession } from "./training-progress";
+import type { ProgressWorkout } from "./training-progress";
 
 const CALENDAR_OFFSET =
   /^(?:GMT|UTC)(?<sign>[+-])(?<hours>\d{1,2})(?::?(?<minutes>\d{2}))?$/u;
@@ -39,13 +39,13 @@ export interface WeeklyGoalChange {
  *   can be hit but its miss is never held against the User, and it never
  *   counts toward the weeks-hit summary;
  * - `unknown`: before tracking, or begun without an active Plan: its
- *   Workout Sessions count, but nothing is judged.
+ *   Workouts count, but nothing is judged.
  */
 export type WeekGoalKind = "firstPartial" | "tracked" | "unknown";
 
 /** One Monday–Sunday week of the Weekly goal chart. */
 export interface GoalWeek {
-  /** Qualifying Workout Sessions started in it. */
+  /** Qualifying Workouts started in it. */
   count: number;
   /** Whether it's the week `now` falls in (still running). */
   current: boolean;
@@ -313,14 +313,14 @@ const goalOfWeek = (
  * `now` falls in, in `timeZone` (an IANA zone, or one of Expo's fixed-offset
  * ids; an unknown one throws a `RangeError`) or, without one, on the device's
  * clock, each with its own retained goal and
- * the qualifying Workout Sessions started in it (from every Plan). The
+ * the qualifying Workouts started in it (from every Plan). The
  * weeks-hit summary counts the completed, fully tracked weeks among them.
  * `null` without an active Plan (no changes, or the last one `null`), when
  * History shows no goal at all.
  */
 export const weeklyGoalOverview = (
   changes: WeeklyGoalChange[],
-  sessions: ProgressSession[],
+  workouts: ProgressWorkout[],
   now: Date = new Date(),
   weekCount = 8,
   timeZone?: string
@@ -338,9 +338,9 @@ export const weeklyGoalOverview = (
     }))
     .toSorted((a, b) => a.at - b.at);
 
-  const starts = sessions.flatMap((session) =>
-    qualifiesForProgress(session)
-      ? [new Date(session.started_at).getTime()]
+  const starts = workouts.flatMap((workout) =>
+    qualifiesForProgress(workout)
+      ? [new Date(workout.started_at).getTime()]
       : []
   );
 
