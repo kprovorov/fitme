@@ -6,6 +6,7 @@ import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
 
+import { EdgeFades, TITLE_MAX_FONT_SCALE } from "~/components/start/edge-fades";
 import { QuestionProgress } from "~/components/start/question-progress";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
@@ -20,13 +21,6 @@ import { QUESTION_COUNT, questionPosition } from "~/lib/onboarding-flow";
 const PROGRESS_LEADING = 76;
 const EDGE_GAP = 16;
 
-/**
- * How far the title grows with Dynamic Type: as far as iOS's own Large
- * Title does (34 pt at the default size, 60 pt at the largest), as on
- * Welcome.
- */
-const TITLE_MAX_FONT_SCALE = 60 / 34;
-
 interface QuestionScreenProps {
   /**
    * Under the caption, above the space the controls are centred in (height's
@@ -39,6 +33,11 @@ interface QuestionScreenProps {
   /** Whether Continue is on: something is picked, or a value is set. */
   canContinue: boolean;
   caption: string;
+  /**
+   * One answer changed from the summary rather than asked on the way: no
+   * progress, and no room for Skip under Continue.
+   */
+  isChange?: boolean;
   onContinue: () => void;
   question: OnboardingQuestion;
   title: string;
@@ -50,13 +49,16 @@ interface QuestionScreenProps {
  * the controls in the middle of the space left, and Continue pinned at the
  * bottom with room for Skip under it. When it doesn't fit (a small iPhone,
  * the largest text sizes, a long language) it scrolls from the top, fading
- * under the header and above Continue, which stays where it is. While Continue is off VoiceOver says why.
+ * under the header and above Continue, which stays where it is. While Continue
+ * is off VoiceOver says why. The summary opens it again to change one answer
+ * (`isChange`), without the progress and Skip.
  */
 export const QuestionScreen = ({
   accessory,
   canContinue,
   caption,
   children,
+  isChange = false,
   onContinue,
   question,
   title,
@@ -77,19 +79,22 @@ export const QuestionScreen = ({
           headerTintColor: foreground,
           headerTitle: "",
           headerTransparent: true,
-          unstable_headerRightItems: () => [
-            {
-              element: (
-                <QuestionProgress
-                  current={questionPosition(question)}
-                  total={QUESTION_COUNT}
-                  width={width - PROGRESS_LEADING - EDGE_GAP}
-                />
-              ),
-              hidesSharedBackground: true,
-              type: "custom",
-            },
-          ],
+          unstable_headerRightItems: () =>
+            isChange
+              ? []
+              : [
+                  {
+                    element: (
+                      <QuestionProgress
+                        current={questionPosition(question)}
+                        total={QUESTION_COUNT}
+                        width={width - PROGRESS_LEADING - EDGE_GAP}
+                      />
+                    ),
+                    hidesSharedBackground: true,
+                    type: "custom",
+                  },
+                ],
         }}
       />
       <View className="flex-1">
@@ -112,21 +117,7 @@ export const QuestionScreen = ({
           )}
           <View className="grow justify-center py-7.5">{children}</View>
         </ScrollView>
-        {/* Figma's scroll edge effects: what scrolls under the header and
-            down to Continue fades into the screen's color. */}
-        <View
-          accessibilityElementsHidden
-          className="from-background-gradient-from via-background-gradient-from absolute inset-x-0 top-0 bg-linear-to-b via-60% to-transparent"
-          importantForAccessibility="no-hide-descendants"
-          pointerEvents="none"
-          style={{ height: headerHeight + EDGE_GAP }}
-        />
-        <View
-          accessibilityElementsHidden
-          className="from-background-gradient-to absolute inset-x-0 bottom-0 h-6 bg-linear-to-t to-transparent"
-          importantForAccessibility="no-hide-descendants"
-          pointerEvents="none"
-        />
+        <EdgeFades topHeight={headerHeight + EDGE_GAP} />
       </View>
       <View
         className="gap-xs px-sm"
@@ -143,7 +134,7 @@ export const QuestionScreen = ({
           testID="continue-button"
         />
         {/* Skip's place, under Continue; Skip itself comes with its own ticket. */}
-        <View className="h-(--size-button-pill-lg)" />
+        {isChange ? null : <View className="h-(--size-button-pill-lg)" />}
       </View>
     </View>
   );

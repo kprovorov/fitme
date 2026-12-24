@@ -7,7 +7,6 @@ import {
   deviceMeasurementSystem,
   startingBodyValue,
   systemForUnits,
-  unitSystemOf,
   wheelValue,
 } from "~/lib/onboarding-body";
 import type { UnitSystem } from "~/lib/onboarding-body";
@@ -39,8 +38,6 @@ interface BodyAnswerState {
   system: MeasurementSystem;
   /** Switches both height and weight to `units`, converting what's picked. */
   switchUnits: (units: UnitSystem) => void;
-  /** The tab shown as picked. */
-  units: UnitSystem;
 }
 
 /**
@@ -103,6 +100,5 @@ export const useBodyAnswer = (question: MeasuredQuestion): BodyAnswerState => {
     picked,
     switchUnits,
     system,
-    units: unitSystemOf(system),
   };
 };

@@ -3,8 +3,8 @@
  * (FIT-1330), behind the new onboarding's flag, on the real expo-router over
  * the fake Public API and the fake Clerk User: onboarding's landing reads
  * whether there is a Profile, saves the nine confirmed answers with their
- * units, deletes the draft and goes on to the Workout tab, sending `Profile
- * Filled` once. A failed read or save says so with Try Again (a rate limit
+ * units, deletes the draft and goes on to the summary (the Workout tab after
+ * Skip), sending `Profile Filled` once. A failed read or save says so with Try Again (a rate limit
  * gives the wait), a failed read is never taken for no Profile, a save whose
  * answer was lost ends well on Try Again, a relaunch with the answers still
  * on the phone saves them, an existing Profile is left as it is, and another
@@ -33,6 +33,7 @@ import WelcomeScreen from "~/app/start/index";
 import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
 import SignedInScreen from "~/app/start/signed-in";
+import SummaryScreen from "~/app/start/summary/index";
 import WeightQuestionScreen from "~/app/start/weight";
 import Authenticated from "~/components/authenticated";
 import { useOpenOnboarding } from "~/hooks/open-onboarding";
@@ -47,6 +48,7 @@ import {
   updateOnboardingDraft,
   withAnswer,
   withMeasurementSystem,
+  withSkip,
 } from "~/lib/onboarding-draft";
 import type { OnboardingDraft } from "~/lib/onboarding-draft";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -157,12 +159,31 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
+
 jest.mock("~/components/ui/picker", () =>
   jest.requireActual("~/test-utils/picker-stub")
 );
 
 const HOME = "(tabs)/index";
 const LANDING = "start/signed-in";
+const SUMMARY = "start/summary/index";
+
+/** What stays under the landing and the summary after signing up. */
+const QUESTIONS_UNDER = [
+  "start/index",
+  "start/goal",
+  "start/experience",
+  "start/days",
+  "start/length",
+  "start/place",
+  "start/gender",
+  "start/age",
+  "start/height",
+  "start/weight",
+];
 
 const LANGUAGES = [
   {
@@ -265,6 +286,7 @@ const launch = async (path = "/", { settles = true } = {}) => {
       "start/length": LengthQuestionScreen,
       "start/place": PlaceQuestionScreen,
       "start/signed-in": SignedInScreen,
+      "start/summary/index": SummaryScreen,
       "start/weight": WeightQuestionScreen,
     },
     path
@@ -402,7 +424,7 @@ describe.each(LANGUAGES)(
       setDeviceLanguages([language.device]);
     });
 
-    it("saves every answer after signing up, then the Workout tab", async () => {
+    it("saves every answer after signing up, then the summary", async () => {
       answerUpToHeight(null);
       await launch();
       await press(language.getStarted);
@@ -419,7 +441,7 @@ describe.each(LANGUAGES)(
       });
       expect(saves()).toBe(1);
       expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
-      expect(openScreens()).toEqual([HOME]);
+      expect(openScreens()).toEqual([...QUESTIONS_UNDER, SUMMARY]);
       expect(screen.queryByText("Today’s onboarding")).toBeNull();
       expect(profileFilled()).toEqual([
         {
@@ -453,7 +475,7 @@ describe.each(LANGUAGES)(
 
       expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
       expect(saves()).toBe(1);
-      expect(openScreens()).toEqual([HOME]);
+      expect(openScreens()).toEqual([SUMMARY]);
     });
 
     it("gives the wait for a rate-limited read", async () => {
@@ -483,7 +505,7 @@ describe.each(LANGUAGES)(
       expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
       expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
       expect(profileFilled()).toHaveLength(1);
-      expect(openScreens()).toEqual([HOME]);
+      expect(openScreens()).toEqual([SUMMARY]);
     });
 
     it("gives the wait for a rate-limited save", async () => {
@@ -520,8 +542,20 @@ describe("saving the answers", () => {
     expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
     expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
     expect(profileFilled()).toHaveLength(1);
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([SUMMARY]);
     expect(screen.queryByText("Today’s onboarding")).toBeNull();
+  });
+
+  it("goes straight to the Workout tab for someone who skipped", async () => {
+    signedUp();
+    answerAll();
+    updateOnboardingDraft(FAKE_USER_ID, (current) =>
+      withSkip(current, "weight")
+    );
+    await launch("/start/signed-in");
+
+    expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
+    expect(openScreens()).toEqual([HOME]);
   });
 
   it("finishes nothing when another Profile appeared after a failed save", async () => {
@@ -567,7 +601,7 @@ describe("saving the answers", () => {
     await press("Try Again");
 
     expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, SUMMARY]);
   });
 
   it("saves the answers still on the phone at the next launch", async () => {
@@ -579,7 +613,7 @@ describe("saving the answers", () => {
     expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
     expect(saves()).toBe(1);
     expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, SUMMARY]);
     expect(sentAnalytics.screens()).toContain("/start/signed-in");
     expect(screen.queryByText("Today’s onboarding")).toBeNull();
     // Saved, onboarding is done with on this phone.

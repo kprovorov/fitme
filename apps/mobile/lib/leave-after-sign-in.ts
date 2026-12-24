@@ -6,7 +6,11 @@ import { navigationRef } from "expo-router/build/global-state/navigationRef";
 
 import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
 import { isNewOnboardingOn } from "~/lib/new-onboarding";
-import { AFTER_QUESTIONS, AFTER_SIGN_IN } from "~/lib/onboarding-flow";
+import {
+  AFTER_QUESTIONS,
+  AFTER_SIGN_IN,
+  ONBOARDING_SUMMARY,
+} from "~/lib/onboarding-flow";
 
 /** The new onboarding's stack in the root stack (`app/start/`). */
 const START = "start";
@@ -14,6 +18,9 @@ const START = "start";
 /** The account step's and the landing's names in that stack. */
 const ACCOUNT = AFTER_QUESTIONS.slice(`/${START}/`.length);
 const LANDING = AFTER_SIGN_IN.slice(`/${START}/`.length);
+
+/** The summary's name there: it takes the landing's place once it's saved. */
+const SUMMARY = `${ONBOARDING_SUMMARY.slice(`/${START}/`.length)}/index`;
 
 interface NavigationState {
   readonly routes: readonly {
@@ -42,7 +49,7 @@ const onboardingScreens = (): readonly string[] => {
 
 /**
  * Whether the User signed in from onboarding's account step: it, or the
- * landing that takes its place, is in the stack under whatever screen they
+ * landing and then the summary that take its place, is in the stack under whatever screen they
  * signed in on (the account step itself for Apple and Google, the auth
  * screens over it for email, the emailed code, Log In and a password reset).
  * Read from the stack rather than a route param, which the auth screens'
@@ -56,7 +63,7 @@ export const isSigningInFromOnboarding = (): boolean => {
 
   const screens = onboardingScreens();
 
-  return screens.includes(ACCOUNT) || screens.includes(LANDING);
+  return [ACCOUNT, LANDING, SUMMARY].some((name) => screens.includes(name));
 };
 
 /** Whether onboarding's landing is open, saving the answers. */
@@ -69,7 +76,8 @@ export const isOnboardingLandingOpen = (): boolean =>
  * the Workout tab otherwise, as today (`leaveForWorkoutTab`). Every way of
  * signing in calls it, and some call it twice (Apple on Sign Up both finishes
  * there and signs the auth screens' layout in): the second call finds the
- * landing open and does nothing, so the User lands there exactly once.
+ * landing, or the summary it went on to, open and does nothing, so the User
+ * lands there exactly once.
  */
 export const leaveAfterSignIn = (): void => {
   if (!isSigningInFromOnboarding()) {
@@ -78,7 +86,7 @@ export const leaveAfterSignIn = (): void => {
     return;
   }
 
-  if (isOnboardingLandingOpen()) {
+  if (isOnboardingLandingOpen() || onboardingScreens().includes(SUMMARY)) {
     return;
   }
 

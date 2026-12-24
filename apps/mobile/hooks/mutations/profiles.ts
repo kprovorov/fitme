@@ -6,6 +6,7 @@ import { createMutation } from "react-query-kit";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
 import { getClerk } from "~/lib/clerk";
+import { withProfileChange } from "~/lib/profile-change";
 import { publicApi } from "~/lib/public-api";
 import {
   NO_TRAINING_PREFERENCES,
@@ -93,6 +94,22 @@ export interface StoreProfileData extends ProfileAnswers {
   training?: TrainingPreferences;
 }
 
+/** A change `PATCH /v1/profile` takes: any answers, the units included. */
+export type ProfileChange = ProfileChanges & {
+  measurement_system?: MeasurementSystem;
+};
+
+/** Changes the saved Profile and answers it as it now is. */
+const changeProfile = async (change: ProfileChange): Promise<Profile> => {
+  const { data } = await publicApi().PATCH("/v1/profile", { body: change });
+
+  if (!data) {
+    throw new ApiError("Public API answered no Profile");
+  }
+
+  return data.data;
+};
+
 /**
  * Saves the Profile form: without a saved Profile, the whole Profile through
  * `PUT /v1/profile`, which creates it (or replaces one saved meanwhile, so
@@ -149,13 +166,7 @@ const saveProfile = async ({
     return profile;
   }
 
-  const { data } = await publicApi().PATCH("/v1/profile", { body: changes });
-
-  if (!data) {
-    throw new ApiError("Public API answered no Profile");
-  }
-
-  return data.data;
+  return await changeProfile(changes);
 };
 
 /**
@@ -175,7 +186,7 @@ export const seedProfile = (
 
 /** A Profile write's `onMutate`: the starter `seedProfile` checks against. */
 export const rememberProfileWrite = (
-  _variables: StoreProfileData | MeasurementSystem | undefined,
+  _variables: StoreProfileData | ProfileChange | MeasurementSystem | undefined,
   { client }: { client: QueryClient }
 ) => rememberWriteStarter(client, [useProfileQuery.getKey()]);
 
@@ -244,5 +255,38 @@ export const useUpdateProfileMutation = createMutation<
   onMutate: rememberProfileWrite,
   onSuccess: async (profile, _variables, starter, { client }) => {
     await seedProfile(client, profile, starter);
+  },
+});
+
+/**
+ * One change of the saved Profile, `PATCH /v1/profile`, whose answer then
+ * shows as the Profile. A read that landed meanwhile has the Profile read
+ * again instead, and should that read fail too the change, which is saved, is
+ * put into the Profile shown, still to be read again. Run one after another
+ * by `~/hooks/profile-changes`, never on its own.
+ */
+export const useChangeProfileMutation = createMutation<
+  Profile,
+  ProfileChange,
+  Error,
+  WriteStarter
+>({
+  mutationFn: changeProfile,
+  onMutate: rememberProfileWrite,
+  onSuccess: async (profile, change, starter, { client }) => {
+    const queryKey = useProfileQuery.getKey();
+    const seeded = await seedProfile(client, profile, starter);
+
+    if (
+      seeded === "superseded" &&
+      client.getQueryState(queryKey)?.isInvalidated
+    ) {
+      client.setQueryData(
+        queryKey,
+        (shown: Profile | null | undefined) =>
+          shown && withProfileChange(shown, change)
+      );
+      await client.invalidateQueries({ queryKey, refetchType: "none" });
+    }
   },
 });

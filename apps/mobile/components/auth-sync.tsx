@@ -9,6 +9,7 @@ import Purchases from "react-native-purchases";
 import { clearAddedSets } from "~/hooks/added-sets";
 import { clearArnoldAttachments } from "~/hooks/arnold-attachments";
 import { clearKeptArnoldRequest } from "~/hooks/arnold-request";
+import { forgetProfileChanges } from "~/hooks/profile-change-queue";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { AnalyticsTraits } from "~/lib/analytics";
 import { analytics } from "~/lib/analytics";
@@ -43,8 +44,9 @@ const sameTraits = (a: AnalyticsTraits, b: AnalyticsTraits): boolean =>
 /**
  * Keys Sentry, RevenueCat and analytics on the signed-in Clerk User, and on
  * sign-out clears the query cache, the Attachments picked for Arnold and the
- * sets added to a Workout Session but not logged, forgets that onboarding was
- * opened, and logs out of RevenueCat.
+ * sets added to a Workout Session but not logged, forgets the onboarding
+ * summary's changes not saved yet and that onboarding was opened, and logs
+ * out of RevenueCat.
  * The onboarding draft (`lib/onboarding-draft.ts`) is the signed-in User's
  * alone: one with no owner is theirs as they sign in, and whenever nobody is
  * signed in, however the session ended, a draft with an owner is deleted.
@@ -104,6 +106,7 @@ const AuthSync = () => {
         // So is a request kept for Arnold after a purchase.
         clearKeptArnoldRequest();
         clearAddedSets();
+        forgetProfileChanges();
         forgetOpenedOnboarding();
 
         if (!IS_E2E) {

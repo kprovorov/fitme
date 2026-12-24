@@ -9,9 +9,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import ProfileForm, {
-  profileSaveErrorMessage,
-} from "~/components/forms/profile-form";
+import ProfileForm from "~/components/forms/profile-form";
 import type { ProfileFormValues } from "~/components/forms/profile-form";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
@@ -22,6 +20,7 @@ import { useUpdateProfileMutation } from "~/hooks/mutations/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { i18n } from "~/lib/i18n";
 import { genderOf, measurementSystemOf } from "~/lib/profile";
+import { profileSaveErrorMessage } from "~/lib/profile-errors";
 import { trainingPreferencesOf } from "~/lib/training-preferences";
 import { getProfileHeader } from "~/lib/user-name";
 

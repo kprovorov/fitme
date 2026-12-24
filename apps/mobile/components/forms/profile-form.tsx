@@ -1,4 +1,3 @@
-import { rateLimitedFor } from "@fitme/api-client";
 import {
   feetAndInchesToInches,
   genders,
@@ -12,7 +11,6 @@ import {
 } from "@fitme/core";
 import type { MeasurementSystem } from "@fitme/core";
 import { formatHeight, formatUnit, formatWeight } from "@fitme/i18n";
-import type { Translator } from "@fitme/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Stack } from "expo-router";
 import {
@@ -73,19 +71,6 @@ import type {
   TrainingPreferences,
 } from "~/lib/training-preferences";
 import { cn } from "~/lib/utils";
-
-/**
- * What a failed save shows, in the App language: the wait when there were too
- * many requests, never the API's own message.
- */
-// oxlint-disable-next-line react-doctor/only-export-components -- This shared error formatter is used outside the form as well.
-export const profileSaveErrorMessage = (t: Translator["t"], error: Error) => {
-  const seconds = rateLimitedFor(error);
-
-  return seconds === null
-    ? t("profileForm.errors.saveFailed")
-    : t("profileForm.errors.saveRateLimited", { seconds });
-};
 
 type ProfileField = "age" | "weight" | "height";
 

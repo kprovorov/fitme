@@ -11,9 +11,7 @@ import { ActivityIndicator, ScrollView } from "react-native";
 import type { CustomerInfo } from "react-native-purchases";
 import { useResolveClassNames } from "uniwind";
 
-import ProfileForm, {
-  profileSaveErrorMessage,
-} from "~/components/forms/profile-form";
+import ProfileForm from "~/components/forms/profile-form";
 import type { ProfileFormValues } from "~/components/forms/profile-form";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
@@ -28,6 +26,7 @@ import { analytics } from "~/lib/analytics";
 import { creatorCodeOf, shouldAskForCreatorCode } from "~/lib/creator-code";
 import { markOnboardingSeen } from "~/lib/onboarding";
 import { genderOf, measurementSystemOf } from "~/lib/profile";
+import { profileSaveErrorMessage } from "~/lib/profile-errors";
 
 const ProfileScreen = () => {
   const { t } = useTranslation();
