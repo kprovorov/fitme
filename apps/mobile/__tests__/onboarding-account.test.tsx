@@ -3,12 +3,12 @@
  * expo-router over the fake Clerk User and its sign-up (`fake-sign-up.ts`):
  * Continue on weight opens "Let's create your account", whose Apple, Google
  * and email each sign up and land once in onboarding's one landing
- * (`/start/signed-in`), which for now goes on to the Workout tab with nothing
- * left under it. A cancelled or failed sign-up stays on the account step
- * with the answers kept, back returns to weight, the code survives leaving
- * the app, and the Terms and the privacy policy open. Signing up outside
- * onboarding still goes straight to the Workout tab. In English and
- * Ukrainian.
+ * (`/start/signed-in`), which saves the answers (FIT-1330) and goes on to
+ * the Workout tab with nothing left under it. A cancelled or failed sign-up
+ * stays on the account step with the answers kept, back returns to weight,
+ * the code survives leaving the app, and the Terms and the privacy policy
+ * open. Signing up outside onboarding still goes straight to the Workout
+ * tab. In English and Ukrainian.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
