@@ -170,7 +170,7 @@ const RadioGroupItemTileWithIcon = ({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: isSelected, disabled }}
-      className={`bg-card flex flex-1 flex-col items-center justify-start gap-2 rounded-lg border-2 p-4 ${
+      className={`bg-card flex min-h-28 flex-1 flex-col items-center justify-start gap-2 rounded-lg border-2 p-4 ${
         isSelected ? "border-primary" : "border-transparent"
       } ${disabled ? "opacity-50" : ""}`}
       onPress={handlePress}
