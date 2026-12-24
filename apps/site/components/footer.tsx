@@ -4,10 +4,14 @@ import Link from "next/link";
 import { footerLinks, socialLinks } from "@/lib/site";
 
 import { AppStoreBadge } from "./app-store-badge";
+import { CookieSettingsLink } from "./cookie-settings-link";
 import { Container } from "./ui/container";
 
 /** The year for the copyright line: the build year, since the site is prerendered. */
 const thisYear = () => new Date().getFullYear();
+
+const footerLinkClassName =
+  "text-subhead text-foreground hover:text-primary inline-flex min-h-11 items-center transition-colors";
 
 const Footer = () => (
   <footer className="bg-card w-full border-t pt-16 pb-10">
@@ -27,14 +31,14 @@ const Footer = () => (
             <ul className="grid grid-cols-2 gap-x-10 sm:grid-cols-3">
               {footerLinks.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    className="text-subhead text-foreground hover:text-primary inline-flex min-h-11 items-center transition-colors"
-                    href={link.href}
-                  >
+                  <Link className={footerLinkClassName} href={link.href}>
                     {link.title}
                   </Link>
                 </li>
               ))}
+              <li>
+                <CookieSettingsLink className={footerLinkClassName} />
+              </li>
             </ul>
           </nav>
         </div>
