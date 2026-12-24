@@ -24,4 +24,4 @@ export * from "./utils";
 
 export * from "./weekly-goals";
 
-export * from "./workout-sessions";
+export * from "./workouts";

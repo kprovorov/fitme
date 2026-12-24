@@ -4,13 +4,13 @@ import {
   countUnloggedSets,
   isWorkoutFullyTracked,
   loggedExercises,
-} from "../workout-sessions";
-import type { TrackableWorkoutSession } from "../workout-sessions";
+} from "../workouts";
+import type { TrackableWorkout } from "../workouts";
 
-const session = (
+const workout = (
   exercises: (number | null)[][],
   finished_at: string | null = null
-): TrackableWorkoutSession => ({
+): TrackableWorkout => ({
   exercises: exercises.map((reps) => ({
     sets: reps.map((reps_completed) => ({ reps_completed })),
   })),
@@ -19,35 +19,35 @@ const session = (
 
 describe("workout tracking completeness", () => {
   it("returns true when every set of every exercise has reps", () => {
-    expect(isWorkoutFullyTracked(session([[10, 8], [12]]))).toBeTruthy();
+    expect(isWorkoutFullyTracked(workout([[10, 8], [12]]))).toBeTruthy();
   });
 
-  it("returns false when the session has no exercises", () => {
-    expect(isWorkoutFullyTracked(session([]))).toBeFalsy();
+  it("returns false when the Workout has no exercises", () => {
+    expect(isWorkoutFullyTracked(workout([]))).toBeFalsy();
   });
 
   it("returns false when an exercise has no sets", () => {
-    expect(isWorkoutFullyTracked(session([[10], []]))).toBeFalsy();
+    expect(isWorkoutFullyTracked(workout([[10], []]))).toBeFalsy();
   });
 
   it("returns false when any set has null reps", () => {
-    expect(isWorkoutFullyTracked(session([[10, null], [12]]))).toBeFalsy();
+    expect(isWorkoutFullyTracked(workout([[10, null], [12]]))).toBeFalsy();
   });
 
   it("treats zero reps as tracked", () => {
-    expect(isWorkoutFullyTracked(session([[0], [0, 5]]))).toBeTruthy();
+    expect(isWorkoutFullyTracked(workout([[0], [0, 5]]))).toBeTruthy();
   });
 
   it("is independent of exercise and set order", () => {
-    // Later sets tracked before earlier ones still leave the session incomplete.
-    expect(isWorkoutFullyTracked(session([[null, 8], [12]]))).toBeFalsy();
-    expect(isWorkoutFullyTracked(session([[12], [8, null]]))).toBeFalsy();
-    expect(isWorkoutFullyTracked(session([[12], [8, 10]]))).toBeTruthy();
+    // Later sets tracked before earlier ones still leave the Workout incomplete.
+    expect(isWorkoutFullyTracked(workout([[null, 8], [12]]))).toBeFalsy();
+    expect(isWorkoutFullyTracked(workout([[12], [8, null]]))).toBeFalsy();
+    expect(isWorkoutFullyTracked(workout([[12], [8, 10]]))).toBeTruthy();
   });
 
-  it("returns false for a finished session", () => {
+  it("returns false for a finished Workout", () => {
     expect(
-      isWorkoutFullyTracked(session([[10], [12]], "2026-10-08T08:00:00Z"))
+      isWorkoutFullyTracked(workout([[10], [12]], "2026-10-08T08:00:00Z"))
     ).toBeFalsy();
   });
 
@@ -85,7 +85,7 @@ describe("unlogged set count", () => {
   it("counts every set without reps across exercises", () => {
     expect(
       countUnloggedSets(
-        session([
+        workout([
           [60, 65, null],
           [null, null, null],
         ])
@@ -94,6 +94,6 @@ describe("unlogged set count", () => {
   });
 
   it("returns zero when every set is logged", () => {
-    expect(countUnloggedSets(session([[0], [8, 8]]))).toBe(0);
+    expect(countUnloggedSets(workout([[0], [8, 8]]))).toBe(0);
   });
 });

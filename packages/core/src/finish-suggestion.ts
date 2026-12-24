@@ -1,11 +1,11 @@
-import type { WorkoutSessionExerciseSet } from "./models";
-import { isWorkoutFullyTracked } from "./workout-sessions";
-import type { TrackableWorkoutSession } from "./workout-sessions";
+import type { WorkoutExerciseSet } from "./models";
+import { isWorkoutFullyTracked } from "./workouts";
+import type { TrackableWorkout } from "./workouts";
 
-type PersistedSet = Pick<WorkoutSessionExerciseSet, "id" | "reps_completed">;
+type PersistedSet = Pick<WorkoutExerciseSet, "id" | "reps_completed">;
 
 /** A workout session whose sets can be matched against a just-saved set. */
-export interface ReconcilableWorkoutSession extends TrackableWorkoutSession {
+export interface ReconcilableWorkoutSession extends TrackableWorkout {
   exercises: { sets: PersistedSet[] }[];
 }
 

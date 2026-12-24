@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { ProgressSession } from "../training-progress";
+import type { ProgressWorkout } from "../training-progress";
 import {
   calendarOffsetMinutes,
   startOfGoalWeek,
@@ -42,8 +42,8 @@ const change = (local: string, target: number | null): WeeklyGoalChange => ({
 
 const workout = (
   startLocal: string,
-  overrides: Partial<ProgressSession> = {}
-): ProgressSession => ({
+  overrides: Partial<ProgressWorkout> = {}
+): ProgressWorkout => ({
   completed_rep_count: 10,
   finished_at: new Date(
     new Date(at(startLocal)).getTime() + 3_600_000
@@ -55,9 +55,9 @@ const workout = (
 
 const overview = (
   changes: WeeklyGoalChange[],
-  sessions: ProgressSession[] = []
+  workouts: ProgressWorkout[] = []
 ) => {
-  const result = weeklyGoalOverview(changes, sessions, NOW);
+  const result = weeklyGoalOverview(changes, workouts, NOW);
 
   if (!result) {
     throw new Error("Expected a Weekly goal overview");
@@ -210,7 +210,7 @@ describe("weekly goals", () => {
       expect(goal).toBe(5);
     });
 
-    it("counts qualifying Workout Sessions by the week they started in", () => {
+    it("counts qualifying Workouts by the week they started in", () => {
       const { weeks } = overview(
         [change("2026-08-01T10:00", 3)],
         [
@@ -220,7 +220,7 @@ describe("weekly goals", () => {
           // The extra hour of 25 October still belongs to that week
           workout("2026-10-25T23:30"),
           workout("2026-10-26T00:00"),
-          // An empty completion and an open session earn nothing
+          // An empty completion and an open Workout earn nothing
           workout("2026-10-20T10:00", { completed_rep_count: 0 }),
           workout("2026-10-27T10:00", { finished_at: null }),
           // Before the chart
@@ -234,7 +234,7 @@ describe("weekly goals", () => {
     });
 
     it("counts only completed, fully tracked weeks toward the weeks hit", () => {
-      const sessions = [
+      const workouts = [
         // 5 October: the first partial week, hit
         workout("2026-10-07T19:00"),
         workout("2026-10-08T19:00"),
@@ -249,7 +249,7 @@ describe("weekly goals", () => {
         workout("2026-10-27T19:00"),
       ];
 
-      const result = overview([change("2026-10-07T18:00", 2)], sessions);
+      const result = overview([change("2026-10-07T18:00", 2)], workouts);
 
       expect(
         result.weeks

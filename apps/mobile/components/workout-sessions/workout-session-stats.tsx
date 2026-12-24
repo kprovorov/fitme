@@ -2,7 +2,7 @@ import {
   countLoggedSets,
   exerciseProgress,
   formatElapsed,
-  sessionVolume,
+  workoutVolume,
 } from "@fitme/core";
 import { formatNumber, formatVolume } from "@fitme/i18n";
 import { useIsFocused } from "expo-router";
@@ -96,7 +96,7 @@ const WorkoutSessionStats = ({
     0
   );
 
-  const volume = sessionVolume(workoutSession.exercises);
+  const volume = workoutVolume(workoutSession.exercises);
 
   const progress = workoutSession.exercises
     .toSorted((a, b) => a.order - b.order)

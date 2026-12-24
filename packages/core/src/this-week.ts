@@ -1,18 +1,18 @@
 import { qualifiesForProgress } from "./training-progress";
-import type { ProgressSession } from "./training-progress";
+import type { ProgressWorkout } from "./training-progress";
 
-/** An Exercise trained in a Workout Session: its sets with positive reps. */
+/** An Exercise trained in a Workout: its sets with positive reps. */
 export interface TrainedExercise {
   exercise_slug: string;
   set_count: number;
 }
 
 /**
- * A Workout Session summary as This Week reads it: the progress fields plus,
+ * A Workout summary as This Week reads it: the progress fields plus,
  * when the summary carries them, the Exercises trained in it (a missing list
  * counts as empty).
  */
-export interface ThisWeekSession extends ProgressSession {
+export interface ThisWeekWorkout extends ProgressWorkout {
   trained_exercises?: TrainedExercise[];
 }
 
@@ -20,11 +20,11 @@ export interface ThisWeekSession extends ProgressSession {
 export interface ThisWeekDay {
   /** The day's 00:00 on the device's clock. */
   date: Date;
-  /** The start-to-finish time of the sessions counted on it, summed. */
+  /** The start-to-finish time of the Workouts counted on it, summed. */
   durationMs: number;
-  /** Whether a counted session started on it. */
+  /** Whether a counted Workout started on it. */
   trained: boolean;
-  /** Weight × reps of the sessions counted on it. */
+  /** Weight × reps of the Workouts counted on it. */
   volume: number;
 }
 
@@ -39,13 +39,13 @@ export interface ThisWeek {
   days: ThisWeekDay[];
   /**
    * This week's time minus last week's up to the same weekday and time of
-   * day; `null` when last week had no counted session by then.
+   * day; `null` when last week had no counted Workout by then.
    */
   durationDeltaMs: number | null;
   totals: ThisWeekTotals;
   /**
    * The Exercises trained this week, each slug once with its sets added up
-   * across the week's counted sessions, most sets first, ties by slug.
+   * across the week's counted Workouts, most sets first, ties by slug.
    */
   trainedExercises: TrainedExercise[];
 }
@@ -88,24 +88,24 @@ const sameTimeLastWeek = (now: Date): Date =>
     now.getMilliseconds()
   );
 
-/** A counted session's start-to-finish time; never negative. */
-const durationOf = (session: ThisWeekSession): number =>
-  session.finished_at === null
+/** A counted Workout's start-to-finish time; never negative. */
+const durationOf = (workout: ThisWeekWorkout): number =>
+  workout.finished_at === null
     ? 0
     : Math.max(
         0,
-        new Date(session.finished_at).getTime() -
-          new Date(session.started_at).getTime()
+        new Date(workout.finished_at).getTime() -
+          new Date(workout.started_at).getTime()
       );
 
 /**
- * This week on the Workout tab, from the finished Workout Session summaries:
+ * This week on the Workout tab, from the finished Workout summaries:
  * Monday to Sunday on the device's clock (as `monthlyTotals` reads it), each
- * session counted by `qualifiesForProgress`'s rule, wholly on the day it
+ * Workout counted by `qualifiesForProgress`'s rule, wholly on the day it
  * started, its time measured between its two instants.
  */
 export const thisWeek = (
-  sessions: ThisWeekSession[],
+  workouts: ThisWeekWorkout[],
   now: Date = new Date()
 ): ThisWeek => {
   const starts = dayStarts(now);
@@ -127,16 +127,16 @@ export const thisWeek = (
   let lastWeekDurationMs = 0;
   const setCounts = new Map<string, number>();
 
-  for (const session of sessions) {
-    if (!qualifiesForProgress(session)) {
+  for (const workout of workouts) {
+    if (!qualifiesForProgress(workout)) {
       continue;
     }
 
-    const startedAt = new Date(session.started_at).getTime();
+    const startedAt = new Date(workout.started_at).getTime();
 
     if (startedAt >= lastWeekStart && startedAt <= lastWeekCutoff) {
       lastWeekCount += 1;
-      lastWeekDurationMs += durationOf(session);
+      lastWeekDurationMs += durationOf(workout);
       continue;
     }
 
@@ -152,16 +152,16 @@ export const thisWeek = (
       continue;
     }
 
-    const durationMs = durationOf(session);
+    const durationMs = durationOf(workout);
 
     day.trained = true;
     day.durationMs += durationMs;
-    day.volume += session.volume;
+    day.volume += workout.volume;
     totals.count += 1;
     totals.durationMs += durationMs;
-    totals.volume += session.volume;
+    totals.volume += workout.volume;
 
-    for (const { exercise_slug, set_count } of session.trained_exercises ??
+    for (const { exercise_slug, set_count } of workout.trained_exercises ??
       []) {
       setCounts.set(
         exercise_slug,
