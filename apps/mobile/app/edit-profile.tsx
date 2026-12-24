@@ -22,6 +22,7 @@ import { useUpdateProfileMutation } from "~/hooks/mutations/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { i18n } from "~/lib/i18n";
 import { genderOf, measurementSystemOf } from "~/lib/profile";
+import { trainingPreferencesOf } from "~/lib/training-preferences";
 import { getProfileHeader } from "~/lib/user-name";
 
 const useDeviceMeasurementSystem = (): MeasurementSystem => {
@@ -150,6 +151,7 @@ const EditProfileScreen = () => {
       height,
       lastName: formLastName,
       weight,
+      ...training
     }: ProfileFormValues) => {
       // The form is only rendered once the User and Profile have loaded.
       if (!user) {
@@ -167,6 +169,7 @@ const EditProfileScreen = () => {
           lastName: formLastName ?? lastName,
           measurementSystem,
           profile: profile ?? null,
+          training: trainingPreferencesOf(training),
           weight,
         },
         { onSuccess: () => router.back() }
@@ -224,6 +227,8 @@ const EditProfileScreen = () => {
             height: profile?.height ?? undefined,
             lastName,
             weight: profile?.weight ?? undefined,
+            // The Training preferences (ADR 0034), Not Set while empty.
+            ...trainingPreferencesOf(profile),
           }}
           footer={
             !!error && (
@@ -244,6 +249,7 @@ const EditProfileScreen = () => {
           onSubmit={handleSubmit}
           requireChange
           showNames
+          showTraining
           submitLabel={t("editProfile.save")}
           submitTestID="edit-profile-save-button"
         />

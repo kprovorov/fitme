@@ -111,15 +111,22 @@ export interface SessionRow {
 /**
  * A Profile as stored. Gender, age, height and weight are `null` while the
  * User hasn't given them (ADR 0035): the API's writes don't take that yet,
- * but a test can seed such a Profile, which the reads answer as it is.
+ * but a test can seed such a Profile, which the reads answer as it is. The
+ * five Training preferences (ADR 0034) are `null` until given, and a test
+ * can seed one the writes wouldn't take (a 50-minute workout).
  */
 export interface ProfileRow {
   age: number | null;
+  experience_level: string | null;
+  frequency: number | null;
   gender: string | null;
+  goal: string | null;
   height: number | null;
   measurement_system: string;
+  place: string | null;
   user_id: string;
   weight: number | null;
+  workout_duration: number | null;
 }
 
 /** A Personal record a finished Workout Session earned, weight in the Profile's unit. */
@@ -434,15 +441,23 @@ const createFakeRows = () => {
       }
     },
 
-    /** Adds a Profile (metric, unless `overrides` say otherwise). */
+    /**
+     * Adds a Profile (metric, with no Training preference, unless
+     * `overrides` say otherwise).
+     */
     seedProfile(userId: string, overrides: Partial<ProfileRow> = {}) {
       this.profiles.push({
         age: 30,
+        experience_level: null,
+        frequency: null,
         gender: "female",
+        goal: null,
         height: 170,
         measurement_system: "metric",
+        place: null,
         user_id: userId,
         weight: 60,
+        workout_duration: null,
         ...overrides,
       });
     },
@@ -541,12 +556,27 @@ export interface ReceivedRequest {
 const HEIGHT_FACTOR = 0.393701;
 const WEIGHT_FACTOR = 2.20462;
 
-const PROFILE_FIELDS = new Set([
+/** The answers `PUT /v1/profile` needs, which `PATCH` may change but never clear. */
+const PROFILE_ANSWER_FIELDS = new Set([
   "age",
   "gender",
   "height",
   "measurement_system",
   "weight",
+]);
+
+/** The Training preferences (ADR 0034): optional on `PUT`, `null` clears one. */
+const TRAINING_PREFERENCE_FIELDS = new Set([
+  "experience_level",
+  "frequency",
+  "goal",
+  "place",
+  "workout_duration",
+]);
+
+const PROFILE_FIELDS = new Set([
+  ...PROFILE_ANSWER_FIELDS,
+  ...TRAINING_PREFERENCE_FIELDS,
 ]);
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -666,6 +696,48 @@ const isBodyValue = (value: unknown, max: number): value is number =>
   value <= max &&
   hasAtMostBodyDecimals(value);
 
+/**
+ * The first Training preference out of a Plan's lists and bounds, if any;
+ * `null` clears one, so it always passes.
+ */
+const invalidTrainingPreference = (changes: Body) => {
+  const isIn = (list: readonly string[], value: unknown) =>
+    value === null || list.some((option) => option === value);
+
+  if (changes.goal !== undefined && !isIn(goals, changes.goal)) {
+    return "goal";
+  }
+
+  if (
+    changes.experience_level !== undefined &&
+    !isIn(experienceLevels, changes.experience_level)
+  ) {
+    return "experience_level";
+  }
+
+  if (changes.place !== undefined && !isIn(places, changes.place)) {
+    return "place";
+  }
+
+  if (
+    changes.frequency !== undefined &&
+    changes.frequency !== null &&
+    !isInteger(changes.frequency, MIN_FREQUENCY, MAX_FREQUENCY)
+  ) {
+    return "frequency";
+  }
+
+  if (
+    changes.workout_duration !== undefined &&
+    changes.workout_duration !== null &&
+    !isInteger(changes.workout_duration, 1, MAX_WORKOUT_DURATION_MINUTES)
+  ) {
+    return "workout_duration";
+  }
+
+  return null;
+};
+
 /** The first field `PATCH /v1/profile`'s bounds refuse, if any. */
 const invalidProfileField = (changes: Body) => {
   if (changes.age !== undefined && !isInteger(changes.age, MIN_AGE, MAX_AGE)) {
@@ -693,7 +765,7 @@ const invalidProfileField = (changes: Body) => {
     return "weight";
   }
 
-  return null;
+  return invalidTrainingPreference(changes);
 };
 
 /** The 400 for Profile fields out of `PATCH /v1/profile`'s bounds, if any. */
@@ -718,10 +790,24 @@ const profileFieldsError = (changes: Body) => {
 
 const profileChangesSchema = z.strictObject({
   age: z.number().optional(),
+  experience_level: z.enum(experienceLevels).nullable().optional(),
+  frequency: z.number().nullable().optional(),
   gender: z.enum(genders).optional(),
+  goal: z.enum(goals).nullable().optional(),
   height: z.number().optional(),
   measurement_system: z.enum(measurementSystems).optional(),
+  place: z.enum(places).nullable().optional(),
   weight: z.number().optional(),
+  workout_duration: z.number().nullable().optional(),
+});
+
+/** What `PUT /v1/profile` takes: every answer, the Training preferences optional. */
+const wholeProfileSchema = profileChangesSchema.required({
+  age: true,
+  gender: true,
+  height: true,
+  measurement_system: true,
+  weight: true,
 });
 
 // The Routine as `routine_id` only: its old name, `workout_id`, left the API
@@ -787,13 +873,15 @@ const patchProfile = (body: RequestBody): Response => {
 };
 
 /**
- * `PUT /v1/profile`: every field required, with the PATCH bounds; creates the
- * Profile (201) or replaces it as a PATCH with every field would (200).
+ * `PUT /v1/profile`: gender, age, height, weight and the measurement system
+ * required, the Training preferences optional, with the PATCH bounds; creates
+ * the Profile (201, a Training preference left out empty) or replaces it as a
+ * PATCH with the fields it sends would (200, one left out kept).
  */
 const putProfile = (body: RequestBody): Response => {
   if (
     !isObject(body) ||
-    Object.keys(body).length !== PROFILE_FIELDS.size ||
+    [...PROFILE_ANSWER_FIELDS].some((key) => body[key] === undefined) ||
     Object.keys(body).some((key) => !PROFILE_FIELDS.has(key))
   ) {
     return error(400, "invalid_request", "Invalid profile");
@@ -805,7 +893,7 @@ const putProfile = (body: RequestBody): Response => {
     return invalid;
   }
 
-  const whole = profileChangesSchema.required().parse(body);
+  const whole = wholeProfileSchema.parse(body);
   const existing = backend.profile(FAKE_USER_ID);
 
   if (existing) {
@@ -814,7 +902,16 @@ const putProfile = (body: RequestBody): Response => {
     return json(200, { data: profileBody(existing) });
   }
 
-  const created = { ...whole, user_id: FAKE_USER_ID };
+  const created: ProfileRow = {
+    experience_level: null,
+    frequency: null,
+    goal: null,
+    place: null,
+    workout_duration: null,
+    ...whole,
+    user_id: FAKE_USER_ID,
+  };
+
   backend.profiles.push(created);
 
   return json(201, { data: profileBody(created) });

@@ -26,7 +26,13 @@ import {
 } from "react";
 import type { ReactNode, RefObject } from "react";
 import { Controller, useController, useForm, useWatch } from "react-hook-form";
-import type { Control, ControllerRenderProps, Resolver } from "react-hook-form";
+import type {
+  Control,
+  ControllerRenderProps,
+  PathValue,
+  Resolver,
+  UseFormSetValue,
+} from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   Keyboard,
@@ -45,6 +51,7 @@ import type { SFSymbol } from "sf-symbols-typescript";
 import { ScopedVariables } from "uniwind";
 import { z } from "zod";
 
+import { TrainingPreferencesList } from "~/components/profile/training-preferences-list";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { GenderSwitch } from "~/components/ui/gender-switch";
@@ -57,6 +64,14 @@ import { H4 } from "~/components/ui/typography";
 import { VStack } from "~/components/ui/vstack";
 import { numberInRange } from "~/lib/form-schemas";
 import { i18n as appI18n, useI18n } from "~/lib/i18n";
+import {
+  TRAINING_PREFERENCES,
+  trainingPreferencesOf,
+} from "~/lib/training-preferences";
+import type {
+  TrainingPreference,
+  TrainingPreferences,
+} from "~/lib/training-preferences";
 import { cn } from "~/lib/utils";
 
 /**
@@ -180,6 +195,14 @@ const answer = <T,>(
   isRequired ? schema : schema.optional();
 
 /**
+ * A Training preference as the form holds it: `null` while Not Set, and
+ * whatever was saved, so a value no menu offers (a 50-minute workout) never
+ * blocks an unrelated edit. The menus only offer what the API takes.
+ */
+const trainingText = z.string().nullable().optional();
+const trainingNumber = z.number().nullable().optional();
+
+/**
  * The Public API's Profile bounds (`@fitme/core`), so a value the form takes
  * is never refused after submit; a saved value passes unchanged. Heights and
  * weights start at 1, where the wheels do (the API takes anything above 0).
@@ -228,6 +251,12 @@ const profileFormSchema = (
       orSaved(weightSchema, saved.weight, weightRequired),
       answersRequired
     ),
+    // The Training preferences (ADR 0034), only shown with `showTraining`.
+    experience_level: trainingText,
+    frequency: trainingNumber,
+    goal: trainingText,
+    place: trainingText,
+    workout_duration: trainingNumber,
   });
 
 export type ProfileFormValues = z.infer<ReturnType<typeof profileFormSchema>>;
@@ -259,6 +288,12 @@ export interface ProfileFormProps {
   requireChange?: boolean;
   /** Renders First Name and Last Name inputs above the other fields. */
   showNames?: boolean;
+  /**
+   * Renders the Training list under Height (Edit Profile), each preference's
+   * menu with Not Set; its values start from `defaultValues` and are
+   * submitted with the rest.
+   */
+  showTraining?: boolean;
   submitLabel: string;
   submitSystemImage?: SFSymbol;
   submitTestID?: string;
@@ -723,6 +758,81 @@ const useParameterTexts = (
 };
 
 /**
+ * Gender under its label (`fields`) or heading (`rows`), with its error under
+ * the switch or the heading.
+ */
+const GenderField = ({
+  control,
+  error,
+  isFields,
+}: {
+  control: Control<ProfileFormValues>;
+  error: string | undefined;
+  isFields: boolean;
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <View className="flex flex-col items-stretch justify-center gap-2">
+      <View className="flex flex-col items-start justify-start gap-0">
+        {isFields ? (
+          <Label>{t("profileForm.gender")}</Label>
+        ) : (
+          <H4>{t("profileForm.gender")}</H4>
+        )}
+        {!isFields && error ? <ErrorMessage>{error}</ErrorMessage> : null}
+      </View>
+
+      <Controller control={control} name="gender" render={renderGenderField} />
+
+      {isFields && error ? <ErrorMessage>{error}</ErrorMessage> : null}
+    </View>
+  );
+};
+
+/**
+ * The Training list over the form's five Training preferences: a pick sets
+ * its field, and one back to the saved answer leaves the form unchanged.
+ */
+const TrainingSection = ({
+  control,
+  setValue,
+}: {
+  control: Control<ProfileFormValues>;
+  setValue: UseFormSetValue<ProfileFormValues>;
+}) => {
+  const [goal, experienceLevel, frequency, workoutDuration, place] = useWatch({
+    control,
+    name: TRAINING_PREFERENCES,
+  });
+
+  const handleChange = useCallback(
+    <F extends TrainingPreference>(field: F, value: TrainingPreferences[F]) => {
+      // SAFETY: the form holds each Training preference as the Profile does
+      // (`trainingText` / `trainingNumber`), so `value` is that field's type.
+      setValue(field, value as PathValue<ProfileFormValues, F>, {
+        shouldDirty: true,
+      });
+    },
+    [setValue]
+  );
+
+  return (
+    <TrainingPreferencesList
+      clearable
+      onChange={handleChange}
+      values={trainingPreferencesOf({
+        experience_level: experienceLevel,
+        frequency,
+        goal,
+        place,
+        workout_duration: workoutDuration,
+      })}
+    />
+  );
+};
+
+/**
  * Scrolls a labelled field up until all of it (its error included) shows
  * above the Save bar (`fields` layout); otherwise, to the end of the form.
  * Everything is measured where it is on screen: the field, the Save bar, the
@@ -824,6 +934,7 @@ const ProfileForm = ({
   onSubmit,
   requireChange = false,
   showNames = false,
+  showTraining = false,
   submitLabel,
   submitSystemImage,
   submitTestID,
@@ -989,38 +1100,24 @@ const ProfileForm = ({
                 </>
               ) : null}
 
-              <View className="flex flex-col items-stretch justify-center gap-2">
-                <View className="flex flex-col items-start justify-start gap-0">
-                  {isFields ? (
-                    <Label>{t("profileForm.gender")}</Label>
-                  ) : (
-                    <H4>{t("profileForm.gender")}</H4>
-                  )}
-                  {!isFields && form.formState.errors.gender ? (
-                    <ErrorMessage>
-                      {form.formState.errors.gender.message}
-                    </ErrorMessage>
-                  ) : null}
-                </View>
-
-                <Controller
-                  control={form.control}
-                  name="gender"
-                  render={renderGenderField}
-                />
-
-                {isFields && form.formState.errors.gender ? (
-                  <ErrorMessage>
-                    {form.formState.errors.gender.message}
-                  </ErrorMessage>
-                ) : null}
-              </View>
+              <GenderField
+                control={form.control}
+                error={form.formState.errors.gender?.message}
+                isFields={isFields}
+              />
 
               {isFields ? (
                 <ParameterFields {...parameters} />
               ) : (
                 <ParameterRows {...parameters} />
               )}
+
+              {showTraining ? (
+                <TrainingSection
+                  control={form.control}
+                  setValue={form.setValue}
+                />
+              ) : null}
 
               {footer}
             </View>

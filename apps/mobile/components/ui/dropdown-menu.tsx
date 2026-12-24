@@ -1,17 +1,20 @@
 import {
   Divider,
   Menu,
+  Rectangle,
   RNHostView,
   Button as SwiftUIButton,
   Image as SwiftUIImage,
   Label as SwiftUILabel,
   Text as SwiftUIText,
+  Toggle as SwiftUIToggle,
 } from "@expo/ui/swift-ui";
 import * as menuModifiers from "@expo/ui/swift-ui/modifiers";
 import type * as React from "react";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import {
+  FILL,
   SwiftUIHost,
   useClassColor,
   useSwiftUITheme,
@@ -19,9 +22,11 @@ import {
 
 interface DropdownMenuItem {
   /**
-   * Marks the item as the current choice: the system's checkmark after its
-   * label (in place of its `systemImage`), and VoiceOver reads it as
-   * selected. Leave it out for an action.
+   * Makes the item a choice, `true` for the current one: drawn as a toggle,
+   * which the system marks with its checkmark in a column of its own (kept at
+   * the accessibility text sizes, where a menu drops its items' images) and
+   * VoiceOver reads as selected. Choosing the current one again does
+   * nothing. Leave it out for an action.
    */
   checked?: boolean;
   destructive?: boolean;
@@ -46,12 +51,22 @@ interface DropdownMenuProps {
   accessibilityHint?: string;
   /** VoiceOver label for the menu button; required for an icon-only menu. */
   accessibilityLabel?: string;
+  /** What VoiceOver reads as the button's value, after its label (the current choice). */
+  accessibilityValue?: string;
   /**
    * React Native content used as the menu button. Takes precedence over
    * `label`/`systemImage`.
    */
   children?: React.ReactNode;
   className?: string;
+  /**
+   * Makes the menu's button an invisible area filling the menu, which
+   * `className` sizes (`absolute inset-0` over a row): for a row drawn in
+   * React Native underneath, whose own layout (Dynamic Type included) then
+   * never depends on SwiftUI measuring it. Name it with
+   * `accessibilityLabel` and hide the row from VoiceOver.
+   */
+  fill?: boolean;
   /**
    * Keeps the items in the order given even when the menu opens upward,
    * where the system otherwise lists them in reverse (so the first sits
@@ -78,6 +93,8 @@ const MIN_HIT_TARGET_SIZE = 44;
 const DropdownMenu = ({
   accessibilityHint,
   accessibilityLabel,
+  accessibilityValue,
+  fill,
   fixedOrder,
   iconColorClassName,
   items,
@@ -97,6 +114,19 @@ const DropdownMenu = ({
   // tint every item's icon (a destructive item's included), which the system
   // draws in the label color.
   const menuLabel = () => {
+    if (fill) {
+      // Not quite transparent, so SwiftUI still hit-tests it.
+      return (
+        <Rectangle
+          modifiers={[
+            menuModifiers.opacity(0.001),
+            menuModifiers.frame({ maxHeight: FILL, maxWidth: FILL }),
+            menuModifiers.contentShape(menuModifiers.shapes.rectangle()),
+          ]}
+        />
+      );
+    }
+
     if (children) {
       // SAFETY: RNHostView forwards children to React providers without reading element properties.
       return (
@@ -130,12 +160,15 @@ const DropdownMenu = ({
   };
 
   return (
-    <SwiftUIHost className={className} matchContents>
+    <SwiftUIHost className={className} matchContents={!fill}>
       <Menu
         label={menuLabel()}
         modifiers={[
           ...(accessibilityLabel
             ? [menuModifiers.accessibilityLabel(accessibilityLabel)]
+            : []),
+          ...(accessibilityValue
+            ? [menuModifiers.accessibilityValue(accessibilityValue)]
             : []),
           ...(accessibilityHint
             ? [menuModifiers.accessibilityHint(accessibilityHint)]
@@ -147,48 +180,57 @@ const DropdownMenu = ({
       >
         {items.flatMap((item) => {
           const { onPress: handlePress } = item;
+          const key = item.id ?? item.label;
 
-          const itemModifiers = [
-            ...(item.checked
-              ? [menuModifiers.accessibilityAddTraits(["isSelected"])]
-              : []),
-            ...(item.disabled ? [menuModifiers.disabled(true)] : []),
-          ];
+          const itemModifiers = item.disabled
+            ? [menuModifiers.disabled(true)]
+            : undefined;
 
-          const icon = item.checked ? "checkmark" : item.systemImage;
+          // A menu reads a button's label views in order: its first text as
+          // the title, its second as the line under it, and an image as its
+          // icon.
+          const labelViews = item.subtitle
+            ? [
+                <SwiftUIText key="title">{item.label}</SwiftUIText>,
+                <SwiftUIText key="subtitle">{item.subtitle}</SwiftUIText>,
+                ...(item.systemImage
+                  ? [<SwiftUIImage key="icon" systemName={item.systemImage} />]
+                  : []),
+              ]
+            : undefined;
 
-          return [
-            ...(item.startsSection
-              ? [<Divider key={`${item.id ?? item.label}-divider`} />]
-              : []),
-            item.subtitle ? (
-              // A menu reads a button's label views in order: its first text
-              // as the title, its second as the line under it, and an image
-              // as its icon.
+          const entry =
+            item.checked === undefined ? (
               <SwiftUIButton
-                key={item.id ?? item.label}
+                key={key}
+                label={labelViews ? undefined : item.label}
                 modifiers={itemModifiers}
                 onPress={handlePress}
                 role={item.destructive ? "destructive" : "default"}
+                systemImage={labelViews ? undefined : item.systemImage}
               >
-                {[
-                  <SwiftUIText key="title">{item.label}</SwiftUIText>,
-                  <SwiftUIText key="subtitle">{item.subtitle}</SwiftUIText>,
-                  ...(icon
-                    ? [<SwiftUIImage key="icon" systemName={icon} />]
-                    : []),
-                ]}
+                {labelViews}
               </SwiftUIButton>
             ) : (
-              <SwiftUIButton
-                key={item.id ?? item.label}
-                label={item.label}
-                modifiers={itemModifiers.length > 0 ? itemModifiers : undefined}
-                onPress={handlePress}
-                role={item.destructive ? "destructive" : "default"}
-                systemImage={icon}
-              />
-            ),
+              <SwiftUIToggle
+                isOn={item.checked}
+                key={key}
+                label={labelViews ? undefined : item.label}
+                modifiers={itemModifiers}
+                onIsOnChange={(isOn) => {
+                  if (isOn) {
+                    handlePress?.();
+                  }
+                }}
+                systemImage={labelViews ? undefined : item.systemImage}
+              >
+                {labelViews}
+              </SwiftUIToggle>
+            );
+
+          return [
+            ...(item.startsSection ? [<Divider key={`${key}-divider`} />] : []),
+            entry,
           ];
         })}
       </Menu>

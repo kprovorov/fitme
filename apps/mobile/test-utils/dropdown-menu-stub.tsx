@@ -4,7 +4,7 @@
  * label) opens the menu, which shows each item as a `menuitem` named by its
  * label (a `checked` one with `accessibilityState.selected`, as VoiceOver reads it, a `disabled` one
  * disabled and impossible to press, and a `subtitle` as the item's text); pressing one runs it and
- * closes the menu. The button carries the menu's spoken hint and
+ * closes the menu. The button carries the menu's spoken hint and value and
  * renders its `children`, as the real button shows them. Use it with
  * `jest.mock("~/components/ui/dropdown-menu", () => jest.requireActual("~/test-utils/dropdown-menu-stub"))`.
  */
@@ -55,6 +55,7 @@ const MenuItem = ({
 export const DropdownMenu = ({
   accessibilityHint,
   accessibilityLabel,
+  accessibilityValue,
   children,
   items,
   label,
@@ -71,6 +72,11 @@ export const DropdownMenu = ({
         accessibilityHint={accessibilityHint}
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityRole="button"
+        accessibilityValue={
+          accessibilityValue === undefined
+            ? undefined
+            : { text: accessibilityValue }
+        }
         onPress={openMenu}
         testID={testID ?? `menu-${systemImage}`}
       >
