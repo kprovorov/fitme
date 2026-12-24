@@ -224,57 +224,58 @@ export const ExerciseTabs = ({
       : null;
 
   const slideKey = slideX === null ? null : `${currentId}:${slideX}`;
-  // The slide the row last settled after; none while a press starts one.
+  // The slide the row last settled after, so it takes drags again.
   const [settledKey, setSettledKey] = useState<string | null>(null);
   const isSliding = slideKey !== null && slideKey !== settledKey;
+
+  // React Native's ScrollView also takes a touch for itself within 16 ms of
+  // a slide ending on its own, and the slide ends about when a second tap
+  // lands. Each tab notes the touch starting on it (touch events reach it
+  // whoever is the responder), so a tap the row took is still the tab's;
+  // but not once the User has scrolled the row by hand, where a tap that
+  // stops a fling only stops it, as anywhere on iOS.
+  const touch = useRef<TabTouch | null>(null);
+  const isHandScrolled = useRef(false);
 
   useEffect(() => {
     if (slideKey === null || slideX === null) {
       return;
     }
 
+    isHandScrolled.current = false;
     row.current?.scrollTo({ animated: true, x: slideX });
     const settle = setTimeout(() => setSettledKey(slideKey), SLIDE_MS);
 
-    return () => clearTimeout(settle);
+    return () => {
+      clearTimeout(settle);
+      // Whatever comes next slides, even back to where this one started.
+      setSettledKey(null);
+    };
   }, [slideKey, slideX]);
 
   const press = (id: string) => {
     if (id === ADD) {
       onAdd?.();
     } else if (id !== currentId) {
-      // A slide back to a tab the row settled on before is a slide too.
-      setSettledKey(null);
       onSelect(id);
     }
   };
 
-  // React Native's ScrollView also takes a touch for itself within 16 ms of
-  // a slide ending on its own, and the slide ends about when a second tap
-  // lands. Each tab notes the touch starting on it (touch events reach it
-  // whoever is the responder), so a tap the row took is still the tab's.
-  const touch = useRef<TabTouch | null>(null);
-  const isDragged = useRef(false);
-
   const noteTouch = (id: string, { nativeEvent }: GestureResponderEvent) => {
     touch.current = { id, pageX: nativeEvent.pageX, pageY: nativeEvent.pageY };
-  };
-
-  const onRowTouchStart = () => {
-    touch.current = null;
-    isDragged.current = false;
   };
 
   const onRowRelease = ({ nativeEvent }: GestureResponderEvent) => {
     const started = touch.current;
     touch.current = null;
 
-    if (
-      started &&
-      !isDragged.current &&
+    const isTap =
+      started !== null &&
+      !isHandScrolled.current &&
       Math.abs(nativeEvent.pageX - started.pageX) <= TAP_SLOP &&
-      Math.abs(nativeEvent.pageY - started.pageY) <= TAP_SLOP
-    ) {
+      Math.abs(nativeEvent.pageY - started.pageY) <= TAP_SLOP;
+
+    if (isTap) {
       press(started.id);
     }
   };
@@ -313,10 +314,12 @@ export const ExerciseTabs = ({
         // The row's own touch: a tap it took for itself, never a drag.
         onResponderRelease={onRowRelease}
         onScrollBeginDrag={() => {
-          isDragged.current = true;
+          isHandScrolled.current = true;
         }}
         // Capture: before the tab under it notes the touch.
-        onTouchStartCapture={onRowTouchStart}
+        onTouchStartCapture={() => {
+          touch.current = null;
+        }}
         ref={row}
         scrollEnabled={!isSliding}
         showsHorizontalScrollIndicator={false}
@@ -338,7 +341,7 @@ export const ExerciseTabs = ({
         ))}
         {onAdd ? (
           <AddExerciseTab
-            onPress={onAdd}
+            onPress={() => press(ADD)}
             onTouchStart={(event) => noteTouch(ADD, event)}
           />
         ) : null}

@@ -877,9 +877,16 @@ describe('"+" on the tabs', () => {
 });
 
 describe("a tap on the row (FIT-1393)", () => {
-  /** A tab's width and the row's padding, as laid out on an iPhone. */
+  /** The row on a 402 pt wide iPhone: its tabs, padding and height. */
+  const ROW_WIDTH = 402;
+  const ROW_HEIGHT = 84;
   const TAB_WIDTH = 68;
   const ROW_PADDING = 10;
+  const TAB_TOP = 8;
+
+  /** Where a touch on the row starts, and how far a drag goes. */
+  const TOUCH = { pageX: 120, pageY: 150 };
+  const DRAG_DISTANCE = 40;
 
   /** Longer than the row takes no drag for after it starts sliding. */
   const SLIDE_OVER_MS = 700;
@@ -893,7 +900,9 @@ describe("a tap on the row (FIT-1393)", () => {
   const layOutRow = async () => {
     await act(async () => {
       await fireEvent(row(), "layout", {
-        nativeEvent: { layout: { height: 84, width: 402, x: 0, y: 0 } },
+        nativeEvent: {
+          layout: { height: ROW_HEIGHT, width: ROW_WIDTH, x: 0, y: 0 },
+        },
       });
 
       for (const [index, tab] of screen.queryAllByRole("tab").entries()) {
@@ -904,7 +913,7 @@ describe("a tap on the row (FIT-1393)", () => {
               height: TAB_WIDTH,
               width: TAB_WIDTH,
               x: ROW_PADDING + index * TAB_WIDTH,
-              y: 8,
+              y: TAB_TOP,
             },
           },
         });
@@ -996,6 +1005,29 @@ describe("a tap on the row (FIT-1393)", () => {
 
     // Dragged by hand again once it has settled.
     expect(row().props.scrollEnabled).toBe(true);
+
+    // Sliding back to a tab it settled on before is a slide too.
+    await tap(BENCH_TAB);
+    await tap(DEADLIFT_TAB);
+
+    expect(row().props.scrollEnabled).toBe(false);
+  });
+
+  it("stays draggable when Keep Editing turns a switch down", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await layOutRow();
+    await waitOutSlide();
+    await fireEvent.press(screen.getByTestId("exercise-note-add"));
+    await fireEvent.changeText(
+      screen.getByTestId("exercise-note-field"),
+      "Seat on hole 4."
+    );
+
+    await tap(BENCH_TAB);
+    await answerAlert("Keep Editing");
+
+    expect(pathname).toBe(SQUAT);
+    expect(row().props.scrollEnabled).toBe(true);
   });
 
   /**
@@ -1008,14 +1040,10 @@ describe("a tap on the row (FIT-1393)", () => {
     { drag = false, moved = 0 } = {}
   ) => {
     await act(async () => {
-      await fireEvent(row(), "touchStartCapture", {
-        nativeEvent: { pageX: 120, pageY: 150 },
-      });
-      await fireEvent(target, "touchStart", {
-        nativeEvent: { pageX: 120, pageY: 150 },
-      });
+      await fireEvent(row(), "touchStartCapture", { nativeEvent: TOUCH });
+      await fireEvent(target, "touchStart", { nativeEvent: TOUCH });
       await fireEvent(row(), "responderGrant", {
-        nativeEvent: { pageX: 120, pageY: 150, touches: [] },
+        nativeEvent: { ...TOUCH, touches: [] },
       });
 
       if (drag) {
@@ -1025,7 +1053,7 @@ describe("a tap on the row (FIT-1393)", () => {
       }
 
       await fireEvent(row(), "responderRelease", {
-        nativeEvent: { pageX: 120 + moved, pageY: 150, touches: [] },
+        nativeEvent: { ...TOUCH, pageX: TOUCH.pageX + moved, touches: [] },
       });
       await Promise.resolve();
     });
@@ -1056,7 +1084,21 @@ describe("a tap on the row (FIT-1393)", () => {
     const bench = screen.getByRole("tab", { name: BENCH_TAB });
 
     await touchTakenByRow(bench, { drag: true });
-    await touchTakenByRow(bench, { moved: 40 });
+    await touchTakenByRow(bench, { moved: DRAG_DISTANCE });
+
+    expect(pathname).toBe(SQUAT);
+  });
+
+  it("only stops the row for a tap the row took after the User scrolled it by hand", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    // A fling by hand, still moving when the tap lands.
+    await act(async () => {
+      await fireEvent(row(), "scrollBeginDrag", {
+        nativeEvent: { contentOffset: { x: 0, y: 0 } },
+      });
+    });
+
+    await touchTakenByRow(screen.getByRole("tab", { name: BENCH_TAB }));
 
     expect(pathname).toBe(SQUAT);
   });
