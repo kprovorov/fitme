@@ -16,8 +16,20 @@ interface OnboardingAnswerState<Q extends OnboardingQuestion> {
   confirm: () => void;
   /** Picks `value`, kept in the draft unconfirmed, so a restart keeps it. */
   pick: (value: OnboardingAnswerValues[Q]) => void;
-  /** What the question's screen shows as picked, none until something is. */
+  /**
+   * What the question's screen shows as picked: what the draft holds, else
+   * the starting value, else none.
+   */
   picked: OnboardingAnswerValues[Q] | null;
+}
+
+interface OnboardingAnswerOptions<Q extends OnboardingQuestion> {
+  /**
+   * What a question that starts on a value (days, length) shows before the
+   * User touches it. It's only shown: nothing is written until it's picked,
+   * and Continue confirms it as an answer.
+   */
+  startsOn?: OnboardingAnswerValues[Q];
 }
 
 /**
@@ -28,16 +40,19 @@ interface OnboardingAnswerState<Q extends OnboardingQuestion> {
  * while nobody is signed in.
  */
 export const useOnboardingAnswer = <Q extends OnboardingQuestion>(
-  question: Q
+  question: Q,
+  { startsOn }: OnboardingAnswerOptions<Q> = {}
 ): OnboardingAnswerState<Q> => {
   const owner = useAuth().userId ?? null;
 
-  const [picked, setPicked] = useState<OnboardingAnswerValues[Q] | null>(
+  const [drafted, setDrafted] = useState<OnboardingAnswerValues[Q] | null>(
     () => readOnboardingDraft(owner)?.answers[question]?.picked ?? null
   );
 
+  const picked = drafted ?? startsOn ?? null;
+
   const pick = (value: OnboardingAnswerValues[Q]) => {
-    setPicked(value);
+    setDrafted(value);
     updateOnboardingDraft(owner, (draft) =>
       withAnswer(draft, question, value, { confirmed: false })
     );

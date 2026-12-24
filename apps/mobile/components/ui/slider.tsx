@@ -1,10 +1,18 @@
 import { Slider as SwiftUISlider } from "@expo/ui/swift-ui";
-import { tint } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityLabel as spokenLabel,
+  accessibilityValue as spokenValue,
+  tint,
+} from "@expo/ui/swift-ui/modifiers";
 
 import { SwiftUIHost, useSwiftUITheme } from "~/components/ui/swift-ui";
 import { cn } from "~/lib/utils";
 
 interface SliderProps {
+  /** What VoiceOver calls the slider. */
+  accessibilityLabel?: string;
+  /** What VoiceOver reads as its value ("4 days a week"), not a percentage. */
+  accessibilityValue?: string;
   className?: string;
   max?: number;
   min?: number;
@@ -16,6 +24,8 @@ interface SliderProps {
 }
 
 const Slider = ({
+  accessibilityLabel,
+  accessibilityValue,
   value,
   min,
   max,
@@ -35,7 +45,11 @@ const Slider = ({
       <SwiftUISlider
         max={max}
         min={min}
-        modifiers={[tint(theme.primary)]}
+        modifiers={[
+          tint(theme.primary),
+          ...(accessibilityLabel ? [spokenLabel(accessibilityLabel)] : []),
+          ...(accessibilityValue ? [spokenValue(accessibilityValue)] : []),
+        ]}
         onEditingChanged={onEditingChanged}
         onValueChange={onValueChange}
         step={step}

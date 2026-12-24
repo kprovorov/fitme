@@ -12,9 +12,11 @@ import type {
  */
 const QUESTION_ROUTES = {
   experience_level: "/start/experience",
+  frequency: "/start/days",
   gender: "/start/gender",
   goal: "/start/goal",
   place: "/start/place",
+  workout_duration: "/start/length",
 } as const satisfies Partial<Record<OnboardingQuestion, string>>;
 
 type BuiltQuestion = keyof typeof QUESTION_ROUTES;
