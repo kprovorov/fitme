@@ -1012,7 +1012,9 @@
       "options": {
         "fat-loss": "Afvallen",
         "muscle-gain": "Spieren opbouwen",
-        "general-health-fitness": "Gezonder worden"
+        "general-health-fitness": "Gezonder worden",
+        "recomposition": "Vet verliezen, spieren opbouwen",
+        "strength-performance": "Sterker worden"
       }
     },
     "experience": {
@@ -1156,6 +1158,11 @@
     "weight": "Gewicht",
     "height": "Lengte",
     "notSet": "Niet ingesteld",
+    "training": {
+      "title": "Training",
+      "daysAWeek": "Dagen per week",
+      "menuHint": "Opent een menu"
+    },
     "done": "Klaar",
     "ageValue_one": "{{count, number}} jaar",
     "ageValue_other": "{{count, number}} jaar",

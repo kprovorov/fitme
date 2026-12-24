@@ -975,7 +975,9 @@
       "options": {
         "fat-loss": "체중 감량",
         "muscle-gain": "근육 증가",
-        "general-health-fitness": "건강 개선"
+        "general-health-fitness": "건강 개선",
+        "recomposition": "체지방 감량과 근육 증가",
+        "strength-performance": "근력 향상"
       }
     },
     "experience": {
@@ -1115,6 +1117,11 @@
     "weight": "체중",
     "height": "키",
     "notSet": "설정 안 됨",
+    "training": {
+      "title": "운동",
+      "daysAWeek": "주당 운동 일수",
+      "menuHint": "메뉴를 엽니다"
+    },
     "done": "완료",
     "ageValue_other": "{{count, number}}세",
     "feet_other": "{{count, number}}피트",

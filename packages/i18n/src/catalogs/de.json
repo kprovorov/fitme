@@ -1012,7 +1012,9 @@
       "options": {
         "fat-loss": "Abnehmen",
         "muscle-gain": "Muskeln aufbauen",
-        "general-health-fitness": "Gesundheit verbessern"
+        "general-health-fitness": "Gesundheit verbessern",
+        "recomposition": "Fett verlieren, Muskeln aufbauen",
+        "strength-performance": "Kraft aufbauen"
       }
     },
     "experience": {
@@ -1156,6 +1158,11 @@
     "weight": "Gewicht",
     "height": "Größe",
     "notSet": "Nicht angegeben",
+    "training": {
+      "title": "Training",
+      "daysAWeek": "Tage pro Woche",
+      "menuHint": "Öffnet ein Menü"
+    },
     "done": "Fertig",
     "ageValue_one": "{{count, number}} Jahr",
     "ageValue_other": "{{count, number}} Jahre",

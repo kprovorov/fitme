@@ -1049,7 +1049,9 @@
       "options": {
         "fat-loss": "Perdre du poids",
         "muscle-gain": "Prendre du muscle",
-        "general-health-fitness": "Améliorer ma santé"
+        "general-health-fitness": "Améliorer ma santé",
+        "recomposition": "Perdre du gras et se muscler",
+        "strength-performance": "Gagner en force"
       }
     },
     "experience": {
@@ -1197,6 +1199,11 @@
     "weight": "Poids",
     "height": "Taille",
     "notSet": "Non renseigné",
+    "training": {
+      "title": "Entraînement",
+      "daysAWeek": "Jours par semaine",
+      "menuHint": "Ouvre un menu"
+    },
     "done": "Terminé",
     "ageValue_one": "{{count, number}} an",
     "ageValue_other": "{{count, number}} ans",

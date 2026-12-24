@@ -72,3 +72,14 @@ describe.each(appLanguages)("the %s Difficulty badge", (language) => {
     ).toStrictEqual([...difficulties].toSorted());
   });
 });
+
+// The plan form's goal tiles have their own short wording ("Gain muscle", not
+// "Gain Muscle"), and the form is to offer every goal a Profile can hold, so
+// it names every one of core's goals too.
+describe.each(appLanguages)("the %s plan form's goals", (language) => {
+  it("labels every goal id from core", () => {
+    expect(
+      Object.keys(catalogs[language].planner.goal.options).toSorted()
+    ).toStrictEqual([...goals].toSorted());
+  });
+});
