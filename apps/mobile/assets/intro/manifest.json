@@ -1,0 +1,374 @@
+{
+  "images": [
+    {
+      "appLanguage": "ca",
+      "image": "apps/mobile/assets/intro/ca/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "8280ed824809ac0daef5ad1bf572a94851f7d60a26f7edb794d17221a150a29e",
+      "source": "marketing/screenshots/framed/ca-ES/bench-press.png",
+      "sourceSha256": "74cae5467402e611348160cd94a5c04656617401959f4a86e54f04b78991a7d5"
+    },
+    {
+      "appLanguage": "ca",
+      "image": "apps/mobile/assets/intro/ca/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "f09bcbccbd5e40241e82e9c58fb4908bbd1f01fa477b71342ade6a5ccba8f0f8",
+      "source": "marketing/screenshots/framed/ca-ES/plan-detail.png",
+      "sourceSha256": "d645604d58db5935e29d260c5b4aa6e52e97dc3aca67a6441dbce2f422b38d01"
+    },
+    {
+      "appLanguage": "ca",
+      "image": "apps/mobile/assets/intro/ca/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "e5ca71ab2138e8fb8892315857c285d229687575098d6939e999b854d77a429b",
+      "source": "marketing/screenshots/framed/ca-ES/arnold-plan-proposal.png",
+      "sourceSha256": "1339f293d45328e395e1d66f7025cfaf6ceae2d2e3357e94b5f9546c4d4913ea"
+    },
+    {
+      "appLanguage": "de",
+      "image": "apps/mobile/assets/intro/de/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "b6ffda4ed703c336a39436d5c4a27444d80e113168440d80ac9b9d38e9eb7025",
+      "source": "marketing/screenshots/framed/de-DE/bench-press.png",
+      "sourceSha256": "9e3c03e4a6760a58a9e25553d75bc5e8d0a8999584b006cb5e91bb9f3cf1c321"
+    },
+    {
+      "appLanguage": "de",
+      "image": "apps/mobile/assets/intro/de/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "d1b0efcab46c5e4e876faa286c8e515496e4221469eef6d72a08db5703cfa391",
+      "source": "marketing/screenshots/framed/de-DE/plan-detail.png",
+      "sourceSha256": "ffe4c205ee59ff31d6d2abc46877eea887476b25b083c009aa245875be55e6de"
+    },
+    {
+      "appLanguage": "de",
+      "image": "apps/mobile/assets/intro/de/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "06e421bf5b46724fddc0d51a3aaed28b94868e43965699df6f1eb3ee7adb838d",
+      "source": "marketing/screenshots/framed/de-DE/arnold-plan-proposal.png",
+      "sourceSha256": "deffdf3f1ce121e968eae1eef79b60648c3fdefa1c42876d0961a6f9301c9890"
+    },
+    {
+      "appLanguage": "en",
+      "image": "apps/mobile/assets/intro/en/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "d907f708051c12d2e3c4b4332b9673fd12cde50b9b931240f045d0bbb67fe0ce",
+      "source": "marketing/screenshots/framed/en-US/bench-press.png",
+      "sourceSha256": "52e0047bd32ba8c0c28c6797361a0da7acb843d6ffb5f96514dd1d4e961bd693"
+    },
+    {
+      "appLanguage": "en",
+      "image": "apps/mobile/assets/intro/en/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "e67783607730f1652eeff24ca1665c8aad841ae34de4229d29c15c8b9776b57c",
+      "source": "marketing/screenshots/framed/en-US/plan-detail.png",
+      "sourceSha256": "f934856741a692f1f080a4ab99ab04a589d33c4223f4f2ebca50c2864811eaf8"
+    },
+    {
+      "appLanguage": "en",
+      "image": "apps/mobile/assets/intro/en/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "789d6c0ea0c7b015bd7779d9de9ba1d164f5b560cb0e5641dbc882f247b5732c",
+      "source": "marketing/screenshots/framed/en-US/arnold-plan-proposal.png",
+      "sourceSha256": "669205d81abcb48462215b7bc183ba29ef0870772e38059fd70fa27ae1a89308"
+    },
+    {
+      "appLanguage": "es",
+      "image": "apps/mobile/assets/intro/es/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "46f2c560ee31756ff41930f5ac487ff1c57effd6d2df4a84cb41caf9f80b5bca",
+      "source": "marketing/screenshots/framed/es-ES/bench-press.png",
+      "sourceSha256": "b6de7598e27aaab402de0b4f799d340adbb9fcc41aa3ef25a04ca0020bc5ccc8"
+    },
+    {
+      "appLanguage": "es",
+      "image": "apps/mobile/assets/intro/es/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "7047941632d7f0272c2b9bf9329ac7e738bdb5c8a07c42c59803d209935cf89b",
+      "source": "marketing/screenshots/framed/es-ES/plan-detail.png",
+      "sourceSha256": "5546271636d478b5844fec3a4ac09f80588ac9ab76b79658169320f651398860"
+    },
+    {
+      "appLanguage": "es",
+      "image": "apps/mobile/assets/intro/es/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "ca762e3d23dab40777976d381eb0b141486f27aef6375e2fe7ad2bd05a06eccf",
+      "source": "marketing/screenshots/framed/es-ES/arnold-plan-proposal.png",
+      "sourceSha256": "366665eba519834d0c612eb89f3128b829d3a9d2470222b9ce48a63caeb79a9e"
+    },
+    {
+      "appLanguage": "fr",
+      "image": "apps/mobile/assets/intro/fr/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "17676f631b1d045248f25624a8f7cd526e0a660d92a71a51f49ab4566e2e30fa",
+      "source": "marketing/screenshots/framed/fr-FR/bench-press.png",
+      "sourceSha256": "e01c5ae961b2b378f7b0b1026a7bd6df9aaa42984b35d0952870d2677f91a33c"
+    },
+    {
+      "appLanguage": "fr",
+      "image": "apps/mobile/assets/intro/fr/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "f8384c57bfcef6ea8d2c7ca007e4c2986a377f83d1432cde724a53c87c44eea5",
+      "source": "marketing/screenshots/framed/fr-FR/plan-detail.png",
+      "sourceSha256": "6115b5b3a5de53b5a447d41e086711c48cc4afe023da203a543487725265398c"
+    },
+    {
+      "appLanguage": "fr",
+      "image": "apps/mobile/assets/intro/fr/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "0042956ba729a3eadb2e22b03c892ad99d61b1d7ad93a11bf15f6ecdd0dda39a",
+      "source": "marketing/screenshots/framed/fr-FR/arnold-plan-proposal.png",
+      "sourceSha256": "9613b1a4a3625b82d05b75f1650d8034c788ddefb25b459029607b178b8646f5"
+    },
+    {
+      "appLanguage": "it",
+      "image": "apps/mobile/assets/intro/it/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "32ba69be045fdeb4e960d61c8b66ba448a5f6d38fd67be8b9d25522e99397eec",
+      "source": "marketing/screenshots/framed/it-IT/bench-press.png",
+      "sourceSha256": "71109b563adf69c6b323784d29beebb5e995b61b0241c77d774d40fa9494c1f8"
+    },
+    {
+      "appLanguage": "it",
+      "image": "apps/mobile/assets/intro/it/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "556d092eacd336b57c0b6df54e10792b2d2916d83b9587d05f7995de5c3c3db4",
+      "source": "marketing/screenshots/framed/it-IT/plan-detail.png",
+      "sourceSha256": "16c335e6a0c2a2e457cca213613c2061d24e3f74c0d2ed4748c8dbf9d7b3ade3"
+    },
+    {
+      "appLanguage": "it",
+      "image": "apps/mobile/assets/intro/it/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "9d08d8564b57b6e1d42bbdc114461213af1c8ad87fbad68c525109d2b62d2b7a",
+      "source": "marketing/screenshots/framed/it-IT/arnold-plan-proposal.png",
+      "sourceSha256": "f5da28134cc2acdc1c361dd407d4090fbcb47a2cd24bd5a81b722520c2f7b750"
+    },
+    {
+      "appLanguage": "ja",
+      "image": "apps/mobile/assets/intro/ja/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "585841fd0d3d728d724bbce3781806df494f3b0f890d8fa0a98ca52e35901240",
+      "source": "marketing/screenshots/framed/ja-JP/bench-press.png",
+      "sourceSha256": "41fcd870dc697003d1843f67263436b36341d75506fa8a1957dfd9094651b288"
+    },
+    {
+      "appLanguage": "ja",
+      "image": "apps/mobile/assets/intro/ja/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "fc136d42f4d22fb478f176b744ce7bd6afa93e28b2d80f2d4e02ce081f208d80",
+      "source": "marketing/screenshots/framed/ja-JP/plan-detail.png",
+      "sourceSha256": "f9dfc21bc2544af02f0fb16f82c3f51772caa550813557205ef7bfa1d755098b"
+    },
+    {
+      "appLanguage": "ja",
+      "image": "apps/mobile/assets/intro/ja/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "588037c1a2d71833e7ad515d37c5851db12e7e28c151d4bb1362e21e0771553a",
+      "source": "marketing/screenshots/framed/ja-JP/arnold-plan-proposal.png",
+      "sourceSha256": "4c38c58b097861bfda8e256dd5be5fb397739953fe71239372bbcc5cac7a6594"
+    },
+    {
+      "appLanguage": "ko",
+      "image": "apps/mobile/assets/intro/ko/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "fa9b79c33287e05c1bd8c9da49c200ba037d8882fe4950dc30e73ab0d8cc6330",
+      "source": "marketing/screenshots/framed/ko-KR/bench-press.png",
+      "sourceSha256": "e13172e28fc8e6d14b6304bac7d09bac681596549c7cdd16244eea87d9208db8"
+    },
+    {
+      "appLanguage": "ko",
+      "image": "apps/mobile/assets/intro/ko/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "8194833d7c7f6682ad23f1f82c0ff2037c8a681380d44b6f9d4abfea923ff8ea",
+      "source": "marketing/screenshots/framed/ko-KR/plan-detail.png",
+      "sourceSha256": "f91ba0a1f9783b0b1de9906f46a8f9760cbdfa643984b83da49ce761b9b050a4"
+    },
+    {
+      "appLanguage": "ko",
+      "image": "apps/mobile/assets/intro/ko/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "2e949ca06e1ab4bb92a65cb47c432fd166d4b2a03bdad10d661bd04ede435534",
+      "source": "marketing/screenshots/framed/ko-KR/arnold-plan-proposal.png",
+      "sourceSha256": "0989af29ae4d64c319af349f6b29a826b253edaa5ec0dee0f60b79b968ed446a"
+    },
+    {
+      "appLanguage": "nl",
+      "image": "apps/mobile/assets/intro/nl/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "8657ac2dbf8ba8a47e49735f83d35c610c8c7e89991fe2c6f3ccaf46bae45217",
+      "source": "marketing/screenshots/framed/nl-NL/bench-press.png",
+      "sourceSha256": "687866f79beb111846069c05ff0e7971018699386fb45639aacef09106f225f5"
+    },
+    {
+      "appLanguage": "nl",
+      "image": "apps/mobile/assets/intro/nl/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "636c8cb7ed5d7ebfb635260c4a8c531c9f11465e944f3ea86f8fb679553f74ec",
+      "source": "marketing/screenshots/framed/nl-NL/plan-detail.png",
+      "sourceSha256": "8ff333e09ab56f1b2d8e0dd3a4d286334d6b607debea12b693a0a37c199839da"
+    },
+    {
+      "appLanguage": "nl",
+      "image": "apps/mobile/assets/intro/nl/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "1baf746a130ede2daf866bd84bbd36ae4361f351c06718adf3e5a885ebd9ac6d",
+      "source": "marketing/screenshots/framed/nl-NL/arnold-plan-proposal.png",
+      "sourceSha256": "af34c3cac6613be0a7df676150c42216e3c6949fca2194958db236dd38020e1d"
+    },
+    {
+      "appLanguage": "pl",
+      "image": "apps/mobile/assets/intro/pl/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "fdf6691aa45fd282227fde15d7008f67fa5d120ff0cc61c35b25f70426205756",
+      "source": "marketing/screenshots/framed/pl-PL/bench-press.png",
+      "sourceSha256": "c2946b9ddddaa5db36d2fe189211fda38ca3ab2bc4b8bd3ac4cd3820bffd651e"
+    },
+    {
+      "appLanguage": "pl",
+      "image": "apps/mobile/assets/intro/pl/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "200bd2e25f7dea7fedb07b410c78d45e00fb2c545b16526cb076600b3903db50",
+      "source": "marketing/screenshots/framed/pl-PL/plan-detail.png",
+      "sourceSha256": "eeef4cfe19576f7950d633cb276277894a5b4e4ef9406f64a5f1e01f07be469c"
+    },
+    {
+      "appLanguage": "pl",
+      "image": "apps/mobile/assets/intro/pl/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "9176341cae0d5f9200bdd6315287f7b440e1b30bd22e89fc3f81e5e57011b55c",
+      "source": "marketing/screenshots/framed/pl-PL/arnold-plan-proposal.png",
+      "sourceSha256": "ee677ec6792f7d6ca3814bcf0ad1a68bd9eec90c9fdbb45374c40e62db426ac7"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "image": "apps/mobile/assets/intro/pt-BR/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "92e1bc7ae5e0df0e9b8af05145ef756fae9b5dcd41e091e37eaf64a69a2926a6",
+      "source": "marketing/screenshots/framed/pt-BR/bench-press.png",
+      "sourceSha256": "b5ab7d12cbda6ee65135a4ae550136493626614de5e77254e38eec3de22a4859"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "image": "apps/mobile/assets/intro/pt-BR/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "eb9072fb429a0e95832a74323288b7091ce8169943d42ba0d3db07055b1491ae",
+      "source": "marketing/screenshots/framed/pt-BR/plan-detail.png",
+      "sourceSha256": "19453a0b0a00d5519e5115e910bf048bf3baa9d7c842f841f4b7251915147716"
+    },
+    {
+      "appLanguage": "pt-BR",
+      "image": "apps/mobile/assets/intro/pt-BR/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "f34a48be6bb073cd74ae06c2ed1a6f84b61dc57ae07da3b35085161159b3497c",
+      "source": "marketing/screenshots/framed/pt-BR/arnold-plan-proposal.png",
+      "sourceSha256": "4b383e71b46190595a30805c900e961e31800bd16264b65b13a7168bff2acfdd"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "image": "apps/mobile/assets/intro/pt-PT/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "85fa8828ec953b8f076b279430b59e9e3ee06d75799d9834e37e386f4766bee5",
+      "source": "marketing/screenshots/framed/pt-PT/bench-press.png",
+      "sourceSha256": "9f5fe1869ae95b652c117dfabf53a821b7f3aa2d12c06eab436c12ca2000ef6e"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "image": "apps/mobile/assets/intro/pt-PT/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "03f322f486ffe52b9024ba94d71b5d23f6da5f4e51c77ad6990cda3aa6cb63b2",
+      "source": "marketing/screenshots/framed/pt-PT/plan-detail.png",
+      "sourceSha256": "fa4bfd458115d606652b1e1ae6af03a2c34bf76c28ce27ef8538991bc325bdc8"
+    },
+    {
+      "appLanguage": "pt-PT",
+      "image": "apps/mobile/assets/intro/pt-PT/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "58f1d622dab64db09121678ba33a7afc2564bf8396070ed20147a522eb4f2f2e",
+      "source": "marketing/screenshots/framed/pt-PT/arnold-plan-proposal.png",
+      "sourceSha256": "ff146b9a517018cd4f489f4913754a7165cd290e73c4a1b53ecd5ed881da9791"
+    },
+    {
+      "appLanguage": "uk",
+      "image": "apps/mobile/assets/intro/uk/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "d1234de4e3c7c35f3076c647713e749a2de225a5dedc40d6c3f8a2e97f739745",
+      "source": "marketing/screenshots/framed/uk-UA/bench-press.png",
+      "sourceSha256": "c4e9cc37fd8ecd0efac96f46f01594238beffad4fcca75670ff8c6eb78b3fd7b"
+    },
+    {
+      "appLanguage": "uk",
+      "image": "apps/mobile/assets/intro/uk/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "2c52ebcb64c5b7f19577e28557c6edac6c6f96a0234d8e913fe68a3c37d103e1",
+      "source": "marketing/screenshots/framed/uk-UA/plan-detail.png",
+      "sourceSha256": "fbe400c80f12e00e4ad6af8d13dea2131d66a9102f20308fcc39b7acda515e2f"
+    },
+    {
+      "appLanguage": "uk",
+      "image": "apps/mobile/assets/intro/uk/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "89e55fe15ee69f57356106b719a97e69ebe4c5f7fd76b6407c966ffeb8d6558c",
+      "source": "marketing/screenshots/framed/uk-UA/arnold-plan-proposal.png",
+      "sourceSha256": "8b0a09f52247191b1a5e9351d24f52eea36d1ac4c0b4f1d3cc38c21681ab3aec"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "image": "apps/mobile/assets/intro/zh-Hans/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "7472ae1de078d654586b7b6f10bcad3eb095dc6fc5d5f1356d1fd6b576e1121c",
+      "source": "marketing/screenshots/framed/zh-Hans-CN/bench-press.png",
+      "sourceSha256": "4ae478ba8c163114dac1717eb7debff592e08e729a9804699e782cf19cb231d4"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "image": "apps/mobile/assets/intro/zh-Hans/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "934bf089a3e122bf0f65fc746ed4387c2613eeef18e1aa99aac2cda76cdc5c21",
+      "source": "marketing/screenshots/framed/zh-Hans-CN/plan-detail.png",
+      "sourceSha256": "cc6463436cd45277cd39c5136f5d696e2eab9229b2e164b8ba83e2716be31748"
+    },
+    {
+      "appLanguage": "zh-Hans",
+      "image": "apps/mobile/assets/intro/zh-Hans/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "aec9724db760f73f8873b2d3fc73080a7e62c141d9593eab65a5d72a602b9685",
+      "source": "marketing/screenshots/framed/zh-Hans-CN/arnold-plan-proposal.png",
+      "sourceSha256": "adb666b47cf2195b03ccd0d7c8bb830db9ef1595a1e86e7ea7de979cbde42911"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "image": "apps/mobile/assets/intro/zh-Hant/bench-press.webp",
+      "scene": "bench-press",
+      "sha256": "c481fa32ee76bc195ef4f370abd9e92165741286236b2b6ff1ad12ce60bfab37",
+      "source": "marketing/screenshots/framed/zh-Hant-TW/bench-press.png",
+      "sourceSha256": "729f2141bd1f3ce7dad6a1b2b42c4c854bb5d24c59366edc1c5e29033ee01580"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "image": "apps/mobile/assets/intro/zh-Hant/plan-detail.webp",
+      "scene": "plan-detail",
+      "sha256": "dba78d7e20863a5d9c52a6b7094de3287d40e31b59e812b44aab299b03d4023d",
+      "source": "marketing/screenshots/framed/zh-Hant-TW/plan-detail.png",
+      "sourceSha256": "4c9399e19e77b16e78a2fc786884143e916ac168220eea0f1ab12fb46607f7aa"
+    },
+    {
+      "appLanguage": "zh-Hant",
+      "image": "apps/mobile/assets/intro/zh-Hant/arnold-plan-proposal.webp",
+      "scene": "arnold-plan-proposal",
+      "sha256": "82dbd707bc2f38154d1c10e405a8995f8df82dfd3104d3102e3e211c7e1c9d87",
+      "source": "marketing/screenshots/framed/zh-Hant-TW/arnold-plan-proposal.png",
+      "sourceSha256": "e87460e216bb775e90bd8dc15179cf48992d6961253381d0297033a1534d10c7"
+    }
+  ],
+  "settings": {
+    "cropHeight": 1852,
+    "webp": {
+      "alphaQuality": 90,
+      "effort": 6,
+      "quality": 85,
+      "smartSubsample": true
+    },
+    "width": 1128
+  }
+}
