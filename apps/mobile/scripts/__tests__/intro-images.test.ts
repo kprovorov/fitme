@@ -95,8 +95,8 @@ describe("the intro images' check", () => {
 
   it("fails for a new App language without images", () => {
     expect(fixture().check(["en", "uk", "sv"])).toEqual([
-      `apps/mobile/assets/intro/sv/bench-press.webp: the App language "sv" has no bench-press image. Run \`${INTRO_IMAGES_COMMAND}\`.`,
-      `apps/mobile/assets/intro/sv/plan-detail.webp: the App language "sv" has no plan-detail image. Run \`${INTRO_IMAGES_COMMAND}\`.`,
+      `apps/mobile/assets/intro/sv/bench-press.webp: the App language "sv" has no bench-press image. marketing/screenshots/selection.json has no screenshots for it: capture them, then run \`${INTRO_IMAGES_COMMAND}\`.`,
+      `apps/mobile/assets/intro/sv/plan-detail.webp: the App language "sv" has no plan-detail image. marketing/screenshots/selection.json has no screenshots for it: capture them, then run \`${INTRO_IMAGES_COMMAND}\`.`,
     ]);
   });
 

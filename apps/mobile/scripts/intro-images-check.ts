@@ -85,6 +85,18 @@ const imageProblem = (
   return undefined;
 };
 
+const missingImage = (
+  appLanguage: string,
+  scene: string,
+  { screenshotFolders }: IntroImageCheck
+) => {
+  const missing = `${introImagePath(appLanguage, scene)}: the App language "${appLanguage}" has no ${scene} image.`;
+
+  return screenshotFolders[appLanguage]
+    ? `${missing} Run \`${INTRO_IMAGES_COMMAND}\`.`
+    : `${missing} marketing/screenshots/selection.json has no screenshots for it: capture them, then run \`${INTRO_IMAGES_COMMAND}\`.`;
+};
+
 /**
  * What's wrong with the onboarding intro's images: one line per problem,
  * each naming the image and the command that fixes it, none when every App
@@ -105,7 +117,7 @@ export const introImageProblems = (check: IntroImageCheck): string[] => {
       const problem =
         entry && lookup[appLanguage]?.[scene] !== undefined
           ? imageProblem(entry, check)
-          : `${introImagePath(appLanguage, scene)}: the App language "${appLanguage}" has no ${scene} image. Run \`${INTRO_IMAGES_COMMAND}\`.`;
+          : missingImage(appLanguage, scene, check);
 
       if (problem) {
         problems.push(problem);
