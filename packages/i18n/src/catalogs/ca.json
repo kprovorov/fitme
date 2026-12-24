@@ -183,6 +183,11 @@
         "gone": "Aquesta rutina ja no està disponible.",
         "failed": "No s'ha pogut carregar aquesta rutina"
       },
+      "workout": {
+        "gone": "Aquest entrenament ja no està disponible.",
+        "failed": "No s'ha pogut carregar aquest entrenament",
+        "loading": "S'està carregant l'entrenament"
+      },
       "workoutSession": {
         "gone": "Aquesta sessió d'entrenament ja no està disponible.",
         "failed": "No s'ha pogut carregar aquesta sessió d'entrenament",
@@ -535,9 +540,6 @@
     "sets_one": "{{count, number}} sèrie",
     "sets_other": "{{count, number}} sèries",
     "sets_many": "{{count, number}} sèries",
-    "workoutSessions_one": "{{count, number}} sessió d'entrenament",
-    "workoutSessions_other": "{{count, number}} sessions d'entrenament",
-    "workoutSessions_many": "{{count, number}} sessions d'entrenament",
     "workouts_one": "{{count, number}} entrenament",
     "workouts_other": "{{count, number}} entrenaments",
     "workouts_many": "{{count, number}} entrenaments",
@@ -1647,6 +1649,49 @@
     "expired": "Aquesta verificació ha caducat. Torna a començar per obtenir un altre codi.",
     "startOver": "Torna a començar",
     "changeEmailTitle": "Confirma el correu nou"
+  },
+  "workout": {
+    "finish": "Acaba",
+    "loadErrorTitle": "No s'ha pogut carregar l'entrenament",
+    "stats": {
+      "duration": "Durada",
+      "volume": "Volum",
+      "sets": "Sèries",
+      "exercisesDone_one": "{{done, number}} d’{{count, number}} exercici completat",
+      "exercisesDone_other": "{{done, number}} de {{count, number}} exercicis completats",
+      "exercisesDone_many": "{{done, number}} de {{count, number}} exercicis completats"
+    },
+    "addExercise": "Afegeix un exercici",
+    "picker": {
+      "addExercise": "Afegeix {{name}}",
+      "replaceWith": "Substitueix per {{name}}",
+      "close": "Tanca",
+      "addTitle": "Afegeix un exercici",
+      "replaceTitle": "Substitueix l'exercici"
+    },
+    "exercise": {
+      "openHint": "Obre l'exercici",
+      "moreOptions": "Més opcions per a {{name}}",
+      "replace": "Substitueix",
+      "remove": "Elimina"
+    },
+    "editFailed": {
+      "addTitle": "No s'ha pogut afegir l'exercici",
+      "replaceTitle": "No s'ha pogut substituir l'exercici",
+      "removeTitle": "No s'ha pogut eliminar l'exercici",
+      "removeSetTitle": "No s'ha pogut eliminar la sèrie",
+      "libraryUnavailable": "La biblioteca d'exercicis no està disponible ara mateix. Torna-ho a provar.",
+      "workoutFinished": "Aquest entrenament ja ha acabat.",
+      "rateLimited": "Massa sol·licituds: torna-ho a provar d'aquí a {{seconds, number}} s.",
+      "generic": "Comprova la connexió i torna-ho a provar."
+    },
+    "toWorkout": "Ves a l'entrenament"
+  },
+  "workoutExercise": {
+    "loadErrorTitle": "No s'ha pogut carregar l'exercici",
+    "howTo": "Com es fa?",
+    "guideHint": "Obre la guia de l'exercici",
+    "tab": "{{exercise}}, sèries registrades: {{logged, number}} de {{total, number}}"
   },
   "workoutSession": {
     "finish": "Acaba",

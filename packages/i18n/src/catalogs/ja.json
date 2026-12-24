@@ -177,6 +177,11 @@
         "gone": "このメニューは利用できなくなりました。",
         "failed": "メニューを読み込めませんでした"
       },
+      "workout": {
+        "gone": "このワークアウトは利用できなくなりました。",
+        "failed": "ワークアウトを読み込めませんでした",
+        "loading": "ワークアウトを読み込み中"
+      },
       "workoutSession": {
         "gone": "このトレーニングセッションは利用できなくなりました。",
         "failed": "トレーニングセッションを読み込めませんでした",
@@ -489,7 +494,6 @@
     "minutes_other": "{{count, number}}分",
     "reps_other": "{{count, number}}回",
     "sets_other": "{{count, number}}セット",
-    "workoutSessions_other": "{{count, number}}回のワークアウト",
     "workouts_other": "{{count, number}}ワークアウト",
     "routines_other": "{{count, number}}メニュー"
   },
@@ -1527,6 +1531,47 @@
     "expired": "認証の有効期限が切れました。最初からやり直して、新しいコードを取得してください。",
     "startOver": "最初からやり直す",
     "changeEmailTitle": "新しいメールアドレスを確認"
+  },
+  "workout": {
+    "finish": "終了",
+    "loadErrorTitle": "ワークアウトを読み込めませんでした",
+    "stats": {
+      "duration": "時間",
+      "volume": "総負荷量",
+      "sets": "セット",
+      "exercisesDone_other": "{{count, number}}種目中{{done, number}}種目完了"
+    },
+    "addExercise": "種目を追加",
+    "picker": {
+      "addExercise": "{{name}}を追加",
+      "replaceWith": "{{name}}に変更",
+      "close": "閉じる",
+      "addTitle": "種目を追加",
+      "replaceTitle": "種目を変更"
+    },
+    "exercise": {
+      "openHint": "種目を開きます",
+      "moreOptions": "{{name}}のその他のオプション",
+      "replace": "変更",
+      "remove": "削除"
+    },
+    "editFailed": {
+      "addTitle": "種目を追加できませんでした",
+      "replaceTitle": "種目を変更できませんでした",
+      "removeTitle": "種目を削除できませんでした",
+      "removeSetTitle": "セットを削除できませんでした",
+      "libraryUnavailable": "現在、種目ライブラリを利用できません。もう一度お試しください。",
+      "workoutFinished": "このワークアウトはすでに終了しています。",
+      "rateLimited": "リクエストが多すぎます。{{seconds, number}}秒後にお試しください。",
+      "generic": "接続を確認して、もう一度お試しください。"
+    },
+    "toWorkout": "ワークアウトへ"
+  },
+  "workoutExercise": {
+    "loadErrorTitle": "種目を読み込めませんでした",
+    "howTo": "やり方",
+    "guideHint": "種目のガイドを開きます",
+    "tab": "{{exercise}}、記録済みのセット：{{total, number}}セット中{{logged, number}}セット"
   },
   "workoutSession": {
     "finish": "終了",
