@@ -26,6 +26,10 @@ import SummaryWeightScreen from "~/app/start/summary/weight";
 import AuthSync from "~/components/auth-sync";
 import Authenticated from "~/components/authenticated";
 import { useOpenOnboarding } from "~/hooks/open-onboarding";
+import {
+  profileChangesQueueOf,
+  setProfileChanges,
+} from "~/hooks/profile-change-queue";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useScreenEvents } from "~/hooks/screen-events";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
@@ -928,6 +932,19 @@ describe("getting to and from the summary", () => {
 
     expect(sent()).toEqual([{ goal: "fat-loss" }]);
     expect(saved()).toMatchObject(PROFILE);
+  });
+
+  it("never holds a User up with changes another one left behind", async () => {
+    await launch();
+    // Left without a sign-out in between, which would have dropped them.
+    setProfileChanges(profileChangesQueueOf("user_other"), {
+      changes: [{ goal: "fat-loss" }],
+      failure: new Error("Not saved"),
+    });
+    await press("Get my plan");
+
+    expect(sent()).toEqual([]);
+    expect(openScreens()).toEqual([HOME]);
   });
 
   it("shows a failed read of the Profile with Try Again", async () => {
