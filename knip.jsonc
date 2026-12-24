@@ -81,6 +81,10 @@
       ],
     },
     "apps/mobile": {
+      // Mobile depends on eve for its client only and holds no agent: the
+      // plugin would take the app's own hooks/ for eve's and count every file
+      // in it as an entry, hiding its unused exports.
+      "eve": false,
       "entry": [
         // Platform files Metro picks by suffix instead of an import.
         "**/*.{android,ios,native,web}.{ts,tsx}",

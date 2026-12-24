@@ -15,7 +15,6 @@ export const equipmentInCoreOrder = store.inOrder;
 
 export const getEquipmentChoice = store.get;
 export const setEquipmentChoice = store.set;
-export const forgetEquipmentChoice = store.forget;
 export const resetEquipmentChoices = store.resetAll;
 export const newEquipmentChoiceKey = store.newKey;
 export const useEquipmentChoiceOpening = store.useOpening;

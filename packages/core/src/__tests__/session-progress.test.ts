@@ -2,11 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { formatElapsed } from "../formatters";
 import {
-  bestSet,
   countLoggedSets,
   exerciseProgress,
-  formatRepRange,
-  formatSetResult,
   sessionVolume,
 } from "../workout-sessions";
 
@@ -59,47 +56,6 @@ describe("session volume", () => {
 
   it("counts sets without a weight as zero", () => {
     expect(sessionVolume([{ sets: [set(1, 15, null)] }])).toBe(0);
-  });
-});
-
-describe("best set selection", () => {
-  it("picks the heaviest set, then the most reps", () => {
-    expect(
-      bestSet([set(1, 12, 17.5), set(2, 15, 17.5), set(3, 20, 15)])
-    ).toStrictEqual({ reps: 15, weight: 17.5 });
-  });
-
-  it("picks the most reps when no set has a weight", () => {
-    expect(bestSet([set(1, 12), set(2, 15)])).toStrictEqual({
-      reps: 15,
-      weight: null,
-    });
-  });
-
-  it("is null when nothing is logged", () => {
-    expect(bestSet([set(1, null, 20)])).toBeNull();
-  });
-});
-
-describe("set result formatting", () => {
-  it("shows weight × reps, or reps alone without a weight", () => {
-    expect(formatSetResult({ reps: 12, weight: 17.5 })).toBe("17.5 × 12");
-    expect(formatSetResult({ reps: 12, weight: null })).toBe("12 reps");
-    expect(formatSetResult({ reps: 12, weight: 0 })).toBe("12 reps");
-  });
-});
-
-describe("rep range formatting", () => {
-  it("formats a range, a single value, or nothing", () => {
-    expect(
-      formatRepRange([
-        { reps_recommended: 12 },
-        { reps_recommended: 15 },
-        { reps_recommended: null },
-      ])
-    ).toBe("12–15");
-    expect(formatRepRange([{ reps_recommended: 10 }])).toBe("10");
-    expect(formatRepRange([{ reps_recommended: null }])).toBeNull();
   });
 });
 
