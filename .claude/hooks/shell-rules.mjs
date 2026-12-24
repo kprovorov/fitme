@@ -902,6 +902,10 @@ const createParser = () => ({
   },
 });
 
+// The wrapper that runs a check in one of the machine-wide check slots, past
+// its path (`commandName` drops it).
+const CHECK_LOCK = "with-check-lock.sh";
+
 // Commands that run the command after them, each with its options taking a
 // value: `sudo -u me timeout 5 x` runs `timeout`.
 const WRAPPERS = new Map([
@@ -911,8 +915,29 @@ const WRAPPERS = new Map([
   ["nice", new Set(["-n", "--adjustment"])],
   ["nohup", new Set()],
   ["time", new Set()],
-  // scripts/with-check-lock.sh, run with a path (`commandName` drops it).
-  ["with-check-lock.sh", new Set()],
+  [CHECK_LOCK, new Set()],
+  [
+    "xargs",
+    new Set([
+      "-a",
+      "-d",
+      "-E",
+      "-I",
+      "-J",
+      "-L",
+      "-n",
+      "-P",
+      "-R",
+      "-S",
+      "-s",
+      "--arg-file",
+      "--delimiter",
+      "--max-args",
+      "--max-chars",
+      "--max-procs",
+      "--process-slot-var",
+    ]),
+  ],
   [
     "sudo",
     new Set([
@@ -1680,19 +1705,24 @@ const PACKAGE_MANAGERS = new Set(["bunx", "npm", "npx", "pnpm", "yarn"]);
 // `check:local`.
 const TEST_SCRIPT = /^(?:test(?::\S*)?|typecheck|check:local)$/u;
 
-// Package manager options taking the next word as their value, and yarn's
-// `workspace <name>`.
-const PACKAGE_MANAGER_VALUE_OPTIONS = new Set([
-  "--dir",
+// Package manager options naming the directory it runs in, and the ones that
+// pick workspaces, yarn's `workspace <name>` included.
+const DIRECTORY_OPTIONS = new Set(["--dir", "--prefix", "-C"]);
+
+const WORKSPACE_OPTIONS = new Set([
   "--filter",
-  "--loglevel",
-  "--prefix",
-  "--reporter",
   "--workspace",
-  "--workspace-concurrency",
-  "-C",
   "-F",
   "workspace",
+]);
+
+// Every package manager option taking the next word as its value.
+const PACKAGE_MANAGER_VALUE_OPTIONS = new Set([
+  ...DIRECTORY_OPTIONS,
+  ...WORKSPACE_OPTIONS,
+  "--loglevel",
+  "--reporter",
+  "--workspace-concurrency",
 ]);
 
 // Package manager commands that only look a package up, never run it
@@ -1799,11 +1829,9 @@ const truncatesTestOutput = (pipeline) =>
     );
   });
 
-// The wrapper that runs a check in one of the machine-wide check slots.
-const CHECK_LOCK = "with-check-lock.sh";
-
 // Root scripts standing for a workspace: `pnpm api test` is
-// `pnpm --filter @fitme/api test`. The tests hold it to package.json.
+// `pnpm --filter @fitme/api test`. The tests fail when package.json
+// has one this lacks.
 const WORKSPACE_ALIASES = new Set([
   "api",
   "api-client",
@@ -1820,17 +1848,7 @@ const WORKSPACE_ALIASES = new Set([
 // Package manager commands that run the tool or script named after them.
 const RUN_COMMANDS = new Set(["dlx", "exec", "run", "run-script"]);
 
-// Package manager options naming the directory it runs in, and the ones that
-// pick workspaces.
-const DIRECTORY_OPTIONS = new Set(["--dir", "--prefix", "-C"]);
-
-const WORKSPACE_OPTIONS = new Set([
-  "--filter",
-  "--workspace",
-  "-F",
-  "workspace",
-]);
-
+// `apps/web`, `/abs/fitme/packages/core`: a workspace's directory.
 const WORKSPACE_DIRECTORY = /(?:^|\/)(?:apps|packages)\/[^/]+\/?$/u;
 
 // Package scripts that run turbo, jest, vitest or ultracite, and the ones that

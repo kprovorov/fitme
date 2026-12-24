@@ -24,6 +24,12 @@ const ZSH_PATH_REASON = /zsh ties the lowercase `path` array to `PATH`/u;
 const OUTPUT_FORMAT_REASON = /--output-format json/u;
 const GITLEAKS_REASON = /gitleaks masks nothing without `--redact`/u;
 
+// A root package script that only names a workspace: `pnpm api …`.
+const WORKSPACE_ALIAS = /^pnpm --filter \S+$/u;
+
+// Longer than the hook takes to start and read its stdin.
+const LATE_PAYLOAD_MS = 500;
+
 const INSTALL_REASON =
   /run `pnpm install` \(or `scripts\/setup\.sh`\) first; the shell-rule hook can't run without node_modules/u;
 
@@ -262,7 +268,7 @@ void describe("the PreToolUse hook", () => {
 
     const exited = once(hook, "exit");
 
-    await setTimeout(500);
+    await setTimeout(LATE_PAYLOAD_MS);
     hook.stdin.end(
       JSON.stringify({
         tool_input: { command: "timeout 90 pnpm test:hooks" },
@@ -897,6 +903,8 @@ void describe("local checks outside the check lock", () => {
     "git fetch origin && pnpm typecheck",
     "FOO=1 pnpm test > /tmp/checks.log 2>&1",
     "time pnpm test",
+    "git diff --name-only -z | xargs -0 pnpm exec ultracite check",
+    "git diff --name-only | xargs -n 20 pnpm exec ultracite fix",
     'echo "$(pnpm test)"',
     "x=$(pnpm exec ultracite check)",
     "scripts/with-check-lock.sh pnpm check && pnpm typecheck",
@@ -918,6 +926,7 @@ void describe("local checks outside the check lock", () => {
     'echo "$(scripts/with-check-lock.sh pnpm test)"',
     // These take a slot themselves.
     "pnpm check:local",
+    "git diff --name-only -z | xargs -0 scripts/with-check-lock.sh pnpm exec ultracite check",
     "pnpm check:local --force > /tmp/checks.log 2>&1",
     "scripts/check-local.sh",
     // A dev server would hold a slot for as long as it runs.
@@ -972,7 +981,7 @@ void describe("local checks outside the check lock", () => {
     );
 
     const aliases = Object.entries(scripts).flatMap(([alias, script]) =>
-      /^pnpm --filter \S+$/u.test(script) ? [alias] : []
+      WORKSPACE_ALIAS.test(script) ? [alias] : []
     );
 
     assert.ok(aliases.includes("api"));
