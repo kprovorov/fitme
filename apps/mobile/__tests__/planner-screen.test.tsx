@@ -15,6 +15,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import PlannerScreen from "~/app/planner";
+import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useAppLanguageSync } from "~/lib/i18n";
 import { getTabTitle } from "~/lib/tabs";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -109,6 +110,21 @@ const mount = async ({ waitForProfile = true } = {}) => {
   if (waitForProfile) {
     await settle(queryClient);
   }
+};
+
+/** Another screen (Profile, Edit Profile) reads the Profile first. */
+const readProfileBefore = async () => {
+  queryClient = createTestQueryClient();
+  await queryClient.fetchQuery(useProfileQuery.getFetchOptions());
+};
+
+/** Opens the planner over a client that may hold a Profile already. */
+const openOn = async (client: typeof queryClient) => {
+  await render(
+    <QueryClientProvider client={client}>
+      <Planner />
+    </QueryClientProvider>
+  );
 };
 
 const send = async (label = "Get my plan!") => {
@@ -267,6 +283,56 @@ describe("PlannerScreen", () => {
     expect(request).toContain("- Experience: Advanced");
     expect(request).toContain("- Frequency: 4 days per week");
     expect(request).toContain("- Workout duration: 75 minutes");
+  });
+
+  it("opens on a Profile already read, before any new read lands", async () => {
+    backend.seedProfile(FAKE_USER_ID, SAVED);
+    await readProfileBefore();
+    const release = fakePublicApi.pause(PROFILE_GET);
+    await openOn(queryClient);
+
+    expect(screen.getByTestId("goal-strength-performance")).toBeChecked();
+    expect(screen.getByText("75 minutes")).toBeTruthy();
+
+    await act(async () => {
+      release();
+      await settle(queryClient);
+    });
+
+    expect(screen.getByTestId("goal-strength-performance")).toBeChecked();
+  });
+
+  it("takes the answers changed since the Profile was read", async () => {
+    backend.seedProfile(FAKE_USER_ID, SAVED);
+    await readProfileBefore();
+    // Arnold saves new ones meanwhile.
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID, {
+      ...SAVED,
+      goal: "fat-loss",
+      place: "gym",
+    });
+    const release = fakePublicApi.pause(PROFILE_GET);
+    await openOn(queryClient);
+
+    // The one read: the User changes the length before the refresh lands.
+    expect(screen.getByTestId("goal-strength-performance")).toBeChecked();
+    await fireEvent(screen.getByTestId(SLIDER), "valueChange", 30);
+
+    await act(async () => {
+      release();
+      await settle(queryClient);
+    });
+
+    expect(screen.getByTestId("goal-fat-loss")).toBeChecked();
+
+    await fireEvent.press(screen.getByText("Get my plan!"));
+    await settle(queryClient);
+
+    const request = sentRequest().params.initialMessage;
+    expect(request).toContain("- Goal: Lose Weight");
+    expect(request).toContain("- Place: Gym");
+    expect(request).toContain("- Workout duration: 30 minutes");
   });
 
   it("moves the length in steps of 15 minutes and takes a saved one to the nearest", async () => {

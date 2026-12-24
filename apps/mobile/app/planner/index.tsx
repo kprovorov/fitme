@@ -120,6 +120,8 @@ const RadioGroupItemWithLabel = ({
 
   return (
     <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isSelected, disabled }}
       className={`bg-card flex flex-1 flex-row items-center justify-start gap-2 rounded-lg border-2 p-4 ${
         isSelected ? "border-primary" : "border-transparent"
       } ${disabled ? "opacity-50" : ""}`}
@@ -218,6 +220,8 @@ const RadioGroupItemTile = ({
 
   return (
     <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isSelected, disabled }}
       className={`bg-card flex flex-1 flex-col items-center justify-start gap-2 rounded-lg border-2 py-1 ${
         isSelected ? "border-primary" : "border-transparent"
       } ${disabled ? "opacity-50" : ""}`}
@@ -263,6 +267,10 @@ const GoalOptions = ({
               value={option}
             />
           ))}
+          {/* A last row short of a tile keeps its tile as wide as the rest. */}
+          {stacked || row.length === GOAL_TILES_PER_ROW ? null : (
+            <View className="flex-1" />
+          )}
         </View>
       ))}
     </View>
@@ -384,12 +392,13 @@ type PlanField = keyof PlanFormValues;
 
 /**
  * The plan form starts on the User's Training preferences (ADR 0034): from
- * the Profile already read, at once, or, when it's read only now, filled in
- * as it lands. It never waits for the Profile: a Profile that can't be read,
- * or none, leaves the form as it starts without one. A Profile landing late
- * fills in only what the User hasn't changed yet, and only once, so a later
- * refresh never moves an answer. Nothing here is saved to the Profile: the
- * form's answers are for this request.
+ * the Profile already read, at once, and from each newer answer as it lands
+ * (the first read, or the refresh of one read before a change made through
+ * Arnold or elsewhere). It never waits for the Profile: a Profile that can't
+ * be read, or none, leaves the form as it starts without one. A Profile
+ * landing late fills in only what the User hasn't changed, so it never moves
+ * an answer of theirs. Nothing here is saved to the Profile: the form's
+ * answers are for this request.
  */
 const usePlanFormFromProfile = () => {
   const { data: profile } = useProfileQuery();
@@ -399,9 +408,10 @@ const usePlanFormFromProfile = () => {
     resolver: zodResolver(formSchema),
   });
 
-  // Whether the Profile has filled the form in: at once, when it was read
-  // before the form opened.
-  const filledIn = useRef(profile !== undefined);
+  // The Profile the form was last filled in from: the one already read when
+  // it opened. A refresh answering the same keeps its object (react-query's
+  // structural sharing), so only a changed Profile fills it in again.
+  const filledFrom = useRef(profile);
   // The fields the User changed, whatever they picked (a place picked equal
   // to where the form started is still theirs).
   const changedByUser = useRef(new Set<string>());
@@ -421,11 +431,11 @@ const usePlanFormFromProfile = () => {
   );
 
   useEffect(() => {
-    if (profile === undefined || filledIn.current) {
+    if (profile === undefined || profile === filledFrom.current) {
       return;
     }
 
-    filledIn.current = true;
+    filledFrom.current = profile;
 
     const start = planFormStartOf(trainingPreferencesOf(profile));
     const untouched = (field: PlanField) => !changedByUser.current.has(field);
