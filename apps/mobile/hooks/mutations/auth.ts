@@ -6,6 +6,7 @@ import type { ReverifiedResult } from "~/hooks/reverification";
 import { analytics } from "~/lib/analytics";
 import { clearSavedArnoldConversation } from "~/lib/arnold-chat";
 import { getClerk } from "~/lib/clerk";
+import { signedOutStart } from "~/lib/new-onboarding";
 
 export const useLogoutMutation = createMutation({
   mutationFn: async (): Promise<void> => {
@@ -77,7 +78,7 @@ export const useDeleteUserMutation = createMutation<
   },
   onSuccess: (outcome) => {
     if (outcome === "deleted") {
-      router.replace("/auth");
+      router.replace(signedOutStart());
     }
   },
 });

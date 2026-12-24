@@ -23,6 +23,7 @@ import {
   loadSavedArnoldConversation,
   saveArnoldSession,
 } from "~/lib/arnold-chat";
+import { overrideNewOnboarding } from "~/lib/new-onboarding";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeClerk } from "~/test-utils/fake-clerk";
 import { FAKE_USER_ID } from "~/test-utils/fake-public-api";
@@ -270,6 +271,15 @@ describe.each([
     expect(hasConversation()).toBe(false);
     expect(paths().at(-1)).toBe("/auth");
     expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it("lands on the new Welcome with the new onboarding on", async () => {
+    overrideNewOnboarding(true);
+    await openSheet();
+    await press("delete-account-confirm");
+
+    expect(fakeClerk.deleted).toBe(true);
+    expect(paths().at(-1)).toBe("/start");
   });
 
   it('asks "Confirm it\'s you" first when Clerk wants it, then deletes', async () => {

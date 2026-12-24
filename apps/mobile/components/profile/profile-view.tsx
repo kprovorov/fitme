@@ -26,6 +26,7 @@ import {
   openUrl,
 } from "~/lib/external-links";
 import { useAppLanguage, useI18n } from "~/lib/i18n";
+import { isNewOnboardingOn, NEW_ONBOARDING_START } from "~/lib/new-onboarding";
 import { measurementSystemOf } from "~/lib/profile";
 import { showToast } from "~/lib/toast";
 import { getProfileHeader } from "~/lib/user-name";
@@ -152,7 +153,10 @@ const ProfileView = () => {
       showToast(t("profile.logOutFailed"));
     },
     onSuccess: () => {
-      router.replace("/auth/login");
+      // With the new onboarding on, its Welcome, which has Log In.
+      router.replace(
+        isNewOnboardingOn() ? NEW_ONBOARDING_START : "/auth/login"
+      );
     },
   });
 

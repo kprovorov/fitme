@@ -11,6 +11,7 @@ import { closeOpenSetNote } from "~/hooks/open-set-note";
 import { resetPlanDrafts } from "~/hooks/plan-draft";
 import { resetAnalyticsIdentity } from "~/lib/analytics";
 import { overrideAnalyticsDecision } from "~/lib/analytics-decision";
+import { overrideNewOnboarding } from "~/lib/new-onboarding";
 import { forgetOpenedOnboarding } from "~/lib/onboarding";
 import { forgetOnboardingDraft } from "~/lib/onboarding-draft";
 import { resetDeviceLanguages } from "~/test-utils/device-locales";
@@ -150,6 +151,12 @@ afterEach(() => {
   resetAnalyticsIdentity();
   process.env.EXPO_PUBLIC_POSTHOG_KEY = TEST_POSTHOG_KEY;
   overrideAnalyticsDecision(true);
+});
+
+// Every test starts with the new onboarding off, whatever the last one
+// switched (`overrideNewOnboarding`).
+afterEach(() => {
+  overrideNewOnboarding(false);
 });
 
 // Every test starts with no haptic recorded.

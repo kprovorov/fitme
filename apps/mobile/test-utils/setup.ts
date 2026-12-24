@@ -29,6 +29,9 @@
  * development build under Jest: a test reads what the app sent through
  * `sentAnalytics`.
  *
+ * The new onboarding's flag is off (`overrideNewOnboarding(false)`), whatever
+ * `EXPO_PUBLIC_NEW_ONBOARDING` the shell has: a test switches it on itself.
+ *
  * `~/components/ui/context-menu` stays the real one; a test that long-presses
  * a menu mocks it with `context-menu-stub.tsx`, as with the dropdown menu.
  *
@@ -50,6 +53,7 @@ import { jest } from "@jest/globals";
 import { setI18n } from "react-i18next";
 
 import { overrideAnalyticsDecision } from "~/lib/analytics-decision";
+import { overrideNewOnboarding } from "~/lib/new-onboarding";
 import type * as DeviceLocales from "~/test-utils/device-locales";
 import type * as FakeAnalytics from "~/test-utils/fake-analytics";
 import { TEST_POSTHOG_KEY } from "~/test-utils/fake-analytics";
@@ -63,6 +67,8 @@ setI18n(createI18n("en"));
 process.env.EXPO_PUBLIC_POSTHOG_KEY = TEST_POSTHOG_KEY;
 
 overrideAnalyticsDecision(true);
+
+overrideNewOnboarding(false);
 
 jest.mock(
   "posthog-react-native",
