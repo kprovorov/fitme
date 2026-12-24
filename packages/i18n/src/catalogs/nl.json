@@ -914,6 +914,7 @@
     "questions": {
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "Vraag {{current, number}} van {{total, number}}",
+      "pickToContinue": "Kies een antwoord om door te gaan.",
       "changeLater": "Je kunt dit later aanpassen in Profiel.",
       "goal": {
         "title": "Wat is je belangrijkste doel?",

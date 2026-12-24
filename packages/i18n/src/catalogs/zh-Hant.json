@@ -877,6 +877,7 @@
     "questions": {
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "第 {{current, number}} 題，共 {{total, number}} 題",
+      "pickToContinue": "選擇一個答案以繼續。",
       "changeLater": "之後可以在個人資料中修改。",
       "goal": {
         "title": "你的主要目標是什麼？",

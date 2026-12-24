@@ -914,6 +914,7 @@
     "questions": {
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "Question {{current, number}} of {{total, number}}",
+      "pickToContinue": "Pick an answer to continue.",
       "changeLater": "You can change this later in Profile.",
       "goal": {
         "title": "What’s your main goal?",

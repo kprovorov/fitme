@@ -32,6 +32,7 @@ export interface ChoiceLabels {
   movementPattern: (id: MovementPattern) => string;
   muscleGroup: (id: LegacyMuscleGroup | MuscleGroup) => string;
   place: (id: Place) => string;
+  placeDescription: (id: Place) => string;
 }
 
 type ChoiceSection = keyof ChoiceLabels;
@@ -64,6 +65,7 @@ export const choiceLabels = (t: TFunction): ChoiceLabels => {
     movementPattern: label("movementPattern"),
     muscleGroup: label("muscleGroup"),
     place: label("place"),
+    placeDescription: label("placeDescription"),
   };
 };
 

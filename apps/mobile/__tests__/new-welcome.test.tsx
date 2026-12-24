@@ -3,8 +3,9 @@
  * expo-router over the fake Clerk User: with the flag off a signed-out User
  * starts on today's auth Welcome, as before; with it on, on the new Welcome,
  * whose buttons open today's sign-up and Log In, and which logging in leaves
- * for the Workout tab with nothing underneath. In English, Ukrainian and
- * German.
+ * for the Workout tab with nothing underneath. Get started opens the first
+ * question (`onboarding-questions.test.tsx` goes through them). In English,
+ * Ukrainian and German.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ import { Text } from "react-native";
 
 import AuthLayout from "~/app/auth/_layout";
 import StartLayout from "~/app/start/_layout";
+import GoalQuestionScreen from "~/app/start/goal";
 import WelcomeScreen from "~/app/start/index";
 import Authenticated from "~/components/authenticated";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
@@ -102,6 +104,7 @@ const launch = async (path = "/") => {
       "auth/register": RegisterStub,
       profile: ProfileStub,
       "start/_layout": StartLayout,
+      "start/goal": GoalQuestionScreen,
       "start/index": WelcomeScreen,
     },
     path
@@ -196,12 +199,12 @@ describe("with the flag on", () => {
     ).toBeTruthy();
   });
 
-  it("opens today's sign-up from Get started, and back", async () => {
+  it("opens the first question from Get started, and back", async () => {
     await launch();
     await press("Get started");
 
-    expect(pathname).toBe("/auth/register");
-    expect(screen.getByText("Sign Up")).toBeTruthy();
+    expect(pathname).toBe("/start/goal");
+    expect(openScreens()).toEqual([NEW_WELCOME, "start/goal"]);
 
     await change(() => router.back());
 
@@ -242,14 +245,6 @@ describe("with the flag on", () => {
     expect(openScreens()).toEqual([HOME]);
   });
 
-  it("leaves for the Workout tab with nothing under it on signing up", async () => {
-    await launch();
-    await press("Get started");
-    await signIn();
-
-    expect(openScreens()).toEqual([HOME]);
-  });
-
   it("hides the photo and the logo from VoiceOver", async () => {
     await launch();
 
@@ -284,7 +279,7 @@ describe("with the flag on", () => {
 
       await change(() => router.back());
       await press(getStarted);
-      expect(pathname).toBe("/auth/register");
+      expect(pathname).toBe("/start/goal");
     }
   );
 });
