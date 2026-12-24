@@ -28,6 +28,12 @@ const EDGE_GAP = 16;
 const TITLE_MAX_FONT_SCALE = 60 / 34;
 
 interface QuestionScreenProps {
+  /**
+   * Under the caption, above the space the controls are centred in (height's
+   * and weight's unit tabs). A screen whose controls must line up with one
+   * that has it (age's wheel with height's) reserves its room.
+   */
+  accessory?: ReactNode;
   /** What it asks, in the middle of the space under the caption. */
   children: ReactNode;
   /** Whether Continue is on: something is picked, or a value is set. */
@@ -47,6 +53,7 @@ interface QuestionScreenProps {
  * under the header and above Continue, which stays where it is. While Continue is off VoiceOver says why.
  */
 export const QuestionScreen = ({
+  accessory,
   canContinue,
   caption,
   children,
@@ -100,6 +107,9 @@ export const QuestionScreen = ({
             </H1>
             <Text className="text-muted-foreground">{caption}</Text>
           </View>
+          {accessory === undefined ? null : (
+            <View className="pt-md">{accessory}</View>
+          )}
           <View className="grow justify-center py-7.5">{children}</View>
         </ScrollView>
         {/* Figma's scroll edge effects: what scrolls under the header and

@@ -1,5 +1,5 @@
 /**
- * The onboarding questions' order (FIT-1320, FIT-1324): which are asked, each one's
+ * The onboarding questions' order (FIT-1320, FIT-1324, FIT-1328): which are asked, each one's
  * place among all nine, where Continue leads and where Get started goes on.
  */
 import { describe, expect, it } from "@jest/globals";
@@ -23,7 +23,7 @@ const draftWith = (answers: OnboardingDraft["answers"]): OnboardingDraft => ({
 });
 
 describe("the order", () => {
-  it("asks the questions built so far, in the order of all nine", () => {
+  it("asks all nine questions, in their order", () => {
     expect(askedQuestions).toEqual([
       "goal",
       "experience_level",
@@ -31,21 +31,29 @@ describe("the order", () => {
       "workout_duration",
       "place",
       "gender",
+      "age",
+      "height",
+      "weight",
     ]);
   });
 
-  it("counts every question, built or not", () => {
+  it("counts every question", () => {
     expect(QUESTION_COUNT).toBe(9);
-    expect(askedQuestions.map(questionPosition)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(askedQuestions.map(questionPosition)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ]);
   });
 
-  it("goes on to the next question asked, past the ones not built", () => {
+  it("goes on to the next question, then on past the last", () => {
     expect(stepAfter("goal")).toBe("/start/experience");
     expect(stepAfter("experience_level")).toBe("/start/days");
     expect(stepAfter("frequency")).toBe("/start/length");
     expect(stepAfter("workout_duration")).toBe("/start/place");
     expect(stepAfter("place")).toBe("/start/gender");
-    expect(stepAfter("gender")).toBe(AFTER_QUESTIONS);
+    expect(stepAfter("gender")).toBe("/start/age");
+    expect(stepAfter("age")).toBe("/start/height");
+    expect(stepAfter("height")).toBe("/start/weight");
+    expect(stepAfter("weight")).toBe(AFTER_QUESTIONS);
   });
 });
 
@@ -77,15 +85,35 @@ describe("going on", () => {
     ).toEqual(["/start/goal", "/start/experience", "/start/days"]);
   });
 
+  it("goes on from height when only age is confirmed of the three", () => {
+    expect(
+      resumeSteps(
+        draftWith({
+          age: { confirmed: 30, picked: 30 },
+          experience_level: { confirmed: "advanced", picked: "advanced" },
+          frequency: { confirmed: 4, picked: 4 },
+          gender: { confirmed: "male", picked: "male" },
+          goal: { confirmed: "fat-loss", picked: "fat-loss" },
+          height: { confirmed: null, picked: 180 },
+          place: { confirmed: "home", picked: "home" },
+          workout_duration: { confirmed: 60, picked: 60 },
+        })
+      ).at(-1)
+    ).toBe("/start/height");
+  });
+
   it("goes on past the questions once every one asked is confirmed", () => {
     expect(
       resumeSteps(
         draftWith({
+          age: { confirmed: 30, picked: 30 },
           experience_level: { confirmed: "advanced", picked: "advanced" },
           frequency: { confirmed: 4, picked: 4 },
           gender: { confirmed: "male", picked: "male" },
           goal: { confirmed: "fat-loss", picked: "fat-loss" },
           place: { confirmed: "home", picked: "home" },
+          height: { confirmed: 180, picked: 180 },
+          weight: { confirmed: 82, picked: 82 },
           workout_duration: { confirmed: 60, picked: 60 },
         })
       )
@@ -96,6 +124,9 @@ describe("going on", () => {
       "/start/length",
       "/start/place",
       "/start/gender",
+      "/start/age",
+      "/start/height",
+      "/start/weight",
       AFTER_QUESTIONS,
     ]);
   });

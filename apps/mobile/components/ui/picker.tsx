@@ -3,6 +3,8 @@ import {
   Text as SwiftUIText,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityLabel as spokenLabel,
+  accessibilityValue as spokenValue,
   foregroundStyle,
   pickerStyle,
   tag,
@@ -17,11 +19,20 @@ import { cn } from "~/lib/utils";
 type PickerValue = string | number;
 
 interface PickerOption<TValue extends PickerValue> {
+  /** What VoiceOver reads for the option, when its label isn't enough ("ft, in"). */
+  accessibilityLabel?: string;
   label: string;
   value: TValue;
 }
 
 interface PickerProps<TValue extends PickerValue> {
+  /** What VoiceOver calls the control. */
+  accessibilityLabel?: string;
+  /**
+   * What VoiceOver reads as the control's value ("178 centimeters"), in
+   * place of the selected option's label.
+   */
+  accessibilityValue?: string;
   className?: string;
   /** Shown next to (or above) the control, depending on the style. */
   label?: string;
@@ -38,6 +49,8 @@ interface PickerProps<TValue extends PickerValue> {
  * option values round-trip as-is.
  */
 const Picker = <TValue extends PickerValue>({
+  accessibilityLabel,
+  accessibilityValue,
   options,
   value,
   onValueChange,
@@ -63,7 +76,12 @@ const Picker = <TValue extends PickerValue>({
     >
       <SwiftUIPicker
         label={label}
-        modifiers={[pickerStyle(variant), tint(theme.primary)]}
+        modifiers={[
+          pickerStyle(variant),
+          tint(theme.primary),
+          ...(accessibilityLabel ? [spokenLabel(accessibilityLabel)] : []),
+          ...(accessibilityValue ? [spokenValue(accessibilityValue)] : []),
+        ]}
         onSelectionChange={handleSelectionChange}
         selection={value ?? null}
         testID={testID}
@@ -71,13 +89,17 @@ const Picker = <TValue extends PickerValue>({
         {options.map((option) => (
           <SwiftUIText
             key={option.value}
-            modifiers={
+            modifiers={[
+              tag(option.value),
               // The wheel ignores `tint`, so its selected row is set in
               // `primary` by hand; the others keep the system color.
-              isWheel && option.value === value
-                ? [tag(option.value), foregroundStyle(theme.primary)]
-                : [tag(option.value)]
-            }
+              ...(isWheel && option.value === value
+                ? [foregroundStyle(theme.primary)]
+                : []),
+              ...(option.accessibilityLabel
+                ? [spokenLabel(option.accessibilityLabel)]
+                : []),
+            ]}
           >
             {option.label}
           </SwiftUIText>

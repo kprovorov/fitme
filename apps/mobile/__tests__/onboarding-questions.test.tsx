@@ -1,6 +1,7 @@
 /**
  * The new onboarding's questions for goal, experience, place and gender
- * (FIT-1320), and for days a week and workout length (FIT-1324), behind its
+ * (FIT-1320), for days a week and workout length (FIT-1324), and the nine
+ * end to end with age, height and weight (FIT-1328), behind its
  * flag, on the real expo-router over the fake Clerk User: Get started opens
  * the first one, each is picked and confirmed with
  * Continue, back shows what was picked, a restart keeps the answers and Get
@@ -24,13 +25,16 @@ import { Text } from "react-native";
 
 import AuthLayout from "~/app/auth/_layout";
 import StartLayout from "~/app/start/_layout";
+import AgeQuestionScreen from "~/app/start/age";
 import DaysQuestionScreen from "~/app/start/days";
 import ExperienceQuestionScreen from "~/app/start/experience";
 import GenderQuestionScreen from "~/app/start/gender";
 import GoalQuestionScreen from "~/app/start/goal";
+import HeightQuestionScreen from "~/app/start/height";
 import WelcomeScreen from "~/app/start/index";
 import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
+import WeightQuestionScreen from "~/app/start/weight";
 import Authenticated from "~/components/authenticated";
 import { useScreenEvents } from "~/hooks/screen-events";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
@@ -86,6 +90,10 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
+jest.mock("~/components/ui/picker", () =>
+  jest.requireActual("~/test-utils/picker-stub")
+);
+
 // The SwiftUI slider can't mount under Jest: an adjustable View carrying its
 // range, step, value and spoken label and value, whose `valueChange` event
 // is a slide.
@@ -134,6 +142,9 @@ const DAYS = "start/days";
 const LENGTH = "start/length";
 const PLACE = "start/place";
 const GENDER = "start/gender";
+const AGE = "start/age";
+const HEIGHT = "start/height";
+const WEIGHT = "start/weight";
 
 let queryClient: QueryClient;
 let navigation: ReturnType<typeof useNavigationContainerRef>;
@@ -182,13 +193,16 @@ const launch = async () => {
       "auth/login": LoginStub,
       "auth/register": RegisterStub,
       "start/_layout": StartLayout,
+      "start/age": AgeQuestionScreen,
       "start/days": DaysQuestionScreen,
       "start/experience": ExperienceQuestionScreen,
       "start/gender": GenderQuestionScreen,
       "start/goal": GoalQuestionScreen,
+      "start/height": HeightQuestionScreen,
       "start/index": WelcomeScreen,
       "start/length": LengthQuestionScreen,
       "start/place": PlaceQuestionScreen,
+      "start/weight": WeightQuestionScreen,
     },
     "/"
   );
@@ -238,7 +252,7 @@ const continueButton = () => screen.getByRole("button", { name: "Continue" });
 const isChecked = (name: string | RegExp) =>
   screen.getByRole("radio", { name }).props.accessibilityState?.checked;
 
-/** Answers the six questions as a User would, from Get started. */
+/** Answers the nine questions as a User would, from Get started. */
 const answerAll = async () => {
   await press("Get started");
   await pick("Gain Muscle");
@@ -250,6 +264,9 @@ const answerAll = async () => {
   await pick(/^Gym/u);
   await press("Continue");
   await pick("Female");
+  await press("Continue");
+  await press("Continue");
+  await press("Continue");
   await press("Continue");
 };
 
@@ -343,7 +360,7 @@ describe("the questions", () => {
     ).toBeTruthy();
   });
 
-  it("goes through the six, then on to sign-up, confirming each answer", async () => {
+  it("goes through the nine, then on to sign-up, confirming each answer", async () => {
     await launch();
     await answerAll();
 
@@ -356,12 +373,16 @@ describe("the questions", () => {
       LENGTH,
       PLACE,
       GENDER,
+      AGE,
+      HEIGHT,
+      WEIGHT,
       "auth/register",
     ]);
     const draft = readOnboardingDraft(null);
 
     expect(draft && confirmedOnboardingAnswers(draft)).toEqual(
       expect.objectContaining({
+        age: 28,
         experience_level: "intermediate",
         frequency: 4,
         gender: "female",
@@ -511,17 +532,19 @@ describe("the questions", () => {
       LENGTH,
       PLACE,
       GENDER,
+      AGE,
+      HEIGHT,
+      WEIGHT,
       "auth/register",
     ]);
   });
 
-  it("returns to the gender question from sign-up", async () => {
+  it("returns to the weight question from sign-up", async () => {
     await launch();
     await answerAll();
     await goBack();
 
-    expect(pathname).toBe("/start/gender");
-    expect(isChecked("Female")).toBe(true);
+    expect(pathname).toBe("/start/weight");
   });
 
   it("leaves for the Workout tab with nothing under it on signing up", async () => {
@@ -547,6 +570,9 @@ describe("the questions", () => {
       "/start/length",
       "/start/place",
       "/start/gender",
+      "/start/age",
+      "/start/height",
+      "/start/weight",
       "/auth/register",
     ]);
     expect(
