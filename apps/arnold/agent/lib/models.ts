@@ -52,9 +52,11 @@ const creatorOf = (id: ArnoldModelId): ArnoldModelCreator => {
 // so a client still sending one (a model list cached on the phone, or the
 // API's 5-minute cache while Arnold deploys first) never fails its turn.
 const retiredModels = new Map<unknown, ArnoldModelId>([
-  ["anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.5"],
-  ["anthropic/claude-opus-5", "anthropic/claude-sonnet-5.5"],
-  ["anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5.5"],
+  ["anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6"],
+  ["anthropic/claude-opus-5", "anthropic/claude-sonnet-5.6"],
+  ["anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5.6"],
+  ["anthropic/claude-sonnet-5.5", "anthropic/claude-sonnet-5.6"],
+  ["google/gemini-4-hydrogen", "google/gemini-helium"],
   ["openai/gpt-5.5", "openai/gpt-6.1-terra"],
   ["openai/gpt-5.6-luna", "openai/gpt-6.1-terra"],
   ["openai/gpt-5.6-sol", "openai/gpt-6.1-terra"],

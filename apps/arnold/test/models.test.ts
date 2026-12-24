@@ -33,11 +33,11 @@ describe("arnold model selection", () => {
   it("runs the turn on the model the client context asks for", () => {
     expect(
       arnoldModelSelection([
-        clientContext({ model: "anthropic/claude-sonnet-5.5" }),
+        clientContext({ model: "anthropic/claude-sonnet-5.6" }),
         userSays("what's my weight?"),
       ])
     ).toStrictEqual({
-      model: "anthropic/claude-sonnet-5.5",
+      model: "anthropic/claude-sonnet-5.6",
       modelOptions: {
         providerOptions: {
           gateway: { order: ["anthropic", "bedrock", "vertex"] },
@@ -49,25 +49,25 @@ describe("arnold model selection", () => {
   it("reads the model from a client context that also carries a language", () => {
     expect(
       arnoldModelSelection([
-        clientContext({ language: "uk", model: "anthropic/claude-sonnet-5.5" }),
+        clientContext({ language: "uk", model: "anthropic/claude-sonnet-5.6" }),
         userSays("яка моя вага?"),
       ]).model
-    ).toBe("anthropic/claude-sonnet-5.5");
+    ).toBe("anthropic/claude-sonnet-5.6");
     expect(
       arnoldModelSelection([clientContext({ language: "uk" }), userSays("hi")])
         .model
     ).toBe(defaultArnoldModelId);
     expect(
       arnoldModelSelection([
-        clientContext({ language: "de", model: "google/gemini-4-hydrogen" }),
+        clientContext({ language: "de", model: "google/gemini-helium" }),
       ]).model
-    ).toBe("google/gemini-4-hydrogen");
+    ).toBe("google/gemini-helium");
   });
 
   it.each([
     ["openai/gpt-6.1-terra", ["openai", "azure", "bedrock"]],
-    ["anthropic/claude-sonnet-5.5", ["anthropic", "bedrock", "vertex"]],
-    ["google/gemini-4-hydrogen", ["google", "vertex"]],
+    ["anthropic/claude-sonnet-5.6", ["anthropic", "bedrock", "vertex"]],
+    ["google/gemini-helium", ["google", "vertex"]],
     ["spacexai/grok-4.7", ["xai", "bedrock", "vertex"]],
   ])("fails %s over to other hosts of the same model only", (id, order) => {
     expect(arnoldModelSelection([clientContext({ model: id })])).toStrictEqual({
@@ -91,9 +91,11 @@ describe("arnold model selection", () => {
     ["openai/gpt-5.6-luna", "openai/gpt-6.1-terra"],
     ["openai/gpt-5.6-sol", "openai/gpt-6.1-terra"],
     ["openai/gpt-5.6-terra", "openai/gpt-6.1-terra"],
-    ["anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.5"],
-    ["anthropic/claude-opus-5", "anthropic/claude-sonnet-5.5"],
-    ["anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5.5"],
+    ["anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6"],
+    ["anthropic/claude-opus-5", "anthropic/claude-sonnet-5.6"],
+    ["anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5.6"],
+    ["anthropic/claude-sonnet-5.5", "anthropic/claude-sonnet-5.6"],
+    ["google/gemini-4-hydrogen", "google/gemini-helium"],
   ])("runs the retired model %s on %s", (retired, successor) => {
     expect(
       arnoldModelSelection([clientContext({ model: retired })]).model
