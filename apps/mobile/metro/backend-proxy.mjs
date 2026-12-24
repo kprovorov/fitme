@@ -203,7 +203,7 @@ export const createBackendProxy = (targets) => (req, res, next) => {
  * Metro's config with the backend proxy in front of its own middleware, when
  * `FITME_BACKEND_PROXY` names any backend; otherwise the config as it was.
  *
- * @template {{ server?: { enhanceMiddleware?: (middleware: Middleware, server: unknown) => Middleware } }} Config
+ * @template {{ server?: { enhanceMiddleware?: (middleware: Middleware, server: unknown) => Middleware } }} Config The type of the config passed in.
  * @param {Config} config Metro's config.
  * @param {string | undefined} value `FITME_BACKEND_PROXY`.
  * @returns {Config} The config, with the proxy when there's a backend.

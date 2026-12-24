@@ -12,18 +12,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/backend": "^3.39.0",
+    "@clerk/backend": "^3.41.0",
     "@fitme/core": "workspace:*",
     "@fitme/db": "workspace:*",
     "@fitme/library-bundle": "workspace:*",
     "@fitme/observability": "workspace:*",
     "@fitme/services": "workspace:*",
-    "@sentry/node": "^11.28.0",
-    "@vercel/blob": "^3.0.0",
+    "@sentry/node": "^11.29.0",
+    "@vercel/blob": "^3.0.1",
     "@vercel/otel": "2.3.0",
     "ai": "^7.1.7",
     "eve": "1.21.0",
-    "just-bash": "^3.6.4",
+    "just-bash": "^3.6.5",
     "zod": "4.6.7"
   },
   "devDependencies": {

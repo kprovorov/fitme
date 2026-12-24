@@ -64,7 +64,7 @@ run() {
 }
 
 if [[ ${#files[@]} -gt 0 ]]; then
-  run pnpm exec ultracite check --no-error-on-unmatched-pattern "${files[@]}"
+  run pnpm exec ultracite check "${files[@]}"
 fi
 
 run pnpm exec turbo run test typecheck --filter="...[$base]" "$@"
