@@ -43,8 +43,8 @@ interface QuestionScreenProps {
  * button and the progress ("1/9") in the header, the title and its caption,
  * the controls in the middle of the space left, and Continue pinned at the
  * bottom with room for Skip under it. When it doesn't fit (a small iPhone,
- * the largest text sizes, a long language) it scrolls from the top, and
- * Continue stays where it is. While Continue is off VoiceOver says why.
+ * the largest text sizes, a long language) it scrolls from the top, fading
+ * under the header and above Continue, which stays where it is. While Continue is off VoiceOver says why.
  */
 export const QuestionScreen = ({
   canContinue,
@@ -85,22 +85,39 @@ export const QuestionScreen = ({
           ],
         }}
       />
-      <ScrollView
-        contentContainerClassName="grow px-sm"
-        contentContainerStyle={{ paddingTop: headerHeight + EDGE_GAP }}
-        contentInsetAdjustmentBehavior="never"
-      >
-        <View className="gap-xs">
-          <H1
-            className="text-foreground"
-            maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
-          >
-            {title}
-          </H1>
-          <Text className="text-muted-foreground">{caption}</Text>
-        </View>
-        <View className="grow justify-center py-7.5">{children}</View>
-      </ScrollView>
+      <View className="flex-1">
+        <ScrollView
+          contentContainerClassName="grow px-sm"
+          contentContainerStyle={{ paddingTop: headerHeight + EDGE_GAP }}
+          contentInsetAdjustmentBehavior="never"
+        >
+          <View className="gap-xs">
+            <H1
+              className="text-foreground"
+              maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
+            >
+              {title}
+            </H1>
+            <Text className="text-muted-foreground">{caption}</Text>
+          </View>
+          <View className="grow justify-center py-7.5">{children}</View>
+        </ScrollView>
+        {/* Figma's scroll edge effects: what scrolls under the header and
+            down to Continue fades into the screen's color. */}
+        <View
+          accessibilityElementsHidden
+          className="from-background-gradient-from via-background-gradient-from absolute inset-x-0 top-0 bg-linear-to-b via-60% to-transparent"
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={{ height: headerHeight + EDGE_GAP }}
+        />
+        <View
+          accessibilityElementsHidden
+          className="from-background-gradient-to absolute inset-x-0 bottom-0 h-6 bg-linear-to-t to-transparent"
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+        />
+      </View>
       <View
         className="gap-xs px-sm"
         style={{ paddingBottom: insets.bottom + EDGE_GAP }}
