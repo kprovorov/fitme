@@ -1,4 +1,6 @@
 import {
+  feetAndInchesToInches,
+  inchesToFeetAndInches,
   MAX_AGE,
   MAX_BODY_HEIGHT,
   MAX_BODY_WEIGHT,
@@ -95,8 +97,6 @@ export const systemForUnits = (
     : imperialSystemFor(region);
 };
 
-export const INCHES_PER_FOOT = 12;
-
 /**
  * Each wheel's whole values, the Profile's bounds: every one the Public API
  * takes can be picked, and none it refuses. Height and weight have the same
@@ -110,7 +110,7 @@ export const BODY_BOUNDS: Record<BodyQuestion, { max: number; min: number }> = {
 };
 
 /** The feet the imperial height wheel offers: 0 to 25 (300 inches). */
-export const MAX_FEET = Math.floor(MAX_BODY_HEIGHT / INCHES_PER_FOOT);
+export const MAX_FEET = inchesToFeetAndInches(MAX_BODY_HEIGHT).feet;
 
 /**
  * The whole value a wheel shows for an answer: a converted answer keeps its
@@ -124,14 +124,8 @@ export const wheelValue = (question: BodyQuestion, value: number): number => {
 };
 
 /** A height in inches as the wheel's feet and inches. */
-export const feetAndInchesOf = (totalInches: number) => {
-  const whole = wheelValue("height", totalInches);
-
-  return {
-    feet: Math.floor(whole / INCHES_PER_FOOT),
-    inches: whole % INCHES_PER_FOOT,
-  };
-};
+export const feetAndInchesOf = (totalInches: number) =>
+  inchesToFeetAndInches(wheelValue("height", totalInches));
 
 /**
  * The height the feet and inches wheels stand on, held to the bounds: 0 ft
@@ -139,4 +133,4 @@ export const feetAndInchesOf = (totalInches: number) => {
  * height the Profile takes.
  */
 export const inchesOf = (feet: number, inches: number): number =>
-  wheelValue("height", feet * INCHES_PER_FOOT + inches);
+  wheelValue("height", feetAndInchesToInches(feet, inches));

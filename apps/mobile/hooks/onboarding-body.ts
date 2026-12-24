@@ -8,6 +8,7 @@ import {
   startingBodyValue,
   systemForUnits,
   unitSystemOf,
+  wheelValue,
 } from "~/lib/onboarding-body";
 import type { UnitSystem } from "~/lib/onboarding-body";
 import {
@@ -22,7 +23,10 @@ import {
 type MeasuredQuestion = "height" | "weight";
 
 interface BodyAnswerState {
-  /** Confirms what the wheel stands on, as Continue does. */
+  /**
+   * Confirms the whole value the wheel shows, as Continue does: a converted
+   * answer's fraction is never saved as a number the User didn't see.
+   */
   confirm: () => void;
   /** Picks `value` in the units shown, kept in the draft unconfirmed. */
   pick: (value: number) => void;
@@ -94,7 +98,7 @@ export const useBodyAnswer = (question: MeasuredQuestion): BodyAnswerState => {
   };
 
   return {
-    confirm: () => write(picked, true),
+    confirm: () => write(wheelValue(question, picked), true),
     pick: (value) => write(value, false),
     picked,
     switchUnits,

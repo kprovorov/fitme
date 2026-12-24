@@ -447,6 +447,17 @@ describe("height and weight on a metric phone", () => {
     expect(draft()?.measurementSystem).toBe("metric");
   });
 
+  it("confirms the whole number shown after a conversion", async () => {
+    await toAge("male");
+    await press("Continue");
+    await turn("height-wheel", 180);
+    await pickTab("Feet and inches");
+    await press("Continue");
+
+    // 180 cm is 70.87 in, shown as 5 ft 11 in: 71 is what's confirmed.
+    expect(draft()?.answers.height).toEqual({ confirmed: 71, picked: 71 });
+  });
+
   it("switches weight with height, and height with weight, both ways", async () => {
     await toAge("male");
     await press("Continue");
@@ -461,7 +472,7 @@ describe("height and weight on a metric phone", () => {
 
     await turn("weight-wheel", 200);
     await pickTab("Kilograms");
-    // 200 lbs is 90.72 kg.
+    // 200 lbs is 90.72 kg, shown and confirmed as 91.
     expect(stoodOn("weight-wheel").now).toBe(91);
 
     await goBack();
@@ -480,6 +491,7 @@ describe("height and weight on a metric phone", () => {
     await press("Continue");
 
     expect(draft()?.measurementSystem).toBe("metric");
+    // Height was confirmed as 5 ft 10 in, then converted with the units.
     expect(confirmed()).toEqual(
       expect.objectContaining({ height: 177.8, weight: 80 })
     );
@@ -627,6 +639,24 @@ describe("going on", () => {
 });
 
 describe("in Ukrainian", () => {
+  it("starts in feet and inches on a US phone, read in Ukrainian", async () => {
+    setDeviceLanguages(["uk-US"]);
+    await toAge("female", "Почати");
+    await press("Продовжити");
+
+    expect(tabSelected("Фути й дюйми")).toBe(true);
+    expect(stoodOn("height-feet-wheel").text).toBe("5 футів 5 дюймів");
+    expect(wheel("height-feet-wheel")).toHaveProp("accessibilityLabel", "Фути");
+
+    await press("Продовжити");
+
+    expect(stoodOn("weight-wheel").text).toBe("143 фунти");
+
+    await press("Продовжити");
+
+    expect(draft()?.measurementSystem).toBe("us");
+  });
+
   it("reads the questions, the units and the wheels' values", async () => {
     setDeviceLanguages(["uk-UA"]);
     await toAge("male", "Почати");

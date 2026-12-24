@@ -1,6 +1,11 @@
 import { range } from "@fitme/core";
 import type { MeasurementSystem } from "@fitme/core";
-import { formatNumber, formatUnit, spokenUnit, unitName } from "@fitme/i18n";
+import {
+  formatNumber,
+  formatUnit,
+  spokenUnit,
+  weightUnitOf,
+} from "@fitme/i18n";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -78,7 +83,7 @@ export const BodyWheel = ({
           className={WHEEL_CLASS}
           onValueChange={(next: number) => move(inchesOf(next, inches))}
           options={FEET.map((count) => ({
-            label: `${formatNumber(i18n, count)} ${t("onboarding.questions.height.feetUnit")}`,
+            label: t("profileForm.feet", { count }),
             value: count,
           }))}
           testID="height-feet-wheel"
@@ -91,7 +96,7 @@ export const BodyWheel = ({
           className={WHEEL_CLASS}
           onValueChange={(next: number) => move(inchesOf(feet, next))}
           options={INCHES.map((count) => ({
-            label: `${formatNumber(i18n, count)} ${unitName(i18n, "in")}`,
+            label: formatUnit(i18n, count, "in"),
             value: count,
           }))}
           testID="height-inches-wheel"
@@ -111,7 +116,7 @@ export const BodyWheel = ({
       return formatUnit(i18n, count, "cm");
     }
 
-    return formatUnit(i18n, count, system === "metric" ? "kg" : "lbs");
+    return formatUnit(i18n, count, weightUnitOf(system));
   };
 
   const spokenOf = (count: number): string => {
@@ -123,7 +128,7 @@ export const BodyWheel = ({
       return spokenUnit(i18n, count, "cm");
     }
 
-    return spokenUnit(i18n, count, system === "metric" ? "kg" : "lbs");
+    return spokenUnit(i18n, count, weightUnitOf(system));
   };
 
   return (
