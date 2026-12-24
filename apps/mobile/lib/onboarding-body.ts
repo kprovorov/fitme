@@ -2,6 +2,7 @@ import {
   feetAndInchesToInches,
   inchesToFeetAndInches,
   MAX_AGE,
+  MAX_BODY_DECIMALS,
   MAX_BODY_HEIGHT,
   MAX_BODY_WEIGHT,
   MIN_AGE,
@@ -108,6 +109,40 @@ export const BODY_BOUNDS: Record<BodyQuestion, { max: number; min: number }> = {
   height: { max: MAX_BODY_HEIGHT, min: 1 },
   weight: { max: MAX_BODY_WEIGHT, min: 1 },
 };
+
+// `updateProfile`'s factors (`packages/services/src/profile.ts`).
+const INCHES_PER_CM = 0.393701;
+const LBS_PER_KG = 2.20462;
+
+/**
+ * A height or weight in `from`'s units as it is in `to`'s (`us` and `uk`
+ * share theirs), as the API converts it but unrounded, so switching back and
+ * forth returns the value picked; held to the Profile's highest, the same
+ * number in either units.
+ */
+export const convertBodyValue = (
+  question: "height" | "weight",
+  value: number,
+  from: MeasurementSystem,
+  to: MeasurementSystem
+): number => {
+  if (unitSystemOf(from) === unitSystemOf(to)) {
+    return value;
+  }
+
+  const factor = question === "height" ? INCHES_PER_CM : LBS_PER_KG;
+
+  const converted =
+    unitSystemOf(to) === "imperial" ? value * factor : value / factor;
+
+  return Math.min(converted, BODY_BOUNDS[question].max);
+};
+
+const BODY_SCALE = 10 ** MAX_BODY_DECIMALS;
+
+/** A height or weight at the Profile's decimals. */
+export const roundBodyValue = (value: number): number =>
+  Math.round(value * BODY_SCALE) / BODY_SCALE;
 
 /** The feet the imperial height wheel offers: 0 to 25 (300 inches). */
 export const MAX_FEET = inchesToFeetAndInches(MAX_BODY_HEIGHT).feet;

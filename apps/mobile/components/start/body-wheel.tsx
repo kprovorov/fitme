@@ -1,15 +1,11 @@
 import { range } from "@fitme/core";
 import type { MeasurementSystem } from "@fitme/core";
-import {
-  formatNumber,
-  formatUnit,
-  spokenUnit,
-  weightUnitOf,
-} from "@fitme/i18n";
+import { formatNumber, formatUnit, weightUnitOf } from "@fitme/i18n";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Picker } from "~/components/ui/picker";
+import { spokenBodyValue } from "~/lib/body-values";
 import { useI18n } from "~/lib/i18n";
 import {
   BODY_BOUNDS,
@@ -71,9 +67,7 @@ export const BodyWheel = ({
   if (question === "height" && system !== "metric") {
     const { feet, inches } = feetAndInchesOf(value);
 
-    const spoken = `${t("onboarding.questions.height.spokenFeet", {
-      count: feet,
-    })} ${spokenUnit(i18n, inches, "in")}`;
+    const spoken = spokenBodyValue(i18n, question, value, system);
 
     return (
       <View className="flex-row">
@@ -119,23 +113,11 @@ export const BodyWheel = ({
     return formatUnit(i18n, count, weightUnitOf(system));
   };
 
-  const spokenOf = (count: number): string => {
-    if (question === "age") {
-      return t("onboarding.questions.age.spokenValue", { count });
-    }
-
-    if (question === "height") {
-      return spokenUnit(i18n, count, "cm");
-    }
-
-    return spokenUnit(i18n, count, weightUnitOf(system));
-  };
-
   return (
     <View className="flex-row">
       <Picker
         accessibilityLabel={t(`onboarding.questions.${question}.title`)}
-        accessibilityValue={spokenOf(shown)}
+        accessibilityValue={spokenBodyValue(i18n, question, shown, system)}
         className={WHEEL_CLASS}
         onValueChange={move}
         options={range(min, max).map((count) => ({

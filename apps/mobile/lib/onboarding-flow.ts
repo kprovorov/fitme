@@ -38,6 +38,19 @@ export const AFTER_QUESTIONS = "/start/account" as const;
  */
 export const AFTER_SIGN_IN = "/start/signed-in" as const;
 
+/**
+ * "You're all set", where the landing leads once the answers are saved: every
+ * answer, to check and change. Its wheels are the routes under it.
+ */
+export const ONBOARDING_SUMMARY = "/start/summary" as const;
+
+/** The wheels the summary opens, each its own route. */
+export const SUMMARY_WHEELS = {
+  age: `${ONBOARDING_SUMMARY}/age`,
+  height: `${ONBOARDING_SUMMARY}/height`,
+  weight: `${ONBOARDING_SUMMARY}/weight`,
+} as const;
+
 export type OnboardingStep = QuestionRoute | typeof AFTER_QUESTIONS;
 
 const isBuilt = (question: OnboardingQuestion): question is BuiltQuestion =>

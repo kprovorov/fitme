@@ -1,14 +1,12 @@
 import { router } from "expo-router";
-import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 
-import { BodyWheel } from "~/components/start/body-wheel";
-import { QuestionScreen } from "~/components/start/question-screen";
-import { UnitTabs } from "~/components/start/unit-tabs";
+import { BodyQuestion } from "~/components/start/body-question";
 import { useNavigateOnce } from "~/hooks/navigate-once";
 import { useOnboardingAnswer } from "~/hooks/onboarding-answer";
 import { STARTING_AGE } from "~/lib/onboarding-body";
 import { stepAfter } from "~/lib/onboarding-flow";
+
+const noUnits = () => null;
 
 /**
  * The onboarding question about the User's age (Figma's Onboarding v2 /
@@ -17,8 +15,6 @@ import { stepAfter } from "~/lib/onboarding-flow";
  * sits where height's and weight's do, under the room their unit tabs take.
  */
 const AgeQuestionScreen = () => {
-  const { t } = useTranslation();
-
   const { confirm, pick, picked } = useOnboardingAnswer("age", {
     startsOn: STARTING_AGE,
   });
@@ -32,32 +28,14 @@ const AgeQuestionScreen = () => {
     });
 
   return (
-    <QuestionScreen
-      accessory={
-        // Height's tabs, unseen and out of reach, so the wheel lines up
-        // with theirs at every text size.
-        <View
-          accessibilityElementsHidden
-          className="opacity-0"
-          importantForAccessibility="no-hide-descendants"
-          pointerEvents="none"
-        >
-          <UnitTabs onChange={() => null} question="height" units="metric" />
-        </View>
-      }
-      canContinue
-      caption={t("onboarding.questions.changeLater")}
+    <BodyQuestion
       onContinue={goOn}
+      onPick={pick}
+      onSwitchUnits={noUnits}
       question="age"
-      title={t("onboarding.questions.age.title")}
-    >
-      <BodyWheel
-        onChange={pick}
-        question="age"
-        system="metric"
-        value={picked ?? STARTING_AGE}
-      />
-    </QuestionScreen>
+      system="metric"
+      value={picked ?? STARTING_AGE}
+    />
   );
 };
 

@@ -3,7 +3,7 @@ import * as Sentry from "@sentry/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useLocales } from "expo-localization";
-import { usePreventRemove } from "expo-router";
+import { router, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useStoreProfileMutation } from "~/hooks/mutations/profiles";
@@ -19,6 +19,7 @@ import {
   forgetOnboardingDraft,
   readOnboardingDraft,
 } from "~/lib/onboarding-draft";
+import { ONBOARDING_SUMMARY } from "~/lib/onboarding-flow";
 import {
   isProfileOf,
   onboardingProfileOf,
@@ -46,6 +47,8 @@ interface SaveRun {
   readonly region: string | null;
   /** Leaves for the Workout tab, letting the landing go first. */
   readonly leave: () => void;
+  /** Goes on to the summary in the landing's place, letting it go first. */
+  readonly showSummary: () => void;
   /**
    * What this screen sent to be saved, per User: a Profile read after it,
    * exactly what it makes, is that save's, whose answer was lost.
@@ -59,23 +62,25 @@ interface SaveRun {
 const finishSaved = (
   userId: string,
   answers: OnboardingProfile,
-  leave: () => void
+  goOn: () => void
 ) => {
   markOnboardingSeen(userId);
   forgetOnboardingDraft();
   void analytics.send("Profile Filled", profileFilledProperties(answers));
-  leave();
+  goOn();
 };
 
 /**
  * One run of the save, outside React: answers the failure to show, or none
- * when it went on to the Workout tab or stopped for another User.
+ * when it went on (the summary, or the Workout tab) or stopped for another
+ * User.
  */
 const saveOnboardingAnswers = async ({
   leave,
   queryClient,
   region,
   sentFor,
+  showSummary,
   storeProfile,
   userId,
 }: SaveRun): Promise<SaveOnboardingAnswers | null> => {
@@ -114,17 +119,19 @@ const saveOnboardingAnswers = async ({
     return null;
   }
 
-  const answers = onboardingProfileOf(
-    readOnboardingDraft(userId),
-    deviceMeasurementSystem(region)
-  );
+  const draft = readOnboardingDraft(userId);
+
+  const answers = onboardingProfileOf(draft, deviceMeasurementSystem(region));
+
+  // Someone who skipped goes straight into the app.
+  const goOn = (draft?.skippedFrom ?? null) === null ? showSummary : leave;
 
   if (profile !== null) {
     const sent = sentFor.get(userId);
 
     // This screen's own save, whose answer was lost: it landed.
     if (answers !== null && sent && isProfileOf(profile, sent)) {
-      finishSaved(userId, answers, leave);
+      finishSaved(userId, answers, goOn);
 
       return null;
     }
@@ -164,7 +171,7 @@ const saveOnboardingAnswers = async ({
     return null;
   }
 
-  finishSaved(userId, answers, leave);
+  finishSaved(userId, answers, goOn);
 
   return null;
 };
@@ -172,7 +179,8 @@ const saveOnboardingAnswers = async ({
 /**
  * Onboarding's answers saved to the new User's Profile once they have an
  * account (project "New onboarding", Answers before there is an account),
- * then on to the Workout tab. Whether there is a Profile is read first,
+ * then on to the summary, or to the Workout tab for someone who skipped.
+ * Whether there is a Profile is read first,
  * fresh: a failed read is never taken for none. A Profile there already
  * (another phone's) is left exactly as it is, draft and all. The landing is
  * held meanwhile (`usePreventRemove`), so only the run itself, or a sign-out
@@ -208,6 +216,11 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
     leaveForWorkoutTab();
   }, [disablePrevention]);
 
+  const showSummary = useCallback(() => {
+    disablePrevention();
+    router.replace(ONBOARDING_SUMMARY);
+  }, [disablePrevention]);
+
   const run = useCallback(
     async (forUser: string) => {
       if (running.current) {
@@ -223,6 +236,7 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
         queryClient,
         region,
         sentFor: sentFor.current,
+        showSummary,
         storeProfile,
         userId: forUser,
       });
@@ -234,7 +248,7 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
         setState(failed);
       }
     },
-    [leave, queryClient, region, storeProfile]
+    [leave, queryClient, region, showSummary, storeProfile]
   );
 
   // Once per User the screen opens for, a User signed in while another's

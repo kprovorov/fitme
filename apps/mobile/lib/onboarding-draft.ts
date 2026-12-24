@@ -3,7 +3,6 @@ import {
   genders,
   goals,
   MAX_AGE,
-  MAX_BODY_DECIMALS,
   MAX_BODY_HEIGHT,
   MAX_BODY_WEIGHT,
   MAX_FREQUENCY,
@@ -23,6 +22,11 @@ import type {
 import { z } from "zod";
 
 import { storage } from "~/lib/mmkv";
+import {
+  convertBodyValue,
+  roundBodyValue,
+  unitSystemOf,
+} from "~/lib/onboarding-body";
 
 /**
  * The onboarding questions, in the order they're asked, each named after the
@@ -377,26 +381,19 @@ export const withoutSkip = (draft: OnboardingDraft): OnboardingDraft => ({
   skippedFrom: null,
 });
 
-// `updateProfile`'s factors (`packages/services/src/profile.ts`). The draft
-// keeps the converted value unrounded, so switching back and forth returns
-// the value picked; `confirmedOnboardingAnswers` rounds it to the Profile's
-// decimals.
-const INCHES_PER_CM = 0.393701;
-const LBS_PER_KG = 2.20462;
-
-const isImperial = (system: MeasurementSystem) => system !== "metric";
-
-/** The answer times `factor`, held to `max`, the bound in either units. */
+/** The answer in `to`'s units, picked and confirmed alike. */
 const convertAnswer = (
+  question: "height" | "weight",
   answer: OnboardingAnswer<number> | undefined,
-  factor: number,
-  max: number
+  from: MeasurementSystem,
+  to: MeasurementSystem
 ): OnboardingAnswer<number> | undefined => {
   if (answer === undefined) {
     return undefined;
   }
 
-  const convert = (value: number) => Math.min(value * factor, max);
+  const convert = (value: number) =>
+    convertBodyValue(question, value, from, to);
 
   return {
     confirmed: answer.confirmed === null ? null : convert(answer.confirmed),
@@ -408,7 +405,9 @@ const convertAnswer = (
  * The draft in `system`'s units: a height and weight already given are
  * converted (cm and inches, kg and pounds; `us` and `uk` share both), each
  * keeping whether it was confirmed, and held to the Profile's bounds, which
- * are the same number in either units.
+ * are the same number in either units. The converted values stay unrounded, so
+ * switching back and forth returns the value picked;
+ * `confirmedOnboardingAnswers` rounds them to the Profile's decimals.
  */
 export const withMeasurementSystem = (
   draft: OnboardingDraft,
@@ -416,23 +415,12 @@ export const withMeasurementSystem = (
 ): OnboardingDraft => {
   const from = draft.measurementSystem;
 
-  if (from === null || isImperial(from) === isImperial(system)) {
+  if (from === null || unitSystemOf(from) === unitSystemOf(system)) {
     return { ...draft, measurementSystem: system };
   }
 
-  const toImperial = isImperial(system);
-
-  const height = convertAnswer(
-    draft.answers.height,
-    toImperial ? INCHES_PER_CM : 1 / INCHES_PER_CM,
-    MAX_BODY_HEIGHT
-  );
-
-  const weight = convertAnswer(
-    draft.answers.weight,
-    toImperial ? LBS_PER_KG : 1 / LBS_PER_KG,
-    MAX_BODY_WEIGHT
-  );
+  const height = convertAnswer("height", draft.answers.height, from, system);
+  const weight = convertAnswer("weight", draft.answers.weight, from, system);
 
   return {
     ...draft,
@@ -450,13 +438,9 @@ export type ConfirmedOnboardingAnswers = {
   readonly [Q in OnboardingQuestion]: OnboardingAnswerValues[Q] | null;
 };
 
-const BODY_SCALE = 10 ** MAX_BODY_DECIMALS;
-
 /** A height or weight at the Profile's decimals; none stays none. */
 const bodyValue = (value: number | null | undefined) =>
-  value === null || value === undefined
-    ? null
-    : Math.round(value * BODY_SCALE) / BODY_SCALE;
+  value === null || value === undefined ? null : roundBodyValue(value);
 
 /**
  * The answers the User confirmed, and nothing they only picked: what onboarding

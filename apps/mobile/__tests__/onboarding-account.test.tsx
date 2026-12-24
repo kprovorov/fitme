@@ -4,7 +4,8 @@
  * Continue on weight opens "Let's create your account", whose Apple, Google
  * and email each sign up and land once in onboarding's one landing
  * (`/start/signed-in`), which saves the answers (FIT-1330) and goes on to
- * the Workout tab with nothing left under it. A cancelled or failed sign-up
+ * the summary, whose Get my plan opens the Workout tab with nothing left
+ * under it. A cancelled or failed sign-up
  * stays on the account step with the answers kept, back returns to weight,
  * the code survives leaving the app, and the Terms and the privacy policy
  * open. Signing up outside onboarding still goes straight to the Workout
@@ -42,6 +43,7 @@ import WelcomeScreen from "~/app/start/index";
 import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
 import SignedInScreen from "~/app/start/signed-in";
+import SummaryScreen from "~/app/start/summary/index";
 import WeightQuestionScreen from "~/app/start/weight";
 import Authenticated from "~/components/authenticated";
 import { useScreenEvents } from "~/hooks/screen-events";
@@ -58,6 +60,7 @@ import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { FAKE_VERIFICATION_CODE, fakeClerk } from "~/test-utils/fake-clerk";
 import { FAKE_USER_ID } from "~/test-utils/fake-identity";
+import { backend } from "~/test-utils/fake-public-api";
 import { fakeSignUp, SOCIAL_EMAILS } from "~/test-utils/fake-sign-up";
 import { InAppLanguage } from "~/test-utils/in-app-language";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
@@ -171,6 +174,10 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
+jest.mock("~/components/ui/dropdown-menu", () =>
+  jest.requireActual("~/test-utils/dropdown-menu-stub")
+);
+
 jest.mock("~/components/ui/picker", () =>
   jest.requireActual("~/test-utils/picker-stub")
 );
@@ -182,6 +189,7 @@ const WELCOME = "start/index";
 const WEIGHT = "start/weight";
 const ACCOUNT = "start/account";
 const LANDING = "start/signed-in";
+const SUMMARY = "start/summary/index";
 
 const NEW_EMAIL = "new@example.com";
 
@@ -294,6 +302,7 @@ const launch = async ({ hold = true } = {}) => {
       "start/length": LengthQuestionScreen,
       "start/place": PlaceQuestionScreen,
       "start/signed-in": hold ? LandingStub : SignedInScreen,
+      "start/summary/index": SummaryScreen,
       "start/weight": WeightQuestionScreen,
     },
     "/"
@@ -430,6 +439,7 @@ const platform = Platform.OS;
 
 beforeEach(() => {
   Platform.OS = platform;
+  backend.reset();
   signInAs(null);
   forgetOnboardingDraft();
   overrideNewOnboarding(true);
@@ -659,19 +669,27 @@ describe("the account step", () => {
     ).toBeTruthy();
   });
 
-  it("goes on to the Workout tab from the landing, with nothing under it", async () => {
+  it("goes on to the summary from the landing, then the Workout tab with nothing under it", async () => {
     await toAccount(ENGLISH, false);
     await press("Continue with Apple");
+
+    expect(openScreens().slice(-2)).toEqual([WEIGHT, SUMMARY]);
+
+    await press("Get my plan");
 
     expect(openScreens()).toEqual([HOME]);
     expect(landings()).toBe(1);
   });
 
-  it("goes on to the Workout tab through email, with nothing under it", async () => {
+  it("goes on to the summary through email, then the Workout tab with nothing under it", async () => {
     await toAccount(ENGLISH, false);
     await press("Continue with Email");
     await submitSignUp(ENGLISH);
     await typeCode(ENGLISH);
+
+    expect(openScreens().slice(-2)).toEqual([WEIGHT, SUMMARY]);
+
+    await press("Get my plan");
 
     expect(openScreens()).toEqual([HOME]);
     expect(landings()).toBe(1);
@@ -680,6 +698,7 @@ describe("the account step", () => {
   it("leaves the one set of tabs a log-out left underneath", async () => {
     fakeClerk.setUser({ id: FAKE_USER_ID });
     signInAs(FAKE_USER_ID);
+    backend.seedProfile(FAKE_USER_ID, {});
     answeredUpToHeight();
     await launch({ hold: false });
     expect(openScreens()).toEqual([HOME]);

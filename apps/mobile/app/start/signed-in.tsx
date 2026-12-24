@@ -11,6 +11,7 @@ import { ErrorMessage } from "~/components/ui/error-message";
 import { useSaveOnboardingAnswers } from "~/hooks/save-onboarding-answers";
 import type { SaveOnboardingAnswers } from "~/hooks/save-onboarding-answers";
 import { NEW_ONBOARDING_START } from "~/lib/new-onboarding";
+import { profileSaveErrorMessage } from "~/lib/profile-errors";
 
 type Failure = Extract<SaveOnboardingAnswers, { status: "failed" }>;
 
@@ -19,13 +20,11 @@ type Failure = Extract<SaveOnboardingAnswers, { status: "failed" }>;
  * errors say it: the wait when rate limited.
  */
 const failureMessage = (t: TFunction, { error, step }: Failure) => {
-  const seconds = rateLimitedFor(error);
-
   if (step === "save") {
-    return seconds === null
-      ? t("profileForm.errors.saveFailed")
-      : t("profileForm.errors.saveRateLimited", { seconds });
+    return profileSaveErrorMessage(t, error);
   }
+
+  const seconds = rateLimitedFor(error);
 
   return seconds === null
     ? t("onboarding.profile.loadError")
@@ -37,10 +36,10 @@ const failureMessage = (t: TFunction, { error, step }: Failure) => {
  * step, whichever way they signed up or in (`~/lib/leave-after-sign-in`), and
  * where Home sends a User whose answers weren't saved yet. It takes the
  * account step's place, so there's no going back to it, and the swipe back
- * is off, as is Android's back while it's working. It saves the answers to the new Profile
- * (`useSaveOnboardingAnswers`), then goes on to the Workout tab; a failed
- * read or save says so with Try Again, the app's own load and save errors.
- * Signed out (a link), it's Welcome.
+ * is off, as is Android's back while it's working. It saves the answers to
+ * the new Profile (`useSaveOnboardingAnswers`), then goes on to the summary;
+ * a failed read or save says so with Try Again, the app's own load and save
+ * errors. Signed out (a link), it's Welcome.
  */
 const SignedInScreen = () => {
   const { t } = useTranslation();

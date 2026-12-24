@@ -9,6 +9,7 @@ import { resetEquipmentChoices } from "~/hooks/equipment-choice";
 import { resetMuscleChoices } from "~/hooks/muscle-choice";
 import { closeOpenSetNote } from "~/hooks/open-set-note";
 import { resetPlanDrafts } from "~/hooks/plan-draft";
+import { forgetProfileChanges } from "~/hooks/profile-change-queue";
 import { resetAnalyticsIdentity } from "~/lib/analytics";
 import { overrideAnalyticsDecision } from "~/lib/analytics-decision";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
@@ -86,6 +87,12 @@ afterEach(() => {
 // an added set lives in memory until it's logged, outliving its screen.
 afterEach(() => {
   clearAddedSets();
+});
+
+// Every test starts with no Profile change waiting to be saved, as the app
+// does: the onboarding summary's live in memory, outliving its screen.
+afterEach(() => {
+  forgetProfileChanges();
 });
 
 // Every test starts with onboarding not opened for anyone, as a launch does.
