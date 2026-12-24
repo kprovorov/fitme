@@ -1,3 +1,4 @@
+import { countUnloggedSets } from "@fitme/core";
 import {
   Stack,
   useLocalSearchParams,
@@ -35,6 +36,7 @@ import type { Rest } from "~/components/workout-sessions/rest-timer";
 import SessionExerciseHeader from "~/components/workout-sessions/session-exercise-header";
 import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
+import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
 import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
 import { isSessionMovingOn } from "~/hooks/ending-workout-session";
 import {
@@ -44,7 +46,12 @@ import {
 import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
 import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import type {
+  WorkoutSession,
+  WorkoutSessionSet,
+} from "~/hooks/queries/workout-sessions";
 import { nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
+import type { ShownSet } from "~/hooks/shown-sets";
 import { UnsavedNotesProvider, useUnsavedNotes } from "~/hooks/unsaved-notes";
 
 const LOADING = "workout-session-exercise-loading";
@@ -132,6 +139,103 @@ const useAddExercise = ({
   return { addExercise, addedId };
 };
 
+/** A Workout Session's Exercises, each with the sets it shows. */
+type ShownExercises = readonly {
+  id: string;
+  sets: readonly WorkoutSessionSet[];
+}[];
+
+/**
+ * How many sets the Exercises still have to log, leaving out `exceptId`'s:
+ * as Finish counts them.
+ */
+const setsLeftToLog = (exercises: ShownExercises, exceptId?: string) =>
+  countUnloggedSets({
+    exercises: exercises.filter(({ id }) => id !== exceptId),
+  });
+
+/**
+ * The screen's rest: started after a set with a planned rest while any
+ * Exercise still has a set to log, so there's one between Exercises too and
+ * none after the workout's last set. It belongs to the screen, not to the
+ * Exercise shown, so it keeps counting across a switch. Between two sets of
+ * one Exercise it names the next set of the Exercise on screen; started by an
+ * Exercise's last set it names none.
+ */
+const useRest = ({
+  exerciseId,
+  isFinished,
+  shownSets,
+  workoutSession,
+}: {
+  exerciseId: string;
+  isFinished: boolean;
+  shownSets: readonly ShownSet[];
+  workoutSession: WorkoutSession | undefined;
+}) => {
+  const [rest, setRest] = useState<Rest | null>(null);
+
+  // Its Exercises with the sets they show: blank added ones in, the ones
+  // being removed out.
+  const { exercises } = useWithoutRemovedSets(
+    useWithAddedSets({
+      exercises: workoutSession?.exercises ?? [],
+      finished_at: workoutSession?.finished_at,
+    })
+  );
+
+  // A finished session has no rest to count down, however it was finished,
+  // and nor does one with nothing left to log: a rest started on a read
+  // from before another Exercise's last set was logged goes once a read
+  // has it.
+  const shownRest =
+    isFinished || (workoutSession && setsLeftToLog(exercises) === 0)
+      ? null
+      : rest;
+
+  const handleSetLogged = useCallback(
+    (set: SavedWorkoutSessionExerciseSet, hasNextSet: boolean) => {
+      if (
+        isFinished ||
+        !set.rest_recommended ||
+        !(hasNextSet || setsLeftToLog(exercises, exerciseId) > 0)
+      ) {
+        setRest(null);
+
+        return;
+      }
+
+      setRest({
+        duration: set.rest_recommended,
+        endsAt: Date.now() + set.rest_recommended * 1000,
+        loggedSetId: set.id,
+        namesNextSet: hasNextSet,
+      });
+    },
+    [exerciseId, exercises, isFinished]
+  );
+
+  const adjustRest = useCallback((seconds: number) => {
+    setRest((current) =>
+      current
+        ? {
+            ...current,
+            duration: Math.max(1, current.duration + seconds),
+            endsAt: current.endsAt + seconds * 1000,
+          }
+        : null
+    );
+  }, []);
+
+  const endRest = useCallback(() => setRest(null), []);
+
+  const nextSetNumber = shownRest?.namesNextSet
+    ? (nextUnloggedSet(shownSets, shownRest.loggedSetId)?.number ?? null)
+    : null;
+
+  return { adjustRest, endRest, handleSetLogged, nextSetNumber, shownRest };
+};
+
 const WorkoutSessionExerciseScreen = () => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -182,9 +286,6 @@ const WorkoutSessionExerciseScreen = () => {
     isFinished
   );
 
-  const [rest, setRest] = useState<Rest | null>(null);
-  // A finished session has no rest to count down, however it was finished.
-  const shownRest = isFinished ? null : rest;
   const [restTimerHeight, setRestTimerHeight] = useState(0);
   const exercise = useExercise(workoutSessionExercise?.exercise_slug);
 
@@ -204,36 +305,8 @@ const WorkoutSessionExerciseScreen = () => {
     }
   }, [exercise.slug, router, workoutSessionExercise]);
 
-  const handleSetLogged = useCallback(
-    (set: SavedWorkoutSessionExerciseSet, hasNextSet: boolean) => {
-      if (isFinished || !set.rest_recommended || !hasNextSet) {
-        setRest(null);
-
-        return;
-      }
-
-      setRest({
-        duration: set.rest_recommended,
-        endsAt: Date.now() + set.rest_recommended * 1000,
-        loggedSetId: set.id,
-      });
-    },
-    [isFinished]
-  );
-
-  const adjustRest = useCallback((seconds: number) => {
-    setRest((current) =>
-      current
-        ? {
-            ...current,
-            duration: Math.max(1, current.duration + seconds),
-            endsAt: current.endsAt + seconds * 1000,
-          }
-        : null
-    );
-  }, []);
-
-  const endRest = useCallback(() => setRest(null), []);
+  const { adjustRest, endRest, handleSetLogged, nextSetNumber, shownRest } =
+    useRest({ exerciseId, isFinished, shownSets, workoutSession });
 
   const { askBeforeDroppingNotes, switchTo, unsavedNotes } =
     useExerciseSwitch();
@@ -410,9 +483,7 @@ const WorkoutSessionExerciseScreen = () => {
       {shownRest ? (
         <RestTimer
           bottomInset={insets.bottom}
-          nextSetNumber={
-            nextUnloggedSet(shownSets, shownRest.loggedSetId)?.number ?? null
-          }
+          nextSetNumber={nextSetNumber}
           onAdjust={adjustRest}
           onEnd={endRest}
           onLayout={handleRestTimerLayout}
