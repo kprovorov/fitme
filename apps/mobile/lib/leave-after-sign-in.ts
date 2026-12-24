@@ -66,6 +66,19 @@ export const isSigningInFromOnboarding = (): boolean => {
   return [ACCOUNT, LANDING, SUMMARY].some((name) => screens.includes(name));
 };
 
+/**
+ * Whether any of the new onboarding's screens is in the stack, one just pushed
+ * and not mounted yet included.
+ */
+export const isNewOnboardingOpen = (): boolean => {
+  // SAFETY: React Navigation's state is a NavigationState; only the route names it holds are read.
+  const container = navigationRef.getRootState() as NavigationState | undefined;
+
+  return (container?.routes ?? []).some(
+    (layout) => layout.state?.routes.some(({ name }) => name === START) ?? false
+  );
+};
+
 /** Whether onboarding's landing is open, saving the answers. */
 export const isOnboardingLandingOpen = (): boolean =>
   onboardingScreens().includes(LANDING);

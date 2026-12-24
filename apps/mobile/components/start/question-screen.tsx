@@ -1,5 +1,8 @@
-import { Stack } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
+import { Stack, useCanGoBack, useRoute } from "expo-router";
+import {
+  useHeaderHeight,
+  useNavigationState,
+} from "expo-router/react-navigation";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, useWindowDimensions, View } from "react-native";
@@ -11,6 +14,7 @@ import { QuestionProgress } from "~/components/start/question-progress";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { H1 } from "~/components/ui/typography";
+import { useStackBackItem } from "~/hooks/stack-back-item";
 import type { OnboardingQuestion } from "~/lib/onboarding-draft";
 import { QUESTION_COUNT, questionPosition } from "~/lib/onboarding-flow";
 
@@ -50,7 +54,9 @@ interface QuestionScreenProps {
  * bottom with room for Skip under it. When it doesn't fit (a small iPhone,
  * the largest text sizes, a long language) it scrolls from the top, fading
  * under the header and above Continue, which stays where it is. While Continue
- * is off VoiceOver says why. The summary opens it again to change one answer
+ * is off VoiceOver says why. Opened over the Workout tab (a signed-in User
+ * with no Profile) it's the first screen of its stack, with a back item of
+ * its own. The summary opens it again to change one answer
  * (`isChange`), without the progress and Skip.
  */
 export const QuestionScreen = ({
@@ -67,6 +73,10 @@ export const QuestionScreen = ({
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const { width } = useWindowDimensions();
+  const { key } = useRoute();
+  const isFirst = useNavigationState((state) => state.routes[0]?.key === key);
+  const canGoBack = useCanGoBack();
+  const backItem = useStackBackItem();
   // SAFETY: The imported design tokens define --color-foreground as a hex color string.
   const foreground = useCSSVariable("--color-foreground") as string;
 
@@ -74,6 +84,7 @@ export const QuestionScreen = ({
     <View className="flex-1">
       <Stack.Screen
         options={{
+          ...(isFirst && canGoBack && backItem),
           headerBackButtonDisplayMode: "minimal",
           headerShown: true,
           headerTintColor: foreground,

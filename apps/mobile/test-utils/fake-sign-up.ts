@@ -1,8 +1,8 @@
 /**
- * Signing up on the fake Clerk User (`fake-clerk.ts`): the sign-up attempt
- * `@clerk/expo`'s `useSignUp` answers (the signal API Sign Up and the emailed
- * code screen use), an idle sign-in attempt for `useSignIn` (read by the code
- * screen), the legacy attempts `@clerk/expo/legacy` answers (native sign-in
+ * Signing up, and in, on the fake Clerk User (`fake-clerk.ts`): the sign-up
+ * attempt `@clerk/expo`'s `useSignUp` answers (the signal API Sign Up and the
+ * emailed code screen use), the sign-in attempt for `useSignIn` (Log In's
+ * email and password; idle for the code screen), the legacy attempts `@clerk/expo/legacy` answers (native sign-in
  * compares them before and after), and Apple's and Google's native sign-in.
  * A test file stands the modules in with it:
  *
@@ -25,7 +25,9 @@
  * (`fakeClerk.setUser`, as `FAKE_USER_ID`, so the fake Public API serves it)
  * and signs it in (`signInAs`). Sign Up refuses an email the fake User
  * already has (`form_identifier_exists`, as Clerk does), and the code screen
- * a code that isn't `FAKE_VERIFICATION_CODE`.
+ * a code that isn't `FAKE_VERIFICATION_CODE`. Log In signs into the fake
+ * User's account with one of its emails and `FAKE_PASSWORD`, and refuses
+ * anything else as Clerk does.
  *
  * `fakeSignUp.nextSocial(provider, outcome)` sets how the next Apple or
  * Google sign-in ends: a new account (the default), the User backing out
@@ -40,6 +42,7 @@ import { useSyncExternalStore } from "react";
 
 import {
   ClerkAPIResponseError,
+  FAKE_PASSWORD,
   FAKE_VERIFICATION_CODE,
   fakeClerk,
 } from "~/test-utils/fake-clerk";
@@ -60,6 +63,10 @@ export type SignUpCall =
   | { readonly method: "finalize" }
   | { readonly method: "reset" }
   | { readonly method: "sendEmailCode" }
+  | {
+      readonly method: "signInWithPassword";
+      readonly params: { readonly emailAddress: string };
+    }
   | {
       readonly method: "signUpWithPassword";
       readonly params: { readonly emailAddress: string };
@@ -259,18 +266,60 @@ const getSignUp = () => {
   return signUpSnapshot;
 };
 
-/** No sign-in under way: the code screen reads it, and finds nothing. */
-const idleSignIn = {
+let hasSignedInWithPassword = false;
+
+/**
+ * The signal API's sign-in attempt: idle for the code screen, which reads it
+ * and finds nothing, until Log In's email and password complete it.
+ */
+const signInResource = {
+  finalize: async () => {
+    await record({ method: "finalize" });
+
+    if (!hasSignedInWithPassword) {
+      throw new Error("Sign-in finalized before it was complete.");
+    }
+
+    hasSignedInWithPassword = false;
+    signInAs(FAKE_USER_ID);
+
+    return { error: null };
+  },
   id: undefined,
   identifier: null,
-  status: null,
+  password: async (params: {
+    readonly emailAddress: string;
+    readonly password: string;
+  }) => {
+    await record({
+      method: "signInWithPassword",
+      params: { emailAddress: params.emailAddress },
+    });
+
+    if (!isTaken(params.emailAddress) || params.password !== FAKE_PASSWORD) {
+      return {
+        error: new ClerkAPIResponseError({
+          code: "form_password_incorrect",
+          longMessage: "Password is incorrect. Try again.",
+          paramName: "password",
+        }),
+      };
+    }
+
+    hasSignedInWithPassword = true;
+
+    return { error: null };
+  },
+  get status() {
+    return hasSignedInWithPassword ? "complete" : null;
+  },
   supportedFirstFactors: [],
   supportedSecondFactors: [],
 };
 
 const useSignUp = () => useSyncExternalStore(subscribe, getSignUp, getSignUp);
 
-const useSignIn = () => ({ signIn: idleSignIn });
+const useSignIn = () => ({ signIn: signInResource });
 
 /** The members to spread into `@clerk/expo`'s stand-in. */
 export const signUpHooks = { useSignIn, useSignUp };
@@ -378,6 +427,7 @@ export const fakeSignUp = {
   },
   reset: () => {
     attempt = null;
+    hasSignedInWithPassword = false;
     calls = [];
     outcomes = new Map();
     signUpSnapshot = null;

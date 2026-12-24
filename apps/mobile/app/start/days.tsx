@@ -1,16 +1,14 @@
 import { MAX_FREQUENCY, MIN_FREQUENCY, range } from "@fitme/core";
 import { formatNumber } from "@fitme/i18n";
-import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { QuestionScreen } from "~/components/start/question-screen";
 import { Slider } from "~/components/ui/slider";
 import { Text } from "~/components/ui/text";
-import { useNavigateOnce } from "~/hooks/navigate-once";
+import { useContinueQuestion } from "~/hooks/continue-question";
 import { useOnboardingAnswer } from "~/hooks/onboarding-answer";
 import { useI18n } from "~/lib/i18n";
-import { stepAfter } from "~/lib/onboarding-flow";
 import { cn } from "~/lib/utils";
 
 /** Where the slider starts before the User moves it (the spec's 4 days). */
@@ -39,7 +37,6 @@ const DaysQuestionScreen = () => {
     startsOn: STARTING_DAYS,
   });
 
-  const navigateOnce = useNavigateOnce();
   const days = picked ?? STARTING_DAYS;
 
   const slide = (value: number) => {
@@ -50,11 +47,7 @@ const DaysQuestionScreen = () => {
     }
   };
 
-  const goOn = () =>
-    navigateOnce(() => {
-      confirm();
-      router.push(stepAfter("frequency"));
-    });
+  const goOn = useContinueQuestion("frequency", confirm);
 
   return (
     <QuestionScreen

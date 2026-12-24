@@ -303,7 +303,7 @@ const HomeStub = () => {
   return <Text>Workout tab</Text>;
 };
 
-const TodaysOnboardingStub = () => <Text>Today’s onboarding</Text>;
+const FirstQuestionStub = () => <Text>First question</Text>;
 
 const Layout = () => {
   const container = useNavigationContainerRef();
@@ -333,8 +333,8 @@ const launch = async (path = "/start/summary") => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "auth/_layout": AuthLayout,
-      "onboarding/index": TodaysOnboardingStub,
       "start/_layout": StartLayout,
+      "start/goal": FirstQuestionStub,
       "start/index": WelcomeScreen,
       "start/signed-in": SignedInScreen,
       "start/summary/age": SummaryAgeScreen,
@@ -966,7 +966,7 @@ describe("getting to and from the summary", () => {
     backend.reset();
     await launch();
 
-    expect(openScreens()).toEqual([HOME, "onboarding/index"]);
+    expect(openScreens()).toEqual([HOME, "start/goal"]);
   });
 
   it("opens for a link to one of its wheels", async () => {

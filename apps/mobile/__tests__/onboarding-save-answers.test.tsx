@@ -7,7 +7,8 @@
  * Skip), sending `Profile Filled` once. A failed read or save says so with Try Again (a rate limit
  * gives the wait), a failed read is never taken for no Profile, a save whose
  * answer was lost ends well on Try Again, a relaunch with the answers still
- * on the phone saves them, an existing Profile is left as it is, and another
+ * on the phone saves them (an existing Profile's empty answers:
+ * `onboarding-log-in.test.tsx`), and another
  * User signing in meanwhile gets nothing. Today's onboarding never opens
  * after it. In English and Ukrainian.
  */
@@ -565,14 +566,22 @@ describe("saving the answers", () => {
     await launch("/start/signed-in");
 
     // Saved meanwhile on another phone, with other answers.
-    backend.seedProfile(FAKE_USER_ID, { age: 44, gender: "female" });
+    backend.seedProfile(FAKE_USER_ID, {
+      age: 44,
+      experience_level: "advanced",
+      frequency: 2,
+      gender: "female",
+      goal: "fat-loss",
+      place: "gym",
+      workout_duration: 30,
+    });
     const before = { ...backend.profile(FAKE_USER_ID) };
 
     await press("Try Again");
 
     expect(saves()).toBe(1);
     expect(backend.profile(FAKE_USER_ID)).toEqual(before);
-    expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
+    expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
     expect(profileFilled()).toEqual([]);
     expect(openScreens()).toEqual([HOME]);
   });
@@ -653,29 +662,6 @@ describe("saving the answers", () => {
     expect(profileFilled()[0]?.properties).not.toHaveProperty("place");
   });
 
-  it("leaves an existing Profile exactly as it is", async () => {
-    signedUp();
-    backend.seedProfile(FAKE_USER_ID, {
-      age: 44,
-      gender: "female",
-      goal: "endurance",
-      height: 160,
-      measurement_system: "uk",
-      weight: 120,
-    });
-    const before = { ...backend.profile(FAKE_USER_ID) };
-    answerAll();
-    await launch("/start/signed-in");
-
-    expect(saves()).toBe(0);
-    expect(fakePublicApi.count("PATCH /v1/profile")).toBe(0);
-    expect(backend.profile(FAKE_USER_ID)).toEqual(before);
-    // Kept for filling the Profile's empty answers later.
-    expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
-    expect(profileFilled()).toEqual([]);
-    expect(openScreens()).toEqual([HOME]);
-  });
-
   it("saves nothing for another User who signs in during the read", async () => {
     signedUp();
     answerAll();
@@ -695,8 +681,8 @@ describe("saving the answers", () => {
     expect(profileFilled()).toEqual([]);
     expect(readOnboardingDraft("user_other")).toBeNull();
     // Their own run, with nothing of theirs to save: the Workout tab, where
-    // today's onboarding asks them, since they have no Profile.
-    expect(openScreens()).toEqual([HOME, "onboarding/index"]);
+    // the questions open for them, since they have no Profile.
+    expect(openScreens()).toEqual([HOME, "start/goal"]);
   });
 
   it("sends nothing and goes nowhere for someone who signed out during the save", async () => {
@@ -717,7 +703,7 @@ describe("saving the answers", () => {
     expect(openScreens()).not.toContain(HOME);
   });
 
-  it("opens today's onboarding when the answers don't make a whole Profile", async () => {
+  it("asks the rest when the answers don't make a whole Profile", async () => {
     signedUp();
     updateOnboardingDraft(FAKE_USER_ID, (current) =>
       withAnswer(current, "goal", "strength-performance", { confirmed: true })
@@ -725,6 +711,6 @@ describe("saving the answers", () => {
     await launch("/start/signed-in");
 
     expect(saves()).toBe(0);
-    expect(screen.getByText("Today’s onboarding")).toBeTruthy();
+    expect(openScreens()).toEqual([HOME, "start/goal", "start/experience"]);
   });
 });

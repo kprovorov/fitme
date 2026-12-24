@@ -1,9 +1,6 @@
-import { router } from "expo-router";
-
 import { BodyQuestion } from "~/components/start/body-question";
-import { useNavigateOnce } from "~/hooks/navigate-once";
+import { useContinueQuestion } from "~/hooks/continue-question";
 import { useBodyAnswer } from "~/hooks/onboarding-body";
-import { stepAfter } from "~/lib/onboarding-flow";
 
 /**
  * Onboarding's height or weight question, asked in its turn (`BodyQuestion`).
@@ -18,13 +15,7 @@ export const MeasuredQuestion = ({
   const { confirm, pick, picked, switchUnits, system } =
     useBodyAnswer(question);
 
-  const navigateOnce = useNavigateOnce();
-
-  const goOn = () =>
-    navigateOnce(() => {
-      confirm();
-      router.push(stepAfter(question));
-    });
+  const goOn = useContinueQuestion(question, confirm);
 
   return (
     <BodyQuestion
