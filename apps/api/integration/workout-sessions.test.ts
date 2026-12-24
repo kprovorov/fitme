@@ -4,9 +4,9 @@ import {
   plans,
   profiles,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
@@ -76,7 +76,7 @@ const seed = (): Promise<Seeded> =>
       .returning({ id: routines.id });
 
     const [finished, open, intruderSession] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values([
         {
           finishedAt: "2026-10-01T11:00:00Z",
@@ -93,36 +93,36 @@ const seed = (): Promise<Seeded> =>
         },
         { startedAt: "2026-10-03T10:00:00Z", userId: intruder },
       ])
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     // Inserted out of order, so the read must sort by `order`.
     const [openSquat, openBench, finishedBench, intruderBench] = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values([
-        { exerciseSlug: squatSlug, order: 2, workoutSessionId: open.id },
-        { exerciseSlug: benchSlug, order: 1, workoutSessionId: open.id },
-        { exerciseSlug: benchSlug, order: 1, workoutSessionId: finished.id },
+        { exerciseSlug: squatSlug, order: 2, workoutId: open.id },
+        { exerciseSlug: benchSlug, order: 1, workoutId: open.id },
+        { exerciseSlug: benchSlug, order: 1, workoutId: finished.id },
         {
           exerciseSlug: benchSlug,
           order: 1,
-          workoutSessionId: intruderSession.id,
+          workoutId: intruderSession.id,
         },
       ])
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
-    await tx.insert(workoutSessionExerciseSets).values([
+    await tx.insert(workoutExerciseSets).values([
       {
         order: 1,
         repsRecommended: 5,
         restRecommended: 120,
         weightRecommended: "225.00",
-        workoutSessionExerciseId: openSquat.id,
+        workoutExerciseId: openSquat.id,
       },
       {
         order: 2,
         repsRecommended: 8,
         weightRecommended: "135.50",
-        workoutSessionExerciseId: openBench.id,
+        workoutExerciseId: openBench.id,
       },
       {
         loggedAt: "2026-10-02T10:10:00Z",
@@ -132,7 +132,7 @@ const seed = (): Promise<Seeded> =>
         restRecommended: 90,
         weightCompleted: "135.50",
         weightRecommended: "135.50",
-        workoutSessionExerciseId: openBench.id,
+        workoutExerciseId: openBench.id,
       },
       {
         loggedAt: "2026-10-01T10:30:00Z",
@@ -141,13 +141,13 @@ const seed = (): Promise<Seeded> =>
         repsRecommended: 8,
         weightCompleted: "130.00",
         weightRecommended: "130.00",
-        workoutSessionExerciseId: finishedBench.id,
+        workoutExerciseId: finishedBench.id,
       },
       {
         order: 1,
         repsRecommended: 10,
         weightRecommended: "40.00",
-        workoutSessionExerciseId: intruderBench.id,
+        workoutExerciseId: intruderBench.id,
       },
     ]);
 

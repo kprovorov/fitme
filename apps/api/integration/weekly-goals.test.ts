@@ -3,9 +3,9 @@ import { randomBytes } from "node:crypto";
 import {
   asUser,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan } from "@fitme/services/plans";
@@ -118,7 +118,7 @@ describe("gET /v1/weekly-goals", () => {
       const completedAt = new Date().toISOString();
 
       const [session] = await tx
-        .insert(workoutSessions)
+        .insert(workouts)
         .values({
           finishedAt: completedAt,
           planId: created.id,
@@ -128,18 +128,18 @@ describe("gET /v1/weekly-goals", () => {
         .returning();
 
       const [exercise] = await tx
-        .insert(workoutSessionExercises)
+        .insert(workoutExercises)
         .values({
           exerciseSlug: "test-streak",
           order: 1,
-          workoutSessionId: session.id,
+          workoutId: session.id,
         })
         .returning();
 
-      await tx.insert(workoutSessionExerciseSets).values({
+      await tx.insert(workoutExerciseSets).values({
         order: 1,
         repsCompleted: 8,
-        workoutSessionExerciseId: exercise.id,
+        workoutExerciseId: exercise.id,
       });
     });
 

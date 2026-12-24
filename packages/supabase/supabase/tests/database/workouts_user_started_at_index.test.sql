@@ -5,9 +5,9 @@ begin;
 
 select plan(1);
 
-select has_index('public', 'workout_sessions', 'workout_sessions_user_id_started_at_idx',
+select has_index('public', 'workouts', 'workouts_user_id_started_at_idx',
   array['user_id', 'started_at', 'id'],
-  'workout_sessions is indexed by user_id, started_at, id');
+  'workouts is indexed by user_id, started_at, id');
 
 select * from finish();
 

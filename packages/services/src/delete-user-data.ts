@@ -9,9 +9,9 @@ import {
   weeklyGoalChanges,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -30,12 +30,12 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 export const USER_DATA_TABLES = [
   profiles,
   plans,
-  workoutSessions,
+  workouts,
   routines,
   routineExercises,
   routineExerciseSets,
-  workoutSessionExercises,
-  workoutSessionExerciseSets,
+  workoutExercises,
+  workoutExerciseSets,
   personalRecords,
   arnoldSessions,
   weeklyGoalChanges,
@@ -111,7 +111,7 @@ export const deleteUserData = async (
     .onConflictDoNothing();
 
   // Root rows only; their children go through the foreign key cascades
-  await tx.delete(workoutSessions).where(eq(workoutSessions.userId, userId));
+  await tx.delete(workouts).where(eq(workouts.userId, userId));
   await tx.delete(plans).where(eq(plans.userId, userId));
   await tx.delete(profiles).where(eq(profiles.userId, userId));
   await tx

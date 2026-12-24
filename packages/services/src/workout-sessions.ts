@@ -7,9 +7,9 @@ import {
   plans,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -174,25 +174,25 @@ const refsOf = ({ planId, planName, routineId, routineName }: JoinedRefs) => ({
 });
 
 const sessionColumns = {
-  finishedAt: timestampText<string | null>(workoutSessions.finishedAt),
-  id: workoutSessions.id,
+  finishedAt: timestampText<string | null>(workouts.finishedAt),
+  id: workouts.id,
   planId: plans.id,
   planName: plans.name,
   routineId: routines.id,
   routineName: routines.name,
-  startedAt: timestampText(workoutSessions.startedAt),
+  startedAt: timestampText(workouts.startedAt),
 };
 
 const setColumns = {
-  id: workoutSessionExerciseSets.id,
-  loggedAt: timestampText<string | null>(workoutSessionExerciseSets.loggedAt),
-  note: workoutSessionExerciseSets.note,
-  order: workoutSessionExerciseSets.order,
-  repsCompleted: workoutSessionExerciseSets.repsCompleted,
-  repsRecommended: workoutSessionExerciseSets.repsRecommended,
-  restRecommended: workoutSessionExerciseSets.restRecommended,
-  weightCompleted: workoutSessionExerciseSets.weightCompleted,
-  weightRecommended: workoutSessionExerciseSets.weightRecommended,
+  id: workoutExerciseSets.id,
+  loggedAt: timestampText<string | null>(workoutExerciseSets.loggedAt),
+  note: workoutExerciseSets.note,
+  order: workoutExerciseSets.order,
+  repsCompleted: workoutExerciseSets.repsCompleted,
+  repsRecommended: workoutExerciseSets.repsRecommended,
+  restRecommended: workoutExerciseSets.restRecommended,
+  weightCompleted: workoutExerciseSets.weightCompleted,
+  weightRecommended: workoutExerciseSets.weightRecommended,
 };
 
 interface SetRow {
@@ -221,17 +221,15 @@ const toSet = (row: SetRow): WorkoutSessionSet => ({
 
 const statusCondition = (status: WorkoutSessionStatusFilter) => {
   if (status === "in_progress") {
-    return isNull(workoutSessions.finishedAt);
+    return isNull(workouts.finishedAt);
   }
 
-  return status === "finished"
-    ? isNotNull(workoutSessions.finishedAt)
-    : undefined;
+  return status === "finished" ? isNotNull(workouts.finishedAt) : undefined;
 };
 
 /**
  * A Workout Session's trained Exercises (`WorkoutSessionSummary`'s
- * `trained_exercises`), correlated to the outer `workout_sessions` row so the
+ * `trained_exercises`), correlated to the outer `workouts` row so the
  * page's own statement works it out. Ties by slug in byte order ("C"), so the
  * order never depends on the database's locale.
  */
@@ -244,13 +242,13 @@ const trainedExercisesOfSession = sql<TrainedExercise[]>`(
     '[]'::json
   )
   from (
-    select ${workoutSessionExercises.exerciseSlug} as slug, count(*)::int as set_count
-    from ${workoutSessionExercises}
-    join ${workoutSessionExerciseSets}
-      on ${workoutSessionExerciseSets.workoutSessionExerciseId} = ${workoutSessionExercises.id}
-    where ${workoutSessionExercises.workoutSessionId} = ${workoutSessions.id}
-      and ${workoutSessionExerciseSets.repsCompleted} > 0
-    group by ${workoutSessionExercises.exerciseSlug}
+    select ${workoutExercises.exerciseSlug} as slug, count(*)::int as set_count
+    from ${workoutExercises}
+    join ${workoutExerciseSets}
+      on ${workoutExerciseSets.workoutExerciseId} = ${workoutExercises.id}
+    where ${workoutExercises.workoutId} = ${workouts.id}
+      and ${workoutExerciseSets.repsCompleted} > 0
+    group by ${workoutExercises.exerciseSlug}
   ) as trained
 )`;
 
@@ -260,7 +258,7 @@ const countOf = (subquery: SQL) =>
 const countSessions = async (tx: Transaction, where: SQL | undefined) => {
   const [{ total }] = await tx
     .select({ total: count() })
-    .from(workoutSessions)
+    .from(workouts)
     .where(where);
 
   return total;
@@ -276,38 +274,38 @@ export const listWorkoutSessions = async (
   { limit, offset, status }: ListWorkoutSessionsOptions
 ): Promise<WorkoutSessionPage> => {
   const where = statusCondition(status);
-  const sessionExerciseIds = sql`select ${workoutSessionExercises.id} from ${workoutSessionExercises} where ${workoutSessionExercises.workoutSessionId} = ${workoutSessions.id}`;
+  const sessionExerciseIds = sql`select ${workoutExercises.id} from ${workoutExercises} where ${workoutExercises.workoutId} = ${workouts.id}`;
 
   const rows = await tx
     .select({
       ...sessionColumns,
       // An unlogged set has no reps, so it adds to neither.
       completedRepCount: countOf(
-        sql`select coalesce(sum(${workoutSessionExerciseSets.repsCompleted}), 0) from ${workoutSessionExerciseSets} where ${workoutSessionExerciseSets.workoutSessionExerciseId} in (${sessionExerciseIds})`
+        sql`select coalesce(sum(${workoutExerciseSets.repsCompleted}), 0) from ${workoutExerciseSets} where ${workoutExerciseSets.workoutExerciseId} in (${sessionExerciseIds})`
       ),
       exerciseCount: countOf(
-        sql`select count(*) from ${workoutSessionExercises} where ${workoutSessionExercises.workoutSessionId} = ${workoutSessions.id}`
+        sql`select count(*) from ${workoutExercises} where ${workoutExercises.workoutId} = ${workouts.id}`
       ),
       loggedSetCount: countOf(
-        sql`select count(*) from ${workoutSessionExerciseSets} where ${workoutSessionExerciseSets.workoutSessionExerciseId} in (${sessionExerciseIds}) and ${workoutSessionExerciseSets.loggedAt} is not null`
+        sql`select count(*) from ${workoutExerciseSets} where ${workoutExerciseSets.workoutExerciseId} in (${sessionExerciseIds}) and ${workoutExerciseSets.loggedAt} is not null`
       ),
       personalRecords: personalRecordsOfSession,
       setCount: countOf(
-        sql`select count(*) from ${workoutSessionExerciseSets} where ${workoutSessionExerciseSets.workoutSessionExerciseId} in (${sessionExerciseIds})`
+        sql`select count(*) from ${workoutExerciseSets} where ${workoutExerciseSets.workoutExerciseId} in (${sessionExerciseIds})`
       ),
       trainedExercises: trainedExercisesOfSession,
       // counted in the page's own statement, so it matches the rows
       total: sql<number>`(count(*) over ())::int`.mapWith(Number),
       volume:
-        sql<number>`(select coalesce(sum(coalesce(${workoutSessionExerciseSets.weightCompleted}, 0) * ${workoutSessionExerciseSets.repsCompleted}), 0) from ${workoutSessionExerciseSets} where ${workoutSessionExerciseSets.workoutSessionExerciseId} in (${sessionExerciseIds}))::float8`.mapWith(
+        sql<number>`(select coalesce(sum(coalesce(${workoutExerciseSets.weightCompleted}, 0) * ${workoutExerciseSets.repsCompleted}), 0) from ${workoutExerciseSets} where ${workoutExerciseSets.workoutExerciseId} in (${sessionExerciseIds}))::float8`.mapWith(
           Number
         ),
     })
-    .from(workoutSessions)
-    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
-    .leftJoin(plans, eq(plans.id, workoutSessions.planId))
+    .from(workouts)
+    .leftJoin(routines, eq(routines.id, workouts.routineId))
+    .leftJoin(plans, eq(plans.id, workouts.planId))
     .where(where)
-    .orderBy(desc(workoutSessions.startedAt), asc(workoutSessions.id))
+    .orderBy(desc(workouts.startedAt), asc(workouts.id))
     .limit(limit)
     .offset(offset);
 
@@ -351,36 +349,30 @@ const findSessionDetails = async (
   const rows = await tx
     .select({
       ...sessionColumns,
-      exerciseSlug: workoutSessionExercises.exerciseSlug,
-      sessionExerciseId: workoutSessionExercises.id,
-      sessionExerciseOrder: workoutSessionExercises.order,
+      exerciseSlug: workoutExercises.exerciseSlug,
+      sessionExerciseId: workoutExercises.id,
+      sessionExerciseOrder: workoutExercises.order,
       ...setColumns,
-      id: workoutSessions.id,
-      setId: workoutSessionExerciseSets.id,
-      setOrder: workoutSessionExerciseSets.order,
+      id: workouts.id,
+      setId: workoutExerciseSets.id,
+      setOrder: workoutExerciseSets.order,
     })
-    .from(workoutSessions)
-    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
-    .leftJoin(plans, eq(plans.id, workoutSessions.planId))
+    .from(workouts)
+    .leftJoin(routines, eq(routines.id, workouts.routineId))
+    .leftJoin(plans, eq(plans.id, workouts.planId))
+    .leftJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
     .leftJoin(
-      workoutSessionExercises,
-      eq(workoutSessionExercises.workoutSessionId, workoutSessions.id)
-    )
-    .leftJoin(
-      workoutSessionExerciseSets,
-      eq(
-        workoutSessionExerciseSets.workoutSessionExerciseId,
-        workoutSessionExercises.id
-      )
+      workoutExerciseSets,
+      eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id)
     )
     .where(where)
     .orderBy(
       ...orderBy,
-      asc(workoutSessions.id),
-      asc(workoutSessionExercises.order),
-      asc(workoutSessionExercises.id),
-      asc(workoutSessionExerciseSets.order),
-      asc(workoutSessionExerciseSets.id)
+      asc(workouts.id),
+      asc(workoutExercises.order),
+      asc(workoutExercises.id),
+      asc(workoutExerciseSets.order),
+      asc(workoutExerciseSets.id)
     );
 
   const sessions = new Map<string, WorkoutSessionDetail>();
@@ -447,10 +439,7 @@ export const getWorkoutSession = async (
   tx: Transaction,
   sessionId: string
 ): Promise<WorkoutSessionDetail | null> => {
-  const [session] = await findSessionDetails(
-    tx,
-    eq(workoutSessions.id, sessionId)
-  );
+  const [session] = await findSessionDetails(tx, eq(workouts.id, sessionId));
 
   return session ?? null;
 };
@@ -512,7 +501,7 @@ interface PreviousSetRow extends Record<string, unknown> {
  * Routines don't matter, and the session itself never counts. One statement,
  * so one snapshot; a slug with nothing earlier is absent, and a session the
  * User hasn't got answers an empty map. The earlier sessions are walked
- * newest first through `workout_sessions_user_id_started_at_idx`, stopping
+ * newest first through `workouts_user_id_started_at_idx`, stopping
  * at the first match, so keep the lateral's `order by` on `started_at`, `id`
  * (FIT-851).
  */
@@ -536,7 +525,7 @@ export const getPreviousSets = async (
   const { rows } = await tx.execute<PreviousSetRow>(sql`
     with answered as (
       select s.id, s.started_at
-      from ${workoutSessions} s
+      from ${workouts} s
       where s.id = ${sessionId} and s.user_id = ${userId}
     ),
     earlier as (
@@ -545,15 +534,15 @@ export const getPreviousSets = async (
       cross join answered
       cross join lateral (
         select pe.id
-        from ${workoutSessionExercises} pe
-        join ${workoutSessions} ps on ps.id = pe.workout_session_id
+        from ${workoutExercises} pe
+        join ${workouts} ps on ps.id = pe.workout_id
         where pe.exercise_slug = slugs.exercise_slug
           and ps.user_id = ${userId}
           and (ps.started_at, ps.id) < (answered.started_at, answered.id)
           and exists (
             select 1
-            from ${workoutSessionExerciseSets} x
-            where x.workout_session_exercise_id = pe.id
+            from ${workoutExerciseSets} x
+            where x.workout_exercise_id = pe.id
               and x.reps_completed > 0
           )
         order by ps.started_at desc, ps.id desc, pe."order" asc, pe.id asc
@@ -564,14 +553,14 @@ export const getPreviousSets = async (
       select
         earlier.exercise_slug,
         (row_number() over (
-          partition by x.workout_session_exercise_id
+          partition by x.workout_exercise_id
           order by x."order", x.id
         ))::int as number,
         x.reps_completed,
         x.weight_completed
       from earlier
-      join ${workoutSessionExerciseSets} x
-        on x.workout_session_exercise_id = earlier.id
+      join ${workoutExerciseSets} x
+        on x.workout_exercise_id = earlier.id
     )
     select
       numbered.exercise_slug,
@@ -664,7 +653,7 @@ export const withPersonalRecords = async <
     .from(personalRecords)
     .where(
       and(
-        eq(personalRecords.workoutSessionId, session.id),
+        eq(personalRecords.workoutId, session.id),
         eq(personalRecords.userId, userId)
       )
     )
@@ -696,17 +685,15 @@ export const listWorkoutHistory = async (
   { limit }: WorkoutHistoryOptions
 ): Promise<WorkoutSessionDetail[]> => {
   const latestFinished = tx
-    .select({ id: workoutSessions.id })
-    .from(workoutSessions)
-    .where(isNotNull(workoutSessions.finishedAt))
-    .orderBy(desc(workoutSessions.finishedAt), asc(workoutSessions.id))
+    .select({ id: workouts.id })
+    .from(workouts)
+    .where(isNotNull(workouts.finishedAt))
+    .orderBy(desc(workouts.finishedAt), asc(workouts.id))
     .limit(limit);
 
-  return await findSessionDetails(
-    tx,
-    inArray(workoutSessions.id, latestFinished),
-    [desc(workoutSessions.finishedAt)]
-  );
+  return await findSessionDetails(tx, inArray(workouts.id, latestFinished), [
+    desc(workouts.finishedAt),
+  ]);
 };
 
 /**
@@ -716,7 +703,7 @@ export const listWorkoutHistory = async (
  */
 const lockSessionTables = (tx: Transaction) =>
   tx.execute(sql`
-    lock table ${workoutSessions}, ${workoutSessionExercises}, ${workoutSessionExerciseSets}
+    lock table ${workouts}, ${workoutExercises}, ${workoutExerciseSets}
     in row exclusive mode
   `);
 
@@ -749,23 +736,17 @@ export const logSet = async (
 
   const [session] = await tx
     .select({
-      finishedAt: timestampText<string | null>(workoutSessions.finishedAt),
-      sessionId: workoutSessions.id,
+      finishedAt: timestampText<string | null>(workouts.finishedAt),
+      sessionId: workouts.id,
     })
-    .from(workoutSessions)
+    .from(workouts)
+    .innerJoin(workoutExercises, eq(workouts.id, workoutExercises.workoutId))
     .innerJoin(
-      workoutSessionExercises,
-      eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
+      workoutExerciseSets,
+      eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
     )
-    .innerJoin(
-      workoutSessionExerciseSets,
-      eq(
-        workoutSessionExercises.id,
-        workoutSessionExerciseSets.workoutSessionExerciseId
-      )
-    )
-    .where(eq(workoutSessionExerciseSets.id, setId))
-    .for("no key update", { of: workoutSessions });
+    .where(eq(workoutExerciseSets.id, setId))
+    .for("no key update", { of: workouts });
 
   if (session === undefined) {
     return { status: "not_found" };
@@ -780,14 +761,14 @@ export const logSet = async (
   }
 
   const [set] = await tx
-    .update(workoutSessionExerciseSets)
+    .update(workoutExerciseSets)
     .set({
       loggedAt: sql`now()`,
       repsCompleted,
       weightCompleted: String(weightCompleted),
     })
     // Set rows carry no User id; RLS scopes the update to the User.
-    .where(eq(workoutSessionExerciseSets.id, setId))
+    .where(eq(workoutExerciseSets.id, setId))
     .returning(setColumns);
 
   if (set !== undefined) {
@@ -859,26 +840,15 @@ export const setWorkoutSessionSetNote = async (
   await lockSessionTables(tx);
 
   const [locked] = await tx
-    .select({ id: workoutSessions.id })
-    .from(workoutSessionExerciseSets)
+    .select({ id: workouts.id })
+    .from(workoutExerciseSets)
     .innerJoin(
-      workoutSessionExercises,
-      eq(
-        workoutSessionExercises.id,
-        workoutSessionExerciseSets.workoutSessionExerciseId
-      )
+      workoutExercises,
+      eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
     )
-    .innerJoin(
-      workoutSessions,
-      eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-    )
-    .where(
-      and(
-        eq(workoutSessionExerciseSets.id, setId),
-        eq(workoutSessions.userId, userId)
-      )
-    )
-    .for("no key update", { of: workoutSessions });
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .where(and(eq(workoutExerciseSets.id, setId), eq(workouts.userId, userId)))
+    .for("no key update", { of: workouts });
 
   if (locked === undefined) {
     return { status: "not_found" };
@@ -889,8 +859,8 @@ export const setWorkoutSessionSetNote = async (
   // locked, so the note above could predate a save that just committed.
   const [current] = await tx
     .select(setColumns)
-    .from(workoutSessionExerciseSets)
-    .where(eq(workoutSessionExerciseSets.id, setId));
+    .from(workoutExerciseSets)
+    .where(eq(workoutExerciseSets.id, setId));
 
   if (current === undefined) {
     return { status: "not_found" };
@@ -909,10 +879,10 @@ export const setWorkoutSessionSetNote = async (
   }
 
   const [updated] = await tx
-    .update(workoutSessionExerciseSets)
+    .update(workoutExerciseSets)
     .set({ note: text })
     // Set rows carry no User id: the read above checked it, RLS scopes it too.
-    .where(eq(workoutSessionExerciseSets.id, setId))
+    .where(eq(workoutExerciseSets.id, setId))
     .returning(setColumns);
 
   // The Workout Session's row lock keeps the set from going meanwhile.
@@ -938,12 +908,10 @@ const lockSessionForEdit = async (
 ): Promise<OpenSession> => {
   const [session] = await tx
     .select({
-      finishedAt: timestampText<string | null>(workoutSessions.finishedAt),
+      finishedAt: timestampText<string | null>(workouts.finishedAt),
     })
-    .from(workoutSessions)
-    .where(
-      and(eq(workoutSessions.id, sessionId), eq(workoutSessions.userId, userId))
-    )
+    .from(workouts)
+    .where(and(eq(workouts.id, sessionId), eq(workouts.userId, userId)))
     .for("no key update");
 
   if (session === undefined) {
@@ -988,21 +956,21 @@ export const addExerciseToWorkoutSession = async (
   }
 
   const [{ last }] = await tx
-    .select({ last: max(workoutSessionExercises.order) })
-    .from(workoutSessionExercises)
-    .where(eq(workoutSessionExercises.workoutSessionId, sessionId));
+    .select({ last: max(workoutExercises.order) })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.workoutId, sessionId));
 
   const [added] = await tx
-    .insert(workoutSessionExercises)
+    .insert(workoutExercises)
     .values({
       exerciseSlug,
       order: (last ?? 0) + 1,
-      workoutSessionId: sessionId,
+      workoutId: sessionId,
     })
     .returning({
-      exercise_slug: workoutSessionExercises.exerciseSlug,
-      id: workoutSessionExercises.id,
-      order: workoutSessionExercises.order,
+      exercise_slug: workoutExercises.exerciseSlug,
+      id: workoutExercises.id,
+      order: workoutExercises.order,
     });
 
   return { exercise: { ...added, sets: [] }, status: "added" };
@@ -1025,16 +993,13 @@ const lockSessionOfExercise = async (
   await lockSessionTables(tx);
 
   const [found] = await tx
-    .select({ sessionId: workoutSessionExercises.workoutSessionId })
-    .from(workoutSessionExercises)
-    .innerJoin(
-      workoutSessions,
-      eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-    )
+    .select({ sessionId: workoutExercises.workoutId })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
     .where(
       and(
-        eq(workoutSessionExercises.id, sessionExerciseId),
-        eq(workoutSessions.userId, userId)
+        eq(workoutExercises.id, sessionExerciseId),
+        eq(workouts.userId, userId)
       )
     );
 
@@ -1074,14 +1039,14 @@ export const removeExerciseFromWorkoutSession = async (
   }
 
   const removed = await tx
-    .delete(workoutSessionExercises)
+    .delete(workoutExercises)
     .where(
       and(
-        eq(workoutSessionExercises.id, sessionExerciseId),
-        eq(workoutSessionExercises.workoutSessionId, session.sessionId)
+        eq(workoutExercises.id, sessionExerciseId),
+        eq(workoutExercises.workoutId, session.sessionId)
       )
     )
-    .returning({ id: workoutSessionExercises.id });
+    .returning({ id: workoutExercises.id });
 
   return removed.length > 0 ? { status: "removed" } : { status: "not_found" };
 };
@@ -1119,18 +1084,18 @@ export const replaceExerciseInWorkoutSession = async (
   }
 
   const [replaced] = await tx
-    .update(workoutSessionExercises)
+    .update(workoutExercises)
     .set({ exerciseSlug })
     .where(
       and(
-        eq(workoutSessionExercises.id, sessionExerciseId),
-        eq(workoutSessionExercises.workoutSessionId, session.sessionId)
+        eq(workoutExercises.id, sessionExerciseId),
+        eq(workoutExercises.workoutId, session.sessionId)
       )
     )
     .returning({
-      exercise_slug: workoutSessionExercises.exerciseSlug,
-      id: workoutSessionExercises.id,
-      order: workoutSessionExercises.order,
+      exercise_slug: workoutExercises.exerciseSlug,
+      id: workoutExercises.id,
+      order: workoutExercises.order,
     });
 
   if (replaced === undefined) {
@@ -1138,11 +1103,9 @@ export const replaceExerciseInWorkoutSession = async (
   }
 
   const sets = await tx
-    .update(workoutSessionExerciseSets)
+    .update(workoutExerciseSets)
     .set({ repsRecommended: 0, weightRecommended: "0" })
-    .where(
-      eq(workoutSessionExerciseSets.workoutSessionExerciseId, sessionExerciseId)
-    )
+    .where(eq(workoutExerciseSets.workoutExerciseId, sessionExerciseId))
     .returning(setColumns);
 
   return {
@@ -1194,12 +1157,12 @@ export const addSetToWorkoutSessionExercise = async (
   }
 
   const [exercise] = await tx
-    .select({ id: workoutSessionExercises.id })
-    .from(workoutSessionExercises)
+    .select({ id: workoutExercises.id })
+    .from(workoutExercises)
     .where(
       and(
-        eq(workoutSessionExercises.id, sessionExerciseId),
-        eq(workoutSessionExercises.workoutSessionId, session.sessionId)
+        eq(workoutExercises.id, sessionExerciseId),
+        eq(workoutExercises.workoutId, session.sessionId)
       )
     )
     .for("no key update");
@@ -1209,20 +1172,18 @@ export const addSetToWorkoutSessionExercise = async (
   }
 
   const [{ last }] = await tx
-    .select({ last: max(workoutSessionExerciseSets.order) })
-    .from(workoutSessionExerciseSets)
-    .where(
-      eq(workoutSessionExerciseSets.workoutSessionExerciseId, sessionExerciseId)
-    );
+    .select({ last: max(workoutExerciseSets.order) })
+    .from(workoutExerciseSets)
+    .where(eq(workoutExerciseSets.workoutExerciseId, sessionExerciseId));
 
   const [added] = await tx
-    .insert(workoutSessionExerciseSets)
+    .insert(workoutExerciseSets)
     .values({
       loggedAt: sql`now()`,
       order: (last ?? 0) + 1,
       repsCompleted,
       weightCompleted: String(weightCompleted),
-      workoutSessionExerciseId: sessionExerciseId,
+      workoutExerciseId: sessionExerciseId,
     })
     .returning(setColumns);
 
@@ -1252,10 +1213,10 @@ export const removeSetFromWorkoutSession = async (
   // filters on the User
   const [found] = await tx
     .select({
-      sessionExerciseId: workoutSessionExerciseSets.workoutSessionExerciseId,
+      sessionExerciseId: workoutExerciseSets.workoutExerciseId,
     })
-    .from(workoutSessionExerciseSets)
-    .where(eq(workoutSessionExerciseSets.id, setId));
+    .from(workoutExerciseSets)
+    .where(eq(workoutExerciseSets.id, setId));
 
   if (found === undefined) {
     return { status: "not_found" };
@@ -1272,17 +1233,14 @@ export const removeSetFromWorkoutSession = async (
   }
 
   const removed = await tx
-    .delete(workoutSessionExerciseSets)
+    .delete(workoutExerciseSets)
     .where(
       and(
-        eq(workoutSessionExerciseSets.id, setId),
-        eq(
-          workoutSessionExerciseSets.workoutSessionExerciseId,
-          found.sessionExerciseId
-        )
+        eq(workoutExerciseSets.id, setId),
+        eq(workoutExerciseSets.workoutExerciseId, found.sessionExerciseId)
       )
     )
-    .returning({ id: workoutSessionExerciseSets.id });
+    .returning({ id: workoutExerciseSets.id });
 
   return removed.length > 0 ? { status: "removed" } : { status: "not_found" };
 };
@@ -1296,9 +1254,9 @@ export const deleteWorkoutSession = async (
   sessionId: string
 ): Promise<boolean> => {
   const deleted = await tx
-    .delete(workoutSessions)
-    .where(eq(workoutSessions.id, sessionId))
-    .returning({ id: workoutSessions.id });
+    .delete(workouts)
+    .where(eq(workouts.id, sessionId))
+    .returning({ id: workouts.id });
 
   return deleted.length > 0;
 };
@@ -1326,16 +1284,16 @@ const START_ATTEMPTS = 3;
 const findOpenSession = async (tx: Transaction) => {
   const [open] = await tx
     .select({
-      id: workoutSessions.id,
-      routineId: workoutSessions.routineId,
+      id: workouts.id,
+      routineId: workouts.routineId,
       routineName: routines.name,
     })
-    .from(workoutSessions)
-    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
+    .from(workouts)
+    .leftJoin(routines, eq(routines.id, workouts.routineId))
     .where(
       and(
-        eq(workoutSessions.userId, sql`public.current_user_id()`),
-        isNull(workoutSessions.finishedAt)
+        eq(workouts.userId, sql`public.current_user_id()`),
+        isNull(workouts.finishedAt)
       )
     );
 
@@ -1374,17 +1332,17 @@ const copyRoutineTemplate = async (
     template,
   }));
 
-  await tx.insert(workoutSessionExercises).values(
+  await tx.insert(workoutExercises).values(
     copies.map(({ id, template }) => ({
       exerciseSlug: template.exerciseSlug,
       id,
       order: template.order,
-      workoutSessionId: sessionId,
+      workoutId: sessionId,
     }))
   );
   await tx.execute(sql`
-    insert into ${workoutSessionExerciseSets}
-      (workout_session_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
+    insert into ${workoutExerciseSets}
+      (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
     select copy.id, ${routineExerciseSets.order}, ${routineExerciseSets.repsRecommended}, ${routineExerciseSets.weightRecommended}, ${routineExerciseSets.restRecommended}
     from ${routineExerciseSets}
     join unnest(
@@ -1442,7 +1400,7 @@ const insertOrResume = async (
   }
 
   const [created] = await tx
-    .insert(workoutSessions)
+    .insert(workouts)
     .values({
       planId,
       startedAt: sql`now()`,
@@ -1450,10 +1408,10 @@ const insertOrResume = async (
       userId: sql`public.current_user_id()`,
     })
     .onConflictDoNothing({
-      target: workoutSessions.userId,
-      where: isNull(workoutSessions.finishedAt),
+      target: workouts.userId,
+      where: isNull(workouts.finishedAt),
     })
-    .returning({ id: workoutSessions.id });
+    .returning({ id: workouts.id });
 
   if (created === undefined) {
     // Lost a race with a concurrent start: the next attempt resumes or
@@ -1569,18 +1527,18 @@ type ClaimSession = (
 
 const openSessionOf = (userId: string, sessionId: string) =>
   and(
-    eq(workoutSessions.id, sessionId),
-    eq(workoutSessions.userId, userId),
-    isNull(workoutSessions.finishedAt)
+    eq(workouts.id, sessionId),
+    eq(workouts.userId, userId),
+    isNull(workouts.finishedAt)
   );
 
 /** A finish as of now: only an open session is finished, and only once. */
 const claimNow: ClaimSession = async (tx, userId, sessionId) => {
   const [claimed] = await tx
-    .update(workoutSessions)
+    .update(workouts)
     .set({ finishedAt: sql`now()`, updatedAt: sql`now()` })
     .where(openSessionOf(userId, sessionId))
-    .returning({ routineId: workoutSessions.routineId });
+    .returning({ routineId: workouts.routineId });
 
   return claimed;
 };
@@ -1593,11 +1551,11 @@ const forgottenCutoff = sql`now() - make_interval(hours => ${FORGOTTEN_AFTER_HOU
 
 /** When the Workout Session's last set was logged; NULL when none is. */
 const lastLoggedAt = (sessionId: string | AnyPgColumn) => sql`(
-  select max(${workoutSessionExerciseSets.loggedAt})
-  from ${workoutSessionExerciseSets}
-  join ${workoutSessionExercises}
-    on ${workoutSessionExercises.id} = ${workoutSessionExerciseSets.workoutSessionExerciseId}
-  where ${workoutSessionExercises.workoutSessionId} = ${sessionId}
+  select max(${workoutExerciseSets.loggedAt})
+  from ${workoutExerciseSets}
+  join ${workoutExercises}
+    on ${workoutExercises.id} = ${workoutExerciseSets.workoutExerciseId}
+  where ${workoutExercises.workoutId} = ${sessionId}
 )`;
 
 /** A finish as of the last logged set: only a session that is forgotten now. */
@@ -1606,15 +1564,15 @@ const claimForgotten: ClaimSession = async (tx, userId, sessionId) => {
   // has a snapshot from after any log it waited for. The UPDATE alone would
   // wait on the same lock but keep its earlier snapshot of the sets.
   await tx
-    .select({ id: workoutSessions.id })
-    .from(workoutSessions)
+    .select({ id: workouts.id })
+    .from(workouts)
     .where(openSessionOf(userId, sessionId))
     .for("no key update");
 
   const lastLog = lastLoggedAt(sessionId);
 
   const [claimed] = await tx
-    .update(workoutSessions)
+    .update(workouts)
     .set({ finishedAt: lastLog, updatedAt: sql`now()` })
     .where(
       and(
@@ -1623,7 +1581,7 @@ const claimForgotten: ClaimSession = async (tx, userId, sessionId) => {
         sql`${lastLog} <= ${forgottenCutoff}`
       )
     )
-    .returning({ routineId: workoutSessions.routineId });
+    .returning({ routineId: workouts.routineId });
 
   return claimed;
 };
@@ -1640,19 +1598,19 @@ const finishSession = async (
   sessionId: string,
   claim: ClaimSession
 ): Promise<{ claimed: boolean; rotated: boolean } | null> => {
-  // Take the workout_sessions write lock before any row lock: it conflicts
+  // Take the workouts write lock before any row lock: it conflicts
   // with deleteUserData's table locks, so a finish racing it waits up front
   // instead of holding a Plan row lock it needs while waiting for a table
   // lock it holds
-  await tx.execute(sql`lock table ${workoutSessions} in row exclusive mode`);
+  await tx.execute(sql`lock table ${workouts} in row exclusive mode`);
 
   // Lock the Plan before the session, the order update_plan takes its locks
   // in (Plan, then Routines, then sessions via ON DELETE SET NULL), so a
   // finish racing a Plan edit waits instead of deadlocking
   const [owned] = await tx
-    .select({ planId: workoutSessions.planId, userId: workoutSessions.userId })
-    .from(workoutSessions)
-    .where(eq(workoutSessions.id, sessionId));
+    .select({ planId: workouts.planId, userId: workouts.userId })
+    .from(workouts)
+    .where(eq(workouts.id, sessionId));
 
   if (owned === undefined) {
     return null;
@@ -1763,7 +1721,7 @@ export interface ListForgottenWorkoutSessionsInput {
 /**
  * The ids of every Forgotten Workout Session (ADR 0024), the earliest started
  * first, with or without a logged set, in `tx` from `withService`. Only open
- * Workout Sessions are read, through `workout_sessions_one_open_per_user_idx`.
+ * Workout Sessions are read, through `workouts_one_open_per_user_idx`.
  * Nothing is locked: `closeForgottenWorkoutSession` checks again.
  */
 export const listForgottenWorkoutSessions = async (
@@ -1771,16 +1729,16 @@ export const listForgottenWorkoutSessions = async (
   { userIds }: ListForgottenWorkoutSessionsInput = {}
 ): Promise<string[]> => {
   const rows = await tx
-    .select({ id: workoutSessions.id })
-    .from(workoutSessions)
+    .select({ id: workouts.id })
+    .from(workouts)
     .where(
       and(
-        isNull(workoutSessions.finishedAt),
-        userIds && inArray(workoutSessions.userId, [...userIds]),
-        sql`coalesce(${lastLoggedAt(workoutSessions.id)}, ${workoutSessions.startedAt}) <= ${forgottenCutoff}`
+        isNull(workouts.finishedAt),
+        userIds && inArray(workouts.userId, [...userIds]),
+        sql`coalesce(${lastLoggedAt(workouts.id)}, ${workouts.startedAt}) <= ${forgottenCutoff}`
       )
     )
-    .orderBy(asc(workoutSessions.startedAt), asc(workoutSessions.id));
+    .orderBy(asc(workouts.startedAt), asc(workouts.id));
 
   return rows.map(({ id }) => id);
 };
@@ -1799,9 +1757,9 @@ const discardForgottenWorkoutSession = async (
   await lockSessionTables(tx);
 
   const [owned] = await tx
-    .select({ userId: workoutSessions.userId })
-    .from(workoutSessions)
-    .where(eq(workoutSessions.id, sessionId));
+    .select({ userId: workouts.userId })
+    .from(workouts)
+    .where(eq(workouts.id, sessionId));
 
   if (owned === undefined) {
     return false;
@@ -1815,21 +1773,21 @@ const discardForgottenWorkoutSession = async (
   // In a statement of its own, as in claimForgotten: the DELETE then sees
   // every log it waited for. FOR UPDATE, the lock a DELETE needs.
   await tx
-    .select({ id: workoutSessions.id })
-    .from(workoutSessions)
+    .select({ id: workouts.id })
+    .from(workouts)
     .where(openSessionOf(owned.userId, sessionId))
     .for("update");
 
   const discarded = await tx
-    .delete(workoutSessions)
+    .delete(workouts)
     .where(
       and(
         openSessionOf(owned.userId, sessionId),
         sql`${lastLoggedAt(sessionId)} is null`,
-        sql`${workoutSessions.startedAt} <= ${forgottenCutoff}`
+        sql`${workouts.startedAt} <= ${forgottenCutoff}`
       )
     )
-    .returning({ id: workoutSessions.id });
+    .returning({ id: workouts.id });
 
   return discarded.length > 0;
 };
@@ -1853,19 +1811,16 @@ export const closeForgottenWorkoutSession = async (
   sessionId: string
 ): Promise<CloseForgottenWorkoutSessionResult> => {
   const [logged] = await tx
-    .select({ id: workoutSessionExerciseSets.id })
-    .from(workoutSessionExerciseSets)
+    .select({ id: workoutExerciseSets.id })
+    .from(workoutExerciseSets)
     .innerJoin(
-      workoutSessionExercises,
-      eq(
-        workoutSessionExercises.id,
-        workoutSessionExerciseSets.workoutSessionExerciseId
-      )
+      workoutExercises,
+      eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
     )
     .where(
       and(
-        eq(workoutSessionExercises.workoutSessionId, sessionId),
-        isNotNull(workoutSessionExerciseSets.loggedAt)
+        eq(workoutExercises.workoutId, sessionId),
+        isNotNull(workoutExerciseSets.loggedAt)
       )
     )
     .limit(1);

@@ -9,9 +9,9 @@ import {
   profiles,
   weeklyGoalChanges,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -130,31 +130,31 @@ const seedSessionIn = async (
   }: SessionSeed = {}
 ) => {
   const [session] = await tx
-    .insert(workoutSessions)
+    .insert(workouts)
     .values({ finishedAt, planId, startedAt, userId, routineId })
-    .returning({ id: workoutSessions.id });
+    .returning({ id: workouts.id });
 
   const [exercise] = await tx
-    .insert(workoutSessionExercises)
-    .values({ exerciseSlug: SQUAT, order: 1, workoutSessionId: session.id })
-    .returning({ id: workoutSessionExercises.id });
+    .insert(workoutExercises)
+    .values({ exerciseSlug: SQUAT, order: 1, workoutId: session.id })
+    .returning({ id: workoutExercises.id });
 
   if (sets.length === 0) {
     return { exerciseId: exercise.id, sessionId: session.id, setIds: [] };
   }
 
   const rows = await tx
-    .insert(workoutSessionExerciseSets)
+    .insert(workoutExerciseSets)
     .values(
       sets.map(({ loggedAt, reps = 5, weight = "100" }, index) => ({
         loggedAt,
         order: index + 1,
         repsCompleted: loggedAt === null ? null : reps,
         weightCompleted: loggedAt === null ? null : weight,
-        workoutSessionExerciseId: exercise.id,
+        workoutExerciseId: exercise.id,
       }))
     )
-    .returning({ id: workoutSessionExerciseSets.id });
+    .returning({ id: workoutExerciseSets.id });
 
   return {
     exerciseId: exercise.id,
@@ -211,10 +211,10 @@ const finishedAtOf = async (sessionId: string) =>
       .select({
         finishedAt: sql<
           string | null
-        >`to_json(${workoutSessions.finishedAt}) #>> '{}'`,
+        >`to_json(${workouts.finishedAt}) #>> '{}'`,
       })
-      .from(workoutSessions)
-      .where(eq(workoutSessions.id, sessionId));
+      .from(workouts)
+      .where(eq(workouts.id, sessionId));
 
     return row?.finishedAt;
   });
@@ -372,9 +372,9 @@ describe("Forgotten Workout Sessions", () => {
       // ... 4 hours later
       await withService((tx) =>
         tx
-          .update(workoutSessionExerciseSets)
+          .update(workoutExerciseSets)
           .set({ loggedAt: "2026-11-10T11:30:00.000001Z" })
-          .where(eq(workoutSessionExerciseSets.id, setIds[0]))
+          .where(eq(workoutExerciseSets.id, setIds[0]))
       );
       await finishForgotten(sessionId);
       await expect(finishedAtOf(sessionId)).resolves.toBe(
@@ -768,13 +768,10 @@ describe("Forgotten Workout Sessions", () => {
       await expect(finishedAtOf(sessionId)).resolves.toBeUndefined();
 
       const left = await withService(async (tx) => [
+        await tx.$count(workoutExercises, eq(workoutExercises.id, exerciseId)),
         await tx.$count(
-          workoutSessionExercises,
-          eq(workoutSessionExercises.id, exerciseId)
-        ),
-        await tx.$count(
-          workoutSessionExerciseSets,
-          inArray(workoutSessionExerciseSets.id, setIds)
+          workoutExerciseSets,
+          inArray(workoutExerciseSets.id, setIds)
         ),
       ]);
 

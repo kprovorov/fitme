@@ -17,9 +17,9 @@ select results_eq(
   'each command runs one permissive policy'
 );
 
-insert into public.workout_sessions (id, user_id, started_at, finished_at)
+insert into public.workouts (id, user_id, started_at, finished_at)
 values ('11111111-4650-4000-8000-000000000001', 'user_prPolicy', now(), now());
-insert into public.personal_records (user_id, workout_session_id, exercise_slug, kind, weight, reps)
+insert into public.personal_records (user_id, workout_id, exercise_slug, kind, weight, reps)
 values ('user_prPolicy', '11111111-4650-4000-8000-000000000001', 'pull-up', 'reps', 0, 12);
 
 select set_config('request.jwt.claims', '{"sub":"user_prPolicy","role":"authenticated"}', true);
@@ -27,7 +27,7 @@ set local role authenticated;
 
 select is((select count(*) from public.personal_records), 1::bigint, 'Data API User reads own awards');
 select throws_ok(
-  $$insert into public.personal_records (user_id, workout_session_id, exercise_slug, kind, weight, reps)
+  $$insert into public.personal_records (user_id, workout_id, exercise_slug, kind, weight, reps)
     values ('user_prPolicy', '11111111-4650-4000-8000-000000000001', 'squat', 'weight', 999, 1)$$,
   '42501', null, 'Data API User cannot forge an award'
 );

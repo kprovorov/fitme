@@ -6,7 +6,7 @@
 -- Creates (replacing anything the User had):
 --   * a Profile (male, 29, 182 cm, 81.5 kg, metric)
 --   * the active Plan "Upper / Lower — 4 days" with four Routines
---   * 27 finished Workout Sessions over the past ~7 weeks (four a week),
+--   * 27 finished Workouts over the past ~7 weeks (four a week),
 --     weights progressing a little week to week
 --   * a Weekly goal of 4 recorded the day before the first session, so the
 --     History chart shows six hit weeks and a streak
@@ -22,7 +22,7 @@ set local time zone 'Europe/Madrid';
 
 select set_config('seed.user_id', :'user_id', true);
 
-delete from workout_sessions where user_id = current_setting('seed.user_id');
+delete from workouts where user_id = current_setting('seed.user_id');
 delete from plans where user_id = current_setting('seed.user_id');
 delete from profiles where user_id = current_setting('seed.user_id');
 delete from weekly_goal_changes where user_id = current_setting('seed.user_id');
@@ -137,11 +137,11 @@ begin
       progress := 1;
     end if;
     select id into r_id from seed_routines where rnum = k;
-    insert into workout_sessions (routine_id, plan_id, user_id, started_at, finished_at, created_at)
+    insert into workouts (routine_id, plan_id, user_id, started_at, finished_at, created_at)
     values (r_id, v_plan_id, uid, start_ts, finish_ts, start_ts)
     returning id into s_id;
     for e in select sp.* from seed_plan sp where sp.w = k order by sp.pos loop
-      insert into workout_session_exercises (workout_session_id, exercise_slug, "order", created_at)
+      insert into workout_exercises (workout_id, exercise_slug, "order", created_at)
       values (s_id, e.slug, e.pos, start_ts) returning id into se_id;
       for n in 1..e.sets loop
         if e.weight = 0 then
@@ -157,14 +157,14 @@ begin
           reps := reps - 1;
         end if;
         if i <= n_finished then
-          insert into workout_session_exercise_sets (workout_session_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended, reps_completed, weight_completed, logged_at, created_at)
+          insert into workout_exercise_sets (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended, reps_completed, weight_completed, logged_at, created_at)
           values (se_id, n, e.reps, e.weight, e.rest, reps, wt, start_ts + make_interval(mins => e.pos * 9 + n * 2), start_ts);
         elsif e.pos <= 2 and not (e.pos = 2 and n = 4) then
           -- in progress: bench done, rows 3 of 4 logged
-          insert into workout_session_exercise_sets (workout_session_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended, reps_completed, weight_completed, logged_at, created_at)
+          insert into workout_exercise_sets (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended, reps_completed, weight_completed, logged_at, created_at)
           values (se_id, n, e.reps, e.weight, e.rest, e.reps, e.weight, start_ts + make_interval(mins => e.pos * 9 + n * 2), start_ts);
         else
-          insert into workout_session_exercise_sets (workout_session_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended, created_at)
+          insert into workout_exercise_sets (workout_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended, created_at)
           values (se_id, n, e.reps, e.weight, e.rest, start_ts);
         end if;
       end loop;

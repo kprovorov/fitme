@@ -5,7 +5,7 @@ import {
   weeklyGoalChanges,
   routineExerciseSets as routineExerciseSetsTable,
   routineExercises as routineExercisesTable,
-  workoutSessions,
+  workouts,
   routines as routinesTable,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -395,7 +395,7 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
   // account deletion holding them would wait on that row while the save's
   // writes wait on the deletion
   await tx.execute(sql`
-    lock table ${plans}, ${workoutSessions}, ${routinesTable},
+    lock table ${plans}, ${workouts}, ${routinesTable},
       ${routineExercisesTable}, ${routineExerciseSetsTable}, ${weeklyGoalChanges}
     in row exclusive mode
   `);

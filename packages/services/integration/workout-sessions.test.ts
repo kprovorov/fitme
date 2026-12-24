@@ -6,9 +6,9 @@ import {
   withService,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { eq } from "drizzle-orm";
@@ -93,7 +93,7 @@ const seedOwner = async (): Promise<Seeded> =>
       .returning({ id: routineExerciseSets.id });
 
     const [finished, open] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values([
         {
           finishedAt: "2026-10-01T11:00:00Z",
@@ -109,41 +109,41 @@ const seedOwner = async (): Promise<Seeded> =>
           routineId: routine.id,
         },
       ])
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     // Inserted out of order, so reads must sort by `order`.
     const [openSquat, openBench, finishedBench] = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values([
-        { exerciseSlug: squatSlug, order: 2, workoutSessionId: open.id },
-        { exerciseSlug: benchSlug, order: 1, workoutSessionId: open.id },
-        { exerciseSlug: benchSlug, order: 1, workoutSessionId: finished.id },
+        { exerciseSlug: squatSlug, order: 2, workoutId: open.id },
+        { exerciseSlug: benchSlug, order: 1, workoutId: open.id },
+        { exerciseSlug: benchSlug, order: 1, workoutId: finished.id },
       ])
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
     const [squatSet, benchSet2, benchSet1, finishedSet] = await tx
-      .insert(workoutSessionExerciseSets)
+      .insert(workoutExerciseSets)
       .values([
         {
           order: 1,
           repsRecommended: 5,
           restRecommended: 120,
           weightRecommended: "100.00",
-          workoutSessionExerciseId: openSquat.id,
+          workoutExerciseId: openSquat.id,
         },
         {
           order: 2,
           repsRecommended: 8,
           restRecommended: 90,
           weightRecommended: "62.50",
-          workoutSessionExerciseId: openBench.id,
+          workoutExerciseId: openBench.id,
         },
         {
           order: 1,
           repsRecommended: 8,
           restRecommended: 90,
           weightRecommended: "62.50",
-          workoutSessionExerciseId: openBench.id,
+          workoutExerciseId: openBench.id,
         },
         {
           loggedAt: "2026-10-01T10:30:00Z",
@@ -152,10 +152,10 @@ const seedOwner = async (): Promise<Seeded> =>
           repsRecommended: 8,
           weightCompleted: "60.00",
           weightRecommended: "60.00",
-          workoutSessionExerciseId: finishedBench.id,
+          workoutExerciseId: finishedBench.id,
         },
       ])
-      .returning({ id: workoutSessionExerciseSets.id });
+      .returning({ id: workoutExerciseSets.id });
 
     return {
       finishedSessionId: finished.id,
@@ -172,8 +172,8 @@ const setRow = async (setId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
       .select()
-      .from(workoutSessionExerciseSets)
-      .where(eq(workoutSessionExerciseSets.id, setId));
+      .from(workoutExerciseSets)
+      .where(eq(workoutExerciseSets.id, setId));
 
     return row;
   });
@@ -181,9 +181,9 @@ const setRow = async (setId: string) =>
 const sessionExists = async (sessionId: string) =>
   await withService(async (tx) => {
     const rows = await tx
-      .select({ id: workoutSessions.id })
-      .from(workoutSessions)
-      .where(eq(workoutSessions.id, sessionId));
+      .select({ id: workouts.id })
+      .from(workouts)
+      .where(eq(workouts.id, sessionId));
 
     return rows.length > 0;
   });
@@ -193,9 +193,9 @@ describe("workout sessions", () => {
     seeded = await seedOwner();
     [{ id: intruderSessionId }] = await withService((tx) =>
       tx
-        .insert(workoutSessions)
+        .insert(workouts)
         .values({ startedAt: "2026-10-03T10:00:00Z", userId: intruder })
-        .returning({ id: workoutSessions.id })
+        .returning({ id: workouts.id })
     );
   });
 
@@ -286,7 +286,7 @@ describe("workout sessions", () => {
     it("totals each session's logged reps and weight × reps", async () => {
       const [lifted, empty] = await withService(async (tx) => {
         const sessions = await tx
-          .insert(workoutSessions)
+          .insert(workouts)
           .values([
             {
               finishedAt: "2026-10-05T11:00:00Z",
@@ -299,27 +299,27 @@ describe("workout sessions", () => {
               userId: lifter,
             },
           ])
-          .returning({ id: workoutSessions.id });
+          .returning({ id: workouts.id });
 
         const exercises = await tx
-          .insert(workoutSessionExercises)
+          .insert(workoutExercises)
           .values(
             sessions.map(({ id }) => ({
               exerciseSlug: benchSlug,
               order: 1,
-              workoutSessionId: id,
+              workoutId: id,
             }))
           )
-          .returning({ id: workoutSessionExercises.id });
+          .returning({ id: workoutExercises.id });
 
         const logged = "2026-10-05T10:30:00Z";
-        await tx.insert(workoutSessionExerciseSets).values([
+        await tx.insert(workoutExerciseSets).values([
           // No weight: reps count, volume doesn't.
           {
             loggedAt: logged,
             order: 1,
             repsCompleted: 10,
-            workoutSessionExerciseId: exercises[0].id,
+            workoutExerciseId: exercises[0].id,
           },
           // Zero reps at a weight: no volume.
           {
@@ -327,21 +327,21 @@ describe("workout sessions", () => {
             order: 2,
             repsCompleted: 0,
             weightCompleted: "50.00",
-            workoutSessionExerciseId: exercises[0].id,
+            workoutExerciseId: exercises[0].id,
           },
           {
             loggedAt: logged,
             order: 3,
             repsCompleted: 5,
             weightCompleted: "20.50",
-            workoutSessionExerciseId: exercises[0].id,
+            workoutExerciseId: exercises[0].id,
           },
           // Never logged: a target only.
           {
             order: 4,
             repsRecommended: 8,
             weightRecommended: "60.00",
-            workoutSessionExerciseId: exercises[0].id,
+            workoutExerciseId: exercises[0].id,
           },
           // An empty completion: its one set logged at zero reps.
           {
@@ -349,7 +349,7 @@ describe("workout sessions", () => {
             order: 1,
             repsCompleted: 0,
             weightCompleted: "40.00",
-            workoutSessionExerciseId: exercises[1].id,
+            workoutExerciseId: exercises[1].id,
           },
         ]);
 
@@ -389,7 +389,7 @@ describe("workout sessions", () => {
 
       const [trained, untrained] = await withService(async (tx) => {
         const sessions = await tx
-          .insert(workoutSessions)
+          .insert(workouts)
           .values([
             {
               finishedAt: "2026-10-07T11:00:00Z",
@@ -402,56 +402,56 @@ describe("workout sessions", () => {
               userId: trainer,
             },
           ])
-          .returning({ id: workoutSessions.id });
+          .returning({ id: workouts.id });
 
         const [squatFirst, curl, squatAgain, row, bench, emptyBench] = await tx
-          .insert(workoutSessionExercises)
+          .insert(workoutExercises)
           .values([
             // The same Exercise twice in one session: its sets add up.
             {
               exerciseSlug: squatSlug,
               order: 1,
-              workoutSessionId: sessions[0].id,
+              workoutId: sessions[0].id,
             },
             {
               exerciseSlug: curlSlug,
               order: 2,
-              workoutSessionId: sessions[0].id,
+              workoutId: sessions[0].id,
             },
             {
               exerciseSlug: squatSlug,
               order: 3,
-              workoutSessionId: sessions[0].id,
+              workoutId: sessions[0].id,
             },
             // Ties curl's count: ties go by slug.
             {
               exerciseSlug: rowSlug,
               order: 4,
-              workoutSessionId: sessions[0].id,
+              workoutId: sessions[0].id,
             },
             // No positive-rep set: left out.
             {
               exerciseSlug: benchSlug,
               order: 5,
-              workoutSessionId: sessions[0].id,
+              workoutId: sessions[0].id,
             },
             {
               exerciseSlug: benchSlug,
               order: 1,
-              workoutSessionId: sessions[1].id,
+              workoutId: sessions[1].id,
             },
           ])
-          .returning({ id: workoutSessionExercises.id });
+          .returning({ id: workoutExercises.id });
 
-        const positive = (workoutSessionExerciseId: string, order: number) => ({
+        const positive = (workoutExerciseId: string, order: number) => ({
           loggedAt: logged,
           order,
           repsCompleted: 8,
           weightCompleted: "40.00",
-          workoutSessionExerciseId,
+          workoutExerciseId,
         });
 
-        await tx.insert(workoutSessionExerciseSets).values([
+        await tx.insert(workoutExerciseSets).values([
           positive(squatFirst.id, 1),
           positive(squatFirst.id, 2),
           // Zero reps and never logged: neither counts.
@@ -459,12 +459,12 @@ describe("workout sessions", () => {
             loggedAt: logged,
             order: 3,
             repsCompleted: 0,
-            workoutSessionExerciseId: squatFirst.id,
+            workoutExerciseId: squatFirst.id,
           },
           {
             order: 4,
             repsRecommended: 8,
-            workoutSessionExerciseId: squatFirst.id,
+            workoutExerciseId: squatFirst.id,
           },
           positive(squatAgain.id, 1),
           positive(curl.id, 1),
@@ -474,7 +474,7 @@ describe("workout sessions", () => {
             loggedAt: logged,
             order: 2,
             repsCompleted: 12,
-            workoutSessionExerciseId: row.id,
+            workoutExerciseId: row.id,
           },
           positive(curl.id, 2),
           {
@@ -482,12 +482,12 @@ describe("workout sessions", () => {
             order: 1,
             repsCompleted: 0,
             weightCompleted: "60.00",
-            workoutSessionExerciseId: bench.id,
+            workoutExerciseId: bench.id,
           },
           {
             order: 1,
             repsRecommended: 8,
-            workoutSessionExerciseId: emptyBench.id,
+            workoutExerciseId: emptyBench.id,
           },
         ]);
 

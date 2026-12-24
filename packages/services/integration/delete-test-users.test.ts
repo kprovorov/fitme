@@ -1,13 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 
-import {
-  plans,
-  profiles,
-  withService,
-  workoutSessions,
-  routines,
-} from "@fitme/db";
+import { plans, profiles, withService, workouts, routines } from "@fitme/db";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
@@ -54,9 +48,7 @@ describe("deleteTestUsers against the local stack", () => {
         await setTimeout(CLEANUP_HEAD_START_MS);
         // ...then an earlier one, which a cleanup waiting on routines would
         // already hold.
-        await tx.execute(
-          sql`lock table ${workoutSessions} in row exclusive mode`
-        );
+        await tx.execute(sql`lock table ${workouts} in row exclusive mode`);
       });
     } finally {
       await cleanup;

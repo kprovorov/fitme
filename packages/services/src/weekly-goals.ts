@@ -1,6 +1,6 @@
 import { MAX_FREQUENCY, MIN_FREQUENCY } from "@fitme/core/limits";
 import { calendarOffsetMinutes } from "@fitme/core/weekly-goals";
-import { plans, weeklyGoalChanges, workoutSessionProgress } from "@fitme/db";
+import { plans, weeklyGoalChanges, workoutProgress } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { asc, eq, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
@@ -148,14 +148,14 @@ export const getWeeklyGoals = async (
     )
     select case when goal.target is null then false else (
       select count(*) >= goal.target from (
-        select 1 from ${workoutSessionProgress}
-        where ${workoutSessionProgress.userId} = ${userId}
-          and ${workoutSessionProgress.startedAt} >= week_bounds.utc_start
-          and ${workoutSessionProgress.startedAt} < week_bounds.utc_end
-          and ${workoutSessionProgress.finishedAt} is not null
-          and ${workoutSessionProgress.finishedAt} <= ${now.toISOString()}::timestamptz
-          and ${workoutSessionProgress.completedSetCount} > 0
-        order by ${workoutSessionProgress.startedAt}
+        select 1 from ${workoutProgress}
+        where ${workoutProgress.userId} = ${userId}
+          and ${workoutProgress.startedAt} >= week_bounds.utc_start
+          and ${workoutProgress.startedAt} < week_bounds.utc_end
+          and ${workoutProgress.finishedAt} is not null
+          and ${workoutProgress.finishedAt} <= ${now.toISOString()}::timestamptz
+          and ${workoutProgress.completedSetCount} > 0
+        order by ${workoutProgress.startedAt}
         limit least(goal.target, ${MAX_FREQUENCY})
       ) as qualifying
     ) end

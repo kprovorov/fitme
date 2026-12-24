@@ -1,17 +1,22 @@
 -- personal_records.workout_id (20261224150000_workouts_expand.sql, ADR 0036):
--- the Workout a Personal record belongs to, under its new name beside
--- workout_session_id, the two always equal whichever one a write sets.
+-- the Workout a Personal record belongs to, beside its old name
+-- workout_session_id until the contract step, the two always equal whichever
+-- one a write sets. Since 20261224200000_workouts_swap.sql workout_id is the
+-- required one, and the one the write policies check.
 -- Who may write a record is personal_records.test.sql's. Writes here run as
 -- postgres, since the write policies ask for the fitme login.
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(25);
+select plan(28);
 
 -- ------------------------------------------------------------
 -- The column's shape
 -- ------------------------------------------------------------
 select col_type_is('public', 'personal_records', 'workout_id', 'uuid', 'workout_id is a uuid');
+select col_not_null('public', 'personal_records', 'workout_id', 'workout_id is NOT NULL');
+select col_is_null('public', 'personal_records', 'workout_session_id',
+  'workout_session_id is not required any more: the trigger fills it in');
 select col_hasnt_default('public', 'personal_records', 'workout_id', 'workout_id has no default');
 select col_is_unique('public', 'personal_records', array['workout_id', 'exercise_slug'],
   'a Workout has one record per Exercise under the new name too');
@@ -20,8 +25,8 @@ select is(
      order by conname)
    from pg_constraint
    where conrelid = 'public.personal_records'::regclass and contype = 'f'),
-  array['personal_records_workout_id_fkey workout_sessions c a',
-    'personal_records_workout_session_id_fkey workout_sessions c a'],
+  array['personal_records_workout_id_fkey workouts c a',
+    'personal_records_workout_session_id_fkey workouts c a'],
   'workout_id references the Workout with workout_session_id''s rule: ON DELETE CASCADE'
 );
 -- Validated, so the migration checked every record that already existed
@@ -35,7 +40,7 @@ select ok(
 -- ------------------------------------------------------------
 -- Fixtures: two finished Workouts of one User
 -- ------------------------------------------------------------
-insert into public.workout_sessions (id, user_id, started_at, finished_at) values
+insert into public.workouts (id, user_id, started_at, finished_at) values
   ('13481000-0000-4000-8000-000000000001', 'user_recordTwin', now(), now()),
   ('13481000-0000-4000-8000-000000000002', 'user_recordTwin', now(), now());
 
@@ -150,7 +155,7 @@ select throws_ok(
   'a mismatch can''t be stored without the trigger'
 );
 select throws_ok(
-  $$insert into public.personal_records (user_id, workout_session_id, exercise_slug, kind, weight, reps)
+  $$insert into public.personal_records (user_id, workout_id, exercise_slug, kind, weight, reps)
     values ('user_recordTwin', '13481000-0000-4000-8000-000000000001', 'half', 'reps', 0, 12)$$,
   '23514', null,
   'nor a record with only one of them'
@@ -160,7 +165,7 @@ alter table public.personal_records enable trigger sync_personal_record_workout_
 -- ------------------------------------------------------------
 -- Deleting the Workout, and the trigger's function
 -- ------------------------------------------------------------
-delete from public.workout_sessions where id = '13481000-0000-4000-8000-000000000002';
+delete from public.workouts where id = '13481000-0000-4000-8000-000000000002';
 select results_eq(
   $$select exercise_slug from public.personal_records where user_id = 'user_recordTwin'$$,
   $$values ('both-names')$$,
@@ -192,6 +197,13 @@ select policies_are('public', 'personal_records',
   array['personal_records_select', 'personal_records_backend_insert',
     'personal_records_backend_update', 'personal_records_backend_delete'],
   'the policies are the ones the table had'
+);
+select is(
+  (select array_agg(policyname::text order by policyname) from pg_policies
+   where schemaname = 'public' and tablename = 'personal_records'
+     and with_check ~ 'w\.id = personal_records\.workout_id\M'),
+  array['personal_records_backend_insert', 'personal_records_backend_update'],
+  'the write policies check the Workout through workout_id'
 );
 
 select * from finish();

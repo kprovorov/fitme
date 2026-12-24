@@ -6,9 +6,9 @@ import {
   asUser,
   plans,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { inArray } from "drizzle-orm";
@@ -73,7 +73,7 @@ const seedSession = async (
       .returning({ id: routines.id });
 
     const [session] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values({
         finishedAt: startedAt,
         planId: plan.id,
@@ -81,20 +81,20 @@ const seedSession = async (
         userId,
         routineId: routine.id,
       })
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     const [sessionExercise] = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values({
         createdAt: startedAt,
         exerciseSlug: alphaSlug,
         order: 1,
-        workoutSessionId: session.id,
+        workoutId: session.id,
       })
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
     // inserted out of order, to show the sets come back by `order`
-    await tx.insert(workoutSessionExerciseSets).values(
+    await tx.insert(workoutExerciseSets).values(
       sets
         .map(({ reps, weight }, index) => ({
           order: index + 1,
@@ -102,7 +102,7 @@ const seedSession = async (
           repsRecommended: 8,
           weightCompleted: weight === null ? null : String(weight),
           weightRecommended: "70",
-          workoutSessionExerciseId: sessionExercise.id,
+          workoutExerciseId: sessionExercise.id,
         }))
         .toReversed()
     );

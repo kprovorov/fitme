@@ -1,7 +1,7 @@
 import {
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessionProgress,
+  workoutExerciseSets,
+  workoutExercises,
+  workoutProgress,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import { sql } from "drizzle-orm";
@@ -46,11 +46,11 @@ export const getLifetimeTotals = async (
   // `completed_set_count` at the session's sets with positive reps, so both
   // read one copy of the rule, through its partial index.
   const qualifying = sql`
-    select ${workoutSessionProgress.workoutSessionId} as id, ${workoutSessionProgress.startedAt} as started_at, ${workoutSessionProgress.finishedAt} as finished_at
-    from ${workoutSessionProgress}
-    where ${workoutSessionProgress.userId} = ${userId}
-      and ${workoutSessionProgress.finishedAt} is not null
-      and ${workoutSessionProgress.completedSetCount} > 0`;
+    select ${workoutProgress.workoutId} as id, ${workoutProgress.startedAt} as started_at, ${workoutProgress.finishedAt} as finished_at
+    from ${workoutProgress}
+    where ${workoutProgress.userId} = ${userId}
+      and ${workoutProgress.finishedAt} is not null
+      and ${workoutProgress.completedSetCount} > 0`;
 
   const {
     rows: [row],
@@ -64,11 +64,11 @@ export const getLifetimeTotals = async (
       (select count(*) from qualifying)::int as workout_count,
       (select coalesce(round(sum(greatest(extract(epoch from finished_at - started_at), 0))), 0) from qualifying)::float8 as duration_seconds,
       (
-        select coalesce(round(sum(coalesce(${workoutSessionExerciseSets.weightCompleted}, 0) * ${workoutSessionExerciseSets.repsCompleted}), 2), 0)
-        from ${workoutSessionExerciseSets}
-        join ${workoutSessionExercises}
-          on ${workoutSessionExercises.id} = ${workoutSessionExerciseSets.workoutSessionExerciseId}
-        where ${workoutSessionExercises.workoutSessionId} in (select id from qualifying)
+        select coalesce(round(sum(coalesce(${workoutExerciseSets.weightCompleted}, 0) * ${workoutExerciseSets.repsCompleted}), 2), 0)
+        from ${workoutExerciseSets}
+        join ${workoutExercises}
+          on ${workoutExercises.id} = ${workoutExerciseSets.workoutExerciseId}
+        where ${workoutExercises.workoutId} in (select id from qualifying)
       )::float8 as volume
   `);
 

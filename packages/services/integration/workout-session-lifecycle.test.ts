@@ -6,9 +6,9 @@ import {
   withService,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
@@ -124,12 +124,12 @@ const sessionsOf = async (routineId: string) =>
   await withService((tx) =>
     tx
       .select({
-        finishedAt: workoutSessions.finishedAt,
-        id: workoutSessions.id,
-        userId: workoutSessions.userId,
+        finishedAt: workouts.finishedAt,
+        id: workouts.id,
+        userId: workouts.userId,
       })
-      .from(workoutSessions)
-      .where(eq(workoutSessions.routineId, routineId))
+      .from(workouts)
+      .where(eq(workouts.routineId, routineId))
   );
 
 const start = async (routineId: string, userId = owner) =>
@@ -148,16 +148,16 @@ const startedSessionId = async (routineId: string, userId = owner) => {
 const closeDirectly = async (sessionId: string) =>
   await withService((tx) =>
     tx
-      .update(workoutSessions)
+      .update(workouts)
       .set({ finishedAt: "2026-10-01T12:00:00Z" })
-      .where(eq(workoutSessions.id, sessionId))
+      .where(eq(workouts.id, sessionId))
   );
 
 /** An open session of the owner on `routineId` (or none), started an hour ago. */
 const seedOpenSession = async (planId: string, routineId: string | null) =>
   await withService(async (tx) => {
     const [session] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values({
         createdAt: "2026-10-01T10:00:00Z",
         planId,
@@ -166,7 +166,7 @@ const seedOpenSession = async (planId: string, routineId: string | null) =>
         userId: owner,
         routineId,
       })
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     return session.id;
   });
@@ -174,14 +174,9 @@ const seedOpenSession = async (planId: string, routineId: string | null) =>
 const openSessionsOf = async (userId: string) =>
   await withService((tx) =>
     tx
-      .select({ id: workoutSessions.id, routineId: workoutSessions.routineId })
-      .from(workoutSessions)
-      .where(
-        and(
-          eq(workoutSessions.userId, userId),
-          isNull(workoutSessions.finishedAt)
-        )
-      )
+      .select({ id: workouts.id, routineId: workouts.routineId })
+      .from(workouts)
+      .where(and(eq(workouts.userId, userId), isNull(workouts.finishedAt)))
   );
 
 const finish = async (sessionId: string, userId = owner) =>
@@ -202,11 +197,11 @@ const sessionTimes = async (sessionId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
       .select({
-        finishedAt: workoutSessions.finishedAt,
-        updatedAt: workoutSessions.updatedAt,
+        finishedAt: workouts.finishedAt,
+        updatedAt: workouts.updatedAt,
       })
-      .from(workoutSessions)
-      .where(eq(workoutSessions.id, sessionId));
+      .from(workouts)
+      .where(eq(workouts.id, sessionId));
 
     return row;
   });
@@ -309,24 +304,21 @@ describe("workout session lifecycle", () => {
 
       const sessionExercises = await withService((tx) =>
         tx
-          .select({ id: workoutSessionExercises.id })
-          .from(workoutSessionExercises)
-          .innerJoin(
-            workoutSessions,
-            eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-          )
-          .where(eq(workoutSessions.routineId, routineId))
+          .select({ id: workoutExercises.id })
+          .from(workoutExercises)
+          .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+          .where(eq(workouts.routineId, routineId))
       );
 
       expect(sessionExercises).toHaveLength(2);
 
       const sessionSets = await withService((tx) =>
         tx
-          .select({ id: workoutSessionExerciseSets.id })
-          .from(workoutSessionExerciseSets)
+          .select({ id: workoutExerciseSets.id })
+          .from(workoutExerciseSets)
           .where(
             inArray(
-              workoutSessionExerciseSets.workoutSessionExerciseId,
+              workoutExerciseSets.workoutExerciseId,
               sessionExercises.map(({ id }) => id)
             )
           )
@@ -391,13 +383,10 @@ describe("workout session lifecycle", () => {
 
       const open = await withService((tx) =>
         tx
-          .select({ id: workoutSessions.id })
-          .from(workoutSessions)
+          .select({ id: workouts.id })
+          .from(workouts)
           .where(
-            and(
-              eq(workoutSessions.routineId, routineId),
-              isNull(workoutSessions.finishedAt)
-            )
+            and(eq(workouts.routineId, routineId), isNull(workouts.finishedAt))
           )
       );
 
@@ -435,7 +424,7 @@ describe("workout session lifecycle", () => {
       const routineId = routineIds["Day A"];
       const elsewhereSessionId: unknown = expect.any(String);
       await withService((tx) =>
-        tx.insert(workoutSessions).values({
+        tx.insert(workouts).values({
           planId,
           startedAt: "2026-10-01T10:00:00Z",
           userId: elsewhere,
@@ -565,13 +554,10 @@ describe("workout session lifecycle", () => {
 
       const sessionExercises = await withService((tx) =>
         tx
-          .select({ id: workoutSessionExercises.id })
-          .from(workoutSessionExercises)
-          .innerJoin(
-            workoutSessions,
-            eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-          )
-          .where(eq(workoutSessions.userId, owner))
+          .select({ id: workoutExercises.id })
+          .from(workoutExercises)
+          .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+          .where(eq(workouts.userId, owner))
       );
 
       expect(sessionExercises).toHaveLength(2);

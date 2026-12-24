@@ -10,9 +10,9 @@ import {
   withService,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -94,24 +94,24 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       .returning({ id: routineExerciseSets.id });
 
     const [session] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values({
         planId: plan.id,
         startedAt: new Date().toISOString(),
         userId,
         routineId: routine.id,
       })
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     const [sessionExercise] = await tx
-      .insert(workoutSessionExercises)
-      .values({ exerciseSlug, order: 1, workoutSessionId: session.id })
-      .returning({ id: workoutSessionExercises.id });
+      .insert(workoutExercises)
+      .values({ exerciseSlug, order: 1, workoutId: session.id })
+      .returning({ id: workoutExercises.id });
 
     const [sessionSet] = await tx
-      .insert(workoutSessionExerciseSets)
-      .values({ order: 1, workoutSessionExerciseId: sessionExercise.id })
-      .returning({ id: workoutSessionExerciseSets.id });
+      .insert(workoutExerciseSets)
+      .values({ order: 1, workoutExerciseId: sessionExercise.id })
+      .returning({ id: workoutExerciseSets.id });
 
     const [personalRecord] = await tx
       .insert(personalRecords)
@@ -121,7 +121,7 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
         reps: 5,
         userId,
         weight: "100",
-        workoutSessionId: session.id,
+        workoutId: session.id,
       })
       .returning({ id: personalRecords.id });
 
@@ -146,9 +146,9 @@ const count = async (
     | typeof profiles
     | typeof routineExerciseSets
     | typeof routineExercises
-    | typeof workoutSessionExerciseSets
-    | typeof workoutSessionExercises
-    | typeof workoutSessions
+    | typeof workoutExerciseSets
+    | typeof workoutExercises
+    | typeof workouts
     | typeof routines,
   id: string
 ) => await tx.$count(table, eq(table.id, id));
@@ -162,13 +162,9 @@ const remaining = async (rows: OwnedRows) =>
     routine: await count(tx, routines, rows.routine),
     routineExercise: await count(tx, routineExercises, rows.routineExercise),
     routineSet: await count(tx, routineExerciseSets, rows.routineSet),
-    session: await count(tx, workoutSessions, rows.session),
-    sessionExercise: await count(
-      tx,
-      workoutSessionExercises,
-      rows.sessionExercise
-    ),
-    sessionSet: await count(tx, workoutSessionExerciseSets, rows.sessionSet),
+    session: await count(tx, workouts, rows.session),
+    sessionExercise: await count(tx, workoutExercises, rows.sessionExercise),
+    sessionSet: await count(tx, workoutExerciseSets, rows.sessionSet),
   }));
 
 const allRows = (present: 0 | 1) => ({
@@ -196,9 +192,9 @@ const rekey = async (tx: Transaction, oldId: string, newId: string) => {
     .where(eq(profiles.userId, oldId));
   await tx.update(plans).set({ userId: newId }).where(eq(plans.userId, oldId));
   await tx
-    .update(workoutSessions)
+    .update(workouts)
     .set({ userId: newId })
-    .where(eq(workoutSessions.userId, oldId));
+    .where(eq(workouts.userId, oldId));
   await tx
     .insert(retiredUserIdsInPrivate)
     .values({ rekeyedTo: newId, userId: oldId });

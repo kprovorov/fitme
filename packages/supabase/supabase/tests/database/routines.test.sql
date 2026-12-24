@@ -3,15 +3,14 @@
 -- routine_exercise_id) with their indexes, constraints and policies, from the
 -- swap step (20261202150000_routines_swap.sql); and, from the contract step
 -- (20261203120000_routines_contract.sql), nothing of a Plan's left under the
--- old names: no workout_sessions.workout_id and no trigger keeping it equal to
--- routine_id, with workout_sessions_all checking a Workout Session's Routine
--- through routine_id. The names workouts, workout_exercises and
--- workout_exercise_sets have since gone to the Workout Session tables' views
--- (ADR 0036, workouts_expand.test.sql).
+-- old names: no workout_id on a Workout and no trigger keeping it equal to
+-- routine_id, with workouts_all checking a Workout's Routine through
+-- routine_id. The names workouts, workout_exercises and workout_exercise_sets
+-- are the training's since (ADR 0036, workouts_swap.test.sql).
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(35);
+select plan(31);
 
 -- ------------------------------------------------------------
 -- The tables under their new names
@@ -102,54 +101,49 @@ select is_empty(
       and table_name in ('routines', 'routine_exercises', 'routine_exercise_sets')$$,
   'no view, under an old name or another, reads a Routine table'
 );
-select hasnt_table('public', 'workouts', 'no table is named workouts');
-select hasnt_table('public', 'workout_exercises', 'no table is named workout_exercises');
-select hasnt_table('public', 'workout_exercise_sets', 'no table is named workout_exercise_sets');
-
-select hasnt_column('public', 'workout_sessions', 'workout_id',
-  'workout_sessions.workout_id is gone');
-select hasnt_index('public', 'workout_sessions', 'workout_sessions_workout_id_idx',
-  'workout_id''s index is gone');
-select hasnt_trigger('public', 'workout_sessions', 'sync_workout_session_routine_id',
+select hasnt_column('public', 'workouts', 'workout_id',
+  'workouts.workout_id is gone');
+select hasnt_trigger('public', 'workouts', 'sync_workout_session_routine_id',
   'the trigger keeping workout_id equal to routine_id is gone');
 select hasnt_function('private', 'sync_workout_session_routine_id',
   'the trigger''s function is gone');
 
 -- ------------------------------------------------------------
--- workout_sessions.routine_id
+-- workouts.routine_id
 -- ------------------------------------------------------------
-select col_type_is('public', 'workout_sessions', 'routine_id', 'uuid', 'routine_id is a uuid');
-select col_is_null('public', 'workout_sessions', 'routine_id', 'routine_id is nullable');
-select col_hasnt_default('public', 'workout_sessions', 'routine_id', 'routine_id has no default');
-select has_index('public', 'workout_sessions', 'workout_sessions_routine_id_idx', array['routine_id'],
+select col_type_is('public', 'workouts', 'routine_id', 'uuid', 'routine_id is a uuid');
+select col_is_null('public', 'workouts', 'routine_id', 'routine_id is nullable');
+select col_hasnt_default('public', 'workouts', 'routine_id', 'routine_id has no default');
+select has_index('public', 'workouts', 'workouts_routine_id_idx', array['routine_id'],
   'routine_id is indexed');
 select is(
   (select array_agg(format('%s %s %s %s', conname, confrelid::regclass, confdeltype, confupdtype)
      order by conname)
    from pg_constraint
-   where conrelid = 'public.workout_sessions'::regclass
+   where conrelid = 'public.workouts'::regclass
      and contype = 'f'
      and confrelid = 'public.routines'::regclass),
-  array['workout_sessions_routine_id_fkey routines n a'],
+  array['workouts_routine_id_fkey routines n a'],
   'routine_id is the one reference to routines, ON DELETE SET NULL'
 );
 
--- workout_sessions_all checks the Routine through routine_id, and nothing in
--- any policy names the old column or tables
+-- workouts_all checks the Routine through routine_id, and no Routine
+-- table's policy names the old columns or tables
 select ok(
-  (select with_check ~ 'workout_sessions\.routine_id' from pg_policies
-   where schemaname = 'public' and tablename = 'workout_sessions'
-     and policyname = 'workout_sessions_all'),
-  'workout_sessions_all checks the Routine through routine_id'
+  (select with_check ~ 'workouts\.routine_id' from pg_policies
+   where schemaname = 'public' and tablename = 'workouts'
+     and policyname = 'workouts_all'),
+  'workouts_all checks the Routine through routine_id'
 );
 select is_empty(
   $$
     select tablename, policyname from pg_policies
     where schemaname = 'public'
+      and tablename in ('routines', 'routine_exercises', 'routine_exercise_sets')
       and (coalesce(qual, '') ~ '\m(workout_id|workouts|workout_exercises|workout_exercise_sets)\M'
         or coalesce(with_check, '') ~ '\m(workout_id|workouts|workout_exercises|workout_exercise_sets)\M')
   $$,
-  'no policy names workout_id or an old table'
+  'no Routine policy names an old column or table'
 );
 
 -- ------------------------------------------------------------
@@ -171,33 +165,33 @@ select set_config('request.jwt.claims', '{"sub":"user_routineOwner","role":"auth
 set local role authenticated;
 
 select lives_ok(
-  $$insert into public.workout_sessions (id, user_id, routine_id, plan_id, started_at) values
+  $$insert into public.workouts (id, user_id, routine_id, plan_id, started_at) values
     ('82900000-0000-4000-8000-000000000031', 'user_routineOwner',
      '82900000-0000-4000-8000-000000000011', '82900000-0000-4000-8000-000000000001', now())$$,
-  'a User starts a session of their own Routine'
+  'a User starts a Workout of their own Routine'
 );
 select throws_ok(
-  $$insert into public.workout_sessions (user_id, routine_id, started_at, finished_at) values
+  $$insert into public.workouts (user_id, routine_id, started_at, finished_at) values
     ('user_routineOwner', '82900000-0000-4000-8000-000000000013',
      now() - interval '1 day', now() - interval '1 day')$$,
   '42501', null,
-  'a User can''t start a session of another User''s Routine'
+  'a User can''t start a Workout of another User''s Routine'
 );
 select lives_ok(
-  $$update public.workout_sessions set routine_id = '82900000-0000-4000-8000-000000000012'
+  $$update public.workouts set routine_id = '82900000-0000-4000-8000-000000000012'
     where id = '82900000-0000-4000-8000-000000000031'$$,
-  'a User repoints their session at another of their own Routines'
+  'a User repoints their Workout at another of their own Routines'
 );
 select throws_ok(
-  $$update public.workout_sessions set routine_id = '82900000-0000-4000-8000-000000000013'
+  $$update public.workouts set routine_id = '82900000-0000-4000-8000-000000000013'
     where id = '82900000-0000-4000-8000-000000000031'$$,
   '42501', null,
-  'a User can''t repoint their session at another User''s Routine'
+  'a User can''t repoint their Workout at another User''s Routine'
 );
 select results_eq(
-  $$select routine_id from public.workout_sessions$$,
+  $$select routine_id from public.workouts$$,
   $$values ('82900000-0000-4000-8000-000000000012'::uuid)$$,
-  'the owner sees their own session, on their own Routine'
+  'the owner sees their own Workout, on their own Routine'
 );
 
 -- ------------------------------------------------------------
@@ -205,12 +199,12 @@ select results_eq(
 -- ------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"user_routineOther","role":"authenticated"}', true);
 
-select is_empty($$select id from public.workout_sessions$$,
-  'another User sees none of the owner''s sessions');
+select is_empty($$select id from public.workouts$$,
+  'another User sees none of the owner''s Workouts');
 select is_empty(
-  $$update public.workout_sessions set routine_id = '82900000-0000-4000-8000-000000000013'
+  $$update public.workouts set routine_id = '82900000-0000-4000-8000-000000000013'
     where id = '82900000-0000-4000-8000-000000000031' returning id$$,
-  'another User updates none of the owner''s sessions'
+  'another User updates none of the owner''s Workouts'
 );
 select results_eq(
   $$select id from public.routines$$,
@@ -219,16 +213,16 @@ select results_eq(
 );
 
 -- ------------------------------------------------------------
--- Deleting the Routine clears routine_id and keeps the session
+-- Deleting the Routine clears routine_id and keeps the Workout
 -- ------------------------------------------------------------
 reset role;
 
 delete from public.routines where id = '82900000-0000-4000-8000-000000000012';
 select results_eq(
-  $$select routine_id, user_id from public.workout_sessions
+  $$select routine_id, user_id from public.workouts
     where id = '82900000-0000-4000-8000-000000000031'$$,
   $$values (null::uuid, 'user_routineOwner'::text)$$,
-  'deleting the Routine clears routine_id and keeps the Workout Session'
+  'deleting the Routine clears routine_id and keeps the Workout'
 );
 
 select * from finish();

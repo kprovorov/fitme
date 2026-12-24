@@ -3,9 +3,9 @@ import { randomBytes } from "node:crypto";
 import {
   profiles,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -46,20 +46,20 @@ const seedSession = async (
   }
 ) => {
   const [session] = await tx
-    .insert(workoutSessions)
+    .insert(workouts)
     .values({ finishedAt, startedAt, userId })
-    .returning({ id: workoutSessions.id });
+    .returning({ id: workouts.id });
 
   const [exercise] = await tx
-    .insert(workoutSessionExercises)
+    .insert(workoutExercises)
     .values({
       exerciseSlug: "barbell-back-squat",
       order: 1,
-      workoutSessionId: session.id,
+      workoutId: session.id,
     })
-    .returning({ id: workoutSessionExercises.id });
+    .returning({ id: workoutExercises.id });
 
-  await tx.insert(workoutSessionExerciseSets).values(
+  await tx.insert(workoutExerciseSets).values(
     sets.map(([reps, weight], index) => ({
       loggedAt: reps === null ? null : startedAt,
       order: index + 1,
@@ -68,7 +68,7 @@ const seedSession = async (
       restRecommended: 90,
       weightCompleted: weight === null ? null : String(weight),
       weightRecommended: "0",
-      workoutSessionExerciseId: exercise.id,
+      workoutExerciseId: exercise.id,
     }))
   );
 };

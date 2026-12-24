@@ -5,9 +5,9 @@ import {
   plans,
   weeklyGoalChanges,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
 } from "@fitme/db";
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -64,7 +64,7 @@ const seed = async (
     ] of sessions.entries()) {
       pending = pending.then(async () => {
         const [session] = await tx
-          .insert(workoutSessions)
+          .insert(workouts)
           .values({
             finishedAt: open
               ? null
@@ -76,19 +76,19 @@ const seed = async (
           .returning();
 
         const [exercise] = await tx
-          .insert(workoutSessionExercises)
+          .insert(workoutExercises)
           .values({
             exerciseSlug: "test-streak",
             order: 1,
-            workoutSessionId: session.id,
+            workoutId: session.id,
           })
           .returning();
 
-        return await tx.insert(workoutSessionExerciseSets).values(
+        return await tx.insert(workoutExerciseSets).values(
           [1, 2].map((order) => ({
             order,
             repsCompleted: reps,
-            workoutSessionExerciseId: exercise.id,
+            workoutExerciseId: exercise.id,
           }))
         );
       });
@@ -176,22 +176,22 @@ describe("weekly streaks from retained goals and finished training", () => {
     await withService((tx) =>
       tx.execute(sql`
       with sessions as (
-        insert into ${workoutSessions} (user_id, started_at, finished_at)
+        insert into ${workouts} (user_id, started_at, finished_at)
         select ${user}, '2026-10-30T10:00:00Z'::timestamptz,
           case when i >= 2000 then '2030-01-01T00:00:00Z'::timestamptz
             else '2026-10-30T11:00:00Z'::timestamptz end
         from generate_series(0, 2999) as i returning id, finished_at
       ), exercises as (
-        insert into ${workoutSessionExercises} (workout_session_id, exercise_slug, "order")
+        insert into ${workoutExercises} (workout_id, exercise_slug, "order")
         select id, 'empty-progress', 1 from sessions
         where finished_at > '2029-01-01T00:00:00Z'::timestamptz
         union all
         select id, 'empty-progress', 1 from (select id from sessions limit 1000) as empty_sessions
-        returning id, workout_session_id
+        returning id, workout_id
       )
-      insert into ${workoutSessionExerciseSets} (workout_session_exercise_id, "order", reps_completed)
+      insert into ${workoutExerciseSets} (workout_exercise_id, "order", reps_completed)
       select e.id, 1, case when ws.finished_at > '2029-01-01T00:00:00Z'::timestamptz then 8 else 0 end
-      from exercises e join sessions ws on ws.id = e.workout_session_id
+      from exercises e join sessions ws on ws.id = e.workout_id
     `)
     );
 
@@ -216,16 +216,14 @@ describe("weekly streaks from retained goals and finished training", () => {
       const nodes = planNodes(explained.rows[0]["QUERY PLAN"][0].Plan);
       expect(
         nodes.filter((node) =>
-          [
-            "workout_sessions",
-            "workout_session_exercises",
-            "workout_session_exercise_sets",
-          ].includes(node["Relation Name"] ?? "")
+          ["workouts", "workout_exercises", "workout_exercise_sets"].includes(
+            node["Relation Name"] ?? ""
+          )
         )
       ).toStrictEqual([]);
 
       const scans = nodes.filter(
-        (node) => node["Relation Name"] === "workout_session_progress"
+        (node) => node["Relation Name"] === "workout_progress"
       );
 
       expect(scans.length).toBeGreaterThan(0);
@@ -307,15 +305,15 @@ describe("weekly streaks from retained goals and finished training", () => {
     await withService((tx) =>
       tx.execute(sql`
       with sessions as (
-        insert into ${workoutSessions} (user_id, started_at, finished_at)
+        insert into ${workouts} (user_id, started_at, finished_at)
         select ${user}, '1900-01-02T12:00:00Z'::timestamptz + i * interval '1 week',
           '1900-01-02T13:00:00Z'::timestamptz + i * interval '1 week'
         from generate_series(0, 999) as i returning id
       ), exercises as (
-        insert into ${workoutSessionExercises} (workout_session_id, exercise_slug, "order")
+        insert into ${workoutExercises} (workout_id, exercise_slug, "order")
         select id, 'test-streak', 1 from sessions returning id
       )
-      insert into ${workoutSessionExerciseSets} (workout_session_exercise_id, "order", reps_completed)
+      insert into ${workoutExerciseSets} (workout_exercise_id, "order", reps_completed)
       select id, 1, 8 from exercises
     `)
     );
@@ -342,7 +340,7 @@ describe("weekly streaks from retained goals and finished training", () => {
       const nodes = planNodes(explained.rows[0]["QUERY PLAN"][0].Plan);
 
       const sessionReads = nodes.filter(
-        (node) => node["Relation Name"] === "workout_session_progress"
+        (node) => node["Relation Name"] === "workout_progress"
       );
 
       expect(sessionReads.length).toBeGreaterThan(0);

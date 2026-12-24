@@ -2,8 +2,8 @@ import {
   asUser,
   exerciseNotes,
   plans,
-  workoutSessionExerciseSets,
-  workoutSessions,
+  workoutExerciseSets,
+  workouts,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -228,10 +228,10 @@ describe("cross-user isolation against the local stack", () => {
 
     const updated = await asIntruder((tx) =>
       tx
-        .update(workoutSessionExerciseSets)
+        .update(workoutExerciseSets)
         .set({ note: "Hijacked" })
-        .where(eq(workoutSessionExerciseSets.id, ownerSetId() ?? ""))
-        .returning({ id: workoutSessionExerciseSets.id })
+        .where(eq(workoutExerciseSets.id, ownerSetId() ?? ""))
+        .returning({ id: workoutExerciseSets.id })
     );
 
     expect(updated).toStrictEqual([]);
@@ -254,28 +254,28 @@ describe("cross-user isolation against the local stack", () => {
 
     const updatedSets = await asIntruder((tx) =>
       tx
-        .update(workoutSessionExerciseSets)
+        .update(workoutExerciseSets)
         .set({ repsCompleted: 99 })
-        .where(eq(workoutSessionExerciseSets.id, ownerSetId() ?? ""))
-        .returning({ id: workoutSessionExerciseSets.id })
+        .where(eq(workoutExerciseSets.id, ownerSetId() ?? ""))
+        .returning({ id: workoutExerciseSets.id })
     );
 
     expect(updatedSets).toStrictEqual([]);
 
     const deletedSets = await asIntruder((tx) =>
       tx
-        .delete(workoutSessionExerciseSets)
-        .where(eq(workoutSessionExerciseSets.id, ownerSetId() ?? ""))
-        .returning({ id: workoutSessionExerciseSets.id })
+        .delete(workoutExerciseSets)
+        .where(eq(workoutExerciseSets.id, ownerSetId() ?? ""))
+        .returning({ id: workoutExerciseSets.id })
     );
 
     expect(deletedSets).toStrictEqual([]);
 
     const deletedSessions = await asIntruder((tx) =>
       tx
-        .delete(workoutSessions)
-        .where(eq(workoutSessions.id, session.id))
-        .returning({ id: workoutSessions.id })
+        .delete(workouts)
+        .where(eq(workouts.id, session.id))
+        .returning({ id: workouts.id })
     );
 
     expect(deletedSessions).toStrictEqual([]);
@@ -284,7 +284,7 @@ describe("cross-user isolation against the local stack", () => {
     // 42501: rejected by the policy's WITH CHECK, not by anything else.
     await expect(
       asIntruder((tx) =>
-        tx.insert(workoutSessions).values({
+        tx.insert(workouts).values({
           planId: plan.id,
           startedAt: new Date().toISOString(),
           userId: intruderUser.userId,

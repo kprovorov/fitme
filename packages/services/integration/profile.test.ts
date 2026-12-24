@@ -10,9 +10,9 @@ import {
   withService,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { asc, eq, inArray, sql } from "drizzle-orm";
@@ -103,7 +103,7 @@ const seedUser = async (
     });
 
     const sessions = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values([
         {
           finishedAt: "2026-10-01T01:00:00Z",
@@ -121,32 +121,32 @@ const seedUser = async (
           routineId: null,
         },
       ])
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     const sessionExercises = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values(
         sessions.map(({ id }) => ({
           exerciseSlug,
           order: 1,
-          workoutSessionId: id,
+          workoutId: id,
         }))
       )
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
-    await tx.insert(workoutSessionExerciseSets).values(
+    await tx.insert(workoutExerciseSets).values(
       sessionExercises.flatMap(({ id }) => [
         {
           order: 1,
           weightCompleted: sessionWeightCompleted,
           weightRecommended: "60",
-          workoutSessionExerciseId: id,
+          workoutExerciseId: id,
         },
         {
           order: 2,
           weightCompleted: null,
           weightRecommended: "62.5",
-          workoutSessionExerciseId: id,
+          workoutExerciseId: id,
         },
       ])
     );
@@ -180,27 +180,18 @@ const storedValues = async (userId: string) =>
 
     const sessionSets = await tx
       .select({
-        linked: sql<boolean>`${workoutSessions.routineId} is not null`,
-        weightCompleted: workoutSessionExerciseSets.weightCompleted,
-        weightRecommended: workoutSessionExerciseSets.weightRecommended,
+        linked: sql<boolean>`${workouts.routineId} is not null`,
+        weightCompleted: workoutExerciseSets.weightCompleted,
+        weightRecommended: workoutExerciseSets.weightRecommended,
       })
-      .from(workoutSessionExerciseSets)
+      .from(workoutExerciseSets)
       .innerJoin(
-        workoutSessionExercises,
-        eq(
-          workoutSessionExercises.id,
-          workoutSessionExerciseSets.workoutSessionExerciseId
-        )
+        workoutExercises,
+        eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
       )
-      .innerJoin(
-        workoutSessions,
-        eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-      )
-      .where(eq(workoutSessions.userId, userId))
-      .orderBy(
-        asc(workoutSessions.startedAt),
-        workoutSessionExerciseSets.order
-      );
+      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+      .where(eq(workouts.userId, userId))
+      .orderBy(asc(workouts.startedAt), workoutExerciseSets.order);
 
     return { planSets, profile, sessionSets };
   });
@@ -349,9 +340,7 @@ describe("profile", () => {
       tx.delete(profiles).where(inArray(profiles.userId, [metric, imperial]))
     );
     await withService(async (tx) => {
-      await tx
-        .delete(workoutSessions)
-        .where(inArray(workoutSessions.userId, updaters));
+      await tx.delete(workouts).where(inArray(workouts.userId, updaters));
       await tx.delete(plans).where(inArray(plans.userId, updaters));
       await tx.delete(profiles).where(inArray(profiles.userId, updaters));
     });

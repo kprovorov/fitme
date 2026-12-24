@@ -181,15 +181,15 @@ select is_empty(
   'service_role holds every privilege on exercise_notes'
 );
 
--- workout_session_progress (20261101100000_workout_session_progress.sql) and
--- workout_progress, the view over it (ADR 0036): the triggers alone write the
--- counts, so both roles only read them
+-- workout_progress (20261101100000_workout_session_progress.sql) and
+-- workout_session_progress, the view under its old name (ADR 0036): the
+-- triggers alone write the counts, so both roles only read them
 select is_empty(
   $$
     select c.relname, r.role
     from pg_catalog.pg_class c
     cross join unnest(array['authenticated', 'service_role']) as r(role)
-    where c.oid in ('public.workout_session_progress'::regclass, 'public.workout_progress'::regclass)
+    where c.oid in ('public.workout_progress'::regclass, 'public.workout_session_progress'::regclass)
       and array(select acl.privilege_type::text from aclexplode(c.relacl) acl
         where acl.grantee = r.role::regrole order by 1) is distinct from array['SELECT']
   $$,

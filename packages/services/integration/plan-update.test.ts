@@ -7,9 +7,9 @@ import {
   withService,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { asc, eq, inArray } from "drizzle-orm";
@@ -145,7 +145,7 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
     );
 
     const [session] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values({
         finishedAt: (fixture.finished ?? true) ? "2026-10-20T11:00:00Z" : null,
         planChangesAppliedAt:
@@ -155,29 +155,29 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
         userId,
         routineId: fixture.routineGone === true ? null : routine.id,
       })
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     await inSequence(
       fixture.sessionExercises.entries(),
       async ([index, exercise]) => {
         const [row] = await tx
-          .insert(workoutSessionExercises)
+          .insert(workoutExercises)
           .values({
             exerciseSlug: exercise.slug,
             order: exercise.order ?? index + 1,
-            workoutSessionId: session.id,
+            workoutId: session.id,
           })
-          .returning({ id: workoutSessionExercises.id });
+          .returning({ id: workoutExercises.id });
 
         if (exercise.sets.length > 0) {
-          await tx.insert(workoutSessionExerciseSets).values(
+          await tx.insert(workoutExerciseSets).values(
             exercise.sets.map((set, setIndex) => ({
               order: set.order ?? setIndex + 1,
               repsCompleted: set.reps ?? null,
               repsRecommended: set.recommended ?? null,
               weightCompleted:
                 set.weight === undefined ? null : String(set.weight),
-              workoutSessionExerciseId: row.id,
+              workoutExerciseId: row.id,
             }))
           );
         }
@@ -240,9 +240,9 @@ const rowsOf = async (seeded: Seeded) =>
             .orderBy(asc(routineExerciseSets.order));
 
     const [session] = await tx
-      .select({ appliedAt: workoutSessions.planChangesAppliedAt })
-      .from(workoutSessions)
-      .where(eq(workoutSessions.id, seeded.sessionId));
+      .select({ appliedAt: workouts.planChangesAppliedAt })
+      .from(workouts)
+      .where(eq(workouts.id, seeded.sessionId));
 
     return {
       applied: session.appliedAt !== null,

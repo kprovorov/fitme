@@ -9,9 +9,9 @@ import {
   plans,
   profiles,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
 } from "@fitme/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -73,7 +73,7 @@ const seedSession = async ({
     const started = new Date(startedAt);
 
     const [session] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values({
         finishedAt: finished
           ? new Date(started.getTime() + 3_600_000).toISOString()
@@ -82,7 +82,7 @@ const seedSession = async ({
         startedAt,
         userId,
       })
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     const entries = Object.entries(exercises);
 
@@ -94,22 +94,22 @@ const seedSession = async ({
       const [exerciseSlug, sets] = entries[index];
 
       const [exercise] = await tx
-        .insert(workoutSessionExercises)
+        .insert(workoutExercises)
         .values({
           exerciseSlug,
           order: index + 1,
-          workoutSessionId: session.id,
+          workoutId: session.id,
         })
-        .returning({ id: workoutSessionExercises.id });
+        .returning({ id: workoutExercises.id });
 
       if (sets.length > 0) {
-        await tx.insert(workoutSessionExerciseSets).values(
+        await tx.insert(workoutExerciseSets).values(
           sets.map(([weight, reps], setIndex) => ({
             loggedAt: started.toISOString(),
             order: setIndex + 1,
             repsCompleted: reps,
             weightCompleted: weight === null ? null : String(weight),
-            workoutSessionExerciseId: exercise.id,
+            workoutExerciseId: exercise.id,
           }))
         );
       }
@@ -201,7 +201,7 @@ describe("personal records", () => {
     const refused = { cause: { code: "42501" } };
     const exercises: SessionSeed["exercises"] = { [SQUAT]: [[100, 5]] };
 
-    const award = async (workoutSessionId: string, userId = owner) =>
+    const award = async (workoutId: string, userId = owner) =>
       await asUser(owner, async (tx) => {
         await tx.insert(personalRecords).values({
           exerciseSlug: SQUAT,
@@ -209,32 +209,32 @@ describe("personal records", () => {
           reps: 5,
           userId,
           weight: "100",
-          workoutSessionId,
+          workoutId,
         });
       });
 
-    const move = async (recordOf: string, workoutSessionId: string) =>
+    const move = async (recordOf: string, workoutId: string) =>
       await asUser(owner, async (tx) => {
         await tx
           .update(personalRecords)
-          .set({ workoutSessionId })
-          .where(eq(personalRecords.workoutSessionId, recordOf));
+          .set({ workoutId })
+          .where(eq(personalRecords.workoutId, recordOf));
       });
 
-    const rewrite = async (workoutSessionId: string, userId: string) =>
+    const rewrite = async (workoutId: string, userId: string) =>
       await asUser(userId, (tx) =>
         tx
           .update(personalRecords)
           .set({ reps: 6 })
-          .where(eq(personalRecords.workoutSessionId, workoutSessionId))
+          .where(eq(personalRecords.workoutId, workoutId))
           .returning({ reps: personalRecords.reps })
       );
 
-    const remove = async (workoutSessionId: string, userId: string) =>
+    const remove = async (workoutId: string, userId: string) =>
       await asUser(userId, (tx) =>
         tx
           .delete(personalRecords)
-          .where(eq(personalRecords.workoutSessionId, workoutSessionId))
+          .where(eq(personalRecords.workoutId, workoutId))
           .returning({ reps: personalRecords.reps })
       );
 
@@ -431,13 +431,13 @@ describe("personal records", () => {
 
       await withService(async (tx) => {
         await tx
-          .update(workoutSessions)
+          .update(workouts)
           .set({ finishedAt: sql`'2026-01-04T10:00:00.000001Z'::timestamptz` })
-          .where(eq(workoutSessions.id, baseline));
+          .where(eq(workouts.id, baseline));
         await tx
-          .update(workoutSessions)
+          .update(workouts)
           .set({ finishedAt: sql`'2026-01-04T10:00:00.000002Z'::timestamptz` })
-          .where(eq(workoutSessions.id, later));
+          .where(eq(workouts.id, later));
       });
       await initialize();
       await expect(recordsOf(baseline)).resolves.toStrictEqual([]);
@@ -487,7 +487,7 @@ describe("personal records", () => {
         tx
           .select()
           .from(personalRecords)
-          .where(eq(personalRecords.workoutSessionId, sessionId))
+          .where(eq(personalRecords.workoutId, sessionId))
       );
 
       const runs = await Promise.all([initialize(), initialize()]);
@@ -502,18 +502,18 @@ describe("personal records", () => {
           tx
             .select()
             .from(personalRecords)
-            .where(eq(personalRecords.workoutSessionId, sessionId))
+            .where(eq(personalRecords.workoutId, sessionId))
         )
       ).resolves.toStrictEqual(retained);
       await asUser(owner, (tx) =>
-        tx.delete(workoutSessions).where(eq(workoutSessions.id, baseline))
+        tx.delete(workouts).where(eq(workouts.id, baseline))
       );
       await initialize();
       await expect(recordsOf(historical)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 110 },
       ]);
       // Even if every original session disappears, the completion stays.
-      await asUser(owner, (tx) => tx.delete(workoutSessions));
+      await asUser(owner, (tx) => tx.delete(workouts));
       await expect(initialize()).resolves.toStrictEqual({
         alreadyInitialized: true,
       });
@@ -870,7 +870,7 @@ describe("personal records", () => {
           tx
             .select({ id: personalRecords.id })
             .from(personalRecords)
-            .where(eq(personalRecords.workoutSessionId, sessionId))
+            .where(eq(personalRecords.workoutId, sessionId))
         )
       ).resolves.toStrictEqual([]);
     });
@@ -997,16 +997,13 @@ describe("personal records", () => {
 
       const [set] = await asUser(owner, (tx) =>
         tx
-          .select({ id: workoutSessionExerciseSets.id })
-          .from(workoutSessionExerciseSets)
+          .select({ id: workoutExerciseSets.id })
+          .from(workoutExerciseSets)
           .innerJoin(
-            workoutSessionExercises,
-            eq(
-              workoutSessionExercises.id,
-              workoutSessionExerciseSets.workoutSessionExerciseId
-            )
+            workoutExercises,
+            eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
           )
-          .where(eq(workoutSessionExercises.workoutSessionId, sessionId))
+          .where(eq(workoutExercises.workoutId, sessionId))
       );
 
       const gate = deferred();

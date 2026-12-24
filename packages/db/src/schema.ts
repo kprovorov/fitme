@@ -115,8 +115,8 @@ export const personalRecords = pgTable(
     reps: integer().notNull(),
     userId: text("user_id").notNull(),
     weight: numeric({ precision: 8, scale: 2 }).notNull(),
-    workoutId: uuid("workout_id"),
-    workoutSessionId: uuid("workout_session_id").notNull(),
+    workoutId: uuid("workout_id").notNull(),
+    workoutSessionId: uuid("workout_session_id"),
   },
   (table) => [
     index("personal_records_user_id_idx").using(
@@ -125,12 +125,12 @@ export const personalRecords = pgTable(
     ),
     foreignKey({
       columns: [table.workoutId],
-      foreignColumns: [workoutSessions.id],
+      foreignColumns: [workouts.id],
       name: "personal_records_workout_id_fkey",
     }).onDelete("cascade"),
     foreignKey({
       columns: [table.workoutSessionId],
-      foreignColumns: [workoutSessions.id],
+      foreignColumns: [workouts.id],
       name: "personal_records_workout_session_id_fkey",
     }).onDelete("cascade"),
     unique("personal_records_session_exercise_key").on(
@@ -152,8 +152,8 @@ export const personalRecords = pgTable(
       for: "insert",
       to: ["authenticated"],
       withCheck: sql`((SESSION_USER = 'fitme'::name) AND (user_id = ( SELECT current_user_id() AS current_user_id)) AND (EXISTS ( SELECT 1
-   FROM workout_sessions ws
-  WHERE ((ws.id = personal_records.workout_session_id) AND (ws.user_id = ( SELECT current_user_id() AS current_user_id)) AND (ws.finished_at IS NOT NULL)))))`,
+   FROM workouts w
+  WHERE ((w.id = personal_records.workout_id) AND (w.user_id = ( SELECT current_user_id() AS current_user_id)) AND (w.finished_at IS NOT NULL)))))`,
     }),
     pgPolicy("personal_records_backend_update", {
       as: "permissive",
@@ -161,8 +161,8 @@ export const personalRecords = pgTable(
       to: ["authenticated"],
       using: sql`((SESSION_USER = 'fitme'::name) AND (user_id = ( SELECT current_user_id() AS current_user_id)))`,
       withCheck: sql`((SESSION_USER = 'fitme'::name) AND (user_id = ( SELECT current_user_id() AS current_user_id)) AND (EXISTS ( SELECT 1
-   FROM workout_sessions ws
-  WHERE ((ws.id = personal_records.workout_session_id) AND (ws.user_id = ( SELECT current_user_id() AS current_user_id)) AND (ws.finished_at IS NOT NULL)))))`,
+   FROM workouts w
+  WHERE ((w.id = personal_records.workout_id) AND (w.user_id = ( SELECT current_user_id() AS current_user_id)) AND (w.finished_at IS NOT NULL)))))`,
     }),
     pgPolicy("personal_records_select", {
       as: "permissive",
@@ -458,41 +458,39 @@ export const weeklyGoalChanges = pgTable(
     ),
   ]
 );
-export const workoutSessionExerciseProgressInPrivate = privateSchema.table(
-  "workout_session_exercise_progress",
+export const workoutExerciseProgressInPrivate = privateSchema.table(
+  "workout_exercise_progress",
   {
     // You can use { mode: "bigint" } if numbers are exceeding js number limitations
     completedSetCount: bigint("completed_set_count", { mode: "number" })
       .default(0)
       .notNull(),
-    workoutSessionExerciseId: uuid("workout_session_exercise_id")
-      .primaryKey()
-      .notNull(),
-    workoutSessionId: uuid("workout_session_id").notNull(),
+    workoutExerciseId: uuid("workout_exercise_id").primaryKey().notNull(),
+    workoutId: uuid("workout_id").notNull(),
   },
   (table) => [
-    index("workout_session_exercise_progress_session_idx").using(
+    index("workout_exercise_progress_workout_id_idx").using(
       "btree",
-      table.workoutSessionId.asc().nullsLast().op("uuid_ops")
+      table.workoutId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
-      columns: [table.workoutSessionExerciseId],
-      foreignColumns: [workoutSessionExercises.id],
-      name: "workout_session_exercise_progr_workout_session_exercise_id_fkey",
+      columns: [table.workoutExerciseId],
+      foreignColumns: [workoutExercises.id],
+      name: "workout_exercise_progress_workout_exercise_id_fkey",
     }).onDelete("cascade"),
     foreignKey({
-      columns: [table.workoutSessionId],
-      foreignColumns: [workoutSessions.id],
-      name: "workout_session_exercise_progress_workout_session_id_fkey",
+      columns: [table.workoutId],
+      foreignColumns: [workouts.id],
+      name: "workout_exercise_progress_workout_id_fkey",
     }).onDelete("cascade"),
     check(
-      "workout_session_exercise_progress_completed_set_count_check",
+      "workout_exercise_progress_completed_set_count_check",
       sql`completed_set_count >= 0`
     ),
   ]
 );
-export const workoutSessionExerciseSets = pgTable(
-  "workout_session_exercise_sets",
+export const workoutExerciseSets = pgTable(
+  "workout_exercise_sets",
   {
     createdAt: timestamp("created_at", {
       mode: "string",
@@ -514,36 +512,36 @@ export const workoutSessionExerciseSets = pgTable(
       precision: 10,
       scale: 2,
     }),
-    workoutSessionExerciseId: uuid("workout_session_exercise_id").notNull(),
+    workoutExerciseId: uuid("workout_exercise_id").notNull(),
   },
   (table) => [
-    index("workout_session_exercise_sets_exercise_id_idx").using(
+    index("workout_exercise_sets_workout_exercise_id_idx").using(
       "btree",
-      table.workoutSessionExerciseId.asc().nullsLast().op("uuid_ops")
+      table.workoutExerciseId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
-      columns: [table.workoutSessionExerciseId],
-      foreignColumns: [workoutSessionExercises.id],
-      name: "workout_session_exercise_sets_workout_session_exercise_id_fkey",
+      columns: [table.workoutExerciseId],
+      foreignColumns: [workoutExercises.id],
+      name: "workout_exercise_sets_workout_exercise_id_fkey",
     }).onDelete("cascade"),
-    pgPolicy("workout_session_exercise_sets_all", {
+    pgPolicy("workout_exercise_sets_all", {
       as: "permissive",
       for: "all",
       to: ["public"],
       using: sql`(EXISTS ( SELECT 1
-   FROM (workout_session_exercises wse
-     JOIN workout_sessions ws ON ((ws.id = wse.workout_session_id)))
-  WHERE ((wse.id = workout_session_exercise_sets.workout_session_exercise_id) AND (ws.user_id = ( SELECT current_user_id() AS current_user_id)))))`,
+   FROM (workout_exercises wse
+     JOIN workouts ws ON ((ws.id = wse.workout_id)))
+  WHERE ((wse.id = workout_exercise_sets.workout_exercise_id) AND (ws.user_id = ( SELECT current_user_id() AS current_user_id)))))`,
     }),
     check(
-      "workout_session_exercise_sets_note_check",
+      "workout_exercise_sets_note_check",
       sql`(char_length(note) <= 500) AND (note ~ '[^[:space:]]'::text)`
     ),
-    check("workout_session_exercise_sets_order_positive", sql`"order" >= 1`),
+    check("workout_exercise_sets_order_positive", sql`"order" >= 1`),
   ]
 );
-export const workoutSessionExercises = pgTable(
-  "workout_session_exercises",
+export const workoutExercises = pgTable(
+  "workout_exercises",
   {
     createdAt: timestamp("created_at", {
       mode: "string",
@@ -556,31 +554,31 @@ export const workoutSessionExercises = pgTable(
       mode: "string",
       withTimezone: true,
     }).defaultNow(),
-    workoutSessionId: uuid("workout_session_id").notNull(),
+    workoutId: uuid("workout_id").notNull(),
   },
   (table) => [
-    index("workout_session_exercises_session_id_idx").using(
+    index("workout_exercises_workout_id_idx").using(
       "btree",
-      table.workoutSessionId.asc().nullsLast().op("uuid_ops")
+      table.workoutId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
-      columns: [table.workoutSessionId],
-      foreignColumns: [workoutSessions.id],
-      name: "workout_session_exercises_workout_session_id_fkey",
+      columns: [table.workoutId],
+      foreignColumns: [workouts.id],
+      name: "workout_exercises_workout_id_fkey",
     }).onDelete("cascade"),
-    pgPolicy("workout_session_exercises_all", {
+    pgPolicy("workout_exercises_all", {
       as: "permissive",
       for: "all",
       to: ["public"],
       using: sql`(EXISTS ( SELECT 1
-   FROM workout_sessions ws
-  WHERE ((ws.id = workout_session_exercises.workout_session_id) AND (ws.user_id = ( SELECT current_user_id() AS current_user_id)))))`,
+   FROM workouts ws
+  WHERE ((ws.id = workout_exercises.workout_id) AND (ws.user_id = ( SELECT current_user_id() AS current_user_id)))))`,
     }),
-    check("workout_session_exercises_order_positive", sql`"order" >= 1`),
+    check("workout_exercises_order_positive", sql`"order" >= 1`),
   ]
 );
-export const workoutSessionProgress = pgTable(
-  "workout_session_progress",
+export const workoutProgress = pgTable(
+  "workout_progress",
   {
     // You can use { mode: "bigint" } if numbers are exceeding js number limitations
     completedSetCount: bigint("completed_set_count", { mode: "number" })
@@ -595,10 +593,10 @@ export const workoutSessionProgress = pgTable(
       withTimezone: true,
     }).notNull(),
     userId: text("user_id").notNull(),
-    workoutSessionId: uuid("workout_session_id").primaryKey().notNull(),
+    workoutId: uuid("workout_id").primaryKey().notNull(),
   },
   (table) => [
-    index("workout_session_progress_qualifying_idx")
+    index("workout_progress_qualifying_idx")
       .using(
         "btree",
         table.userId.asc().nullsLast().op("text_ops"),
@@ -607,24 +605,24 @@ export const workoutSessionProgress = pgTable(
       )
       .where(sql`((finished_at IS NOT NULL) AND (completed_set_count > 0))`),
     foreignKey({
-      columns: [table.workoutSessionId],
-      foreignColumns: [workoutSessions.id],
-      name: "workout_session_progress_workout_session_id_fkey",
+      columns: [table.workoutId],
+      foreignColumns: [workouts.id],
+      name: "workout_progress_workout_id_fkey",
     }).onDelete("cascade"),
-    pgPolicy("workout_session_progress_select", {
+    pgPolicy("workout_progress_select", {
       as: "permissive",
       for: "select",
       to: ["authenticated"],
       using: sql`(user_id = ( SELECT current_user_id() AS current_user_id))`,
     }),
     check(
-      "workout_session_progress_completed_set_count_check",
+      "workout_progress_completed_set_count_check",
       sql`completed_set_count >= 0`
     ),
   ]
 );
-export const workoutSessions = pgTable(
-  "workout_sessions",
+export const workouts = pgTable(
+  "workouts",
   {
     createdAt: timestamp("created_at", {
       mode: "string",
@@ -652,22 +650,22 @@ export const workoutSessions = pgTable(
     userId: text("user_id").notNull(),
   },
   (table) => [
-    uniqueIndex("workout_sessions_one_open_per_user_idx")
+    uniqueIndex("workouts_one_open_per_user_idx")
       .using("btree", table.userId.asc().nullsLast().op("text_ops"))
       .where(sql`(finished_at IS NULL)`),
-    index("workout_sessions_plan_id_idx").using(
+    index("workouts_plan_id_idx").using(
       "btree",
       table.planId.asc().nullsLast().op("uuid_ops")
     ),
-    index("workout_sessions_routine_id_idx").using(
+    index("workouts_routine_id_idx").using(
       "btree",
       table.routineId.asc().nullsLast().op("uuid_ops")
     ),
-    index("workout_sessions_user_id_idx").using(
+    index("workouts_user_id_idx").using(
       "btree",
       table.userId.asc().nullsLast().op("text_ops")
     ),
-    index("workout_sessions_user_id_started_at_idx").using(
+    index("workouts_user_id_started_at_idx").using(
       "btree",
       table.userId.asc().nullsLast().op("timestamptz_ops"),
       table.startedAt.asc().nullsLast().op("timestamptz_ops"),
@@ -676,14 +674,14 @@ export const workoutSessions = pgTable(
     foreignKey({
       columns: [table.planId],
       foreignColumns: [plans.id],
-      name: "workout_sessions_plan_id_fkey",
+      name: "workouts_plan_id_fkey",
     }).onDelete("set null"),
     foreignKey({
       columns: [table.routineId],
       foreignColumns: [routines.id],
-      name: "workout_sessions_routine_id_fkey",
+      name: "workouts_routine_id_fkey",
     }).onDelete("set null"),
-    pgPolicy("workout_sessions_all", {
+    pgPolicy("workouts_all", {
       as: "permissive",
       for: "all",
       to: ["public"],
@@ -691,9 +689,9 @@ export const workoutSessions = pgTable(
       withCheck: sql`((user_id = ( SELECT current_user_id() AS current_user_id)) AND ((routine_id IS NULL) OR (EXISTS ( SELECT 1
    FROM (routines r
      JOIN plans p ON ((p.id = r.plan_id)))
-  WHERE ((r.id = workout_sessions.routine_id) AND (p.user_id = ( SELECT current_user_id() AS current_user_id)))))) AND ((plan_id IS NULL) OR (EXISTS ( SELECT 1
+  WHERE ((r.id = workouts.routine_id) AND (p.user_id = ( SELECT current_user_id() AS current_user_id)))))) AND ((plan_id IS NULL) OR (EXISTS ( SELECT 1
    FROM plans p
-  WHERE ((p.id = workout_sessions.plan_id) AND (p.user_id = ( SELECT current_user_id() AS current_user_id)))))))`,
+  WHERE ((p.id = workouts.plan_id) AND (p.user_id = ( SELECT current_user_id() AS current_user_id)))))))`,
     }),
   ]
 );

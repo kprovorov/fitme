@@ -9,9 +9,9 @@ import type {
 import {
   personalRecordInitializations,
   personalRecords,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
 import {
@@ -43,7 +43,7 @@ export interface WorkoutSessionPersonalRecord {
 }
 
 /**
- * The Personal records of the Workout Session `workout_sessions.id` refers to
+ * The Personal records of the Workout Session `workouts.id` refers to
  * in the enclosing query, as a JSON array (empty for none), by Exercise slug.
  */
 export const personalRecordsOfSession = sql<WorkoutSessionPersonalRecord[]>`(
@@ -60,7 +60,7 @@ export const personalRecordsOfSession = sql<WorkoutSessionPersonalRecord[]>`(
     '[]'::json
   )
   from ${personalRecords}
-  where ${personalRecords.workoutSessionId} = ${workoutSessions.id}
+  where ${personalRecords.workoutId} = ${workouts.id}
 )`;
 
 const toNumber = (value: string | null) =>
@@ -85,19 +85,16 @@ export const awardPersonalRecords = async (
 ): Promise<void> => {
   const sets = await tx
     .select({
-      exerciseSlug: workoutSessionExercises.exerciseSlug,
-      repsCompleted: workoutSessionExerciseSets.repsCompleted,
-      weightCompleted: workoutSessionExerciseSets.weightCompleted,
+      exerciseSlug: workoutExercises.exerciseSlug,
+      repsCompleted: workoutExerciseSets.repsCompleted,
+      weightCompleted: workoutExerciseSets.weightCompleted,
     })
-    .from(workoutSessionExerciseSets)
+    .from(workoutExerciseSets)
     .innerJoin(
-      workoutSessionExercises,
-      eq(
-        workoutSessionExercises.id,
-        workoutSessionExerciseSets.workoutSessionExerciseId
-      )
+      workoutExercises,
+      eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
     )
-    .where(eq(workoutSessionExercises.workoutSessionId, sessionId));
+    .where(eq(workoutExercises.workoutId, sessionId));
 
   const setsBySlug = new Map<string, RecordSet[]>();
 
@@ -120,42 +117,36 @@ export const awardPersonalRecords = async (
   // weight as the comparison anchor so the tolerance never accumulates.
   const earlierResults = tx
     .select({
-      exerciseSlug: workoutSessionExercises.exerciseSlug,
+      exerciseSlug: workoutExercises.exerciseSlug,
       highestWeight:
-        sql<string>`max(${workoutSessionExerciseSets.weightCompleted}) over (partition by ${workoutSessionExercises.exerciseSlug})`.as(
+        sql<string>`max(${workoutExerciseSets.weightCompleted}) over (partition by ${workoutExercises.exerciseSlug})`.as(
           "highest_weight"
         ),
-      reps: workoutSessionExerciseSets.repsCompleted,
-      weight: workoutSessionExerciseSets.weightCompleted,
+      reps: workoutExerciseSets.repsCompleted,
+      weight: workoutExerciseSets.weightCompleted,
     })
-    .from(workoutSessionExerciseSets)
+    .from(workoutExerciseSets)
     .innerJoin(
-      workoutSessionExercises,
-      eq(
-        workoutSessionExercises.id,
-        workoutSessionExerciseSets.workoutSessionExerciseId
-      )
+      workoutExercises,
+      eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
     )
-    .innerJoin(
-      workoutSessions,
-      eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-    )
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
     .where(
       and(
-        eq(workoutSessions.userId, userId),
-        ne(workoutSessions.id, sessionId),
-        isNotNull(workoutSessions.finishedAt),
+        eq(workouts.userId, userId),
+        ne(workouts.id, sessionId),
+        isNotNull(workouts.finishedAt),
         // Compare database timestamps directly: JS would lose microseconds.
         // Stable tie-breakers also make equal legacy finish times repeatable.
         chronological
-          ? sql`(${workoutSessions.finishedAt}, ${workoutSessions.startedAt}, ${workoutSessions.id}) < (
+          ? sql`(${workouts.finishedAt}, ${workouts.startedAt}, ${workouts.id}) < (
           select target.finished_at, target.started_at, target.id
-          from public.workout_sessions target where target.id = ${sessionId}
+          from public.workouts target where target.id = ${sessionId}
         )`
           : undefined,
-        inArray(workoutSessionExercises.exerciseSlug, [...setsBySlug.keys()]),
-        gt(workoutSessionExerciseSets.repsCompleted, 0),
-        isNotNull(workoutSessionExerciseSets.weightCompleted)
+        inArray(workoutExercises.exerciseSlug, [...setsBySlug.keys()]),
+        gt(workoutExerciseSets.repsCompleted, 0),
+        isNotNull(workoutExerciseSets.weightCompleted)
       )
     )
     .as("earlier_results");
@@ -196,7 +187,7 @@ export const awardPersonalRecords = async (
             reps: record.reps,
             userId,
             weight: String(record.weight),
-            workoutSessionId: sessionId,
+            workoutId: sessionId,
           },
         ]
       : [];
@@ -217,7 +208,7 @@ export const initializePersonalRecords = async (
   userId: string
 ): Promise<{ alreadyInitialized: boolean }> => {
   // As in finish, queue behind account deletion before taking any row lock.
-  await tx.execute(sql`lock table ${workoutSessions} in row exclusive mode`);
+  await tx.execute(sql`lock table ${workouts} in row exclusive mode`);
   await lockProfileUnits(tx, userId);
   await lockPersonalRecordHistory(tx, userId);
 
@@ -231,18 +222,13 @@ export const initializePersonalRecords = async (
   }
 
   const sessions = await tx
-    .select({ id: workoutSessions.id })
-    .from(workoutSessions)
-    .where(
-      and(
-        eq(workoutSessions.userId, userId),
-        isNotNull(workoutSessions.finishedAt)
-      )
-    )
+    .select({ id: workouts.id })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), isNotNull(workouts.finishedAt)))
     .orderBy(
-      asc(workoutSessions.finishedAt),
-      asc(workoutSessions.startedAt),
-      asc(workoutSessions.id)
+      asc(workouts.finishedAt),
+      asc(workouts.startedAt),
+      asc(workouts.id)
     );
 
   // Keep the replay chronological within this transaction.
