@@ -5,6 +5,8 @@ date: 2026-11-09
 
 # The Data API is closed; every app reaches User data through the Public API
 
+A Workout Session here is now a Workout (ADR 0036).
+
 Supabase's Data API (PostgREST, and the GraphQL endpoint that goes with it) is switched off: on the hosted project (FIT-552) and in `packages/supabase/supabase/config.toml`, so local stacks match. `anon` loses every table grant on `public` (`20261109120000_revoke_anon_table_grants.sql`) as a second lock, and Supabase's Clerk third-party auth trust is gone, since nothing verifies a Clerk token against Postgres any more. The Public API (`apps/api`, `/v1`) is the only door to a User's data, for Fitme's own apps and for anyone else; the backend apps still reach Postgres through `asUser` / `withService` (ADR 0003), and `@fitme/services` is on the path of every read and write.
 
 This amends ADR 0004 and ADR 0011. ADR 0004 said every client "eventually reaches data only through `apps/api`" and expected the Clerk trust and the anon key to end up unused; that is now true, and this ADR is the record of the step. ADR 0011 said the Public API serves one contract to every caller; it is now the only contract. ADR 0007's exception stands: the Library API is called directly, because the Library is not User data in Postgres.

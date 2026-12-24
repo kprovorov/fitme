@@ -5,6 +5,8 @@ date: 2026-10-30
 
 # History retains weekly goals and earned Personal records
 
+A Workout Session here is now a Workout (ADR 0036).
+
 History introduces Weekly goals from the active Plan's training frequency and Personal records from individual logged sets. Plan frequency and activation currently overwrite their previous values, and measurement-system changes convert and round historical weights. Recomputing everything from today's Plan and weights would therefore change what past achievements mean.
 
 Each Monday–Sunday week retains its original Weekly goal; changes to Plan frequency take effect the following Monday. Existing weeks without a reliably known goal show Workout Session counts without a success or failure judgment. They are not assigned today's Plan frequency as an invented historical target.

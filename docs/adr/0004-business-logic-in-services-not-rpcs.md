@@ -5,7 +5,7 @@ date: 2026-10-14
 
 # Business logic lives in `packages/services`, not Postgres RPCs
 
-A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+A Workout here is now a Routine (ADR 0029), and a Workout Session is now a Workout (ADR 0036).
 
 How clients reach `apps/api` (one Public API for every caller, every credential through Clerk) is ADR 0011. The Data API is now closed, so `apps/api` is the only door to User data: ADR 0019.
 

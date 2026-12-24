@@ -5,6 +5,8 @@ date: 2026-12-02
 
 # A Plan's day is a Routine; workout means the session
 
+Partly amended by ADR 0036: a Workout Session is now a Workout, and saved Conversations no longer keep their old cards for good.
+
 "Workout" meant two things. In the domain it was a training day inside a Plan. In what Users read it was also the session they train: Start Workout, "Workout Complete!", "2 of 3 workouts" this week, the Workouts count in the Lifetime totals. Home listed a Plan's days under the same word. The Plan's day is renamed Routine everywhere: the glossary, copy in every App language, code, mobile routes, the Public API, MCP, Arnold and the database. "Workout Session" stays the domain term, and a plain "workout" in copy means a Workout Session. This reverses the glossary's earlier "_Avoid_: Routine".
 
 The split is the one Users meet elsewhere. Hevy calls the reusable template a routine, and Apple's HealthKit (`HKWorkout`) and Android's Health Connect (`ExerciseSessionRecord`) both give the word to the activity performed, not the one planned (`docs/research/rename-workouts-to-routines.md`).

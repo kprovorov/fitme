@@ -5,7 +5,7 @@ date: 2026-11-27
 
 # Arnold changes Plans through Plan Proposals the User accepts
 
-A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+A Workout here is now a Routine (ADR 0029), and a Workout Session is now a Workout (ADR 0036).
 
 Arnold used to change a Plan the moment he was asked: six tools edited it row by row, and the User found out what changed by reading his answer. A new Plan was different: Arnold showed a card and the app saved it through `POST /v1/plans`. Now every change Arnold makes to a Plan, a one-set tweak and a whole new Plan alike, is a Plan Proposal: a card showing each Exercise's sets with reps, weight and rest, which the User accepts, declines or asks Arnold to change. Nothing is saved before Accept.
 

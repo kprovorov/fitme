@@ -5,7 +5,7 @@ date: 2026-11-03
 
 # The Plan builder saves the whole Plan at once, keeping ids
 
-A Workout here is now a Routine (ADR 0029). Workout Session is unchanged.
+A Workout here is now a Routine (ADR 0029), and a Workout Session is now a Workout (ADR 0036).
 
 Partly amended by ADR 0027: Arnold saves an accepted Plan Proposal through this same whole-Plan save, but his save is refused when the Plan changed since he read it. The Plan editor's save stays last save wins.
 

@@ -5,6 +5,8 @@ date: 2026-12-01
 
 # MCP usage analytics carry no tool content and leave tool schemas and results untouched
 
+A Workout Session here is now a Workout (ADR 0036).
+
 Nothing told us how the MCP server is used: which tools Third-party apps call, which fail or run slow, and which Users use it. PostHog's MCP analytics SDK (`@posthog/mcp`) answers that, but by default it captures every tool call's arguments and result, adds three arguments of its own to every tool's schema (the agent's intent, its model and a conversation id) and appends a conversation id to tool results. The MCP server uses the SDK with all of that off. For each tool call PostHog gets the User id, the tool's name, the names of the arguments sent, how long the call took, whether it failed, and the Third-party app's name and version. It never gets an argument's value, a result or an error message, and a Third-party app sees the same tools and the same results as before.
 
 There are two reasons. A tool call's content is the User's Profile, Plans, logged sets and Notes, which Fitme's analytics never carry: the app sends ids and counts, never reps, weights or the text of a Note. And OpenAI's rules for apps connected to ChatGPT refuse input fields a tool doesn't need for its own purpose, and session identifiers in tool responses.
