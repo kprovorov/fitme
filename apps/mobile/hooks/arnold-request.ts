@@ -32,6 +32,11 @@ export type KeptArnoldRequestStatus = "failed" | "sending" | "waiting";
 
 export interface KeptArnoldRequest {
   /**
+   * This handover's own id: a send answers for the request it sent, never
+   * one handed over after it.
+   */
+  id: number;
+  /**
    * Sent whatever the app thinks of the User's Fitme Pro: set by Try Again,
    * which lets Arnold decide, since the app's own read can lag a purchase.
    * Before that, a User the app reads as free isn't sent at all.
@@ -49,6 +54,7 @@ export interface KeptArnoldRequest {
  * Pro remounts, and the tab being left and opened again.
  */
 let kept: KeptArnoldRequest | null = null;
+let nextId = 0;
 const listeners = new Set<() => void>();
 
 const set = (next: KeptArnoldRequest | null) => {
@@ -72,7 +78,8 @@ const keptFor = (owner: string): KeptArnoldRequest | null =>
 
 /** Keeps `text` for `owner`, to go out once the screen can send it. */
 export const keepArnoldRequest = (owner: string, text: string) => {
-  set({ ignoreLocalPro: false, owner, status: "waiting", text });
+  nextId += 1;
+  set({ id: nextId, ignoreLocalPro: false, owner, status: "waiting", text });
 };
 
 /** The request kept for `owner`, or none: another User's is never theirs. */
@@ -80,10 +87,13 @@ export const useKeptArnoldRequest = (owner: string) =>
   useSyncExternalStore(subscribe, () => keptFor(owner));
 
 /**
- * Takes the waiting request to send it, once: its text, or `null` when there
- * is none waiting (already taken, so a second caller sends nothing).
+ * Takes the waiting request to send it, once: its id and text, or `null`
+ * when there is none waiting (already taken, so a second caller sends
+ * nothing).
  */
-export const claimKeptArnoldRequest = (owner: string): string | null => {
+export const claimKeptArnoldRequest = (
+  owner: string
+): { id: number; text: string } | null => {
   const request = keptFor(owner);
 
   if (request?.status !== "waiting") {
@@ -92,14 +102,14 @@ export const claimKeptArnoldRequest = (owner: string): string | null => {
 
   set({ ...request, status: "sending" });
 
-  return request.text;
+  return { id: request.id, text: request.text };
 };
 
-/** The request couldn't go out: kept, for Try Again. */
-export const failKeptArnoldRequest = (owner: string) => {
+/** The request `id` couldn't go out: kept, for Try Again. */
+export const failKeptArnoldRequest = (owner: string, id: number) => {
   const request = keptFor(owner);
 
-  if (request && request.status !== "failed") {
+  if (request?.id === id && request.status !== "failed") {
     set({ ...request, status: "failed" });
   }
 };
@@ -121,9 +131,12 @@ export const retryKeptArnoldRequest = (owner: string): boolean => {
   return true;
 };
 
-/** Arnold has taken it: it's his, and never offered again. */
-export const forgetKeptArnoldRequest = (owner: string) => {
-  if (keptFor(owner)) {
+/**
+ * Arnold has taken the request `id`: it's his, and never offered again, also
+ * once a send whose answer was lost had already counted it failed.
+ */
+export const forgetKeptArnoldRequest = (owner: string, id: number) => {
+  if (keptFor(owner)?.id === id) {
     set(null);
   }
 };

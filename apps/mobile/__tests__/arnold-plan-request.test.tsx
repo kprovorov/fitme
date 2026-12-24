@@ -418,6 +418,21 @@ describe.each([
     expect(mockPresentPaywall).not.toHaveBeenCalled();
   });
 
+  it("sends it once when the app learns of the purchase after Try Again", async () => {
+    await mountWithRequest();
+    await shownFailed();
+
+    // RevenueCat has the purchase now; the app's read follows once Arnold
+    // has answered, which moves the screen onto a Pro runtime.
+    fakeRevenueCat.setPro("renewing");
+    await tryAgain();
+    await answered();
+
+    expect(sentTexts()).toEqual([REQUEST]);
+    expect(screen.queryByText(copy.title)).toBeNull();
+    expect(mockPresentPaywall).not.toHaveBeenCalled();
+  });
+
   it("sends it once however often Try Again is tapped", async () => {
     fakeRevenueCat.setPro("renewing");
     fakeArnold.failNextSend("pro-required");
