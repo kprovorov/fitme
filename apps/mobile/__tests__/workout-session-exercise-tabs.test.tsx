@@ -713,6 +713,7 @@ describe('"+" on the tabs', () => {
 
     expect(screen.queryByText("Couldn't Load Exercise")).toBeNull();
     expect(screen.queryByRole("header", { name: "Lunge" })).toBeNull();
+    expect(screen.getByTestId("workout-session-exercise-loading")).toBeTruthy();
 
     resume();
     await settle(queryClient);
