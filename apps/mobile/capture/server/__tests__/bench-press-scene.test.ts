@@ -329,6 +329,30 @@ describe("the bench press Scene", () => {
     expect(() => pick(fixture)).toThrow("example-added");
   });
 
+  it("refuses an open session with more Exercises than its tabs show across the screen", async () => {
+    const content = benchPressContent();
+
+    const open = content.workoutSessions.find(
+      ({ id }) => id === OPEN_SESSION_ID
+    );
+
+    const row = open?.exercises[1];
+
+    for (const order of [3, 4, 5, 6]) {
+      if (row) {
+        open?.exercises.push({
+          ...row,
+          id: `session-open-row-${order}`,
+          order,
+        });
+      }
+    }
+
+    const fixture = await start({ content });
+
+    expect(() => pick(fixture)).toThrow("needs at most 5 Exercises");
+  });
+
   it("refuses content its flow can't play: another set to log", async () => {
     const content = benchPressContent();
     content.workoutSessionExercise.logs = [

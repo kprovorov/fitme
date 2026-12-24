@@ -239,7 +239,13 @@ const checkVisible = (
               isFlatCell(elements, container, element))))
     );
 
-    const whole = found.find((element) => inside(element.bounds, area));
+    // Whole in the area, and an element with text of its own drawn whole:
+    // text scrolled under a row pinned above its scroll view can't be read.
+    const whole = found.find(
+      (element) =>
+        inside(element.bounds, area) &&
+        (element.label === "" || isDrawnWhole(elements, element))
+    );
 
     if (whole) {
       shown.push(whole);
@@ -496,6 +502,16 @@ const drawnBounds = (
   };
 
   return hasArea(drawn) ? drawn : null;
+};
+
+/** Whether all of `element` is drawn (`drawnBounds`). */
+const isDrawnWhole = (
+  elements: readonly ScreenElement[],
+  element: ScreenElement
+) => {
+  const drawn = drawnBounds(elements, element);
+
+  return drawn !== null && inside(element.bounds, drawn);
 };
 
 /**

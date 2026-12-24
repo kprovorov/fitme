@@ -1,10 +1,10 @@
 /**
  * The bench press Scene on the real Workout Session Exercise screen, over the
  * Scene's own rows in the fake Public API: every element its expectation
- * names shows (the Exercise tabs, the bench press's selected), first as the app opens and then once the Scene's flow has
- * logged its set through the row's Log button with the clock held as the
- * Scene's hold holds it, and none of what it must not show does. In English
- * and Ukrainian.
+ * names shows (the Exercise tabs, the bench press's selected), first as the
+ * app opens and then once the Scene's flow has logged its set through the
+ * row's Log button with the clock held as the Scene's hold holds it, and
+ * none of what it must not show does. In English and Ukrainian.
  */
 import {
   afterEach,

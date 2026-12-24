@@ -290,27 +290,42 @@ const snapshotBenchPress = (
 type ExerciseElement = ReturnType<typeof snapshotExercises>;
 
 /**
+ * How many Exercise tabs fit across the screen whole: the "+" ending the row
+ * runs off its edge past five, so it isn't expected, and a sixth tab would.
+ */
+const TABS_ACROSS = 5;
+
+/**
  * The Exercise tabs pinned at the top of the screen
  * (`components/workout-sessions/exercise-tabs.tsx`): one per Exercise of the
  * open session in its order, each its thumbnail, read as its name and how
- * many of its sets are logged. The bench press's tab is the selected one,
- * its sets counted as the flow leaves them; the others' as seeded. The "+"
- * ending the row runs off the screen's edge past five, so it isn't expected.
+ * many of its sets are logged, as the app counts them (`exerciseProgress`).
+ * The bench press's tab is the selected one, its sets counted as the flow
+ * leaves them (set `LOGGED_BY_FLOW` logged too); the others' as seeded.
  */
 const tabElements = (
   i18n: Translator,
-  { exercise: bench, loggedRows, session }: OpenBenchPress,
+  { exercise: bench, loggedSet, session }: OpenBenchPress,
   exerciseElement: ExerciseElement
-) =>
-  session.exercises
+) => {
+  if (session.exercises.length > TABS_ACROSS) {
+    return refuse(`needs at most ${TABS_ACROSS} Exercises in the open session`);
+  }
+
+  return session.exercises
     .toSorted((a, b) => a.order - b.order)
     .map((exercise, index): ExpectedElement => {
       const { element } = exerciseElement(exercise.exercise_slug);
 
-      const { logged, total } =
+      const { logged, total } = exerciseProgress(
         exercise.id === bench.id
-          ? { logged: loggedRows.size, total: exercise.sets.length }
-          : exerciseProgress(exercise.sets);
+          ? exercise.sets.map((set) =>
+              set.id === loggedSet.id
+                ? { reps_completed: loggedSet.reps_recommended }
+                : set
+            )
+          : exercise.sets
+      );
 
       return {
         id: `tab-${index + 1}`,
@@ -322,6 +337,7 @@ const tabElements = (
         media: element.media,
       };
     });
+};
 
 /** What a row shows of its state: its ✓, its Log button or its fields. */
 const rowState = (
