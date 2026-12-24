@@ -21,11 +21,13 @@ import {
 } from "~/lib/onboarding-draft";
 import { ONBOARDING_SUMMARY } from "~/lib/onboarding-flow";
 import {
+  emptyAnswersFilled,
   isProfileOf,
   onboardingProfileOf,
   profileFilledProperties,
 } from "~/lib/onboarding-profile";
 import type { OnboardingProfile } from "~/lib/onboarding-profile";
+import { measurementSystemOf } from "~/lib/profile";
 import { trainingPreferencesOf } from "~/lib/training-preferences";
 
 /**
@@ -58,14 +60,19 @@ interface SaveRun {
   readonly userId: string;
 }
 
+/** Nothing left to save: onboarding is done with on this phone, draft and all. */
+const finishOnboarding = (userId: string) => {
+  markOnboardingSeen(userId);
+  forgetOnboardingDraft();
+};
+
 /** The answers saved: the draft goes, onboarding is done with, and it's told. */
 const finishSaved = (
   userId: string,
   answers: OnboardingProfile,
   goOn: () => void
 ) => {
-  markOnboardingSeen(userId);
-  forgetOnboardingDraft();
+  finishOnboarding(userId);
   void analytics.send("Profile Filled", profileFilledProperties(answers));
   goOn();
 };
@@ -136,9 +143,32 @@ const saveOnboardingAnswers = async ({
       return null;
     }
 
-    // Another Profile, left exactly as it is, and the draft with it for
-    // filling its empty answers later.
-    markOnboardingSeen(userId);
+    // Another Profile: what it has stays, and only its empty answers are
+    // filled, in its own units. With none to fill, nothing is sent.
+    const { age, gender, height, weight, ...training } = emptyAnswersFilled(
+      profile,
+      draft
+    );
+
+    try {
+      await storeProfile({
+        age,
+        gender,
+        height,
+        measurementSystem: measurementSystemOf(profile),
+        profile,
+        training: { ...trainingPreferencesOf(profile), ...training },
+        weight,
+      });
+    } catch (error) {
+      return fail("save", error);
+    }
+
+    if (!isStillTheirs()) {
+      return null;
+    }
+
+    finishOnboarding(userId);
     leave();
 
     return null;
@@ -180,12 +210,14 @@ const saveOnboardingAnswers = async ({
  * Onboarding's answers saved to the new User's Profile once they have an
  * account (project "New onboarding", Answers before there is an account),
  * then on to the summary, or to the Workout tab for someone who skipped.
- * Whether there is a Profile is read first,
- * fresh: a failed read is never taken for none. A Profile there already
- * (another phone's) is left exactly as it is, draft and all. The landing is
- * held meanwhile (`usePreventRemove`), so only the run itself, or a sign-out
- * (`release`), takes it away. With none, the
- * confirmed answers and their units go in one `PUT /v1/profile`, then the
+ * Whether there is a Profile is read first, fresh: a failed read is never
+ * taken for none. A Profile there already keeps everything it has: only its
+ * empty answers are filled from the draft, in its own units
+ * (`emptyAnswersFilled`), then the draft goes and it's the Workout tab, with
+ * no summary and no event. The landing is held meanwhile
+ * (`usePreventRemove`), so only the run itself, or a sign-out (`release`),
+ * takes it away. With none, the confirmed answers and their units go in one
+ * `PUT /v1/profile`, then the
  * draft goes, onboarding is done with on this phone and `Profile Filled` is
  * sent. A failure stops with the draft kept, for `retry` to run it all once
  * more: a save whose answer was lost then finds its Profile and finishes.
@@ -193,7 +225,7 @@ const saveOnboardingAnswers = async ({
  * in, and stops quietly when not, so another User never gets these answers
  * or this navigation; a User signed in meanwhile gets a run of their own. A
  * draft that doesn't make a whole Profile (`onboardingProfileOf`) is never
- * saved: it's the Workout tab, where today's onboarding asks.
+ * saved: it's the Workout tab, where Home asks the rest.
  */
 export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
   const queryClient = useQueryClient();

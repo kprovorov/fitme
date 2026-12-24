@@ -7,8 +7,16 @@ import type {
 } from "@fitme/core";
 
 import type { AnalyticsEvents } from "~/lib/analytics";
-import { confirmedOnboardingAnswers } from "~/lib/onboarding-draft";
-import type { OnboardingDraft } from "~/lib/onboarding-draft";
+import {
+  confirmedOnboardingAnswers,
+  onboardingQuestions,
+  withMeasurementSystem,
+} from "~/lib/onboarding-draft";
+import type {
+  OnboardingAnswerValues,
+  OnboardingDraft,
+} from "~/lib/onboarding-draft";
+import { measurementSystemOf } from "~/lib/profile";
 
 /**
  * The onboarding draft as the new User's Profile (project "New onboarding",
@@ -120,3 +128,45 @@ export const isProfileOf = (
   (profile.frequency ?? null) === (answers.frequency ?? null) &&
   (profile.workout_duration ?? null) === (answers.workout_duration ?? null) &&
   (profile.place ?? null) === (answers.place ?? null);
+
+/**
+ * The draft's confirmed answers for the Profile's empty ones, by question:
+ * all that's saved to an account that already has a Profile (project "New
+ * onboarding", Answers before there is an account). An answer the Profile
+ * has is never among them, a different one included, and its units stay: a
+ * height or weight comes converted into them.
+ */
+export const emptyAnswersFilled = (
+  profile: SavedProfile,
+  draft: OnboardingDraft | null
+): Partial<OnboardingAnswerValues> => {
+  if (draft === null) {
+    return {};
+  }
+
+  const answers = confirmedOnboardingAnswers(
+    withMeasurementSystem(draft, measurementSystemOf(profile))
+  );
+
+  return Object.fromEntries(
+    onboardingQuestions.flatMap((question) => {
+      const isEmpty = (profile[question] ?? null) === null;
+      const answer = answers[question];
+
+      return isEmpty && answer !== null ? [[question, answer]] : [];
+    })
+  );
+};
+
+/**
+ * Whether the draft holds answers to save for a User whose Profile was read
+ * (`null` without one): a whole Profile's, or some of an existing one's
+ * empty ones.
+ */
+export const hasAnswersToSave = (
+  profile: SavedProfile | null,
+  draft: OnboardingDraft | null
+): boolean =>
+  profile === null
+    ? makesWholeProfile(draft)
+    : Object.keys(emptyAnswersFilled(profile, draft)).length > 0;

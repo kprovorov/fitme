@@ -1,15 +1,13 @@
 import { formatCount, formatNumber } from "@fitme/i18n";
-import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { QuestionScreen } from "~/components/start/question-screen";
 import { ValueTile } from "~/components/start/value-tile";
-import { useNavigateOnce } from "~/hooks/navigate-once";
+import { useContinueQuestion } from "~/hooks/continue-question";
 import { useOnboardingAnswer } from "~/hooks/onboarding-answer";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
-import { stepAfter } from "~/lib/onboarding-flow";
 
 /** The workout lengths offered, in minutes (the spec's six). */
 const WORKOUT_LENGTHS = [30, 45, 60, 75, 90, 120] as const;
@@ -36,13 +34,7 @@ const LengthQuestionScreen = () => {
     startsOn: STARTING_LENGTH,
   });
 
-  const navigateOnce = useNavigateOnce();
-
-  const goOn = () =>
-    navigateOnce(() => {
-      confirm();
-      router.push(stepAfter("workout_duration"));
-    });
+  const goOn = useContinueQuestion("workout_duration", confirm);
 
   const tile = (minutes: number, inRow = false) => (
     <ValueTile

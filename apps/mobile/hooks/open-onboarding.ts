@@ -4,19 +4,30 @@ import { useEffect } from "react";
 import type { Profile } from "~/hooks/queries/profiles";
 import { isOnboardingLandingOpen } from "~/lib/leave-after-sign-in";
 import { isNewOnboardingOn } from "~/lib/new-onboarding";
-import { claimOnboarding } from "~/lib/onboarding";
-import { readOnboardingDraft } from "~/lib/onboarding-draft";
-import { AFTER_SIGN_IN } from "~/lib/onboarding-flow";
-import { makesWholeProfile } from "~/lib/onboarding-profile";
+import { claimAnswersCheck, claimOnboarding } from "~/lib/onboarding";
+import {
+  forgetOnboardingDraft,
+  readOnboardingDraft,
+} from "~/lib/onboarding-draft";
+import { AFTER_SIGN_IN, resumeSteps } from "~/lib/onboarding-flow";
+import { hasAnswersToSave } from "~/lib/onboarding-profile";
 
 /**
- * Home's onboarding for a signed-in User with no Profile, once per launch
- * (`claimOnboarding`): with the new onboarding on and its answers still
- * unsaved on the phone (a failed save, then the app closed: a draft of
- * theirs that makes a whole Profile), its landing, which saves them, unless
- * it's open already; otherwise today's onboarding.
- * `profile` is `null` only once it was read and there is none: still
- * loading, or failed, it's `undefined`, and nothing opens yet.
+ * What Home opens over itself for a signed-in User once their Profile was
+ * read: `null` without one; still loading, or failed, it's `undefined`, and
+ * nothing opens yet.
+ *
+ * With the new onboarding on, answers of theirs still on the phone come
+ * first, once per sign-in or launch (`claimAnswersCheck`): given before
+ * logging in from Welcome, or left by a failed save when the app closed. Its
+ * landing saves them, a whole new Profile's or an existing one's empty ones,
+ * unless it's open already. A draft with nothing for the Profile there is
+ * done with, and goes.
+ *
+ * Otherwise a User with no Profile gets onboarding, once per launch and never
+ * after skipping today's (`claimOnboarding`): the new one's questions, from
+ * the first they haven't confirmed, with no Welcome or intro under them, so
+ * back from the first one is Home; or today's with the flag off.
  */
 export const useOpenOnboarding = (
   userId: string | undefined,
@@ -25,18 +36,42 @@ export const useOpenOnboarding = (
   const router = useRouter();
 
   useEffect(() => {
-    if (!userId || profile !== null || !claimOnboarding(userId)) {
+    if (!userId || profile === undefined) {
       return;
     }
 
-    if (isNewOnboardingOn() && makesWholeProfile(readOnboardingDraft(userId))) {
-      if (!isOnboardingLandingOpen()) {
-        router.push(AFTER_SIGN_IN);
+    const isNew = isNewOnboardingOn();
+    const draft = isNew ? readOnboardingDraft(userId) : null;
+
+    if (isNew && claimAnswersCheck(userId)) {
+      if (hasAnswersToSave(profile, draft)) {
+        // The landing deals with them: no questions over or after it.
+        claimOnboarding(userId);
+
+        if (!isOnboardingLandingOpen()) {
+          router.push(AFTER_SIGN_IN);
+        }
+
+        return;
       }
 
+      if (draft && profile !== null && !isOnboardingLandingOpen()) {
+        forgetOnboardingDraft();
+      }
+    }
+
+    if (profile !== null || !claimOnboarding(userId)) {
       return;
     }
 
-    router.push("/onboarding");
+    if (!isNew) {
+      router.push("/onboarding");
+
+      return;
+    }
+
+    for (const step of resumeSteps(draft)) {
+      router.push(step);
+    }
   }, [profile, router, userId]);
 };

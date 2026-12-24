@@ -51,7 +51,10 @@ export const SUMMARY_WHEELS = {
   weight: `${ONBOARDING_SUMMARY}/weight`,
 } as const;
 
-export type OnboardingStep = QuestionRoute | typeof AFTER_QUESTIONS;
+export type OnboardingStep =
+  | QuestionRoute
+  | typeof AFTER_QUESTIONS
+  | typeof AFTER_SIGN_IN;
 
 const isBuilt = (question: OnboardingQuestion): question is BuiltQuestion =>
   Object.hasOwn(QUESTION_ROUTES, question);
@@ -67,19 +70,31 @@ export const QUESTION_COUNT = onboardingQuestions.length;
 export const questionPosition = (question: OnboardingQuestion): number =>
   onboardingQuestions.indexOf(question) + 1;
 
-/** Where Continue on `question` leads: the next question asked, or on. */
-export const stepAfter = (question: OnboardingQuestion): OnboardingStep => {
+/**
+ * Where Continue on `question` leads: the next question asked, or on. After
+ * the last one that's the account step, or, for a User who has an account
+ * already, straight to the landing, which saves the answers.
+ */
+export const stepAfter = (
+  question: OnboardingQuestion,
+  { isSignedIn }: { isSignedIn: boolean }
+): OnboardingStep => {
   const next = askedQuestions.find(
     (candidate) => questionPosition(candidate) > questionPosition(question)
   );
 
-  return next ? QUESTION_ROUTES[next] : AFTER_QUESTIONS;
+  if (next) {
+    return QUESTION_ROUTES[next];
+  }
+
+  return isSignedIn ? AFTER_SIGN_IN : AFTER_QUESTIONS;
 };
 
 /**
- * The screens Get started opens, bottom to top, so the User goes on from the
- * first question asked that they haven't confirmed, with the ones before it
- * underneath for going back. With every one confirmed it goes on past them.
+ * The screens Get started opens, and Home for a User with no Profile, bottom
+ * to top, so the User goes on from the first question asked that they haven't
+ * confirmed, with the ones before it underneath for going back. With every
+ * one confirmed it goes on past them.
  */
 export const resumeSteps = (
   draft: OnboardingDraft | null

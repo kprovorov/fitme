@@ -1,13 +1,11 @@
-import { router } from "expo-router";
 import { View } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { OptionTile } from "~/components/start/option-tile";
 import { QuestionScreen } from "~/components/start/question-screen";
-import { useNavigateOnce } from "~/hooks/navigate-once";
+import { useContinueQuestion } from "~/hooks/continue-question";
 import { useOnboardingAnswer } from "~/hooks/onboarding-answer";
 import type { OnboardingAnswerValues } from "~/lib/onboarding-draft";
-import { stepAfter } from "~/lib/onboarding-flow";
 
 /** The questions answered by picking one of a list of tiles. */
 type ChoiceQuestionId = "experience_level" | "goal" | "place";
@@ -39,13 +37,7 @@ export const ChoiceQuestion = <Q extends ChoiceQuestionId>({
   title,
 }: ChoiceQuestionProps<Q>) => {
   const { confirm, pick, picked } = useOnboardingAnswer(question);
-  const navigateOnce = useNavigateOnce();
-
-  const goOn = () =>
-    navigateOnce(() => {
-      confirm();
-      router.push(stepAfter(question));
-    });
+  const goOn = useContinueQuestion(question, confirm);
 
   return (
     <QuestionScreen

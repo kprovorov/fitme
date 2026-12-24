@@ -1,10 +1,7 @@
-import { router } from "expo-router";
-
 import { BodyQuestion } from "~/components/start/body-question";
-import { useNavigateOnce } from "~/hooks/navigate-once";
+import { useContinueQuestion } from "~/hooks/continue-question";
 import { useOnboardingAnswer } from "~/hooks/onboarding-answer";
 import { STARTING_AGE } from "~/lib/onboarding-body";
-import { stepAfter } from "~/lib/onboarding-flow";
 
 const noUnits = () => null;
 
@@ -19,13 +16,7 @@ const AgeQuestionScreen = () => {
     startsOn: STARTING_AGE,
   });
 
-  const navigateOnce = useNavigateOnce();
-
-  const goOn = () =>
-    navigateOnce(() => {
-      confirm();
-      router.push(stepAfter("age"));
-    });
+  const goOn = useContinueQuestion("age", confirm);
 
   return (
     <BodyQuestion

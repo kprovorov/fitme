@@ -1,14 +1,12 @@
 import { useAuth } from "@clerk/expo";
-import { router, Stack, useFocusEffect, usePathname } from "expo-router";
-import { useCallback, useLayoutEffect, useMemo } from "react";
-import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Platform, Pressable, View } from "react-native";
+import { Stack, useFocusEffect, usePathname } from "expo-router";
+import { useCallback, useLayoutEffect } from "react";
+import { ActivityIndicator, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
 import { invalidateAuthOperation } from "~/components/auth/operation";
-import { Text } from "~/components/ui/text";
-import { useHeaderItemColors } from "~/hooks/header-item-colors";
 import { useScreenBackground } from "~/hooks/screen-background";
+import { useStackBackItem } from "~/hooks/stack-back-item";
 import { leaveAfterSignIn } from "~/lib/leave-after-sign-in";
 import { isNewOnboardingOn } from "~/lib/new-onboarding";
 
@@ -25,21 +23,6 @@ const LeaveSignedIn = () => {
   return null;
 };
 
-const goBack = () => router.back();
-
-/** Back on Android, whose native stack draws no header items. */
-const AndroidBackButton = () => {
-  const { t } = useTranslation();
-
-  return (
-    <Pressable accessibilityRole="button" hitSlop={8} onPress={goBack}>
-      <Text variant="large">{t("common.back")}</Text>
-    </Pressable>
-  );
-};
-
-const renderAndroidBackButton = () => <AndroidBackButton />;
-
 interface ScreenNavigation {
   canGoBack: () => boolean;
   getState: () => { routes: readonly { key: string }[] };
@@ -49,7 +32,7 @@ interface ScreenNavigation {
  * Whether an auth screen opened from the new Welcome, which sits under the
  * auth stack rather than in it: the stack's first screen, with something to
  * go back to. Its native back button only knows its own stack, so it gets
- * one of its own.
+ * one of its own (`useStackBackItem`).
  */
 const isOverNewWelcome = (
   navigation: ScreenNavigation,
@@ -59,31 +42,6 @@ const isOverNewWelcome = (
   navigation.getState().routes[0]?.key === route.key &&
   navigation.canGoBack();
 
-/** The back item an auth screen opened from the new Welcome shows. */
-const useBackToWelcome = () => {
-  const { t } = useTranslation();
-  const itemColors = useHeaderItemColors();
-
-  return useMemo(
-    () => ({
-      headerBackVisible: false,
-      headerLeft:
-        Platform.OS === "android" ? renderAndroidBackButton : undefined,
-      unstable_headerLeftItems: () => [
-        {
-          ...itemColors.plain,
-          accessibilityLabel: t("common.back"),
-          icon: { name: "chevron.left" as const, type: "sfSymbol" as const },
-          label: t("common.back"),
-          onPress: goBack,
-          type: "button" as const,
-        },
-      ],
-    }),
-    [itemColors, t]
-  );
-};
-
 const Layout = () => {
   const { isLoaded, isSignedIn } = useAuth();
   const pathname = usePathname();
@@ -92,7 +50,7 @@ const Layout = () => {
   // SAFETY: The imported design tokens define --color-background as a hex color string.
   const background = useCSSVariable("--color-background") as string;
   const screenBackground = useScreenBackground();
-  const backToWelcome = useBackToWelcome();
+  const backToWelcome = useStackBackItem();
 
   const screenOptions = useCallback(
     ({

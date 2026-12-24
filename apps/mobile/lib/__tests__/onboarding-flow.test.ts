@@ -7,6 +7,7 @@ import { describe, expect, it } from "@jest/globals";
 import type { OnboardingDraft } from "~/lib/onboarding-draft";
 import {
   AFTER_QUESTIONS,
+  AFTER_SIGN_IN,
   askedQuestions,
   QUESTION_COUNT,
   questionPosition,
@@ -21,6 +22,8 @@ const draftWith = (answers: OnboardingDraft["answers"]): OnboardingDraft => ({
   skippedFrom: null,
   updatedAt: 0,
 });
+
+const signedOut = { isSignedIn: false };
 
 describe("the order", () => {
   it("asks all nine questions, in their order", () => {
@@ -45,15 +48,20 @@ describe("the order", () => {
   });
 
   it("goes on to the next question, then on past the last", () => {
-    expect(stepAfter("goal")).toBe("/start/experience");
-    expect(stepAfter("experience_level")).toBe("/start/days");
-    expect(stepAfter("frequency")).toBe("/start/length");
-    expect(stepAfter("workout_duration")).toBe("/start/place");
-    expect(stepAfter("place")).toBe("/start/gender");
-    expect(stepAfter("gender")).toBe("/start/age");
-    expect(stepAfter("age")).toBe("/start/height");
-    expect(stepAfter("height")).toBe("/start/weight");
-    expect(stepAfter("weight")).toBe(AFTER_QUESTIONS);
+    expect(stepAfter("goal", signedOut)).toBe("/start/experience");
+    expect(stepAfter("experience_level", signedOut)).toBe("/start/days");
+    expect(stepAfter("frequency", signedOut)).toBe("/start/length");
+    expect(stepAfter("workout_duration", signedOut)).toBe("/start/place");
+    expect(stepAfter("place", signedOut)).toBe("/start/gender");
+    expect(stepAfter("gender", signedOut)).toBe("/start/age");
+    expect(stepAfter("age", signedOut)).toBe("/start/height");
+    expect(stepAfter("height", signedOut)).toBe("/start/weight");
+    expect(stepAfter("weight", signedOut)).toBe(AFTER_QUESTIONS);
+  });
+
+  it("leaves the account step out for a User who has an account", () => {
+    expect(stepAfter("goal", { isSignedIn: true })).toBe("/start/experience");
+    expect(stepAfter("weight", { isSignedIn: true })).toBe(AFTER_SIGN_IN);
   });
 });
 
