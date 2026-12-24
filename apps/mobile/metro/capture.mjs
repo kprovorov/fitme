@@ -82,7 +82,7 @@ export const captureAliasFor = (moduleName, originModulePath) => {
  * config already had (uniwind's), which then resolves the capture module's
  * path as it would any other.
  *
- * @template {{ resolver?: { resolveRequest?: Resolve | null } }} Config
+ * @template {{ resolver?: { resolveRequest?: Resolve | null } }} Config The type of the config passed in.
  * @param {Config} config Metro's config.
  * @param {Record<string, string | undefined>} env The build's environment.
  * @returns {Config} The config to bundle with.

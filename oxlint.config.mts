@@ -83,6 +83,8 @@ export default defineConfig({
     "node/callback-return": ["error", ["callback", "cb"]],
     // Row-presence guards and ReactNode/style unions deliberately use JavaScript truthiness.
     "typescript/strict-boolean-expressions": "off",
+    // Our JSDoc writes `@param {Type} name description`, with no hyphen.
+    "jsdoc/require-hyphen-before-param-description": "off",
     // Inline type imports are safe in Jest's hoisted module factories.
     "typescript/consistent-type-imports": [
       "error",
@@ -245,6 +247,8 @@ export default defineConfig({
         "jest/prefer-lowercase-title": "off",
         "jest/prefer-called-with": "off",
         "jest/no-conditional-expect": "off",
+        // A test groups its action with the assertions on it, without blank lines.
+        "jest/padding-around-expect-groups": "off",
       },
     })),
     ...(vitest.overrides ?? []).map((override) => ({
@@ -253,7 +257,12 @@ export default defineConfig({
         `apps/{api,arnold,jobs,library,mcp,web,webhooks}/${pattern}`,
         `packages/${pattern}`,
       ]),
-      rules: { ...override.rules, "vitest/prefer-called-with": "off" },
+      rules: {
+        ...override.rules,
+        "vitest/prefer-called-with": "off",
+        // A test groups its action with the assertions on it, without blank lines.
+        "vitest/padding-around-expect-groups": "off",
+      },
     })),
     {
       files: ["apps/mobile/components/ui/**"],

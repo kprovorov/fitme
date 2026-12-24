@@ -572,6 +572,7 @@ describe("workout Session edits", () => {
       expect(squat?.sets).toStrictEqual(sets);
     });
   });
+
   describe("pUT /v1/workout-session-sets/:id/note", () => {
     const NOTE = "Left shoulder clicked on rep 6";
 

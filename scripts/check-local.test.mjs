@@ -115,7 +115,7 @@ const sandbox = ({ failing = "none" } = {}) => {
   };
 };
 
-const LINT = "2|exec|ultracite|check|--no-error-on-unmatched-pattern|";
+const LINT = "2|exec|ultracite|check|";
 
 void test("lints the changed files, then runs turbo on what changed, capped", () => {
   const { git, repo, run, turbo, write } = sandbox();

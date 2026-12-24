@@ -767,7 +767,7 @@ describe(toAllowedEvent, () => {
     const listed = {
       $geoip_disable: true,
       $lib: "posthog-node-mcp",
-      $lib_version: "1.16.2",
+      $lib_version: "1.16.3",
       $mcp_client_name: "ChatGPT",
       $mcp_client_user_agent: "openai-mcp/1.0.0 (ChatGPT)",
       $mcp_client_version: "1.0.0",

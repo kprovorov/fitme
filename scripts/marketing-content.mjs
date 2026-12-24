@@ -1383,7 +1383,7 @@ const minutesBefore = (capturedAt, minutes) =>
   ).toISOString();
 
 /**
- * @template T
+ * @template T The type of the value.
  * @param {T} value Any value.
  * @returns {T} The same value, frozen all the way down.
  */
