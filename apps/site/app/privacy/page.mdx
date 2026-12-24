@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 <LegalPage
   eyebrow="Fitme / App privacy"
   title="Privacy Policy"
-  updated="Last updated: December 16, 2026"
+  updated="Last updated: December 24, 2026"
 >
 
 This Privacy Policy describes Our policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights and how the law protects You.
@@ -61,14 +61,14 @@ For the purposes of this Privacy Policy:
 While using Our Service, We may ask You to provide Us with certain personally identifiable information that can be used to contact or identify You. Personally identifiable information may include, but is not limited to:
 
 - Account information, including Your user ID, email, and name
-- Profile information You provide, including age, gender, height, weight, and preferred measurement system
+- Profile information You provide: Your age, gender, height and weight, Your preferred measurement system, and Your training preferences, which are how You want to train: Your training goal, experience level, training days a week, workout length, and where You train (at a gym or at home). You can leave out any of these answers; only the measurement system is always set
 - Training plans, exercises, workout sessions, and logged repetitions and weights
 - Messages You write to Arnold, Fitme's AI, and the photos You attach to them
 - Usage Data
 
 #### Connecting Fitme to ChatGPT
 
-When You connect Your Fitme account to ChatGPT, Fitme processes the requests that ChatGPT sends to the connection and returns the requested information. Depending on the tools used, this can include Your profile, training plans, workout history, and logged repetitions and weights. The connection can also save changes to Your plans and workout records.
+When You connect Your Fitme account to ChatGPT, Fitme processes the requests that ChatGPT sends to the connection and returns the requested information. Depending on the tools used, this can include Your profile, including Your training preferences, training plans, workout history, and logged repetitions and weights. The connection can also save changes to Your plans and workout records.
 
 Fitme uses Clerk to authenticate the connection, Supabase to store and retrieve Fitme records, Vercel to host the connection, and PostHog to record which tools are called, as described under Analytics and connection logs. Information returned to ChatGPT is shared with OpenAI to provide the interaction. Your use of ChatGPT is also subject to OpenAI's own privacy policy and Your ChatGPT account settings.
 
@@ -79,7 +79,7 @@ Disconnecting the connection does not itself delete Your Fitme account or traini
 Arnold is the AI assistant in the Fitme app, available with Fitme Pro. When You use Arnold, We process:
 
 - The messages You write, and the App language and the AI model You chose, which the app sends with each message.
-- The information Arnold reads and changes on Your behalf to answer You: Your profile (age, gender, height, weight and measurement system), Your training plans, Your workout history, and Your logged repetitions and weights.
+- The information Arnold reads and changes on Your behalf to answer You: Your profile (age, gender, height, weight, measurement system and training preferences, whichever of them You gave), Your training plans, Your workout history, and Your logged repetitions and weights. Arnold uses Your profile, and Your training preferences in particular, to build training plans for You.
 - The photos You send Arnold, picked from Your photo library or taken with Your camera: at most 4 per message and 10 per conversation.
 
 **How Your photos are handled**
@@ -134,7 +134,7 @@ WinWinKit stores this data in Ireland. Some of the providers it uses, for exampl
 The mobile app sends product analytics to PostHog, which stores them in the United States. This analytics information helps Us understand how the app is used. It includes:
 
 - Your account identifier, email and name
-- Your age and gender from Your profile
+- The answers You gave in Your profile: Your age, gender and training preferences
 - Your measurement system (metric or imperial)
 - Training events: what You did in the app, with the identifiers of Your plans, routines and workout sessions
 - The screens You open
@@ -252,6 +252,8 @@ The Company will take all steps reasonably necessary to ensure that Your data is
 You have the right to delete or request that We assist in deleting the Personal Data that We have collected about You.
 
 Our Service may give You the ability to delete certain information about You from within the Service.
+
+When You delete Your Account, Your profile, with every answer in it, including Your training preferences, is deleted, together with Your training plans and workout records.
 
 You may update, amend, or delete Your information at any time by signing in to Your Account, if you have one, and visiting the account settings section that allows you to manage Your personal information. You may also contact Us to request access to, correct, or delete any personal information that You have provided to Us.
 

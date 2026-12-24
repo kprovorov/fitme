@@ -138,3 +138,72 @@ void test("the policy says where WinWinKit is based and stores data", () => {
 
   assert.match(transfer, /WinWinKit, based in Denmark/u);
 });
+
+// The Profile holds the User's Training preferences beside the four answers
+// about them, and any of those answers can be left out (ADR 0034, ADR 0035).
+// Arnold builds Plans from them, Third-party apps read them with the Profile,
+// and account deletion deletes them (FIT-1305).
+const personalData = prose(
+  between("#### Personal Data", "#### Connecting Fitme to ChatGPT")
+);
+
+const TRAINING_PREFERENCES = [
+  "training goal",
+  "experience level",
+  "training days a week",
+  "workout length",
+  "where You train (at a gym or at home)",
+];
+
+void test("the policy lists the Training preferences with the profile", () => {
+  for (const answer of TRAINING_PREFERENCES) {
+    assert.ok(
+      personalData.includes(answer),
+      `the policy doesn't list ${answer}`
+    );
+  }
+});
+
+void test("the policy says every profile answer can be left out", () => {
+  assert.match(
+    personalData,
+    /You can leave out any of these answers; only the measurement system is always set/u
+  );
+});
+
+void test("nothing says the four answers about the User must be given", () => {
+  assert.doesNotMatch(
+    prose(page),
+    /(must|required to) (give|provide|enter)[^.]*(age|gender|height|weight)/iu
+  );
+});
+
+void test("the policy says Arnold builds plans from the profile", () => {
+  const arnold = prose(
+    between("#### Arnold, Fitme's AI", "**How Your photos are handled**")
+  );
+
+  assert.match(arnold, /training preferences/u);
+  assert.match(arnold, /to build training plans for You/u);
+});
+
+void test("the policy says a connected service can read the profile with its training preferences", () => {
+  assert.match(
+    prose(
+      between("#### Connecting Fitme to ChatGPT", "#### Arnold, Fitme's AI")
+    ),
+    /Your profile, including Your training preferences/u
+  );
+});
+
+void test("the policy says account deletion deletes the profile", () => {
+  assert.match(
+    prose(
+      between(
+        "### Delete Your Personal Data",
+        "### Disclosure of Your Personal Data"
+      )
+    ),
+    /When You delete Your Account, Your profile, with every answer in it, including Your training preferences, is deleted/u
+  );
+});
