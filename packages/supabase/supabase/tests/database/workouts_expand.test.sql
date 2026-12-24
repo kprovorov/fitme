@@ -6,7 +6,7 @@
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(49);
+select plan(50);
 
 -- ------------------------------------------------------------
 -- The views' shape
@@ -199,6 +199,12 @@ select results_eq(
   $$select id from public.workouts for update$$,
   $$values ('13480000-0000-4000-8000-000000000031'::uuid)$$,
   'and FOR UPDATE'
+);
+select results_eq(
+  $$select id from public.workout_exercises
+    where workout_id = '13480000-0000-4000-8000-000000000031' for no key update$$,
+  $$values ('13480000-0000-4000-8000-000000000041'::uuid)$$,
+  'a User row-locks their Exercise through workout_exercises'
 );
 
 -- Table locks, as every write takes them

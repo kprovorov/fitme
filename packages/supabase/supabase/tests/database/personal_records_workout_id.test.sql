@@ -188,10 +188,9 @@ select is_empty(
   $$,
   'no role may call it'
 );
-select is(
-  (select count(*) from pg_policies
-   where schemaname = 'public' and tablename = 'personal_records'),
-  4::bigint,
+select policies_are('public', 'personal_records',
+  array['personal_records_select', 'personal_records_backend_insert',
+    'personal_records_backend_update', 'personal_records_backend_delete'],
   'the policies are the ones the table had'
 );
 

@@ -19,9 +19,9 @@
 --
 -- Nothing reads the views or personal_records.workout_id yet.
 --
--- Until December 2026 workouts, workout_exercises and workout_exercise_sets
--- were a Plan's tables (now routines, routine_exercises and
--- routine_exercise_sets): a migration from before then means those.
+-- In every migration before this one workouts, workout_exercises and
+-- workout_exercise_sets are a Plan's tables or views, now routines,
+-- routine_exercises and routine_exercise_sets.
 
 -- Its own transaction, so the lock timeout, the locks and the backfill hold
 -- together whatever the migration runner does.
@@ -31,7 +31,7 @@ BEGIN;
 -- every write behind it; a timed-out migration is simply run again.
 SET LOCAL lock_timeout = '5s';
 
--- Taken up front, parent first, as finishing a Workout Session takes them:
+-- Taken up front, parent first, as finishing a Workout takes them:
 -- ADD COLUMN with its foreign key would lock personal_records before
 -- workout_sessions and could deadlock with a finish.
 LOCK TABLE public.workout_sessions IN SHARE ROW EXCLUSIVE MODE;

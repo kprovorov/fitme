@@ -96,17 +96,11 @@ select is(
 -- ------------------------------------------------------------
 -- Nothing left under the old names
 -- ------------------------------------------------------------
-select is(
-  (select array_agg(format('%s %s', view_name, table_name) order by view_name)
-   from information_schema.view_table_usage
-   where view_schema = 'public'
-     and view_name in ('workouts', 'workout_exercises', 'workout_exercise_sets')),
-  array[
-    'workout_exercise_sets workout_session_exercise_sets',
-    'workout_exercises workout_session_exercises',
-    'workouts workout_sessions'
-  ],
-  'the old names are views over the Workout Session tables, none over a Routine table'
+select is_empty(
+  $$select view_name, table_name from information_schema.view_table_usage
+    where table_schema = 'public'
+      and table_name in ('routines', 'routine_exercises', 'routine_exercise_sets')$$,
+  'no view, under an old name or another, reads a Routine table'
 );
 select hasnt_table('public', 'workouts', 'no table is named workouts');
 select hasnt_table('public', 'workout_exercises', 'no table is named workout_exercises');
