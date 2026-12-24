@@ -42,6 +42,7 @@ import PlaceQuestionScreen from "~/app/start/place";
 import SignedInScreen from "~/app/start/signed-in";
 import SummaryScreen from "~/app/start/summary/index";
 import WeightQuestionScreen from "~/app/start/weight";
+import AuthSync from "~/components/auth-sync";
 import Authenticated from "~/components/authenticated";
 import { useOpenOnboarding } from "~/hooks/open-onboarding";
 import { useProfileQuery } from "~/hooks/queries/profiles";
@@ -170,6 +171,14 @@ jest.mock("~/lib/google-client-ids", () => ({
   }),
 }));
 
+jest.mock(
+  "react-native-purchases",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesModule
+);
+
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
@@ -277,6 +286,7 @@ const HomeStub = () => {
   return <Text>Workout tab</Text>;
 };
 
+const ProfileStub = () => <Text>Profile</Text>;
 const TodaysOnboardingStub = () => <Text>Today’s onboarding</Text>;
 const IntroStub = () => <Text>Intro</Text>;
 
@@ -291,6 +301,7 @@ const Layout = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <AuthSync />
       <InAppLanguage>
         <Stack screenOptions={{ headerShown: false }} />
       </InAppLanguage>
@@ -310,6 +321,7 @@ const launch = async () => {
       "auth/login": LoginScreen,
       "auth/register": RegisterScreen,
       "onboarding/index": TodaysOnboardingStub,
+      profile: ProfileStub,
       "start/_layout": StartLayout,
       "start/account": AccountScreen,
       "start/age": AgeQuestionScreen,
@@ -785,6 +797,58 @@ describe("filling an existing Profile's empty answers", () => {
 
     expect(profile()).toMatchObject({ goal: "strength-performance" });
     expect(openScreens()).toEqual([HOME]);
+  });
+});
+
+/**
+ * Logs out as Profile does, from over the tabs, so they stay under Welcome
+ * with Home still mounted when someone signs in.
+ */
+const logOutFromProfile = async () => {
+  await act(async () => {
+    router.push("/profile");
+    await Promise.resolve();
+  });
+  await settle(queryClient);
+  await act(async () => {
+    signInAs(null);
+    router.replace("/start");
+    await Promise.resolve();
+  });
+  await settle(queryClient);
+  expect(openScreens()).toEqual([HOME, WELCOME]);
+};
+
+describe("signing in over the tabs a log-out left", () => {
+  beforeEach(async () => {
+    backend.seedProfile(FAKE_USER_ID, { ...FULL_PROFILE, goal: null });
+    signInAs(FAKE_USER_ID);
+    await launch();
+    await logOutFromProfile();
+    answerUpToHeight();
+  });
+
+  it.each(
+    WAYS.flatMap((way) => [
+      { from: "the account step", way },
+      { from: "Already registered", way },
+    ])
+  )("fills the gap once from $from with $way", async ({ from, way }) => {
+    if (from === "the account step") {
+      await press(ENGLISH.getStarted);
+      await press(ENGLISH.continue);
+      await signInWith(way, ENGLISH);
+    } else {
+      await logInFromWelcome(way);
+    }
+
+    expect(fills()).toBe(1);
+    expect(lastFill()).toEqual({ goal: "strength-performance" });
+    expect(
+      sentAnalytics.screens().filter((name) => name === "/start/signed-in")
+    ).toHaveLength(1);
+    expect(openScreens()).toEqual([HOME]);
+    expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
   });
 });
 
