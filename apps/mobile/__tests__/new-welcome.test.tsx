@@ -3,10 +3,13 @@
  * expo-router over the fake Clerk User: with the flag off a signed-out User
  * starts on today's auth Welcome, as before; with it on, on the new Welcome,
  * whose buttons open today's sign-up and Log In, and which logging in leaves
- * for the Workout tab with nothing underneath. Get started opens the first
- * question (`onboarding-questions.test.tsx` goes through them). In English,
- * Ukrainian and German.
+ * for the Workout tab with nothing underneath. Get started opens the intro
+ * (`onboarding-intro.test.tsx` goes through it, `onboarding-questions.test.tsx`
+ * through the questions). In English, Ukrainian and German.
  */
+// Gesture Handler's own stand-ins for its native module, before it loads:
+// the intro's screens swipe.
+import "react-native-gesture-handler/jestSetup";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -20,11 +23,13 @@ import {
 } from "expo-router";
 import { useEffect } from "react";
 import { Text } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import AuthLayout from "~/app/auth/_layout";
 import StartLayout from "~/app/start/_layout";
 import GoalQuestionScreen from "~/app/start/goal";
 import WelcomeScreen from "~/app/start/index";
+import TrackingIntroScreen from "~/app/start/intro/tracking";
 import Authenticated from "~/components/authenticated";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -82,11 +87,13 @@ const Layout = () => {
   }, [container, shown]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <InAppLanguage>
-        <Stack screenOptions={{ headerShown: false }} />
-      </InAppLanguage>
-    </QueryClientProvider>
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <InAppLanguage>
+          <Stack screenOptions={{ headerShown: false }} />
+        </InAppLanguage>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 };
 
@@ -106,6 +113,7 @@ const launch = async (path = "/") => {
       "start/_layout": StartLayout,
       "start/goal": GoalQuestionScreen,
       "start/index": WelcomeScreen,
+      "start/intro/tracking": TrackingIntroScreen,
     },
     path
   );
@@ -199,12 +207,12 @@ describe("with the flag on", () => {
     ).toBeTruthy();
   });
 
-  it("opens the first question from Get started, and back", async () => {
+  it("opens the intro from Get started, and back", async () => {
     await launch();
     await press("Get started");
 
-    expect(pathname).toBe("/start/goal");
-    expect(openScreens()).toEqual([NEW_WELCOME, "start/goal"]);
+    expect(pathname).toBe("/start/intro/tracking");
+    expect(openScreens()).toEqual([NEW_WELCOME, "start/intro/tracking"]);
 
     await change(() => router.back());
 
@@ -279,7 +287,7 @@ describe("with the flag on", () => {
 
       await change(() => router.back());
       await press(getStarted);
-      expect(pathname).toBe("/start/goal");
+      expect(pathname).toBe("/start/intro/tracking");
     }
   );
 });

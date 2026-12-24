@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
@@ -12,8 +12,10 @@ import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { H1 } from "~/components/ui/typography";
 import { useNavigateOnce } from "~/hooks/navigate-once";
+import { useAppLanguage } from "~/lib/i18n";
+import { prefetchIntroImages } from "~/lib/intro-images";
 import { readOnboardingDraft } from "~/lib/onboarding-draft";
-import { resumeSteps } from "~/lib/onboarding-flow";
+import { getStartedSteps } from "~/lib/onboarding-intro";
 
 // SAFETY: Metro resolves this static asset to its numeric asset registry id.
 // oxlint-disable-next-line unicorn/prefer-module, node/global-require -- Metro requires a static asset require.
@@ -54,11 +56,12 @@ const FADE_SHARE = 568 / 874;
 const TEXT_START_IN_FADE = 0.28;
 
 /**
- * Opens the questions from the first one the User hasn't confirmed, with the
- * ones before it underneath, so back goes through them as it would have.
+ * Opens the intro, or for a User coming back to answers they started, the
+ * questions from the first one they haven't confirmed, with the ones before
+ * it underneath, so back goes through them as it would have.
  */
 const getStarted = (owner: string | null) => {
-  for (const step of resumeSteps(readOnboardingDraft(owner))) {
+  for (const step of getStartedSteps(readOnboardingDraft(owner))) {
     router.push(step);
   }
 };
@@ -73,8 +76,8 @@ const logIn = () => router.push("/auth/login");
  * sizes), from the top. VoiceOver skips the photo and
  * the logo, and reads the headline, its line and both buttons.
  *
- * Get started opens the questions, going on from where the User left them
- * (`~/lib/onboarding-flow`); Already registered opens today's Log In.
+ * Get started opens the intro, or the questions where the User left them
+ * (`~/lib/onboarding-intro`); Already registered opens today's Log In.
  */
 const WelcomeView = () => {
   const { t } = useTranslation();
@@ -84,6 +87,11 @@ const WelcomeView = () => {
   const { height } = useWindowDimensions();
   const [textHeight, setTextHeight] = useState(0);
   const bottomPadding = insets.bottom + EDGE_GAP;
+  const language = useAppLanguage();
+
+  useEffect(() => {
+    prefetchIntroImages(language);
+  }, [language]);
 
   const fadeHeight = Math.max(
     height * FADE_SHARE,
