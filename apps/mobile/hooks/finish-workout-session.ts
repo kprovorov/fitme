@@ -88,11 +88,11 @@ const planUpdateQuestion = async (
 
 /**
  * Calls `onFinish` when every set is logged, an added one still to log
- * included, otherwise only once the user confirms. With no set logged at all (none planned included) the
- * question offers `onDiscard` too, so an empty session isn't saved by
- * accident. Reads the session from the cache, fetching it when it isn't
- * there; if that fetch fails it alerts and skips finishing, never treating an
- * unreadable session as fully logged.
+ * included, otherwise only once the user confirms. With no set logged at
+ * all (none planned included) the question offers `onDiscard` too, so an
+ * empty session isn't saved by accident. Reads the session from the cache,
+ * fetching it when it isn't there; if that fetch fails it alerts and skips
+ * finishing, never treating an unreadable session as fully logged.
  * Asks nothing while a question about ending the session is already open (a
  * repeated tap, or the menu's "Discard workout?").
  */

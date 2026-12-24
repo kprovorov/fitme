@@ -1264,6 +1264,7 @@ describe.each(ENTRY_ROUTES)(
     // Workout Session's progress, Finish and the suggestion count it (FIT-1290).
     describe.each([
       {
+        addSet: "Add Set",
         allLogged: "1/1",
         allLoggedDone: "1 of 1 exercises done",
         blankOpen: "1/2",
@@ -1275,6 +1276,7 @@ describe.each(ENTRY_ROUTES)(
         twoLogged: "2/2",
       },
       {
+        addSet: "Додати підхід",
         allLogged: "1/1",
         allLoggedDone: "Виконано 1 з 1 вправи",
         blankOpen: "1/2",
@@ -1288,6 +1290,7 @@ describe.each(ENTRY_ROUTES)(
     ])(
       "with an added set still to log, in $language",
       ({
+        addSet,
         allLogged,
         allLoggedDone,
         blankOpen,
@@ -1297,11 +1300,8 @@ describe.each(ENTRY_ROUTES)(
         oneUnlogged,
         twoLogged,
       }) => {
-        const addSetLabel =
-          locales[0] === "uk-UA" ? "Додати підхід" : "Add Set";
-
         const addBlankSet = async () => {
-          await fireEvent.press(focused().getByText(addSetLabel));
+          await fireEvent.press(focused().getByText(addSet));
           await settle();
         };
 
@@ -1419,6 +1419,34 @@ describe.each(ENTRY_ROUTES)(
           expect(focused().getByText(allLoggedDone)).toBeTruthy();
           expect(isSuggestionShown()).toBe(true);
           expect(mockPresentations.count).toBe(1);
+        });
+
+        it("asks about the planned sets only once it's logged, also while the read is held", async () => {
+          await startApp({
+            exercises: [
+              { name: "Squat", sets: [10] },
+              { name: "Bench Press", sets: [null] },
+            ],
+            id: "s1",
+          });
+          // The Squat's Add Set comes first.
+          await fireEvent.press(focused().getAllByText(addSet)[0]);
+          await settle();
+
+          const resume = fakePublicApi.pause(READ_SESSION);
+          await fireEvent.press(focused().getByTestId("log-set-button-2"));
+          await until(() => fakePublicApi.count(ADD_SET) === 1);
+          await until(() => focused().queryByText("2/3") !== null);
+
+          await fireEvent.press(focused().getByTestId("finish-workout-button"));
+          await until(() => finishQuestions().length > 0);
+
+          // The Bench Press's set, not the logged one as well.
+          expect(finishQuestions()).toEqual([oneUnlogged]);
+
+          await act(() => resume());
+          await settle();
+          expect(fakePublicApi.count(FINISH)).toBe(0);
         });
       }
     );
