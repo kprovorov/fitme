@@ -23,6 +23,12 @@ export interface Rest {
   endsAt: number;
   /** The set just logged, so the next one is told from the sets shown. */
   loggedSetId: string;
+  /**
+   * Started between two sets of one Exercise, so it names the next set of
+   * the Exercise on screen; one started by an Exercise's last set reads just
+   * "Rest", whichever Exercise is on screen.
+   */
+  namesNextSet: boolean;
 }
 
 interface RestTimerProps {
