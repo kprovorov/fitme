@@ -33,7 +33,10 @@ import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/s
 import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
 import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
 import { Toaster } from "~/components/ui/toast";
-import { EXERCISE_TAB_PROGRESS } from "~/components/workout-sessions/exercise-tabs";
+import {
+  EXERCISE_TAB_DONE,
+  EXERCISE_TAB_PROGRESS,
+} from "~/components/workout-sessions/exercise-tabs";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -95,12 +98,19 @@ jest.mock("~/components/muscle-map", () => ({
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-// The countdown animates through Reanimated: only whether it shows matters.
+// The countdown animates through Reanimated: only whether it shows, and the
+// set it names, matter.
 jest.mock("~/components/workout-sessions/rest-timer", () => {
   const { Text: MockText } =
     jest.requireActual<typeof import("react-native")>("react-native");
 
-  return () => <MockText>Resting</MockText>;
+  return ({ nextSetNumber }: { nextSetNumber: number | null }) => (
+    <MockText>
+      {nextSetNumber === null
+        ? "Resting"
+        : `Resting, then set ${nextSetNumber}`}
+    </MockText>
+  );
 });
 
 jest.mock("~/components/ui/button", () =>
@@ -315,6 +325,36 @@ describe("the Exercise tabs", () => {
         EXERCISE_TAB_PROGRESS
       )
     ).toBeTruthy();
+    // Faded only once every set is logged.
+    expect(
+      within(screen.getByRole("tab", { name: SQUAT_TAB })).queryByTestId(
+        EXERCISE_TAB_DONE
+      )
+    ).toBeNull();
+    expect(
+      within(screen.getByRole("tab", { name: DEADLIFT_TAB })).getByTestId(
+        EXERCISE_TAB_DONE
+      )
+    ).toBeTruthy();
+  });
+
+  it("counts a set logged with 0 reps, and gives the same Exercise twice two tabs", async () => {
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID);
+    backend.seed({
+      exercises: [
+        { name: "Squat", sets: [0, null] },
+        { name: "Squat", sets: [null] },
+      ],
+      id: "s1",
+      routineId: "routine-1",
+    });
+    await open(SQUAT);
+
+    expect(tabNames()).toEqual([
+      "Squat, sets logged: 1 of 2",
+      "Squat, sets logged: 0 of 1",
+    ]);
   });
 
   it("counts a logged set and an added one, taking a done Exercise back to partial", async () => {
@@ -324,11 +364,17 @@ describe("the Exercise tabs", () => {
     await settle(queryClient);
 
     expect(tabNames()).toContain("Deadlift, sets logged: 2 of 3");
+    expect(screen.queryByTestId(EXERCISE_TAB_DONE)).toBeNull();
 
     await fireEvent.press(screen.getByTestId("log-set-button-3"));
     await settle(queryClient);
 
     expect(tabNames()).toContain("Deadlift, sets logged: 3 of 3");
+    expect(
+      within(
+        screen.getByRole("tab", { name: "Deadlift, sets logged: 3 of 3" })
+      ).getByTestId(EXERCISE_TAB_DONE)
+    ).toBeTruthy();
   });
 
   it("switches in place, so one back goes to the Workout Session", async () => {
@@ -364,19 +410,25 @@ describe("the Exercise tabs", () => {
     expect(tabNames()).toContain("Bench Press, sets logged: 1 of 2");
   });
 
-  it("keeps a running rest counting across a switch", async () => {
+  it("keeps a running rest counting across a switch, naming the next set on screen", async () => {
     Object.assign(setOf("s1-e2-s1") ?? {}, { rest_recommended: 60 });
     await open(ROUTINE, SESSION, BENCH);
 
     await fireEvent.press(screen.getByTestId("log-set-button-1"));
     await settle(queryClient);
 
+    expect(screen.getByText("Resting, then set 2")).toBeTruthy();
+
+    // It names the next set of the Exercise on screen: none on a done one.
+    await tap(DEADLIFT_TAB);
+
+    expect(pathname).toBe(DEADLIFT);
     expect(screen.getByText("Resting")).toBeTruthy();
 
     await tap(SQUAT_TAB);
 
     expect(pathname).toBe(SQUAT);
-    expect(screen.getByText("Resting")).toBeTruthy();
+    expect(screen.getByText("Resting, then set 2")).toBeTruthy();
   });
 
   it("says in a toast that a set didn't save after the User switched away", async () => {

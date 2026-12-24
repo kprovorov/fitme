@@ -17,6 +17,7 @@ const THUMBNAIL_SIZE = 56;
 const THUMBNAIL_RADIUS = 12;
 
 export const EXERCISE_TAB_PROGRESS = "exercise-tab-progress";
+export const EXERCISE_TAB_DONE = "exercise-tab-done";
 
 /** Where a tab sits in the row, once laid out. */
 interface TabFrame {
@@ -37,7 +38,10 @@ const ProgressOverlay = ({ logged, state, total }: ExerciseProgress) => {
   return (
     <>
       {state === "done" ? (
-        <View className="bg-background absolute inset-0 opacity-70" />
+        <View
+          className="bg-background absolute inset-0 opacity-70"
+          testID={EXERCISE_TAB_DONE}
+        />
       ) : null}
       <View
         className="bg-background absolute right-1.5 bottom-1.5 left-1.5 h-1.5 rounded-full p-px"
@@ -172,12 +176,7 @@ export const ExerciseTabs = ({
   }
 
   return (
-    <View
-      className={cn(
-        "bg-background",
-        isScrolled && "border-border border-hairline border-b"
-      )}
-    >
+    <View className="bg-background">
       <ScrollView
         accessibilityRole="tablist"
         contentContainerClassName="px-2.5 py-2"
@@ -205,6 +204,14 @@ export const ExerciseTabs = ({
           />
         ))}
       </ScrollView>
+      {/* Always laid out, so the content never shifts as it appears. */}
+      <View
+        aria-hidden
+        className={cn(
+          "absolute right-0 bottom-0 left-0 h-px",
+          isScrolled ? "bg-border" : "bg-transparent"
+        )}
+      />
     </View>
   );
 };
