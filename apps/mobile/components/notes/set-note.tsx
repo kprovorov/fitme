@@ -13,6 +13,7 @@ import { useAskToDiscardNote } from "~/hooks/note-editing";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
 import { hasRefusingSessionEnded } from "~/hooks/refused-session-write";
+import { useReportUnsavedNote } from "~/hooks/unsaved-notes";
 import {
   noteSaveFailureOf,
   savedNoteOf,
@@ -148,6 +149,10 @@ export const SetNoteEditor = ({
   const [failure, setFailure] = useState<NoteSaveFailure | null>(null);
   const askToDiscard = useAskToDiscardNote();
   const isChanged = savedNoteOf(draft) !== note;
+
+  // A change of Exercise in place (its Screen's tabs) isn't a navigation, so
+  // the Screen asks itself.
+  useReportUnsavedNote(isChanged);
 
   // Held while a save is on its way too: it can still fail, and the text
   // would go with the Screen.
