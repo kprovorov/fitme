@@ -1,7 +1,8 @@
 /**
  * The new onboarding's questions for goal, experience, place and gender
- * (FIT-1320), behind its flag, on the real expo-router over the fake Clerk
- * User: Get started opens the first one, each is picked and confirmed with
+ * (FIT-1320), and for days a week and workout length (FIT-1324), behind its
+ * flag, on the real expo-router over the fake Clerk User: Get started opens
+ * the first one, each is picked and confirmed with
  * Continue, back shows what was picked, a restart keeps the answers and Get
  * started goes on from the first one not confirmed. The answers go into the
  * onboarding draft, and each question sends its own screen event with no
@@ -23,10 +24,12 @@ import { Text } from "react-native";
 
 import AuthLayout from "~/app/auth/_layout";
 import StartLayout from "~/app/start/_layout";
+import DaysQuestionScreen from "~/app/start/days";
 import ExperienceQuestionScreen from "~/app/start/experience";
 import GenderQuestionScreen from "~/app/start/gender";
 import GoalQuestionScreen from "~/app/start/goal";
 import WelcomeScreen from "~/app/start/index";
+import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
 import Authenticated from "~/components/authenticated";
 import { useScreenEvents } from "~/hooks/screen-events";
@@ -83,10 +86,52 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
+// The SwiftUI slider can't mount under Jest: an adjustable View carrying its
+// range, step, value and spoken label and value, whose `valueChange` event
+// is a slide.
+jest.mock("~/components/ui/slider", () => {
+  const { View: MockView } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+
+  return {
+    Slider: ({
+      accessibilityLabel,
+      accessibilityValue,
+      max,
+      min,
+      onValueChange,
+      step,
+      testID,
+      value,
+    }: {
+      accessibilityLabel: string;
+      accessibilityValue: string;
+      max: number;
+      min: number;
+      onValueChange: (value: number) => void;
+      step: number;
+      testID: string;
+      value: number;
+    }) => (
+      <MockView
+        accessibilityHint={`step ${step}`}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole="adjustable"
+        accessibilityValue={{ max, min, now: value, text: accessibilityValue }}
+        // @ts-expect-error -- fired by fireEvent(…, "valueChange", value)
+        onValueChange={onValueChange}
+        testID={testID}
+      />
+    ),
+  };
+});
+
 const HOME = "(tabs)/index";
 const WELCOME = "start/index";
 const GOAL = "start/goal";
 const EXPERIENCE = "start/experience";
+const DAYS = "start/days";
+const LENGTH = "start/length";
 const PLACE = "start/place";
 const GENDER = "start/gender";
 
@@ -137,10 +182,12 @@ const launch = async () => {
       "auth/login": LoginStub,
       "auth/register": RegisterStub,
       "start/_layout": StartLayout,
+      "start/days": DaysQuestionScreen,
       "start/experience": ExperienceQuestionScreen,
       "start/gender": GenderQuestionScreen,
       "start/goal": GoalQuestionScreen,
       "start/index": WelcomeScreen,
+      "start/length": LengthQuestionScreen,
       "start/place": PlaceQuestionScreen,
     },
     "/"
@@ -191,12 +238,14 @@ const continueButton = () => screen.getByRole("button", { name: "Continue" });
 const isChecked = (name: string | RegExp) =>
   screen.getByRole("radio", { name }).props.accessibilityState?.checked;
 
-/** Answers the four questions as a User would, from Get started. */
+/** Answers the six questions as a User would, from Get started. */
 const answerAll = async () => {
   await press("Get started");
   await pick("Gain Muscle");
   await press("Continue");
   await pick(/^Intermediate/u);
+  await press("Continue");
+  await press("Continue");
   await press("Continue");
   await pick(/^Gym/u);
   await press("Continue");
@@ -259,6 +308,12 @@ describe("the questions", () => {
 
     await pick(/^Beginner/u);
     await press("Continue");
+    expect(screen.getByLabelText("Question 3 of 9")).toBeTruthy();
+
+    await press("Continue");
+    expect(screen.getByLabelText("Question 4 of 9")).toBeTruthy();
+
+    await press("Continue");
     expect(screen.getByLabelText("Question 5 of 9")).toBeTruthy();
 
     await pick(/^Home/u);
@@ -278,6 +333,8 @@ describe("the questions", () => {
 
     await pick(/^Advanced/u);
     await press("Continue");
+    await press("Continue");
+    await press("Continue");
 
     expect(
       screen.getByRole("radio", {
@@ -286,7 +343,7 @@ describe("the questions", () => {
     ).toBeTruthy();
   });
 
-  it("goes through the four, then on to sign-up, confirming each answer", async () => {
+  it("goes through the six, then on to sign-up, confirming each answer", async () => {
     await launch();
     await answerAll();
 
@@ -295,6 +352,8 @@ describe("the questions", () => {
       WELCOME,
       GOAL,
       EXPERIENCE,
+      DAYS,
+      LENGTH,
       PLACE,
       GENDER,
       "auth/register",
@@ -304,9 +363,11 @@ describe("the questions", () => {
     expect(draft && confirmedOnboardingAnswers(draft)).toEqual(
       expect.objectContaining({
         experience_level: "intermediate",
+        frequency: 4,
         gender: "female",
         goal: "muscle-gain",
         place: "gym",
+        workout_duration: 60,
       })
     );
   });
@@ -408,6 +469,8 @@ describe("the questions", () => {
     await press("Continue");
     await pick(/^Intermediate/u);
     await press("Continue");
+    await press("Continue");
+    await press("Continue");
     await pick(/^Home/u);
 
     await launch();
@@ -416,8 +479,17 @@ describe("the questions", () => {
 
     expect(pathname).toBe("/start/place");
     expect(isChecked(/^Home/u)).toBe(true);
-    expect(openScreens()).toEqual([WELCOME, GOAL, EXPERIENCE, PLACE]);
+    expect(openScreens()).toEqual([
+      WELCOME,
+      GOAL,
+      EXPERIENCE,
+      DAYS,
+      LENGTH,
+      PLACE,
+    ]);
 
+    await goBack();
+    await goBack();
     await goBack();
     expect(isChecked(/^Intermediate/u)).toBe(true);
 
@@ -435,6 +507,8 @@ describe("the questions", () => {
       WELCOME,
       GOAL,
       EXPERIENCE,
+      DAYS,
+      LENGTH,
       PLACE,
       GENDER,
       "auth/register",
@@ -469,6 +543,8 @@ describe("the questions", () => {
     expect(sentAnalytics.screens().slice(before)).toEqual([
       "/start/goal",
       "/start/experience",
+      "/start/days",
+      "/start/length",
       "/start/place",
       "/start/gender",
       "/auth/register",
@@ -509,5 +585,215 @@ describe("the questions", () => {
     await pick("Набір м’язової маси");
     await press("Продовжити");
     expect(pathname).toBe("/start/experience");
+  });
+});
+
+const SLIDER = "days-slider";
+
+/** Opens the days question, answering the two before it. */
+const toDays = async () => {
+  await press("Get started");
+  await pick("Gain Muscle");
+  await press("Continue");
+  await pick(/^Intermediate/u);
+  await press("Continue");
+};
+
+const slide = async (value: number) => {
+  await fireEvent(screen.getByTestId(SLIDER), "valueChange", value);
+  await settle(queryClient);
+};
+
+// The number and its unit are hidden from VoiceOver, which reads the
+// slider's own value instead.
+const hidden = { includeHiddenElements: true } as const;
+
+const shownDays = () => screen.getByTestId("days-value", hidden).props.children;
+
+describe("days a week and workout length", () => {
+  it("starts the days on 4, with Continue on", async () => {
+    await launch();
+    await toDays();
+
+    expect(pathname).toBe("/start/days");
+    expect(
+      screen.getByRole("heading", {
+        name: "How many days a week can you train?",
+      })
+    ).toBeTruthy();
+    expect(screen.getByText("Pick a schedule you can keep.")).toBeTruthy();
+    expect(screen.getByLabelText("Question 3 of 9")).toBeTruthy();
+    expect(shownDays()).toBe("4");
+    expect(screen.getByText("days a week", hidden)).toBeTruthy();
+    expect(continueButton()).toBeEnabled();
+    expect(readOnboardingDraft(null)?.answers.frequency).toBeUndefined();
+  });
+
+  it("slides from 1 to 7 a whole day at a time, read as days a week", async () => {
+    await launch();
+    await toDays();
+    const slider = screen.getByTestId(SLIDER);
+
+    expect(slider).toHaveAccessibilityValue({
+      max: 7,
+      min: 1,
+      now: 4,
+      text: "4 days a week",
+    });
+    expect(slider).toHaveProp("accessibilityHint", "step 1");
+    expect(slider).toHaveProp(
+      "accessibilityLabel",
+      "How many days a week can you train?"
+    );
+
+    await slide(5.6);
+    expect(shownDays()).toBe("6");
+    expect(screen.getByTestId(SLIDER)).toHaveAccessibilityValue({
+      text: "6 days a week",
+    });
+
+    await slide(1);
+    expect(shownDays()).toBe("1");
+    expect(screen.getByText("day a week", hidden)).toBeTruthy();
+    expect(screen.getByTestId(SLIDER)).toHaveAccessibilityValue({
+      text: "1 day a week",
+    });
+    expect(readOnboardingDraft(null)?.answers.frequency).toEqual({
+      confirmed: null,
+      picked: 1,
+    });
+  });
+
+  it("offers the six lengths, starting on 60 minutes", async () => {
+    await launch();
+    await toDays();
+    await press("Continue");
+
+    expect(pathname).toBe("/start/length");
+    expect(
+      screen.getByRole("heading", { name: "How long is a workout?" })
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Question 4 of 9")).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("radio")
+        .map((radio) => radio.props.accessibilityLabel)
+    ).toEqual([
+      "30 minutes",
+      "45 minutes",
+      "60 minutes",
+      "75 minutes",
+      "90 minutes",
+      "120 minutes",
+    ]);
+    expect(
+      screen
+        .getAllByRole("radio")
+        .map((radio) => radio.props.accessibilityState?.checked)
+    ).toEqual([false, false, true, false, false, false]);
+    expect(continueButton()).toBeEnabled();
+
+    await pick("90 minutes");
+    expect(isChecked("90 minutes")).toBe(true);
+    expect(isChecked("60 minutes")).toBe(false);
+  });
+
+  it("confirms 4 days and 60 minutes on Continue without touching anything", async () => {
+    await launch();
+    await toDays();
+    await press("Continue");
+    expect(readOnboardingDraft(null)?.answers.frequency).toEqual({
+      confirmed: 4,
+      picked: 4,
+    });
+
+    await press("Continue");
+    expect(pathname).toBe("/start/place");
+    expect(readOnboardingDraft(null)?.answers.workout_duration).toEqual({
+      confirmed: 60,
+      picked: 60,
+    });
+  });
+
+  it("confirms nothing when the User leaves another way", async () => {
+    await launch();
+    await toDays();
+    await goBack();
+    expect(readOnboardingDraft(null)?.answers.frequency).toBeUndefined();
+
+    await press("Continue");
+    await slide(2);
+    await press("Continue");
+    await pick("120 minutes");
+    await goBack();
+
+    expect(readOnboardingDraft(null)?.answers.workout_duration).toEqual({
+      confirmed: null,
+      picked: 120,
+    });
+    expect(readOnboardingDraft(null)?.answers.frequency?.confirmed).toBe(2);
+  });
+
+  it("keeps what was picked going back and forward", async () => {
+    await launch();
+    await toDays();
+    await slide(3);
+    await press("Continue");
+    await pick("45 minutes");
+    await press("Continue");
+
+    await goBack();
+    expect(pathname).toBe("/start/length");
+    expect(isChecked("45 minutes")).toBe(true);
+
+    await goBack();
+    expect(pathname).toBe("/start/days");
+    expect(shownDays()).toBe("3");
+
+    await press("Continue");
+    expect(isChecked("45 minutes")).toBe(true);
+    expect(readOnboardingDraft(null)?.answers.frequency?.confirmed).toBe(3);
+  });
+
+  it("goes on from the days through a restart, when they were never confirmed", async () => {
+    await launch();
+    await toDays();
+    await slide(6);
+
+    await launch();
+    await press("Get started");
+
+    expect(openScreens()).toEqual([WELCOME, GOAL, EXPERIENCE, DAYS]);
+    expect(shownDays()).toBe("6");
+  });
+
+  it("reads in Ukrainian", async () => {
+    setDeviceLanguages(["uk-UA"]);
+    await launch();
+    await press("Почати");
+    await pick("Набір м’язової маси");
+    await press("Продовжити");
+    await pick(/^Середній/u);
+    await press("Продовжити");
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Скільки днів на тиждень ви можете тренуватися?",
+      })
+    ).toBeTruthy();
+    expect(screen.getByText("дні на тиждень", hidden)).toBeTruthy();
+    expect(screen.getByTestId(SLIDER)).toHaveAccessibilityValue({
+      text: "4 дні на тиждень",
+    });
+
+    await slide(5);
+    expect(screen.getByText("днів на тиждень", hidden)).toBeTruthy();
+
+    await press("Продовжити");
+    expect(
+      screen.getByRole("heading", { name: "Скільки триває тренування?" })
+    ).toBeTruthy();
+    expect(isChecked("60 хвилин")).toBe(true);
+    expect(screen.getAllByText("хв")).toHaveLength(6);
   });
 });
