@@ -1118,9 +1118,8 @@
     "height": "키",
     "notSet": "설정 안 됨",
     "training": {
-      "title": "트레이닝",
-      "daysAWeek": "주당 운동일",
-      "workoutLength": "운동 시간",
+      "title": "운동",
+      "daysAWeek": "주당 운동 일수",
       "menuHint": "메뉴를 엽니다"
     },
     "done": "완료",

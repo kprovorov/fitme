@@ -1202,7 +1202,6 @@
     "training": {
       "title": "Entrenament",
       "daysAWeek": "Dies per setmana",
-      "workoutLength": "Durada de l'entrenament",
       "menuHint": "Obre un menú"
     },
     "done": "Fet",

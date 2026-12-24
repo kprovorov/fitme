@@ -1050,7 +1050,7 @@
         "fat-loss": "Perdere peso",
         "muscle-gain": "Aumentare la massa muscolare",
         "general-health-fitness": "Migliorare la salute",
-        "recomposition": "Perdere grasso, fare muscoli",
+        "recomposition": "Perdere grasso e mettere massa",
         "strength-performance": "Aumentare la forza"
       }
     },
@@ -1202,7 +1202,6 @@
     "training": {
       "title": "Allenamento",
       "daysAWeek": "Giorni a settimana",
-      "workoutLength": "Durata dell'allenamento",
       "menuHint": "Apre un menu"
     },
     "done": "Fine",

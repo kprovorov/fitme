@@ -1243,7 +1243,6 @@
     "training": {
       "title": "Trening",
       "daysAWeek": "Dni w tygodniu",
-      "workoutLength": "Czas treningu",
       "menuHint": "Otwiera menu"
     },
     "done": "Gotowe",

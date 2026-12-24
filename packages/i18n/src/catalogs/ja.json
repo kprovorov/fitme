@@ -1119,9 +1119,8 @@
     "notSet": "未設定",
     "training": {
       "title": "トレーニング",
-      "daysAWeek": "週の日数",
-      "workoutLength": "ワークアウト時間",
-      "menuHint": "メニューを開きます"
+      "daysAWeek": "週のトレーニング日数",
+      "menuHint": "選択肢を開きます"
     },
     "done": "完了",
     "ageValue_other": "{{count, number}}歳",

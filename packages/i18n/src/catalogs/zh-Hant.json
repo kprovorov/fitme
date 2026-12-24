@@ -1119,8 +1119,7 @@
     "notSet": "未設定",
     "training": {
       "title": "訓練",
-      "daysAWeek": "每週天數",
-      "workoutLength": "訓練時間",
+      "daysAWeek": "每週訓練天數",
       "menuHint": "開啟選單"
     },
     "done": "完成",

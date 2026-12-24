@@ -1161,7 +1161,6 @@
     "training": {
       "title": "Training",
       "daysAWeek": "Days a week",
-      "workoutLength": "Workout length",
       "menuHint": "Opens a menu"
     },
     "done": "Done",

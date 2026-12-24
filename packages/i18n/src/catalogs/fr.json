@@ -1202,7 +1202,6 @@
     "training": {
       "title": "Entraînement",
       "daysAWeek": "Jours par semaine",
-      "workoutLength": "Durée des séances",
       "menuHint": "Ouvre un menu"
     },
     "done": "Terminé",

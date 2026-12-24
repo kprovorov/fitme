@@ -1013,7 +1013,7 @@
         "fat-loss": "Afvallen",
         "muscle-gain": "Spieren opbouwen",
         "general-health-fitness": "Gezonder worden",
-        "recomposition": "Vet kwijt, spieren erbij",
+        "recomposition": "Vet verliezen, spieren opbouwen",
         "strength-performance": "Sterker worden"
       }
     },
@@ -1161,7 +1161,6 @@
     "training": {
       "title": "Training",
       "daysAWeek": "Dagen per week",
-      "workoutLength": "Trainingsduur",
       "menuHint": "Opent een menu"
     },
     "done": "Klaar",

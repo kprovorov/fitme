@@ -1013,7 +1013,7 @@
         "fat-loss": "Abnehmen",
         "muscle-gain": "Muskeln aufbauen",
         "general-health-fitness": "Gesundheit verbessern",
-        "recomposition": "Fett ab, Muskeln auf",
+        "recomposition": "Fett verlieren, Muskeln aufbauen",
         "strength-performance": "Kraft aufbauen"
       }
     },
@@ -1161,7 +1161,6 @@
     "training": {
       "title": "Training",
       "daysAWeek": "Tage pro Woche",
-      "workoutLength": "Trainingsdauer",
       "menuHint": "Öffnet ein Menü"
     },
     "done": "Fertig",
