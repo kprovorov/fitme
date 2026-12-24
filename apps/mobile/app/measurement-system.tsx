@@ -4,7 +4,7 @@ import type { MeasurementSystem } from "@fitme/core";
 import * as Sentry from "@sentry/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, View } from "react-native";
@@ -147,6 +147,7 @@ const MeasurementSystemScreen = () => {
     data: profile,
     error: profileError,
     isError: isProfileError,
+    isFetching: isProfileFetching,
     refetch,
   } = useProfileQuery();
 
@@ -161,9 +162,14 @@ const MeasurementSystemScreen = () => {
     };
   }, []);
 
-  /** The saved system, or `undefined` until the Profile has loaded. */
+  /**
+   * The saved system, or `undefined` until the Profile has loaded, and for a
+   * User with no Profile, who has nothing to switch (see below).
+   */
   const savedSystem: MeasurementSystem | undefined =
-    profile === undefined ? undefined : measurementSystemOf(profile);
+    profile === undefined || profile === null
+      ? undefined
+      : measurementSystemOf(profile);
 
   /** The option awaiting confirmation, or `null` when nothing is pending. */
   const [pendingSystem, setPendingSystem] = useState<MeasurementSystem | null>(
@@ -268,6 +274,14 @@ const MeasurementSystemScreen = () => {
     }
   }, []);
 
+  // With no Profile there is nothing to switch, and a PATCH would be refused:
+  // Edit Profile creates one, in the phone's system. Replaced rather than
+  // pushed, so going back skips this Screen. Only a read that answered
+  // `null` leads there (one kept through a failed refresh included), never a
+  // Profile still loading or a failed first read, and not while a newer read
+  // is on its way, which may find a Profile made elsewhere (FIT-1309).
+  const hasNoProfile = profile === null && !isProfileFetching;
+
   return (
     <>
       <Stack.Screen
@@ -282,6 +296,7 @@ const MeasurementSystemScreen = () => {
           title: t("measurementSystem.unitsTitle"),
         }}
       />
+      {hasNoProfile ? <Redirect href="/edit-profile" /> : null}
       {!(isLoaded || isProfileError) && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator
@@ -290,7 +305,7 @@ const MeasurementSystemScreen = () => {
           />
         </View>
       )}
-      {!isLoaded && isProfileError && (
+      {!(isLoaded || hasNoProfile) && isProfileError && (
         <View className="flex flex-1 flex-col items-stretch justify-center gap-4 p-6">
           <ErrorMessage className="text-center">
             {loadWaitSeconds === null
