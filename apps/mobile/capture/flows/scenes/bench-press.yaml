@@ -12,13 +12,22 @@ name: Bench press, log set 2
     timeout: 60000
 - tapOn:
     id: "log-set-button-2"
-# The rest timer fades in over the sets once the save is answered.
+# Set 3's Log button shows once the save is answered, which is when the rest
+# starts and the content grows by the rest timer's height, so the drag below
+# always starts from the same screen.
+- extendedWaitUntil:
+    visible:
+      id: "log-set-button-3"
+    timeout: 30000
+# The rest timer fades in over the sets.
 - waitForAnimationToEnd:
     timeout: 10000
 # A slow drag on the clip, so the content stops where the finger does: the
-# four rows above the rest timer, the clip still below the header. Leave
-# room for Skip to wrap onto another line in German and Ukrainian.
+# four rows above the rest timer, even where Skip wraps onto another line
+# (German and Ukrainian), and the clip's Muscle groups below the Exercise
+# tabs. The clip's top, How to? with it, slides under the tabs: the rows and
+# the tabs leave no room for it.
 - swipe:
     start: 50%, 45%
-    end: 50%, 36%
+    end: 50%, 24%
     duration: 2000

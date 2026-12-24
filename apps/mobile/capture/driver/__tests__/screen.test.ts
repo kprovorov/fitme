@@ -498,6 +498,95 @@ describe("the screen check", () => {
     expect(result.problems).toEqual([]);
   });
 
+  it("never takes content scrolled under a row pinned above its scroll view for an overlay", () => {
+    // The Exercise tabs pinned over the content's scroll view, its top (a
+    // label over the clip) scrolled up past the scroll view's frame, under
+    // them: not drawn there. Reaching into the frame over a tab, it is.
+    const tabs: SceneExpectation = {
+      list: null,
+      video: null,
+      visible: [{ id: "tab-1", label: "Bench, 2 of 4", media: [] }],
+    };
+
+    const shown = (label: Node) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            { bounds: "[10,124][78,204]", label: "Bench, 2 of 4" },
+            {
+              bounds: "[0,200][402,874]",
+              children: [{ bounds: "[0,100][402,1200]", children: [label] }],
+              id: "scroll",
+            },
+            ...TAB_BAR,
+          ])
+        ),
+        tabs,
+        TABS
+      ).problems;
+
+    expect(shown({ bounds: "[16,130][300,160]", label: "How to?" })).toEqual(
+      []
+    );
+    expect(shown({ bounds: "[16,180][300,210]", label: "How to?" })).toEqual([
+      expect.objectContaining({ reason: "overlay" }),
+    ]);
+  });
+
+  it("takes text scrolled under a row pinned above its scroll view for cut off", () => {
+    // A badge over the clip: readable below the pinned tabs, not under them.
+    // The clip itself, with no text of its own, may run under them.
+    const badge: SceneExpectation = {
+      list: null,
+      video: null,
+      visible: [
+        { id: "clip", media: [], testId: "exercise-video" },
+        { id: "chest", label: "Chest", media: [], over: "clip" },
+      ],
+    };
+
+    const checked = (badgeTop: number) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            { bounds: "[10,124][78,200]", label: "Bench, 2 of 4" },
+            {
+              bounds: "[0,200][402,874]",
+              children: [
+                {
+                  bounds: "[0,100][402,1200]",
+                  children: [
+                    { bounds: "[16,120][386,400]", id: "exercise-video" },
+                    {
+                      bounds: `[40,${badgeTop}][72,${badgeTop + 18}]`,
+                      label: "Chest",
+                    },
+                  ],
+                },
+              ],
+            },
+            ...TAB_BAR,
+          ])
+        ),
+        badge,
+        TABS
+      );
+
+    expect(checked(360).problems).toEqual([]);
+    expect(checked(190).problems).toEqual([
+      { message: '"chest" is cut off', reason: "clipped" },
+    ]);
+
+    // The clip's detail is looked for where it's drawn, below the tabs: the
+    // thumbnails above it would pass for a frame of a blank player.
+    expect(checked(360).bounds.get("clip")).toEqual({
+      bottom: 400,
+      left: 16,
+      right: 386,
+      top: 200,
+    });
+  });
+
   it("finds an element with no label by its test id, and what sits inside it", () => {
     // A set's row: a container with no text of its own, its cells inside.
     const rows: SceneExpectation = {
