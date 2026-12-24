@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { analytics } from "~/lib/analytics";
-import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
+import { leaveAfterSignIn } from "~/lib/leave-after-sign-in";
 import type { SocialProvider } from "~/lib/sign-in-providers";
 
 const nativeCancellationSchema = z.object({
@@ -125,8 +125,9 @@ export const useNativeSocialAuth = () => {
       );
 
       if (current()) {
-        // To the tabs a log-out left underneath, never a second set of them.
-        leaveForWorkoutTab();
+        // To onboarding's landing when signed in from its account step, else
+        // to the tabs a log-out left underneath, never a second set of them.
+        leaveAfterSignIn();
       }
     },
     [t]

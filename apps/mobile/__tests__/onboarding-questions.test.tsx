@@ -52,8 +52,6 @@ import {
 } from "~/lib/onboarding-draft";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
-import { fakeClerk } from "~/test-utils/fake-clerk";
-import { FAKE_USER_ID } from "~/test-utils/fake-public-api";
 import { InAppLanguage } from "~/test-utils/in-app-language";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 import { renderRouter } from "~/test-utils/render-router";
@@ -141,7 +139,6 @@ jest.mock("~/components/ui/slider", () => {
   };
 });
 
-const HOME = "(tabs)/index";
 const WELCOME = "start/index";
 const GOAL = "start/goal";
 const EXPERIENCE = "start/experience";
@@ -171,7 +168,7 @@ const TabsStub = () => (
 
 const HomeStub = () => <Text>Workout tab</Text>;
 const LoginStub = () => <Text>Log In</Text>;
-const RegisterStub = () => <Text>Sign Up</Text>;
+const AccountStub = () => <Text>Create your account</Text>;
 
 const Layout = () => {
   const container = useNavigationContainerRef();
@@ -206,8 +203,8 @@ const launch = async () => {
       "auth/_layout": AuthLayout,
       "auth/index": WelcomeScreen,
       "auth/login": LoginStub,
-      "auth/register": RegisterStub,
       "start/_layout": StartLayout,
+      "start/account": AccountStub,
       "start/age": AgeQuestionScreen,
       "start/days": DaysQuestionScreen,
       "start/experience": ExperienceQuestionScreen,
@@ -391,11 +388,11 @@ describe("the questions", () => {
     ).toBeTruthy();
   });
 
-  it("goes through the nine, then on to sign-up, confirming each answer", async () => {
+  it("goes through the nine, then on to the account step, confirming each answer", async () => {
     await launch();
     await answerAll();
 
-    expect(pathname).toBe("/auth/register");
+    expect(pathname).toBe("/start/account");
     expect(openScreens()).toEqual([
       WELCOME,
       ...INTRO,
@@ -408,7 +405,7 @@ describe("the questions", () => {
       AGE,
       HEIGHT,
       WEIGHT,
-      "auth/register",
+      "start/account",
     ]);
     const draft = readOnboardingDraft(null);
 
@@ -567,27 +564,16 @@ describe("the questions", () => {
       AGE,
       HEIGHT,
       WEIGHT,
-      "auth/register",
+      "start/account",
     ]);
   });
 
-  it("returns to the weight question from sign-up", async () => {
+  it("returns to the weight question from the account step", async () => {
     await launch();
     await answerAll();
     await goBack();
 
     expect(pathname).toBe("/start/weight");
-  });
-
-  it("leaves for the Workout tab with nothing under it on signing up", async () => {
-    await launch();
-    await answerAll();
-    await change(() => {
-      fakeClerk.setUser({ id: FAKE_USER_ID });
-      signInAs(FAKE_USER_ID);
-    });
-
-    expect(openScreens()).toEqual([HOME]);
   });
 
   it("sends each question's own screen event, with no answer in it", async () => {
@@ -608,7 +594,7 @@ describe("the questions", () => {
       "/start/age",
       "/start/height",
       "/start/weight",
-      "/auth/register",
+      "/start/account",
     ]);
     expect(
       JSON.stringify([sentAnalytics.screens(), sentAnalytics.events()])

@@ -113,7 +113,7 @@ const TabsStub = () => (
 );
 
 const HomeStub = () => <Text>Workout tab</Text>;
-const RegisterStub = () => <Text>Sign Up</Text>;
+const AccountStub = () => <Text>Create your account</Text>;
 
 const Layout = () => {
   const container = useNavigationContainerRef();
@@ -144,8 +144,8 @@ const launch = async () => {
       _layout: Layout,
       "auth/_layout": AuthLayout,
       "auth/index": WelcomeScreen,
-      "auth/register": RegisterStub,
       "start/_layout": StartLayout,
+      "start/account": AccountStub,
       "start/age": AgeQuestionScreen,
       "start/days": DaysQuestionScreen,
       "start/experience": ExperienceQuestionScreen,
@@ -398,12 +398,12 @@ describe("height and weight on a metric phone", () => {
     await press("Continue");
     await press("Continue");
 
-    expect(pathname).toBe("/auth/register");
+    expect(pathname).toBe("/start/account");
     expect(openScreens().slice(-4)).toEqual([
       AGE,
       HEIGHT,
       WEIGHT,
-      "auth/register",
+      "start/account",
     ]);
     expect(draft()?.measurementSystem).toBe("metric");
     expect(confirmed()).toEqual(
@@ -630,7 +630,7 @@ describe("going on", () => {
     expect(sentAnalytics.screens().slice(before)).toEqual([
       "/start/height",
       "/start/weight",
-      "/auth/register",
+      "/start/account",
     ]);
     expect(
       JSON.stringify([sentAnalytics.screens(), sentAnalytics.events()])

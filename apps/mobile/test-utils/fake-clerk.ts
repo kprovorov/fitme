@@ -1014,6 +1014,10 @@ export const fakeClerk = {
     }
   },
   /** Whether `user.delete()` went through. */
+  /** The account's email addresses, the primary first (Sign Up's check). */
+  get emailAddresses(): readonly string[] {
+    return user.emailAddresses.map(({ emailAddress }) => emailAddress);
+  },
   get deleted() {
     return deleted;
   },
