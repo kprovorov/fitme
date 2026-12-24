@@ -877,6 +877,8 @@
     "questions": {
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "質問 {{current, number}}/{{total, number}}",
+      "pickToContinue": "続けるには回答を選んでください。",
+      "optionSpoken": "{{label}}、{{description}}",
       "changeLater": "あとでプロフィールから変更できます。",
       "goal": {
         "title": "いちばんの目標は何ですか？",

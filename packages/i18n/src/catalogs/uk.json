@@ -988,6 +988,8 @@
     "questions": {
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "Запитання {{current, number}} з {{total, number}}",
+      "pickToContinue": "Оберіть відповідь, щоб продовжити.",
+      "optionSpoken": "{{label}}, {{description}}",
       "changeLater": "Це можна змінити пізніше в профілі.",
       "goal": {
         "title": "Яка ваша головна мета?",

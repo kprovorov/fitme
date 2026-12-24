@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/expo";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,9 @@ import { Image } from "~/components/image";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { H1 } from "~/components/ui/typography";
+import { useNavigateOnce } from "~/hooks/navigate-once";
+import { readOnboardingDraft } from "~/lib/onboarding-draft";
+import { resumeSteps } from "~/lib/onboarding-flow";
 
 // SAFETY: Metro resolves this static asset to its numeric asset registry id.
 // oxlint-disable-next-line unicorn/prefer-module, node/global-require -- Metro requires a static asset require.
@@ -49,7 +53,16 @@ const TOP_SCRIM_HEIGHT = 120;
 const FADE_SHARE = 568 / 874;
 const TEXT_START_IN_FADE = 0.28;
 
-const getStarted = () => router.push("/auth/register");
+/**
+ * Opens the questions from the first one the User hasn't confirmed, with the
+ * ones before it underneath, so back goes through them as it would have.
+ */
+const getStarted = (owner: string | null) => {
+  for (const step of resumeSteps(readOnboardingDraft(owner))) {
+    router.push(step);
+  }
+};
+
 const logIn = () => router.push("/auth/login");
 
 /**
@@ -60,11 +73,13 @@ const logIn = () => router.push("/auth/login");
  * sizes), from the top. VoiceOver skips the photo and
  * the logo, and reads the headline, its line and both buttons.
  *
- * Get started opens today's sign-up until the questions are built; Already
- * registered opens today's Log In.
+ * Get started opens the questions, going on from where the User left them
+ * (`~/lib/onboarding-flow`); Already registered opens today's Log In.
  */
 const WelcomeView = () => {
   const { t } = useTranslation();
+  const owner = useAuth().userId ?? null;
+  const navigateOnce = useNavigateOnce();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [textHeight, setTextHeight] = useState(0);
@@ -134,14 +149,14 @@ const WelcomeView = () => {
           <View className="gap-xs">
             <Button
               label={t("onboarding.start.getStarted")}
-              onPress={getStarted}
+              onPress={() => navigateOnce(() => getStarted(owner))}
               size="lg"
               testID="get-started-button"
             />
             <Button
               fill
               label={t("onboarding.start.alreadyRegistered")}
-              onPress={logIn}
+              onPress={() => navigateOnce(logIn)}
               size="lg"
               testID="already-registered-button"
               variant="ghost"

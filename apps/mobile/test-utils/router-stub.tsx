@@ -23,6 +23,7 @@
 import {
   cloneElement,
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useRef,
@@ -259,9 +260,11 @@ export const PushedRoutes = ({
 
 interface HeaderItem {
   accessibilityLabel?: string;
+  /** A custom item's element (`type: "custom"`), rendered as it is. */
+  element?: ReactElement;
   /** A disabled item is rendered disabled, so pressing it does nothing. */
   disabled?: boolean;
-  label: string;
+  label?: string;
   /** The label's color, kept on the button for a test to read. */
   labelStyle?: { color?: string };
   /** A menu item: its own button opens the menu, as the native one does. */
@@ -318,14 +321,21 @@ const HeaderMenu = ({ item }: { item: HeaderItem }) => (
   </>
 );
 
+/** A custom item has no label: a screen's header holds one at most. */
+const CUSTOM_ITEM_KEY = "custom";
+
 const HeaderItems = ({ items }: { items: HeaderItem[] }) =>
-  items.map((item) =>
-    item.menu ? (
+  items.map((item) => {
+    if (item.element) {
+      return <Fragment key={CUSTOM_ITEM_KEY}>{item.element}</Fragment>;
+    }
+
+    return item.menu ? (
       <HeaderMenu item={item} key={item.label} />
     ) : (
       <HeaderButton item={item} key={item.label} />
-    )
-  );
+    );
+  });
 
 /**
  * `<Stack.Screen>`: its title as a header, its left and right items as

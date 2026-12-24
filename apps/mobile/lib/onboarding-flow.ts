@@ -1,0 +1,74 @@
+import { onboardingQuestions } from "~/lib/onboarding-draft";
+import type {
+  OnboardingDraft,
+  OnboardingQuestion,
+} from "~/lib/onboarding-draft";
+
+/**
+ * Each onboarding question's own route (project "New onboarding", The
+ * questions), in `app/start/`. A question without one isn't built yet, so it
+ * isn't asked: it's left out of the order, while the progress still counts
+ * all nine.
+ */
+const QUESTION_ROUTES = {
+  experience_level: "/start/experience",
+  gender: "/start/gender",
+  goal: "/start/goal",
+  place: "/start/place",
+} as const satisfies Partial<Record<OnboardingQuestion, string>>;
+
+type BuiltQuestion = keyof typeof QUESTION_ROUTES;
+
+export type QuestionRoute = (typeof QUESTION_ROUTES)[BuiltQuestion];
+
+/**
+ * Where the questions lead once the last one is answered: today's sign-up,
+ * until the account step of the new onboarding is built.
+ */
+export const AFTER_QUESTIONS = "/auth/register" as const;
+
+export type OnboardingStep = QuestionRoute | typeof AFTER_QUESTIONS;
+
+const isBuilt = (question: OnboardingQuestion): question is BuiltQuestion =>
+  Object.hasOwn(QUESTION_ROUTES, question);
+
+/** The questions that are asked, in the order they're asked. */
+export const askedQuestions: readonly BuiltQuestion[] =
+  onboardingQuestions.filter(isBuilt);
+
+/** How many questions the progress counts: all nine, built or not. */
+export const QUESTION_COUNT = onboardingQuestions.length;
+
+/** A question's place among all nine, from 1. */
+export const questionPosition = (question: OnboardingQuestion): number =>
+  onboardingQuestions.indexOf(question) + 1;
+
+/** Where Continue on `question` leads: the next question asked, or on. */
+export const stepAfter = (question: OnboardingQuestion): OnboardingStep => {
+  const next = askedQuestions.find(
+    (candidate) => questionPosition(candidate) > questionPosition(question)
+  );
+
+  return next ? QUESTION_ROUTES[next] : AFTER_QUESTIONS;
+};
+
+/**
+ * The screens Get started opens, bottom to top, so the User goes on from the
+ * first question asked that they haven't confirmed, with the ones before it
+ * underneath for going back. With every one confirmed it goes on past them.
+ */
+export const resumeSteps = (
+  draft: OnboardingDraft | null
+): readonly OnboardingStep[] => {
+  const steps: OnboardingStep[] = [];
+
+  for (const question of askedQuestions) {
+    steps.push(QUESTION_ROUTES[question]);
+
+    if ((draft?.answers[question]?.confirmed ?? null) === null) {
+      return steps;
+    }
+  }
+
+  return [...steps, AFTER_QUESTIONS];
+};

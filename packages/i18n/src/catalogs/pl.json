@@ -988,6 +988,8 @@
     "questions": {
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "Pytanie {{current, number}} z {{total, number}}",
+      "pickToContinue": "Wybierz odpowiedź, aby kontynuować.",
+      "optionSpoken": "{{label}}, {{description}}",
       "changeLater": "Możesz to później zmienić w Profilu.",
       "goal": {
         "title": "Jaki jest twój główny cel?",
