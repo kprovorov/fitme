@@ -35,6 +35,12 @@ const HEADLINE_MAX_FONT_SCALE = 60 / 34;
 const EDGE_GAP = 16;
 
 /**
+ * Figma's scrim under the status bar, 120 pt tall. Text that runs taller
+ * than the screen starts below it, and goes under it only as it scrolls.
+ */
+const TOP_SCRIM_HEIGHT = 120;
+
+/**
  * Figma's fade: from the photo to the screen's color, over the lower 568 pt
  * of its 874, with the logo where it is about a quarter of the way in. When
  * the text runs taller (the largest text sizes, a long language), the fade
@@ -94,7 +100,7 @@ const WelcomeView = () => {
         contentContainerStyle={{
           minHeight: height,
           paddingBottom: bottomPadding,
-          paddingTop: insets.top + EDGE_GAP,
+          paddingTop: Math.max(insets.top + EDGE_GAP, TOP_SCRIM_HEIGHT),
         }}
         contentInsetAdjustmentBehavior="never"
       >
@@ -146,9 +152,10 @@ const WelcomeView = () => {
       {/* Figma's scrim under the status bar, over the text when it scrolls there. */}
       <View
         accessibilityElementsHidden
-        className="from-background-gradient-to/90 via-background-gradient-to/75 absolute inset-x-0 top-0 h-30 bg-linear-to-b via-40% to-transparent"
+        className="from-background-gradient-to/90 via-background-gradient-to/75 absolute inset-x-0 top-0 bg-linear-to-b via-40% to-transparent"
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
+        style={{ height: TOP_SCRIM_HEIGHT }}
       />
     </View>
   );
