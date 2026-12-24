@@ -174,6 +174,8 @@ const useRest = ({
   workoutSession: WorkoutSession | undefined;
 }) => {
   const [rest, setRest] = useState<Rest | null>(null);
+  // The read a rest was started on, until the next one lands.
+  const [restReadOn, setRestReadOn] = useState<WorkoutSession | null>(null);
 
   // Its Exercises with the sets they show: blank added ones in, the ones
   // being removed out.
@@ -184,14 +186,19 @@ const useRest = ({
     })
   );
 
-  // A finished session has no rest to count down, however it was finished,
-  // and nor does one with nothing left to log: a rest started on a read
-  // from before another Exercise's last set was logged goes once a read
-  // has it.
-  const shownRest =
-    isFinished || (workoutSession && setsLeftToLog(exercises) === 0)
-      ? null
-      : rest;
+  // A rest started on a read from before another Exercise's last set was
+  // logged (its re-read still on its way) goes once the next read says
+  // nothing is left to log. Only that one: sets removed later leave it be.
+  if (restReadOn && workoutSession !== restReadOn) {
+    setRestReadOn(null);
+
+    if (setsLeftToLog(exercises) === 0) {
+      setRest(null);
+    }
+  }
+
+  // A finished session has no rest to count down, however it was finished.
+  const shownRest = isFinished ? null : rest;
 
   const handleSetLogged = useCallback(
     (set: SavedWorkoutSessionExerciseSet, hasNextSet: boolean) => {
@@ -201,9 +208,12 @@ const useRest = ({
         !(hasNextSet || setsLeftToLog(exercises, exerciseId) > 0)
       ) {
         setRest(null);
+        setRestReadOn(null);
 
         return;
       }
+
+      setRestReadOn(workoutSession ?? null);
 
       setRest({
         duration: set.rest_recommended,
@@ -212,7 +222,7 @@ const useRest = ({
         namesNextSet: hasNextSet,
       });
     },
-    [exerciseId, exercises, isFinished]
+    [exerciseId, exercises, isFinished, workoutSession]
   );
 
   const adjustRest = useCallback((seconds: number) => {
