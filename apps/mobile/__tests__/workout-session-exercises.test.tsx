@@ -159,6 +159,9 @@ const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
 const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
 const PICKER = "/workout-sessions/[workoutSessionId]/exercise-picker";
 
+/** A set row with a ✓ to log: one not logged yet. */
+const UNLOGGED_ROW = /^log-set-button-/u;
+
 /** The last request to `route`: the session's re-read follows every edit. */
 const lastRequestTo = (route: string) =>
   fakePublicApi.requests.findLast((request) => request.route === route);
@@ -676,6 +679,173 @@ describe("adding an Exercise to a Workout Session", () => {
     await fireEvent.press(screen.getByLabelText("Close"));
     expect(pickerOpen()).toBe(false);
     await expect(screen.findByText("Lunge")).resolves.toBeTruthy();
+  });
+});
+
+// An added Exercise starts with one blank set, the kind Add Set makes: on
+// the phone until it's logged (FIT-1292).
+describe.each([
+  {
+    addExercise: "Add Exercise",
+    lungeRow: "Add Lunge",
+    finish: "Finish workout?",
+    language: "English",
+    locales: ["en-US"],
+    loggedSet1: "Set 1, logged",
+    oneUnlogged: "1 planned set isn't logged.",
+  },
+  {
+    addExercise: "Додати вправу",
+    lungeRow: "Додати вправу «Випади»",
+    finish: "Завершити тренування?",
+    language: "Ukrainian",
+    locales: ["uk-UA"],
+    loggedSet1: "Підхід 1 записано",
+    oneUnlogged: "1 запланований підхід не записано.",
+  },
+])(
+  "an added Exercise's blank set, in $language",
+  ({ addExercise, finish, locales, loggedSet1, lungeRow, oneUnlogged }) => {
+    const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
+
+    /** The rows with a ✓ to log: the seeded Squat's sets are all logged. */
+    const unloggedRows = () => screen.queryAllByTestId(UNLOGGED_ROW);
+
+    /** Opens the picker from the session screen and adds Lunge. */
+    const addLungeHere = async () => {
+      await fireEvent.press(
+        await screen.findByRole("button", { name: addExercise })
+      );
+      const lunge = await screen.findByRole("button", { name: lungeRow });
+      await act(async () => {
+        await fireEvent.press(lunge);
+      });
+      await settle();
+    };
+
+    beforeEach(() => {
+      serveExercises([
+        fakeExercise("squat", {
+          muscle_groups: ["quadriceps"],
+          name: "Squat",
+          translations: { uk: { name: "Присідання" } },
+        }),
+        fakeExercise("lunge", {
+          muscle_groups: ["quadriceps", "glutes"],
+          name: "Lunge",
+          translations: { uk: { name: "Випади" } },
+        }),
+      ]);
+      setDeviceLanguages(locales);
+    });
+
+    it("shows it as set 1, blank, with nothing sent for it", async () => {
+      await renderSession();
+      expect(unloggedRows()).toHaveLength(0);
+
+      await addLungeHere();
+
+      expect(pickerOpen()).toBe(false);
+      expect(unloggedRows().map(({ props }) => props.testID)).toEqual([
+        "log-set-button-1",
+      ]);
+      // Squat's rows are logged, so the one field to type in is Lunge's.
+      expect(screen.getByTestId("set-reps-input-1").props.value).toBe("");
+      expect(fakePublicApi.count(ADD_SET)).toBe(0);
+      expect(
+        sentAnalytics.events().filter(({ name }) => name === "Exercise Added")
+      ).toHaveLength(1);
+    });
+
+    it("saves it as the Exercise's first set once logged, shown once", async () => {
+      await renderSession();
+      await addLungeHere();
+
+      const lungeId = backend.exercises.at(-1)?.id;
+      await fireEvent.changeText(screen.getByTestId("set-reps-input-1"), "12");
+      await fireEvent.press(screen.getByTestId("log-set-button-1"));
+      await settle();
+
+      expect(fakePublicApi.count(ADD_SET)).toBe(1);
+      expect(
+        backend.sets.filter(
+          ({ workout_session_exercise_id }) =>
+            workout_session_exercise_id === lungeId
+        )
+      ).toEqual([expect.objectContaining({ order: 1, reps_completed: 12 })]);
+      // Logged, read back, and no blank row left in its place.
+      expect(unloggedRows()).toHaveLength(0);
+      expect(screen.getAllByLabelText(loggedSet1)).toHaveLength(2);
+    });
+
+    it("drops it with a swipe, asking nothing and sending nothing", async () => {
+      await renderSession();
+      await addLungeHere();
+      const requests = fakePublicApi.requests.length;
+
+      // Squat's set 1, then Lunge's.
+      const [, lungeSwipe] = screen.getAllByTestId("set-row-1-full-swipe");
+      await fireEvent.press(lungeSwipe);
+      await settle();
+
+      expect(unloggedRows()).toHaveLength(0);
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(fakePublicApi.requests).toHaveLength(requests);
+    });
+
+    it("makes Finish ask, counting it as unlogged", async () => {
+      await renderSession();
+      await addLungeHere();
+
+      await fireEvent.press(screen.getByTestId("finish-workout-button"));
+      await settle();
+
+      expect(Alert.alert).toHaveBeenCalledWith(
+        finish,
+        oneUnlogged,
+        expect.anything(),
+        expect.anything()
+      );
+      expect(fakePublicApi.count("POST /v1/workout-sessions/{id}/finish")).toBe(
+        0
+      );
+    });
+  }
+);
+
+describe("no blank set", () => {
+  it("is added when replacing an Exercise", async () => {
+    await renderSession();
+
+    await replaceFirstWithLunge();
+
+    await expect(screen.findByText("Lunge")).resolves.toBeTruthy();
+    expect(screen.queryAllByTestId(UNLOGGED_ROW)).toHaveLength(0);
+    expect(screen.queryAllByTestId("set-reps-input-3")).toHaveLength(0);
+  });
+
+  it("is added when adding fails", async () => {
+    await renderSession();
+    fakePublicApi.failNext(ADD_EXERCISE, { status: 500 });
+
+    await addLunge();
+    await fireEvent.press(screen.getByLabelText("Close"));
+    await settle();
+
+    expect(screen.queryAllByTestId(UNLOGGED_ROW)).toHaveLength(0);
+  });
+
+  it("is added when an add's answer was lost", async () => {
+    await renderSession();
+    fakePublicApi.failNext(ADD_EXERCISE, "lost");
+
+    await addLunge();
+    await fireEvent.press(screen.getByLabelText("Close"));
+    await settle();
+
+    // Saved, so shown once read again, but with no answer to put a set on.
+    await expect(screen.findByText("Lunge")).resolves.toBeTruthy();
+    expect(screen.queryAllByTestId(UNLOGGED_ROW)).toHaveLength(0);
   });
 });
 
