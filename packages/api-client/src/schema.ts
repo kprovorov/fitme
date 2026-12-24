@@ -1296,8 +1296,23 @@ export interface paths {
               data: {
                 /** @example 30 */
                 age: number;
+                /**
+                 * @description `beginner`, `intermediate` or `advanced`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example intermediate
+                 */
+                experience_level: string | null;
+                /**
+                 * @description Workouts a week. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 3
+                 */
+                frequency: number | null;
                 /** @example female */
                 gender: string;
+                /**
+                 * @description One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example muscle-gain
+                 */
+                goal: string | null;
                 /**
                  * @description In `units.height`
                  * @example 170.5
@@ -1308,6 +1323,11 @@ export interface paths {
                  * @example metric
                  */
                 measurement_system: string;
+                /**
+                 * @description `gym` or `home`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example gym
+                 */
+                place: string | null;
                 /** @description The units every height and weight of the User is stored and shown in */
                 units: {
                   /**
@@ -1326,6 +1346,11 @@ export interface paths {
                  * @example 60.25
                  */
                 weight: number;
+                /**
+                 * @description Minutes. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 60
+                 */
+                workout_duration: number | null;
               } | null;
             };
           };
@@ -1354,7 +1379,7 @@ export interface paths {
     };
     /**
      * Create or replace the User's Profile
-     * @description Creates the User's Profile (201): every weight stored without a Profile is in kg, so a first Profile in `us` or `uk` converts the User's stored weights (every Plan's set targets and every Workout Session's weights) to pounds, while the given `height` and `weight` are written as they are. Or replaces the one they have (200) exactly as `PATCH /v1/profile` with every field would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.
+     * @description `age`, `gender`, `height`, `weight` and `measurement_system` are required. The Training preferences (`goal`, `place`, `experience_level`, `frequency`, `workout_duration`) are optional: one left out is empty on a new Profile and stays as it is on an existing one, so a client that doesn't know them never clears one, while `null` leaves it empty. Creates the User's Profile (201): every weight stored without a Profile is in kg, so a first Profile in `us` or `uk` converts the User's stored weights (every Plan's set targets and every Workout Session's weights) to pounds, while the given `height` and `weight` are written as they are. Or replaces the one they have (200) exactly as `PATCH /v1/profile` with the fields it sends would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.
      */
     put: {
       parameters: {
@@ -1379,8 +1404,23 @@ export interface paths {
               data: {
                 /** @example 30 */
                 age: number;
+                /**
+                 * @description `beginner`, `intermediate` or `advanced`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example intermediate
+                 */
+                experience_level: string | null;
+                /**
+                 * @description Workouts a week. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 3
+                 */
+                frequency: number | null;
                 /** @example female */
                 gender: string;
+                /**
+                 * @description One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example muscle-gain
+                 */
+                goal: string | null;
                 /**
                  * @description In `units.height`
                  * @example 170.5
@@ -1391,6 +1431,11 @@ export interface paths {
                  * @example metric
                  */
                 measurement_system: string;
+                /**
+                 * @description `gym` or `home`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example gym
+                 */
+                place: string | null;
                 /** @description The units every height and weight of the User is stored and shown in */
                 units: {
                   /**
@@ -1409,6 +1454,11 @@ export interface paths {
                  * @example 60.25
                  */
                 weight: number;
+                /**
+                 * @description Minutes. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 60
+                 */
+                workout_duration: number | null;
               };
             };
           };
@@ -1423,8 +1473,23 @@ export interface paths {
               data: {
                 /** @example 30 */
                 age: number;
+                /**
+                 * @description `beginner`, `intermediate` or `advanced`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example intermediate
+                 */
+                experience_level: string | null;
+                /**
+                 * @description Workouts a week. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 3
+                 */
+                frequency: number | null;
                 /** @example female */
                 gender: string;
+                /**
+                 * @description One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example muscle-gain
+                 */
+                goal: string | null;
                 /**
                  * @description In `units.height`
                  * @example 170.5
@@ -1435,6 +1500,11 @@ export interface paths {
                  * @example metric
                  */
                 measurement_system: string;
+                /**
+                 * @description `gym` or `home`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example gym
+                 */
+                place: string | null;
                 /** @description The units every height and weight of the User is stored and shown in */
                 units: {
                   /**
@@ -1453,6 +1523,11 @@ export interface paths {
                  * @example 60.25
                  */
                 weight: number;
+                /**
+                 * @description Minutes. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 60
+                 */
+                workout_duration: number | null;
               };
             };
           };
@@ -1503,7 +1578,7 @@ export interface paths {
     head?: never;
     /**
      * Update the User's Profile
-     * @description Changes only the given fields. A new `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.
+     * @description Changes only the given fields. A Training preference (`goal`, `place`, `experience_level`, `frequency`, `workout_duration`) sent as `null` is cleared; `age`, `gender`, `height`, `weight` and `measurement_system` can be changed but never cleared. Changing a Training preference never changes a Plan or the Weekly goal. A new `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.
      */
     patch: {
       parameters: {
@@ -1528,8 +1603,23 @@ export interface paths {
               data: {
                 /** @example 30 */
                 age: number;
+                /**
+                 * @description `beginner`, `intermediate` or `advanced`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example intermediate
+                 */
+                experience_level: string | null;
+                /**
+                 * @description Workouts a week. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 3
+                 */
+                frequency: number | null;
                 /** @example female */
                 gender: string;
+                /**
+                 * @description One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example muscle-gain
+                 */
+                goal: string | null;
                 /**
                  * @description In `units.height`
                  * @example 170.5
@@ -1540,6 +1630,11 @@ export interface paths {
                  * @example metric
                  */
                 measurement_system: string;
+                /**
+                 * @description `gym` or `home`. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example gym
+                 */
+                place: string | null;
                 /** @description The units every height and weight of the User is stored and shown in */
                 units: {
                   /**
@@ -1558,6 +1653,11 @@ export interface paths {
                  * @example 60.25
                  */
                 weight: number;
+                /**
+                 * @description Minutes. One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile
+                 * @example 60
+                 */
+                workout_duration: number | null;
               };
             };
           };
@@ -3774,6 +3874,37 @@ export interface components {
        * @example 61.5
        */
       weight?: number;
+      /**
+       * @description One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @enum {string|null}
+       */
+      experience_level?: "beginner" | "intermediate" | "advanced" | null;
+      /**
+       * @description Workouts a week. One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @example 4
+       */
+      frequency?: number | null;
+      /**
+       * @description One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @enum {string|null}
+       */
+      goal?:
+        | "muscle-gain"
+        | "fat-loss"
+        | "recomposition"
+        | "strength-performance"
+        | "general-health-fitness"
+        | null;
+      /**
+       * @description One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @enum {string|null}
+       */
+      place?: "gym" | "home" | null;
+      /**
+       * @description Minutes. One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @example 60
+       */
+      workout_duration?: number | null;
     };
     WholeProfile: {
       /** @example 31 */
@@ -3795,6 +3926,37 @@ export interface components {
        * @example 61.5
        */
       weight: number;
+      /**
+       * @description One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @enum {string|null}
+       */
+      experience_level?: "beginner" | "intermediate" | "advanced" | null;
+      /**
+       * @description Workouts a week. One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @example 4
+       */
+      frequency?: number | null;
+      /**
+       * @description One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @enum {string|null}
+       */
+      goal?:
+        | "muscle-gain"
+        | "fat-loss"
+        | "recomposition"
+        | "strength-performance"
+        | "general-health-fitness"
+        | null;
+      /**
+       * @description One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @enum {string|null}
+       */
+      place?: "gym" | "home" | null;
+      /**
+       * @description Minutes. One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal
+       * @example 60
+       */
+      workout_duration?: number | null;
     };
     WeeklyGoalChange: {
       /**
