@@ -27,10 +27,16 @@ type BuiltQuestion = keyof typeof QUESTION_ROUTES;
 export type QuestionRoute = (typeof QUESTION_ROUTES)[BuiltQuestion];
 
 /**
- * Where the questions lead once the last one is answered: today's sign-up,
- * until the account step of the new onboarding is built.
+ * Where the questions lead once the last one is answered: the account step,
+ * "Let's create your account" (Apple, Google or email).
  */
-export const AFTER_QUESTIONS = "/auth/register" as const;
+export const AFTER_QUESTIONS = "/start/account" as const;
+
+/**
+ * The one place in onboarding everyone lands once signed in from the account
+ * step, whichever way they signed up or in (`~/lib/leave-after-sign-in`).
+ */
+export const AFTER_SIGN_IN = "/start/signed-in" as const;
 
 export type OnboardingStep = QuestionRoute | typeof AFTER_QUESTIONS;
 

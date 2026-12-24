@@ -24,6 +24,7 @@ import { fakeClerk } from "~/test-utils/fake-clerk";
 import { fakeCreatorCodes } from "~/test-utils/fake-creator-codes";
 import { fakePublicApi } from "~/test-utils/fake-public-api";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
+import { fakeSignUp } from "~/test-utils/fake-sign-up";
 import { resetHaptics } from "~/test-utils/haptics-stub";
 import { clearTestQueryClients } from "~/test-utils/query-client";
 import { resetSignedInUser } from "~/test-utils/signed-in-user";
@@ -116,6 +117,7 @@ afterEach(() => {
 // which signs that User back in.
 afterEach(() => {
   fakeClerk.reset();
+  fakeSignUp.reset();
 });
 
 // Every test starts with no Creator served and no User holding a Creator

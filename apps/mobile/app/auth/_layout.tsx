@@ -9,17 +9,18 @@ import { invalidateAuthOperation } from "~/components/auth/operation";
 import { Text } from "~/components/ui/text";
 import { useHeaderItemColors } from "~/hooks/header-item-colors";
 import { useScreenBackground } from "~/hooks/screen-background";
-import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
+import { leaveAfterSignIn } from "~/lib/leave-after-sign-in";
 import { isNewOnboardingOn } from "~/lib/new-onboarding";
 
 export const unstable_settings = { initialRouteName: "index" };
 
 /**
- * Leaves the auth screens once signed in, for the tabs a log-out left
- * underneath or in their place (`leaveForWorkoutTab`, FIT-1254).
+ * Leaves the auth screens once signed in: for onboarding's landing when they
+ * were opened from its account step, otherwise for the tabs a log-out left
+ * underneath or in their place (`leaveAfterSignIn`, FIT-1254).
  */
-const ToWorkoutTab = () => {
-  useFocusEffect(leaveForWorkoutTab);
+const LeaveSignedIn = () => {
+  useFocusEffect(leaveAfterSignIn);
 
   return null;
 };
@@ -135,7 +136,7 @@ const Layout = () => {
   }
 
   if (isSignedIn) {
-    return <ToWorkoutTab />;
+    return <LeaveSignedIn />;
   }
 
   return <Stack screenOptions={screenOptions} />;
