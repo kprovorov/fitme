@@ -66,7 +66,7 @@ const SummaryScreen = () => {
       ) : null}
       {!profile && loadError ? (
         <ScrollView
-          contentContainerClassName="grow justify-center gap-4 p-6"
+          contentContainerClassName="grow justify-center gap-sm p-md"
           contentInsetAdjustmentBehavior="automatic"
         >
           <ErrorMessage className="text-center">

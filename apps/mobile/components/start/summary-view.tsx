@@ -153,21 +153,21 @@ export const SummaryView = ({
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [isWaiting, setIsWaiting] = useState(false);
-  const isFocused = useRef(false);
+  // Which press of Get my plan is waiting, so one taken back never goes on.
+  const waitingFor = useRef<symbol | null>(null);
   const scrollView = useRef<ScrollViewInstance>(null);
   const isStacked = useStackedLayout();
   const training = trainingPreferencesOf(profile);
   const failureText = failure ? profileSaveErrorMessage(t, failure) : null;
 
   useFocusEffect(
-    useCallback(() => {
-      isFocused.current = true;
-
-      return () => {
-        isFocused.current = false;
+    useCallback(
+      () => () => {
+        waitingFor.current = null;
         setIsWaiting(false);
-      };
-    }, [])
+      },
+      []
+    )
   );
 
   // iOS doesn't read an alert as it appears, so VoiceOver is told.
@@ -178,14 +178,22 @@ export const SummaryView = ({
   }, [failureText]);
 
   const getMyPlan = async () => {
+    const press = Symbol("Get my plan");
+
+    waitingFor.current = press;
     setIsWaiting(true);
     const isSaved = await saveProfileChanges(queryClient);
 
-    if (isSaved && isFocused.current) {
-      onLeave();
+    if (waitingFor.current !== press) {
+      return;
     }
 
+    waitingFor.current = null;
     setIsWaiting(false);
+
+    if (isSaved) {
+      onLeave();
+    }
   };
 
   return (

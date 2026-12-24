@@ -781,6 +781,27 @@ describe("saving the summary's changes", () => {
     expect(saved()).toMatchObject({ goal: "fat-loss" });
     expect(shown("training-goal")).toBe("Lose Weight");
   });
+
+  it("keeps what a newer read brought when it puts a saved change back", async () => {
+    await launch();
+    const resume = await holdGoal();
+
+    // Changed on another device, and read while this change was on its way.
+    backend.profiles = [];
+    backend.seedProfile(FAKE_USER_ID, { ...PROFILE, age: 41 });
+    await run(() =>
+      queryClient.refetchQueries({ queryKey: useProfileQuery.getKey() })
+    );
+    fakePublicApi.failNext("GET /v1/profile", "network");
+    await run(resume);
+    await settle(queryClient);
+
+    expect(shown("training-goal")).toBe("Lose Weight");
+    expect(shown("summary-age")).toBe("41");
+    expect(
+      queryClient.getQueryState(useProfileQuery.getKey())?.isInvalidated
+    ).toBe(true);
+  });
 });
 
 describe("Get my plan", () => {
@@ -832,6 +853,22 @@ describe("Get my plan", () => {
     await press("Continue");
     expect(openScreens()).toEqual([SUMMARY]);
     expect(getMyPlanState()).toMatchObject({ busy: false });
+  });
+
+  it("stays taken back when the wheel closes before the save lands", async () => {
+    await launch();
+    const resume = await holdGoal();
+    await fireEvent.press(screen.getByRole("button", { name: "Get my plan" }));
+    await fireEvent.press(screen.getByTestId("summary-age"));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    expect(openScreens()).toEqual([SUMMARY]);
+    expect(getMyPlanState()).toMatchObject({ busy: false });
+
+    await run(resume);
+    await settle(queryClient);
+
+    expect(saved()).toMatchObject({ goal: "fat-loss" });
+    expect(openScreens()).toEqual([SUMMARY]);
   });
 });
 

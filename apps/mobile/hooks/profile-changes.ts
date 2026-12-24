@@ -86,8 +86,9 @@ const saveInOrder = async (
 export const saveProfileChanges = (client: QueryClient): Promise<boolean> => {
   const own = profileChangesQueue();
 
-  if (own === null) {
-    return Promise.resolve(true);
+  // None made, or another User's, which aren't this one's to wait for.
+  if (own === null || own.userId !== signedInUserId()) {
+    return Promise.resolve(signedInUserId() !== null);
   }
 
   if (own.saving === null) {

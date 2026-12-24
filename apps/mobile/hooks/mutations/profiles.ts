@@ -6,6 +6,7 @@ import { createMutation } from "react-query-kit";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
 import { getClerk } from "~/lib/clerk";
+import { withProfileChange } from "~/lib/profile-change";
 import { publicApi } from "~/lib/public-api";
 import {
   NO_TRAINING_PREFERENCES,
@@ -260,9 +261,9 @@ export const useUpdateProfileMutation = createMutation<
 /**
  * One change of the saved Profile, `PATCH /v1/profile`, whose answer then
  * shows as the Profile. A read that landed meanwhile has the Profile read
- * again instead, and should that read fail too the answer still shows: it's
- * newer than what the change started from. Run one after another by
- * `~/hooks/profile-changes`, never on its own.
+ * again instead, and should that read fail too the change, which is saved, is
+ * put into the Profile shown, still to be read again. Run one after another
+ * by `~/hooks/profile-changes`, never on its own.
  */
 export const useChangeProfileMutation = createMutation<
   Profile,
@@ -272,7 +273,7 @@ export const useChangeProfileMutation = createMutation<
 >({
   mutationFn: changeProfile,
   onMutate: rememberProfileWrite,
-  onSuccess: async (profile, _variables, starter, { client }) => {
+  onSuccess: async (profile, change, starter, { client }) => {
     const queryKey = useProfileQuery.getKey();
     const seeded = await seedProfile(client, profile, starter);
 
@@ -280,7 +281,12 @@ export const useChangeProfileMutation = createMutation<
       seeded === "superseded" &&
       client.getQueryState(queryKey)?.isInvalidated
     ) {
-      client.setQueryData(queryKey, profile);
+      client.setQueryData(
+        queryKey,
+        (shown: Profile | null | undefined) =>
+          shown && withProfileChange(shown, change)
+      );
+      await client.invalidateQueries({ queryKey, refetchType: "none" });
     }
   },
 });

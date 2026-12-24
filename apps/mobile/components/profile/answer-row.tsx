@@ -57,11 +57,14 @@ const AnswerRowContent = ({
     </Text>
   );
 
+  // As wide for either chevron, so every row's value ends at the same edge.
   const symbol = (
-    <SymbolImage
-      className="text-footnote text-muted-foreground shrink-0"
-      name={chevron}
-    />
+    <View className="w-3.5 shrink-0 items-center">
+      <SymbolImage
+        className="text-footnote text-muted-foreground"
+        name={chevron}
+      />
+    </View>
   );
 
   return (
