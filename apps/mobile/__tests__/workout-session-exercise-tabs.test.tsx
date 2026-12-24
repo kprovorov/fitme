@@ -79,8 +79,6 @@ jest.mock("~/lib/clerk", () => ({
   >("~/test-utils/signed-in-user").getCurrentUserId,
 }));
 
-jest.mock("@sentry/react-native", () => ({ captureException: jest.fn() }));
-
 jest.mock("react-native-keyboard-controller", () => {
   const { ScrollView } =
     jest.requireActual<typeof import("react-native")>("react-native");
@@ -410,6 +408,16 @@ describe("the Exercise tabs", () => {
     expect(tabNames()).toContain("Bench Press, sets logged: 1 of 2");
   });
 
+  it("stays on an Exercise after its last set", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+
+    await fireEvent.press(screen.getByTestId("log-set-button-2"));
+    await settle(queryClient);
+
+    expect(pathname).toBe(SQUAT);
+    expect(tabNames()).toContain("Squat, sets logged: 2 of 2");
+  });
+
   it("keeps a running rest counting across a switch, naming the next set on screen", async () => {
     Object.assign(setOf("s1-e2-s1") ?? {}, { rest_recommended: 60 });
     await open(ROUTINE, SESSION, BENCH);
@@ -577,5 +585,30 @@ describe("in Ukrainian", () => {
       "Жим лежачи, записано підходів: 0 з 2",
       "Станова тяга, записано підходів: 2 з 2",
     ]);
+  });
+
+  it("asks about an unsaved note in the App language before switching", async () => {
+    setDeviceLanguages(["uk-UA"]);
+    seedSession();
+    await open(ROUTINE, SESSION, SQUAT);
+    await fireEvent.press(screen.getByTestId("exercise-note-add"));
+    await fireEvent.changeText(
+      screen.getByTestId("exercise-note-field"),
+      "Сидіння на 4."
+    );
+
+    await tap("Жим лежачи, записано підходів: 0 з 2");
+
+    expect(alerts()).toEqual(["Скасувати нотатку?"]);
+
+    await answerAlert("Скасувати зміни");
+
+    expect(pathname).toBe(BENCH);
+    expect(
+      screen.getByRole("tab", {
+        name: "Жим лежачи, записано підходів: 0 з 2",
+        selected: true,
+      })
+    ).toBeTruthy();
   });
 });

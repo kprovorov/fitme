@@ -10,7 +10,10 @@ import type { ReactNode } from "react";
 
 import { useAskToDiscardNote } from "~/hooks/note-editing";
 
-/** Which of a Screen's note editors hold text not saved yet, by editor. */
+/**
+ * Which of a Screen's note editors hold text not saved yet, by editor. Read
+ * only when asked: a change re-renders nothing, so never read it in render.
+ */
 type UnsavedNotes = Map<string, boolean>;
 
 const UnsavedNotesContext = createContext<UnsavedNotes | null>(null);

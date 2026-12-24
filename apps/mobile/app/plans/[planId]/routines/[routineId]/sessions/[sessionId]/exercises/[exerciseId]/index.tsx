@@ -1,4 +1,9 @@
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  Stack,
+  useLocalSearchParams,
+  useNavigation,
+  useRouter,
+} from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
@@ -45,6 +50,36 @@ const HISTORY_NEAR_END_THRESHOLD = 0.5;
 
 /** How often scrolling reports its position, in milliseconds. */
 const SCROLL_EVENT_THROTTLE_MS = 16;
+
+/**
+ * Switching the Exercise on screen (its tabs), and the note editors it asks
+ * about first: they say whether they hold unsaved text, since a switch isn't
+ * a navigation their own leave guard sees. It changes the Exercise in this
+ * route, so back still goes to the Workout Session however often the User
+ * switched; the content starts over (keyed by the Exercise): at the top, reps
+ * or weight typed but not logged dropped. The rest, the screen's, keeps
+ * counting.
+ */
+const useExerciseSwitch = () => {
+  const router = useRouter();
+  const navigation = useNavigation();
+  const { askBeforeDroppingNotes, notes } = useUnsavedNotes();
+
+  const switchTo = useCallback(
+    (id: string) => {
+      askBeforeDroppingNotes(() => {
+        // A Discard answered after the screens moved on (the session ended
+        // elsewhere) would set another Screen's params.
+        if (navigation.isFocused()) {
+          router.setParams({ exerciseId: id });
+        }
+      });
+    },
+    [askBeforeDroppingNotes, navigation, router]
+  );
+
+  return { switchTo, unsavedNotes: notes };
+};
 
 const WorkoutSessionExerciseScreen = () => {
   const { t } = useTranslation();
@@ -148,22 +183,7 @@ const WorkoutSessionExerciseScreen = () => {
 
   const endRest = useCallback(() => setRest(null), []);
 
-  // The note editors on screen say whether they hold unsaved text: switching
-  // Exercise isn't a navigation, so their own leave guard never sees it.
-  const { askBeforeDroppingNotes, notes: unsavedNotes } = useUnsavedNotes();
-
-  // A switch changes the Exercise in this route, so back still goes to the
-  // Workout Session however often the User switched. The content starts over
-  // (keyed by the Exercise): at the top, reps or weight typed but not logged
-  // dropped. The rest, the screen's, keeps counting.
-  const switchTo = useCallback(
-    (id: string) => {
-      askBeforeDroppingNotes(() => {
-        router.setParams({ exerciseId: id });
-      });
-    },
-    [askBeforeDroppingNotes, router]
-  );
+  const { switchTo, unsavedNotes } = useExerciseSwitch();
 
   // The Exercise whose content has scrolled: a line under the tabs then.
   const [scrolledExerciseId, setScrolledExerciseId] = useState<string | null>(

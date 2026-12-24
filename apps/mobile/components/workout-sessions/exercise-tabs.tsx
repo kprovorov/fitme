@@ -87,13 +87,13 @@ const ExerciseTab = ({
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
       className={cn(
-        "rounded-2xl",
+        "border-continuous rounded-2xl",
         isSelected ? "bg-card border-primary border-2 p-1" : "p-1.5"
       )}
       onLayout={onLayout}
       onPress={onPress}
     >
-      <View className="overflow-hidden rounded-xl">
+      <View className="border-continuous overflow-hidden rounded-xl">
         <ExerciseImage
           exercise={exercise}
           radius={THUMBNAIL_RADIUS}
