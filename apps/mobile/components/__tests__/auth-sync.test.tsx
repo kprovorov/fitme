@@ -17,6 +17,11 @@ import {
 import { analytics } from "~/lib/analytics";
 import { getClerk } from "~/lib/clerk";
 import { claimOnboarding } from "~/lib/onboarding";
+import {
+  readOnboardingDraft,
+  updateOnboardingDraft,
+  withAnswer,
+} from "~/lib/onboarding-draft";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeClerk } from "~/test-utils/fake-clerk";
 import { fakeCreatorCodes } from "~/test-utils/fake-creator-codes";
@@ -130,6 +135,65 @@ describe("AuthSync", () => {
     await after(() => signInAs(FAKE_USER_ID));
 
     expect(claimOnboarding(FAKE_USER_ID)).toBe(true);
+  });
+
+  describe("the onboarding draft", () => {
+    /** A draft answered by `ownerId`, or before there is an account. */
+    const answerGoal = (ownerId: string | null) =>
+      updateOnboardingDraft(ownerId, (draft) =>
+        withAnswer(draft, "goal", "fat-loss", { confirmed: true })
+      );
+
+    it("becomes the signed-in User's, so the next one never reads it", async () => {
+      signInAs(null);
+      answerGoal(null);
+
+      const { after } = await renderAuthSync();
+      await after(() => signInAs(FAKE_USER_ID));
+
+      expect(readOnboardingDraft(FAKE_USER_ID)?.ownerId).toBe(FAKE_USER_ID);
+      expect(readOnboardingDraft("user_bo")).toBeNull();
+    });
+
+    it("is deleted when the User signs out", async () => {
+      signInAs(null);
+      answerGoal(null);
+      const { after } = await renderAuthSync();
+      await after(() => signInAs(FAKE_USER_ID));
+
+      await after(() => signInAs(null));
+      await after(() => {
+        fakeClerk.setUser({
+          emailAddresses: ["bo@example.com"],
+          id: "user_bo",
+        });
+        signInAs("user_bo");
+      });
+
+      expect(readOnboardingDraft("user_bo")).toBeNull();
+      expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+    });
+
+    it("is deleted at launch when its User's session ended while the app was closed", async () => {
+      answerGoal(FAKE_USER_ID);
+      signInAs(null);
+
+      const { after } = await renderAuthSync();
+      await after(() => fakeClerk.setLoaded(true));
+
+      expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+    });
+
+    it("stays while nobody has signed in yet", async () => {
+      signInAs(null);
+      answerGoal(null);
+
+      await renderAuthSync();
+
+      expect(readOnboardingDraft(null)?.answers.goal?.confirmed).toBe(
+        "fat-loss"
+      );
+    });
   });
 
   describe("identify", () => {

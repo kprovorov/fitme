@@ -14,6 +14,10 @@ import { analytics } from "~/lib/analytics";
 import { IS_E2E } from "~/lib/constants";
 import { CREATOR_CODE_ATTRIBUTE, creatorCodeOf } from "~/lib/creator-code";
 import { forgetOpenedOnboarding } from "~/lib/onboarding";
+import {
+  claimOnboardingDraft,
+  forgetOwnedOnboardingDraft,
+} from "~/lib/onboarding-draft";
 
 /** The Profile's measurement system as it has it, or nothing for one unknown. */
 const knownMeasurementSystem = (
@@ -40,6 +44,9 @@ const sameTraits = (a: AnalyticsTraits, b: AnalyticsTraits): boolean =>
  * sign-out clears the query cache, the Attachments picked for Arnold and the
  * sets added to a Workout Session but not logged, forgets that onboarding was
  * opened, and logs out of RevenueCat.
+ * The onboarding draft (`lib/onboarding-draft.ts`) is the signed-in User's
+ * alone: one with no owner is theirs as they sign in, and whenever nobody is
+ * signed in, however the session ended, a draft with an owner is deleted.
  * RevenueCat gets the User's email and name, and their Creator code as the
  * `creator_code` attribute whenever they have one (ADR 0032), so a reinstall
  * or a call that failed when the code was accepted puts it back.
@@ -82,6 +89,9 @@ const AuthSync = () => {
       // is identified, so this runs once per sign-out.
       identified.current = null;
       void analytics.reset();
+      // Here rather than below, so a session that ended while the app was
+      // closed takes its draft with it too.
+      forgetOwnedOnboardingDraft();
 
       if (signedInUserId.current) {
         signedInUserId.current = null;
@@ -103,6 +113,7 @@ const AuthSync = () => {
 
     const isNewUser = signedInUserId.current !== userId;
     signedInUserId.current = userId;
+    claimOnboardingDraft(userId);
 
     if (isNewUser) {
       // Screens outside the tabs (deep links) can query before Clerk loads,
