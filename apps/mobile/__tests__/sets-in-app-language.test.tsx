@@ -99,6 +99,12 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 
+// The toasts' root view: the real module's bindings fail against Reanimated's
+// stand-in above.
+jest.mock("react-native-gesture-handler", () =>
+  jest.requireActual("~/test-utils/gesture-handler-stub")
+);
+
 jest.mock("~/components/exercises/exercise-image", () => () => null);
 
 jest.mock("~/components/exercises/exercise-video", () => () => null);

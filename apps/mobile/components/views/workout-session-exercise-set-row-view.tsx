@@ -11,6 +11,7 @@ import { SET_NOTE_SENTRY_LABEL, SetNote } from "~/components/notes/set-note";
 import { SymbolImage } from "~/components/symbol-image";
 import type { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import { dropGoneAddedSet } from "~/hooks/added-sets";
+import { hasMovedOnFrom } from "~/hooks/ended-workout-session";
 import { reportWorkoutSetTracked } from "~/hooks/finish-workout-suggestion";
 import { useNoteRateLimitWait } from "~/hooks/note-editing";
 import { useOpenSetNote } from "~/hooks/open-set-note";
@@ -26,6 +27,7 @@ import {
 } from "~/hooks/queries/workout-sessions";
 import type {
   PreviousSet,
+  WorkoutSession,
   WorkoutSessionSet,
 } from "~/hooks/queries/workout-sessions";
 import { hasRefusingSessionEnded } from "~/hooks/refused-session-write";
@@ -36,7 +38,9 @@ import {
   formatSetTarget,
   formatSetWeight,
 } from "~/lib/set-inputs";
+import { showToast } from "~/lib/toast";
 import { cn } from "~/lib/utils";
+import { signedInUserId } from "~/lib/write-answers";
 
 import WorkoutSessionExerciseSetForm, {
   SET_NUMBER_COLUMN_CLASS,
@@ -48,6 +52,11 @@ import SetSwipeRow from "../workout-sessions/set-swipe-row";
 
 interface WorkoutSessionExerciseSetRowViewProps {
   exerciseId: string;
+  /**
+   * The Exercise's name as shown, for the toast a save failing after the row
+   * is gone shows.
+   */
+  exerciseName: string;
   /**
    * A set not saved yet: the reps and weight it starts from (the set before
    * it), 0 for each one not given.
@@ -360,9 +369,16 @@ const useLoggedSetNote = ({
  * A row's failed save: its message under the row (a 429 its wait), the
  * Workout Session read again at once when the refusal may mean it ended or
  * the set is gone, and `rereadSession` for the set's note too.
+ *
+ * A save outlives its row (the User went back while it was on its way), and
+ * its failure then shows in a toast naming the Exercise, since nothing else
+ * would say the set stayed unlogged. Neither shows once the User who logged
+ * the set has signed out, nor for a Workout Session that has ended, whose
+ * screens move on. Call `startSave` as a save is sent.
  */
 const useSetSaveError = (
   exerciseId: string,
+  exerciseName: string,
   workoutSessionExerciseSet: WorkoutSessionSet | null,
   sessionId: string
 ) => {
@@ -370,24 +386,82 @@ const useSetSaveError = (
   const queryClient = useQueryClient();
   const isNewSet = workoutSessionExerciseSet === null;
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Whether the row is still on screen, to show its own error.
+  const isShown = useRef(false);
+  // The Exercise's name as last shown: nothing renders the row once it's gone.
+  const shownName = useRef(exerciseName);
+  // Who sent the save: nothing shows once someone else is signed in.
+  const savedBy = useRef<string | null>(null);
 
-  // The read takes a set that's gone away; until one lands, or when it fails,
-  // the row stays with its error.
-  const rereadSession = async () => {
-    const queryKey = useWorkoutSessionQuery.getKey({ sessionId });
-    await queryClient.invalidateQueries({ queryKey });
+  useEffect(() => {
+    isShown.current = true;
+
+    return () => {
+      isShown.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    shownName.current = exerciseName;
+  }, [exerciseName]);
+
+  const startSave = () => {
+    savedBy.current = signedInUserId();
+  };
+
+  // A set added here and never read, gone once a read that landed lacks it:
+  // the phone's own copy would keep its row.
+  const dropIfRead = () => {
+    const read = queryClient.getQueryState(
+      useWorkoutSessionQuery.getKey({ sessionId })
+    );
 
     // A failed read, or one that never ran, leaves it invalidated.
-    const read = queryClient.getQueryState(queryKey);
-
     if (!isNewSet && read?.status === "success" && !read.isInvalidated) {
-      // Added here and never read: the phone's own copy would keep its row.
       dropGoneAddedSet(exerciseId, workoutSessionExerciseSet.id);
     }
   };
 
+  // The read takes a set that's gone away; until one lands, or when it fails,
+  // the row stays with its error.
+  const rereadSession = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: useWorkoutSessionQuery.getKey({ sessionId }),
+    });
+    dropIfRead();
+  };
+
   const showSaveError = (error: Error) => {
+    if (signedInUserId() !== savedBy.current) {
+      return;
+    }
+
     const waitSeconds = rateLimitedFor(error);
+
+    // The row is gone: a toast, naming the Exercise, since the User may be
+    // anywhere in the session by now. Not once the session has ended (its
+    // screens moved on, it reads finished, or its read was dropped as
+    // gone), whatever the failure: no retry could land.
+    if (!isShown.current) {
+      const read = queryClient.getQueryData<WorkoutSession>(
+        useWorkoutSessionQuery.getKey({ sessionId })
+      );
+
+      if (!read || read.finished_at || hasMovedOnFrom(queryClient, sessionId)) {
+        return;
+      }
+
+      showToast(
+        waitSeconds === null
+          ? t("sets.errors.saveNamed", { exercise: shownName.current })
+          : t("sets.errors.rateLimitedNamed", {
+              exercise: shownName.current,
+              seconds: waitSeconds,
+            })
+      );
+
+      return;
+    }
 
     // Never the backend's message: the User can't act on a Postgres error.
     // Kept neutral, since a lost connection isn't the only way a save fails.
@@ -402,13 +476,40 @@ const useSetSaveError = (
   };
 
   const handleSaveError = (error: Error) => {
+    // Answered for nobody: the cache was cleared on sign-out.
+    if (signedInUserId() !== savedBy.current) {
+      return;
+    }
+
+    const isGone = error instanceof ApiError && error.code === "not_found";
+
     // Finished elsewhere: read at once, so its screens move on to the
-    // Summary without waiting for the next poll, and say nothing then.
-    if (error instanceof ApiError && error.code === "session_finished") {
+    // Summary without waiting for the next poll, and say nothing then. So
+    // for a set gone once its row is: the session may be gone with it.
+    if (
+      (error instanceof ApiError && error.code === "session_finished") ||
+      (isGone && !isShown.current)
+    ) {
       void (async () => {
-        if (!(await hasRefusingSessionEnded(queryClient, sessionId, error))) {
-          showSaveError(error);
+        if (await hasRefusingSessionEnded(queryClient, sessionId, error)) {
+          return;
         }
+
+        if (isGone) {
+          dropIfRead();
+
+          // The Exercise removed (the User's own doing, on the cards): its
+          // set went with it, which is no failure to report.
+          const read = queryClient.getQueryData<WorkoutSession>(
+            useWorkoutSessionQuery.getKey({ sessionId })
+          );
+
+          if (read && !read.exercises.some(({ id }) => id === exerciseId)) {
+            return;
+          }
+        }
+
+        showSaveError(error);
       })();
 
       return;
@@ -418,16 +519,17 @@ const useSetSaveError = (
 
     // Removed elsewhere (an MCP client, Arnold, another device), or the
     // session gone, whose screens then close.
-    if (error instanceof ApiError && error.code === "not_found") {
+    if (isGone) {
       void rereadSession();
     }
   };
 
-  return { handleSaveError, rereadSession, saveError, setSaveError };
+  return { handleSaveError, rereadSession, saveError, setSaveError, startSave };
 };
 
 const WorkoutSessionExerciseSetRowView = ({
   exerciseId,
+  exerciseName,
   initialValues,
   workoutSessionExerciseSet,
   locked = false,
@@ -477,8 +579,13 @@ const WorkoutSessionExerciseSetRowView = ({
   const isDone = loggedReps !== null || justLogged;
   const isEditable = !readOnly && (!isDone || isEditing);
 
-  const { handleSaveError, rereadSession, saveError, setSaveError } =
-    useSetSaveError(exerciseId, workoutSessionExerciseSet, sessionId);
+  const { handleSaveError, rereadSession, saveError, setSaveError, startSave } =
+    useSetSaveError(
+      exerciseId,
+      exerciseName,
+      workoutSessionExerciseSet,
+      sessionId
+    );
 
   const trackSetCompleted = () => {
     if (isTrackPending.current) {
@@ -550,6 +657,7 @@ const WorkoutSessionExerciseSetRowView = ({
 
     isTrackPending.current = true;
     previousRepsCompleted.current = repsCompleted;
+    startSave();
 
     if (isNewSet) {
       createWorkoutSessionExerciseSet({

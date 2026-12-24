@@ -24,6 +24,8 @@ import WorkoutSessionExerciseSetRowView from "./workout-session-exercise-set-row
 
 interface WorkoutSessionExerciseSetsTableViewProps {
   exerciseId: string;
+  /** The Exercise's name as shown, for a failed save's toast. */
+  exerciseName: string;
   /**
    * How many lines of a set's note show (the Workout Session's cards, 2); the
    * whole note without.
@@ -70,6 +72,7 @@ const NO_PREVIOUS_SETS: readonly PreviousSet[] = [];
 
 const WorkoutSessionExerciseSetsTableView = ({
   exerciseId,
+  exerciseName,
   noteLines,
   onSetLogged,
   previousSets = NO_PREVIOUS_SETS,
@@ -133,6 +136,7 @@ const WorkoutSessionExerciseSetsTableView = ({
         return (
           <WorkoutSessionExerciseSetRowView
             exerciseId={exerciseId}
+            exerciseName={exerciseName}
             initialValues={set ? undefined : addedSetValues}
             key={id}
             locked={locked}
