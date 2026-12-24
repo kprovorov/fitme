@@ -1230,7 +1230,9 @@
     },
     "errors": {
       "save": "このセットを保存できませんでした。もう一度お試しください。",
-      "rateLimited": "リクエストが多すぎます。{{seconds, number}}秒後にお試しください。"
+      "rateLimited": "リクエストが多すぎます。{{seconds, number}}秒後にお試しください。",
+      "saveNamed": "「{{exercise}}」のセットを保存できませんでした。もう一度お試しください。",
+      "rateLimitedNamed": "「{{exercise}}」のセットを保存できませんでした。{{seconds, number}}秒後にお試しください。"
     },
     "remove": {
       "button": "削除",
@@ -1442,7 +1444,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "種目を読み込めませんでした",
     "howTo": "やり方",
-    "guideHint": "種目のガイドを開きます"
+    "guideHint": "種目のガイドを開きます",
+    "tab": "{{exercise}}、記録済みのセット：{{total, number}}セット中{{logged, number}}セット"
   },
   "workoutSummary": {
     "title": "ワークアウト完了！",

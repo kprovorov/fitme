@@ -1230,7 +1230,9 @@
     },
     "errors": {
       "save": "無法儲存此組，請再試一次。",
-      "rateLimited": "請求過於頻繁，請在{{seconds, number}}秒後再試一次。"
+      "rateLimited": "請求過於頻繁，請在{{seconds, number}}秒後再試一次。",
+      "saveNamed": "無法儲存「{{exercise}}」的這一組，請再試一次。",
+      "rateLimitedNamed": "無法儲存「{{exercise}}」的這一組，請在{{seconds, number}}秒後再試一次。"
     },
     "remove": {
       "button": "移除",
@@ -1442,7 +1444,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "無法載入動作",
     "howTo": "怎麼練？",
-    "guideHint": "開啟動作指南"
+    "guideHint": "開啟動作指南",
+    "tab": "{{exercise}}，已紀錄{{logged, number}}組，共{{total, number}}組"
   },
   "workoutSummary": {
     "title": "訓練完成！",

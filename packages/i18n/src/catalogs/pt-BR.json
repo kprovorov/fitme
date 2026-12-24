@@ -1322,7 +1322,9 @@
     },
     "errors": {
       "save": "Não foi possível salvar esta série. Tente novamente.",
-      "rateLimited": "Muitas solicitações. Tente novamente em {{seconds, number}} s."
+      "rateLimited": "Muitas solicitações. Tente novamente em {{seconds, number}} s.",
+      "saveNamed": "Não foi possível salvar sua série de “{{exercise}}”. Tente novamente.",
+      "rateLimitedNamed": "Não foi possível salvar sua série de “{{exercise}}”. Tente novamente em {{seconds, number}} s."
     },
     "remove": {
       "button": "Remover",
@@ -1554,7 +1556,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "Não foi possível carregar o exercício",
     "howTo": "Como fazer?",
-    "guideHint": "Abre o guia do exercício"
+    "guideHint": "Abre o guia do exercício",
+    "tab": "{{exercise}}, séries registradas: {{logged, number}} de {{total, number}}"
   },
   "workoutSummary": {
     "title": "Treino concluído!",

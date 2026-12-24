@@ -1276,7 +1276,9 @@
     },
     "errors": {
       "save": "Deze set kon niet worden opgeslagen. Probeer het opnieuw.",
-      "rateLimited": "Te veel verzoeken. Probeer het over {{seconds, number}} s opnieuw."
+      "rateLimited": "Te veel verzoeken. Probeer het over {{seconds, number}} s opnieuw.",
+      "saveNamed": "Je set van ‘{{exercise}}’ kon niet worden opgeslagen. Probeer het opnieuw.",
+      "rateLimitedNamed": "Je set van ‘{{exercise}}’ kon niet worden opgeslagen. Probeer het over {{seconds, number}} s opnieuw."
     },
     "remove": {
       "button": "Verwijderen",
@@ -1498,7 +1500,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "Oefening laden mislukt",
     "howTo": "Hoe werkt het?",
-    "guideHint": "Opent de uitleg van de oefening"
+    "guideHint": "Opent de uitleg van de oefening",
+    "tab": "{{exercise}}, geregistreerde sets: {{logged, number}} van {{total, number}}"
   },
   "workoutSummary": {
     "title": "Training voltooid!",

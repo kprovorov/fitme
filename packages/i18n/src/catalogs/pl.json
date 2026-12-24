@@ -1368,7 +1368,9 @@
     },
     "errors": {
       "save": "Nie udało się zapisać tej serii. Spróbuj ponownie.",
-      "rateLimited": "Zbyt wiele żądań. Spróbuj ponownie za {{seconds, number}} s."
+      "rateLimited": "Zbyt wiele żądań. Spróbuj ponownie za {{seconds, number}} s.",
+      "saveNamed": "Nie udało się zapisać serii ćwiczenia „{{exercise}}”. Spróbuj ponownie.",
+      "rateLimitedNamed": "Nie udało się zapisać serii ćwiczenia „{{exercise}}”. Spróbuj ponownie za {{seconds, number}} s."
     },
     "remove": {
       "button": "Usuń",
@@ -1610,7 +1612,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "Nie udało się wczytać ćwiczenia",
     "howTo": "Jak wykonać?",
-    "guideHint": "Otwiera instrukcję ćwiczenia"
+    "guideHint": "Otwiera instrukcję ćwiczenia",
+    "tab": "{{exercise}}, zapisane serie: {{logged, number}} z {{total, number}}"
   },
   "workoutSummary": {
     "title": "Trening ukończony!",

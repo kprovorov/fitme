@@ -1368,7 +1368,9 @@
     },
     "errors": {
       "save": "Не вдалося зберегти підхід. Спробуйте ще раз.",
-      "rateLimited": "Забагато запитів. Спробуйте ще раз через {{seconds, number}} с."
+      "rateLimited": "Забагато запитів. Спробуйте ще раз через {{seconds, number}} с.",
+      "saveNamed": "Не вдалося зберегти підхід у вправі «{{exercise}}». Спробуйте ще раз.",
+      "rateLimitedNamed": "Не вдалося зберегти підхід у вправі «{{exercise}}». Спробуйте ще раз через {{seconds, number}} с."
     },
     "remove": {
       "button": "Видалити",
@@ -1610,7 +1612,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "Не вдалося завантажити вправу",
     "howTo": "Як виконувати?",
-    "guideHint": "Відкриває інструкцію до вправи"
+    "guideHint": "Відкриває інструкцію до вправи",
+    "tab": "{{exercise}}, записано підходів: {{logged, number}} з {{total, number}}"
   },
   "workoutSummary": {
     "title": "Тренування завершено!",

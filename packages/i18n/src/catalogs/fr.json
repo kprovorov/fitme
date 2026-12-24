@@ -1322,7 +1322,9 @@
     },
     "errors": {
       "save": "Impossible d'enregistrer cette série. Réessaie.",
-      "rateLimited": "Trop de requêtes. Réessaie dans {{seconds, number}} s."
+      "rateLimited": "Trop de requêtes. Réessaie dans {{seconds, number}} s.",
+      "saveNamed": "Impossible d'enregistrer ta série de « {{exercise}} ». Réessaie.",
+      "rateLimitedNamed": "Impossible d'enregistrer ta série de « {{exercise}} ». Réessaie dans {{seconds, number}} s."
     },
     "remove": {
       "button": "Retirer",
@@ -1554,7 +1556,8 @@
   "workoutSessionExercise": {
     "loadErrorTitle": "Impossible de charger l'exercice",
     "howTo": "Comment faire ?",
-    "guideHint": "Ouvre le guide de l'exercice"
+    "guideHint": "Ouvre le guide de l'exercice",
+    "tab": "{{exercise}}, séries enregistrées : {{logged, number}} sur {{total, number}}"
   },
   "workoutSummary": {
     "title": "Séance terminée !",
