@@ -114,6 +114,7 @@
         "get_exercise_guide": "A procurar exercícios…",
         "get_exercise_history": "A ler o teu histórico…",
         "get_lifetime_totals": "A ler o teu histórico…",
+        "get_open_workout": "A ler o teu histórico…",
         "get_open_workout_session": "A ler o teu histórico…",
         "get_plan": "A ler o teu plano…",
         "get_plans": "A ler o teu plano…",
@@ -122,10 +123,12 @@
         "get_workouts_history": "A ler o teu histórico…",
         "list_exercise_notes": "A trabalhar…",
         "propose_plan": "A trabalhar…",
+        "remove_set_from_workout": "A guardar…",
         "remove_set_from_workout_session": "A guardar…",
         "search_exercises": "A procurar exercícios…",
         "set_exercise_note": "A guardar…",
         "set_workout_session_set_note": "A guardar…",
+        "set_workout_set_note": "A guardar…",
         "show_exercise_history": "A ler o teu histórico…",
         "show_exercises": "A procurar exercícios…",
         "show_lifetime_totals": "A ler o teu histórico…",
@@ -133,6 +136,7 @@
         "show_profile": "A ler o teu perfil…",
         "show_routine": "A ler a tua rotina…",
         "show_weekly_goal": "A ler o teu histórico…",
+        "show_workout": "A ler o teu histórico…",
         "show_workout_session": "A ler o teu histórico…",
         "update_user_profile": "A guardar…"
       }

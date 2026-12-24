@@ -114,6 +114,7 @@
         "get_exercise_guide": "Cerco esercizi…",
         "get_exercise_history": "Leggo il tuo storico…",
         "get_lifetime_totals": "Leggo il tuo storico…",
+        "get_open_workout": "Leggo il tuo storico…",
         "get_open_workout_session": "Leggo il tuo storico…",
         "get_plan": "Leggo il tuo piano…",
         "get_plans": "Leggo il tuo piano…",
@@ -122,10 +123,12 @@
         "get_workouts_history": "Leggo il tuo storico…",
         "list_exercise_notes": "Al lavoro…",
         "propose_plan": "Al lavoro…",
+        "remove_set_from_workout": "Salvataggio…",
         "remove_set_from_workout_session": "Salvataggio…",
         "search_exercises": "Cerco esercizi…",
         "set_exercise_note": "Salvataggio…",
         "set_workout_session_set_note": "Salvataggio…",
+        "set_workout_set_note": "Salvataggio…",
         "show_exercise_history": "Leggo il tuo storico…",
         "show_exercises": "Cerco esercizi…",
         "show_lifetime_totals": "Leggo il tuo storico…",
@@ -133,6 +136,7 @@
         "show_profile": "Leggo il tuo profilo…",
         "show_routine": "Leggo la tua scheda…",
         "show_weekly_goal": "Leggo il tuo storico…",
+        "show_workout": "Leggo il tuo storico…",
         "show_workout_session": "Leggo il tuo storico…",
         "update_user_profile": "Salvataggio…"
       }

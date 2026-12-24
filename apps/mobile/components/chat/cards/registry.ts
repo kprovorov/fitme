@@ -31,6 +31,8 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
     drawnWhile: "held",
   },
   // The Routine card under its old name (ADR 0029): never announced, drawn
-  // for a result a Conversation saved before the app announced `routine`.
+  // for a result a Conversation saved before the app announced `routine`. The
+  // shared list's `workout` card, which has the same tool name, is a Workout's
+  // (ADR 0036), which this build doesn't draw or announce yet.
   show_workout: { announced: false, Card: RoutineCard },
 };

@@ -5,15 +5,18 @@ import type { AppLanguage, ArnoldModelId } from "./models";
  * one tool that draws it. A build sends the ids of the cards it can draw in
  * its client context (`cards`), and Arnold offers a card's tool only to a
  * build that lists it. Every card's tool is in `arnoldToolNames`.
- * `routine` (ADR 0029) is the `workout` card under its new name; `workout`
- * and its tool `show_workout` left the list once the minimum version gate
- * cut off the builds announcing it.
+ * `workout` is the `workout_session` card under its new name (ADR 0036): both
+ * stay listed until the minimum version gate has cut off the builds that
+ * announce `workout_session`. No build announces `workout` yet and Arnold has
+ * no `show_workout` yet. Before 2.11.0 the id `workout` meant a Routine, now
+ * the `routine` card (ADR 0029).
  */
 export const arnoldCards = [
   { id: "exercises", tool: "show_exercises" },
   { id: "routine", tool: "show_routine" },
   { id: "plan", tool: "show_plan" },
   { id: "workout_session", tool: "show_workout_session" },
+  { id: "workout", tool: "show_workout" },
   { id: "profile", tool: "show_profile" },
   { id: "exercise_history", tool: "show_exercise_history" },
   { id: "weekly_goal", tool: "show_weekly_goal" },
@@ -30,28 +33,35 @@ export const arnoldCardIds: readonly ArnoldCardId[] = arnoldCards.map(
 );
 
 /**
- * Every tool Arnold has, the only list: the mobile status line and its
- * catalog strings are keyed by it. One per file in `apps/arnold/agent/tools`:
- * the older tools, then the cards' tools, then the reads the redesign added.
+ * Every tool name of Arnold's, the only list: the mobile status line and its
+ * catalog strings are keyed by it. Each file in `apps/arnold/agent/tools` has
+ * its name here: the older tools, then the cards' tools, then the reads the
+ * redesign added. Four names have no file yet, each listed after the tool it
+ * renames (ADR 0036): `get_open_workout`, `remove_set_from_workout`,
+ * `set_workout_set_note` and `show_workout`.
  */
 export const arnoldToolNames = [
   "activate_plan",
   "get_active_plan",
   "get_exercise_guide",
   "get_open_workout_session",
+  "get_open_workout",
   "get_plans",
   "get_user_profile",
   "get_workouts_history",
   "list_exercise_notes",
   "remove_set_from_workout_session",
+  "remove_set_from_workout",
   "search_exercises",
   "set_exercise_note",
   "set_workout_session_set_note",
+  "set_workout_set_note",
   "update_user_profile",
   "show_exercises",
   "show_routine",
   "show_plan",
   "show_workout_session",
+  "show_workout",
   "show_profile",
   "show_exercise_history",
   "show_weekly_goal",

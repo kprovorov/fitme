@@ -105,7 +105,7 @@ describe("client cards", () => {
     expect(clientCards([clientContext({ cards: null })])).toBeNull();
   });
 
-  it("ignores a card id that isn't one of core's, the old workout included, and a repeat", () => {
+  it("ignores a card id that isn't one of core's, and a repeat", () => {
     expect(
       clientCards([
         clientContext({
@@ -121,7 +121,7 @@ describe("client cards", () => {
           ],
         }),
       ])
-    ).toStrictEqual(["routine", "plan"]);
+    ).toStrictEqual(["routine", "workout", "plan"]);
   });
 
   it("reads the latest client context's list", () => {

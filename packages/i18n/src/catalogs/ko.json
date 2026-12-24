@@ -108,6 +108,7 @@
         "get_exercise_guide": "운동을 검색하는 중…",
         "get_exercise_history": "기록을 읽는 중…",
         "get_lifetime_totals": "기록을 읽는 중…",
+        "get_open_workout": "기록을 읽는 중…",
         "get_open_workout_session": "기록을 읽는 중…",
         "get_plan": "플랜을 읽는 중…",
         "get_plans": "플랜을 읽는 중…",
@@ -116,10 +117,12 @@
         "get_workouts_history": "기록을 읽는 중…",
         "list_exercise_notes": "작업 중…",
         "propose_plan": "작업 중…",
+        "remove_set_from_workout": "저장하는 중…",
         "remove_set_from_workout_session": "저장하는 중…",
         "search_exercises": "운동을 검색하는 중…",
         "set_exercise_note": "저장하는 중…",
         "set_workout_session_set_note": "저장하는 중…",
+        "set_workout_set_note": "저장하는 중…",
         "show_exercise_history": "기록을 읽는 중…",
         "show_exercises": "운동을 검색하는 중…",
         "show_lifetime_totals": "기록을 읽는 중…",
@@ -127,6 +130,7 @@
         "show_profile": "프로필을 읽는 중…",
         "show_routine": "루틴을 읽는 중…",
         "show_weekly_goal": "기록을 읽는 중…",
+        "show_workout": "기록을 읽는 중…",
         "show_workout_session": "기록을 읽는 중…",
         "update_user_profile": "저장하는 중…"
       }

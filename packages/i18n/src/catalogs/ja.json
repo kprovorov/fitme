@@ -108,6 +108,7 @@
         "get_exercise_guide": "エクササイズを検索中…",
         "get_exercise_history": "履歴を読み込み中…",
         "get_lifetime_totals": "履歴を読み込み中…",
+        "get_open_workout": "履歴を読み込み中…",
         "get_open_workout_session": "履歴を読み込み中…",
         "get_plan": "プランを読み込み中…",
         "get_plans": "プランを読み込み中…",
@@ -116,10 +117,12 @@
         "get_workouts_history": "履歴を読み込み中…",
         "list_exercise_notes": "処理中…",
         "propose_plan": "処理中…",
+        "remove_set_from_workout": "保存中…",
         "remove_set_from_workout_session": "保存中…",
         "search_exercises": "エクササイズを検索中…",
         "set_exercise_note": "保存中…",
         "set_workout_session_set_note": "保存中…",
+        "set_workout_set_note": "保存中…",
         "show_exercise_history": "履歴を読み込み中…",
         "show_exercises": "エクササイズを検索中…",
         "show_lifetime_totals": "履歴を読み込み中…",
@@ -127,6 +130,7 @@
         "show_profile": "プロフィールを読み込み中…",
         "show_routine": "メニューを読み込み中…",
         "show_weekly_goal": "履歴を読み込み中…",
+        "show_workout": "履歴を読み込み中…",
         "show_workout_session": "履歴を読み込み中…",
         "update_user_profile": "保存中…"
       }
