@@ -131,7 +131,7 @@ const DraftSchema = z
   );
 
 /** A draft with nothing in it, as a new onboarding starts. */
-export const emptyOnboardingDraft = (
+const emptyOnboardingDraft = (
   ownerId: string | null,
   now: number
 ): OnboardingDraft => ({
@@ -142,14 +142,7 @@ export const emptyOnboardingDraft = (
   updatedAt: now,
 });
 
-/** The stored draft as it is, whoever it belongs to; none for one it can't read. */
-const storedDraft = (): OnboardingDraft | null => {
-  const raw = storage.getString(DRAFT_KEY);
-
-  if (raw === undefined) {
-    return null;
-  }
-
+const parsedDraft = (raw: string): OnboardingDraft | null => {
   try {
     const parsed = DraftSchema.safeParse(JSON.parse(raw));
 
@@ -157,6 +150,43 @@ const storedDraft = (): OnboardingDraft | null => {
   } catch {
     return null;
   }
+};
+
+/**
+ * The stored draft as it is, whoever it belongs to. One it can't read, or in
+ * an older format, is none, and is removed so nothing of it lingers.
+ */
+const storedDraft = (): OnboardingDraft | null => {
+  const raw = storage.getString(DRAFT_KEY);
+
+  if (raw === undefined) {
+    return null;
+  }
+
+  const draft = parsedDraft(raw);
+
+  if (draft === null) {
+    storage.remove(DRAFT_KEY);
+  }
+
+  return draft;
+};
+
+/**
+ * Stores the draft, checked as it will be read back: a write that wouldn't
+ * read back (a height before its units, an answer out of bounds) is a bug in
+ * its caller, so it throws rather than lose every answer on the next read.
+ */
+const storeDraft = (draft: OnboardingDraft) => {
+  const parsed = DraftSchema.safeParse(draft);
+
+  if (!parsed.success) {
+    throw new Error(
+      `Onboarding draft not stored: ${parsed.error.issues.map(({ message, path }) => `${path.join(".")} ${message}`).join("; ")}`
+    );
+  }
+
+  storage.set(DRAFT_KEY, JSON.stringify(parsed.data));
 };
 
 const isExpired = (draft: OnboardingDraft, now: number) =>
@@ -193,9 +223,10 @@ export const readOnboardingDraft = (
 
 /**
  * Changes the draft for `userId` and stores it, starting the 7 days again.
- * The change is made on the draft `readOnboardingDraft` answers, or on an
- * empty one when that's none, so another User's draft is replaced, never
- * read. An unowned draft written by a signed-in User becomes theirs.
+ * `userId` is the signed-in User, or none only while nobody is: the change is
+ * made on the draft `readOnboardingDraft` answers them, or on an empty one
+ * when that's none, so another User's draft is replaced, never read. An
+ * unowned draft written by a signed-in User becomes theirs.
  */
 export const updateOnboardingDraft = (
   userId: string | null,
@@ -211,20 +242,28 @@ export const updateOnboardingDraft = (
     updatedAt: now,
   };
 
-  storage.set(DRAFT_KEY, JSON.stringify(next));
+  storeDraft(next);
 
   return next;
 };
 
 /**
- * Makes a draft with no owner `userId`'s alone, as they sign in. Answers
- * their draft, or none when there's none to read or it's another User's.
- * Taking it isn't a change, so its 7 days go on.
+ * Makes a draft with no owner `userId`'s alone, as they sign in, and deletes
+ * one another User left (an account switched with no sign-out seen between).
+ * Answers their draft, or none. Taking it isn't a change, so its 7 days go on.
  */
 export const claimOnboardingDraft = (
   userId: string,
   now: number = Date.now()
 ): OnboardingDraft | null => {
+  const stored = storedDraft();
+
+  if (stored !== null && !isReadableBy(stored, userId)) {
+    forgetOnboardingDraft();
+
+    return null;
+  }
+
   const draft = readOnboardingDraft(userId, now);
 
   if (draft === null || draft.ownerId === userId) {
@@ -232,12 +271,12 @@ export const claimOnboardingDraft = (
   }
 
   const claimed: OnboardingDraft = { ...draft, ownerId: userId };
-  storage.set(DRAFT_KEY, JSON.stringify(claimed));
+  storeDraft(claimed);
 
   return claimed;
 };
 
-/** Deletes the draft: once it's saved to the Profile, and on sign-out. */
+/** Deletes the draft, whoever it belongs to: once it's saved to the Profile. */
 export const forgetOnboardingDraft = () => {
   storage.remove(DRAFT_KEY);
 };
@@ -287,29 +326,37 @@ export const withoutSkip = (draft: OnboardingDraft): OnboardingDraft => ({
   skippedFrom: null,
 });
 
-// `updateProfile`'s factors and rounding (`packages/services/src/profile.ts`),
-// so a height or weight converted here is what the API would make of it.
+// `updateProfile`'s factors (`packages/services/src/profile.ts`). The draft
+// keeps the converted value unrounded, so switching back and forth returns
+// the value picked; the save rounds it to the Profile's 2 decimals.
 const INCHES_PER_CM = 0.393701;
 const LBS_PER_KG = 2.20462;
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
-
 const isImperial = (system: MeasurementSystem) => system !== "metric";
 
+/** The answer times `factor`, held to `max`, the bound in either units. */
 const convertAnswer = (
   answer: OnboardingAnswer<number> | undefined,
-  factor: number
-): OnboardingAnswer<number> | undefined =>
-  answer && {
-    confirmed:
-      answer.confirmed === null ? null : round2(answer.confirmed * factor),
-    picked: round2(answer.picked * factor),
+  factor: number,
+  max: number
+): OnboardingAnswer<number> | undefined => {
+  if (answer === undefined) {
+    return undefined;
+  }
+
+  const convert = (value: number) => Math.min(value * factor, max);
+
+  return {
+    confirmed: answer.confirmed === null ? null : convert(answer.confirmed),
+    picked: convert(answer.picked),
   };
+};
 
 /**
  * The draft in `system`'s units: a height and weight already given are
  * converted (cm and inches, kg and pounds; `us` and `uk` share both), each
- * keeping whether it was confirmed.
+ * keeping whether it was confirmed, and held to the Profile's bounds, which
+ * are the same number in either units.
  */
 export const withMeasurementSystem = (
   draft: OnboardingDraft,
@@ -325,12 +372,14 @@ export const withMeasurementSystem = (
 
   const height = convertAnswer(
     draft.answers.height,
-    toImperial ? INCHES_PER_CM : 1 / INCHES_PER_CM
+    toImperial ? INCHES_PER_CM : 1 / INCHES_PER_CM,
+    MAX_BODY_HEIGHT
   );
 
   const weight = convertAnswer(
     draft.answers.weight,
-    toImperial ? LBS_PER_KG : 1 / LBS_PER_KG
+    toImperial ? LBS_PER_KG : 1 / LBS_PER_KG,
+    MAX_BODY_WEIGHT
   );
 
   return {

@@ -25,16 +25,12 @@ beforeEach(() => {
   storage.clearAll();
 });
 
-/** The draft as a new MMKV instance would read it: what survives a restart. */
-const afterRestart = (userId: string | null, now: number) =>
-  readOnboardingDraft(userId, now);
-
 describe("the onboarding draft", () => {
   it("is none until something is answered", () => {
     expect(readOnboardingDraft(null, T0)).toBeNull();
   });
 
-  it("reads its answers back after a restart, telling confirmed from picked", () => {
+  it("reads its answers back from storage, telling confirmed from picked", () => {
     updateOnboardingDraft(
       null,
       (draft) =>
@@ -49,7 +45,7 @@ describe("the onboarding draft", () => {
       T0
     );
 
-    const draft = afterRestart(null, T0 + 1000);
+    const draft = readOnboardingDraft(null, T0 + 1000);
 
     expect(draft?.answers).toEqual({
       experience_level: { confirmed: null, picked: "beginner" },
@@ -102,11 +98,11 @@ describe("the onboarding draft", () => {
   it("remembers Skip and the question it was tapped on, until taken back", () => {
     updateOnboardingDraft(null, (draft) => withSkip(draft, "age"), T0);
 
-    expect(afterRestart(null, T0)?.skippedFrom).toBe("age");
+    expect(readOnboardingDraft(null, T0)?.skippedFrom).toBe("age");
 
     updateOnboardingDraft(null, withoutSkip, T0);
 
-    expect(afterRestart(null, T0)?.skippedFrom).toBeNull();
+    expect(readOnboardingDraft(null, T0)?.skippedFrom).toBeNull();
   });
 
   describe("7 days after its last change", () => {
@@ -201,8 +197,7 @@ describe("the onboarding draft", () => {
       );
       expect(readOnboardingDraft("user_b", T0)).toBeNull();
       expect(readOnboardingDraft(null, T0)).toBeNull();
-      expect(claimOnboardingDraft("user_b", T0)).toBeNull();
-      expect(readOnboardingDraft("user_a", T0)?.ownerId).toBe("user_a");
+      expect(claimOnboardingDraft("user_a", T0)?.ownerId).toBe("user_a");
     });
 
     it("is the signed-in User who writes an unowned draft", () => {
@@ -223,10 +218,21 @@ describe("the onboarding draft", () => {
       expect(readOnboardingDraft("user_b", T0)).toBeNull();
     });
 
+    it("is deleted when another User signs in, so it goes with its owner", () => {
+      updateOnboardingDraft(
+        "user_a",
+        (draft) => withAnswer(draft, "age", 35, { confirmed: true }),
+        T0
+      );
+
+      expect(claimOnboardingDraft("user_b", T0)).toBeNull();
+      expect(storage.getString(DRAFT_KEY)).toBeUndefined();
+    });
+
     it("never hands another User's answers to whoever writes next", () => {
       updateOnboardingDraft(
         "user_a",
-        (draft) => withAnswer(draft, "weight", 80, { confirmed: true }),
+        (draft) => withAnswer(draft, "age", 35, { confirmed: true }),
         T0
       );
 
@@ -325,6 +331,10 @@ describe("the onboarding draft", () => {
       storage.set(DRAFT_KEY, raw);
 
       expect(readOnboardingDraft(null, T0)).toBeNull();
+      expect(storage.getString(DRAFT_KEY)).toBeUndefined();
+
+      storage.set(DRAFT_KEY, raw);
+
       expect(() => claimOnboardingDraft("user_a", T0)).not.toThrow();
       expect(() => forgetOwnedOnboardingDraft()).not.toThrow();
 
@@ -357,7 +367,7 @@ describe("the onboarding draft", () => {
     it("are kept raw with the units they're in", () => {
       metricDraft();
 
-      const draft = afterRestart(null, T0);
+      const draft = readOnboardingDraft(null, T0);
 
       expect(draft?.measurementSystem).toBe("metric");
       expect(draft?.answers.height).toEqual({ confirmed: 178, picked: 178 });
@@ -374,14 +384,10 @@ describe("the onboarding draft", () => {
       );
 
       expect(imperial.measurementSystem).toBe("us");
-      expect(imperial.answers.height).toEqual({
-        confirmed: 70.08,
-        picked: 70.08,
-      });
-      expect(imperial.answers.weight).toEqual({
-        confirmed: null,
-        picked: 176.37,
-      });
+      expect(imperial.answers.height?.picked).toBeCloseTo(70.08, 2);
+      expect(imperial.answers.height?.confirmed).toBeCloseTo(70.08, 2);
+      expect(imperial.answers.weight?.picked).toBeCloseTo(176.37, 2);
+      expect(imperial.answers.weight?.confirmed).toBeNull();
 
       const back = updateOnboardingDraft(
         null,
@@ -389,8 +395,8 @@ describe("the onboarding draft", () => {
         T0
       );
 
-      expect(back.answers.height?.picked).toBe(178);
-      expect(back.answers.weight?.picked).toBe(80);
+      expect(back.answers.height?.picked).toBeCloseTo(178, 9);
+      expect(back.answers.weight?.picked).toBeCloseTo(80, 9);
     });
 
     it("stay as they are between us and uk, which share their units", () => {
@@ -411,6 +417,50 @@ describe("the onboarding draft", () => {
 
       expect(uk.measurementSystem).toBe("uk");
       expect(uk.answers.weight).toEqual({ confirmed: 176, picked: 176 });
+    });
+
+    it("are held to the Profile's bounds when converted past them", () => {
+      updateOnboardingDraft(
+        null,
+        (draft) =>
+          withAnswer(withMeasurementSystem(draft, "metric"), "weight", 900, {
+            confirmed: true,
+          }),
+        T0
+      );
+
+      const imperial = updateOnboardingDraft(
+        null,
+        (draft) => withMeasurementSystem(draft, "uk"),
+        T0
+      );
+
+      expect(imperial.answers.weight).toEqual({
+        confirmed: 1000,
+        picked: 1000,
+      });
+      expect(readOnboardingDraft(null, T0)?.answers.weight?.confirmed).toBe(
+        1000
+      );
+    });
+
+    it("can't be stored before their units, keeping what was there", () => {
+      updateOnboardingDraft(
+        null,
+        (draft) => withAnswer(draft, "age", 30, { confirmed: true }),
+        T0
+      );
+
+      expect(() =>
+        updateOnboardingDraft(
+          null,
+          (draft) => withAnswer(draft, "height", 178, { confirmed: true }),
+          T0
+        )
+      ).toThrow(/not stored/u);
+      expect(readOnboardingDraft(null, T0)?.answers).toEqual({
+        age: { confirmed: 30, picked: 30 },
+      });
     });
   });
 });
