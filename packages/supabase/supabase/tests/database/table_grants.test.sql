@@ -10,7 +10,7 @@
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(12);
+select plan(13);
 
 -- A new table grants what it needs in its own migration, then gets a line
 -- here (and in the checks below if it doesn't take the app tables' grants).
@@ -33,10 +33,14 @@ select is(
     'routine_exercises',
     'routines',
     'weekly_goal_changes',
+    'workout_exercise_sets',
+    'workout_exercises',
+    'workout_progress',
     'workout_session_exercise_sets',
     'workout_session_exercises',
     'workout_session_progress',
-    'workout_sessions'
+    'workout_sessions',
+    'workouts'
   ],
   'every table and view in public is covered by this test'
 );
@@ -66,7 +70,7 @@ select is_empty(
 );
 
 -- Tables with narrower grants are checked separately below. A view (a
--- rename's compatibility view, ADR 0029) carries its table's grants, so it's
+-- rename's compatibility view, ADR 0029 and ADR 0036) carries its table's grants, so it's
 -- checked here too.
 select is_empty(
   $$
@@ -78,7 +82,7 @@ select is_empty(
     ]) as p(privilege)
     where c.relnamespace = 'public'::regnamespace
       and c.relkind in ('r', 'p', 'v')
-      and c.relname not in ('arnold_sessions', 'exercise_notes', 'personal_record_initializations', 'personal_records', 'weekly_goal_changes', 'workout_session_progress')
+      and c.relname not in ('arnold_sessions', 'exercise_notes', 'personal_record_initializations', 'personal_records', 'weekly_goal_changes', 'workout_progress', 'workout_session_progress')
       and not has_table_privilege(r.role, c.oid, p.privilege)
   $$,
   'authenticated and service_role hold every privilege on the app tables and views'
@@ -175,6 +179,21 @@ select is_empty(
     where not has_table_privilege('service_role', 'public.exercise_notes', p.privilege)
   $$,
   'service_role holds every privilege on exercise_notes'
+);
+
+-- workout_session_progress (20261101100000_workout_session_progress.sql) and
+-- workout_progress, the view over it (ADR 0036): the triggers alone write the
+-- counts, so both roles only read them
+select is_empty(
+  $$
+    select c.relname, r.role
+    from pg_catalog.pg_class c
+    cross join unnest(array['authenticated', 'service_role']) as r(role)
+    where c.oid in ('public.workout_session_progress'::regclass, 'public.workout_progress'::regclass)
+      and array(select acl.privilege_type::text from aclexplode(c.relacl) acl
+        where acl.grantee = r.role::regrole order by 1) is distinct from array['SELECT']
+  $$,
+  'authenticated and service_role can only read the Progress counts'
 );
 
 select * from finish();

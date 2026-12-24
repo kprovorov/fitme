@@ -27,6 +27,26 @@ describe(dropViews, () => {
     expect(schema).toContain('export const workouts = pgTable("workouts"');
   });
 
+  it("drops a view of another schema and keeps that schema's tables", () => {
+    const schema =
+      dropViews(`import { pgSchema, uuid } from "drizzle-orm/pg-core";
+
+export const private = pgSchema("private");
+
+export const progressInPrivate = private.view("progress", {
+  id: uuid(),
+}).with({ securityInvoker: true }).as(sql\`SELECT id FROM private.counts\`);
+
+export const countsInPrivate = private.table("counts", { id: uuid() });
+`);
+
+    expect(schema).not.toContain("progressInPrivate");
+    expect(schema).toContain('export const private = pgSchema("private")');
+    expect(schema).toContain(
+      'export const countsInPrivate = private.table("counts"'
+    );
+  });
+
   it("drops pgView from the import, wherever it sits in the list", () => {
     expect(dropViews(pulled)).toContain(
       'import { pgTable, text, uuid } from "drizzle-orm/pg-core";'

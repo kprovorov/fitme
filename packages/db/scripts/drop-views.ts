@@ -1,13 +1,13 @@
 /**
- * Drops the views `drizzle-kit pull` writes into the schema (`pgView(…)`),
- * and `pgView` from its import. A view in the database is only ever a
- * compatibility view a rename puts beside a table for the length of its
- * transition (ADR 0029's old-name views, dropped by its contract step), and
+ * Drops the views `drizzle-kit pull` writes into the schema (`pgView(…)`, or
+ * `<schema>.view(…)` for one outside `public`), and `pgView` from its import.
+ * A view in the database is only ever a compatibility view a rename puts
+ * beside a table for the length of its transition (ADR 0029, ADR 0036), and
  * the services query the tables, so the generated schema lists tables only.
  */
 
 const DECLARATION_START = /\n(?=export const )/u;
-const VIEW_DECLARATION = /^export const \w+ = pgView\(/u;
+const VIEW_DECLARATION = /^export const \w+ = (?:pgView|\w+\.view)\(/u;
 
 const PG_VIEW_IMPORT = [
   /^import \{\s*pgView\s*\} from "[^"]+";\n/gmu,

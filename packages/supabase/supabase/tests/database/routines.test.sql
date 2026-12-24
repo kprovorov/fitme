@@ -2,14 +2,16 @@
 -- routine_exercises with routine_id, routine_exercise_sets with
 -- routine_exercise_id) with their indexes, constraints and policies, from the
 -- swap step (20261202150000_routines_swap.sql); and, from the contract step
--- (20261203120000_routines_contract.sql), nothing left of the old names: no
--- views under them, no workout_sessions.workout_id and no trigger keeping it
--- equal to routine_id, with workout_sessions_all checking a Workout Session's
--- Routine through routine_id.
+-- (20261203120000_routines_contract.sql), nothing of a Plan's left under the
+-- old names: no workout_sessions.workout_id and no trigger keeping it equal to
+-- routine_id, with workout_sessions_all checking a Workout Session's Routine
+-- through routine_id. The names workouts, workout_exercises and
+-- workout_exercise_sets have since gone to the Workout Session tables' views
+-- (ADR 0036, workouts_expand.test.sql).
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(37);
+select plan(35);
 
 -- ------------------------------------------------------------
 -- The tables under their new names
@@ -94,9 +96,18 @@ select is(
 -- ------------------------------------------------------------
 -- Nothing left under the old names
 -- ------------------------------------------------------------
-select hasnt_view('public', 'workouts', 'the workouts view is gone');
-select hasnt_view('public', 'workout_exercises', 'the workout_exercises view is gone');
-select hasnt_view('public', 'workout_exercise_sets', 'the workout_exercise_sets view is gone');
+select is(
+  (select array_agg(format('%s %s', view_name, table_name) order by view_name)
+   from information_schema.view_table_usage
+   where view_schema = 'public'
+     and view_name in ('workouts', 'workout_exercises', 'workout_exercise_sets')),
+  array[
+    'workout_exercise_sets workout_session_exercise_sets',
+    'workout_exercises workout_session_exercises',
+    'workouts workout_sessions'
+  ],
+  'the old names are views over the Workout Session tables, none over a Routine table'
+);
 select hasnt_table('public', 'workouts', 'no table is named workouts');
 select hasnt_table('public', 'workout_exercises', 'no table is named workout_exercises');
 select hasnt_table('public', 'workout_exercise_sets', 'no table is named workout_exercise_sets');
