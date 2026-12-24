@@ -28,7 +28,7 @@ import {
   unauthorizedResponse,
 } from "../schemas.js";
 
-const TRAINING_PREFERENCE =
+const TRAINING_PREFERENCE_DESCRIPTION =
   "One of the User's Training preferences: how they want to train, with the values a Plan's detail of the same name takes. `null` until they say. A Plan keeps its own copy: it never changes with the Profile";
 
 // Inline rather than a named component: OpenAPI 3.0 can only mark an inline
@@ -39,7 +39,7 @@ const Profile = z.object({
     .string()
     .nullable()
     .openapi({
-      description: `\`beginner\`, \`intermediate\` or \`advanced\`. ${TRAINING_PREFERENCE}`,
+      description: `\`beginner\`, \`intermediate\` or \`advanced\`. ${TRAINING_PREFERENCE_DESCRIPTION}`,
       example: "intermediate",
     }),
   frequency: z
@@ -47,14 +47,17 @@ const Profile = z.object({
     .int()
     .nullable()
     .openapi({
-      description: `Workouts a week. ${TRAINING_PREFERENCE}`,
+      description: `Workouts a week. ${TRAINING_PREFERENCE_DESCRIPTION}`,
       example: 3,
     }),
   gender: z.string().openapi({ example: "female" }),
   goal: z
     .string()
     .nullable()
-    .openapi({ description: TRAINING_PREFERENCE, example: "muscle-gain" }),
+    .openapi({
+      description: TRAINING_PREFERENCE_DESCRIPTION,
+      example: "muscle-gain",
+    }),
   height: z.number().openapi({
     description: "In `units.height`",
     example: 170.5,
@@ -67,7 +70,7 @@ const Profile = z.object({
     .string()
     .nullable()
     .openapi({
-      description: `\`gym\` or \`home\`. ${TRAINING_PREFERENCE}`,
+      description: `\`gym\` or \`home\`. ${TRAINING_PREFERENCE_DESCRIPTION}`,
       example: "gym",
     }),
   units: z
@@ -94,7 +97,7 @@ const Profile = z.object({
     .int()
     .nullable()
     .openapi({
-      description: `Minutes. ${TRAINING_PREFERENCE}`,
+      description: `Minutes. ${TRAINING_PREFERENCE_DESCRIPTION}`,
       example: 60,
     }),
 });
@@ -168,7 +171,7 @@ const profileFields = {
     }),
 };
 
-const CLEARS_TRAINING_PREFERENCE =
+const TRAINING_PREFERENCE_WRITE_DESCRIPTION =
   "One of the User's Training preferences, with the values and bounds a Plan's detail of the same name takes; `null` leaves it empty. Never changes a Plan or the Weekly goal";
 
 /**
@@ -179,7 +182,7 @@ const trainingPreferenceFields = {
   experience_level: z
     .enum(experienceLevels)
     .nullable()
-    .openapi({ description: CLEARS_TRAINING_PREFERENCE }),
+    .openapi({ description: TRAINING_PREFERENCE_WRITE_DESCRIPTION }),
   frequency: z
     .number()
     .int()
@@ -187,17 +190,17 @@ const trainingPreferenceFields = {
     .max(MAX_FREQUENCY)
     .nullable()
     .openapi({
-      description: `Workouts a week. ${CLEARS_TRAINING_PREFERENCE}`,
+      description: `Workouts a week. ${TRAINING_PREFERENCE_WRITE_DESCRIPTION}`,
       example: 4,
     }),
   goal: z
     .enum(goals)
     .nullable()
-    .openapi({ description: CLEARS_TRAINING_PREFERENCE }),
+    .openapi({ description: TRAINING_PREFERENCE_WRITE_DESCRIPTION }),
   place: z
     .enum(places)
     .nullable()
-    .openapi({ description: CLEARS_TRAINING_PREFERENCE }),
+    .openapi({ description: TRAINING_PREFERENCE_WRITE_DESCRIPTION }),
   workout_duration: z
     .number()
     .int()
@@ -205,7 +208,7 @@ const trainingPreferenceFields = {
     .max(MAX_WORKOUT_DURATION_MINUTES)
     .nullable()
     .openapi({
-      description: `Minutes. ${CLEARS_TRAINING_PREFERENCE}`,
+      description: `Minutes. ${TRAINING_PREFERENCE_WRITE_DESCRIPTION}`,
       example: 60,
     }),
 };
@@ -274,7 +277,7 @@ const WholeProfileBody = z
 
 const replaceProfile = createRoute({
   description:
-    "`age`, `gender`, `height`, `weight` and `measurement_system` are required. The Training preferences (`goal`, `place`, `experience_level`, `frequency`, `workout_duration`) are optional: one left out is empty on a new Profile and stays as it is on an existing one, so a client that doesn't know them never clears one, while `null` leaves it empty. Creates the User's Profile (201): every weight stored without a Profile is in kg, so a first Profile in `us` or `uk` converts the User's stored weights (every Plan's set targets and every Workout Session's weights) to pounds, while the given `height` and `weight` are written as they are. Or replaces the one they have (200) exactly as `PATCH /v1/profile` with every field would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
+    "`age`, `gender`, `height`, `weight` and `measurement_system` are required. The Training preferences (`goal`, `place`, `experience_level`, `frequency`, `workout_duration`) are optional: one left out is empty on a new Profile and stays as it is on an existing one, so a client that doesn't know them never clears one, while `null` leaves it empty. Creates the User's Profile (201): every weight stored without a Profile is in kg, so a first Profile in `us` or `uk` converts the User's stored weights (every Plan's set targets and every Workout Session's weights) to pounds, while the given `height` and `weight` are written as they are. Or replaces the one they have (200) exactly as `PATCH /v1/profile` with the fields it sends would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
   method: "put",
   middleware: [requires("write")] as const,
   path: "/",

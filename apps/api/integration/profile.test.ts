@@ -7,6 +7,7 @@ import {
   routineExerciseSets,
   routineExercises,
   routines,
+  weeklyGoalChanges,
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import type { ProfileChanges, WholeProfile } from "@fitme/services/profile";
@@ -483,6 +484,15 @@ const storedPlanDetails = (userId: string) =>
     return plan;
   });
 
+/** The Weekly goal changes recorded for `userId`, read past RLS. */
+const recordedWeeklyGoals = (userId: string) =>
+  withService((tx) =>
+    tx
+      .select({ target: weeklyGoalChanges.target })
+      .from(weeklyGoalChanges)
+      .where(eq(weeklyGoalChanges.userId, userId))
+  );
+
 describe("training preferences in /v1/profile against the local stack", () => {
   beforeAll(async () => {
     await seedMetricUser(setter);
@@ -493,7 +503,9 @@ describe("training preferences in /v1/profile against the local stack", () => {
     await deleteTestUsers(preferenceUsers);
   });
 
-  it("sets them with PATCH, reads them back and leaves the Plan alone", async () => {
+  it("sets them with PATCH, reads them back and leaves the Plan and the Weekly goal alone", async () => {
+    const weeklyGoalsBefore = await recordedWeeklyGoals(setter);
+
     await expect(
       patchProfile(setter, trainingPreferences)
     ).resolves.toMatchObject({
@@ -508,6 +520,9 @@ describe("training preferences in /v1/profile against the local stack", () => {
       goal: "strength",
       place: "gym",
     });
+    await expect(recordedWeeklyGoals(setter)).resolves.toStrictEqual(
+      weeklyGoalsBefore
+    );
   });
 
   it("clears one with null and keeps the rest", async () => {
