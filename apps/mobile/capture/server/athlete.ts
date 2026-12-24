@@ -7,11 +7,14 @@ import { z } from "zod";
 
 import { FAKE_USER_ID } from "../../test-utils/fake-identity";
 import type { CaptureStartup } from "../contract";
-import { solidPng } from "./png";
+import { avatarPng } from "./png";
 import type { SceneContext, ScenePreparation } from "./scene";
 
 /** The athlete's Profile photo, served at `/capture/media/<name>`. */
 const PROFILE_PHOTO = "profile-photo.png";
+
+/** The photo itself: a made-up avatar, which the Workout tab's header shows. */
+const PROFILE_PHOTO_FILE = avatarPng(256, [212, 212, 216], [82, 82, 91]);
 
 /** What a Scene reads of its content for the athlete and the capture's day. */
 export const athleteContentSchema = z.object({
@@ -56,7 +59,7 @@ export const startAthlete = (
   });
 
   return {
-    media: { [PROFILE_PHOTO]: solidPng(256, 256, [72, 72, 80]) },
+    media: { [PROFILE_PHOTO]: PROFILE_PHOTO_FILE },
     startup: {
       clockHold: null,
       media: { videoSeconds: null },

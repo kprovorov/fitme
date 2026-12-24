@@ -13,8 +13,9 @@
 //   taken. Every tracked file under the Bare and Framed folders that isn't a
 //   collection path is removed, every pair is added, and collection.json is
 //   created, naming the commit the earlier collection stays in.
-// - A refresh: the checkout holds exactly the collection. A complete or a
-//   filtered run is taken, and only its pairs whose pixels changed are
+// - A refresh: the checkout holds exactly the collection, or lacks only pairs
+//   the run brings (a new Scene's first run). A complete or a filtered run is
+//   taken, and only its pairs whose pixels changed are
 //   written, with their collection.json entries. A pair whose decoded pixels
 //   are unchanged keeps its committed bytes and entry, so a run that differs
 //   only in its provenance (another source commit, tool versions) or in its
@@ -1302,7 +1303,7 @@ const checkedRun = ({ env, from, report, root, selection, tools }) => {
 /**
  * What the checkout holds, and which case the staging is: the first complete
  * replacement while it doesn't hold exactly the collection, a refresh once it
- * does.
+ * does, or once the run's own pairs are all it's missing.
  * @param {{checkout: {baseCommit: string, tracked: Set<string>}, plan: Plan, root: string, selection: Selection, tools: PlanTools}} options The run's plan, the checkout as readCheckout read it and the collection.
  * @returns {{baseCommit: string, existing: Collection | null, full: Plan, removals: string[], replaces: boolean, tracked: Set<string>}} The checkout, and whether the run replaces the collection.
  */
@@ -1322,11 +1323,22 @@ const readTarget = ({ checkout, plan, root, selection, tools }) => {
   const removals = images.filter((file) => !collectionPaths.has(file));
   const missing = [...collectionPaths].filter((file) => !tracked.has(file));
   const existing = readCollection(root, tracked);
-  const holdsCollection = removals.length === 0 && missing.length === 0;
+
+  const brought = new Set(
+    plan.captures.flatMap(({ bare, framed }) => [bare, framed])
+  );
+
+  // A Scene or App language just added to the selection: its first run adds
+  // its pairs to the recorded collection.
+  const addsMissing =
+    existing !== null && missing.every((file) => brought.has(file));
+
+  const holdsCollection =
+    removals.length === 0 && (missing.length === 0 || addsMissing);
 
   if (!(holdsCollection || plan.complete)) {
     throw new StageError([
-      `the checkout doesn't hold the complete collection yet (${removals.length} tracked files outside it, ${missing.length} of its files missing): only a complete run of every Scene in every App language replaces it`,
+      `the checkout doesn't hold the complete collection yet (${removals.length} tracked files outside it, ${missing.length} of its files missing): only a complete run of every Scene in every App language replaces it, or one bringing every missing file adds to it`,
     ]);
   }
 

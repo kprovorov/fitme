@@ -64,7 +64,8 @@ import {
  * @typedef {{experienceLevel: string, frequency: number, goal: string, place: string, routines: PlannedRoutine[], workoutDuration: number}} TrainingPlan
  * @typedef {{durationMinutes: number, minutesBeforeCapture: number, results: Map<string, Result[]>, routine: string}} FinishedSession
  * @typedef {{exerciseSlug: string, expectedLoggedSets: number, restRemainingSeconds: number, routine: string, startedMinutesBeforeCapture: number, startingLoggedSets: number}} BenchPress
- * @typedef {{athlete: Athlete, benchPress: BenchPress, capturedAt: string, history: FinishedSession[], plan: TrainingPlan, units: Units, warmupSlugs: string[]}} Training
+ * @typedef {{capturedAt: string, history: FinishedSession[], weeklyStreak: number}} WorkoutTab
+ * @typedef {{athlete: Athlete, benchPress: BenchPress, capturedAt: string, history: FinishedSession[], plan: TrainingPlan, units: Units, warmupSlugs: string[], workoutTab: WorkoutTab}} Training
  * @typedef {{message: string, reply: string}} ConversationText
  * @typedef {{planName: string, planProposal: ConversationText, routineNames: Map<string, string>, warmup: ConversationText}} LanguageText
  * @typedef {{languages: Map<string, LanguageText>, training: Training}} Content
@@ -101,6 +102,7 @@ import {
  *   region: string,
  *   scene: string,
  *   units: SnapshotUnits,
+ *   weeklyStreak?: number,
  *   workoutSessionExercise?: WorkoutSessionExerciseState,
  *   workoutSessions: WorkoutSession[]
  * }} Snapshot
@@ -125,6 +127,9 @@ export const BENCH_PRESS_SCENE = "bench-press";
 export const PLAN_PROPOSAL_SCENE = "arnold-plan-proposal";
 export const WARMUP_SCENE = "arnold-warmup";
 
+/** The Workout tab, captured on a day of its own, later the same week. */
+export const WORKOUT_TAB_SCENE = "workout-tab";
+
 /** The Plan's own screen, which shows every Routine's Exercises. */
 export const PLAN_DETAIL_SCENE = "plan-detail";
 
@@ -136,6 +141,7 @@ const KG_TO_LBS = 2.20462;
 const CM_TO_IN = 0.393701;
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_DAY = 24 * 60;
+const DAYS_PER_WEEK = 7;
 
 // When the Plan was made, before the capture.
 const PLAN_AGE_DAYS = 28;
@@ -776,17 +782,16 @@ const readSession = (value, { loads, plan, where }, problems) => {
 };
 
 /**
- * The history: one finished session per Routine, in the Plan's order, each
+ * A rotation: one finished session per Routine, in the Plan's order, each
  * after the one before it, so the rotation is back at the Plan's first
  * Routine (a finish moves its Routine to the end) and the Plan shows its
  * Routines in their own order. All of it after the Plan was made.
- * @param {unknown} value The training file's `history`.
- * @param {{loads: Map<string, Load>, plan: TrainingPlan}} context What it's checked against.
+ * @param {unknown} value The training file's `history`, or the Workout tab's.
+ * @param {{loads: Map<string, Load>, plan: TrainingPlan, where: string}} context What it's checked against.
  * @param {string[]} problems Collects what's wrong.
  * @returns {FinishedSession[]} The sessions, oldest first.
  */
-const readHistory = (value, { loads, plan }, problems) => {
-  const where = "training.history";
+const readHistory = (value, { loads, plan, where }, problems) => {
   const items = itemsOf(value);
 
   if (items === null) {
@@ -973,6 +978,106 @@ const readWarmup = (value, problems) => {
 };
 
 /**
+ * An instant's minutes since the Monday 00:00 UTC before it.
+ * @param {string} instant A UTC instant.
+ * @returns {number} The minutes.
+ */
+const minutesIntoWeek = (instant) => {
+  const date = new Date(instant);
+
+  return (
+    ((date.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK) * MINUTES_PER_DAY +
+    date.getUTCHours() * 60 +
+    date.getUTCMinutes()
+  );
+};
+
+/**
+ * The Workout tab Scene: its own capture instant, after the other Scenes', so
+ * This Week holds training. Its `history` is one more rotation, all of it in
+ * the instant's own week and after the shared history, which is then last
+ * week's. The Weekly streak can't be longer than the whole weeks since the
+ * Plan was made.
+ * @param {unknown} value The training file's `workoutTab`.
+ * @param {{capturedAt: string, history: FinishedSession[], loads: Map<string, Load>, plan: TrainingPlan}} context What it's checked against.
+ * @param {string[]} problems Collects what's wrong.
+ * @returns {WorkoutTab} The Scene's day, sessions and streak.
+ */
+const readWorkoutTab = (
+  value,
+  { capturedAt: sharedInstant, history: earlier, loads, plan },
+  problems
+) => {
+  const where = "training.workoutTab";
+
+  const fields = fieldsOf(
+    value,
+    ["capturedAt", "history", "weeklyStreak"],
+    where,
+    problems
+  );
+
+  const capturedAt = textOf(fields?.get("capturedAt")) ?? "";
+
+  const history = readHistory(
+    fields?.get("history"),
+    { loads, plan, where: `${where}.history` },
+    problems
+  );
+
+  if (!INSTANT.test(capturedAt)) {
+    problems.push(
+      `${where}.capturedAt: ${JSON.stringify(fields?.get("capturedAt"))} is not a UTC instant`
+    );
+
+    return { capturedAt, history, weeklyStreak: 1 };
+  }
+
+  const minutesAfter =
+    (Date.parse(capturedAt) - Date.parse(sharedInstant)) /
+    (SECONDS_PER_MINUTE * 1000);
+
+  const [first] = history;
+  const last = earlier.at(-1);
+
+  if (first && first.minutesBeforeCapture > minutesIntoWeek(capturedAt)) {
+    problems.push(
+      `${where}.history[0]: starts before the week of ${where}.capturedAt`
+    );
+  }
+
+  if (
+    first &&
+    last &&
+    minutesAfter - first.minutesBeforeCapture <=
+      last.durationMinutes - last.minutesBeforeCapture
+  ) {
+    problems.push(
+      `${where}.history[0]: starts before the last session of training.history finishes`
+    );
+  }
+
+  return {
+    capturedAt,
+    history,
+    weeklyStreak: readNumber(
+      fields?.get("weeklyStreak"),
+      {
+        max: Math.max(
+          Math.floor(
+            (minutesAfter / MINUTES_PER_DAY + PLAN_AGE_DAYS) / DAYS_PER_WEEK
+          ),
+          1
+        ),
+        min: 1,
+      },
+      `${where}.weeklyStreak`,
+      problems
+    ),
+  };
+};
+
+/**
  * Converting to pounds must keep every weight within the Public API's bound,
  * and every two different weights of an Exercise apart and in order: a target
  * above its Previous sets stays above them.
@@ -986,10 +1091,11 @@ const checkConversions = (training, problems) => {
 
       const kgs = new Set([
         exercise.weightKg,
-        ...training.history.flatMap((session) =>
-          (session.results.get(exercise.slug) ?? []).map(
-            ({ weightKg }) => weightKg
-          )
+        ...[...training.history, ...training.workoutTab.history].flatMap(
+          (session) =>
+            (session.results.get(exercise.slug) ?? []).map(
+              ({ weightKg }) => weightKg
+            )
         ),
       ]);
 
@@ -1030,6 +1136,7 @@ const readTraining = (value, problems) => {
       "plan",
       "units",
       "warmup",
+      "workoutTab",
     ],
     "training",
     problems
@@ -1052,7 +1159,7 @@ const readTraining = (value, problems) => {
 
   const history = readHistory(
     fields.get("history"),
-    { loads: units.loads, plan },
+    { loads: units.loads, plan, where: "training.history" },
     problems
   );
 
@@ -1069,6 +1176,11 @@ const readTraining = (value, problems) => {
     plan,
     units,
     warmupSlugs: readWarmup(fields.get("warmup"), problems),
+    workoutTab: readWorkoutTab(
+      fields.get("workoutTab"),
+      { capturedAt, history, loads: units.loads, plan },
+      problems
+    ),
   };
 
   if (problems.length === before) {
@@ -1329,7 +1441,12 @@ export const checkScenes = (content, scenes) => {
   /** @type {string[]} */
   const problems = [];
 
-  for (const id of [BENCH_PRESS_SCENE, PLAN_PROPOSAL_SCENE, WARMUP_SCENE]) {
+  for (const id of [
+    BENCH_PRESS_SCENE,
+    PLAN_PROPOSAL_SCENE,
+    WARMUP_SCENE,
+    WORKOUT_TAB_SCENE,
+  ]) {
     if (!scenes.some((scene) => scene.id === id)) {
       problems.push(`content: the Scene "${id}" isn't in the run plan`);
     }
@@ -1529,18 +1646,26 @@ const previousSetsOf = (earlier, slug) => {
 };
 
 /**
- * The history's finished sessions, oldest first, as
+ * A history's finished sessions, oldest first, as
  * `GET /v1/workout-sessions/{id}` answers them, each one's sets logged evenly
  * through it and its Exercises with the Previous sets the sessions before it
  * give.
- * @param {{plan: SavedPlan, toUnit: (kg: number, loadName: string) => number, training: Training}} context What it's built from.
- * @returns {WorkoutSession[]} The sessions.
+ * @param {{capturedAt: string, earlier?: WorkoutSession[], history: FinishedSession[], idScope: string, plan: SavedPlan, toUnit: (kg: number, loadName: string) => number, training: Training}} context What it's built from: the history with the instant it counts back from, the sessions before it and what its ids start with.
+ * @returns {WorkoutSession[]} The history's sessions, without the earlier ones.
  */
-const finishedSessionsOf = ({ plan, toUnit, training }) => {
+const finishedSessionsOf = ({
+  capturedAt,
+  earlier = [],
+  history,
+  idScope,
+  plan,
+  toUnit,
+  training,
+}) => {
   /** @type {WorkoutSession[]} */
   const sessions = [];
 
-  for (const [index, session] of training.history.entries()) {
+  for (const [index, session] of history.entries()) {
     const routineIndex = training.plan.routines.findIndex(
       ({ key }) => key === session.routine
     );
@@ -1561,22 +1686,25 @@ const finishedSessionsOf = ({ plan, toUnit, training }) => {
 
         return {
           exercise_slug: exercise.slug,
-          id: idFor("history", String(index), "exercise", exercise.slug),
+          id: idFor(idScope, String(index), "exercise", exercise.slug),
           order: exerciseIndex + 1,
-          previous_sets: previousSetsOf(sessions, exercise.slug),
+          previous_sets: previousSetsOf(
+            [...earlier, ...sessions],
+            exercise.slug
+          ),
           sets: results.map((result, setIndex) => {
             logged += 1;
 
             return {
               id: idFor(
-                "history",
+                idScope,
                 String(index),
                 "set",
                 exercise.slug,
                 String(setIndex + 1)
               ),
               logged_at: minutesBefore(
-                training.capturedAt,
+                capturedAt,
                 session.minutesBeforeCapture -
                   Math.round(logged * minutesPerSet)
               ),
@@ -1592,20 +1720,17 @@ const finishedSessionsOf = ({ plan, toUnit, training }) => {
         };
       }),
       finished_at: minutesBefore(
-        training.capturedAt,
+        capturedAt,
         session.minutesBeforeCapture - session.durationMinutes
       ),
-      id: idFor("history", String(index), "session"),
+      id: idFor(idScope, String(index), "session"),
       personal_records: [],
       plan: { id: plan.id, name: plan.name },
       routine: {
         id: plan.routines[routineIndex]?.id ?? "",
         name: plan.routines[routineIndex]?.name ?? "",
       },
-      started_at: minutesBefore(
-        training.capturedAt,
-        session.minutesBeforeCapture
-      ),
+      started_at: minutesBefore(capturedAt, session.minutesBeforeCapture),
       status: "finished",
       weight_unit: plan.weight_unit,
     });
@@ -1733,7 +1858,7 @@ const benchPressOf = ({ history, plan, training }) => {
 
 /**
  * Builds one Scene's snapshot in one App language: the same athlete, Plan and
- * history in every Scene, in the units of the capture's region, plus the
+ * history in every Scene (the Workout tab's goes on for another week), in the units of the capture's region, plus the
  * Scene's own state. Fresh objects on every call, so no two Scenes share any.
  * @param {Content} content The content.
  * @param {Capture} capture One capture of the run plan.
@@ -1759,7 +1884,15 @@ export const sceneSnapshot = (content, capture) => {
   const { toUnit, units } = unitsFor(training, region);
   const metric = units.weight === "kg";
   const plan = savedPlan({ text, toUnit, training, weightUnit: units.weight });
-  const history = finishedSessionsOf({ plan, toUnit, training });
+
+  const history = finishedSessionsOf({
+    capturedAt: training.capturedAt,
+    history: training.history,
+    idScope: "history",
+    plan,
+    toUnit,
+    training,
+  });
 
   /** @type {Snapshot} */
   const snapshot = {
@@ -1824,6 +1957,23 @@ export const sceneSnapshot = (content, capture) => {
       })),
       userMessage: text.warmup.message,
     };
+  } else if (capture.scene === WORKOUT_TAB_SCENE) {
+    // Later the same week: the shared history is last week's, and one more
+    // rotation since has Upper A next again, the Plan in its own order.
+    const { workoutTab } = training;
+    snapshot.capturedAt = workoutTab.capturedAt;
+    snapshot.weeklyStreak = workoutTab.weeklyStreak;
+    snapshot.workoutSessions.push(
+      ...finishedSessionsOf({
+        capturedAt: workoutTab.capturedAt,
+        earlier: [...history],
+        history: workoutTab.history,
+        idScope: WORKOUT_TAB_SCENE,
+        plan,
+        toUnit,
+        training,
+      })
+    );
   }
 
   return snapshot;
@@ -1857,7 +2007,7 @@ export const loadSceneContent = (capture, { contentDir, email }) => {
 /**
  * The Exercises each Scene shows beyond its own `exerciseSlug`, as
  * `node scripts/marketing-library.mjs prepare --requests` reads them: the
- * Plan's for the Scenes drawing it (the Plan screen, the Workout tab's
+ * Plan's for the Scenes drawing it (the Plan screen, the Workout tab, its
  * Routine cards under the bench press, the Plan Proposal's Routines) and the
  * warmup's two Exercises. Derived from the content, so the snapshot never
  * keeps a list of its own.
@@ -1878,6 +2028,7 @@ export const libraryRequests = (training) => {
     [PLAN_DETAIL_SCENE]: { thumbnails: planSlugs },
     [PLAN_PROPOSAL_SCENE]: { thumbnails: planSlugs },
     [WARMUP_SCENE]: { thumbnails: [...new Set(training.warmupSlugs)] },
+    [WORKOUT_TAB_SCENE]: { thumbnails: planSlugs },
   };
 };
 

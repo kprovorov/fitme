@@ -134,14 +134,30 @@ export const visibleArea = (
 };
 
 /**
+ * A label with every kind of space as the plain one. The Scenes work their
+ * labels out in Node, whose language data can put another no-break space in a
+ * date than iOS's does (Ukrainian's `2026 р.`), which nobody sees or hears.
+ */
+const withPlainSpaces = (label: string) => label.replaceAll(/\s/gu, " ");
+
+/**
  * An element showing `expected`: its label, or its label and a comma, with
  * the test id it must have; by its test id alone when it has no label.
  */
-const shows = (element: ScreenElement, expected: ExpectedElement) =>
-  (expected.testId === undefined || element.testId === expected.testId) &&
-  (expected.label === undefined ||
-    element.label === expected.label ||
-    element.label.startsWith(`${expected.label},`));
+const shows = (element: ScreenElement, expected: ExpectedElement) => {
+  if (expected.testId !== undefined && element.testId !== expected.testId) {
+    return false;
+  }
+
+  if (expected.label === undefined) {
+    return true;
+  }
+
+  const shown = withPlainSpaces(element.label);
+  const label = withPlainSpaces(expected.label);
+
+  return shown === label || shown.startsWith(`${label},`);
+};
 
 const inside = (inner: Bounds, outer: Bounds) =>
   inner.left >= outer.left &&

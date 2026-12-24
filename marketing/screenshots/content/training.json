@@ -284,5 +284,35 @@
   },
   "warmup": {
     "exerciseSlugs": ["arm-circles-front-back", "band-external-rotation"]
+  },
+  "workoutTab": {
+    "capturedAt": "2026-12-19T09:41:00.000Z",
+    "weeklyStreak": 4,
+    "history": [
+      {
+        "routine": "upperA",
+        "minutesBeforeCapture": 7214,
+        "durationMinutes": 62,
+        "results": {}
+      },
+      {
+        "routine": "lowerA",
+        "minutesBeforeCapture": 5849,
+        "durationMinutes": 61,
+        "results": {}
+      },
+      {
+        "routine": "upperB",
+        "minutesBeforeCapture": 2976,
+        "durationMinutes": 56,
+        "results": {}
+      },
+      {
+        "routine": "lowerB",
+        "minutesBeforeCapture": 1511,
+        "durationMinutes": 59,
+        "results": {}
+      }
+    ]
   }
 }
