@@ -1,7 +1,13 @@
 /// <reference types="node" />
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
@@ -28,9 +34,9 @@ const rulesBroken = (command, options) =>
 
 void describe("timeout", () => {
   for (const command of [
-    "timeout 90 pnpm test",
-    "gtimeout 60 pnpm test",
-    "pnpm install && timeout 120 pnpm test",
+    "timeout 90 pnpm test:hooks",
+    "gtimeout 60 pnpm test:hooks",
+    "pnpm install && timeout 120 pnpm test:hooks",
     "FOO=1 timeout 5 node x.js",
     "echo start; timeout 5 node x.js",
     "ls | timeout 5 cat",
@@ -41,11 +47,11 @@ void describe("timeout", () => {
   }
 
   for (const command of [
-    "pnpm test",
+    "pnpm test:hooks",
     'echo "timeout 90 is not on macOS"',
     "git commit -m 'drop timeout 60'",
     "grep -n timeout src/app.ts",
-    "pnpm test --testTimeout 5000",
+    "pnpm test:hooks --testTimeout 5000",
   ]) {
     void test(`allows ${command}`, () => {
       assert.deepEqual(rulesBroken(command), []);
@@ -55,12 +61,12 @@ void describe("timeout", () => {
 
 void describe("cd", () => {
   for (const command of [
-    "cd apps/mobile && pnpm test",
+    "cd apps/mobile && pnpm test:hooks",
     "cd ../.. && pnpm install",
-    "cd apps/mobile; pnpm test",
-    "pnpm install && cd apps/api && pnpm test",
+    "cd apps/mobile; pnpm test:hooks",
+    "pnpm install && cd apps/api && pnpm test:hooks",
     "cd -P apps/mobile && ls",
-    "(cd apps/mobile && pnpm test)",
+    "(cd apps/mobile && pnpm test:hooks)",
     "cd apps/mobile",
     "cd ../..",
     "cd ..",
@@ -74,9 +80,9 @@ void describe("cd", () => {
   }
 
   for (const command of [
-    "cd /Users/me/fitme/apps/mobile && pnpm test",
-    "cd ~/fitme && pnpm test",
-    "cd $HOME/fitme && pnpm test",
+    "cd /Users/me/fitme/apps/mobile && pnpm test:hooks",
+    "cd ~/fitme && pnpm test:hooks",
+    "cd $HOME/fitme && pnpm test:hooks",
     "cd /Users/me/fitme/apps/mobile",
     "cd ~/fitme",
     "cd ~",
@@ -85,9 +91,9 @@ void describe("cd", () => {
     "cd -",
     "cd && ls",
     "git -C apps/mobile status",
-    "pnpm --filter @fitme/mobile test",
-    'echo "cd apps/mobile && pnpm test"',
-    "gh pr create --body 'run cd apps/mobile && pnpm test; done'",
+    "pnpm --filter @fitme/mobile ios",
+    'echo "cd apps/mobile && pnpm test:hooks"',
+    "gh pr create --body 'run cd apps/mobile && pnpm test:hooks; done'",
   ]) {
     void test(`allows ${command}`, () => {
       assert.deepEqual(rulesBroken(command), []);
@@ -164,12 +170,12 @@ void describe("sleep", () => {
 
 void describe("text that isn't a command", () => {
   for (const command of [
-    "cat > notes.md <<'EOF'\ntimeout 90 pnpm test\ncd apps/mobile && pnpm test\npkill -f ultracite\nsleep 60\nEOF",
+    "cat > notes.md <<'EOF'\ntimeout 90 pnpm test:hooks\ncd apps/mobile && pnpm test:hooks\npkill -f ultracite\nsleep 60\nEOF",
     "cat <<-EOF\n\tsleep 60\n\tEOF\necho ok",
     'gh pr create --title "chore: hook" --body "$(cat <<\'EOF\'\nBlocks `timeout 90`, `cd apps/mobile && …` and `sleep 60`.\nEOF\n)"',
     'gh pr comment 12 --body "Ran timeout 60; cd apps/mobile; pkill -f x"',
     "git commit -m 'fix: no more sleep 30 && retry'",
-    "# sleep 60 first\npnpm test",
+    "# sleep 60 first\npnpm test:hooks",
     "grep -rn 'cd apps' docs <<< 'sleep 60'",
     "echo $(echo 'sleep 60')",
     "echo 'unterminated && sleep 60",
@@ -181,14 +187,14 @@ void describe("text that isn't a command", () => {
 
   void test("checks the commands after a heredoc", () => {
     assert.deepEqual(
-      rulesBroken("cat <<EOF > x\nhello\nEOF\ntimeout 5 pnpm test"),
+      rulesBroken("cat <<EOF > x\nhello\nEOF\ntimeout 5 pnpm test:hooks"),
       ["timeout"]
     );
   });
 
   void test("reports every rule a command breaks, each with its reason", () => {
     const violations = findShellRuleViolations(
-      "cd apps/mobile && timeout 90 pnpm test"
+      "cd apps/mobile && timeout 90 pnpm test:hooks"
     );
 
     assert.deepEqual(
@@ -220,7 +226,7 @@ void describe("the PreToolUse hook", () => {
 
   void test("blocks a broken rule with exit 2 and the reason on stderr", () => {
     const result = runHook({
-      tool_input: { command: "timeout 90 pnpm test" },
+      tool_input: { command: "timeout 90 pnpm test:hooks" },
       tool_name: "Bash",
     });
 
@@ -230,7 +236,7 @@ void describe("the PreToolUse hook", () => {
 
   void test("lets an allowed command through", () => {
     const result = runHook({
-      tool_input: { command: "pnpm test" },
+      tool_input: { command: "pnpm test:hooks" },
       tool_name: "Bash",
     });
 
@@ -319,21 +325,24 @@ void describe("the PreToolUse hook without node_modules", () => {
   const bash = (command) => ({ tool_input: { command }, tool_name: "Bash" });
 
   void test("still refuses a broken rule", () => {
-    const result = runCopy(copyHook(), bash("timeout 90 pnpm test"));
+    const result = runCopy(copyHook(), bash("timeout 90 pnpm test:hooks"));
 
     assert.equal(result.status, 2);
     assert.match(result.stderr, TIMEOUT_REASON);
   });
 
   void test("still lets an allowed command through", () => {
-    const result = runCopy(copyHook(), bash("pnpm test"));
+    const result = runCopy(copyHook(), bash("pnpm test:hooks"));
 
     assert.equal(result.status, 0);
     assert.equal(result.stderr, "");
   });
 
   void test("blocks a call with the install message when its rules can't load", () => {
-    const result = runCopy(copyHook({ rulesLoad: false }), bash("pnpm test"));
+    const result = runCopy(
+      copyHook({ rulesLoad: false }),
+      bash("pnpm test:hooks")
+    );
 
     assert.equal(result.status, 2);
     assert.match(result.stderr, INSTALL_REASON);
@@ -383,7 +392,7 @@ void describe("wrapped and compound commands", () => {
     ["command timeout 5 node x.js", ["timeout"]],
     ["/usr/bin/timeout 5 node x.js", ["timeout"]],
     ["exec sleep 60", ["sleep"]],
-    ["cd apps/mobile\npnpm test", ["cd"]],
+    ["cd apps/mobile\npnpm test:hooks", ["cd"]],
     ["while true; do sleep 60; done", ["sleep"]],
     ["(sleep 60; echo hi)", ["sleep"]],
   ]) {
@@ -490,7 +499,7 @@ void describe("shifts, time options and named descriptors", () => {
     ["x=$((1 <<\n2)); sleep 60", ["sleep"]],
     ["time -p sleep 60", ["sleep"]],
     ["time -p timeout 5 x", ["timeout"]],
-    ["time pnpm test", []],
+    ["time pnpm test:hooks", []],
     ["{fd}>/dev/null sleep 60", ["sleep"]],
     ["{fd}>/dev/null timeout 5 x", ["timeout"]],
   ]) {
@@ -726,6 +735,10 @@ void describe("printing env file values", () => {
 });
 
 void describe("test output piped into tail or head", () => {
+  // Most of these also skip the check lock, which has its own tests.
+  /** @param {string} command The shell command. */
+  const truncates = (command) => rulesBroken(command).includes("test-output");
+
   for (const command of [
     "pnpm test | tail",
     "pnpm test 2>&1 | tail -50",
@@ -758,7 +771,7 @@ void describe("test output piped into tail or head", () => {
     'echo "$(pnpm test | tail -1)"',
   ]) {
     void test(`refuses ${JSON.stringify(command)}`, () => {
-      assert.deepEqual(rulesBroken(command), ["test-output"]);
+      assert.equal(truncates(command), true);
     });
   }
 
@@ -785,7 +798,7 @@ void describe("test output piped into tail or head", () => {
     "pnpm check:local > /tmp/checks.log 2>&1",
   ]) {
     void test(`allows ${JSON.stringify(command)}`, () => {
-      assert.deepEqual(rulesBroken(command), []);
+      assert.equal(truncates(command), false);
     });
   }
 
@@ -807,6 +820,156 @@ void describe("the check lock wrapper", () => {
       assert.deepEqual(rulesBroken(command), rules);
     });
   }
+});
+
+void describe("local checks outside the check lock", () => {
+  for (const command of [
+    // The tools, directly or through a package manager.
+    "jest x.test.ts",
+    "vitest run",
+    "node_modules/.bin/vitest run x.test.ts",
+    "ultracite check AGENTS.md",
+    "pnpm exec ultracite check .claude/hooks/shell-rules.mjs",
+    "pnpm exec ultracite fix",
+    "pnpm ultracite check",
+    "pnpm --filter @fitme/core exec vitest run src/x.test.ts",
+    "pnpm --filter=@fitme/mobile exec jest --runTestsByPath __tests__/x.test.tsx",
+    "pnpm --filter @fitme/api exec -- vitest run",
+    "pnpm mobile exec jest --runInBand x.test.tsx",
+    "npx vitest run",
+    "npx ultracite@latest check",
+    "pnpm dlx vitest@4 run",
+    // Only the tool's own words look something up.
+    "pnpm test -- --help",
+    "turbo run test -v",
+    // turbo's heavy tasks.
+    "turbo run test",
+    "turbo typecheck",
+    "turbo run dev build",
+    "turbo --cwd /abs/fitme run lint",
+    "turbo run @fitme/api#build",
+    "turbo watch test",
+    "pnpm turbo run test",
+    "pnpm exec turbo run test typecheck --filter=...[origin/main]",
+    "pnpm turbo run build --filter=@fitme/api",
+    // The root's package scripts.
+    "pnpm check",
+    "pnpm fix",
+    "pnpm test",
+    "pnpm run test",
+    "pnpm typecheck",
+    "pnpm lint",
+    "pnpm build",
+    "pnpm -C /abs/fitme build",
+    "pnpm -r build",
+    "npm test",
+    // A workspace's.
+    "pnpm api test",
+    "pnpm mcp test:integration",
+    "pnpm arnold typecheck",
+    "pnpm run web test",
+    "pnpm --filter @fitme/services test:integration",
+    "pnpm --filter @fitme/core test:watch",
+    "pnpm --dir /abs/fitme/apps/api typecheck",
+    "pnpm -r --workspace-concurrency 1 test",
+    "yarn workspace @fitme/api test",
+    // Wherever the command sits.
+    "git fetch origin && pnpm typecheck",
+    "FOO=1 pnpm test > /tmp/checks.log 2>&1",
+    "time pnpm test",
+    'echo "$(pnpm test)"',
+    "x=$(pnpm exec ultracite check)",
+    "scripts/with-check-lock.sh pnpm check && pnpm typecheck",
+    "scripts/with-check-lock.sh pnpm exec jest $(vitest list)",
+  ]) {
+    void test(`refuses ${JSON.stringify(command)}`, () => {
+      assert.deepEqual(rulesBroken(command), ["check-lock"]);
+    });
+  }
+
+  for (const command of [
+    // Behind the wrapper.
+    "scripts/with-check-lock.sh pnpm exec ultracite check AGENTS.md",
+    "scripts/with-check-lock.sh pnpm --filter @fitme/core exec vitest run src/x.test.ts",
+    "scripts/with-check-lock.sh pnpm turbo run test",
+    "/abs/fitme/scripts/with-check-lock.sh -- pnpm test > /tmp/checks.log 2>&1",
+    "time scripts/with-check-lock.sh env FOO=1 pnpm api test",
+    "scripts/with-check-lock.sh pnpm check && scripts/with-check-lock.sh pnpm typecheck",
+    'echo "$(scripts/with-check-lock.sh pnpm test)"',
+    // These take a slot themselves.
+    "pnpm check:local",
+    "pnpm check:local --force > /tmp/checks.log 2>&1",
+    "scripts/check-local.sh",
+    // A dev server would hold a slot for as long as it runs.
+    "turbo run dev",
+    "turbo run dev --filter build",
+    "pnpm dev",
+    "pnpm dev:api",
+    "pnpm web dev",
+    // Node's own test runner needs no slot.
+    "node --test .claude/hooks/shell-rules.test.mjs",
+    "pnpm test:hooks",
+    "pnpm test:scripts",
+    // Lookups.
+    "vitest --version",
+    "pnpm exec jest -v",
+    "pnpm --filter @fitme/mobile exec jest --listTests",
+    "pnpm exec ultracite check --help",
+    "pnpm exec ultracite --version",
+    "pnpm exec ultracite doctor",
+    "pnpm test --help",
+    "pnpm --help test",
+    "turbo --version",
+    "turbo ls test",
+    "turbo run test --dry=json",
+    "pnpm why vitest",
+    "pnpm --filter @fitme/core add -D vitest",
+    "npm view jest version",
+    "command -v vitest",
+    // Everything else.
+    "pnpm web build",
+    "pnpm --filter @fitme/mobile lint",
+    "pnpm --dir /abs/fitme/apps/web build",
+    "pnpm db test:db",
+    "pnpm literal-check",
+    "pnpm install",
+    "pnpm exec lint-staged",
+    "test -f package.json",
+    "grep -rn vitest package.json",
+    'echo "pnpm test"',
+    "git commit -m 'run pnpm test'",
+  ]) {
+    void test(`allows ${JSON.stringify(command)}`, () => {
+      assert.deepEqual(rulesBroken(command), []);
+    });
+  }
+
+  // The hook can't read package.json's aliases, so it keeps its own list.
+  void test("knows every root script standing for a workspace", () => {
+    /** @type {{ scripts: Record<string, string> }} */
+    const { scripts } = JSON.parse(
+      readFileSync(new URL("../../package.json", import.meta.url), "utf-8")
+    );
+
+    const aliases = Object.entries(scripts).flatMap(([alias, script]) =>
+      /^pnpm --filter \S+$/u.test(script) ? [alias] : []
+    );
+
+    assert.ok(aliases.includes("api"));
+
+    for (const alias of aliases) {
+      assert.deepEqual(rulesBroken(`pnpm ${alias} test`), ["check-lock"]);
+      assert.deepEqual(rulesBroken(`pnpm ${alias} build`), []);
+    }
+  });
+
+  void test("shows the wrapped form", () => {
+    const [violation] = findShellRuleViolations("pnpm test");
+
+    assert.match(violation.reason, /^AGENTS\.md Git: /u);
+    assert.match(violation.reason, /`scripts\/with-check-lock\.sh pnpm /u);
+    assert.match(violation.reason, /`pnpm check:local`/u);
+  });
 });
 
 void describe("commands inside substitutions", () => {
