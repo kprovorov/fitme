@@ -86,6 +86,34 @@ export const shouldAskForCreatorCode = (
   );
 };
 
+/** What the store says about this person's free trial of a product, if it can. */
+const trialStatusOf = async (product: string) => {
+  const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility([
+    product,
+  ]);
+
+  return eligibility[product]?.status;
+};
+
+/**
+ * Whether the store says for sure that this person has used the free trial,
+ * so no Creator code can give them a free month: the store allows one per
+ * subscription group (ADR 0032), and the Creator offering's annual plan is
+ * the one asked about, whichever offering RevenueCat serves them now. `false`
+ * for every other answer, a store that can't say included. Rejects with
+ * RevenueCat's error when it can't be asked.
+ */
+export const isFreeTrialUsed = async (): Promise<boolean> => {
+  const offerings = await Purchases.getOfferings();
+  const product = offerings.all[CREATOR_OFFERING]?.annual?.product.identifier;
+
+  return (
+    product !== undefined &&
+    (await trialStatusOf(product)) ===
+      INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE
+  );
+};
+
 /**
  * What a Creator code offers this User once RevenueCat has it:
  * - `free_month`: RevenueCat serves the Creator offering and the store says
@@ -124,11 +152,7 @@ const offerOf = async (
     return "no_trial";
   }
 
-  const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility([
-    product,
-  ]);
-
-  return eligibility[product]?.status ===
+  return (await trialStatusOf(product)) ===
     INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
     ? "free_month"
     : "no_trial";

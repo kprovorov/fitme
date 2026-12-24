@@ -53,6 +53,13 @@ export const SUMMARY_WHEELS = {
   weight: `${ONBOARDING_SUMMARY}/weight`,
 } as const;
 
+/**
+ * "Got a promo code?", the sheet Get my plan opens over the summary for a
+ * User who may have one (`shouldAskForPromoCode`).
+ */
+export const ONBOARDING_PROMO_CODE =
+  `${ONBOARDING_SUMMARY}/promo-code` as const;
+
 export type OnboardingStep =
   | QuestionRoute
   | typeof AFTER_QUESTIONS

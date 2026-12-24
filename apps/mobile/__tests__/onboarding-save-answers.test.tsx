@@ -67,18 +67,11 @@ jest.mock("expo-router", () => {
   const actual =
     jest.requireActual<typeof import("expo-router")>("expo-router");
 
-  const { createElement } = jest.requireActual<typeof import("react")>("react");
-
-  const { StackScreenStub } = jest.requireActual<
+  const { stackWithStubHeaders } = jest.requireActual<
     typeof import("~/test-utils/router-stub")
   >("~/test-utils/router-stub");
 
-  const TestStack = (props: Parameters<typeof actual.Stack>[0]) =>
-    createElement(actual.Stack, props);
-
-  TestStack.Screen = StackScreenStub;
-
-  return { ...actual, Stack: TestStack };
+  return { ...actual, Stack: stackWithStubHeaders(actual.Stack) };
 });
 
 // There is no app manifest under Jest to read the scheme from.
@@ -154,6 +147,14 @@ jest.mock("expo-apple-authentication", () => {
 
 jest.mock("react-native-keyboard-controller", () =>
   jest.requireActual("react-native-keyboard-controller/jest")
+);
+
+jest.mock(
+  "react-native-purchases",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesModule
 );
 
 jest.mock("~/components/ui/button", () =>

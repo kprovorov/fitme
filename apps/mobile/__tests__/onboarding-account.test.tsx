@@ -4,9 +4,9 @@
  * Continue on weight opens "Let's create your account", whose Apple, Google
  * and email each sign up and land once in onboarding's one landing
  * (`/start/signed-in`), which saves the answers (FIT-1330) and goes on to
- * the summary, whose Get my plan opens the Workout tab with nothing left
- * under it. A cancelled or failed sign-up
- * stays on the account step with the answers kept, back returns to weight,
+ * the summary, whose Get my plan asks for a promo code (FIT-1333) and then
+ * opens the Workout tab with nothing left under it. A cancelled or failed
+ * sign-up stays on the account step with the answers kept, back returns to weight,
  * the code survives leaving the app, and the Terms and the privacy policy
  * open. Signing up outside onboarding still goes straight to the Workout
  * tab. In English and Ukrainian.
@@ -44,6 +44,7 @@ import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
 import SignedInScreen from "~/app/start/signed-in";
 import SummaryScreen from "~/app/start/summary/index";
+import OnboardingPromoCodeSheet from "~/app/start/summary/promo-code";
 import WeightQuestionScreen from "~/app/start/weight";
 import Authenticated from "~/components/authenticated";
 import { useScreenEvents } from "~/hooks/screen-events";
@@ -72,18 +73,11 @@ jest.mock("expo-router", () => {
   const actual =
     jest.requireActual<typeof import("expo-router")>("expo-router");
 
-  const { createElement } = jest.requireActual<typeof import("react")>("react");
-
-  const { StackScreenStub } = jest.requireActual<
+  const { stackWithStubHeaders } = jest.requireActual<
     typeof import("~/test-utils/router-stub")
   >("~/test-utils/router-stub");
 
-  const TestStack = (props: Parameters<typeof actual.Stack>[0]) =>
-    createElement(actual.Stack, props);
-
-  TestStack.Screen = StackScreenStub;
-
-  return { ...actual, Stack: TestStack };
+  return { ...actual, Stack: stackWithStubHeaders(actual.Stack) };
 });
 
 // There is no app manifest under Jest to read the scheme from.
@@ -170,6 +164,14 @@ jest.mock("~/lib/google-client-ids", () => ({
   }),
 }));
 
+jest.mock(
+  "react-native-purchases",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesModule
+);
+
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
@@ -190,6 +192,7 @@ const WEIGHT = "start/weight";
 const ACCOUNT = "start/account";
 const LANDING = "start/signed-in";
 const SUMMARY = "start/summary/index";
+const PROMO_CODE = "start/summary/promo-code";
 
 const NEW_EMAIL = "new@example.com";
 
@@ -303,6 +306,7 @@ const launch = async ({ hold = true } = {}) => {
       "start/place": PlaceQuestionScreen,
       "start/signed-in": hold ? LandingStub : SignedInScreen,
       "start/summary/index": SummaryScreen,
+      "start/summary/promo-code": OnboardingPromoCodeSheet,
       "start/weight": WeightQuestionScreen,
     },
     "/"
@@ -677,6 +681,10 @@ describe("the account step", () => {
 
     await press("Get my plan");
 
+    expect(openScreens().slice(-2)).toEqual([SUMMARY, PROMO_CODE]);
+
+    await press("Continue without a code");
+
     expect(openScreens()).toEqual([HOME]);
     expect(landings()).toBe(1);
   });
@@ -690,6 +698,10 @@ describe("the account step", () => {
     expect(openScreens().slice(-2)).toEqual([WEIGHT, SUMMARY]);
 
     await press("Get my plan");
+
+    expect(openScreens().slice(-2)).toEqual([SUMMARY, PROMO_CODE]);
+
+    await press("Continue without a code");
 
     expect(openScreens()).toEqual([HOME]);
     expect(landings()).toBe(1);
