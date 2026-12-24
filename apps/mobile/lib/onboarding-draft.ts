@@ -143,6 +143,37 @@ const emptyOnboardingDraft = (
   updatedAt: now,
 });
 
+const listeners = new Set<() => void>();
+
+/** Tells every subscriber the draft was written or deleted. */
+const notifyDraftChange = () => {
+  for (const listener of listeners) {
+    listener();
+  }
+};
+
+/**
+ * Calls `listener` whenever the draft is written or deleted, so a screen
+ * still mounted under the one that changed it (height under weight) shows
+ * what's stored now. Answers the unsubscribe.
+ */
+export const subscribeToOnboardingDraft = (
+  listener: () => void
+): (() => void) => {
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/**
+ * The stored draft as it is now, as a string that only changes when the
+ * draft does: a snapshot for `useSyncExternalStore`.
+ */
+export const onboardingDraftSnapshot = (): string | undefined =>
+  storage.getString(DRAFT_KEY);
+
 const parsedDraft = (raw: string): OnboardingDraft | null => {
   try {
     const parsed = DraftSchema.safeParse(JSON.parse(raw));
@@ -188,6 +219,7 @@ const storeDraft = (draft: OnboardingDraft) => {
   }
 
   storage.set(DRAFT_KEY, JSON.stringify(parsed.data));
+  notifyDraftChange();
 };
 
 const isExpired = (draft: OnboardingDraft, now: number) =>
@@ -196,6 +228,23 @@ const isExpired = (draft: OnboardingDraft, now: number) =>
 /** Whether `userId` (none when signed out) may read this draft. */
 const isReadableBy = (draft: OnboardingDraft, userId: string | null) =>
   draft.ownerId === null || draft.ownerId === userId;
+
+/**
+ * The draft `onboardingDraftSnapshot` answered, as `readOnboardingDraft`
+ * would answer it to `userId`, but without removing anything: for a screen
+ * rendering from the live snapshot.
+ */
+export const onboardingDraftIn = (
+  snapshot: string | undefined,
+  userId: string | null,
+  now: number = Date.now()
+): OnboardingDraft | null => {
+  const draft = snapshot === undefined ? null : parsedDraft(snapshot);
+
+  return draft === null || !isReadableBy(draft, userId) || isExpired(draft, now)
+    ? null
+    : draft;
+};
 
 /**
  * The draft for `userId` (none while signed out), or none: when there is
@@ -280,6 +329,7 @@ export const claimOnboardingDraft = (
 /** Deletes the draft, whoever it belongs to: once it's saved to the Profile. */
 export const forgetOnboardingDraft = () => {
   storage.remove(DRAFT_KEY);
+  notifyDraftChange();
 };
 
 /**

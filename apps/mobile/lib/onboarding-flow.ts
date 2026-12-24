@@ -11,11 +11,14 @@ import type {
  * all nine.
  */
 const QUESTION_ROUTES = {
+  age: "/start/age",
   experience_level: "/start/experience",
   frequency: "/start/days",
   gender: "/start/gender",
   goal: "/start/goal",
+  height: "/start/height",
   place: "/start/place",
+  weight: "/start/weight",
   workout_duration: "/start/length",
 } as const satisfies Partial<Record<OnboardingQuestion, string>>;
 
