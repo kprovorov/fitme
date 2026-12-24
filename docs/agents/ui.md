@@ -30,10 +30,11 @@ A Screen that isn't in either file yet is built from the Tokens and Primitives b
 
 ## Juice
 
-Juice, the visual direction FIT-1156 is to establish, isn't available to agents: nothing of it is in the repo or in Figma yet, so no agent can open it.
+Juice is a design model, available to agents through the `juice` MCP server. Use it when the ticket or the user asks for it. Nothing it has made for Fitme is in this repo or in Figma.
 
-- When a ticket asks you to follow Juice, don't stop and don't guess at it: follow the design rules in this file and the Figma file the ticket names, and say in the pull request description that you skipped Juice.
-- A ready-for-agent ticket doesn't send the agent to Juice. Until FIT-1156 has put something in the repo or in Figma, say what the screen should look like in the ticket itself.
+- What Juice makes is a direction, not finished UI. A Screen still follows the Tokens, the Primitives and the rest of this file, and where Juice and the Figma file the ticket names disagree, the Figma file wins.
+- When the server isn't connected or is out of credits, don't stop: follow this file and the Figma file, and say in the pull request description that you skipped Juice and why.
+- A ready-for-agent ticket still says what the Screen should look like, so an agent without Juice can finish it.
 
 ## See it before you ship it
 

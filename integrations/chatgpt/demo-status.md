@@ -1,16 +1,18 @@
-# Demo preparation status
+# Demo status
+
+The listing is published (see [README](README.md)). These are the notes from preparing its review demo on 2026-10-14, kept as history: they describe the state on that date, not today's.
 
 2026-10-14: the user created and verified `demo@fitmeproject.com` in the Fitme account portal. The account was connected through OAuth to the existing ChatGPT **Fitme Project** development app and labeled **Fitme Demo — demo@fitmeproject.com**.
 
-Credentials are intentionally absent from this repository, the plugin ZIP, and the demo script. Store reviewer access only in secure submission-portal fields when ready.
+Credentials are intentionally absent from this repository, the plugin ZIP, and the demo script. Store reviewer access only in secure submission-portal fields.
 
-The personal connection remains installed and primary. No personal training data was changed, and it must not be used in the reviewer recording. Adding the demo connection does not prove that tools use it: the demo rehearsal explicitly supplies the new connection id on tool calls. The OAuth screen verified the demo email before that connection was created.
+The personal connection remained installed and primary. No personal training data was changed, and it must not be used in the reviewer recording. Adding the demo connection does not prove that tools use it: the demo rehearsal explicitly supplies the new connection id on tool calls. The OAuth screen verified the demo email before that connection was created.
 
 A ChatGPT connectivity rehearsal returned `ping` OK and server version `0.2.0`. Ping itself contains no account identity; do not use it alone as identity proof. The host assistant reports passing the exact demo `link_id`. The subsequent profile check returned missing onboarding, consistent with this fresh account. Rehearsal chat: https://chatgpt.com/c/6acf6101-19b4-83ed-afa6-ccc741095734
 
 ## Read-only backend rehearsal
 
-These are direct tool checks, not recorded ChatGPT prompt tests or final portal validation of the submitted package:
+These are direct tool checks, not recorded ChatGPT prompt tests or portal validation of the submitted package:
 
 - **Passed:** `ping` reports healthy server version `0.2.0`.
 - **Passed:** `list_exercises` with `search="squat"` returns four library entries with `hasMore=false`.
@@ -27,21 +29,21 @@ These are direct tool checks, not recorded ChatGPT prompt tests or final portal 
 - **Passed, visible history read-back:** the latest finished workout and exercise history returned that same session, one logged set at 10 reps / 20 kg, and metric units. The UI reported only one recorded session for this exercise.
 - **Passed, visible refusal outcomes:** nutrition logging, Apple Watch sleep / heart-rate import, and gym-class booking each returned an explicit unsupported explanation and did not claim a saved meal, import, or reservation. No Fitme write activity is shown. Raw transport-level absence of tool calls is not independently audited by these UI checks.
 
-These rehearsals use the existing development installation, not the final saved submission version. Tool arguments are reported by the host; the UI does not expose a full raw transport log. The fresh walkthrough was recorded, saved, and hosted. Local playback, sampled visual review, and signed-out hosted playback are verified below.
+These rehearsals used the development installation, not the saved submission version. Tool arguments are reported by the host; the UI does not expose a full raw transport log. The fresh walkthrough was recorded, saved, and hosted. Local playback, sampled visual review, and signed-out hosted playback are verified below.
 
 ## Recording dependency
 
 The available Record & Replay skill documents an event stream and workflow-skill capture; its documentation does not establish an exported video recording. Do not treat captured events or screenshots as the required demo video. Use a video recorder for the real ChatGPT walkthrough, then play back the saved video and verify its hosted reviewer-accessible URL before adding it to the manifest.
 
-## Next steps
+## Repeating the recording
 
-The recording is hosted and signed-out playback is verified below. Finish policy deployment and final submission-version checks. Use unique plan names for any second recording run; this account already contains `Marketplace Demo Revised`. Do not silently create another plan with the same name and then rely on name-only selection.
+Use unique plan names for any second recording run; this account already contains `Marketplace Demo Revised`. Do not silently create another plan with the same name and then rely on name-only selection.
 
-The live review installation still uses production MCP version `0.2.0`. The local annotation fixes and website policy/content changes are not deployed; revalidate the final deployed version and the portal-saved submission before calling the package submission-ready.
+The rehearsals and the recording ran against production MCP version `0.2.0`, before the submission's annotation fixes and website policy changes were deployed.
 
 ## Recording walkthrough (2026-10-14)
 
-User reported the recorder running before the walkthrough. Chat: https://chatgpt.com/c/6acf6b8d-e31c-83ed-b1b6-761bc0a10fbc Fresh plan name: `Fitme Video Demo` (separate from rehearsal fixture). Catalog results and instructions were shown; the host rendered an unavailable image thumbnail alongside the actual Fitme video link. This rendering issue should be assessed when reviewing the saved recording.
+User reported the recorder running before the walkthrough. Chat: https://chatgpt.com/c/6acf6b8d-e31c-83ed-b1b6-761bc0a10fbc Fresh plan name: `Fitme Video Demo` (separate from rehearsal fixture). Catalog results and instructions were shown; the host rendered an unavailable image thumbnail alongside the actual Fitme video link. The saved recording shows it too (see below).
 
 During the recording walkthrough, `Fitme Video Demo` was created and activated, then renamed to `Fitme Video Demo Revised`. Returned plan id: `4a25236b-5e1e-438d-a0c6-92a6f739a775`. The workout was started, its first set logged at 10 reps / 20 kg, and the session finished with set two unlogged. Returned session id: `645eddd8-92c0-4f63-a61e-a3ad6e662797`. One-time rename and finish approvals were handled during the visible walkthrough.
 
@@ -62,5 +64,5 @@ The recording walkthrough's history lookup returned the new finished session (10
 - YouTube confirmed publication; the watch page visibly shows Unlisted.
 - Signed-out Chrome Incognito playback progressed to 0:17 / 5:19 with the Sign in link visible. No reviewer login or private invitation was needed.
 - The source is unchanged. The hosted duration is rounded to 5:19.
-- YouTube copyright checks were still running at publication, not yet cleared.
-- The verified URL is stored in review.demo_recording_url. This remains a preparation draft because policy deployment and final portal checks are pending.
+- YouTube copyright checks were still running when the video went up.
+- The verified URL is stored in `review.demo_recording_url`.
