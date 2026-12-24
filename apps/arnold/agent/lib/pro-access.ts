@@ -1,7 +1,10 @@
 import { proEntitlement } from "@fitme/core";
 import { z } from "zod";
 
-/** How long an answer is reused: a lapsed or new subscription takes effect within it. */
+/**
+ * How long a Pro answer is reused: a lapsed subscription takes effect within
+ * it. A refusal is never reused, so a purchase takes effect at once.
+ */
 export const PRO_CHECK_TTL_MS = 5 * 60 * 1000;
 
 // How long RevenueCat gets to answer before the check fails (closed), so a
@@ -66,10 +69,11 @@ const proUntil = (
 
 /**
  * Whether a User has Pro, asked of RevenueCat's REST API by the User id the
- * app identifies to RevenueCat (their Clerk id). Each answer is reused for
- * `PRO_CHECK_TTL_MS` (a Pro one no longer than the entitlement lasts). A
- * failure, a request over `timeoutMs` (5 s), or a missing key, throws and
- * isn't cached: callers fail closed.
+ * app identifies to RevenueCat (their Clerk id). A Pro answer is reused for
+ * `PRO_CHECK_TTL_MS`, never past the end of the entitlement; a refusal isn't
+ * reused, so a User who was refused and then buys Pro is let through on their
+ * next request. A failure, a request over `timeoutMs` (5 s), or a missing
+ * key, throws and isn't cached: callers fail closed.
  */
 export const createProCheck = ({
   fetch = globalThis.fetch,
@@ -77,13 +81,14 @@ export const createProCheck = ({
   secretKey = () => process.env.REVENUECAT_SECRET_KEY,
   timeoutMs = REVENUECAT_TIMEOUT_MS,
 }: ProCheckOptions = {}): ProCheck => {
-  const cache = new Map<string, { expiresAt: number; isPro: boolean }>();
+  // Until when each User's Pro answer is reused. Only Pro answers are kept.
+  const proUntilByUser = new Map<string, number>();
 
   return async (userId) => {
-    const cached = cache.get(userId);
+    const reusedUntil = proUntilByUser.get(userId);
 
-    if (cached && cached.expiresAt > now()) {
-      return cached.isPro;
+    if (reusedUntil !== undefined && reusedUntil > now()) {
+      return true;
     }
 
     const key = secretKey();
@@ -111,18 +116,18 @@ export const createProCheck = ({
     const checkedAt = now();
     const until = proUntil(body, checkedAt);
 
-    if (cache.size >= MAX_CACHED_USERS) {
-      cache.clear();
+    if (until === null) {
+      proUntilByUser.delete(userId);
+
+      return false;
     }
 
-    cache.set(userId, {
-      expiresAt: Math.min(
-        checkedAt + PRO_CHECK_TTL_MS,
-        until ?? Number.POSITIVE_INFINITY
-      ),
-      isPro: until !== null,
-    });
+    if (proUntilByUser.size >= MAX_CACHED_USERS) {
+      proUntilByUser.clear();
+    }
 
-    return until !== null;
+    proUntilByUser.set(userId, Math.min(checkedAt + PRO_CHECK_TTL_MS, until));
+
+    return true;
   };
 };

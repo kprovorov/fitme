@@ -68,7 +68,7 @@ const SESSION_ROUTE = /\/eve\/v1\/session\/(?<sessionId>[^/]+)/u;
  * recorded, the route fails rather than let anyone in.
  *
  * Only Pro Users may use Arnold: every route checks the verified User's
- * entitlement (cached by `checkPro`) before anything else runs, so a free
+ * entitlement (a Pro answer cached by `checkPro`) before anything else runs, so a free
  * User can't start, continue or compact a Conversation. Without Pro the
  * answer is a 403 `arnold_pro_required` (the app's paywall); when it can't
  * be told, a reported 503 `arnold_pro_check_unavailable`: never let through.
