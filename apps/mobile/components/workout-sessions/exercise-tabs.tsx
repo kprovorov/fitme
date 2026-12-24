@@ -3,7 +3,11 @@ import type { ExerciseProgress } from "@fitme/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
-import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
+import type {
+  GestureResponderEvent,
+  LayoutChangeEvent,
+  ScrollViewInstance,
+} from "react-native";
 
 import ExerciseImage from "~/components/exercises/exercise-image";
 import { SymbolImage } from "~/components/symbol-image";
@@ -17,6 +21,18 @@ import { cn } from "~/lib/utils";
 const THUMBNAIL_SIZE = 56;
 const THUMBNAIL_RADIUS = 12;
 
+/**
+ * How long the row takes no drag for once it starts sliding to the tab on
+ * screen: well past UIKit's animated scroll, about 0.35 s on a simulator.
+ */
+const SLIDE_MS = 600;
+
+/** How far a touch may move, in points, and still be a tap on a tab. */
+const TAP_SLOP = 10;
+
+/** What a touch on the row started on: a tab's id, or "+". */
+const ADD = "add";
+
 export const EXERCISE_TAB_PROGRESS = "exercise-tab-progress";
 export const EXERCISE_TAB_DONE = "exercise-tab-done";
 export const ADD_EXERCISE_TAB = "exercise-tab-add";
@@ -25,6 +41,13 @@ export const ADD_EXERCISE_TAB = "exercise-tab-add";
 interface TabFrame {
   width: number;
   x: number;
+}
+
+/** A touch that started on a tab or "+", where it started. */
+interface TabTouch {
+  id: string;
+  pageX: number;
+  pageY: number;
 }
 
 /**
@@ -63,6 +86,7 @@ interface ExerciseTabProps {
   isSelected: boolean;
   onLayout: (event: LayoutChangeEvent) => void;
   onPress: () => void;
+  onTouchStart: (event: GestureResponderEvent) => void;
   progress: ExerciseProgress;
 }
 
@@ -75,6 +99,7 @@ const ExerciseTab = ({
   isSelected,
   onLayout,
   onPress,
+  onTouchStart,
   progress,
 }: ExerciseTabProps) => {
   const { t } = useTranslation();
@@ -94,6 +119,7 @@ const ExerciseTab = ({
       )}
       onLayout={onLayout}
       onPress={onPress}
+      onTouchStart={onTouchStart}
     >
       <View className="border-continuous overflow-hidden rounded-xl">
         <ExerciseImage
@@ -112,7 +138,13 @@ const ExerciseTab = ({
  * `ExerciseTabAdd`): a hollow tile the size of a thumbnail with a muted plus,
  * adding an Exercise.
  */
-const AddExerciseTab = ({ onPress }: { onPress: () => void }) => {
+const AddExerciseTab = ({
+  onPress,
+  onTouchStart,
+}: {
+  onPress: () => void;
+  onTouchStart: (event: GestureResponderEvent) => void;
+}) => {
   const { t } = useTranslation();
 
   return (
@@ -121,6 +153,7 @@ const AddExerciseTab = ({ onPress }: { onPress: () => void }) => {
       accessibilityRole="button"
       className="p-1.5"
       onPress={onPress}
+      onTouchStart={onTouchStart}
       testID={ADD_EXERCISE_TAB}
     >
       {/* size-14: the thumbnail's 56 pt. */}
@@ -178,15 +211,73 @@ export const ExerciseTabs = ({
   const [frames, setFrames] = useState<Record<string, TabFrame>>({});
   const current = frames[currentId];
 
-  // The tab on screen in the middle of the row, as far as the row goes.
+  // Where the row slides to: the tab on screen in its middle, as far as the
+  // row goes. A touch on a sliding UIScrollView stops it, and the momentum
+  // end that reports reaches JS just before the touch does, so React
+  // Native's ScrollView takes the touch for one stopping its own scroll: the
+  // tab never got the press and the row stayed off-centre (FIT-1393). With
+  // scrolling off while it slides, a touch leaves the slide alone and goes
+  // to the tab, whose switch then slides on from where the row is.
+  const slideX =
+    current && rowWidth > 0
+      ? Math.max(0, current.x - (rowWidth - current.width) / 2)
+      : null;
+
+  const slideKey = slideX === null ? null : `${currentId}:${slideX}`;
+  // The slide the row last settled after; none while a press starts one.
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const isSliding = slideKey !== null && slideKey !== settledKey;
+
   useEffect(() => {
-    if (current && rowWidth > 0) {
-      row.current?.scrollTo({
-        animated: true,
-        x: Math.max(0, current.x - (rowWidth - current.width) / 2),
-      });
+    if (slideKey === null || slideX === null) {
+      return;
     }
-  }, [current, rowWidth]);
+
+    row.current?.scrollTo({ animated: true, x: slideX });
+    const settle = setTimeout(() => setSettledKey(slideKey), SLIDE_MS);
+
+    return () => clearTimeout(settle);
+  }, [slideKey, slideX]);
+
+  const press = (id: string) => {
+    if (id === ADD) {
+      onAdd?.();
+    } else if (id !== currentId) {
+      // A slide back to a tab the row settled on before is a slide too.
+      setSettledKey(null);
+      onSelect(id);
+    }
+  };
+
+  // React Native's ScrollView also takes a touch for itself within 16 ms of
+  // a slide ending on its own, and the slide ends about when a second tap
+  // lands. Each tab notes the touch starting on it (touch events reach it
+  // whoever is the responder), so a tap the row took is still the tab's.
+  const touch = useRef<TabTouch | null>(null);
+  const isDragged = useRef(false);
+
+  const noteTouch = (id: string, { nativeEvent }: GestureResponderEvent) => {
+    touch.current = { id, pageX: nativeEvent.pageX, pageY: nativeEvent.pageY };
+  };
+
+  const onRowTouchStart = () => {
+    touch.current = null;
+    isDragged.current = false;
+  };
+
+  const onRowRelease = ({ nativeEvent }: GestureResponderEvent) => {
+    const started = touch.current;
+    touch.current = null;
+
+    if (
+      started &&
+      !isDragged.current &&
+      Math.abs(nativeEvent.pageX - started.pageX) <= TAP_SLOP &&
+      Math.abs(nativeEvent.pageY - started.pageY) <= TAP_SLOP
+    ) {
+      press(started.id);
+    }
+  };
 
   const onRowLayout = useCallback((event: LayoutChangeEvent) => {
     setRowWidth(event.nativeEvent.layout.width);
@@ -215,8 +306,19 @@ export const ExerciseTabs = ({
         accessibilityRole="tablist"
         contentContainerClassName="px-2.5 py-2"
         horizontal
+        // A tap with the keyboard up goes to the tab, which closes it; the
+        // default spent it on closing the keyboard alone (FIT-1393).
+        keyboardShouldPersistTaps="handled"
         onLayout={onRowLayout}
+        // The row's own touch: a tap it took for itself, never a drag.
+        onResponderRelease={onRowRelease}
+        onScrollBeginDrag={() => {
+          isDragged.current = true;
+        }}
+        // Capture: before the tab under it notes the touch.
+        onTouchStartCapture={onRowTouchStart}
         ref={row}
+        scrollEnabled={!isSliding}
         showsHorizontalScrollIndicator={false}
         testID="exercise-tabs"
       >
@@ -229,15 +331,17 @@ export const ExerciseTabs = ({
             isSelected={exercise.id === currentId}
             key={exercise.id}
             onLayout={(event) => onTabLayout(exercise.id, event)}
-            onPress={() => {
-              if (exercise.id !== currentId) {
-                onSelect(exercise.id);
-              }
-            }}
+            onPress={() => press(exercise.id)}
+            onTouchStart={(event) => noteTouch(exercise.id, event)}
             progress={exerciseProgress(exercise.sets)}
           />
         ))}
-        {onAdd ? <AddExerciseTab onPress={onAdd} /> : null}
+        {onAdd ? (
+          <AddExerciseTab
+            onPress={onAdd}
+            onTouchStart={(event) => noteTouch(ADD, event)}
+          />
+        ) : null}
       </ScrollView>
       {/* Always laid out, so the content never shifts as it appears. */}
       <View
