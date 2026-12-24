@@ -11,7 +11,7 @@ import type {
 } from "expo-router/react-navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Keyboard, View } from "react-native";
 import type {
   LayoutChangeEvent,
   NativeScrollEvent,
@@ -88,6 +88,9 @@ const useExerciseSwitch = () => {
         // A Discard answered after the screens moved on (the session ended
         // elsewhere) would set another Screen's params.
         if (navigation.isFocused()) {
+          // The tabs take a tap with the keyboard up: it closes here, once
+          // the switch goes ahead, so Keep Editing leaves it up.
+          Keyboard.dismiss();
           router.setParams({ exerciseId: id });
         }
       });
@@ -128,6 +131,9 @@ const useAddExercise = ({
   const addExercise = useCallback(() => {
     askBeforeDroppingNotes(() => {
       if (navigation.isFocused()) {
+        // As a switch closes the keyboard: the field stays mounted under
+        // the picker, so nothing else would.
+        Keyboard.dismiss();
         router.push({
           params: { opener, workoutSessionId: sessionId },
           pathname: "/workout-sessions/[workoutSessionId]/exercise-picker",

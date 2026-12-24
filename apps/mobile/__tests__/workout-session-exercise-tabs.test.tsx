@@ -28,7 +28,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router, Slot, usePathname } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect } from "react";
-import { Alert, Text } from "react-native";
+import { Alert, Keyboard, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
@@ -872,6 +872,267 @@ describe('"+" on the tabs', () => {
     await until(() => pathname === SUMMARY);
 
     expect(pathname).toBe(SUMMARY);
+    expect(alerts()).toEqual([]);
+  });
+});
+
+describe("a tap on the row (FIT-1393)", () => {
+  /** The row on a 402 pt wide iPhone: its tabs, padding and height. */
+  const ROW_WIDTH = 402;
+  const ROW_HEIGHT = 84;
+  const TAB_WIDTH = 68;
+  const ROW_PADDING = 10;
+  const TAB_TOP = 8;
+
+  /** Where a touch on the row starts, and how far a drag goes. */
+  const TOUCH = { pageX: 120, pageY: 150 };
+  const DRAG_DISTANCE = 40;
+
+  /** Longer than the row takes no drag for after it starts sliding. */
+  const SLIDE_OVER_MS = 700;
+
+  const row = () => screen.getByTestId("exercise-tabs");
+
+  /**
+   * Lays the row out as on a 402 pt wide iPhone: Jest lays nothing out, and
+   * the row only slides once it knows its width and its tabs' frames.
+   */
+  const layOutRow = async () => {
+    await act(async () => {
+      await fireEvent(row(), "layout", {
+        nativeEvent: {
+          layout: { height: ROW_HEIGHT, width: ROW_WIDTH, x: 0, y: 0 },
+        },
+      });
+
+      for (const [index, tab] of screen.queryAllByRole("tab").entries()) {
+        // oxlint-disable-next-line no-await-in-loop -- One tab at a time.
+        await fireEvent(tab, "layout", {
+          nativeEvent: {
+            layout: {
+              height: TAB_WIDTH,
+              width: TAB_WIDTH,
+              x: ROW_PADDING + index * TAB_WIDTH,
+              y: TAB_TOP,
+            },
+          },
+        });
+      }
+
+      await Promise.resolve();
+    });
+  };
+
+  const waitOutSlide = async () => {
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, SLIDE_OVER_MS);
+      });
+    });
+  };
+
+  beforeEach(() => {
+    seedSession();
+  });
+
+  it("reaches a tab with the keyboard up, closing the keyboard as it switches", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await open(ROUTINE, SESSION, SQUAT);
+
+    // The first tap goes to the tab, not only to closing the keyboard.
+    expect(row().props.keyboardShouldPersistTaps).toBe("handled");
+
+    await tap(BENCH_TAB);
+
+    expect(pathname).toBe(BENCH);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('reaches "+" with the keyboard up, closing the keyboard as the picker opens', async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await open(ROUTINE, SESSION, SQUAT);
+
+    await pressAdd();
+
+    expect(pickerOpen()).toBe(true);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks about an unsaved note with the keyboard left up for Keep Editing, closing it on Discard", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await fireEvent.press(screen.getByTestId("exercise-note-add"));
+    await fireEvent.changeText(
+      screen.getByTestId("exercise-note-field"),
+      "Seat on hole 4."
+    );
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+
+    await tap(BENCH_TAB);
+
+    expect(alerts()).toEqual(["Discard your note?"]);
+
+    await answerAlert("Keep Editing");
+
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(screen.getByTestId("exercise-note-field").props.value).toBe(
+      "Seat on hole 4."
+    );
+
+    await tap(BENCH_TAB);
+    await answerAlert("Discard");
+
+    expect(pathname).toBe(BENCH);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes no drag while it slides to the tab on screen, so a quick second tap isn't taken for one", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await layOutRow();
+    await waitOutSlide();
+
+    expect(row().props.scrollEnabled).toBe(true);
+
+    await tap(BENCH_TAB);
+
+    expect(row().props.scrollEnabled).toBe(false);
+
+    await tap(DEADLIFT_TAB);
+
+    expect(pathname).toBe(DEADLIFT);
+    expect(row().props.scrollEnabled).toBe(false);
+
+    await waitOutSlide();
+
+    // Dragged by hand again once it has settled.
+    expect(row().props.scrollEnabled).toBe(true);
+
+    // Sliding back to a tab it settled on before is a slide too.
+    await tap(BENCH_TAB);
+    await tap(DEADLIFT_TAB);
+
+    expect(row().props.scrollEnabled).toBe(false);
+  });
+
+  it("stays draggable when Keep Editing turns a switch down", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    await layOutRow();
+    await waitOutSlide();
+    await fireEvent.press(screen.getByTestId("exercise-note-add"));
+    await fireEvent.changeText(
+      screen.getByTestId("exercise-note-field"),
+      "Seat on hole 4."
+    );
+
+    await tap(BENCH_TAB);
+    await answerAlert("Keep Editing");
+
+    expect(pathname).toBe(SQUAT);
+    expect(row().props.scrollEnabled).toBe(true);
+  });
+
+  /**
+   * A touch React Native's ScrollView takes for itself (one landing just as
+   * a slide ends): it starts on `target`, the row becomes the responder, and
+   * the touch ends `moved` points away.
+   */
+  const touchTakenByRow = async (
+    target: ReturnType<typeof screen.getByRole>,
+    { drag = false, moved = 0 } = {}
+  ) => {
+    await act(async () => {
+      await fireEvent(row(), "touchStartCapture", { nativeEvent: TOUCH });
+      await fireEvent(target, "touchStart", { nativeEvent: TOUCH });
+      await fireEvent(row(), "responderGrant", {
+        nativeEvent: { ...TOUCH, touches: [] },
+      });
+
+      if (drag) {
+        await fireEvent(row(), "scrollBeginDrag", {
+          nativeEvent: { contentOffset: { x: 0, y: 0 } },
+        });
+      }
+
+      await fireEvent(row(), "responderRelease", {
+        nativeEvent: { ...TOUCH, pageX: TOUCH.pageX + moved, touches: [] },
+      });
+      await Promise.resolve();
+    });
+    await settle(queryClient);
+  };
+
+  it("gives a tap the row took for itself to the tab it landed on", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+
+    await touchTakenByRow(screen.getByRole("tab", { name: BENCH_TAB }));
+
+    expect(pathname).toBe(BENCH);
+    expect(
+      screen.getByRole("tab", { name: BENCH_TAB, selected: true })
+    ).toBeTruthy();
+  });
+
+  it('gives a tap the row took for itself to "+"', async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+
+    await touchTakenByRow(screen.getByRole("button", { name: "Add Exercise" }));
+
+    expect(pickerOpen()).toBe(true);
+  });
+
+  it("never switches for a drag of the row, or a touch that moved", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    const bench = screen.getByRole("tab", { name: BENCH_TAB });
+
+    await touchTakenByRow(bench, { drag: true });
+    await touchTakenByRow(bench, { moved: DRAG_DISTANCE });
+
+    expect(pathname).toBe(SQUAT);
+  });
+
+  it("only stops the row for a tap the row took after the User scrolled it by hand", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    // A fling by hand, still moving when the tap lands.
+    await act(async () => {
+      await fireEvent(row(), "scrollBeginDrag", {
+        nativeEvent: { contentOffset: { x: 0, y: 0 } },
+      });
+    });
+
+    await touchTakenByRow(screen.getByRole("tab", { name: BENCH_TAB }));
+
+    expect(pathname).toBe(SQUAT);
+  });
+
+  it("never switches for a short drag the tab itself saw, as while the row slides and takes no drag", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    const bench = screen.getByRole("tab", { name: BENCH_TAB });
+
+    await act(async () => {
+      await fireEvent(bench, "touchStart", { nativeEvent: TOUCH });
+      await fireEvent.press(bench, {
+        nativeEvent: { ...TOUCH, pageX: TOUCH.pageX + DRAG_DISTANCE },
+      });
+    });
+    await settle(queryClient);
+
+    expect(pathname).toBe(SQUAT);
+
+    // A still one switches.
+    await act(async () => {
+      await fireEvent(bench, "touchStart", { nativeEvent: TOUCH });
+      await fireEvent.press(bench, { nativeEvent: TOUCH });
+    });
+    await settle(queryClient);
+
+    expect(pathname).toBe(BENCH);
+  });
+
+  it("stays put for a tap the row took on the tab already on screen", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+
+    await touchTakenByRow(screen.getByRole("tab", { name: SQUAT_TAB }));
+
+    expect(pathname).toBe(SQUAT);
     expect(alerts()).toEqual([]);
   });
 });
