@@ -21,10 +21,10 @@ The older `Fitme` file (file key `8RPWsghaJBjkkjGzPypuH0`, https://www.figma.com
 
 - **Foundations** (`1037:38`): the variables and text styles mirroring the Tokens (see [Tokens](#tokens)).
 - **Components** (`1027:4187`): the Primitives' sets (`Button`, `Card`, …) and the `Native` section with an iOS 27 kit instance per native wrapper.
-- **UI** (`63:2`): the mobile Screens (Splash, Auth, Dashboard, Library, History, Profile, Workout Session, Summary, …) and the screen parts they share. A Screen the iOS file's Redesign page has (Home so far) replaces its frame here.
-- **Arnold** (`2479:29907`): the Arnold redesign (project "Arnold redesign: cards and Plan Proposals"): the base screen's header, composer and empty-state frames, every card and the Plan Proposal.
+- **UI** (`63:2`): the screen parts the mobile Screens share (`WorkoutControlCard`, `WorkoutExerciseCard`, …) and the SF Symbols.
+- **Screens and states** (`2640:185`): the mobile Screens, a section each (Splash, Auth, Onboarding, Workout Tab, History, Library, Workout Summary, Plans, Plan Detail, Plan Builder, Exercise, Profile, Notes, Arnold, Paywall), its frames named `<section> / <part> / <state>`, such as `Arnold / Card Workout / Gone` or `Notes / Workout Exercise Note / Editing`. A Screen the iOS file's Redesign page has (Home so far) replaces its frame here.
 
-The other pages (Logo, Banners, Blog, AppStore Screenshots, Archive and the dated ones) aren't app UI, so the loop below doesn't cover them. AppStore Screenshots has its own: how an App Store frame is built from a framed capture, and how every exported image and its edges are reviewed before it's committed, is [Making a Screenshot set](../../marketing/screenshots/app-store/README.md#making-a-screenshot-set).
+The other pages (Logo, Banners, Blog, AppStore Screenshots, Archive, Light theme exploration and the dated ones) aren't app UI, so the loop below doesn't cover them. AppStore Screenshots has its own: how an App Store frame is built from a framed capture, and how every exported image and its edges are reviewed before it's committed, is [Making a Screenshot set](../../marketing/screenshots/app-store/README.md#making-a-screenshot-set).
 
 A Screen that isn't in either file yet is built from the Tokens and Primitives below; say so in the pull request.
 
