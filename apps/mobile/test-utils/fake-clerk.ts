@@ -1014,12 +1014,12 @@ export const fakeClerk = {
     }
   },
   /** Whether `user.delete()` went through. */
+  get deleted() {
+    return deleted;
+  },
   /** The account's email addresses, the primary first (Sign Up's check). */
   get emailAddresses(): readonly string[] {
     return user.emailAddresses.map(({ emailAddress }) => emailAddress);
-  },
-  get deleted() {
-    return deleted;
   },
   /** Fails the next `method` call; queued failures fail calls in order. */
   failNext: (method: ClerkMethod, failure: ClerkFailure) => {
