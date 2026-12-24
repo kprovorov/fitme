@@ -1,6 +1,7 @@
 import {
   Divider,
   Menu,
+  Rectangle,
   RNHostView,
   Button as SwiftUIButton,
   Image as SwiftUIImage,
@@ -8,14 +9,11 @@ import {
   Text as SwiftUIText,
 } from "@expo/ui/swift-ui";
 import * as menuModifiers from "@expo/ui/swift-ui/modifiers";
-import { useCallback, useState } from "react";
 import type * as React from "react";
-import { View } from "react-native";
-import type { LayoutChangeEvent } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import {
-  isStretchClassName,
+  FILL,
   SwiftUIHost,
   useClassColor,
   useSwiftUITheme,
@@ -57,14 +55,15 @@ interface DropdownMenuProps {
    * `label`/`systemImage`.
    */
   children?: React.ReactNode;
-  /**
-   * By default the menu is as big as its button; a stretch class
-   * (`self-stretch`, `w-full`, …) makes it as wide as its parent, the
-   * `children` laid out at that width, so a full-width row keeps its width
-   * (SwiftUI offers a menu's label no width of its own, so it's measured
-   * here, as `ContextMenu` does).
-   */
   className?: string;
+  /**
+   * Makes the menu's button an invisible area filling the menu, which
+   * `className` sizes (`absolute inset-0` over a row): for a row drawn in
+   * React Native underneath, whose own layout (Dynamic Type included) then
+   * never depends on SwiftUI measuring it. Name it with
+   * `accessibilityLabel` and hide the row from VoiceOver.
+   */
+  fill?: boolean;
   /**
    * Keeps the items in the order given even when the menu opens upward,
    * where the system otherwise lists them in reverse (so the first sits
@@ -92,6 +91,7 @@ const DropdownMenu = ({
   accessibilityHint,
   accessibilityLabel,
   accessibilityValue,
+  fill,
   fixedOrder,
   iconColorClassName,
   items,
@@ -104,12 +104,6 @@ const DropdownMenu = ({
 }: DropdownMenuProps) => {
   const theme = useSwiftUITheme();
   const iconColor = useClassColor(iconColorClassName);
-  const stretch = !!children && isStretchClassName(className);
-  const [width, setWidth] = useState<number>();
-
-  const measure = useCallback((event: LayoutChangeEvent) => {
-    setWidth(event.nativeEvent.layout.width);
-  }, []);
 
   // SwiftUI's `Menu` only honours `systemImage` alongside a text label, so an
   // icon-only menu has to supply its button as a label view instead. A text
@@ -117,16 +111,23 @@ const DropdownMenu = ({
   // tint every item's icon (a destructive item's included), which the system
   // draws in the label color.
   const menuLabel = () => {
+    if (fill) {
+      // Not quite transparent, so SwiftUI still hit-tests it.
+      return (
+        <Rectangle
+          modifiers={[
+            menuModifiers.opacity(0.001),
+            menuModifiers.frame({ maxHeight: FILL, maxWidth: FILL }),
+            menuModifiers.contentShape(menuModifiers.shapes.rectangle()),
+          ]}
+        />
+      );
+    }
+
     if (children) {
       // SAFETY: RNHostView forwards children to React providers without reading element properties.
       return (
-        <RNHostView matchContents>
-          {stretch ? (
-            <View style={{ width }}>{children}</View>
-          ) : (
-            (children as React.ReactElement)
-          )}
-        </RNHostView>
+        <RNHostView matchContents>{children as React.ReactElement}</RNHostView>
       );
     }
 
@@ -155,8 +156,8 @@ const DropdownMenu = ({
     );
   };
 
-  const menu = (
-    <SwiftUIHost className={stretch ? undefined : className} matchContents>
+  return (
+    <SwiftUIHost className={className} matchContents={!fill}>
       <Menu
         label={menuLabel()}
         modifiers={[
@@ -222,18 +223,6 @@ const DropdownMenu = ({
         })}
       </Menu>
     </SwiftUIHost>
-  );
-
-  if (!stretch) {
-    return menu;
-  }
-
-  return (
-    <View className={className} onLayout={measure}>
-      {/* Nothing until the width is known, so the button never lays out at
-          its own width first. */}
-      {width === undefined ? null : menu}
-    </View>
   );
 };
 

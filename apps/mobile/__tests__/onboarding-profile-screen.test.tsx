@@ -14,6 +14,7 @@ import { Pressable, Text } from "react-native";
 
 import ProfileScreen from "~/app/onboarding/profile";
 import { useAppLanguageSync } from "~/lib/i18n";
+import { NO_TRAINING_PREFERENCES } from "~/lib/training-preferences";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import {
@@ -307,6 +308,7 @@ describe("onboarding ProfileScreen", () => {
       },
     ]);
     expect(backend.profile(FAKE_USER_ID)).toEqual({
+      ...NO_TRAINING_PREFERENCES,
       age: 28,
       gender: "male",
       height: 182,
@@ -318,6 +320,7 @@ describe("onboarding ProfileScreen", () => {
     // one, with no second read.
     expect(fakePublicApi.count(PROFILE_GET)).toBe(1);
     expect(queryClient.getQueryData(["profile"])).toEqual({
+      ...NO_TRAINING_PREFERENCES,
       age: 28,
       gender: "male",
       height: 182,
@@ -398,6 +401,7 @@ describe("onboarding ProfileScreen", () => {
     ]);
     expect(backend.profiles).toEqual([
       {
+        ...NO_TRAINING_PREFERENCES,
         age: 28,
         gender: "male",
         height: 182,
