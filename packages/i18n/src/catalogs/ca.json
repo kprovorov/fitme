@@ -471,12 +471,18 @@
     "place": {
       "gym": "Gimnàs",
       "home": "Casa"
+    },
+    "placeDescription": {
+      "gym": "Màquines, barres i manuelles",
+      "home": "Pes corporal i el material que tinguis"
     }
   },
   "common": {
     "back": "Enrere",
     "cancel": "Cancel·la",
     "confirm": "Confirma",
+    "continue": "Continua",
+    "skip": "Omet",
     "tryAgain": "Torna-ho a provar",
     "genericError": "S'ha produït un error. Torna-ho a provar més tard.",
     "rateLimited": "Massa sol·licituds: torna-ho a provar d'aquí a {{seconds, number}} s.",
@@ -920,6 +926,98 @@
       "description": "Farem servir aquesta informació per personalitzar la teva experiència.",
       "next": "Següent",
       "loadError": "No s'ha pogut carregar el perfil. Comprova la connexió i torna-ho a provar."
+    },
+    "start": {
+      "headline": "El teu pla,\nel teu registre,\nel teu progrés.",
+      "description": "Un pla d'entrenament, un registre d'entrenaments i una visió clara del que funciona.",
+      "getStarted": "Comença",
+      "alreadyRegistered": "Ja tinc compte"
+    },
+    "intro": {
+      "position": "Pàgina {{current, number}} de {{total, number}}",
+      "tracking": {
+        "title": "Registra cada sèrie",
+        "description": "Repeticions, pes i descans en un sol lloc, amb el teu últim entrenament just al costat."
+      },
+      "planBuilder": {
+        "title": "Crea el teu pla",
+        "description": "Munta les teves pròpies rutines amb la biblioteca d'exercicis."
+      },
+      "arnold": {
+        "title": "Et presentem l'Arnold, el teu entrenador d'IA",
+        "description": "Crea un pla a partir de les teves respostes i l'actualitza quan li ho demanis."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Pregunta {{current, number}} de {{total, number}}",
+      "changeLater": "Ho pots canviar més endavant a Perfil.",
+      "goal": {
+        "title": "Quin és el teu objectiu principal?",
+        "caption": "L'Arnold crea el teu pla al voltant d'aquest objectiu."
+      },
+      "experience": {
+        "title": "Quant de temps fa que entrenes?",
+        "caption": "Perquè el pla s'ajusti al teu nivell."
+      },
+      "days": {
+        "title": "Quants dies a la setmana pots entrenar?",
+        "caption": "Tria un ritme que puguis mantenir.",
+        "unit_one": "dia a la setmana",
+        "unit_many": "dies a la setmana",
+        "unit_other": "dies a la setmana",
+        "spokenValue_one": "{{count, number}} dia a la setmana",
+        "spokenValue_many": "{{count, number}} dies a la setmana",
+        "spokenValue_other": "{{count, number}} dies a la setmana"
+      },
+      "length": {
+        "title": "Quant dura un entrenament?",
+        "caption": "Escalfament i descansos inclosos.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "On entrenes?",
+        "caption": "L'Arnold tria exercicis per al material que hi tens."
+      },
+      "gender": {
+        "title": "Quin és el teu gènere?",
+        "caption": "Així l'Arnold pot adaptar el pla a tu."
+      },
+      "age": {
+        "title": "Quants anys tens?",
+        "unit_one": "any",
+        "unit_many": "anys",
+        "unit_other": "anys",
+        "spokenValue_one": "{{count, number}} any",
+        "spokenValue_many": "{{count, number}} anys",
+        "spokenValue_other": "{{count, number}} anys"
+      },
+      "height": {
+        "title": "Quant fas d'alçada?",
+        "feetUnit": "ft",
+        "feetLabel": "Peus",
+        "inchesLabel": "Polzades",
+        "spokenFeet_one": "{{count, number}} peu",
+        "spokenFeet_many": "{{count, number}} peus",
+        "spokenFeet_other": "{{count, number}} peus"
+      },
+      "weight": {
+        "title": "Quant peses?",
+        "caption": "El pots actualitzar quan vulguis a Perfil."
+      },
+      "units": {
+        "feetInches": "ft, in",
+        "spoken": {
+          "cm": "Centímetres",
+          "feetInches": "Peus i polzades",
+          "kg": "Quilograms",
+          "lbs": "Lliures"
+        }
+      }
+    },
+    "account": {
+      "title": "Creem el teu compte",
+      "description": "Desa les teves respostes i els teus entrenaments de manera segura."
     }
   },
   "planBuilder": {

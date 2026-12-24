@@ -437,12 +437,18 @@
     "place": {
       "gym": "ジム",
       "home": "自宅"
+    },
+    "placeDescription": {
+      "gym": "マシン、バーベル、ダンベル",
+      "home": "自重とお手持ちの器具"
     }
   },
   "common": {
     "back": "戻る",
     "cancel": "キャンセル",
     "confirm": "確認",
+    "continue": "続ける",
+    "skip": "スキップ",
     "tryAgain": "再試行",
     "genericError": "問題が発生しました。しばらくしてからお試しください。",
     "rateLimited": "リクエストが多すぎます。{{seconds, number}}秒後にお試しください。",
@@ -846,6 +852,88 @@
       "description": "この情報をもとに、あなたに合った体験をお届けします。",
       "next": "次へ",
       "loadError": "プロフィールを読み込めませんでした。接続を確認して、もう一度お試しください。"
+    },
+    "start": {
+      "headline": "あなたのプラン、\nあなたの記録、\nあなたの成長。",
+      "description": "トレーニングプランとワークアウトの記録、そして何が効いているかがひと目でわかります。",
+      "getStarted": "始める",
+      "alreadyRegistered": "登録済みの方"
+    },
+    "intro": {
+      "position": "{{current, number}}/{{total, number}}ページ",
+      "tracking": {
+        "title": "すべてのセットを記録",
+        "description": "回数・重量・休憩をひとつの場所で。前回のワークアウトもすぐ横に表示されます。"
+      },
+      "planBuilder": {
+        "title": "プランを作成",
+        "description": "エクササイズライブラリから、自分だけのメニューを組み立てられます。"
+      },
+      "arnold": {
+        "title": "AIトレーナーのArnoldです",
+        "description": "あなたの回答をもとにプランを作り、頼めばいつでも更新します。"
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "質問 {{current, number}}/{{total, number}}",
+      "changeLater": "あとでプロフィールから変更できます。",
+      "goal": {
+        "title": "いちばんの目標は何ですか？",
+        "caption": "Arnoldがその目標に合わせてプランを作ります。"
+      },
+      "experience": {
+        "title": "トレーニング歴はどのくらいですか？",
+        "caption": "あなたのレベルに合ったプランにするためです。"
+      },
+      "days": {
+        "title": "週に何日トレーニングできますか？",
+        "caption": "続けられるスケジュールを選んでください。",
+        "unit_other": "日／週",
+        "spokenValue_other": "週{{count, number}}日"
+      },
+      "length": {
+        "title": "1回のワークアウトの長さは？",
+        "caption": "ウォームアップと休憩を含みます。",
+        "unit": "分"
+      },
+      "place": {
+        "title": "どこでトレーニングしますか？",
+        "caption": "Arnoldがその場所にある器具に合わせてエクササイズを選びます。"
+      },
+      "gender": {
+        "title": "性別を教えてください",
+        "caption": "Arnoldがあなたに合ったプランを作るのに役立ちます。"
+      },
+      "age": {
+        "title": "何歳ですか？",
+        "unit_other": "歳",
+        "spokenValue_other": "{{count, number}}歳"
+      },
+      "height": {
+        "title": "身長はどのくらいですか？",
+        "feetUnit": "フィート",
+        "feetLabel": "フィート",
+        "inchesLabel": "インチ",
+        "spokenFeet_other": "{{count, number}}フィート"
+      },
+      "weight": {
+        "title": "体重はどのくらいですか？",
+        "caption": "プロフィールからいつでも変更できます。"
+      },
+      "units": {
+        "feetInches": "フィート・インチ",
+        "spoken": {
+          "cm": "センチメートル",
+          "feetInches": "フィートとインチ",
+          "kg": "キログラム",
+          "lbs": "ポンド"
+        }
+      }
+    },
+    "account": {
+      "title": "アカウントを作成しましょう",
+      "description": "回答とワークアウトを安全に保存します。"
     }
   },
   "planBuilder": {

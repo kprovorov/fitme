@@ -471,12 +471,18 @@
     "place": {
       "gym": "Salle de sport",
       "home": "À la maison"
+    },
+    "placeDescription": {
+      "gym": "Machines, barres et haltères",
+      "home": "Poids du corps et ton propre matériel"
     }
   },
   "common": {
     "back": "Retour",
     "cancel": "Annuler",
     "confirm": "Confirmer",
+    "continue": "Continuer",
+    "skip": "Passer",
     "tryAgain": "Réessayer",
     "genericError": "Une erreur est survenue. Réessaie plus tard.",
     "rateLimited": "Trop de requêtes : réessaie dans {{seconds, number}} s.",
@@ -920,6 +926,98 @@
       "description": "Ces informations nous serviront à personnaliser ton expérience.",
       "next": "Suivant",
       "loadError": "Impossible de charger ton profil. Vérifie ta connexion et réessaie."
+    },
+    "start": {
+      "headline": "Ton plan,\nton journal,\ntes progrès.",
+      "description": "Un plan d'entraînement, un journal de séances et une vision claire de ce qui fonctionne.",
+      "getStarted": "Commencer",
+      "alreadyRegistered": "J'ai déjà un compte"
+    },
+    "intro": {
+      "position": "Page {{current, number}} sur {{total, number}}",
+      "tracking": {
+        "title": "Enregistre chaque série",
+        "description": "Répétitions, poids et repos au même endroit, avec ta dernière séance juste à côté."
+      },
+      "planBuilder": {
+        "title": "Crée ton plan",
+        "description": "Compose tes propres routines à partir de la bibliothèque d'exercices."
+      },
+      "arnold": {
+        "title": "Voici Arnold, ton coach IA",
+        "description": "Il crée un plan à partir de tes réponses et le met à jour dès que tu le demandes."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Question {{current, number}} sur {{total, number}}",
+      "changeLater": "Tu pourras le modifier plus tard dans Profil.",
+      "goal": {
+        "title": "Quel est ton objectif principal ?",
+        "caption": "Arnold construit ton plan autour de cet objectif."
+      },
+      "experience": {
+        "title": "Depuis combien de temps t'entraînes-tu ?",
+        "caption": "Pour que le plan corresponde à ton niveau."
+      },
+      "days": {
+        "title": "Combien de jours par semaine peux-tu t'entraîner ?",
+        "caption": "Choisis un rythme que tu peux tenir.",
+        "unit_one": "jour par semaine",
+        "unit_many": "jours par semaine",
+        "unit_other": "jours par semaine",
+        "spokenValue_one": "{{count, number}} jour par semaine",
+        "spokenValue_many": "{{count, number}} jours par semaine",
+        "spokenValue_other": "{{count, number}} jours par semaine"
+      },
+      "length": {
+        "title": "Combien de temps dure une séance ?",
+        "caption": "Échauffement et repos compris.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Où t'entraînes-tu ?",
+        "caption": "Arnold choisit des exercices pour le matériel que tu as sur place."
+      },
+      "gender": {
+        "title": "Quel est ton genre ?",
+        "caption": "Cela aide Arnold à adapter le plan à toi."
+      },
+      "age": {
+        "title": "Quel âge as-tu ?",
+        "unit_one": "an",
+        "unit_many": "ans",
+        "unit_other": "ans",
+        "spokenValue_one": "{{count, number}} an",
+        "spokenValue_many": "{{count, number}} ans",
+        "spokenValue_other": "{{count, number}} ans"
+      },
+      "height": {
+        "title": "Quelle est ta taille ?",
+        "feetUnit": "pi",
+        "feetLabel": "Pieds",
+        "inchesLabel": "Pouces",
+        "spokenFeet_one": "{{count, number}} pied",
+        "spokenFeet_many": "{{count, number}} pieds",
+        "spokenFeet_other": "{{count, number}} pieds"
+      },
+      "weight": {
+        "title": "Quel est ton poids ?",
+        "caption": "Tu peux le modifier à tout moment dans Profil."
+      },
+      "units": {
+        "feetInches": "pi, po",
+        "spoken": {
+          "cm": "Centimètres",
+          "feetInches": "Pieds et pouces",
+          "kg": "Kilogrammes",
+          "lbs": "Livres"
+        }
+      }
+    },
+    "account": {
+      "title": "Créons ton compte",
+      "description": "Il garde tes réponses et tes séances en sécurité."
     }
   },
   "planBuilder": {

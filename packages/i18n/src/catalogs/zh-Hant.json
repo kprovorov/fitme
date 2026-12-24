@@ -437,12 +437,18 @@
     "place": {
       "gym": "健身房",
       "home": "家裡"
+    },
+    "placeDescription": {
+      "gym": "器械、槓鈴和啞鈴",
+      "home": "自身體重和你手邊的器材"
     }
   },
   "common": {
     "back": "返回",
     "cancel": "取消",
     "confirm": "確認",
+    "continue": "繼續",
+    "skip": "跳過",
     "tryAgain": "再試一次",
     "genericError": "出了點問題，請稍後再試一次。",
     "rateLimited": "請求過於頻繁，請在{{seconds, number}}秒後再試一次。",
@@ -846,6 +852,88 @@
       "description": "我們將用這些資訊為你提供個人化體驗。",
       "next": "下一步",
       "loadError": "無法載入你的個人資料。請檢查網路連線後再試一次。"
+    },
+    "start": {
+      "headline": "你的計畫，\n你的紀錄，\n你的進步。",
+      "description": "訓練計畫、訓練紀錄，還能清楚看到哪些方法有效。",
+      "getStarted": "開始",
+      "alreadyRegistered": "已有帳號"
+    },
+    "intro": {
+      "position": "第 {{current, number}} 頁，共 {{total, number}} 頁",
+      "tracking": {
+        "title": "記錄每一組",
+        "description": "次數、重量和休息集中在一處，上次訓練就在旁邊。"
+      },
+      "planBuilder": {
+        "title": "制定你的計畫",
+        "description": "從動作庫中自由組合你自己的訓練模板。"
+      },
+      "arnold": {
+        "title": "認識 Arnold，你的 AI 教練",
+        "description": "他會根據你的回答制定計畫，並隨時依你的要求更新。"
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "第 {{current, number}} 題，共 {{total, number}} 題",
+      "changeLater": "之後可以在個人資料中修改。",
+      "goal": {
+        "title": "你的主要目標是什麼？",
+        "caption": "Arnold 會圍繞它制定你的計畫。"
+      },
+      "experience": {
+        "title": "你訓練多久了？",
+        "caption": "這樣計畫才能符合你的程度。"
+      },
+      "days": {
+        "title": "你每週能訓練幾天？",
+        "caption": "選一個你能堅持的安排。",
+        "unit_other": "天/週",
+        "spokenValue_other": "每週 {{count, number}} 天"
+      },
+      "length": {
+        "title": "每次訓練多長時間？",
+        "caption": "包含熱身和休息時間。",
+        "unit": "分鐘"
+      },
+      "place": {
+        "title": "你在哪裡訓練？",
+        "caption": "Arnold 會根據你那裡的器材挑選動作。"
+      },
+      "gender": {
+        "title": "你的性別是？",
+        "caption": "這能幫助 Arnold 為你調整計畫。"
+      },
+      "age": {
+        "title": "你幾歲？",
+        "unit_other": "歲",
+        "spokenValue_other": "{{count, number}}歲"
+      },
+      "height": {
+        "title": "你的身高是多少？",
+        "feetUnit": "英呎",
+        "feetLabel": "英呎",
+        "inchesLabel": "英吋",
+        "spokenFeet_other": "{{count, number}}英呎"
+      },
+      "weight": {
+        "title": "你的體重是多少？",
+        "caption": "可以隨時在個人資料中更新。"
+      },
+      "units": {
+        "feetInches": "英呎、英吋",
+        "spoken": {
+          "cm": "釐米",
+          "feetInches": "英呎和英吋",
+          "kg": "公斤",
+          "lbs": "磅"
+        }
+      }
+    },
+    "account": {
+      "title": "來建立你的帳號吧",
+      "description": "它會安全保存你的回答和訓練紀錄。"
     }
   },
   "planBuilder": {

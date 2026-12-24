@@ -488,12 +488,18 @@
     "place": {
       "gym": "Siłownia",
       "home": "Dom"
+    },
+    "placeDescription": {
+      "gym": "Maszyny, sztangi i hantle",
+      "home": "Masa ciała i twój sprzęt"
     }
   },
   "common": {
     "back": "Wstecz",
     "cancel": "Anuluj",
     "confirm": "Potwierdź",
+    "continue": "Dalej",
+    "skip": "Pomiń",
     "tryAgain": "Spróbuj ponownie",
     "genericError": "Coś poszło nie tak. Spróbuj ponownie później.",
     "rateLimited": "Zbyt wiele żądań. Spróbuj ponownie za {{seconds, number}} s.",
@@ -957,6 +963,103 @@
       "description": "Te informacje pomogą nam dopasować aplikację do ciebie.",
       "next": "Dalej",
       "loadError": "Nie udało się wczytać profilu. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "start": {
+      "headline": "Twój plan,\ntwój dziennik,\ntwoje postępy.",
+      "description": "Plan treningowy, dziennik treningów i jasny obraz tego, co działa.",
+      "getStarted": "Zacznij",
+      "alreadyRegistered": "Mam już konto"
+    },
+    "intro": {
+      "position": "Strona {{current, number}} z {{total, number}}",
+      "tracking": {
+        "title": "Zapisuj każdą serię",
+        "description": "Powtórzenia, ciężar i przerwy w jednym miejscu, a obok twój ostatni trening."
+      },
+      "planBuilder": {
+        "title": "Ułóż swój plan",
+        "description": "Twórz własne zestawy z biblioteki ćwiczeń."
+      },
+      "arnold": {
+        "title": "Poznaj Arnolda, twojego trenera AI",
+        "description": "Układa plan na podstawie twoich odpowiedzi i zmienia go, kiedy tylko poprosisz."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Pytanie {{current, number}} z {{total, number}}",
+      "changeLater": "Możesz to później zmienić w Profilu.",
+      "goal": {
+        "title": "Jaki jest twój główny cel?",
+        "caption": "Arnold ułoży twój plan wokół tego celu."
+      },
+      "experience": {
+        "title": "Jak długo trenujesz?",
+        "caption": "Żeby plan pasował do twojego poziomu."
+      },
+      "days": {
+        "title": "Ile dni w tygodniu możesz trenować?",
+        "caption": "Wybierz rytm, który utrzymasz.",
+        "unit_one": "dzień w tygodniu",
+        "unit_few": "dni w tygodniu",
+        "unit_many": "dni w tygodniu",
+        "unit_other": "dnia w tygodniu",
+        "spokenValue_one": "{{count, number}} dzień w tygodniu",
+        "spokenValue_few": "{{count, number}} dni w tygodniu",
+        "spokenValue_many": "{{count, number}} dni w tygodniu",
+        "spokenValue_other": "{{count, number}} dnia w tygodniu"
+      },
+      "length": {
+        "title": "Ile trwa trening?",
+        "caption": "Z rozgrzewką i przerwami.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Gdzie trenujesz?",
+        "caption": "Arnold dobierze ćwiczenia do sprzętu, który tam masz."
+      },
+      "gender": {
+        "title": "Jaka jest twoja płeć?",
+        "caption": "Dzięki temu Arnold dopasuje plan do ciebie."
+      },
+      "age": {
+        "title": "Ile masz lat?",
+        "unit_one": "rok",
+        "unit_few": "lata",
+        "unit_many": "lat",
+        "unit_other": "roku",
+        "spokenValue_one": "{{count, number}} rok",
+        "spokenValue_few": "{{count, number}} lata",
+        "spokenValue_many": "{{count, number}} lat",
+        "spokenValue_other": "{{count, number}} roku"
+      },
+      "height": {
+        "title": "Ile masz wzrostu?",
+        "feetUnit": "ft",
+        "feetLabel": "Stopy",
+        "inchesLabel": "Cale",
+        "spokenFeet_one": "{{count, number}} stopa",
+        "spokenFeet_few": "{{count, number}} stopy",
+        "spokenFeet_many": "{{count, number}} stóp",
+        "spokenFeet_other": "{{count, number}} stopy"
+      },
+      "weight": {
+        "title": "Ile ważysz?",
+        "caption": "Możesz to zmienić w dowolnej chwili w Profilu."
+      },
+      "units": {
+        "feetInches": "ft, cal",
+        "spoken": {
+          "cm": "Centymetry",
+          "feetInches": "Stopy i cale",
+          "kg": "Kilogramy",
+          "lbs": "Funty"
+        }
+      }
+    },
+    "account": {
+      "title": "Utwórzmy twoje konto",
+      "description": "Dzięki niemu twoje odpowiedzi i treningi są bezpieczne."
     }
   },
   "planBuilder": {

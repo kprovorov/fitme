@@ -471,12 +471,18 @@
     "place": {
       "gym": "Academia",
       "home": "Casa"
+    },
+    "placeDescription": {
+      "gym": "Máquinas, barras e halteres",
+      "home": "Peso corporal e os equipamentos que você tem"
     }
   },
   "common": {
     "back": "Voltar",
     "cancel": "Cancelar",
     "confirm": "Confirmar",
+    "continue": "Continuar",
+    "skip": "Pular",
     "tryAgain": "Tentar novamente",
     "genericError": "Algo deu errado. Tente novamente mais tarde.",
     "rateLimited": "Muitas solicitações: tente novamente em {{seconds, number}} s.",
@@ -920,6 +926,98 @@
       "description": "Vamos usar estas informações para personalizar sua experiência.",
       "next": "Próximo",
       "loadError": "Não foi possível carregar seu perfil. Verifique sua conexão e tente novamente."
+    },
+    "start": {
+      "headline": "Seu plano,\nseu registro,\nseu progresso.",
+      "description": "Um plano de treino, um registro dos treinos e uma visão clara do que está funcionando.",
+      "getStarted": "Começar",
+      "alreadyRegistered": "Já tenho conta"
+    },
+    "intro": {
+      "position": "Página {{current, number}} de {{total, number}}",
+      "tracking": {
+        "title": "Registre cada série",
+        "description": "Repetições, peso e descanso em um só lugar, com seu último treino logo ao lado."
+      },
+      "planBuilder": {
+        "title": "Crie seu plano",
+        "description": "Monte suas próprias rotinas com a biblioteca de exercícios."
+      },
+      "arnold": {
+        "title": "Conheça o Arnold, seu personal trainer com IA",
+        "description": "Ele cria um plano a partir das suas respostas e atualiza quando você pedir."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Pergunta {{current, number}} de {{total, number}}",
+      "changeLater": "Você pode mudar isso depois no Perfil.",
+      "goal": {
+        "title": "Qual é seu principal objetivo?",
+        "caption": "O Arnold monta seu plano em torno desse objetivo."
+      },
+      "experience": {
+        "title": "Há quanto tempo você treina?",
+        "caption": "Para o plano combinar com seu nível."
+      },
+      "days": {
+        "title": "Quantos dias por semana você consegue treinar?",
+        "caption": "Escolha uma frequência que você consiga manter.",
+        "unit_one": "dia por semana",
+        "unit_many": "dias por semana",
+        "unit_other": "dias por semana",
+        "spokenValue_one": "{{count, number}} dia por semana",
+        "spokenValue_many": "{{count, number}} dias por semana",
+        "spokenValue_other": "{{count, number}} dias por semana"
+      },
+      "length": {
+        "title": "Quanto tempo dura um treino?",
+        "caption": "Aquecimento e descanso incluídos.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Onde você treina?",
+        "caption": "O Arnold escolhe exercícios para os equipamentos que você tem lá."
+      },
+      "gender": {
+        "title": "Qual é seu gênero?",
+        "caption": "Isso ajuda o Arnold a adaptar o plano a você."
+      },
+      "age": {
+        "title": "Quantos anos você tem?",
+        "unit_one": "ano",
+        "unit_many": "anos",
+        "unit_other": "anos",
+        "spokenValue_one": "{{count, number}} ano",
+        "spokenValue_many": "{{count, number}} anos",
+        "spokenValue_other": "{{count, number}} anos"
+      },
+      "height": {
+        "title": "Qual é sua altura?",
+        "feetUnit": "pés",
+        "feetLabel": "Pés",
+        "inchesLabel": "Polegadas",
+        "spokenFeet_one": "{{count, number}} pé",
+        "spokenFeet_many": "{{count, number}} pés",
+        "spokenFeet_other": "{{count, number}} pés"
+      },
+      "weight": {
+        "title": "Qual é seu peso?",
+        "caption": "Você pode atualizar quando quiser no Perfil."
+      },
+      "units": {
+        "feetInches": "pés, pol",
+        "spoken": {
+          "cm": "Centímetros",
+          "feetInches": "Pés e polegadas",
+          "kg": "Quilogramas",
+          "lbs": "Libras"
+        }
+      }
+    },
+    "account": {
+      "title": "Vamos criar sua conta",
+      "description": "Ela guarda suas respostas e seus treinos com segurança."
     }
   },
   "planBuilder": {

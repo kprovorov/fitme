@@ -454,12 +454,18 @@
     "place": {
       "gym": "Sportschool",
       "home": "Thuis"
+    },
+    "placeDescription": {
+      "gym": "Machines, halterstangen en halters",
+      "home": "Lichaamsgewicht en je eigen spullen"
     }
   },
   "common": {
     "back": "Terug",
     "cancel": "Annuleren",
     "confirm": "Bevestigen",
+    "continue": "Doorgaan",
+    "skip": "Overslaan",
     "tryAgain": "Opnieuw proberen",
     "genericError": "Er is iets misgegaan. Probeer het later opnieuw.",
     "rateLimited": "Te veel verzoeken: probeer het over {{seconds, number}} s opnieuw.",
@@ -883,6 +889,93 @@
       "description": "We gebruiken deze gegevens om de app op jou af te stemmen.",
       "next": "Volgende",
       "loadError": "Je profiel kon niet worden geladen. Controleer je verbinding en probeer het opnieuw."
+    },
+    "start": {
+      "headline": "Jouw plan,\njouw logboek,\njouw voortgang.",
+      "description": "Een trainingsplan, een trainingslogboek en een helder beeld van wat werkt.",
+      "getStarted": "Aan de slag",
+      "alreadyRegistered": "Ik heb al een account"
+    },
+    "intro": {
+      "position": "Pagina {{current, number}} van {{total, number}}",
+      "tracking": {
+        "title": "Log elke set",
+        "description": "Herhalingen, gewicht en rust op één plek, met je vorige training er direct naast."
+      },
+      "planBuilder": {
+        "title": "Stel je plan samen",
+        "description": "Maak je eigen routines met de oefeningenbibliotheek."
+      },
+      "arnold": {
+        "title": "Maak kennis met Arnold, je AI-trainer",
+        "description": "Hij schrijft een plan op basis van je antwoorden en past het aan wanneer je maar wilt."
+      }
+    },
+    "questions": {
+      "progress": "{{current, number}}/{{total, number}}",
+      "progressSpoken": "Vraag {{current, number}} van {{total, number}}",
+      "changeLater": "Je kunt dit later aanpassen in Profiel.",
+      "goal": {
+        "title": "Wat is je belangrijkste doel?",
+        "caption": "Arnold bouwt je plan eromheen."
+      },
+      "experience": {
+        "title": "Hoelang train je al?",
+        "caption": "Zodat het plan bij je niveau past."
+      },
+      "days": {
+        "title": "Hoeveel dagen per week kun je trainen?",
+        "caption": "Kies een ritme dat je volhoudt.",
+        "unit_one": "dag per week",
+        "unit_other": "dagen per week",
+        "spokenValue_one": "{{count, number}} dag per week",
+        "spokenValue_other": "{{count, number}} dagen per week"
+      },
+      "length": {
+        "title": "Hoelang duurt een training?",
+        "caption": "Inclusief warming-up en rust.",
+        "unit": "min"
+      },
+      "place": {
+        "title": "Waar train je?",
+        "caption": "Arnold kiest oefeningen voor de spullen die je daar hebt."
+      },
+      "gender": {
+        "title": "Wat is je geslacht?",
+        "caption": "Zo kan Arnold het plan op jou afstemmen."
+      },
+      "age": {
+        "title": "Hoe oud ben je?",
+        "unit_one": "jaar",
+        "unit_other": "jaar",
+        "spokenValue_one": "{{count, number}} jaar oud",
+        "spokenValue_other": "{{count, number}} jaar oud"
+      },
+      "height": {
+        "title": "Hoe lang ben je?",
+        "feetUnit": "ft",
+        "feetLabel": "Voet",
+        "inchesLabel": "Inch",
+        "spokenFeet_one": "{{count, number}} voet",
+        "spokenFeet_other": "{{count, number}} voet"
+      },
+      "weight": {
+        "title": "Hoeveel weeg je?",
+        "caption": "Je kunt het altijd aanpassen in Profiel."
+      },
+      "units": {
+        "feetInches": "ft, inch",
+        "spoken": {
+          "cm": "Centimeters",
+          "feetInches": "Voet en inches",
+          "kg": "Kilogram",
+          "lbs": "Pond"
+        }
+      }
+    },
+    "account": {
+      "title": "Laten we je account aanmaken",
+      "description": "Zo blijven je antwoorden en trainingen veilig bewaard."
     }
   },
   "planBuilder": {
