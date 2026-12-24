@@ -1103,6 +1103,30 @@ describe("a tap on the row (FIT-1393)", () => {
     expect(pathname).toBe(SQUAT);
   });
 
+  it("never switches for a short drag the tab itself saw, as while the row slides and takes no drag", async () => {
+    await open(ROUTINE, SESSION, SQUAT);
+    const bench = screen.getByRole("tab", { name: BENCH_TAB });
+
+    await act(async () => {
+      await fireEvent(bench, "touchStart", { nativeEvent: TOUCH });
+      await fireEvent.press(bench, {
+        nativeEvent: { ...TOUCH, pageX: TOUCH.pageX + DRAG_DISTANCE },
+      });
+    });
+    await settle(queryClient);
+
+    expect(pathname).toBe(SQUAT);
+
+    // A still one switches.
+    await act(async () => {
+      await fireEvent(bench, "touchStart", { nativeEvent: TOUCH });
+      await fireEvent.press(bench, { nativeEvent: TOUCH });
+    });
+    await settle(queryClient);
+
+    expect(pathname).toBe(BENCH);
+  });
+
   it("stays put for a tap the row took on the tab already on screen", async () => {
     await open(ROUTINE, SESSION, SQUAT);
 

@@ -51,6 +51,20 @@ interface TabTouch {
 }
 
 /**
+ * Whether a touch that started at `start` and ended with `end` moved past a
+ * tap. A press with no coordinates (VoiceOver's, a test's) never did.
+ */
+const hasMoved = (
+  start: TabTouch | null,
+  end: Partial<Pick<TabTouch, "pageX" | "pageY">> | undefined
+) =>
+  start !== null &&
+  end?.pageX !== undefined &&
+  end.pageY !== undefined &&
+  (Math.abs(end.pageX - start.pageX) > TAP_SLOP ||
+    Math.abs(end.pageY - start.pageY) > TAP_SLOP);
+
+/**
  * How far along an Exercise is, drawn on its thumbnail: nothing before its
  * first logged set, then a bar filling with the share logged, then, once all
  * are, the bar full under the background at 70% over the thumbnail.
@@ -85,7 +99,7 @@ interface ExerciseTabProps {
   exercise: ShownExercise;
   isSelected: boolean;
   onLayout: (event: LayoutChangeEvent) => void;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   onTouchStart: (event: GestureResponderEvent) => void;
   progress: ExerciseProgress;
 }
@@ -142,7 +156,7 @@ const AddExerciseTab = ({
   onPress,
   onTouchStart,
 }: {
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   onTouchStart: (event: GestureResponderEvent) => void;
 }) => {
   const { t } = useTranslation();
@@ -265,6 +279,17 @@ export const ExerciseTabs = ({
     touch.current = { id, pageX: nativeEvent.pageX, pageY: nativeEvent.pageY };
   };
 
+  // While the row slides it takes no drag, so nothing cancels a tab's touch
+  // that moves: a short drag over the tabs then would land as a press.
+  const onTabPress = (id: string, { nativeEvent }: GestureResponderEvent) => {
+    const started = touch.current;
+    touch.current = null;
+
+    if (!hasMoved(started?.id === id ? started : null, nativeEvent)) {
+      press(id);
+    }
+  };
+
   const onRowRelease = ({ nativeEvent }: GestureResponderEvent) => {
     const started = touch.current;
     touch.current = null;
@@ -272,8 +297,7 @@ export const ExerciseTabs = ({
     const isTap =
       started !== null &&
       !isHandScrolled.current &&
-      Math.abs(nativeEvent.pageX - started.pageX) <= TAP_SLOP &&
-      Math.abs(nativeEvent.pageY - started.pageY) <= TAP_SLOP;
+      !hasMoved(started, nativeEvent);
 
     if (isTap) {
       press(started.id);
@@ -334,14 +358,14 @@ export const ExerciseTabs = ({
             isSelected={exercise.id === currentId}
             key={exercise.id}
             onLayout={(event) => onTabLayout(exercise.id, event)}
-            onPress={() => press(exercise.id)}
+            onPress={(event) => onTabPress(exercise.id, event)}
             onTouchStart={(event) => noteTouch(exercise.id, event)}
             progress={exerciseProgress(exercise.sets)}
           />
         ))}
         {onAdd ? (
           <AddExerciseTab
-            onPress={() => press(ADD)}
+            onPress={(event) => onTabPress(ADD, event)}
             onTouchStart={(event) => noteTouch(ADD, event)}
           />
         ) : null}
