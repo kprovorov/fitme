@@ -290,6 +290,13 @@ export type WholeProfile = Required<ProfileChanges>;
  * User, then the given height and weight are written as they are. Answers
  * whether it created the Profile, and the Profile with its units.
  *
+ * A User without a Profile logged every weight in kilograms, so creating
+ * their first Profile in us or uk converts their stored weights from metric
+ * (Plan set targets, Workout Session weights, Personal records), with the
+ * given height and weight saved as they are. Only the call that inserted the
+ * Profile converts, so a repeat or a concurrent first call converts nothing
+ * more.
+ *
  * The insert comes first and does nothing on a conflict, so two concurrent
  * first calls never both create one: the second waits for the first to
  * commit, then replaces it. Running it again gives the same Profile.
@@ -319,6 +326,17 @@ export const replaceProfile = async (
     .returning({ id: profiles.id });
 
   const created = inserted.length > 0;
+
+  // Without a Profile every weight was shown and logged in kilograms, so a
+  // first Profile in us or uk converts what's stored, as a change of system
+  // does. The new Profile's own height and weight are in its units already.
+  if (created && profile.measurement_system !== "metric") {
+    const factors = conversionFactors("metric", profile.measurement_system);
+
+    if (factors) {
+      await convertStoredWeights(tx, userId, factors.weight);
+    }
+  }
 
   const replaced = created
     ? await getProfile(tx, userId)

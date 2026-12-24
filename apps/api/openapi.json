@@ -3944,7 +3944,7 @@
         }
       },
       "put": {
-        "description": "Creates the User's Profile (201), or replaces the one they have (200) exactly as `PATCH /v1/profile` with every field would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
+        "description": "Creates the User's Profile (201): every weight stored without a Profile is in kg, so a first Profile in `us` or `uk` converts the User's stored weights (every Plan's set targets and every Workout Session's weights) to pounds, while the given `height` and `weight` are written as they are. Or replaces the one they have (200) exactly as `PATCH /v1/profile` with every field would: a different `measurement_system` first converts every stored height and weight of the User (the Profile's, every Plan's set targets and every Workout Session's weights) to the new system's units, then writes the given `height` and `weight` as they are, in the new system's units. Repeating the same request changes nothing more.",
         "security": [
           {
             "bearerAuth": []
