@@ -1018,6 +1018,27 @@
     "account": {
       "title": "Creem el teu compte",
       "description": "Desa les teves respostes i els teus entrenaments de manera segura."
+    },
+    "summary": {
+      "title": "Tot a punt",
+      "description": "Revisa les respostes. Toca'n una per canviar-la.",
+      "aboutYou": "Sobre tu",
+      "getMyPlan": "Crea el meu pla",
+      "wheelHint": "Obre un selector"
+    },
+    "promoCode": {
+      "title": "Tens un codi promocional?",
+      "description": "Introdueix-lo ara per obtenir l'oferta.",
+      "continueWithoutCode": "Continua sense codi"
+    },
+    "profileSaved": {
+      "title": "S'ha desat el teu perfil",
+      "description": "Torna quan vulguis: toca Pregunta a l'Arnold a la pestanya Entrena i et prepararà el pla.",
+      "gotIt": "Entesos"
+    },
+    "planStartFailed": {
+      "title": "No s'ha pogut començar el teu pla",
+      "description": "Les teves respostes es conserven. Torna-ho a provar d'aquí a un moment."
     }
   },
   "planBuilder": {

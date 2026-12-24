@@ -1018,6 +1018,27 @@
     "account": {
       "title": "Vamos criar a tua conta",
       "description": "Guarda as tuas respostas e os teus treinos em segurança."
+    },
+    "summary": {
+      "title": "Está tudo pronto",
+      "description": "Confirma as tuas respostas. Toca numa para a alterar.",
+      "aboutYou": "Sobre ti",
+      "getMyPlan": "Quero o meu plano",
+      "wheelHint": "Abre um seletor"
+    },
+    "promoCode": {
+      "title": "Tens um código promocional?",
+      "description": "Introduz agora para receberes a oferta.",
+      "continueWithoutCode": "Continuar sem código"
+    },
+    "profileSaved": {
+      "title": "O teu perfil foi guardado",
+      "description": "Volta quando quiseres: toca em Pedir ao Arnold no separador Treino e ele cria o teu plano.",
+      "gotIt": "Percebi"
+    },
+    "planStartFailed": {
+      "title": "Não foi possível começar o teu plano",
+      "description": "As tuas respostas estão guardadas. Tenta novamente daqui a pouco."
     }
   },
   "planBuilder": {

@@ -934,6 +934,27 @@
     "account": {
       "title": "来创建你的账户吧",
       "description": "它会安全保存你的回答和训练记录。"
+    },
+    "summary": {
+      "title": "一切就绪",
+      "description": "请检查你的回答，点一下即可修改。",
+      "aboutYou": "关于你",
+      "getMyPlan": "生成我的计划",
+      "wheelHint": "打开选择器"
+    },
+    "promoCode": {
+      "title": "你有优惠码吗？",
+      "description": "现在输入即可享受优惠。",
+      "continueWithoutCode": "不使用优惠码继续"
+    },
+    "profileSaved": {
+      "title": "你的个人资料已保存",
+      "description": "随时回来：在“训练”标签页点按“询问 Arnold”，他就会为你制定计划。",
+      "gotIt": "知道了"
+    },
+    "planStartFailed": {
+      "title": "无法开始制定你的计划",
+      "description": "你的回答已保留。请稍后重试。"
     }
   },
   "planBuilder": {

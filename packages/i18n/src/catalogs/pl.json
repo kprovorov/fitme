@@ -1060,6 +1060,27 @@
     "account": {
       "title": "Utwórzmy twoje konto",
       "description": "Dzięki niemu twoje odpowiedzi i treningi są bezpieczne."
+    },
+    "summary": {
+      "title": "Wszystko gotowe",
+      "description": "Sprawdź swoje odpowiedzi. Dotknij jednej, aby ją zmienić.",
+      "aboutYou": "O tobie",
+      "getMyPlan": "Przygotuj mój plan",
+      "wheelHint": "Otwiera wybór wartości"
+    },
+    "promoCode": {
+      "title": "Masz kod promocyjny?",
+      "description": "Wpisz go teraz, aby skorzystać z oferty.",
+      "continueWithoutCode": "Kontynuuj bez kodu"
+    },
+    "profileSaved": {
+      "title": "Twój profil został zapisany",
+      "description": "Wróć, kiedy chcesz: dotknij „Zapytaj Arnolda” na karcie Trening, a Arnold przygotuje twój plan.",
+      "gotIt": "Rozumiem"
+    },
+    "planStartFailed": {
+      "title": "Nie udało się rozpocząć twojego planu",
+      "description": "Twoje odpowiedzi są zachowane. Spróbuj ponownie za chwilę."
     }
   },
   "planBuilder": {
