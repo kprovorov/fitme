@@ -227,7 +227,7 @@ const EditProfileScreen = () => {
             height: profile?.height ?? undefined,
             lastName,
             weight: profile?.weight ?? undefined,
-            // Saved with the rest, only what changed (ADR 0034).
+            // The Training preferences (ADR 0034), Not Set while empty.
             ...trainingPreferencesOf(profile),
           }}
           footer={

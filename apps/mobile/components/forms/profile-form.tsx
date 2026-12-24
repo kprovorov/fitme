@@ -64,7 +64,10 @@ import { H4 } from "~/components/ui/typography";
 import { VStack } from "~/components/ui/vstack";
 import { numberInRange } from "~/lib/form-schemas";
 import { i18n as appI18n, useI18n } from "~/lib/i18n";
-import { TRAINING_PREFERENCES } from "~/lib/training-preferences";
+import {
+  TRAINING_PREFERENCES,
+  trainingPreferencesOf,
+} from "~/lib/training-preferences";
 import type {
   TrainingPreference,
   TrainingPreferences,
@@ -818,13 +821,13 @@ const TrainingSection = ({
     <TrainingPreferencesList
       clearable
       onChange={handleChange}
-      values={{
-        experience_level: experienceLevel ?? null,
-        frequency: frequency ?? null,
-        goal: goal ?? null,
-        place: place ?? null,
-        workout_duration: workoutDuration ?? null,
-      }}
+      values={trainingPreferencesOf({
+        experience_level: experienceLevel,
+        frequency,
+        goal,
+        place,
+        workout_duration: workoutDuration,
+      })}
     />
   );
 };

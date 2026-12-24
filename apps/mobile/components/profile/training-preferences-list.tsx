@@ -6,7 +6,7 @@ import {
   places,
   range,
 } from "@fitme/core";
-import { formatNumber } from "@fitme/i18n";
+import { formatCount, formatNumber } from "@fitme/i18n";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -31,6 +31,14 @@ import type {
   TrainingPreferences,
 } from "~/lib/training-preferences";
 import { cn } from "~/lib/utils";
+
+/** The up-down chevron saying a row opens a menu. */
+const CHEVRON = (
+  <SymbolImage
+    className="text-footnote text-muted-foreground shrink-0"
+    name="chevron.up.chevron.down"
+  />
+);
 
 /** One Training preference's row: what it shows, says and offers. */
 interface PreferenceRow {
@@ -66,45 +74,54 @@ const usePreferenceRows = (
   const minutes = (count: number) =>
     t("plannedRoutine.durationMinutes", { minutes: count });
 
-  const { experience_level: level, frequency, goal, place } = values;
-  const duration = values.workout_duration;
+  const { frequency, workout_duration: duration } = values;
 
-  let goalText: string | undefined;
+  /**
+   * A row choosing one of a fixed list: its value by its label, or as it is
+   * when the list doesn't have it.
+   */
+  const choiceRow = <
+    F extends "experience_level" | "goal" | "place",
+    T extends string,
+  >(
+    field: F,
+    ids: readonly T[],
+    isChoice: (value: string) => value is T,
+    labelOf: (id: T) => string,
+    label: string
+  ): PreferenceRow => {
+    const current = values[field];
+    let text: string | undefined;
 
-  if (goal !== null) {
-    goalText = isGoal(goal) ? labels.goal(goal) : goal;
-  }
+    if (current !== null) {
+      text = isChoice(current) ? labelOf(current) : current;
+    }
 
-  let levelText: string | undefined;
-
-  if (level !== null) {
-    levelText = isExperienceLevel(level)
-      ? labels.experienceLevel(level)
-      : level;
-  }
-
-  let placeText: string | undefined;
-
-  if (place !== null) {
-    placeText = isPlace(place) ? labels.place(place) : place;
-  }
+    return {
+      items: ids.map((id) => ({
+        checked: current === id,
+        id,
+        label: labelOf(id),
+        onPress: () => onChange(field, id),
+      })),
+      label,
+      numeric: false,
+      spokenValue: text,
+      value: text,
+    };
+  };
 
   const frequencyText =
     frequency === null ? undefined : formatNumber(i18n, frequency);
 
   return {
-    experience_level: {
-      items: experienceLevels.map((id) => ({
-        checked: level === id,
-        id,
-        label: labels.experienceLevel(id),
-        onPress: () => onChange("experience_level", id),
-      })),
-      label: t("planner.experience.title"),
-      numeric: false,
-      spokenValue: levelText,
-      value: levelText,
-    },
+    experience_level: choiceRow(
+      "experience_level",
+      experienceLevels,
+      isExperienceLevel,
+      labels.experienceLevel,
+      t("planner.experience.title")
+    ),
     frequency: {
       items: range(MIN_FREQUENCY, MAX_FREQUENCY).map((count) => ({
         checked: frequency === count,
@@ -117,30 +134,20 @@ const usePreferenceRows = (
       spokenValue: frequencyText,
       value: frequencyText,
     },
-    goal: {
-      items: goals.map((id) => ({
-        checked: goal === id,
-        id,
-        label: labels.goal(id),
-        onPress: () => onChange("goal", id),
-      })),
-      label: t("planner.goal.title"),
-      numeric: false,
-      spokenValue: goalText,
-      value: goalText,
-    },
-    place: {
-      items: places.map((id) => ({
-        checked: place === id,
-        id,
-        label: labels.place(id),
-        onPress: () => onChange("place", id),
-      })),
-      label: t("planner.place.title"),
-      numeric: false,
-      spokenValue: placeText,
-      value: placeText,
-    },
+    goal: choiceRow(
+      "goal",
+      goals,
+      isGoal,
+      labels.goal,
+      t("planner.goal.title")
+    ),
+    place: choiceRow(
+      "place",
+      places,
+      isPlace,
+      labels.place,
+      t("planner.place.title")
+    ),
     workout_duration: {
       items: WORKOUT_DURATION_OPTIONS.map((count) => ({
         checked: duration === count,
@@ -151,9 +158,7 @@ const usePreferenceRows = (
       label: t("planner.duration.title"),
       numeric: true,
       spokenValue:
-        duration === null
-          ? undefined
-          : t("counts.minutes", { count: duration }),
+        duration === null ? undefined : formatCount(i18n, "minutes", duration),
       value: duration === null ? undefined : minutes(duration),
     },
   };
@@ -193,6 +198,22 @@ export const TrainingPreferencesList = ({
       {TRAINING_PREFERENCES.map((field, index) => {
         const { items, label, numeric, spokenValue, value } = rows[field];
 
+        const valueText = (
+          <Text
+            className={cn(
+              stacked ? "shrink" : "max-w-1/2 text-right",
+              value === undefined && "text-body text-muted-foreground",
+              value !== undefined &&
+                (numeric
+                  ? "text-mono-body-semibold text-foreground"
+                  : "text-body-emphasized text-foreground")
+            )}
+            testID={`training-${field}-value`}
+          >
+            {value ?? notSet}
+          </Text>
+        );
+
         return (
           <View key={field}>
             {/* The row is drawn here and the menu laid over it, so its
@@ -205,43 +226,27 @@ export const TrainingPreferencesList = ({
               importantForAccessibility="no-hide-descendants"
             >
               {index > 0 ? <Separator /> : null}
-              <View className="gap-xs pr-sm min-h-11 flex-row items-center py-2.5">
-                {/* Side by side, each wrapping in its own share of the
-                    row; stacked at the accessibility text sizes. */}
-                <View
-                  className={cn(
-                    "gap-xs flex-1",
-                    stacked ? "flex-col" : "flex-row items-center"
-                  )}
-                >
-                  <Text
-                    className={cn(
-                      "text-body text-muted-foreground",
-                      !stacked && "flex-1"
-                    )}
-                  >
+              {stacked ? (
+                // At the accessibility text sizes the value goes under the
+                // label, at the start, with the chevron after it.
+                <View className="gap-xs pr-sm min-h-11 py-2.5">
+                  <Text className="text-body text-muted-foreground">
                     {label}
                   </Text>
-                  <Text
-                    className={cn(
-                      "text-right",
-                      stacked ? "self-end" : "max-w-1/2",
-                      value === undefined && "text-body text-muted-foreground",
-                      value !== undefined &&
-                        (numeric
-                          ? "text-mono-body-semibold text-foreground"
-                          : "text-body-emphasized text-foreground")
-                    )}
-                    testID={`training-${field}-value`}
-                  >
-                    {value ?? notSet}
-                  </Text>
+                  <View className="gap-xs flex-row items-center">
+                    {valueText}
+                    {CHEVRON}
+                  </View>
                 </View>
-                <SymbolImage
-                  className="text-footnote text-muted-foreground shrink-0"
-                  name="chevron.up.chevron.down"
-                />
-              </View>
+              ) : (
+                <View className="gap-xs pr-sm min-h-11 flex-row items-center py-2.5">
+                  <Text className="text-body text-muted-foreground flex-1">
+                    {label}
+                  </Text>
+                  {valueText}
+                  {CHEVRON}
+                </View>
+              )}
             </View>
             <DropdownMenu
               accessibilityHint={t("profileForm.training.menuHint")}

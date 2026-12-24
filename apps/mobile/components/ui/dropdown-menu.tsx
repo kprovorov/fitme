@@ -7,6 +7,7 @@ import {
   Image as SwiftUIImage,
   Label as SwiftUILabel,
   Text as SwiftUIText,
+  Toggle as SwiftUIToggle,
 } from "@expo/ui/swift-ui";
 import * as menuModifiers from "@expo/ui/swift-ui/modifiers";
 import type * as React from "react";
@@ -21,9 +22,11 @@ import {
 
 interface DropdownMenuItem {
   /**
-   * Marks the item as the current choice: the system's checkmark after its
-   * label (in place of its `systemImage`), and VoiceOver reads it as
-   * selected. Leave it out for an action.
+   * Makes the item a choice, `true` for the current one: drawn as a toggle,
+   * which the system marks with its checkmark in a column of its own (kept at
+   * the accessibility text sizes, where a menu drops its items' images) and
+   * VoiceOver reads as selected. Choosing the current one again does
+   * nothing. Leave it out for an action.
    */
   checked?: boolean;
   destructive?: boolean;
@@ -177,48 +180,57 @@ const DropdownMenu = ({
       >
         {items.flatMap((item) => {
           const { onPress: handlePress } = item;
+          const key = item.id ?? item.label;
 
-          const itemModifiers = [
-            ...(item.checked
-              ? [menuModifiers.accessibilityAddTraits(["isSelected"])]
-              : []),
-            ...(item.disabled ? [menuModifiers.disabled(true)] : []),
-          ];
+          const itemModifiers = item.disabled
+            ? [menuModifiers.disabled(true)]
+            : undefined;
 
-          const icon = item.checked ? "checkmark" : item.systemImage;
+          // A menu reads a button's label views in order: its first text as
+          // the title, its second as the line under it, and an image as its
+          // icon.
+          const labelViews = item.subtitle
+            ? [
+                <SwiftUIText key="title">{item.label}</SwiftUIText>,
+                <SwiftUIText key="subtitle">{item.subtitle}</SwiftUIText>,
+                ...(item.systemImage
+                  ? [<SwiftUIImage key="icon" systemName={item.systemImage} />]
+                  : []),
+              ]
+            : undefined;
 
-          return [
-            ...(item.startsSection
-              ? [<Divider key={`${item.id ?? item.label}-divider`} />]
-              : []),
-            item.subtitle ? (
-              // A menu reads a button's label views in order: its first text
-              // as the title, its second as the line under it, and an image
-              // as its icon.
+          const entry =
+            item.checked === undefined ? (
               <SwiftUIButton
-                key={item.id ?? item.label}
+                key={key}
+                label={labelViews ? undefined : item.label}
                 modifiers={itemModifiers}
                 onPress={handlePress}
                 role={item.destructive ? "destructive" : "default"}
+                systemImage={labelViews ? undefined : item.systemImage}
               >
-                {[
-                  <SwiftUIText key="title">{item.label}</SwiftUIText>,
-                  <SwiftUIText key="subtitle">{item.subtitle}</SwiftUIText>,
-                  ...(icon
-                    ? [<SwiftUIImage key="icon" systemName={icon} />]
-                    : []),
-                ]}
+                {labelViews}
               </SwiftUIButton>
             ) : (
-              <SwiftUIButton
-                key={item.id ?? item.label}
-                label={item.label}
-                modifiers={itemModifiers.length > 0 ? itemModifiers : undefined}
-                onPress={handlePress}
-                role={item.destructive ? "destructive" : "default"}
-                systemImage={icon}
-              />
-            ),
+              <SwiftUIToggle
+                isOn={item.checked}
+                key={key}
+                label={labelViews ? undefined : item.label}
+                modifiers={itemModifiers}
+                onIsOnChange={(isOn) => {
+                  if (isOn) {
+                    handlePress?.();
+                  }
+                }}
+                systemImage={labelViews ? undefined : item.systemImage}
+              >
+                {labelViews}
+              </SwiftUIToggle>
+            );
+
+          return [
+            ...(item.startsSection ? [<Divider key={`${key}-divider`} />] : []),
+            entry,
           ];
         })}
       </Menu>
