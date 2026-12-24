@@ -44,9 +44,10 @@ const LengthQuestionScreen = () => {
       router.push(stepAfter("workout_duration"));
     });
 
-  const tile = (minutes: number) => (
+  const tile = (minutes: number, inRow = false) => (
     <ValueTile
       accessibilityLabel={formatCount(i18n, "minutes", minutes)}
+      className={inRow ? "flex-1" : undefined}
       key={minutes}
       onPress={() => pick(minutes)}
       selected={picked === minutes}
@@ -66,10 +67,10 @@ const LengthQuestionScreen = () => {
     >
       <View accessibilityRole="radiogroup" className="gap-2.5">
         {stacked
-          ? WORKOUT_LENGTHS.map(tile)
+          ? WORKOUT_LENGTHS.map((minutes) => tile(minutes))
           : PAIRS.map((pair) => (
               <View className="flex-row gap-2.5" key={pair[0]}>
-                {pair.map(tile)}
+                {pair.map((minutes) => tile(minutes, true))}
               </View>
             ))}
       </View>

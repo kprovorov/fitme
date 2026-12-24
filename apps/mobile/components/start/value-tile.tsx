@@ -6,6 +6,8 @@ import { cn } from "~/lib/utils";
 interface ValueTileProps {
   /** What VoiceOver reads for it: the value with its unit spelled out. */
   accessibilityLabel: string;
+  /** Its share of a row (`flex-1`); none in a column, where it fits its text. */
+  className?: string;
   onPress: () => void;
   selected: boolean;
   testID?: string;
@@ -24,6 +26,7 @@ interface ValueTileProps {
  */
 export const ValueTile = ({
   accessibilityLabel,
+  className,
   onPress,
   selected,
   testID,
@@ -35,8 +38,11 @@ export const ValueTile = ({
     accessibilityRole="radio"
     accessibilityState={{ checked: selected }}
     className={cn(
-      "bg-card border-continuous rounded-card min-h-19 flex-1 flex-row flex-wrap content-center items-baseline justify-center gap-x-1.5",
-      selected ? "border-primary border-2 p-3.5" : "border-border border p-3.75"
+      "bg-card border-continuous rounded-card min-h-19 flex-row flex-wrap content-center items-baseline justify-center gap-x-1.5",
+      selected
+        ? "border-primary border-2 p-3.5"
+        : "border-border border p-3.75",
+      className
     )}
     onPress={onPress}
     testID={testID}
