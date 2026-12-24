@@ -18,6 +18,7 @@ import {
   exerciseNoteOn,
   useExerciseNotesQuery,
 } from "~/hooks/queries/exercise-notes";
+import { useReportUnsavedNote } from "~/hooks/unsaved-notes";
 import {
   noteSaveFailureOf,
   savedNoteOf,
@@ -173,6 +174,10 @@ export const ExerciseNote = ({
   const isChanged = !!notes && draft !== null && savedNoteOf(draft) !== note;
 
   const askToDiscard = useAskToDiscardNote();
+
+  // A change of Exercise in place (its Screen's tabs) isn't a navigation, so
+  // the Screen asks itself.
+  useReportUnsavedNote(isChanged);
 
   // Held while a save is on its way too: it can still fail, and the text
   // would go with the Screen.

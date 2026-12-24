@@ -9,6 +9,7 @@ import type {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCSSVariable } from "uniwind";
 
 import { ExerciseNote } from "~/components/notes/exercise-note";
 import { NOTE_EDITOR_KEYBOARD_OFFSET } from "~/components/notes/note-editor";
@@ -19,6 +20,7 @@ import type {
   ExerciseHistoryTrigger,
 } from "~/components/views/exercise-history-view";
 import WorkoutSessionExerciseSetsTableView from "~/components/views/workout-session-exercise-sets-table-view";
+import { ExerciseTabs } from "~/components/workout-sessions/exercise-tabs";
 import RestTimer from "~/components/workout-sessions/rest-timer";
 import type { Rest } from "~/components/workout-sessions/rest-timer";
 import SessionExerciseHeader from "~/components/workout-sessions/session-exercise-header";
@@ -30,7 +32,7 @@ import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
 import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
 import { nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
-import { CLIP_SCROLL_EDGE_EFFECTS } from "~/lib/constants";
+import { UnsavedNotesProvider, useUnsavedNotes } from "~/hooks/unsaved-notes";
 
 /** Gap between the end of the content and the floating rest timer. */
 const REST_TIMER_GAP = 16;
@@ -48,6 +50,10 @@ const WorkoutSessionExerciseScreen = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // SAFETY: The imported design tokens define --color-foreground as a hex color string.
+  const foreground = useCSSVariable("--color-foreground") as string;
+  // SAFETY: The imported design tokens define --color-background as a hex color string.
+  const background = useCSSVariable("--color-background") as string;
 
   const {
     planId: _planId,
@@ -142,6 +148,30 @@ const WorkoutSessionExerciseScreen = () => {
 
   const endRest = useCallback(() => setRest(null), []);
 
+  // The note editors on screen say whether they hold unsaved text: switching
+  // Exercise isn't a navigation, so their own leave guard never sees it.
+  const { askBeforeDroppingNotes, notes: unsavedNotes } = useUnsavedNotes();
+
+  // A switch changes the Exercise in this route, so back still goes to the
+  // Workout Session however often the User switched. The content starts over
+  // (keyed by the Exercise): at the top, reps or weight typed but not logged
+  // dropped. The rest, the screen's, keeps counting.
+  const switchTo = useCallback(
+    (id: string) => {
+      askBeforeDroppingNotes(() => {
+        router.setParams({ exerciseId: id });
+      });
+    },
+    [askBeforeDroppingNotes, router]
+  );
+
+  // The Exercise whose content has scrolled: a line under the tabs then.
+  const [scrolledExerciseId, setScrolledExerciseId] = useState<string | null>(
+    null
+  );
+
+  const isScrolled = scrolledExerciseId === exerciseId;
+
   const handleRestTimerLayout = useCallback((event: LayoutChangeEvent) => {
     setRestTimerHeight(event.nativeEvent.layout.height);
   }, []);
@@ -174,9 +204,13 @@ const WorkoutSessionExerciseScreen = () => {
   );
 
   const onScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) =>
-      askForHistory(event, "scroll"),
-    [askForHistory]
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      setScrolledExerciseId(
+        event.nativeEvent.contentOffset.y > 0 ? exerciseId : null
+      );
+      askForHistory(event, "scroll");
+    },
+    [askForHistory, exerciseId]
   );
 
   const onScrollEndDrag = useCallback(
@@ -246,16 +280,27 @@ const WorkoutSessionExerciseScreen = () => {
       <Stack.Screen
         options={{
           headerBackButtonDisplayMode: "minimal",
+          // Opaque, unlike other Screens' (docs/agents/ui.md): the tabs are
+          // pinned under it, and the line goes under them, not the bar.
+          headerShadowVisible: false,
           headerShown: true,
+          headerStyle: { backgroundColor: background },
+          headerTintColor: foreground,
           headerTitleStyle: {
             fontFamily: "NunitoSans-Bold",
             fontWeight: "bold",
           },
-          headerTransparent: true,
-          scrollEdgeEffects: CLIP_SCROLL_EDGE_EFFECTS,
           title: workoutSessionExercise ? exercise.name : "",
         }}
       />
+      {workoutSession && workoutSessionExercise ? (
+        <ExerciseTabs
+          currentId={exerciseId}
+          isScrolled={isScrolled}
+          onSelect={switchTo}
+          workoutSession={workoutSession}
+        />
+      ) : null}
       <KeyboardAwareScrollView
         bottomOffset={NOTE_EDITOR_KEYBOARD_OFFSET}
         contentContainerClassName="gap-sm grow px-sm pt-xs"
@@ -266,6 +311,7 @@ const WorkoutSessionExerciseScreen = () => {
             (shownRest ? restTimerHeight + REST_TIMER_GAP : 0),
         }}
         contentInsetAdjustmentBehavior="automatic"
+        key={exerciseId}
         keyboardShouldPersistTaps="handled"
         onScroll={onScroll}
         onScrollEndDrag={onScrollEndDrag}
@@ -273,7 +319,9 @@ const WorkoutSessionExerciseScreen = () => {
         showsVerticalScrollIndicator={false}
         testID="workout-session-exercise-scroll"
       >
-        {renderContent()}
+        <UnsavedNotesProvider notes={unsavedNotes}>
+          {renderContent()}
+        </UnsavedNotesProvider>
       </KeyboardAwareScrollView>
       {shownRest ? (
         <RestTimer
