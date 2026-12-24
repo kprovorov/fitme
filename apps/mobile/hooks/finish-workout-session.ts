@@ -8,7 +8,7 @@ import { useCallback, useMemo } from "react";
 import { Alert } from "react-native";
 import type { AlertButton } from "react-native";
 
-import { withoutRemovedSets } from "~/hooks/added-sets";
+import { withAddedSets, withoutRemovedSets } from "~/hooks/added-sets";
 import {
   claimEndingQuestion,
   isSessionRoute,
@@ -87,12 +87,12 @@ const planUpdateQuestion = async (
 };
 
 /**
- * Calls `onFinish` when every planned set is logged, otherwise only once the
- * user confirms. With no set logged at all (none planned included) the
- * question offers `onDiscard` too, so an empty session isn't saved by
- * accident. Reads the session from the cache, fetching it when it isn't
- * there; if that fetch fails it alerts and skips finishing, never treating an
- * unreadable session as fully logged.
+ * Calls `onFinish` when every set is logged, an added one still to log
+ * included, otherwise only once the user confirms. With no set logged at
+ * all (none planned included) the question offers `onDiscard` too, so an
+ * empty session isn't saved by accident. Reads the session from the cache,
+ * fetching it when it isn't there; if that fetch fails it alerts and skips
+ * finishing, never treating an unreadable session as fully logged.
  * Asks nothing while a question about ending the session is already open (a
  * repeated tap, or the menu's "Discard workout?").
  */
@@ -106,11 +106,14 @@ const confirmFinishWorkout = async (
   let session: WorkoutSession;
 
   try {
-    // A set being removed isn't asked about, whatever the read still says.
+    // A set being removed isn't asked about, whatever the read still says,
+    // and an added set still to log is, though only the phone has it.
     session = withoutRemovedSets(
-      // oxlint-disable-next-line typescript/no-deprecated -- This cache-only fallback must keep ensureQueryData semantics on Query v5.
-      await queryClient.ensureQueryData(
-        useWorkoutSessionQuery.getFetchOptions({ sessionId })
+      withAddedSets(
+        // oxlint-disable-next-line typescript/no-deprecated -- This cache-only fallback must keep ensureQueryData semantics on Query v5.
+        await queryClient.ensureQueryData(
+          useWorkoutSessionQuery.getFetchOptions({ sessionId })
+        )
       )
     );
   } catch (error) {

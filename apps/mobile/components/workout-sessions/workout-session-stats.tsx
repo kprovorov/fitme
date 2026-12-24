@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useWindowDimensions, View } from "react-native";
 
 import { Text } from "~/components/ui/text";
-import { useWithoutRemovedSets } from "~/hooks/added-sets";
+import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
 import { useNow } from "~/hooks/use-now";
 import { useI18n } from "~/lib/i18n";
@@ -75,8 +75,9 @@ export const StatRow = ({
 const WorkoutSessionStats = ({
   workoutSession: readSession,
 }: WorkoutSessionStatsProps) => {
-  // A set being removed is no longer counted, whatever a read says meanwhile.
-  const workoutSession = useWithoutRemovedSets(readSession);
+  // A set being removed is no longer counted, whatever a read says meanwhile,
+  // and an added set is, as the sets tables show it.
+  const workoutSession = useWithoutRemovedSets(useWithAddedSets(readSession));
   const { t } = useTranslation();
   const i18n = useI18n();
   const isFinished = !!workoutSession.finished_at;

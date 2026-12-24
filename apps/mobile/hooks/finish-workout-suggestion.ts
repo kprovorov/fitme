@@ -3,6 +3,7 @@ import type { SetTrackedEvent } from "@fitme/core";
 import * as Sentry from "@sentry/react-native";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
+import { withAddedSets } from "~/hooks/added-sets";
 import { fetchWorkoutSession } from "~/hooks/queries/workout-sessions";
 import { storage } from "~/lib/mmkv";
 
@@ -13,8 +14,11 @@ const suggestedKey = (sessionId: string) =>
 // every screen of a workout session.
 const controller = createFinishSuggestionController({
   // Straight from the server: the query cache may hold a read that predates
-  // the save.
-  loadSession: fetchWorkoutSession,
+  // the save. With the added sets as they are once it's read (logging one
+  // marks it saved after the save is reported), so one still to log holds
+  // the suggestion back and one just logged counts once.
+  loadSession: async (sessionId) =>
+    withAddedSets(await fetchWorkoutSession(sessionId)),
   onError: (error) => Sentry.captureException(error),
   // Persisted, so a restart mid-session does not suggest the session again.
   suggestedSessionStore: {
