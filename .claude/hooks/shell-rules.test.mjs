@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import {
   copyFileSync,
   mkdtempSync,
@@ -11,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { findShellRuleViolations } from "./shell-rules.mjs";
@@ -209,20 +211,20 @@ void describe("text that isn't a command", () => {
 });
 
 void describe("the PreToolUse hook", () => {
+  const HOOK = fileURLToPath(
+    new URL("check-shell-command.mjs", import.meta.url)
+  );
+
   /**
    * @param {unknown} input The hook payload.
    * @param {NodeJS.ProcessEnv} [env] The environment overrides.
    */
   const runHook = (input, env) =>
-    spawnSync(
-      process.execPath,
-      [fileURLToPath(new URL("check-shell-command.mjs", import.meta.url))],
-      {
-        encoding: "utf-8",
-        env: { ...process.env, ...env },
-        input: JSON.stringify(input),
-      }
-    );
+    spawnSync(process.execPath, [HOOK], {
+      encoding: "utf-8",
+      env: { ...process.env, ...env },
+      input: JSON.stringify(input),
+    });
 
   void test("blocks a broken rule with exit 2 and the reason on stderr", () => {
     const result = runHook({
@@ -251,6 +253,24 @@ void describe("the PreToolUse hook", () => {
     });
 
     assert.equal(result.status, 0);
+  });
+
+  void test("waits for a payload that comes after it has started", async () => {
+    const hook = spawn(process.execPath, [HOOK], {
+      stdio: ["pipe", "ignore", "ignore"],
+    });
+
+    const exited = once(hook, "exit");
+
+    await setTimeout(500);
+    hook.stdin.end(
+      JSON.stringify({
+        tool_input: { command: "timeout 90 pnpm test:hooks" },
+        tool_name: "Bash",
+      })
+    );
+
+    assert.deepEqual(await exited, [2, null]);
   });
 
   void test("reads the project directory from CLAUDE_PROJECT_DIR", () => {
