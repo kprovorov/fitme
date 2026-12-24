@@ -8,8 +8,8 @@
 // before `pnpm install`. Should the rules ever fail to load, it blocks every
 // call rather than exiting 1, which Claude Code reads as a non-blocking error
 // and lets the command run unchecked (FIT-992).
-import { readFileSync } from "node:fs";
 import process from "node:process";
+import { text } from "node:stream/consumers";
 
 const INSTALL_MESSAGE =
   "run `pnpm install` (or `scripts/setup.sh`) first; the shell-rule hook can't run without node_modules";
@@ -23,12 +23,15 @@ const isObject = (value) =>
   typeof value === "object" && value !== null;
 
 /**
- * @returns {{ command: string; background: boolean } | null} The Bash call, or null for anything else.
+ * Reads stdin as a stream: importing `node:process` makes it non-blocking, so
+ * a synchronous read of a payload that isn't there yet fails (EAGAIN) and the
+ * command would run unchecked.
+ * @returns {Promise<{ command: string; background: boolean } | null>} The Bash call, or null for anything else.
  */
-const readBashCall = () => {
+const readBashCall = async () => {
   try {
     /** @type {unknown} */
-    const payload = JSON.parse(readFileSync(0, "utf-8"));
+    const payload = JSON.parse(await text(process.stdin));
 
     if (!isObject(payload) || payload.tool_name !== "Bash") {
       return null;
@@ -82,7 +85,7 @@ const installCommands = (projectDir) => {
   ]);
 };
 
-const call = readBashCall();
+const call = await readBashCall();
 
 if (call === null) {
   process.exit(0);

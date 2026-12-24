@@ -17,7 +17,7 @@
  * @typedef {{ assignments: string[], commands: SimpleCommand[], everyCommand: string[][], loops: WordToken[][] }} Parsed
  * @typedef {Parsed & { substitutions: string[] }} ParsedShell
  * @typedef {{ background?: boolean, projectDir?: string }} Options
- * @typedef {SimpleCommand & { line: string, name: string, projectDir?: string }} Command
+ * @typedef {SimpleCommand & { line: string, locked: boolean, name: string, projectDir?: string }} Command
  * @typedef {{ rule: string, reason: string } & (
  *   { scope?: "command", breaks: (command: Command) => boolean } |
  *   { scope: "pipeline", breaks: (pipeline: Command[]) => boolean } |
@@ -902,6 +902,10 @@ const createParser = () => ({
   },
 });
 
+// The wrapper that runs a check in one of the machine-wide check slots, past
+// its path (`commandName` drops it).
+const CHECK_LOCK = "with-check-lock.sh";
+
 // Commands that run the command after them, each with its options taking a
 // value: `sudo -u me timeout 5 x` runs `timeout`.
 const WRAPPERS = new Map([
@@ -911,8 +915,29 @@ const WRAPPERS = new Map([
   ["nice", new Set(["-n", "--adjustment"])],
   ["nohup", new Set()],
   ["time", new Set()],
-  // scripts/with-check-lock.sh, run with a path (`commandName` drops it).
-  ["with-check-lock.sh", new Set()],
+  [CHECK_LOCK, new Set()],
+  [
+    "xargs",
+    new Set([
+      "-a",
+      "-d",
+      "-E",
+      "-I",
+      "-J",
+      "-L",
+      "-n",
+      "-P",
+      "-R",
+      "-S",
+      "-s",
+      "--arg-file",
+      "--delimiter",
+      "--max-args",
+      "--max-chars",
+      "--max-procs",
+      "--process-slot-var",
+    ]),
+  ],
   [
     "sudo",
     new Set([
@@ -1680,16 +1705,24 @@ const PACKAGE_MANAGERS = new Set(["bunx", "npm", "npx", "pnpm", "yarn"]);
 // `check:local`.
 const TEST_SCRIPT = /^(?:test(?::\S*)?|typecheck|check:local)$/u;
 
-// Package manager options taking the next word as their value, and yarn's
-// `workspace <name>`.
-const PACKAGE_MANAGER_VALUE_OPTIONS = new Set([
-  "--dir",
+// Package manager options naming the directory it runs in, and the ones that
+// pick workspaces, yarn's `workspace <name>` included.
+const DIRECTORY_OPTIONS = new Set(["--dir", "--prefix", "-C"]);
+
+const WORKSPACE_OPTIONS = new Set([
   "--filter",
-  "--prefix",
   "--workspace",
-  "-C",
   "-F",
   "workspace",
+]);
+
+// Every package manager option taking the next word as its value.
+const PACKAGE_MANAGER_VALUE_OPTIONS = new Set([
+  ...DIRECTORY_OPTIONS,
+  ...WORKSPACE_OPTIONS,
+  "--loglevel",
+  "--reporter",
+  "--workspace-concurrency",
 ]);
 
 // Package manager commands that only look a package up, never run it
@@ -1712,14 +1745,16 @@ const PACKAGE_LOOKUPS = new Set([
   "why",
 ]);
 
-/** @type {(words: string[]) => string[]} */
-const packageManagerOperands = (words) => {
+// The words of `args` that are neither options nor the value of one in
+// `valueOptions`.
+/** @type {(args: string[], valueOptions: Set<string>) => string[]} */
+const operandsOf = (args, valueOptions) => {
   const operands = [];
 
-  for (let index = 1; index < words.length && operands.length < 2; index += 1) {
-    const word = words[index];
+  for (let index = 0; index < args.length; index += 1) {
+    const word = args[index];
 
-    if (PACKAGE_MANAGER_VALUE_OPTIONS.has(word)) {
+    if (valueOptions.has(word)) {
       index += 1;
     } else if (!word.startsWith("-")) {
       operands.push(word);
@@ -1763,7 +1798,10 @@ const runsTests = ({ name, words }) => {
     return false;
   }
 
-  const [first, second] = packageManagerOperands(words);
+  const [first, second] = operandsOf(
+    words.slice(1),
+    PACKAGE_MANAGER_VALUE_OPTIONS
+  );
 
   return (
     isTestRun(first, words) ||
@@ -1790,6 +1828,174 @@ const truncatesTestOutput = (pipeline) =>
       !after.slice(0, truncator).some(({ name }) => name === "tee")
     );
   });
+
+// Root scripts standing for a workspace: `pnpm api test` is
+// `pnpm --filter @fitme/api test`. The tests fail when package.json
+// has one this lacks.
+const WORKSPACE_ALIASES = new Set([
+  "api",
+  "api-client",
+  "arnold",
+  "db",
+  "jobs",
+  "mcp",
+  "mobile",
+  "site",
+  "web",
+  "webhooks",
+]);
+
+// Package manager commands that run the tool or script named after them.
+const RUN_COMMANDS = new Set(["dlx", "exec", "run", "run-script"]);
+
+// `apps/web`, `/abs/fitme/packages/core`: a workspace's directory.
+const WORKSPACE_DIRECTORY = /(?:^|\/)(?:apps|packages)\/[^/]+\/?$/u;
+
+// Package scripts that run turbo, jest, vitest or ultracite, and the ones that
+// only do at the root (a workspace's `build` or `lint` runs one tool of its
+// own).
+const CHECK_SCRIPTS = new Set([
+  "check",
+  "fix",
+  "test",
+  "test:integration",
+  "test:watch",
+  "typecheck",
+]);
+
+const ROOT_CHECK_SCRIPTS = new Set(["build", "lint"]);
+
+const ULTRACITE_CHECKS = new Set(["check", "fix"]);
+const TURBO_CHECK_TASKS = new Set(["build", "lint", "test", "typecheck"]);
+const TURBO_RUN_COMMANDS = new Set(["run", "watch"]);
+
+// turbo options taking the next word as their value.
+const TURBO_VALUE_OPTIONS = new Set([
+  "--concurrency",
+  "--cwd",
+  "--env-mode",
+  "--filter",
+  "--log-order",
+  "--output-logs",
+  "--ui",
+  "-F",
+]);
+
+// Options that make a command look something up instead of running it, and
+// each tool's own (`-v` is `turbo`'s verbosity).
+const LOOKUP_OPTIONS = new Set(["--help", "--version", "-h"]);
+
+/** @type {Map<string, Set<string>>} */
+const TOOL_LOOKUP_OPTIONS = new Map([
+  ["jest", new Set(["--listTests", "--showConfig", "-v"])],
+  ["turbo", new Set(["--dry", "--dry-run", "--dry=json", "--dry-run=json"])],
+  ["vitest", new Set(["-v"])],
+]);
+
+// `vitest@4`, `ultracite@latest`: a tool's name with the version to run.
+const VERSION_SUFFIX = /(?<=.)@[^@]*$/u;
+
+// `@fitme/api#test`: a turbo task of one package.
+const TASK_PACKAGE = /^.*#/u;
+
+/** @type {(args: string[]) => boolean} */
+const runsTurboCheck = (args) => {
+  const [command, ...tasks] = operandsOf(args, TURBO_VALUE_OPTIONS);
+
+  return (TURBO_RUN_COMMANDS.has(command) ? tasks : [command ?? ""]).some(
+    (task) => TURBO_CHECK_TASKS.has(task.replace(TASK_PACKAGE, ""))
+  );
+};
+
+// Whether running `word` with `args` is a jest or vitest run, `ultracite
+// check` / `fix`, or turbo running one of its heavy tasks.
+/** @type {(word: string, args: string[]) => boolean} */
+const isCheckTool = (word, args) => {
+  const tool = commandName(word).replace(VERSION_SUFFIX, "");
+
+  if (args.some((arg) => TOOL_LOOKUP_OPTIONS.get(tool)?.has(arg))) {
+    return false;
+  }
+
+  if (tool === "turbo") {
+    return runsTurboCheck(args);
+  }
+
+  if (tool === "ultracite") {
+    return ULTRACITE_CHECKS.has(operandsOf(args, new Set())[0]);
+  }
+
+  return tool === "jest" || tool === "vitest";
+};
+
+// The tool or package script a package manager runs, past its own options,
+// `exec` / `run` and a workspace alias: where it is among `words`, and whether
+// it runs in a workspace rather than at the root.
+/** @type {(words: string[]) => { index: number, inWorkspace: boolean }} */
+const packageManagerTarget = (words) => {
+  let inWorkspace = false;
+  let index = 1;
+
+  while (index < words.length) {
+    const word = words[index];
+    const [option, attached] = word.split("=", 2);
+    const takesNext = PACKAGE_MANAGER_VALUE_OPTIONS.has(word);
+    const value = takesNext ? words[index + 1] : attached;
+
+    if (
+      !(takesNext || word.startsWith("-")) &&
+      !WORKSPACE_ALIASES.has(word) &&
+      !RUN_COMMANDS.has(word)
+    ) {
+      break;
+    }
+
+    inWorkspace ||=
+      WORKSPACE_ALIASES.has(word) ||
+      WORKSPACE_OPTIONS.has(option) ||
+      (DIRECTORY_OPTIONS.has(option) && WORKSPACE_DIRECTORY.test(value ?? ""));
+    index += takesNext ? 2 : 1;
+  }
+
+  return { inWorkspace, index };
+};
+
+// Whether a command runs a heavy local check (jest, vitest, ultracite, a turbo
+// task, or a package script running one) without a check slot. `node --test`,
+// `turbo run dev` and scripts/check-local.sh, which takes a slot by itself,
+// need none.
+/** @type {(command: Command) => boolean} */
+const skipsCheckLock = ({ locked, name, words }) => {
+  if (locked) {
+    return false;
+  }
+
+  const managed = PACKAGE_MANAGERS.has(name);
+
+  const { inWorkspace, index } = managed
+    ? packageManagerTarget(words)
+    : { inWorkspace: false, index: 0 };
+
+  if (index >= words.length) {
+    return false;
+  }
+
+  const word = words[index];
+  const args = beforeDoubleDash(words.slice(index + 1));
+
+  if (
+    [...words.slice(0, index), ...args].some((arg) => LOOKUP_OPTIONS.has(arg))
+  ) {
+    return false;
+  }
+
+  return (
+    isCheckTool(word, args) ||
+    (managed &&
+      (CHECK_SCRIPTS.has(word) ||
+        (!inWorkspace && ROOT_CHECK_SCRIPTS.has(word))))
+  );
+};
 
 // git's options before its subcommand that take the next word as their value
 // (`git -C apps/mobile commit`), unless it's attached with `=`.
@@ -2146,6 +2352,12 @@ const CHECKS = [
       "AGENTS.md Git: never skip the repo's hooks with `--no-verify` (or `git commit -n`): the pre-commit hook runs the gitleaks secret scan and refuses conflict markers. Fix what the hook reports, or install gitleaks (`brew install gitleaks`) if it's missing; for a throwaway commit, still let the hook run.",
     rule: "no-verify",
   },
+  {
+    breaks: skipsCheckLock,
+    reason:
+      "AGENTS.md Git: a local jest, vitest, ultracite or turbo run goes through the check lock, directly or as a package script, so the worktrees on this machine take turns and its memory holds: `scripts/with-check-lock.sh pnpm --filter @fitme/core exec vitest run <file>`, `scripts/with-check-lock.sh pnpm exec ultracite check <file>`. In a chain, wrap each check. Before pushing, run `pnpm check:local`, which takes a slot by itself.",
+    rule: "check-lock",
+  },
 ];
 
 /** @type {(command: string) => ParsedShell} */
@@ -2178,6 +2390,7 @@ const brokenRules = (command, options) => {
 
   const commands = parsed.commands.flatMap((simple) => {
     const words = unwrap(simple.words);
+    const wrappers = simple.words.slice(0, -words.length);
 
     return words.length === 0
       ? []
@@ -2186,6 +2399,7 @@ const brokenRules = (command, options) => {
             ...simple,
             background: simple.background || options.background === true,
             line: command,
+            locked: wrappers.some((word) => commandName(word) === CHECK_LOCK),
             name: commandName(words[0]),
             projectDir: options.projectDir,
             words,
