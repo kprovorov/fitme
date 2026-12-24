@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Slot, Stack, useNavigationContainerRef } from "expo-router";
+import { router, Slot, Stack, useNavigationContainerRef } from "expo-router";
 import { useEffect } from "react";
 import { Text } from "react-native";
 
@@ -522,6 +522,52 @@ describe("saving the answers", () => {
     expect(profileFilled()).toHaveLength(1);
     expect(openScreens()).toEqual([HOME]);
     expect(screen.queryByText("Today’s onboarding")).toBeNull();
+  });
+
+  it("finishes nothing when another Profile appeared after a failed save", async () => {
+    signedUp();
+    answerAll();
+    fakePublicApi.failNext("PUT /v1/profile", { status: 500 });
+    await launch("/start/signed-in");
+
+    // Saved meanwhile on another phone, with other answers.
+    backend.seedProfile(FAKE_USER_ID, { age: 44, gender: "female" });
+    const before = { ...backend.profile(FAKE_USER_ID) };
+
+    await press("Try Again");
+
+    expect(saves()).toBe(1);
+    expect(backend.profile(FAKE_USER_ID)).toEqual(before);
+    expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
+    expect(profileFilled()).toEqual([]);
+    expect(openScreens()).toEqual([HOME]);
+  });
+
+  it("holds the landing against going back while its save fails", async () => {
+    signedUp();
+    answerAll();
+    fakePublicApi.failNext("PUT /v1/profile", { status: 500 });
+    // The next launch: Home opens the landing over the Workout tab.
+    await launch("/");
+    expect(openScreens()).toEqual([HOME, LANDING]);
+
+    await act(async () => {
+      router.back();
+      await Promise.resolve();
+    });
+    await settle(queryClient);
+
+    expect(openScreens()).toEqual([HOME, LANDING]);
+    expect(
+      screen.getByText(
+        "Couldn't save your profile. Please check your connection and try again."
+      )
+    ).toBeTruthy();
+
+    await press("Try Again");
+
+    expect(backend.profile(FAKE_USER_ID)).toMatchObject(NINE_ANSWERS);
+    expect(openScreens()).toEqual([HOME]);
   });
 
   it("saves the answers still on the phone at the next launch", async () => {

@@ -1,7 +1,8 @@
 import { useAuth } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
-import { Redirect, Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import type { TFunction } from "i18next";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
@@ -36,7 +37,7 @@ const failureMessage = (t: TFunction, { error, step }: Failure) => {
  * step, whichever way they signed up or in (`~/lib/leave-after-sign-in`), and
  * where Home sends a User whose answers weren't saved yet. It takes the
  * account step's place, so there's no going back to it, and the swipe back
- * is off. It saves the answers to the new Profile
+ * is off, as is Android's back while it's working. It saves the answers to the new Profile
  * (`useSaveOnboardingAnswers`), then goes on to the Workout tab; a failed
  * read or save says so with Try Again, the app's own load and save errors.
  * Signed out (a link), it's Welcome.
@@ -45,10 +46,23 @@ const SignedInScreen = () => {
   const { t } = useTranslation();
   const { isLoaded, isSignedIn, userId } = useAuth();
 
-  const { retry, state } = useSaveOnboardingAnswers(isSignedIn ? userId : null);
+  const { release, retry, state } = useSaveOnboardingAnswers(
+    isSignedIn ? userId : null
+  );
 
-  if (isLoaded && !isSignedIn) {
-    return <Redirect href={NEW_ONBOARDING_START} />;
+  const isSignedOut = isLoaded && !isSignedIn;
+
+  // Signed out, it's Welcome: the hold on the landing goes first, which a
+  // `Redirect` (its own effect running before this screen's) wouldn't wait for.
+  useEffect(() => {
+    if (isSignedOut) {
+      release();
+      router.replace(NEW_ONBOARDING_START);
+    }
+  }, [isSignedOut, release]);
+
+  if (isSignedOut) {
+    return null;
   }
 
   return (

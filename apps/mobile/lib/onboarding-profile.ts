@@ -86,3 +86,37 @@ export const profileFilledProperties = ({
   ...answers,
   weight_unit: measurementSystem,
 });
+
+/** A Profile as the Public API answers it, as far as onboarding saves it. */
+interface SavedProfile {
+  readonly age: number | null;
+  readonly experience_level?: string | null;
+  readonly frequency?: number | null;
+  readonly gender: string | null;
+  readonly goal?: string | null;
+  readonly height: number | null;
+  readonly measurement_system: string;
+  readonly place?: string | null;
+  readonly weight: number | null;
+  readonly workout_duration?: number | null;
+}
+
+/**
+ * Whether `profile` is exactly what saving `answers` makes: every answer and
+ * the units, a Training preference not given empty. A Profile read after a
+ * save whose answer was lost is that save's only when it is.
+ */
+export const isProfileOf = (
+  profile: SavedProfile,
+  answers: OnboardingProfile
+): boolean =>
+  profile.measurement_system === answers.measurementSystem &&
+  profile.age === answers.age &&
+  profile.gender === answers.gender &&
+  profile.height === answers.height &&
+  profile.weight === answers.weight &&
+  (profile.goal ?? null) === (answers.goal ?? null) &&
+  (profile.experience_level ?? null) === (answers.experience_level ?? null) &&
+  (profile.frequency ?? null) === (answers.frequency ?? null) &&
+  (profile.workout_duration ?? null) === (answers.workout_duration ?? null) &&
+  (profile.place ?? null) === (answers.place ?? null);

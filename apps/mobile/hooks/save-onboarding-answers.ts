@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useLocales } from "expo-localization";
+import { usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useStoreProfileMutation } from "~/hooks/mutations/profiles";
@@ -19,6 +20,7 @@ import {
   readOnboardingDraft,
 } from "~/lib/onboarding-draft";
 import {
+  isProfileOf,
   onboardingProfileOf,
   profileFilledProperties,
 } from "~/lib/onboarding-profile";
@@ -42,21 +44,27 @@ const WORKING: SaveOnboardingAnswers = { status: "working" };
 interface SaveRun {
   readonly queryClient: QueryClient;
   readonly region: string | null;
+  /** Leaves for the Workout tab, letting the landing go first. */
+  readonly leave: () => void;
   /**
-   * The Users this screen sent a save for: a Profile read after one is that
-   * save's, whose answer was lost on the way back.
+   * What this screen sent to be saved, per User: a Profile read after it,
+   * exactly what it makes, is that save's, whose answer was lost.
    */
-  readonly sentFor: Set<string>;
+  readonly sentFor: Map<string, OnboardingProfile>;
   readonly storeProfile: (data: StoreProfileData) => Promise<Profile>;
   readonly userId: string;
 }
 
 /** The answers saved: the draft goes, onboarding is done with, and it's told. */
-const finishSaved = (userId: string, answers: OnboardingProfile) => {
+const finishSaved = (
+  userId: string,
+  answers: OnboardingProfile,
+  leave: () => void
+) => {
   markOnboardingSeen(userId);
   forgetOnboardingDraft();
   void analytics.send("Profile Filled", profileFilledProperties(answers));
-  leaveForWorkoutTab();
+  leave();
 };
 
 /**
@@ -64,6 +72,7 @@ const finishSaved = (userId: string, answers: OnboardingProfile) => {
  * when it went on to the Workout tab or stopped for another User.
  */
 const saveOnboardingAnswers = async ({
+  leave,
   queryClient,
   region,
   sentFor,
@@ -111,9 +120,11 @@ const saveOnboardingAnswers = async ({
   );
 
   if (profile !== null) {
+    const sent = sentFor.get(userId);
+
     // This screen's own save, whose answer was lost: it landed.
-    if (answers !== null && sentFor.has(userId)) {
-      finishSaved(userId, answers);
+    if (answers !== null && sent && isProfileOf(profile, sent)) {
+      finishSaved(userId, answers, leave);
 
       return null;
     }
@@ -121,19 +132,19 @@ const saveOnboardingAnswers = async ({
     // Another Profile, left exactly as it is, and the draft with it for
     // filling its empty answers later.
     markOnboardingSeen(userId);
-    leaveForWorkoutTab();
+    leave();
 
     return null;
   }
 
   if (answers === null) {
-    leaveForWorkoutTab();
+    leave();
 
     return null;
   }
 
   const { age, gender, height, measurementSystem, weight } = answers;
-  sentFor.add(userId);
+  sentFor.set(userId, answers);
 
   try {
     await storeProfile({
@@ -153,7 +164,7 @@ const saveOnboardingAnswers = async ({
     return null;
   }
 
-  finishSaved(userId, answers);
+  finishSaved(userId, answers, leave);
 
   return null;
 };
@@ -163,7 +174,9 @@ const saveOnboardingAnswers = async ({
  * account (project "New onboarding", Answers before there is an account),
  * then on to the Workout tab. Whether there is a Profile is read first,
  * fresh: a failed read is never taken for none. A Profile there already
- * (another phone's) is left exactly as it is, draft and all. With none, the
+ * (another phone's) is left exactly as it is, draft and all. The landing is
+ * held meanwhile (`usePreventRemove`), so only the run itself, or a sign-out
+ * (`release`), takes it away. With none, the
  * confirmed answers and their units go in one `PUT /v1/profile`, then the
  * draft goes, onboarding is done with on this phone and `Profile Filled` is
  * sent. A failure stops with the draft kept, for `retry` to run it all once
@@ -183,7 +196,17 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
   // A state too, so a run ending lets the effect start the next User's.
   const [isRunning, setIsRunning] = useState(false);
   const started = useRef<string | null>(null);
-  const sentFor = useRef(new Set<string>());
+  const sentFor = useRef(new Map<string, OnboardingProfile>());
+
+  // Held until the answers are dealt with: Android's back, or anything else
+  // taking the landing away, would skip the save (the swipe back is off).
+  // Released for the run's own way on, and once nobody is signed in.
+  const disablePrevention = usePreventRemove(!!userId);
+
+  const leave = useCallback(() => {
+    disablePrevention();
+    leaveForWorkoutTab();
+  }, [disablePrevention]);
 
   const run = useCallback(
     async (forUser: string) => {
@@ -196,6 +219,7 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
       setState(WORKING);
 
       const failed = await saveOnboardingAnswers({
+        leave,
         queryClient,
         region,
         sentFor: sentFor.current,
@@ -210,7 +234,7 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
         setState(failed);
       }
     },
-    [queryClient, region, storeProfile]
+    [leave, queryClient, region, storeProfile]
   );
 
   // Once per User the screen opens for, a User signed in while another's
@@ -228,5 +252,5 @@ export const useSaveOnboardingAnswers = (userId: string | null | undefined) => {
     }
   }, [run, userId]);
 
-  return { retry, state };
+  return { release: disablePrevention, retry, state };
 };
