@@ -18,9 +18,11 @@ import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import type { Profile } from "~/hooks/queries/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
+import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
 import { measurementSystemOf } from "~/lib/profile";
+import { cn } from "~/lib/utils";
 
 /** The skeleton's rows: Age, Height, Weight and Units. */
 const SKELETON_ROWS = ["age", "height", "weight", "units"];
@@ -38,27 +40,52 @@ const ProfileSkeleton = () => (
   </View>
 );
 
-/** One of the card's rows: its label, muted, and its value at the end. */
+/**
+ * One of the card's rows: its label, muted, and its value at the end, or Not
+ * Set, muted as in Edit Profile, while the User hasn't given it. At the
+ * accessibility text sizes the value goes under its label, so neither is cut
+ * off.
+ */
 const ProfileRow = ({
+  isSet = true,
   label,
   mono = true,
   value,
 }: {
+  isSet?: boolean;
   label: string;
   mono?: boolean;
   value: string;
-}) => (
-  <View className="gap-xs flex-row items-center justify-between">
-    <Text className="text-body text-muted-foreground">{label}</Text>
-    <Text className={mono ? "text-mono-body" : "text-body"}>{value}</Text>
-  </View>
-);
+}) => {
+  const stacked = useStackedLayout();
+
+  return (
+    <View
+      className={cn(
+        "gap-xs",
+        stacked ? "items-start" : "flex-row items-center justify-between"
+      )}
+    >
+      <Text className="text-body text-muted-foreground">{label}</Text>
+      <Text
+        className={cn(
+          isSet && mono && "text-mono-body",
+          isSet && !mono && "text-body",
+          !isSet && "text-body text-muted-foreground"
+        )}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+};
 
 /**
  * The Profile as it is now (Figma's `Card / Profile / shown`): its age,
- * height and weight in the Profile's own units, then its measurement system,
- * one button opening Edit Profile. VoiceOver reads each value with its unit
- * spelled out.
+ * height and weight in the Profile's own units, each Not Set while the User
+ * hasn't given it (ADR 0035), then its measurement system, one button opening
+ * Edit Profile. VoiceOver reads each value with its unit spelled out, and Not
+ * Set as it shows.
  */
 const ProfileCardBody = ({ profile }: { profile: Profile }) => {
   const router = useRouter();
@@ -68,24 +95,32 @@ const ProfileCardBody = ({ profile }: { profile: Profile }) => {
   const system = measurementSystemOf(profile);
   const isMetric = system === "metric";
 
-  const age = t("profileForm.ageValue", { count: profile.age });
-  const height = formatHeight(i18n, profile.height, system);
-  const weight = formatWeight(i18n, profile.weight, system);
+  const notSet = t("profileForm.notSet");
+
+  // An answer as shown, or Not Set while the User hasn't given it.
+  const shown = (value: number | null, format: (given: number) => string) =>
+    value === null ? notSet : format(value);
+
+  const { age: givenAge, height: givenHeight, weight: givenWeight } = profile;
+
+  const age = shown(givenAge, (count) => t("profileForm.ageValue", { count }));
+  const height = shown(givenHeight, (h) => formatHeight(i18n, h, system));
+  const weight = shown(givenWeight, (w) => formatWeight(i18n, w, system));
   const units = choices.measurementSystem(system);
+
+  const spokenHeight = shown(givenHeight, (h) =>
+    spokenUnit(i18n, h, isMetric ? "cm" : "in")
+  );
+
+  const spokenWeight = shown(givenWeight, (w) =>
+    spokenUnit(i18n, w, isMetric ? "kg" : "lbs")
+  );
 
   const spoken = [
     t("profile.title"),
     `${t("profileForm.age")}, ${age}`,
-    `${t("profileForm.height")}, ${spokenUnit(
-      i18n,
-      profile.height,
-      isMetric ? "cm" : "in"
-    )}`,
-    `${t("profileForm.weight")}, ${spokenUnit(
-      i18n,
-      profile.weight,
-      isMetric ? "kg" : "lbs"
-    )}`,
+    `${t("profileForm.height")}, ${spokenHeight}`,
+    `${t("profileForm.weight")}, ${spokenWeight}`,
     `${t("profile.rows.units")}, ${units}`,
   ].join(", ");
 
@@ -112,9 +147,21 @@ const ProfileCardBody = ({ profile }: { profile: Profile }) => {
               name="chevron.right"
             />
           </View>
-          <ProfileRow label={t("profileForm.age")} value={age} />
-          <ProfileRow label={t("profileForm.height")} value={height} />
-          <ProfileRow label={t("profileForm.weight")} value={weight} />
+          <ProfileRow
+            isSet={givenAge !== null}
+            label={t("profileForm.age")}
+            value={age}
+          />
+          <ProfileRow
+            isSet={givenHeight !== null}
+            label={t("profileForm.height")}
+            value={height}
+          />
+          <ProfileRow
+            isSet={givenWeight !== null}
+            label={t("profileForm.weight")}
+            value={weight}
+          />
           <ProfileRow
             label={t("profile.rows.units")}
             mono={false}

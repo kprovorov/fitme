@@ -108,13 +108,18 @@ export interface SessionRow {
   user_id?: string;
 }
 
+/**
+ * A Profile as stored. Gender, age, height and weight are `null` while the
+ * User hasn't given them (ADR 0035): the API's writes don't take that yet,
+ * but a test can seed such a Profile, which the reads answer as it is.
+ */
 export interface ProfileRow {
-  age: number;
-  gender: string;
-  height: number;
+  age: number | null;
+  gender: string | null;
+  height: number | null;
   measurement_system: string;
   user_id: string;
-  weight: number;
+  weight: number | null;
 }
 
 /** A Personal record a finished Workout Session earned, weight in the Profile's unit. */
@@ -606,8 +611,11 @@ const convert = (profile: ProfileRow, to: MeasurementSystem) => {
   const toImperial = isImperial(to);
   const height = toImperial ? HEIGHT_FACTOR : 1 / HEIGHT_FACTOR;
   const weight = toImperial ? WEIGHT_FACTOR : 1 / WEIGHT_FACTOR;
-  profile.height = round2(profile.height * height);
-  profile.weight = round2(profile.weight * weight);
+  // An empty height or weight stays empty.
+  profile.height =
+    profile.height === null ? null : round2(profile.height * height);
+  profile.weight =
+    profile.weight === null ? null : round2(profile.weight * weight);
 
   for (const set of backend.sets) {
     if (set.weight_completed !== null) {

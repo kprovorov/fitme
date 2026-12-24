@@ -213,6 +213,10 @@ const EditProfileScreen = () => {
       ) : null}
       {!!user && profile !== undefined && (
         <ProfileForm
+          // A saved Profile may have answers missing (ADR 0035), and Save
+          // works while they are. Only a whole Profile can be created, so
+          // without one every answer is asked for.
+          answersRequired={profile === null}
           defaultValues={{
             age: profile?.age ?? undefined,
             gender: genderOf(profile),

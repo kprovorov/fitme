@@ -1,6 +1,6 @@
 import { useUser } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
-import type { MeasurementSystem } from "@fitme/core";
+import type { Gender, MeasurementSystem } from "@fitme/core";
 import * as Sentry from "@sentry/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocales } from "expo-localization";
@@ -18,10 +18,11 @@ import type { ProfileFormValues } from "~/components/forms/profile-form";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { Text } from "~/components/ui/text";
-import { useStoreProfileMutation } from "~/hooks/mutations/profiles";
-import type { StoreProfileData } from "~/hooks/mutations/profiles";
+import {
+  completeAnswers,
+  useStoreProfileMutation,
+} from "~/hooks/mutations/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
-import type { Profile } from "~/hooks/queries/profiles";
 import { useCustomerInfoQuery } from "~/hooks/revenueCat";
 import { analytics } from "~/lib/analytics";
 import { creatorCodeOf, shouldAskForCreatorCode } from "~/lib/creator-code";
@@ -79,14 +80,14 @@ const ProfileScreen = () => {
   // has set to the saved one by the time this runs. On the call, not the
   // hook: a hook-level `onSuccess` would replace the mutation's own.
   const handleSaved = useCallback(
-    (_profile: Profile, variables: StoreProfileData) => {
+    ({ age, gender }: { age: number; gender: Gender }) => {
       if (user) {
         markOnboardingSeen(user.id);
       }
 
       void analytics.send("Profile Filled", {
-        age: variables.age,
-        gender: variables.gender,
+        age,
+        gender,
         weight_unit: measurementSystem,
       });
 
@@ -116,18 +117,23 @@ const ProfileScreen = () => {
   }, [refetchProfile]);
 
   const handleSubmit = useCallback(
-    ({ age, gender, height, weight }: ProfileFormValues) =>
+    (values: ProfileFormValues) => {
+      // Onboarding's form asks for every answer, so this never stops it.
+      const answers = completeAnswers(values);
+
+      if (!answers) {
+        Sentry.captureException(
+          new Error("Onboarding submitted a Profile missing an answer")
+        );
+
+        return;
+      }
+
       storeProfile(
-        {
-          age,
-          gender,
-          height,
-          measurementSystem,
-          profile: profile ?? null,
-          weight,
-        },
-        { onSuccess: handleSaved }
-      ),
+        { ...answers, measurementSystem, profile: profile ?? null },
+        { onSuccess: () => handleSaved(answers) }
+      );
+    },
     [handleSaved, measurementSystem, profile, storeProfile]
   );
 

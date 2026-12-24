@@ -863,3 +863,180 @@ describe("editProfileScreen on a Ukrainian device", () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 });
+
+describe("editProfileScreen with answers missing", () => {
+  beforeEach(() => {
+    setDeviceLanguages(["en-GB"]);
+    jest.clearAllMocks();
+    fakeClerk.setUser({ firstName: "Tony", lastName: "Stark" });
+    backend.reset();
+  });
+
+  /** A Profile the User skipped every question of: only its system is set. */
+  const seedEmptyProfile = (overrides = {}) =>
+    backend.seedProfile(FAKE_USER_ID, {
+      age: null,
+      gender: null,
+      height: null,
+      measurement_system: "metric",
+      weight: null,
+      ...overrides,
+    });
+
+  it("shows every empty answer as Not Set, with no gender picked", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    expect(screen.getAllByText("Not Set")).toHaveLength(3);
+
+    for (const field of ["Age", "Weight", "Height"]) {
+      expect(
+        screen.getByRole("button", { name: field })
+      ).toHaveAccessibilityValue({ text: "Not Set" });
+    }
+
+    expect(screen.getByLabelText("Male")).not.toBeChecked();
+    expect(screen.getByLabelText("Female")).not.toBeChecked();
+
+    for (const text of ["null", "0", "NaN"]) {
+      expect(screen.queryByText(text, { exact: false })).toBeNull();
+    }
+
+    expect(screen.getByTestId(SAVE)).toBeDisabled();
+  });
+
+  it("shows the answers given and Not Set for the rest", async () => {
+    seedEmptyProfile({ age: 32, gender: "male" });
+    await mount();
+
+    expect(screen.getByText("32 y.o.")).toBeTruthy();
+    expect(screen.getAllByText("Not Set")).toHaveLength(2);
+    expect(screen.getByLabelText("Male")).toBeChecked();
+  });
+
+  it("saves a new name with every answer still empty", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    await fireEvent.changeText(screen.getByTestId(FIRST_NAME), "Pepper");
+    await save();
+
+    expect(nameUpdates()).toEqual([{ firstName: "Pepper", lastName: "Stark" }]);
+    expect(writes()).toEqual([]);
+    expect(backend.profile(FAKE_USER_ID)).toMatchObject({
+      age: null,
+      gender: null,
+      height: null,
+      weight: null,
+    });
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a missing answer the User gives, and that alone", async () => {
+    seedEmptyProfile({ age: 32 });
+    await mount();
+
+    await pick("Weight", 72);
+    await save();
+
+    expect(writes().map(({ body, route }) => ({ body, route }))).toEqual([
+      { body: { weight: 72 }, route: PROFILE_PATCH },
+    ]);
+    expect(backend.profile(FAKE_USER_ID)).toMatchObject({
+      age: 32,
+      gender: null,
+      height: null,
+      weight: 72,
+    });
+    expect(queryClient.getQueryData(["profile"])).toMatchObject({
+      gender: null,
+      height: null,
+      weight: 72,
+    });
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a gender picked for the first time alone", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    await fireEvent.press(screen.getByLabelText("Female"));
+    await save();
+
+    expect(writes().map(({ body }) => body)).toEqual([{ gender: "female" }]);
+  });
+
+  it("keeps an answer empty when its wheel is opened and closed without a pick", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    const age = screen.getByRole("button", { name: "Age" });
+    await fireEvent.press(age);
+    // The wheel stands on a value, but nothing was picked.
+    expect(screen.getByTestId("wheel-25")).toBeTruthy();
+    await fireEvent.press(age);
+
+    expect(age).toHaveAccessibilityValue({ text: "Not Set" });
+    expect(screen.getByTestId(SAVE)).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByTestId(FIRST_NAME), "Pepper");
+    await save();
+
+    expect(writes()).toEqual([]);
+    expect(backend.profile(FAKE_USER_ID)?.age).toBeNull();
+  });
+
+  it("sends every missing answer the User gives, and nothing else", async () => {
+    seedEmptyProfile();
+    await mount();
+
+    await pick("Height", 182);
+    await pick("Weight", 1);
+    await save();
+
+    expect(writes().map(({ body }) => body)).toEqual([
+      { height: 182, weight: 1 },
+    ]);
+  });
+});
+
+describe("editProfileScreen with answers missing, on a Ukrainian device", () => {
+  beforeEach(() => {
+    setDeviceLanguages(["uk-UA"]);
+    jest.clearAllMocks();
+    fakeClerk.setUser({ firstName: "Тарас", lastName: "Шевченко" });
+    backend.reset();
+  });
+
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("shows the empty answers as Не вказано and saves the one given", async () => {
+    backend.seedProfile(FAKE_USER_ID, {
+      age: null,
+      gender: "female",
+      height: null,
+      weight: null,
+    });
+    queryClient = createTestQueryClient();
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <InAppLanguage>
+          <EditProfileScreen />
+        </InAppLanguage>
+      </QueryClientProvider>
+    );
+    await settle(queryClient);
+
+    expect(screen.getAllByText("Не вказано")).toHaveLength(3);
+    expect(screen.getByLabelText("Жінка")).toBeChecked();
+
+    await pick("Вік", 41);
+    await save();
+
+    expect(screen.queryByText("Вкажіть вагу")).toBeNull();
+    expect(writes().map(({ body }) => body)).toEqual([{ age: 41 }]);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,9 +1,5 @@
 import { ApiError } from "@fitme/api-client";
-import type {
-  Gender,
-  MeasurementSystem,
-  Profile as ProfileFields,
-} from "@fitme/core";
+import type { Gender, MeasurementSystem } from "@fitme/core";
 import type { QueryClient } from "@tanstack/react-query";
 import { createMutation } from "react-query-kit";
 
@@ -16,33 +12,66 @@ import type { WriteStarter } from "~/lib/write-answers";
 
 const EDITABLE_FIELDS = ["age", "gender", "height", "weight"] as const;
 
-/** The Profile fields the Profile form edits. */
-type EditableFields = Pick<ProfileFields, (typeof EDITABLE_FIELDS)[number]>;
+/**
+ * The Profile answers the Profile form edits, each `undefined` while it
+ * holds none: a Profile may be saved with answers missing (ADR 0035).
+ */
+export interface ProfileAnswers {
+  age: number | undefined;
+  gender: Gender | undefined;
+  height: number | undefined;
+  weight: number | undefined;
+}
 
-export type ProfileChanges = Partial<EditableFields>;
+/** Every answer, as a new Profile needs them. */
+type CompleteAnswers = {
+  [Field in keyof ProfileAnswers]-?: NonNullable<ProfileAnswers[Field]>;
+};
+
+export type ProfileChanges = Partial<CompleteAnswers>;
 
 /**
- * The fields of `values` that differ from the saved `profile`. Unchanged
+ * The answers as a whole Profile needs them, or `null` while one is missing.
+ * Only `PUT /v1/profile` creates a Profile, and it takes every answer.
+ */
+export const completeAnswers = ({
+  age,
+  gender,
+  height,
+  weight,
+}: ProfileAnswers): CompleteAnswers | null =>
+  age === undefined ||
+  gender === undefined ||
+  height === undefined ||
+  weight === undefined
+    ? null
+    : { age, gender, height, weight };
+
+/**
+ * The answers of `values` that differ from the saved `profile`. Unchanged
  * fields are never sent, so a value saved before today's bounds doesn't fail
- * an unrelated edit.
+ * an unrelated edit, and an answer still missing (`undefined` in the form,
+ * `null` in the Profile) is never sent either: a given answer can be changed,
+ * never cleared.
  */
 export const profileChanges = (
   profile: Profile,
-  values: EditableFields
+  values: ProfileAnswers
 ): ProfileChanges => {
   const changes: ProfileChanges = {};
 
   for (const field of EDITABLE_FIELDS) {
-    if (profile[field] !== values[field]) {
-      Object.assign(changes, { [field]: values[field] });
+    const value = values[field];
+
+    if (value !== undefined && profile[field] !== value) {
+      Object.assign(changes, { [field]: value });
     }
   }
 
   return changes;
 };
 
-export interface StoreProfileData extends EditableFields {
-  gender: Gender;
+export interface StoreProfileData extends ProfileAnswers {
   /** Measurement system the weight and height were entered in. */
   measurementSystem: MeasurementSystem;
   /** The saved Profile the form started from, or `null` without one. */
@@ -52,11 +81,14 @@ export interface StoreProfileData extends EditableFields {
 /**
  * Saves the Profile form: without a saved Profile, the whole Profile through
  * `PUT /v1/profile`, which creates it (or replaces one saved meanwhile, so
- * there's never a second one); with one, only the changed fields through
- * `PATCH /v1/profile` (no request when nothing changed), the way edit-profile
- * and a re-run onboarding alike keep a value saved before today's bounds.
- * Answers the saved Profile: the API's answer, or the saved one as it was
- * when nothing changed. A failure rejects with its `ApiError`.
+ * there's never a second one) and needs every answer; with one, only the
+ * changed answers through `PATCH /v1/profile` (no request when nothing
+ * changed), the way edit-profile and a re-run onboarding alike keep a value
+ * saved before today's bounds and an answer still missing. Answers the saved
+ * Profile: the API's answer, or the saved one as it was when nothing
+ * changed. A failure rejects with its `ApiError`, and a new Profile missing
+ * an answer (which the form never submits) with a plain `Error`, sending
+ * nothing.
  */
 const saveProfile = async ({
   measurementSystem,
@@ -64,8 +96,15 @@ const saveProfile = async ({
   ...values
 }: StoreProfileData): Promise<Profile> => {
   if (!profile) {
+    const answers = completeAnswers(values);
+
+    // The form asks for every answer without a saved Profile.
+    if (!answers) {
+      throw new Error("A new Profile needs every answer");
+    }
+
     const { data } = await publicApi().PUT("/v1/profile", {
-      body: { ...values, measurement_system: measurementSystem },
+      body: { ...answers, measurement_system: measurementSystem },
     });
 
     if (!data) {

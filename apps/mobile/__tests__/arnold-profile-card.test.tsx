@@ -230,6 +230,8 @@ describe.each([
     age: "34 y.o.",
     composer: "Message Arnold",
     device: "en-US",
+    emptyLabel:
+      "Profile, Age, Not Set, Height, Not Set, Weight, Not Set, Units, Metric",
     failed: "Couldn't load your Profile",
     gone: "Your Profile isn't available anymore.",
     hint: "Opens Edit Profile",
@@ -239,6 +241,9 @@ describe.each([
       "Profile, Age, 34 y.o., Height, 183 centimeters, Weight, 82.5 kilograms, Units, Metric",
     metricWeight: "82.5 kg",
     name: "English",
+    notSet: "Not Set",
+    partialLabel:
+      "Profile, Age, 34 y.o., Height, Not Set, Weight, 180 pounds, Units, US",
     rateLimited: "Too many requests: please try again in 30 s.",
     send: "Send message",
     title: "Profile",
@@ -252,6 +257,8 @@ describe.each([
     age: "34 роки",
     composer: "Повідомлення для Arnold",
     device: "uk-UA",
+    emptyLabel:
+      "Профіль, Вік, Не вказано, Зріст, Не вказано, Вага, Не вказано, Одиниці, Метрична",
     failed: "Не вдалося завантажити профіль",
     gone: "Ваш профіль більше недоступний.",
     hint: "Відкриває редагування профілю",
@@ -261,6 +268,9 @@ describe.each([
       "Профіль, Вік, 34 роки, Зріст, 183 сантиметри, Вага, 82,5 кілограма, Одиниці, Метрична",
     metricWeight: "82,5 кг",
     name: "Ukrainian",
+    notSet: "Не вказано",
+    partialLabel:
+      "Профіль, Вік, 34 роки, Зріст, Не вказано, Вага, 180 фунтів, Одиниці, США",
     rateLimited: "Забагато запитів: спробуйте ще раз через 30 с.",
     send: "Надіслати повідомлення",
     title: "Профіль",
@@ -357,6 +367,46 @@ describe.each([
     expect(within(card).getByText(copy.usWeight)).toBeTruthy();
     expect(within(card).getByText(copy.us)).toBeTruthy();
     expect(card.props.accessibilityLabel).toBe(copy.usLabel);
+  });
+
+  it("shows Not Set for every answer of a Profile saved without them", async () => {
+    backend.seedProfile(FAKE_USER_ID, {
+      age: null,
+      gender: null,
+      height: null,
+      weight: null,
+    });
+    await mount();
+    await ask();
+
+    const card = screen.getByTestId(PROFILE_CARD);
+
+    expect(within(card).getAllByText(copy.notSet)).toHaveLength(3);
+    expect(within(card).getByText(copy.metric)).toBeTruthy();
+
+    for (const text of ["null", "NaN", "0"]) {
+      expect(within(card).queryByText(text, { exact: false })).toBeNull();
+    }
+
+    expect(card.props.accessibilityLabel).toBe(copy.emptyLabel);
+  });
+
+  it("shows the answers given and Not Set for the rest", async () => {
+    backend.seedProfile(FAKE_USER_ID, {
+      age: 34,
+      height: null,
+      measurement_system: "us",
+      weight: 180,
+    });
+    await mount();
+    await ask();
+
+    const card = screen.getByTestId(PROFILE_CARD);
+
+    expect(within(card).getByText(copy.age)).toBeTruthy();
+    expect(within(card).getByText(copy.usWeight)).toBeTruthy();
+    expect(within(card).getAllByText(copy.notSet)).toHaveLength(1);
+    expect(card.props.accessibilityLabel).toBe(copy.partialLabel);
   });
 
   it("shows its skeleton while the Profile loads", async () => {

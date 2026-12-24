@@ -276,6 +276,35 @@ describe("MeasurementSystemScreen", () => {
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
+  it("switches a Profile saved without a height or weight, leaving them empty", async () => {
+    backend.reset();
+    backend.seedProfile(FAKE_USER_ID, {
+      age: null,
+      gender: null,
+      height: null,
+      weight: null,
+    });
+    await mount();
+
+    await switchTo("us");
+
+    expect(writes().map(({ body }) => body)).toEqual([
+      { measurement_system: "us" },
+    ]);
+    expect(backend.profile(FAKE_USER_ID)).toMatchObject({
+      height: null,
+      measurement_system: "us",
+      weight: null,
+    });
+    expect(queryClient.getQueryData(["profile"])).toMatchObject({
+      height: null,
+      units: { height: "in", weight: "lbs" },
+      weight: null,
+    });
+    expect(shown()).toHaveTextContent("us");
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
   it("keeps the new system shown and the picker disabled while switching", async () => {
     await mount();
     const resume = fakePublicApi.pause(PROFILE_PATCH);
