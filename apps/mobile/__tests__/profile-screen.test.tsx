@@ -170,6 +170,19 @@ describe.each([
     expect(screen.getByText(copy.metric)).toBeTruthy();
   });
 
+  it("shows the Units of a Profile saved with every answer missing", async () => {
+    backend.seedProfile(FAKE_USER_ID, {
+      age: null,
+      gender: null,
+      height: null,
+      measurement_system: "metric",
+      weight: null,
+    });
+    await mount();
+
+    expect(screen.getByText(copy.metric)).toBeTruthy();
+  });
+
   it("leaves Units empty for a User without a Profile", async () => {
     await mount();
 

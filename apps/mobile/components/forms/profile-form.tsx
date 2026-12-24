@@ -170,19 +170,34 @@ const orSaved = (
         });
 
 /**
+ * `schema` when the answer is required; otherwise also no answer at all
+ * (`undefined`), while one given is still held to `schema` (ADR 0035).
+ */
+const answer = <T,>(
+  schema: z.ZodType<T, T>,
+  isRequired: boolean
+): z.ZodType<T | undefined, T | undefined> =>
+  isRequired ? schema : schema.optional();
+
+/**
  * The Public API's Profile bounds (`@fitme/core`), so a value the form takes
  * is never refused after submit; a saved value passes unchanged. Heights and
  * weights start at 1, where the wheels do (the API takes anything above 0).
+ * Gender, age, height and weight are required only with `answersRequired`;
+ * without it, one left empty stays empty.
  */
-const profileFormSchema = (saved: {
-  age?: number;
-  firstName?: string;
-  height?: number;
-  lastName?: string;
-  weight?: number;
-}) =>
+const profileFormSchema = (
+  saved: {
+    age?: number;
+    firstName?: string;
+    height?: number;
+    lastName?: string;
+    weight?: number;
+  },
+  answersRequired: boolean
+) =>
   z.object({
-    age: orSaved(ageSchema, saved.age, ageRequired),
+    age: answer(orSaved(ageSchema, saved.age, ageRequired), answersRequired),
     firstName: nameSchema(
       saved.firstName,
       () => appI18n.t("profileForm.errors.firstNameRequired"),
@@ -191,10 +206,16 @@ const profileFormSchema = (saved: {
           max: MAX_NAME_LENGTH,
         })
     ),
-    gender: z.enum(genders, {
-      error: () => appI18n.t("profileForm.errors.genderRequired"),
-    }),
-    height: orSaved(heightSchema, saved.height, heightRequired),
+    gender: answer(
+      z.enum(genders, {
+        error: () => appI18n.t("profileForm.errors.genderRequired"),
+      }),
+      answersRequired
+    ),
+    height: answer(
+      orSaved(heightSchema, saved.height, heightRequired),
+      answersRequired
+    ),
     lastName: nameSchema(
       saved.lastName,
       () => appI18n.t("profileForm.errors.lastNameRequired"),
@@ -203,12 +224,23 @@ const profileFormSchema = (saved: {
           max: MAX_NAME_LENGTH,
         })
     ),
-    weight: orSaved(weightSchema, saved.weight, weightRequired),
+    weight: answer(
+      orSaved(weightSchema, saved.weight, weightRequired),
+      answersRequired
+    ),
   });
 
 export type ProfileFormValues = z.infer<ReturnType<typeof profileFormSchema>>;
 
 export interface ProfileFormProps {
+  /**
+   * Whether gender, age, height and weight must all be given (onboarding, and
+   * a User with no Profile yet, since only a whole Profile can be created).
+   * Without it (Edit Profile over a saved Profile, ADR 0035), an empty answer
+   * may stay empty: Save works while answers are missing, and opening a
+   * wheel on one and leaving without a pick keeps it empty.
+   */
+  answersRequired?: boolean;
   defaultValues: Partial<ProfileFormValues>;
   /** Rendered below the fields, e.g. a request error. */
   footer?: ReactNode;
@@ -488,6 +520,11 @@ const ParameterRows = ({
 interface ParameterWheelProps {
   control: Control<ProfileFormValues>;
   field: ProfileField;
+  /**
+   * Whether the wheel stores the value it opens on for an empty field (see
+   * `useWheelValue`): only where every answer is required.
+   */
+  fillsEmpty: boolean;
   measurementSystem: MeasurementSystem;
   /** Called after the field value changes, e.g. to re-validate it. */
   onChange: () => void;
@@ -497,14 +534,17 @@ type WheelProps = Omit<ParameterWheelProps, "field">;
 
 /**
  * A wheel's field value and setter. The native wheel only reports a selection
- * the User scrolls to, so an unset field gets the default the wheel opens on
- * as soon as it mounts; a stored value is never overwritten.
+ * the User scrolls to, so where every answer is required (`fillsEmpty`) an
+ * unset field gets the default the wheel opens on as soon as it mounts, and
+ * the User can take it as it is. Where an answer may stay empty, the wheel
+ * opens on the default without storing it: only a value the User picks is
+ * kept, so closing it without a pick leaves the answer empty (ADR 0035). A
+ * stored value is never overwritten.
  */
 const useWheelValue = (
-  control: Control<ProfileFormValues>,
+  { control, fillsEmpty, onChange }: Omit<WheelProps, "measurementSystem">,
   name: ProfileField,
-  defaultValue: number,
-  onChange: () => void
+  defaultValue: number
 ): [number, (value: number) => void] => {
   const {
     field: { onChange: setFieldValue, value },
@@ -521,19 +561,16 @@ const useWheelValue = (
   const isUnset = value === undefined || value === null;
 
   useEffect(() => {
-    if (isUnset) {
+    if (fillsEmpty && isUnset) {
       setValue(defaultValue);
     }
-  }, [defaultValue, isUnset, setValue]);
+  }, [defaultValue, fillsEmpty, isUnset, setValue]);
 
   return [value ?? defaultValue, setValue];
 };
 
-const AgeWheel = ({
-  control,
-  onChange,
-}: Omit<WheelProps, "measurementSystem">) => {
-  const [value, setAge] = useWheelValue(control, "age", DEFAULT_AGE, onChange);
+const AgeWheel = (props: Omit<WheelProps, "measurementSystem">) => {
+  const [value, setAge] = useWheelValue(props, "age", DEFAULT_AGE);
 
   return (
     <Picker
@@ -548,15 +585,14 @@ const AgeWheel = ({
   );
 };
 
-const WeightWheel = ({ control, measurementSystem, onChange }: WheelProps) => {
+const WeightWheel = ({ measurementSystem, ...props }: WheelProps) => {
   const i18n = useI18n();
   const isMetric = measurementSystem === "metric";
 
   const [value, setWeight] = useWheelValue(
-    control,
+    props,
     "weight",
-    isMetric ? DEFAULT_WEIGHT_KG : DEFAULT_WEIGHT_LBS,
-    onChange
+    isMetric ? DEFAULT_WEIGHT_KG : DEFAULT_WEIGHT_LBS
   );
 
   // Up to 1000 labels, each through the catalog: built once per language
@@ -580,16 +616,15 @@ const WeightWheel = ({ control, measurementSystem, onChange }: WheelProps) => {
   );
 };
 
-const HeightWheel = ({ control, measurementSystem, onChange }: WheelProps) => {
+const HeightWheel = ({ measurementSystem, ...props }: WheelProps) => {
   const i18n = useI18n();
   const { t } = useTranslation();
   const isMetric = measurementSystem === "metric";
 
   const [value, setHeight] = useWheelValue(
-    control,
+    props,
     "height",
-    isMetric ? DEFAULT_HEIGHT_CM : DEFAULT_HEIGHT_INCHES,
-    onChange
+    isMetric ? DEFAULT_HEIGHT_CM : DEFAULT_HEIGHT_INCHES
   );
 
   const { feet, inches } = inchesToFeetAndInches(value);
@@ -647,33 +682,22 @@ const HeightWheel = ({ control, measurementSystem, onChange }: WheelProps) => {
  * fractional after a measurement system conversion, so the wheels show the
  * nearest whole value while the form keeps the stored value until changed.
  */
-const ParameterWheel = ({
-  control,
-  field,
-  measurementSystem,
-  onChange,
-}: ParameterWheelProps) => {
+const ParameterWheel = ({ field, ...props }: ParameterWheelProps) => {
   if (field === "age") {
-    return <AgeWheel control={control} onChange={onChange} />;
-  }
-
-  if (field === "weight") {
     return (
-      <WeightWheel
-        control={control}
-        measurementSystem={measurementSystem}
-        onChange={onChange}
+      <AgeWheel
+        control={props.control}
+        fillsEmpty={props.fillsEmpty}
+        onChange={props.onChange}
       />
     );
   }
 
-  return (
-    <HeightWheel
-      control={control}
-      measurementSystem={measurementSystem}
-      onChange={onChange}
-    />
-  );
+  if (field === "weight") {
+    return <WeightWheel {...props} />;
+  }
+
+  return <HeightWheel {...props} />;
 };
 
 /** Each parameter's label and its value as the form shows it (`undefined` while unset). */
@@ -796,6 +820,7 @@ const useRevealField = (
 };
 
 const ProfileForm = ({
+  answersRequired = true,
   defaultValues,
   footer,
   heading,
@@ -817,7 +842,8 @@ const ProfileForm = ({
   const [resolver] = useReducer(
     (initialResolver: Resolver<ProfileFormValues>) => initialResolver,
     defaultValues,
-    (savedValues) => zodResolver(profileFormSchema(savedValues))
+    (savedValues) =>
+      zodResolver(profileFormSchema(savedValues, answersRequired))
   );
 
   const form = useForm<ProfileFormValues>({
@@ -1047,6 +1073,7 @@ const ProfileForm = ({
             <ParameterWheel
               control={form.control}
               field={activeWheel}
+              fillsEmpty={answersRequired}
               key={activeWheel}
               measurementSystem={measurementSystem}
               onChange={handleWheelChange}

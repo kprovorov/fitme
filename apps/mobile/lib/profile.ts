@@ -6,7 +6,8 @@ import type { Gender, MeasurementSystem } from "@fitme/core";
  * the API types as plain strings.
  */
 interface ProfileChoices {
-  gender: string;
+  /** `null` while the User hasn't given it (ADR 0035). */
+  gender: string | null;
   measurement_system: string;
 }
 
@@ -38,8 +39,11 @@ export const weightUnitOf = (
   profile: { units: { weight: string } } | null | undefined
 ): "kg" | "lbs" => (profile?.units.weight === "lbs" ? "lbs" : "kg");
 
-/** The Profile's gender, or `undefined` without one the app knows. */
+/**
+ * The Profile's gender, or `undefined` without one the app knows (none given
+ * included).
+ */
 export const genderOf = (
   profile: Pick<ProfileChoices, "gender"> | null | undefined
 ): Gender | undefined =>
-  profile && isGender(profile.gender) ? profile.gender : undefined;
+  profile?.gender && isGender(profile.gender) ? profile.gender : undefined;
