@@ -36,7 +36,7 @@ const signUpWithEmail = () => router.push("/auth/register");
  * its line, then Apple, Google and email in the middle of the space left,
  * which of them show following `signInProviders()` (ADR 0021), and the Terms
  * and the privacy policy at the bottom. It scrolls from the top when it
- * doesn't fit, fading under the header.
+ * doesn't fit, hidden under the header.
  *
  * Apple and Google sign up (or in) right here, and a cancelled or failed try
  * leaves the User on it with the error the welcome shows today. Email opens
@@ -114,15 +114,24 @@ const AccountView = () => {
         </View>
         <AuthLegal disabled={busy} />
       </ScrollView>
-      {/* Figma's scroll edge effect: what scrolls under the header fades
-          into the screen's color, as on the questions. */}
+      {/* Figma's scroll edge effect: what scrolls under the header is
+          hidden there (the white Apple button would show through a fade),
+          then fades into the screen's color just below it. */}
       <View
         accessibilityElementsHidden
-        className="from-background-gradient-from via-background-gradient-from absolute inset-x-0 top-0 bg-linear-to-b via-60% to-transparent"
+        className="absolute inset-x-0 top-0"
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
-        style={{ height: headerHeight + EDGE_GAP }}
-      />
+      >
+        <View
+          className="bg-background-gradient-from"
+          style={{ height: headerHeight }}
+        />
+        <View
+          className="from-background-gradient-from bg-linear-to-b to-transparent"
+          style={{ height: EDGE_GAP }}
+        />
+      </View>
     </View>
   );
 };
