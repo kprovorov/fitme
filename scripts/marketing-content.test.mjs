@@ -405,6 +405,97 @@ void describe("the history", () => {
   });
 });
 
+void describe("the Workout tab", () => {
+  void test("is a trained week after the shared history, with Upper A next and nothing open", () => {
+    const snapshot = load("workout-tab", "en");
+    const shared = load("bench-press", "en");
+    const sessions = snapshot.workoutSessions;
+
+    assert.equal(snapshot.capturedAt, "2026-12-19T09:41:00.000Z");
+    assert.equal(snapshot.weeklyStreak, 4);
+    assert.deepEqual(snapshot.plan, shared.plan);
+    assert.deepEqual(sessions.slice(0, 4), shared.workoutSessions.slice(0, 4));
+    assert.deepEqual(
+      sessions
+        .slice(4)
+        .map((session) => [
+          session.status,
+          session.routine.name,
+          session.started_at,
+        ]),
+      [
+        ["finished", ROUTINES[0], "2026-12-14T09:27:00.000Z"],
+        ["finished", ROUTINES[1], "2026-12-15T08:12:00.000Z"],
+        ["finished", ROUTINES[2], "2026-12-17T08:05:00.000Z"],
+        ["finished", ROUTINES[3], "2026-12-18T08:30:00.000Z"],
+      ]
+    );
+    // Monday's is the session the bench press Scene has open.
+    assert.equal(sessions[4]?.started_at, sessionsOf(shared).open?.started_at);
+    assert.deepEqual(
+      sessions[4]?.exercises[0]?.previous_sets,
+      sessionsOf(shared).open?.exercises[0]?.previous_sets
+    );
+
+    const ids = sessions.flatMap((session) => [
+      session.id,
+      ...session.exercises.flatMap((exercise) => [
+        exercise.id,
+        ...exercise.sets.map((set) => set.id),
+      ]),
+    ]);
+
+    assert.equal(new Set(ids).size, ids.length);
+  });
+
+  void test("only its own Scene has a streak or another day", () => {
+    const snapshot = load("plan-detail", "en");
+
+    assert.equal(snapshot.weeklyStreak, undefined);
+    assert.equal(snapshot.capturedAt, "2026-12-14T09:41:00.000Z");
+  });
+
+  void test("a session outside its week, a streak longer than the Plan's age or a broken rotation is refused", () => {
+    const early = contentCopy();
+    edit(early, "training.json", (training) => {
+      training.workoutTab.history[0].minutesBeforeCapture = 8000;
+      training.workoutTab.weeklyStreak = 5;
+    });
+
+    assert.deepEqual(
+      problemsOf(early).filter((problem) => problem.startsWith("training.")),
+      [
+        "training.workoutTab.history[0]: starts before the week of training.workoutTab.capturedAt",
+        "training.workoutTab.weeklyStreak: 5 is not a whole number from 1 to 4",
+      ]
+    );
+
+    const overlapping = contentCopy();
+    edit(overlapping, "training.json", (training) => {
+      training.workoutTab.capturedAt = "2026-12-13T20:00:00.000Z";
+    });
+
+    assert.ok(
+      problemsOf(overlapping).includes(
+        "training.workoutTab.history[0]: starts before the last session of training.history finishes"
+      )
+    );
+
+    const unrotated = contentCopy();
+    edit(unrotated, "training.json", (training) => {
+      training.workoutTab.history.pop();
+    });
+
+    assert.ok(
+      problemsOf(unrotated).some((problem) =>
+        problem.startsWith(
+          "training.workoutTab.history: the sessions' Routines are upperA, lowerA, upperB, not"
+        )
+      )
+    );
+  });
+});
+
 void describe("units", () => {
   void test("US English trains in pounds on US gym increments", () => {
     const snapshot = load("bench-press", "en");
@@ -681,6 +772,7 @@ void describe("translations", () => {
     edit(dir, "training.json", (training) => {
       training.plan.routines[3].key = "legs";
       training.history[3].routine = "legs";
+      training.workoutTab.history[3].routine = "legs";
     });
 
     const problems = problemsOf(dir);
@@ -842,12 +934,14 @@ void describe("requests", () => {
       "arnold-warmup",
       "bench-press",
       "plan-detail",
+      "workout-tab",
     ]);
 
     for (const scene of [
       "bench-press",
       "plan-detail",
       "arnold-plan-proposal",
+      "workout-tab",
     ]) {
       assert.deepEqual(requests[scene], { thumbnails: planSlugs }, scene);
     }
@@ -886,7 +980,7 @@ void describe("check", () => {
     const result = run(["check"]);
 
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout.trim(), "135 captures have their content");
+    assert.equal(result.stdout.trim(), "150 captures have their content");
   });
 
   void test("refuses a bench press Scene showing another Exercise", () => {

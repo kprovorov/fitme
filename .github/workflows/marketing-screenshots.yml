@@ -40,6 +40,7 @@ on:
           - exercise-cable-bar-curl
           - exercise-kettlebell-single-arm-row
           - exercise-machine-pulldown
+          - workout-tab
       languages:
         description: App language (all = every App language). The first run must capture all
         required: true
@@ -186,8 +187,8 @@ jobs:
       matrix:
         language: ${{ fromJSON(needs.guard.outputs.matrix) }}
     runs-on: xcode-27
-    # Nine Scenes at up to three ten-minute attempts, plus setup.
-    timeout-minutes: 315
+    # Ten Scenes at up to three ten-minute attempts, plus setup.
+    timeout-minutes: 345
     environment: marketing-screenshots
     env:
       # Maestro, pinned as the E2E workflow pins it: the installer takes the

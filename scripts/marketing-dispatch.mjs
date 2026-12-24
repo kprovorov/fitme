@@ -18,6 +18,8 @@
 //   collection yet: only a complete run of every Scene in every App language
 //   replaces the November captures (the rule `stage` applies, checked here so
 //   a run that could never be staged doesn't spend hours on a Mac first).
+//   Except one that adds every pair the collection is missing, with nothing
+//   to replace: a new Scene's first run, or a new App language's.
 //
 // On success it prints `key=value` lines for $GITHUB_OUTPUT: the selection
 // as the plan resolved it (`scenes`, `languages`: comma-separated, every
@@ -244,14 +246,22 @@ export const checkDispatch = ({
 
   const files = new Set(tracked.files);
 
+  // Once the run's own pairs are in: nothing missing beyond them, and
+  // nothing tracked that the collection hasn't got. A checkout holding none
+  // of the collection has nothing to add to.
+  const chosenFiles = new Set(
+    chosen.plan.captures.flatMap(({ bare, framed }) => [bare, framed])
+  );
+
   const holdsCollection =
-    files.size === collection.size &&
-    [...collection].every((file) => files.has(file));
+    files.size > 0 &&
+    [...files].every((file) => collection.has(file)) &&
+    [...collection].every((file) => files.has(file) || chosenFiles.has(file));
 
   if (!(holdsCollection || chosen.plan.complete)) {
     return {
       problems: [
-        `the checkout doesn't hold the complete collection yet: the first run replaces it and must capture every Scene in every App language (leave both inputs on all), not ${chosen.plan.captures.length} of ${full.plan.captures.length} pairs`,
+        `the checkout doesn't hold the complete collection yet: the first run replaces it and must capture every Scene in every App language (leave both inputs on all), or at least every pair the collection is missing, not ${chosen.plan.captures.length} of ${full.plan.captures.length} pairs`,
       ],
     };
   }

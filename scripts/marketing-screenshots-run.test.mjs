@@ -33,6 +33,7 @@ const SCENES = [
   "exercise-cable-bar-curl",
   "exercise-kettlebell-single-arm-row",
   "exercise-machine-pulldown",
+  "workout-tab",
 ];
 
 // App language, folder and region, in Fitme's App language order.
@@ -188,7 +189,7 @@ const pngChunk = (type, data) => {
 
 /**
  * A uniform RGB screen in a colour no other seed has, encoded with Node's own
- * zlib so 135 of them take no time.
+ * zlib so 150 of them take no time.
  * @param {number} seed Which screen.
  * @param {[number, number]} [size] Width and height.
  */
@@ -632,7 +633,7 @@ void describe("run", () => {
     assertSanitized(run);
   });
 
-  void test("keeps 134 of 135 pairs when one fails three times, and fails the run", () => {
+  void test("keeps 149 of 150 pairs when one fails three times, and fails the run", () => {
     const run = capture({
       filters: [],
       steps: {
@@ -651,10 +652,10 @@ void describe("run", () => {
     assert.equal(manifest.ok, false);
     assert.equal(manifest.complete, true);
     assert.deepEqual(manifest.counts, {
-      attempts: 138,
-      captured: 134,
+      attempts: 153,
+      captured: 149,
       failed: 1,
-      planned: 135,
+      planned: 150,
     });
     assert.deepEqual(manifest.failures, [
       {
@@ -682,7 +683,7 @@ void describe("run", () => {
       ).length,
       3
     );
-    assert.equal(run.attempts.length, 138);
+    assert.equal(run.attempts.length, 153);
     assert.equal(
       captureOf(manifest, "de-DE", "arnold-warmup").attempts.length,
       2
@@ -698,7 +699,7 @@ void describe("run", () => {
       )
     );
 
-    assert.equal(expected.length, 268);
+    assert.equal(expected.length, 298);
     assert.deepEqual(
       filesUnder(run.out),
       ["manifest.json", ...expected].toSorted()

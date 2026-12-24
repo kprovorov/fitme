@@ -680,7 +680,7 @@ void describe("check", () => {
     const result = check(framedRoot, []);
 
     assert.equal(result.status, 1);
-    assert.equal(result.json.captures.length, 135);
+    assert.equal(result.json.captures.length, 150);
     assert.equal(
       result.json.captures.filter((/** @type {any} */ capture) => capture.ok)
         .length,

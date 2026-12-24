@@ -40,6 +40,10 @@
       "id": "exercise-machine-pulldown",
       "description": "Exercise detail: Machine Pulldown",
       "exerciseSlug": "machine-pulldown"
+    },
+    {
+      "id": "workout-tab",
+      "description": "Workout tab: a trained week with its streak, Upper A next and the Muscle groups trained"
     }
   ],
   "languages": {

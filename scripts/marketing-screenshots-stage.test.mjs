@@ -22,12 +22,12 @@ const SCRIPT = fileURLToPath(
 
 const BARE = [1206, 2622];
 
-// The real selection makes 135 pairs, and each run and staging decodes,
+// The real selection makes 150 pairs, and each run and staging decodes,
 // frames and compares every one, so by default the tests use a selection
 // config of their own: two of its Scenes in every App language, 30 pairs. The
-// real config gives the 300 → 270 numbers where refusing costs nothing.
+// real config gives the 300 → 300 numbers where refusing costs nothing.
 // MARKETING_STAGE_FULL=1 runs every test on the real selection instead: the
-// whole 135-pair replacement, 300 November files out and 270 in, takes some
+// whole 150-pair replacement, 300 November files out and 300 in, takes some
 // minutes.
 const FULL = process.env.MARKETING_STAGE_FULL === "1";
 
@@ -42,6 +42,7 @@ const SCENES = FULL
       "exercise-cable-bar-curl",
       "exercise-kettlebell-single-arm-row",
       "exercise-machine-pulldown",
+      "workout-tab",
     ]
   : ["bench-press", "library"];
 
@@ -622,8 +623,8 @@ void describe("the first complete replacement", () => {
     assert.equal(changes.length, 300 + PAIRS * 2 + 1);
 
     if (FULL) {
-      assert.equal(PAIRS, 135);
-      assert.equal(added.length, 271);
+      assert.equal(PAIRS, 150);
+      assert.equal(added.length, 301);
     }
 
     assert.deepEqual(
@@ -721,7 +722,7 @@ void describe("the first complete replacement", () => {
     assert.equal(result.status, 1);
     assert.match(
       result.stderr,
-      /doesn't hold the complete collection yet \(300 tracked files outside it, 270 of its files missing\)/u
+      /doesn't hold the complete collection yet \(300 tracked files outside it, 300 of its files missing\)/u
     );
     assert.equal(result.nameStatus, "");
     assert.equal(result.unstaged, "");
@@ -921,6 +922,89 @@ void describe("a refresh once the collection is replaced", () => {
     assert.equal(result.nameStatus, "");
     assert.equal(result.unstaged, "");
     assert.equal(result.report, null);
+  });
+});
+
+void describe("a Scene added to the selection", () => {
+  const ADDED = "added-scene";
+
+  /** The selection with the new Scene, last. */
+  let grown = "";
+
+  before(() => {
+    grown = path.join(tempDir(), "selection.json");
+    const selection = JSON.parse(fs.readFileSync(config, "utf-8"));
+    selection.scenes.push({ description: "A new Scene", id: ADDED });
+    fs.writeFileSync(grown, JSON.stringify(selection));
+
+    for (const [index, folder] of FOLDERS.entries()) {
+      fs.writeFileSync(
+        path.join(pool, `${folder}__${ADDED}.png`),
+        screen(8000 + index)
+      );
+    }
+  });
+
+  void test("its own run in every App language adds its pairs and leaves the rest", () => {
+    const checkout = copyCheckout(replaced);
+
+    const recordBefore = JSON.parse(
+      fs.readFileSync(path.join(checkout, COLLECTION), "utf-8")
+    );
+
+    const result = stage(
+      checkout,
+      captureRun({ configFile: grown, filters: ["--scenes", ADDED] }),
+      { configFile: grown }
+    );
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(
+      lines(result.nameStatus),
+      [
+        `M\t${COLLECTION}`,
+        ...FOLDERS.flatMap((folder) => pair(folder, ADDED)).map(
+          (file) => `A\t${file}`
+        ),
+      ].toSorted()
+    );
+    assert.equal(result.unstaged, "");
+    assertProtected(checkout);
+    assert.equal(result.report.mode, "refresh");
+    assert.equal(result.report.additions.length, FOLDERS.length);
+
+    const record = JSON.parse(
+      fs.readFileSync(path.join(checkout, COLLECTION), "utf-8")
+    );
+
+    assert.equal(record.previousCollection, recordBefore.previousCollection);
+    assert.equal(record.captures.length, PAIRS + FOLDERS.length);
+    assert.deepEqual(
+      record.captures.filter(
+        (/** @type {{scene: string}} */ { scene }) => scene !== ADDED
+      ),
+      recordBefore.captures
+    );
+  });
+
+  void test("a run without all of its pairs is refused", () => {
+    const checkout = copyCheckout(replaced);
+
+    const result = stage(
+      checkout,
+      captureRun({
+        configFile: grown,
+        filters: ["--scenes", ADDED, "--languages", "en,uk"],
+      }),
+      { configFile: grown }
+    );
+
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      /\(0 tracked files outside it, 30 of its files missing\)/u
+    );
+    assert.equal(result.nameStatus, "");
   });
 });
 

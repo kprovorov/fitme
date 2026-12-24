@@ -107,6 +107,27 @@ describe("the screen check", () => {
     ]);
   });
 
+  it("reads a label the same whatever kind of space iOS puts in it", () => {
+    const week = (label: string): ExpectedElement[] => [
+      { id: "week", label, media: [] },
+    ];
+
+    const problems = (expected: string) =>
+      checkScreen(
+        parseHierarchy(
+          hierarchy([
+            { bounds: "[16,126][386,227]", label: "грудень 2026\u202Fр. Дні" },
+            ...TAB_BAR,
+          ])
+        ),
+        { list: null, video: null, visible: week(expected) },
+        TABS
+      ).problems;
+
+    expect(problems("грудень 2026\u00A0р. Дні")).toEqual([]);
+    expect(problems("грудень 2026р. Дні")).toHaveLength(1);
+  });
+
   it("finds the visible area between the status bar and the tab bar", () => {
     expect(visibleArea(parseHierarchy(hierarchy(TAB_BAR)), TABS)).toEqual({
       bottom: 800,

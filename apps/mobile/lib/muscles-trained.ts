@@ -3,6 +3,11 @@ import { muscleGroups } from "@fitme/core";
 
 import type { ShownExercise } from "~/hooks/queries/library";
 
+/** What the ranking reads of an Exercise: its primary Muscle groups. */
+type MuscleGroupsBySlug = Readonly<
+  Record<string, Pick<ShownExercise, "muscle_groups"> | undefined>
+>;
+
 /** A Muscle group with the sets that work it. */
 export interface TrainedMuscleGroup {
   group: MuscleGroup;
@@ -18,7 +23,7 @@ export interface TrainedMuscleGroup {
  */
 export const trainedMuscleGroupsOf = (
   trainedExercises: readonly TrainedExercise[],
-  shownBySlug: Readonly<Record<string, ShownExercise | undefined>>
+  shownBySlug: MuscleGroupsBySlug
 ): TrainedMuscleGroup[] => {
   const setCounts = new Map<MuscleGroup, number>();
 
@@ -46,7 +51,7 @@ export const plannedMuscleGroupsOf = (
     exercise_slug: string;
     sets: readonly unknown[];
   }[],
-  shownBySlug: Readonly<Record<string, ShownExercise | undefined>>
+  shownBySlug: MuscleGroupsBySlug
 ): TrainedMuscleGroup[] =>
   trainedMuscleGroupsOf(
     exercises.map(({ exercise_slug, sets }) => ({

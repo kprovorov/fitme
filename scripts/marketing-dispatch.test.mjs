@@ -176,7 +176,7 @@ void describe("the selection", () => {
 
     const printed = outputs(result.stdout);
     assert.equal(printed.complete, "true");
-    assert.equal(printed.pairs, "135");
+    assert.equal(printed.pairs, "150");
     assert.deepEqual(JSON.parse(printed.matrix), printed.languages.split(","));
     assert.equal(printed.replacement, "true");
   });
@@ -199,8 +199,8 @@ void describe("the selection", () => {
 
     const printed = outputs(result.stdout);
     assert.equal(printed.complete, "true");
-    assert.equal(printed.pairs, "135");
-    assert.equal(printed.scenes?.split(",").length, 9);
+    assert.equal(printed.pairs, "150");
+    assert.equal(printed.scenes?.split(",").length, 10);
     assert.equal(printed.languages?.split(",").length, 15);
   });
 });
@@ -233,6 +233,30 @@ void describe("the first complete replacement", () => {
     const result = run(["--ref", MAIN, "--root", root, "--scenes", "library"]);
 
     assert.equal(result.status, 1);
+  });
+
+  void test("takes a new Scene's own first run, in every App language", () => {
+    // The collection as it was before the Scene joined the selection.
+    const root = checkout(
+      collectionPaths().filter((file) => !file.endsWith("/library.png"))
+    );
+
+    const added = run(["--ref", MAIN, "--root", root, "--scenes", "library"]);
+
+    assert.equal(added.status, 0, added.stderr);
+    assert.equal(outputs(added.stdout).pairs, "15");
+    assert.equal(outputs(added.stdout).replacement, "false");
+
+    // One that leaves some of it missing, or another Scene's, isn't it.
+    for (const args of [
+      ["--scenes", "library", "--languages", "uk"],
+      ["--scenes", "plan-detail"],
+    ]) {
+      const result = run(["--ref", MAIN, "--root", root, ...args]);
+
+      assert.equal(result.status, 1, args.join(" "));
+      assert.match(result.stderr, /every pair the collection is missing/u);
+    }
   });
 
   void test("takes a filtered run once the checkout holds the collection", () => {

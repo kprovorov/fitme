@@ -25,6 +25,7 @@ const SCENES = [
   "exercise-cable-bar-curl",
   "exercise-kettlebell-single-arm-row",
   "exercise-machine-pulldown",
+  "workout-tab",
 ];
 
 // App language, source folder (the device language and region) and Listing
@@ -129,7 +130,7 @@ const pair = (scene, folder) => ({
 });
 
 void describe("plan, everything selected", () => {
-  void test("covers every Scene in every App language, 135 captures", () => {
+  void test("covers every Scene in every App language, 150 captures", () => {
     const result = plan();
 
     assert.equal(result.complete, true);
@@ -145,7 +146,7 @@ void describe("plan, everything selected", () => {
       ]),
       LANGUAGES
     );
-    assert.equal(result.captures.length, 135);
+    assert.equal(result.captures.length, 150);
   });
 
   void test("names both outputs of each capture after its Scene, in its language's folder", () => {
@@ -174,7 +175,7 @@ void describe("plan, everything selected", () => {
       capture.framed,
     ]);
 
-    assert.equal(new Set(paths).size, 270);
+    assert.equal(new Set(paths).size, 300);
   });
 
   void test("reuses none of the November collection's filenames", () => {
@@ -201,6 +202,7 @@ void describe("plan, everything selected", () => {
       "exercise-machine-pulldown": "machine-pulldown",
       library: undefined,
       "plan-detail": undefined,
+      "workout-tab": undefined,
     });
   });
 
@@ -285,7 +287,7 @@ void describe("plan, a selection", () => {
     const result = plan(["--languages", "ca"]);
 
     assert.equal(result.complete, false);
-    assert.equal(result.scenes.length, 9);
+    assert.equal(result.scenes.length, 10);
     assert.deepEqual(
       result.captures.map((/** @type {any} */ capture) => capture.framed),
       SCENES.map((scene) => pair(scene, "ca-ES").framed)

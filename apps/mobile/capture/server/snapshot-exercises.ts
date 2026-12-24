@@ -17,7 +17,7 @@ const THUMBNAIL_PATH = "/storage/v1/render/image/public/library";
  * element showing it (its name in `appLanguage`, never an English fallback,
  * which would leave the capture in two languages, its thumbnail's path, and
  * the test id it must have, if any) with the Exercise's Equipment and
- * Difficulty, for its badges. An Exercise the snapshot hasn't got, or has with
+ * Difficulty, for its badges, and its primary Muscle groups. An Exercise the snapshot hasn't got, or has with
  * no name in the language, can't be shown, so the Scene can't start.
  */
 export const snapshotExercises = (
@@ -46,7 +46,12 @@ export const snapshotExercises = (
       );
     }
 
-    const { difficulty, equipment, thumbnail } = exercise;
+    const {
+      difficulty,
+      equipment,
+      muscle_groups: muscleGroups,
+      thumbnail,
+    } = exercise;
 
     const shown: ExpectedElement = {
       id: slug,
@@ -60,6 +65,7 @@ export const snapshotExercises = (
       difficulty,
       element: testId === undefined ? shown : { ...shown, testId },
       equipment,
+      muscleGroups,
     };
   };
 };
