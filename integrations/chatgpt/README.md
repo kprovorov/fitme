@@ -17,21 +17,21 @@ The public upload source is `fitme/`. It contains only the portable manifests an
 - Production `/health` returned 200 with `{"ok":true}`.
 - OAuth resource discovery returned 200 and identified `https://clerk.fitmeproject.com` as the authorization server.
 - An unauthenticated request to `/` returned 401 with the OAuth resource metadata challenge. Authenticated production tool calls were not part of this check.
-- Website, support, privacy policy, and terms were public and identified Fitme. Only their existence was checked, not their plugin-specific content.
+- Website, support, privacy policy, and terms were public and identified Fitme. Their plugin-specific content was still incomplete on that date.
 - All 72 MCP unit tests passed, MCP TypeScript checking passed, and changed source/manifests passed Ultracite. Unit tests do not replace host review cases.
 - The submission's own change added `destructiveHint: false` to read-only tools and marked `log_set` as destructive because re-logging replaces stored values. It checked that all 20 tools registered then exposed the three review annotations. It was not yet deployed on that date.
 
 ## Preparation notes (history)
 
 - The website's privacy policy and terms were extended to cover the ChatGPT connection. The code paths behind the disclosures are in [data-practice evidence](data-practices.md).
-- A dedicated demo account was connected and populated with synthetic data. Keep its credentials only in the portal's secure reviewer-access fields, never in this repo or the ZIP. Do not record a real user's private training data.
+- A dedicated demo account was connected and populated with synthetic data.
 - The walkthrough is hosted as an [unlisted YouTube video](https://www.youtube.com/watch?v=IJZfwLEahac). Signed-out playback was verified on 2026-10-14 and the URL is in `review.demo_recording_url`. See the demo-status notes for recording limitations.
 
 ## Review cases and demo
 
 See [demo status](demo-status.md) for the connection and rehearsal evidence. The demo fixture uses Barbell Back Squat with synthetic 20 kg values, verified against the live exercise catalog.
 
-All five positive and three negative cases live in `fitme/plugin.json` under `extensions.com.openai.review.test_cases`. **All eight prompts have been rehearsed in ChatGPT:** the five supported flows returned their expected visible outcomes, and the three unsupported requests returned explicit refusals. The initial missing-profile blocker was resolved through mobile onboarding. See the status document for ids, evidence, and limits of these UI checks. The positive cases create, rename, log and finish a small demo workout, then inspect its history; run them in order on the dedicated account. Keep the account's profile set to metric and make sure it has the standard exercise catalog. Use a fresh account or clean up earlier demo plans to avoid duplicate-name ambiguity. Do not put setup credentials in the package.
+All five positive and three negative cases live in `fitme/plugin.json` under `extensions.com.openai.review.test_cases`. **All eight prompts have been rehearsed in ChatGPT:** the five supported flows returned their expected visible outcomes, and the three unsupported requests returned explicit refusals. The initial missing-profile blocker was resolved through mobile onboarding. See the status document for ids, evidence, and limits of these UI checks. The positive cases create, rename, log and finish a small demo workout, then inspect its history; run them in order on the dedicated account. Keep the account's profile set to metric and make sure it has the standard exercise catalog. Use a fresh account or clean up earlier demo plans to avoid duplicate-name ambiguity. Keep the account's credentials only in the portal's secure reviewer-access fields, never in this repo or the ZIP, and do not record a real user's private training data.
 
 Suggested recording, if a new version needs one (about 3–4 minutes):
 
@@ -46,7 +46,7 @@ Computer control can help perform the walkthrough if desired. It does not by its
 
 ## Publishing a new version
 
-Upload the ZIP as a draft using the listing's publisher, connect the production MCP server through OAuth, and run the review cases on that exact saved version. The portable public schemas do not validate OpenAI extension semantics, so check the imported metadata in the portal, along with countries, reviewer access, required scans, and current attestations. The authorized developer must complete legal/policy attestations. Submission for review and publication after approval are separate actions; creating a private plugin does neither.
+Upload the ZIP as a draft using the listing's publisher, connect the production MCP server through OAuth, and run the review cases on that exact saved version. The portable public schemas do not validate OpenAI extension semantics, so check the imported metadata in the portal, along with the category, publisher identity and domain, countries, reviewer access, required scans, and current attestations. The authorized developer must complete legal/policy attestations. Submission for review and publication after approval are separate actions; creating a private plugin does neither.
 
 ## Rebuild the archive
 

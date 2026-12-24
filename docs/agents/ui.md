@@ -304,6 +304,7 @@ These skills say something this file overrides, for this repo only:
 - `apple-design`: thicker shadows and blur for depth, blur and gradient masks at scroll edges, animated blur: depth on mobile comes only from the Primitives and the native header, and blur is never animated.
 - `emil-design-eng` / `review-animations`: a blur to bridge a crossfade: not on mobile.
 - `animate-expo`'s hand-rolled bottom sheet recipe: use a `formSheet` route.
+- `juice`: call it before designing anything visual, and use its page 1:1: here only when the ticket or the user asks, and as a direction (see [Juice](#juice)).
 
 ## Don't
 

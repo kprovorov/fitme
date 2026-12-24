@@ -1,6 +1,6 @@
 # Demo status
 
-The listing is published (see [README](README.md)). These are the notes from preparing its review demo on 2026-10-14, kept as history: they describe the state on that date, not today's.
+The listing is published (see [README](README.md)). These are the notes from preparing its review demo on 2026-10-14, kept as history: the results describe the state on that date, not today's. The rules on credentials, personal data and [repeating the recording](#repeating-the-recording) still apply.
 
 2026-10-14: the user created and verified `demo@fitmeproject.com` in the Fitme account portal. The account was connected through OAuth to the existing ChatGPT **Fitme Project** development app and labeled **Fitme Demo — demo@fitmeproject.com**.
 
@@ -37,7 +37,7 @@ The available Record & Replay skill documents an event stream and workflow-skill
 
 ## Repeating the recording
 
-Use unique plan names for any second recording run; this account already contains `Marketplace Demo Revised`. Do not silently create another plan with the same name and then rely on name-only selection.
+Use unique plan names for any second recording run; this account already contains `Marketplace Demo Revised` and `Fitme Video Demo Revised`. Do not silently create another plan with the same name and then rely on name-only selection.
 
 The rehearsals and the recording ran against production MCP version `0.2.0`, before the submission's annotation fixes and website policy changes were deployed.
 
