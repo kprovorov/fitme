@@ -88,7 +88,7 @@ const ERROR_SETTLED_MS = 50;
 /** Space kept between a revealed field and the Save bar. */
 const REVEAL_MARGIN = 16;
 
-/** Values the wheels open on (and store) for a field that isn't set yet. */
+/** Values the wheels open on for a field that isn't set yet (`wheelStart`). */
 const DEFAULT_AGE = 25;
 const DEFAULT_WEIGHT_KG = 80;
 const DEFAULT_WEIGHT_LBS = 176;
@@ -96,6 +96,28 @@ const DEFAULT_HEIGHT_CM = 176;
 
 /** 5 ft. */
 const DEFAULT_HEIGHT_INCHES = 60;
+
+/** The number `field`'s wheel opens on while the field is empty, in the Profile's units. */
+const wheelStart = (
+  field: ProfileField,
+  measurementSystem: MeasurementSystem
+): number => {
+  if (field === "age") {
+    return DEFAULT_AGE;
+  }
+
+  const isMetric = measurementSystem === "metric";
+
+  if (field === "weight") {
+    return isMetric ? DEFAULT_WEIGHT_KG : DEFAULT_WEIGHT_LBS;
+  }
+
+  return isMetric ? DEFAULT_HEIGHT_CM : DEFAULT_HEIGHT_INCHES;
+};
+
+/** Whether a field has no value yet. */
+const isEmpty = (value: number | null | undefined) =>
+  value === undefined || value === null;
 
 /** The smallest height or weight step: at most `MAX_BODY_DECIMALS` decimals. */
 const BODY_STEP = 10 ** -MAX_BODY_DECIMALS;
@@ -252,7 +274,8 @@ export interface ProfileFormProps {
    * a User with no Profile yet, since only a whole Profile can be created).
    * Without it (Edit Profile over a saved Profile, ADR 0035), an empty answer
    * may stay empty: Save works while answers are missing, and opening a
-   * wheel on one and leaving without a pick keeps it empty.
+   * wheel on one stores nothing. Done takes the number the wheel shows;
+   * closing it any other way without a pick keeps the answer empty.
    */
   answersRequired?: boolean;
   defaultValues: Partial<ProfileFormValues>;
@@ -557,9 +580,10 @@ type WheelProps = Omit<ParameterWheelProps, "field">;
  * the User scrolls to, so where every answer is required (`fillsEmpty`) an
  * unset field gets the default the wheel opens on as soon as it mounts, and
  * the User can take it as it is. Where an answer may stay empty, the wheel
- * opens on the default without storing it: only a value the User picks is
- * kept, so closing it without a pick leaves the answer empty (ADR 0035). A
- * stored value is never overwritten.
+ * opens on the default without storing it: only a value the User picks, or
+ * confirms with the header's Done (`handleDone`), is kept, so closing it any
+ * other way without a pick leaves the answer empty (ADR 0035). A stored value
+ * is never overwritten.
  */
 const useWheelValue = (
   { control, fillsEmpty, onChange }: Omit<WheelProps, "measurementSystem">,
@@ -578,7 +602,7 @@ const useWheelValue = (
     [onChange, setFieldValue]
   );
 
-  const isUnset = value === undefined || value === null;
+  const isUnset = isEmpty(value);
 
   useEffect(() => {
     if (fillsEmpty && isUnset) {
@@ -589,8 +613,12 @@ const useWheelValue = (
   return [value ?? defaultValue, setValue];
 };
 
-const AgeWheel = (props: Omit<WheelProps, "measurementSystem">) => {
-  const [value, setAge] = useWheelValue(props, "age", DEFAULT_AGE);
+const AgeWheel = ({ measurementSystem, ...props }: WheelProps) => {
+  const [value, setAge] = useWheelValue(
+    props,
+    "age",
+    wheelStart("age", measurementSystem)
+  );
 
   return (
     <Picker
@@ -612,7 +640,7 @@ const WeightWheel = ({ measurementSystem, ...props }: WheelProps) => {
   const [value, setWeight] = useWheelValue(
     props,
     "weight",
-    isMetric ? DEFAULT_WEIGHT_KG : DEFAULT_WEIGHT_LBS
+    wheelStart("weight", measurementSystem)
   );
 
   // Up to 1000 labels, each through the catalog: built once per language
@@ -644,7 +672,7 @@ const HeightWheel = ({ measurementSystem, ...props }: WheelProps) => {
   const [value, setHeight] = useWheelValue(
     props,
     "height",
-    isMetric ? DEFAULT_HEIGHT_CM : DEFAULT_HEIGHT_INCHES
+    wheelStart("height", measurementSystem)
   );
 
   const { feet, inches } = inchesToFeetAndInches(value);
@@ -958,16 +986,15 @@ const ProfileForm = ({
     useRevealField(layout, scrollViewRef);
 
   const toggleWheel = useCallback(
-    (show?: boolean, field?: ProfileField) => {
-      const next = show ?? !showWheel;
-      setShowWheel(next);
+    (show: boolean, field?: ProfileField) => {
+      setShowWheel(show);
 
-      if (next) {
+      if (show) {
         // Once the wheel has opened and the scroll view has shrunk for it.
         revealField(field, WHEEL_SETTLED_MS);
       }
     },
-    [revealField, showWheel]
+    [revealField]
   );
 
   const toggleField = useCallback(
@@ -999,6 +1026,21 @@ const ProfileForm = ({
     toggleWheel(false);
     setFieldFocused(null);
   }, [toggleWheel]);
+
+  // Done confirms the number the wheel shows, as Continue does on an
+  // onboarding question (ADR 0035), so an empty field takes it. A field with a
+  // value keeps it: the wheel may show it rounded.
+  const handleDone = useCallback(() => {
+    if (fieldFocused && isEmpty(form.getValues(fieldFocused))) {
+      form.setValue(fieldFocused, wheelStart(fieldFocused, measurementSystem), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+
+    toggleWheel(false);
+    setFieldFocused(null);
+  }, [fieldFocused, form, measurementSystem, toggleWheel]);
 
   const isFormSubmitting = isSubmitting ?? form.formState.isSubmitting;
 
@@ -1036,10 +1078,7 @@ const ProfileForm = ({
               ? [
                   {
                     label: t("profileForm.done"),
-                    onPress: () => {
-                      toggleWheel();
-                      setFieldFocused(null);
-                    },
+                    onPress: handleDone,
                     type: "button",
                   },
                 ]
