@@ -2,6 +2,8 @@ import { useAuth } from "@clerk/expo";
 import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 
+import { signedOutStart } from "~/lib/new-onboarding";
+
 interface AuthenticatedProps {
   children: React.ReactNode;
 }
@@ -18,7 +20,7 @@ const Authenticated = ({ children }: AuthenticatedProps) => {
   }
 
   if (!isSignedIn) {
-    return <Redirect href="/auth" />;
+    return <Redirect href={signedOutStart()} />;
   }
 
   return children;

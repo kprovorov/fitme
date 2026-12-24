@@ -14,6 +14,7 @@ import { Linking } from "react-native";
 
 import ProfileScreen from "~/app/profile";
 import { Toaster } from "~/components/ui/toast";
+import { overrideNewOnboarding } from "~/lib/new-onboarding";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeClerk } from "~/test-utils/fake-clerk";
 import { backend, FAKE_USER_ID } from "~/test-utils/fake-public-api";
@@ -214,6 +215,17 @@ describe.each([
     expect(fakeClerk.calls.map((call) => call.method)).toContain("signOut");
     expect(signedInUserId()).toBeNull();
     expect(router.replace).toHaveBeenCalledWith("/auth/login");
+  });
+
+  it("logs out to the new Welcome with the new onboarding on", async () => {
+    overrideNewOnboarding(true);
+    const client = await mount();
+
+    await fireEvent.press(screen.getByText(copy.logOut));
+    await settle(client);
+
+    expect(signedInUserId()).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith("/start");
   });
 
   it("keeps the User signed in and says so when logging out fails offline", async () => {

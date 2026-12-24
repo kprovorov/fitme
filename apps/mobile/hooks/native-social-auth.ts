@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { analytics } from "~/lib/analytics";
+import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
 import type { SocialProvider } from "~/lib/sign-in-providers";
 
 const nativeCancellationSchema = z.object({
@@ -125,7 +126,7 @@ export const useNativeSocialAuth = () => {
 
       if (current()) {
         // To the tabs a log-out left underneath, never a second set of them.
-        router.dismissTo("/");
+        leaveForWorkoutTab();
       }
     },
     [t]

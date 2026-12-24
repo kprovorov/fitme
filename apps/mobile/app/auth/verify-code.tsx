@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { parseVerificationIntent } from "~/components/auth/verification";
 import VerifyCodeView from "~/components/views/verify-code-view";
+import { signedOutStart } from "~/lib/new-onboarding";
 
 const VerifyCodeScreen = () => {
   const { t } = useTranslation();
@@ -11,7 +12,7 @@ const VerifyCodeScreen = () => {
 
   // Changing an email is a signed-in User's, on its own route.
   if (!intent || intent.purpose === "change-email") {
-    return <Redirect href="/auth" />;
+    return <Redirect href={signedOutStart()} />;
   }
 
   return (
