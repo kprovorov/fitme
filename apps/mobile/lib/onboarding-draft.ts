@@ -3,6 +3,7 @@ import {
   genders,
   goals,
   MAX_AGE,
+  MAX_BODY_DECIMALS,
   MAX_BODY_HEIGHT,
   MAX_BODY_WEIGHT,
   MAX_FREQUENCY,
@@ -328,7 +329,8 @@ export const withoutSkip = (draft: OnboardingDraft): OnboardingDraft => ({
 
 // `updateProfile`'s factors (`packages/services/src/profile.ts`). The draft
 // keeps the converted value unrounded, so switching back and forth returns
-// the value picked; the save rounds it to the Profile's 2 decimals.
+// the value picked; `confirmedOnboardingAnswers` rounds it to the Profile's
+// decimals.
 const INCHES_PER_CM = 0.393701;
 const LBS_PER_KG = 2.20462;
 
@@ -398,7 +400,18 @@ export type ConfirmedOnboardingAnswers = {
   readonly [Q in OnboardingQuestion]: OnboardingAnswerValues[Q] | null;
 };
 
-/** The answers the User confirmed, and nothing they only picked. */
+const BODY_SCALE = 10 ** MAX_BODY_DECIMALS;
+
+/** A height or weight at the Profile's decimals; none stays none. */
+const bodyValue = (value: number | null | undefined) =>
+  value === null || value === undefined
+    ? null
+    : Math.round(value * BODY_SCALE) / BODY_SCALE;
+
+/**
+ * The answers the User confirmed, and nothing they only picked: what onboarding
+ * saves, with height and weight at the Profile's decimals.
+ */
 export const confirmedOnboardingAnswers = ({
   answers,
 }: OnboardingDraft): ConfirmedOnboardingAnswers => ({
@@ -407,8 +420,8 @@ export const confirmedOnboardingAnswers = ({
   frequency: answers.frequency?.confirmed ?? null,
   gender: answers.gender?.confirmed ?? null,
   goal: answers.goal?.confirmed ?? null,
-  height: answers.height?.confirmed ?? null,
+  height: bodyValue(answers.height?.confirmed),
   place: answers.place?.confirmed ?? null,
-  weight: answers.weight?.confirmed ?? null,
+  weight: bodyValue(answers.weight?.confirmed),
   workout_duration: answers.workout_duration?.confirmed ?? null,
 });

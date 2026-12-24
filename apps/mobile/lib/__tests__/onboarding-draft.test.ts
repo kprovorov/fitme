@@ -419,6 +419,26 @@ describe("the onboarding draft", () => {
       expect(uk.answers.weight).toEqual({ confirmed: 176, picked: 176 });
     });
 
+    it("are confirmed at the Profile's decimals, whichever way they were switched", () => {
+      metricDraft();
+
+      const imperial = updateOnboardingDraft(
+        null,
+        (draft) => withMeasurementSystem(draft, "us"),
+        T0
+      );
+
+      expect(confirmedOnboardingAnswers(imperial).height).toBe(70.08);
+
+      const back = updateOnboardingDraft(
+        null,
+        (draft) => withMeasurementSystem(draft, "metric"),
+        T0
+      );
+
+      expect(confirmedOnboardingAnswers(back).height).toBe(178);
+    });
+
     it("are held to the Profile's bounds when converted past them", () => {
       updateOnboardingDraft(
         null,
