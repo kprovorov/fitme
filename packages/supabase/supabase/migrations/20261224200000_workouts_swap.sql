@@ -35,14 +35,16 @@
 -- migration runner does.
 BEGIN;
 
--- Fail fast rather than queue behind a long transaction, which would stall
--- every request behind it; a timed-out migration is simply run again.
+-- A safety net: the table locks below are taken with NOWAIT, which has its own
+-- limit, and nothing after them should wait. Should anything, fail fast rather
+-- than stall every request behind it; the migration is simply run again.
 SET LOCAL lock_timeout = '5s';
 
 -- ------------------------------------------------------------
 -- Every lock at once
 -- ------------------------------------------------------------
--- The renames need ACCESS EXCLUSIVE on all six tables. Taken one after another
+-- The five renamed tables and personal_records, whose columns and policies
+-- change, each need ACCESS EXCLUSIVE. Taken one after another
 -- they could deadlock with a request holding a later table and asking for an
 -- earlier one (a read locks its tables in the order its query names them), and
 -- Postgres might cancel the request. So they're taken together or not at all:

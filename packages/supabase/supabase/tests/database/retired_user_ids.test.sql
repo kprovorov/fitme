@@ -70,11 +70,11 @@ as $$
        join public.routines w on w.id = we.routine_id
        join public.plans p on p.id = w.plan_id where p.user_id = p_user_id)
     + (select count(*) from public.workouts where user_id = p_user_id)
-    + (select count(*) from public.workout_exercises wse
-       join public.workouts ws on ws.id = wse.workout_id where ws.user_id = p_user_id)
-    + (select count(*) from public.workout_exercise_sets wses
-       join public.workout_exercises wse on wse.id = wses.workout_exercise_id
-       join public.workouts ws on ws.id = wse.workout_id where ws.user_id = p_user_id)
+    + (select count(*) from public.workout_exercises we
+       join public.workouts w on w.id = we.workout_id where w.user_id = p_user_id)
+    + (select count(*) from public.workout_exercise_sets wes
+       join public.workout_exercises we on we.id = wes.workout_exercise_id
+       join public.workouts w on w.id = we.workout_id where w.user_id = p_user_id)
   )::int
 $$;
 

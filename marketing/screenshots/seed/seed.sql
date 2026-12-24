@@ -8,16 +8,16 @@
 --   * the active Plan "Upper / Lower — 4 days" with four Routines
 --   * 27 finished Workouts over the past ~7 weeks (four a week),
 --     weights progressing a little week to week
---   * a Weekly goal of 4 recorded the day before the first session, so the
+--   * a Weekly goal of 4 recorded the day before the first Workout, so the
 --     History chart shows six hit weeks and a streak
---   * one in-progress session (Upper A, started 35 minutes ago, 7 sets logged)
+--   * one Workout in progress (Upper A, started 35 minutes ago, 7 sets logged)
 -- Timestamps are relative to now(), so rerun it on the day you shoot.
 
 \set ON_ERROR_STOP on
 
 begin;
 
--- session times are local wall-clock times (the simulator uses the Mac's zone)
+-- Workout times are local wall-clock times (the simulator uses the Mac's zone)
 set local time zone 'Europe/Madrid';
 
 select set_config('seed.user_id', :'user_id', true);
@@ -49,8 +49,8 @@ declare
     'Incline press and vertical pulling, with delt and arm accessories.',
     'Deadlift-focused lower day with glutes and core.'
   ];
-  -- the finished sessions: four a week for six weeks, then three this week.
-  -- Each week's sessions are 4, 3, 1 and 0 days into its seven-day slot
+  -- the finished Workouts: four a week for six weeks, then three this week.
+  -- Each week's Workouts are 4, 3, 1 and 0 days into its seven-day slot
   -- before today, rotating through routines 2, 3, 4, 1 (1-based).
   n_finished constant int := 27;
   day_offset int[] := array[4, 3, 1, 0];
@@ -116,7 +116,7 @@ begin
     end loop;
   end loop;
 
-  -- finished sessions, plus the in-progress one as the last index
+  -- finished Workouts, plus the in-progress one as the last index
   for i in 1..n_finished + 1 loop
     if i <= n_finished then
       k := wk_cycle[(i - 1) % 4 + 1];

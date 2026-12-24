@@ -9,7 +9,7 @@ select plan(15);
 
 select has_index('public', 'workouts', 'workouts_one_open_per_user_idx',
   array['user_id'], 'workouts has the one-open-per-User index');
-select hasnt_index('public', 'workouts', 'workouts_one_open_per_workout_idx',
+select hasnt_index('public', 'workouts', 'workout_sessions_one_open_per_workout_idx',
   'the one-open-per-Workout index is gone');
 
 -- ------------------------------------------------------------
@@ -130,10 +130,10 @@ select isnt(
 );
 
 select is(
-  (select count(*)::int from public.workout_exercise_sets wses
-    join public.workout_exercises wse on wse.id = wses.workout_exercise_id
-    where wse.workout_id = 'c8000000-0000-0000-0000-000000000003'
-      and wses.logged_at is not null),
+  (select count(*)::int from public.workout_exercise_sets wes
+    join public.workout_exercises we on we.id = wes.workout_exercise_id
+    where we.workout_id = 'c8000000-0000-0000-0000-000000000003'
+      and wes.logged_at is not null),
   1,
   'its logged set stays in History'
 );
