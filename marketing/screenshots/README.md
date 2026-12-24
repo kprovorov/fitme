@@ -73,6 +73,12 @@ The frames are drawn illustrations, not official device mockups. [`frame.py`](fr
 
 The site's `apps/site/public/screens/` assets are separate exports: the framed `en-US` captures scaled to 776 px wide. `home.png` is `next-workout`, `arnold-plan.png` is `arnold-generated-plan` and `session-logging.png` is `workout-log-set`. Re-export them from `framed/en-US/` when the scenes change.
 
+### The app's intro images
+
+The mobile app's onboarding intro shows three Scenes of the Framed screenshots, `bench-press`, `plan-detail` and `arnold-plan-proposal`, in every App language. It ships its own copies in `apps/mobile/assets/intro/`: the top of each Framed screenshot, the part the design shows, as a WebP 1128 px wide. `pnpm --filter @fitme/mobile intro-images` (`apps/mobile/scripts/intro-images.mjs`) makes them from `framed/` and the App languages in `selection.json`, and records in `apps/mobile/assets/intro/manifest.json` the sha256 of the screenshot each was made from. It reads the screenshots and never changes them.
+
+**A refresh that changes any of these three Scenes has to run it** and commit the images with the screenshots. The mobile app's unit test (`apps/mobile/scripts/__tests__/intro-images.test.ts`) fails until it does, naming each outdated image and the command.
+
 ### November App Store sets
 
 The November sets used `compose-app-store.py` to combine these framed captures with the existing captions for scenes 01–09 and a new subline naming all four models on scene 10. The [November manifest](capture-manifest-2026-11-21.json) records those 150 exports.
@@ -198,6 +204,8 @@ Only the main-only `marketing-screenshots` environment supplies private inputs. 
 Dispatches have separate artifacts and review branches. Starting one leaves earlier runs alone. The app, fixtures, validation and report use the dispatch commit. Just before committing, delivery fetches current `main` and carries the staged screenshots onto it so unrelated workflow edits made during capture stay intact. If the selection, collection manifest or either screenshot directory changed on `main`, delivery stops before pushing. The validated `marketing-screenshots` artifact is still available for review. Check the intervening changes before starting a new run.
 
 The workflow never approves, merges or publishes anything. A pull request opened with the workflow's token starts no checks of its own. Close and reopen it to run them.
+
+When the pull request changes `bench-press`, `plan-detail` or `arnold-plan-proposal`, check out its branch, run `pnpm --filter @fitme/mobile intro-images` and push the app's new intro images to it before merging (see [The app's intro images](#the-apps-intro-images)).
 
 ### The first replacement
 

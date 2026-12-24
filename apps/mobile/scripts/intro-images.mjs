@@ -1,0 +1,271 @@
+/// <reference types="node" />
+/// <reference lib="es2023.array" />
+
+/**
+ * Makes the onboarding intro's images from the marketing screenshots:
+ * `pnpm --filter @fitme/mobile intro-images`.
+ *
+ * The intro shows three Scenes of the Framed marketing screenshots
+ * (`marketing/screenshots/framed/<folder>/<scene>.png`) in every App language.
+ * Each is cut to the part the design shows (the Figma section Onboarding v2,
+ * the three Intro frames: the screenshot drawn 338 pt wide and clipped 470 pt
+ * below its top) and made much smaller: a lossy WebP (the frame's corners are
+ * transparent), sharp on the largest iPhone.
+ *
+ * It writes, under `apps/mobile/assets/intro/`:
+ *
+ * - `<App language>/<scene>.webp`, one image per Scene and App language;
+ * - `manifest.json`, each image's sha256 and the sha256 of the screenshot it
+ *   was made from, which `scripts/__tests__/intro-images.test.ts` checks, so a
+ *   refresh of the marketing screenshots can't leave an old image behind;
+ * - `images.ts`, the static `require` of every image the lookup
+ *   (`lib/intro-images.ts`) answers from.
+ *
+ * Anything else in that folder is removed. With the same sharp (the pinned
+ * version, its prebuilt libvips), the same screenshots always
+ * give the same files. The App languages and their screenshot folders are the
+ * marketing run plan's (`marketing/screenshots/selection.json`), which its own
+ * check holds equal to `@fitme/core`'s App languages.
+ */
+import crypto from "node:crypto";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import path from "node:path";
+
+import sharp from "sharp";
+
+const APP_DIR = path.join(import.meta.dirname, "..");
+const WORKSPACE_ROOT = path.join(APP_DIR, "..", "..");
+const OUT_DIR = path.join(APP_DIR, "assets", "intro");
+
+const SELECTION = path.join(
+  WORKSPACE_ROOT,
+  "marketing",
+  "screenshots",
+  "selection.json"
+);
+
+/** The intro's Scenes, in the order the intro shows them. */
+const INTRO_SCENES = ["bench-press", "plan-detail", "arnold-plan-proposal"];
+
+/** The Framed screenshots' size, in pixels. */
+const FRAMED_WIDTH = 1332;
+const FRAMED_HEIGHT = 2748;
+
+/**
+ * The rows of the Framed screenshot the intro shows. The design draws it
+ * 338 pt wide (1332 px, so 3.94 px a point) and clips it 470 pt below its top:
+ * 470 × 1332 / 338 = 1852.2 rows.
+ */
+const CROP_HEIGHT = 1852;
+
+/**
+ * The images' width: 376 pt at 3x, the widest the screenshot can be drawn on
+ * the largest iPhone (440 pt) with the design's 32 pt on each side.
+ */
+const WIDTH = 1128;
+
+/** The WebP settings: quality 85 keeps the text sharp at about 60 KB each. */
+const WEBP = { alphaQuality: 90, effort: 6, quality: 85, smartSubsample: true };
+
+const GENERATED_FILES = new Set(["images.ts", "manifest.json"]);
+
+/**
+ * @param {Uint8Array} bytes Bytes.
+ * @returns {string} Their sha256, hex.
+ */
+const sha256 = (bytes) =>
+  crypto.createHash("sha256").update(bytes).digest("hex");
+
+/**
+ * @param {string} file An absolute path in the workspace.
+ * @returns {string} It relative to the workspace root, with forward slashes.
+ */
+const workspacePath = (file) =>
+  path.relative(WORKSPACE_ROOT, file).split(path.sep).join("/");
+
+/**
+ * @returns {[string, string][]} Each App language and its screenshot folder,
+ *   sorted by App language.
+ */
+const languageFolders = () => {
+  const selection =
+    /** @type {{languages: Record<string, {folder: string}>}} */ (
+      JSON.parse(readFileSync(SELECTION, "utf-8"))
+    );
+
+  return Object.entries(selection.languages)
+    .map(
+      ([language, { folder }]) =>
+        /** @type {[string, string]} */ ([language, folder])
+    )
+    .toSorted(([a], [b]) => a.localeCompare(b, "en"));
+};
+
+/**
+ * @param {Buffer} framed A Framed screenshot.
+ * @returns {Promise<Buffer>} The intro's image of it.
+ */
+const introImageOf = async (framed) => {
+  const { height, width } = await sharp(framed).metadata();
+
+  if (width !== FRAMED_WIDTH || height !== FRAMED_HEIGHT) {
+    throw new Error(
+      `a Framed screenshot is ${FRAMED_WIDTH}×${FRAMED_HEIGHT}, this one is ${width}×${height}`
+    );
+  }
+
+  return await sharp(framed)
+    .extract({ height: CROP_HEIGHT, left: 0, top: 0, width: FRAMED_WIDTH })
+    .resize({ kernel: "lanczos3", width: WIDTH })
+    .webp(WEBP)
+    .toBuffer();
+};
+
+/**
+ * @param {string} key An object key.
+ * @returns {string} It as TypeScript writes it: bare when it can be.
+ */
+const tsKey = (key) => (/^[a-z]+$/u.test(key) ? key : JSON.stringify(key));
+
+/**
+ * @param {string[]} languages The App languages, sorted.
+ * @returns {string} `images.ts`.
+ */
+const lookupSource = (languages) => {
+  const entries = languages.map((language) => {
+    const scenes = INTRO_SCENES.toSorted((a, b) => a.localeCompare(b, "en"))
+      .map((scene) => `    "${scene}": require("./${language}/${scene}.webp"),`)
+      .join("\n");
+
+    return `  ${tsKey(language)}: {\n${scenes}\n  },`;
+  });
+
+  return `// Generated by \`pnpm --filter @fitme/mobile intro-images\` (scripts/intro-images.mjs): don't edit.
+/* oxlint-disable unicorn/prefer-module, node/global-require, typescript/no-unsafe-assignment -- Metro requires a static asset require, whose id is a number. */
+import type { AppLanguage } from "@fitme/core";
+
+/** The intro's Scenes, in the order it shows them. */
+export const INTRO_SCENES = [
+${INTRO_SCENES.map((scene) => `  ${JSON.stringify(scene)},`).join("\n")}
+] as const;
+
+/** A Scene the onboarding intro shows. */
+export type IntroScene = (typeof INTRO_SCENES)[number];
+
+/** Each intro image, by App language and Scene, as Metro's asset id. */
+export const introImages: Record<AppLanguage, Record<IntroScene, number>> = {
+${entries.join("\n")}
+};
+`;
+};
+
+/**
+ * @typedef {{file: string, language: string, scene: string, source: string}} Job
+ */
+
+/**
+ * @param {Job} job An image to make, from its screenshot.
+ */
+const make = async ({ file, language, scene, source }) => {
+  const framed = readFileSync(source);
+  const image = await introImageOf(framed);
+
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, image);
+
+  return {
+    appLanguage: language,
+    bytes: image.length,
+    image: workspacePath(file),
+    scene,
+    sha256: sha256(image),
+    source: workspacePath(source),
+    sourceSha256: sha256(framed),
+  };
+};
+
+const main = async () => {
+  const languages = languageFolders();
+
+  /** @type {Job[][]} */
+  const jobsByLanguage = languages.map(([language, folder]) =>
+    INTRO_SCENES.map((scene) => ({
+      file: path.join(OUT_DIR, language, `${scene}.webp`),
+      language,
+      scene,
+      source: path.join(
+        WORKSPACE_ROOT,
+        "marketing",
+        "screenshots",
+        "framed",
+        folder,
+        `${scene}.png`
+      ),
+    }))
+  );
+
+  const jobs = jobsByLanguage.flat();
+  /** @type {Awaited<ReturnType<typeof make>>[]} */
+  const images = [];
+
+  for (const languageJobs of jobsByLanguage) {
+    // One App language at a time: each screenshot decodes to about 15 MB.
+    // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- bounds the memory the run holds.
+    images.push(...(await Promise.all(languageJobs.map(make))));
+  }
+
+  const written = new Set(jobs.map(({ file }) => file));
+
+  const manifest = {
+    images: images.map(({ bytes: _bytes, ...entry }) => entry),
+    settings: { cropHeight: CROP_HEIGHT, webp: WEBP, width: WIDTH },
+  };
+
+  writeFileSync(
+    path.join(OUT_DIR, "manifest.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`
+  );
+  writeFileSync(
+    path.join(OUT_DIR, "images.ts"),
+    lookupSource(languages.map(([language]) => language))
+  );
+
+  // Whatever an earlier run left that this one didn't write: a language or a
+  // Scene the intro no longer has.
+  for (const entry of readdirSync(OUT_DIR, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    const file = path.join(entry.parentPath, entry.name);
+
+    if (
+      entry.isFile() &&
+      !written.has(file) &&
+      !(entry.parentPath === OUT_DIR && GENERATED_FILES.has(entry.name))
+    ) {
+      rmSync(file);
+    }
+  }
+
+  for (const entry of readdirSync(OUT_DIR, { withFileTypes: true })) {
+    if (
+      entry.isDirectory() &&
+      readdirSync(path.join(OUT_DIR, entry.name)).length === 0
+    ) {
+      rmSync(path.join(OUT_DIR, entry.name), { recursive: true });
+    }
+  }
+
+  const bytes = images.reduce((total, image) => total + image.bytes, 0);
+  console.log(
+    `Wrote ${images.length} intro images, ${(bytes / 1_000_000).toFixed(2)} MB in all.`
+  );
+};
+
+await main();

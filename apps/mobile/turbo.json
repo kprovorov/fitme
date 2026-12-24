@@ -1,0 +1,17 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // The intro images' test (scripts/__tests__/intro-images.test.ts) checks
+      // each image against the marketing screenshot it was made from, so a
+      // refresh of the screenshots alone must run it again rather than replay
+      // a cached pass.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/marketing/screenshots/framed/**",
+        "$TURBO_ROOT$/marketing/screenshots/selection.json"
+      ]
+    }
+  }
+}
