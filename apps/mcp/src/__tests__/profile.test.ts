@@ -7,11 +7,28 @@ import { call, connectWithServices, recordingReporter } from "./harness.js";
 
 const metricProfile = {
   age: 30,
+  experience_level: "intermediate",
+  frequency: 4,
   gender: "female",
+  goal: "build_muscle",
   height: 170.5,
   measurement_system: "metric",
+  place: "gym",
   units: { height: "cm", weight: "kg" },
   weight: 60.25,
+  workout_duration: 60,
+};
+
+const noAnswers = {
+  age: null,
+  experience_level: null,
+  frequency: null,
+  gender: null,
+  goal: null,
+  height: null,
+  place: null,
+  weight: null,
+  workout_duration: null,
 };
 
 describe("get_profile", () => {
@@ -20,7 +37,7 @@ describe("get_profile", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns the Profile with its units", async () => {
+  it("returns the Profile with its units and Training preferences", async () => {
     const client = await connectWithServices({
       getProfile: () => Promise.resolve(metricProfile),
     });
@@ -29,6 +46,68 @@ describe("get_profile", () => {
 
     expect(outcome.isError).toBeFalsy();
     expect(outcome.json).toStrictEqual(metricProfile);
+  });
+
+  it("answers every missing answer as null for a Profile with only a measurement system", async () => {
+    const client = await connectWithServices({
+      getProfile: () =>
+        Promise.resolve({
+          ...noAnswers,
+          measurement_system: "uk",
+          units: { height: "in", weight: "lbs" },
+        }),
+    });
+
+    const outcome = await call(client, "get_profile");
+
+    expect(outcome.isError).toBeFalsy();
+    expect(outcome.json).toStrictEqual({
+      ...noAnswers,
+      measurement_system: "uk",
+      units: { height: "in", weight: "lbs" },
+    });
+  });
+
+  it("answers a Training preference the service left out as null", async () => {
+    const {
+      experience_level,
+      frequency,
+      goal,
+      place,
+      workout_duration,
+      ...older
+    } = metricProfile;
+
+    const client = await connectWithServices({
+      getProfile: () => Promise.resolve(older),
+    });
+
+    const outcome = await call(client, "get_profile");
+
+    expect(outcome.json).toStrictEqual({
+      ...older,
+      experience_level: null,
+      frequency: null,
+      goal: null,
+      place: null,
+      workout_duration: null,
+    });
+  });
+
+  it("says what the Training preferences are and that a missing answer is never guessed", async () => {
+    const client = await connectWithServices({});
+
+    const { tools } = await client.listTools();
+
+    const description = tools.find(
+      (tool) => tool.name === "get_profile"
+    )?.description;
+
+    expect(description).toMatch(/how the user wants to train/u);
+    expect(description).toMatch(/starting point for a new plan/iu);
+    expect(description).toMatch(/plan keeps its own/iu);
+    expect(description).toMatch(/`null`/u);
+    expect(description).toMatch(/never guess/iu);
   });
 
   it("returns imperial units as the service reports them", async () => {
