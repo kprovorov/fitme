@@ -142,7 +142,7 @@ const useAddExercise = ({
 /** A Workout Session's Exercises, each with the sets it shows. */
 type ShownExercises = readonly {
   id: string;
-  sets: readonly WorkoutSessionSet[];
+  sets: WorkoutSessionSet[];
 }[];
 
 /**
