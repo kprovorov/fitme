@@ -268,6 +268,15 @@ const storedAs = (system: MeasurementSystem, values: Stored) => {
   };
 };
 
+/** The Training preferences of a Profile that has none (ADR 0034). */
+const noTrainingPreferences = {
+  experience_level: null,
+  frequency: null,
+  goal: null,
+  place: null,
+  workout_duration: null,
+};
+
 const update = async (
   userId: string,
   changes: Parameters<typeof updateProfile>[2]
@@ -353,6 +362,7 @@ describe("profile", () => {
       await expect(
         asUser(metric, async (tx) => await getProfile(tx, metric))
       ).resolves.toStrictEqual({
+        ...noTrainingPreferences,
         age: 30,
         gender: "female",
         height: 170.5,
@@ -366,6 +376,7 @@ describe("profile", () => {
       await expect(
         asUser(imperial, async (tx) => await getProfile(tx, imperial))
       ).resolves.toStrictEqual({
+        ...noTrainingPreferences,
         age: 41,
         gender: "male",
         height: 70,
@@ -397,6 +408,7 @@ describe("profile", () => {
       await expect(
         update(userId, { age: 31, weight: 98.5 })
       ).resolves.toStrictEqual({
+        ...noTrainingPreferences,
         age: 31,
         gender: "male",
         height: 180,
@@ -437,6 +449,7 @@ describe("profile", () => {
       await expect(
         update(userId, { measurement_system: "us" })
       ).resolves.toStrictEqual({
+        ...noTrainingPreferences,
         age: 30,
         gender: "male",
         height: 70.87,
