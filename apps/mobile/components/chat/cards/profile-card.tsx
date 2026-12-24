@@ -18,6 +18,7 @@ import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import type { Profile } from "~/hooks/queries/profiles";
 import { useProfileQuery } from "~/hooks/queries/profiles";
+import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
 import { measurementSystemOf } from "~/lib/profile";
@@ -41,7 +42,9 @@ const ProfileSkeleton = () => (
 
 /**
  * One of the card's rows: its label, muted, and its value at the end, or Not
- * Set, muted as in Edit Profile, while the User hasn't given it.
+ * Set, muted as in Edit Profile, while the User hasn't given it. At the
+ * accessibility text sizes the value goes under its label, so neither is cut
+ * off.
  */
 const ProfileRow = ({
   isSet = true,
@@ -53,20 +56,29 @@ const ProfileRow = ({
   label: string;
   mono?: boolean;
   value: string;
-}) => (
-  <View className="gap-xs flex-row items-center justify-between">
-    <Text className="text-body text-muted-foreground">{label}</Text>
-    <Text
+}) => {
+  const stacked = useStackedLayout();
+
+  return (
+    <View
       className={cn(
-        isSet && mono && "text-mono-body",
-        isSet && !mono && "text-body",
-        !isSet && "text-body text-muted-foreground"
+        "gap-xs",
+        stacked ? "items-start" : "flex-row items-center justify-between"
       )}
     >
-      {value}
-    </Text>
-  </View>
-);
+      <Text className="text-body text-muted-foreground">{label}</Text>
+      <Text
+        className={cn(
+          isSet && mono && "text-mono-body",
+          isSet && !mono && "text-body",
+          !isSet && "text-body text-muted-foreground"
+        )}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+};
 
 /**
  * The Profile as it is now (Figma's `Card / Profile / shown`): its age,
