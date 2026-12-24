@@ -12,6 +12,7 @@ import { resetPlanDrafts } from "~/hooks/plan-draft";
 import { resetAnalyticsIdentity } from "~/lib/analytics";
 import { overrideAnalyticsDecision } from "~/lib/analytics-decision";
 import { forgetOpenedOnboarding } from "~/lib/onboarding";
+import { forgetOnboardingDraft } from "~/lib/onboarding-draft";
 import { resetDeviceLanguages } from "~/test-utils/device-locales";
 import {
   resetSentAnalytics,
@@ -88,6 +89,12 @@ afterEach(() => {
 // Every test starts with onboarding not opened for anyone, as a launch does.
 afterEach(() => {
   forgetOpenedOnboarding();
+});
+
+// Every test starts with no onboarding draft, as a fresh install does: it's
+// kept in MMKV, which outlives a test.
+afterEach(() => {
+  forgetOnboardingDraft();
 });
 
 // Every test starts with no set's note open: which one is lives in memory,
