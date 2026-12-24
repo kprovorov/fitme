@@ -11,6 +11,14 @@ export const goalSymbol = (goal: Goal): SFSymbol => {
     return "flame";
   }
 
+  if (goal === "recomposition") {
+    return "arrow.triangle.2.circlepath";
+  }
+
+  if (goal === "strength-performance") {
+    return "bolt";
+  }
+
   return "waveform.path.ecg";
 };
 
