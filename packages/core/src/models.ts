@@ -407,12 +407,12 @@ export const arnoldModels = [
     label: "GPT-6.1 Terra",
   },
   {
-    id: "anthropic/claude-sonnet-5.5",
-    label: "Claude Sonnet 5.5",
+    id: "anthropic/claude-sonnet-5.6",
+    label: "Claude Sonnet 5.6",
   },
   {
-    id: "google/gemini-4-hydrogen",
-    label: "Gemini 4 Hydrogen",
+    id: "google/gemini-helium",
+    label: "Gemini Helium",
   },
   {
     id: "spacexai/grok-4.7",

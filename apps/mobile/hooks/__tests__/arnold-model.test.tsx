@@ -17,7 +17,7 @@ import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 import { useSelectedArnoldModel } from "../arnold-model";
 
-const SONNET = "anthropic/claude-sonnet-5.5";
+const SONNET = "anthropic/claude-sonnet-5.6";
 
 const { EXPO_PUBLIC_API_URL } = process.env;
 
