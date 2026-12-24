@@ -188,13 +188,34 @@ describe("pro access check", () => {
     await expect(check("user_alice")).resolves.toBeFalsy();
   });
 
-  it("picks up a new subscription once the window passes", async () => {
+  it("never reuses a refusal: each request without Pro asks again", async () => {
+    const { check, fetch } = setup(() => subscriber());
+
+    await expect(check("user_alice")).resolves.toBeFalsy();
+    await expect(check("user_alice")).resolves.toBeFalsy();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets a User through at once after they buy Pro following a refusal", async () => {
     let entitlements: Record<string, Entitlement> = {};
-    const { advance, check } = setup(() => subscriber(entitlements));
+    const { check, fetch } = setup(() => subscriber(entitlements));
 
     await expect(check("user_alice")).resolves.toBeFalsy();
     entitlements = pro();
-    advance(PRO_CHECK_TTL_MS);
+    await expect(check("user_alice")).resolves.toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    // The Pro answer is then reused for the window.
+    await expect(check("user_alice")).resolves.toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again after an expired entitlement, rather than reusing the refusal", async () => {
+    let entitlements: Record<string, Entitlement> = pro(NOW - 1000);
+    const { check } = setup(() => subscriber(entitlements));
+
+    await expect(check("user_alice")).resolves.toBeFalsy();
+    entitlements = pro();
     await expect(check("user_alice")).resolves.toBeTruthy();
   });
 
