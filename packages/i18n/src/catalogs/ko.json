@@ -878,6 +878,7 @@
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "질문 {{total, number}}개 중 {{current, number}}번째",
       "pickToContinue": "계속하려면 답을 선택하세요.",
+      "optionSpoken": "{{label}}, {{description}}",
       "changeLater": "나중에 프로필에서 바꿀 수 있어요.",
       "goal": {
         "title": "주요 목표가 무엇인가요?",

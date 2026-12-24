@@ -311,6 +311,40 @@ describe("the questions", () => {
     );
   });
 
+  it("opens the next question once for a double tap on Continue", async () => {
+    await launch();
+    await press("Get started");
+    await pick("Gain Muscle");
+
+    const button = continueButton();
+    // Both taps land before the first push has rendered, in one act: two
+    // overlapping ones would leave React's act state broken for later tests.
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+      await Promise.resolve();
+    });
+    await settle(queryClient);
+
+    expect(openScreens()).toEqual([WELCOME, GOAL, EXPERIENCE]);
+  });
+
+  it("opens the questions once for a double tap on Get started", async () => {
+    await launch();
+
+    const button = screen.getByRole("button", { name: "Get started" });
+    // Both taps land before the first push has rendered, in one act: two
+    // overlapping ones would leave React's act state broken for later tests.
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+      await Promise.resolve();
+    });
+    await settle(queryClient);
+
+    expect(openScreens()).toEqual([WELCOME, GOAL]);
+  });
+
   it("keeps a pick unconfirmed until Continue", async () => {
     await launch();
     await press("Get started");

@@ -11,6 +11,7 @@ import { Image } from "~/components/image";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { H1 } from "~/components/ui/typography";
+import { useNavigateOnce } from "~/hooks/navigate-once";
 import { readOnboardingDraft } from "~/lib/onboarding-draft";
 import { resumeSteps } from "~/lib/onboarding-flow";
 
@@ -78,6 +79,7 @@ const logIn = () => router.push("/auth/login");
 const WelcomeView = () => {
   const { t } = useTranslation();
   const owner = useAuth().userId ?? null;
+  const navigateOnce = useNavigateOnce();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [textHeight, setTextHeight] = useState(0);
@@ -147,14 +149,14 @@ const WelcomeView = () => {
           <View className="gap-xs">
             <Button
               label={t("onboarding.start.getStarted")}
-              onPress={() => getStarted(owner)}
+              onPress={() => navigateOnce(() => getStarted(owner))}
               size="lg"
               testID="get-started-button"
             />
             <Button
               fill
               label={t("onboarding.start.alreadyRegistered")}
-              onPress={logIn}
+              onPress={() => navigateOnce(logIn)}
               size="lg"
               testID="already-registered-button"
               variant="ghost"

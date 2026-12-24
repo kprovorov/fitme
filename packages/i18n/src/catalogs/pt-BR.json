@@ -952,6 +952,7 @@
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "Pergunta {{current, number}} de {{total, number}}",
       "pickToContinue": "Escolha uma resposta para continuar.",
+      "optionSpoken": "{{label}}, {{description}}",
       "changeLater": "Você pode mudar isso depois no Perfil.",
       "goal": {
         "title": "Qual é seu principal objetivo?",

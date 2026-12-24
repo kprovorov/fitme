@@ -7,6 +7,7 @@ import type { SFSymbol } from "sf-symbols-typescript";
 
 import { GenderTile } from "~/components/start/gender-tile";
 import { QuestionScreen } from "~/components/start/question-screen";
+import { useNavigateOnce } from "~/hooks/navigate-once";
 import { useOnboardingAnswer } from "~/hooks/onboarding-answer";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
@@ -28,11 +29,13 @@ const GenderQuestionScreen = () => {
   const labels = useChoiceLabels();
   const stacked = useStackedLayout();
   const { confirm, pick, picked } = useOnboardingAnswer("gender");
+  const navigateOnce = useNavigateOnce();
 
-  const goOn = () => {
-    confirm();
-    router.push(stepAfter("gender"));
-  };
+  const goOn = () =>
+    navigateOnce(() => {
+      confirm();
+      router.push(stepAfter("gender"));
+    });
 
   return (
     <QuestionScreen

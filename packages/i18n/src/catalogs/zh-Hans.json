@@ -878,6 +878,7 @@
       "progress": "{{current, number}}/{{total, number}}",
       "progressSpoken": "第 {{current, number}} 题，共 {{total, number}} 题",
       "pickToContinue": "选择一个答案以继续。",
+      "optionSpoken": "{{label}}，{{description}}",
       "changeLater": "之后可以在个人资料中修改。",
       "goal": {
         "title": "你的主要目标是什么？",

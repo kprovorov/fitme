@@ -4,6 +4,7 @@ import type { SFSymbol } from "sf-symbols-typescript";
 
 import { OptionTile } from "~/components/start/option-tile";
 import { QuestionScreen } from "~/components/start/question-screen";
+import { useNavigateOnce } from "~/hooks/navigate-once";
 import { useOnboardingAnswer } from "~/hooks/onboarding-answer";
 import type { OnboardingAnswerValues } from "~/lib/onboarding-draft";
 import { stepAfter } from "~/lib/onboarding-flow";
@@ -38,11 +39,13 @@ export const ChoiceQuestion = <Q extends ChoiceQuestionId>({
   title,
 }: ChoiceQuestionProps<Q>) => {
   const { confirm, pick, picked } = useOnboardingAnswer(question);
+  const navigateOnce = useNavigateOnce();
 
-  const goOn = () => {
-    confirm();
-    router.push(stepAfter(question));
-  };
+  const goOn = () =>
+    navigateOnce(() => {
+      confirm();
+      router.push(stepAfter(question));
+    });
 
   return (
     <QuestionScreen
