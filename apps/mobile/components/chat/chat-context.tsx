@@ -17,6 +17,8 @@ export interface ChatContextValue {
   attachments?: readonly ChatAttachment[];
   /** The error state's text, in the App language; none while there's no error. */
   errorMessage?: string | null;
+  /** A title over the error state's text, when it has one. */
+  errorTitle?: string | null;
   input: string;
   isGenerating: boolean;
   /**
@@ -38,6 +40,11 @@ export interface ChatContextValue {
     attachments: readonly ShownAttachment[],
     index: number
   ) => void;
+  /**
+   * The error state's Try Again, when what failed can be tried again as it
+   * was (the request kept after a purchase); none otherwise.
+   */
+  onRetryError?: () => void;
   /** Removes one picked Attachment, by its id (a thumbnail's ×). */
   onRemoveAttachment?: (id: string) => void;
   onSend: () => void;

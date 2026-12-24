@@ -14,6 +14,7 @@ import type { ThreadMessage } from "@assistant-ui/react-native";
 import { useUser } from "@clerk/expo";
 import { isArnoldToolName } from "@fitme/core";
 import { captureException } from "@sentry/react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -59,6 +60,15 @@ import {
 import type { ArnoldAttachment } from "~/hooks/arnold-attachments";
 import { useArnoldEdits } from "~/hooks/arnold-edits";
 import { useArnoldPlanProposals } from "~/hooks/arnold-plan-proposals";
+import {
+  claimKeptArnoldRequest,
+  failKeptArnoldRequest,
+  forgetKeptArnoldRequest,
+  isAfterPurchaseParam,
+  keepArnoldRequest,
+  retryKeptArnoldRequest,
+  useKeptArnoldRequest,
+} from "~/hooks/arnold-request";
 import { useLiveEveError } from "~/hooks/live-eve-error";
 import { useIsProQuery } from "~/hooks/revenueCat";
 import { analytics } from "~/lib/analytics";
@@ -204,6 +214,11 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     copies: readonly string[];
     /** How many messages Arnold had echoed when this one went out. */
     echoedBefore: number;
+    /**
+     * The request kept after a purchase (`~/hooks/arnold-request`): its
+     * failure is "Couldn't start your plan", never the composer or a paywall.
+     */
+    kept: boolean;
     owner: string | null;
     text: string;
   } | null>(null);
@@ -214,11 +229,20 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   // error landing together still leave the composer alone.
   const echoed = useMemo(() => echoedMessageCount(events), [events]);
   const echoedRef = useRef(echoed);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     echoedRef.current = echoed;
 
     if (lastSentRef.current && echoed > lastSentRef.current.echoedBefore) {
+      // A kept request Arnold has taken is his: never offered again. He took
+      // it because the User has Fitme Pro, which the app's own read may not
+      // know yet, and its paywall must not meet their next message.
+      if (lastSentRef.current.kept) {
+        forgetKeptArnoldRequest(userId);
+        void queryClient.invalidateQueries({ queryKey: ["rc-is-pro"] });
+      }
+
       lastSentRef.current = null;
       // The message reached Arnold: typed, a starter or the planner's. One
       // refused at the paywall, by the app or by Arnold, or one that never
@@ -229,7 +253,19 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       // or its photos.
       void analytics.send("Arnold Message Sent");
     }
-  }, [echoed]);
+  }, [echoed, queryClient, userId]);
+
+  // A kept request on its way when the screen goes (a remount, another
+  // User): whether it went is no longer known here, so it's kept as failed,
+  // for Try Again, rather than lost or sent a second time on its own.
+  useEffect(
+    () => () => {
+      if (lastSentRef.current?.kept) {
+        failKeptArnoldRequest(userId);
+      }
+    },
+    [userId]
+  );
 
   // Which Conversation the screen is on: bumped whenever one replaces it.
   const conversationRef = useRef(0);
@@ -351,6 +387,15 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     const refused = lastSentRef.current;
     lastSentRef.current = null;
 
+    // A request kept after a purchase stays kept, behind "Couldn't start
+    // your plan" and Try Again, whatever stopped it: never the composer, and
+    // never a second paywall for someone who has just paid (FIT-1321).
+    if (refused?.kept) {
+      failKeptArnoldRequest(userId);
+
+      return;
+    }
+
     if (refused) {
       composer.set(composer.get() || refused.text);
       addArnoldAttachments(refused.attachments, refused.owner);
@@ -360,7 +405,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     if (action === "paywall") {
       void presentPaywall("arnold_refused_turn");
     }
-  }, [composer, eveError]);
+  }, [composer, eveError, userId]);
 
   // An ended session starts a new Conversation, once nothing is busy: a
   // resume of one eve can never continue (a stranded session) fails while
@@ -408,7 +453,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   const appendMessage = useCallback(
     async (
       text: string,
-      attachments: readonly ArnoldAttachment[] = []
+      attachments: readonly ArnoldAttachment[] = [],
+      { kept = false }: { kept?: boolean } = {}
     ): Promise<boolean> => {
       // Who the photos belong to, read before the files are: reading them
       // takes a moment, and a User who signs out meanwhile must not have
@@ -424,6 +470,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
         attachments,
         copies: [],
         echoedBefore: echoedRef.current,
+        kept,
         owner: sentBy,
         text,
       };
@@ -524,14 +571,26 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   );
 
   const sendMessage = useCallback(
-    async (text: string, attachments: readonly ArnoldAttachment[] = []) => {
+    async (
+      text: string,
+      attachments: readonly ArnoldAttachment[] = [],
+      options: { kept?: boolean } = {}
+    ) => {
       // Working as far as the User can tell while its photos are read; the
       // turn exists by the time this ends (`isRunning` takes over), or never.
       setPreparingSends((count) => count + 1);
 
-      const appended = await appendMessage(text, attachments).finally(() => {
-        setPreparingSends((count) => count - 1);
-      });
+      const appended = await appendMessage(text, attachments, options).finally(
+        () => {
+          setPreparingSends((count) => count - 1);
+        }
+      );
+
+      // A kept request that never reached the Conversation (one replaced
+      // meanwhile) is still kept, for Try Again.
+      if (!appended && options.kept) {
+        failKeptArnoldRequest(userId);
+      }
 
       // VoiceOver and TalkBack hear once per message that Arnold started on
       // it, queued after whatever they are saying, never at each change of
@@ -543,7 +602,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
         );
       }
     },
-    [appendMessage, t]
+    [appendMessage, t, userId]
   );
 
   // Sends `text` with the picked photos, as Send does: the composer's text,
@@ -725,22 +784,31 @@ const ArnoldChat = ({
   const isConversationFull = useIsConversationFull();
   const { t } = useTranslation();
 
-  const { initialMessage } = useLocalSearchParams<{
+  const { afterPurchase, initialMessage } = useLocalSearchParams<{
+    afterPurchase?: string;
     initialMessage?: string;
   }>();
 
   const router = useRouter();
   const sentInitialMessageRef = useRef<string | null>(null);
 
-  // Planner prompts take the same Pro gate as typed ones (a refused send
-  // would make Arnold cache "not Pro" for minutes, past a purchase), and
-  // wait for a resuming or running turn: eve refuses sends meanwhile.
+  // Planner prompts take the same Pro gate as typed ones, and wait for a
+  // resuming or running turn: eve refuses sends meanwhile. A request handed
+  // over right after a purchase is kept instead (below), never paywalled.
   useEffect(() => {
-    if (
-      !initialMessage ||
-      initialMessage === sentInitialMessageRef.current ||
-      (isPro !== false && chat.isBusy)
-    ) {
+    if (!initialMessage || initialMessage === sentInitialMessageRef.current) {
+      return;
+    }
+
+    if (isAfterPurchaseParam(afterPurchase)) {
+      sentInitialMessageRef.current = initialMessage;
+      router.setParams({ afterPurchase: undefined, initialMessage: undefined });
+      keepArnoldRequest(userId, initialMessage);
+
+      return;
+    }
+
+    if (isPro !== false && chat.isBusy) {
       return;
     }
 
@@ -756,7 +824,50 @@ const ArnoldChat = ({
 
     void chat.sendMessage(initialMessage);
     chat.clearInputIf(initialMessage);
-  }, [initialMessage, isPro, chat, router]);
+  }, [afterPurchase, initialMessage, isPro, chat, router, userId]);
+
+  // The request kept after a purchase goes out once nothing is busy, and
+  // only once (`claimKeptArnoldRequest`). A User the app still reads as free
+  // isn't paywalled: the purchase may not have reached the app yet, so the
+  // screen says it couldn't start, and Try Again lets Arnold decide.
+  const kept = useKeptArnoldRequest(userId);
+
+  useEffect(() => {
+    if (kept?.status !== "waiting" || chat.isBusy) {
+      return;
+    }
+
+    if (isPro === false && !kept.ignoreLocalPro) {
+      failKeptArnoldRequest(userId);
+
+      return;
+    }
+
+    const text = claimKeptArnoldRequest(userId);
+
+    if (text !== null) {
+      void chat.sendMessage(text, [], { kept: true });
+    }
+  }, [kept, isPro, chat, userId]);
+
+  const keptFailed = kept?.status === "failed";
+
+  // Said once as it fails, as the status line's start is: the notice has no
+  // live region of its own.
+  useEffect(() => {
+    if (keptFailed) {
+      AccessibilityInfo.announceForAccessibilityWithOptions(
+        t("onboarding.planStartFailed.title"),
+        { queue: true }
+      );
+    }
+  }, [keptFailed, t]);
+
+  const retryKept = useCallback(() => {
+    if (!chat.isBusy) {
+      retryKeptArnoldRequest(userId);
+    }
+  }, [chat.isBusy, userId]);
 
   const handleSend = useCallback(() => {
     if (isPro === false) {
@@ -858,9 +969,16 @@ const ArnoldChat = ({
         value={{
           ...chat,
           attachments,
+          // The request kept after a purchase, when it couldn't go out, takes
+          // the error state's place, with its own way on.
+          errorMessage: keptFailed
+            ? t("onboarding.planStartFailed.description")
+            : chat.errorMessage,
+          errorTitle: keptFailed ? t("onboarding.planStartFailed.title") : null,
           isConversationFull,
           onNewConversation: askNewConversation,
           onRemoveAttachment: removeArnoldAttachment,
+          onRetryError: keptFailed ? retryKept : undefined,
           onSend: handleSend,
         }}
       >

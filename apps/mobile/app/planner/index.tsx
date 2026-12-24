@@ -27,6 +27,7 @@ import { Text } from "~/components/ui/text";
 import { Textarea } from "~/components/ui/textarea";
 import { H4, Muted } from "~/components/ui/typography";
 import { VStack } from "~/components/ui/vstack";
+import { arnoldRequestRoute } from "~/hooks/arnold-request";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
@@ -601,12 +602,9 @@ const PlannerScreen = () => {
                   label={t("planner.submit")}
                   onPress={() => {
                     void form.handleSubmit((data) => {
-                      router.dismissTo({
-                        params: {
-                          initialMessage: planRequestMessage(data, t),
-                        },
-                        pathname: "/(tabs)/arnold",
-                      });
+                      router.dismissTo(
+                        arnoldRequestRoute(planRequestMessage(data, t))
+                      );
                     })();
                   }}
                   size="lg"

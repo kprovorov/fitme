@@ -1,0 +1,136 @@
+import { useSyncExternalStore } from "react";
+
+/**
+ * How a screen hands Arnold a request: the Arnold tab with the message as
+ * `initialMessage`, which the screen sends as the User's own (the plan form
+ * does this). `afterPurchase` says it comes right after a purchase (the new
+ * onboarding's paywall), so the screen keeps it until Arnold has taken it
+ * and never answers it with a second paywall: whatever stops it going out
+ * shows "Couldn't start your plan" with Try Again (FIT-1321).
+ */
+export const arnoldRequestRoute = (
+  text: string,
+  { afterPurchase = false }: { afterPurchase?: boolean } = {}
+) =>
+  ({
+    params: afterPurchase
+      ? { afterPurchase: "true", initialMessage: text }
+      : { initialMessage: text },
+    pathname: "/(tabs)/arnold",
+  }) as const;
+
+/** The route param `arnoldRequestRoute` marks a request after a purchase with. */
+export const isAfterPurchaseParam = (value: string | undefined) =>
+  value === "true";
+
+/**
+ * Where a kept request stands: `waiting` to go out, `sending` while one
+ * screen sends it (until Arnold echoes it, when it's forgotten), and
+ * `failed` once it couldn't, until Try Again puts it back to `waiting`.
+ */
+export type KeptArnoldRequestStatus = "failed" | "sending" | "waiting";
+
+export interface KeptArnoldRequest {
+  /**
+   * Sent whatever the app thinks of the User's Fitme Pro: set by Try Again,
+   * which lets Arnold decide, since the app's own read can lag a purchase.
+   * Before that, a User the app reads as free isn't sent at all.
+   */
+  ignoreLocalPro: boolean;
+  /** The Clerk User it was handed over for; nobody else ever sees it. */
+  owner: string;
+  status: KeptArnoldRequestStatus;
+  text: string;
+}
+
+/**
+ * The one request kept for Arnold after a purchase, in memory only (never
+ * MMKV), outside the screen: it outlives the Arnold runtime, which buying
+ * Pro remounts, and the tab being left and opened again.
+ */
+let kept: KeptArnoldRequest | null = null;
+const listeners = new Set<() => void>();
+
+const set = (next: KeptArnoldRequest | null) => {
+  kept = next;
+
+  for (const listener of listeners) {
+    listener();
+  }
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const keptFor = (owner: string): KeptArnoldRequest | null =>
+  kept?.owner === owner ? kept : null;
+
+/** Keeps `text` for `owner`, to go out once the screen can send it. */
+export const keepArnoldRequest = (owner: string, text: string) => {
+  set({ ignoreLocalPro: false, owner, status: "waiting", text });
+};
+
+/** The request kept for `owner`, or none: another User's is never theirs. */
+export const useKeptArnoldRequest = (owner: string) =>
+  useSyncExternalStore(subscribe, () => keptFor(owner));
+
+/**
+ * Takes the waiting request to send it, once: its text, or `null` when there
+ * is none waiting (already taken, so a second caller sends nothing).
+ */
+export const claimKeptArnoldRequest = (owner: string): string | null => {
+  const request = keptFor(owner);
+
+  if (request?.status !== "waiting") {
+    return null;
+  }
+
+  set({ ...request, status: "sending" });
+
+  return request.text;
+};
+
+/** The request couldn't go out: kept, for Try Again. */
+export const failKeptArnoldRequest = (owner: string) => {
+  const request = keptFor(owner);
+
+  if (request && request.status !== "failed") {
+    set({ ...request, status: "failed" });
+  }
+};
+
+/**
+ * Try Again: a failed request waits to go out again, whatever the app reads
+ * of the User's Fitme Pro. `false` when there was nothing failed to retry,
+ * so a second tap sends nothing more.
+ */
+export const retryKeptArnoldRequest = (owner: string): boolean => {
+  const request = keptFor(owner);
+
+  if (request?.status !== "failed") {
+    return false;
+  }
+
+  set({ ...request, ignoreLocalPro: true, status: "waiting" });
+
+  return true;
+};
+
+/** Arnold has taken it: it's his, and never offered again. */
+export const forgetKeptArnoldRequest = (owner: string) => {
+  if (keptFor(owner)) {
+    set(null);
+  }
+};
+
+/** On sign-out: whoever signs in next never meets it. */
+export const clearKeptArnoldRequest = () => {
+  if (kept) {
+    set(null);
+  }
+};

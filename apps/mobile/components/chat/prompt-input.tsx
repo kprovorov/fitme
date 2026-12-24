@@ -38,19 +38,64 @@ const StyledGlassView = withUniwind(GlassView, {
 
 const StyledBlurView = withUniwind(BlurView);
 
-const PromptInputError = ({ message }: { message: string }) => (
-  <Animated.View className="px-3 pb-2" entering={FadeIn.duration(200)}>
-    <View className="border-continuous bg-card flex-row items-center gap-2 rounded-xl px-3 py-2.5">
-      <View className="bg-destructive h-2 w-2 rounded-full" />
-      <Text
-        className="text-footnote text-muted-foreground flex-1"
-        numberOfLines={2}
+/** The error state, testID for a test to find it by. */
+export const PROMPT_INPUT_ERROR = "prompt-input-error";
+
+/**
+ * The error state above the composer: its text, and, for something that can
+ * be tried again as it was, a title over it and Try Again under it, spanning
+ * the card as the full-Conversation notice's button does.
+ */
+const PromptInputError = ({
+  message,
+  onRetry,
+  title,
+}: {
+  message: string;
+  onRetry?: () => void;
+  title?: string | null;
+}) => {
+  const { isGenerating, isLoading } = useChatContext();
+  const { t } = useTranslation();
+
+  return (
+    <Animated.View className="px-3 pb-2" entering={FadeIn.duration(200)}>
+      <View
+        className="border-continuous bg-card gap-2 rounded-xl px-3 py-2.5"
+        testID={PROMPT_INPUT_ERROR}
       >
-        {message}
-      </Text>
-    </View>
-  </Animated.View>
-);
+        <View className="flex-row items-center gap-2">
+          <View className="bg-destructive h-2 w-2 rounded-full" />
+          <View className="flex-1">
+            {title ? (
+              <Text
+                accessibilityRole="header"
+                className="text-footnote-emphasized text-foreground"
+              >
+                {title}
+              </Text>
+            ) : null}
+            <Text
+              className="text-footnote text-muted-foreground"
+              numberOfLines={title ? undefined : 2}
+            >
+              {message}
+            </Text>
+          </View>
+        </View>
+        {onRetry ? (
+          <Button
+            disabled={isGenerating || Boolean(isLoading)}
+            label={t("common.tryAgain")}
+            onPress={onRetry}
+            size="sm"
+            variant="secondary"
+          />
+        ) : null}
+      </View>
+    </Animated.View>
+  );
+};
 
 /**
  * The notice that the Conversation is full of photos, with its way out. Its
@@ -261,7 +306,9 @@ export const PromptInputAttachments = () => {
  */
 export const PromptInput = ({ children }: { children: ReactNode }) => {
   const { promptInputStyle, onPromptInputLayout } = useConversationContext();
-  const { errorMessage, isConversationFull } = useChatContext();
+
+  const { errorMessage, errorTitle, isConversationFull, onRetryError } =
+    useChatContext();
 
   return (
     <Animated.View
@@ -269,7 +316,13 @@ export const PromptInput = ({ children }: { children: ReactNode }) => {
       className="absolute right-0 left-0"
       style={promptInputStyle}
     >
-      {errorMessage ? <PromptInputError message={errorMessage} /> : null}
+      {errorMessage ? (
+        <PromptInputError
+          message={errorMessage}
+          onRetry={onRetryError}
+          title={errorTitle}
+        />
+      ) : null}
       {isConversationFull ? <PromptInputConversationFull /> : null}
       <PromptInputAttachments />
       <AnimatedGlassContainer
