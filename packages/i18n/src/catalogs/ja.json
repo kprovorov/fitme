@@ -934,6 +934,27 @@
     "account": {
       "title": "アカウントを作成しましょう",
       "description": "回答とワークアウトを安全に保存します。"
+    },
+    "summary": {
+      "title": "準備ができました",
+      "description": "回答を確認してください。タップすると変更できます。",
+      "aboutYou": "あなたについて",
+      "getMyPlan": "プランを作成",
+      "wheelHint": "選択ホイールを開きます"
+    },
+    "promoCode": {
+      "title": "プロモコードをお持ちですか？",
+      "description": "今入力すると特典を受けられます。",
+      "continueWithoutCode": "コードなしで続ける"
+    },
+    "profileSaved": {
+      "title": "プロフィールを保存しました",
+      "description": "いつでも戻ってこられます。「ワークアウト」タブで「Arnold に相談」をタップすると、Arnold がプランを作成します。",
+      "gotIt": "わかりました"
+    },
+    "planStartFailed": {
+      "title": "プランの作成を開始できませんでした",
+      "description": "回答は保存されています。少し待ってからもう一度お試しください。"
     }
   },
   "planBuilder": {

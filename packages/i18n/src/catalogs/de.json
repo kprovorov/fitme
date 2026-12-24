@@ -976,6 +976,27 @@
     "account": {
       "title": "Lass uns dein Konto erstellen",
       "description": "Es hält deine Antworten und dein Training sicher."
+    },
+    "summary": {
+      "title": "Alles bereit",
+      "description": "Prüfe deine Antworten. Tippe auf eine, um sie zu ändern.",
+      "aboutYou": "Über dich",
+      "getMyPlan": "Meinen Plan erstellen",
+      "wheelHint": "Öffnet eine Auswahl"
+    },
+    "promoCode": {
+      "title": "Hast du einen Promo-Code?",
+      "description": "Gib ihn jetzt ein, um das Angebot zu bekommen.",
+      "continueWithoutCode": "Ohne Code weiter"
+    },
+    "profileSaved": {
+      "title": "Dein Profil ist gespeichert",
+      "description": "Komm jederzeit zurück: Tippe im Tab Training auf „Arnold fragen“, dann erstellt er deinen Plan.",
+      "gotIt": "Verstanden"
+    },
+    "planStartFailed": {
+      "title": "Dein Plan konnte nicht gestartet werden",
+      "description": "Deine Antworten bleiben erhalten. Versuche es gleich noch einmal."
     }
   },
   "planBuilder": {

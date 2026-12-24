@@ -934,6 +934,27 @@
     "account": {
       "title": "계정을 만들어 볼까요?",
       "description": "답변과 운동 기록을 안전하게 보관해요."
+    },
+    "summary": {
+      "title": "준비가 끝났어요",
+      "description": "답변을 확인하세요. 탭하면 바꿀 수 있어요.",
+      "aboutYou": "내 정보",
+      "getMyPlan": "내 계획 만들기",
+      "wheelHint": "선택 휠을 엽니다"
+    },
+    "promoCode": {
+      "title": "프로모션 코드가 있나요?",
+      "description": "지금 입력하고 혜택을 받으세요.",
+      "continueWithoutCode": "코드 없이 계속"
+    },
+    "profileSaved": {
+      "title": "프로필이 저장되었어요",
+      "description": "언제든 다시 오세요. '운동' 탭에서 'Arnold에게 요청'을 탭하면 Arnold가 계획을 만들어 드려요.",
+      "gotIt": "확인"
+    },
+    "planStartFailed": {
+      "title": "계획을 시작하지 못했어요",
+      "description": "답변은 저장되어 있어요. 잠시 후 다시 시도하세요."
     }
   },
   "planBuilder": {

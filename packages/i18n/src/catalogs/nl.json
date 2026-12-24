@@ -976,6 +976,27 @@
     "account": {
       "title": "Laten we je account aanmaken",
       "description": "Zo blijven je antwoorden en trainingen veilig bewaard."
+    },
+    "summary": {
+      "title": "Alles klaar",
+      "description": "Controleer je antwoorden. Tik op een antwoord om het te wijzigen.",
+      "aboutYou": "Over jou",
+      "getMyPlan": "Maak mijn schema",
+      "wheelHint": "Opent een keuzewiel"
+    },
+    "promoCode": {
+      "title": "Heb je een promocode?",
+      "description": "Voer hem nu in om de aanbieding te krijgen.",
+      "continueWithoutCode": "Doorgaan zonder code"
+    },
+    "profileSaved": {
+      "title": "Je profiel is opgeslagen",
+      "description": "Kom terug wanneer je wilt: tik op Vraag het Arnold op het tabblad Training en hij maakt je schema.",
+      "gotIt": "Begrepen"
+    },
+    "planStartFailed": {
+      "title": "Je schema kon niet worden gestart",
+      "description": "Je antwoorden blijven bewaard. Probeer het zo opnieuw."
     }
   },
   "planBuilder": {

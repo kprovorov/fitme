@@ -1018,6 +1018,27 @@
     "account": {
       "title": "Créons ton compte",
       "description": "Il garde tes réponses et tes séances en sécurité."
+    },
+    "summary": {
+      "title": "Tout est prêt",
+      "description": "Vérifie tes réponses. Touches-en une pour la modifier.",
+      "aboutYou": "À propos de toi",
+      "getMyPlan": "Créer mon programme",
+      "wheelHint": "Ouvre un sélecteur"
+    },
+    "promoCode": {
+      "title": "Tu as un code promo ?",
+      "description": "Saisis-le maintenant pour profiter de l'offre.",
+      "continueWithoutCode": "Continuer sans code"
+    },
+    "profileSaved": {
+      "title": "Ton profil est enregistré",
+      "description": "Reviens quand tu veux : touche Demander à Arnold dans l'onglet Entraînement et il créera ton programme.",
+      "gotIt": "Compris"
+    },
+    "planStartFailed": {
+      "title": "Impossible de lancer ton programme",
+      "description": "Tes réponses sont conservées. Réessaie dans un instant."
     }
   },
   "planBuilder": {

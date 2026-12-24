@@ -976,6 +976,27 @@
     "account": {
       "title": "Let’s create your account",
       "description": "It keeps your answers and your workouts safe."
+    },
+    "summary": {
+      "title": "You’re all set",
+      "description": "Check your answers. Tap one to change it.",
+      "aboutYou": "About you",
+      "getMyPlan": "Get my plan",
+      "wheelHint": "Opens a picker"
+    },
+    "promoCode": {
+      "title": "Got a promo code?",
+      "description": "Enter it now to get the offer.",
+      "continueWithoutCode": "Continue without a code"
+    },
+    "profileSaved": {
+      "title": "Your profile is saved",
+      "description": "Come back anytime: tap Ask Arnold on the Workout tab and he’ll build your plan.",
+      "gotIt": "Got it"
+    },
+    "planStartFailed": {
+      "title": "Couldn’t start your plan",
+      "description": "Your answers are kept. Try again in a moment."
     }
   },
   "planBuilder": {
