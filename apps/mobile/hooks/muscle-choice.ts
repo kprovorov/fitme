@@ -18,7 +18,6 @@ export const inCoreOrder = store.inOrder;
 
 export const getMuscleChoice = store.get;
 export const setMuscleChoice = store.set;
-export const forgetMuscleChoice = store.forget;
 export const resetMuscleChoices = store.resetAll;
 export const newMuscleChoiceKey = store.newKey;
 export const useMuscleChoiceOpening = store.useOpening;

@@ -32,15 +32,6 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-let openings = 0;
-
-/** A fresh key for one editor opening; hold it with `usePlanDraftOpening`. */
-export const newPlanDraftKey = (): string => {
-  openings += 1;
-
-  return `plan-draft-${openings}`;
-};
-
 /** The opening's draft and what it loaded, or `undefined` before it has. */
 export const getPlanDraft = (key: string): DraftEntry | undefined =>
   drafts.get(key);

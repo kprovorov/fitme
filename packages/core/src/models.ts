@@ -76,9 +76,6 @@ export const legacyEquipment = [
 
 export type LegacyEquipment = (typeof legacyEquipment)[number];
 
-export const isLegacyEquipment = (value: unknown): value is LegacyEquipment =>
-  legacyEquipment.some((item) => item === value);
-
 /**
  * The Library's Muscle groups (GLOSSARY.md: Muscle group; ADR 0022), MoveKit's
  * list: the bundle schema, the Public API, MCP, Arnold and the mobile app's

@@ -10,8 +10,6 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
  * `hooks/equipment-choice.ts`), so a screen's two choices never share a key.
  */
 export interface ChoiceStore<T extends string> {
-  /** Forgets a screen's choice (the Exercise picker, once closed). */
-  forget: (key: string) => void;
   /** A screen's confirmed choice, in the list's order (none by default). */
   get: (key: string) => readonly T[];
   /** The values among `chosen`, in the list's order, each once. */
@@ -98,7 +96,6 @@ export const createChoiceStore = <T extends string>(
   };
 
   return {
-    forget,
     get,
     inOrder,
     newKey: () => {
