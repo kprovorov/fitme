@@ -3,7 +3,7 @@
  *
  * Mounts the real workout session screens, exercise screen, set rows, finish
  * suggestion controller and finish flow, for both workout session routes
- * (opened from a plan and from `/workout-sessions/:id`), the Routine card
+ * (opened from a plan and from `/workouts/:id`), the Routine card
  * that starts and finishes a session, and the "Update your plan?" sheet. Only
  * the edges are swapped out: the Public API for a fake over in-memory rows
  * (every read, starting, logging a set, finishing and the Plan Update go
@@ -41,10 +41,10 @@ import {
 } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import PlanSessionScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
-import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
+import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanSessionScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import HomeView from "~/components/views/home-view";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { closePlanUpdatePrompt } from "~/hooks/plan-update-prompt";
@@ -91,19 +91,16 @@ interface Route {
 const PATHS: [RouteName, RegExp][] = [
   [
     "exercise",
-    /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/sessions\/(?<sessionId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u,
+    /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/workouts\/(?<workoutId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u,
   ],
   [
     "plan-session",
-    /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/sessions\/(?<sessionId>[^/]+)$/u,
+    /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/workouts\/(?<workoutId>[^/]+)$/u,
   ],
   ["routine", /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)$/u],
-  [
-    "exercise-picker",
-    /^\/workout-sessions\/(?<workoutSessionId>[^/]+)\/exercise-picker$/u,
-  ],
-  ["summary", /^\/workout-sessions\/(?<workoutSessionId>[^/]+)\/summary$/u],
-  ["history-session", /^\/workout-sessions\/(?<workoutSessionId>[^/]+)$/u],
+  ["exercise-picker", /^\/workouts\/(?<workoutId>[^/]+)\/exercise-picker$/u],
+  ["summary", /^\/workouts\/(?<workoutId>[^/]+)\/summary$/u],
+  ["history-session", /^\/workouts\/(?<workoutId>[^/]+)$/u],
   ["home", /^\/$/u],
 ];
 
@@ -459,12 +456,12 @@ const ENTRY_ROUTES: EntryRoute[] = [
   {
     name: "plan session route",
     sessionPath: (sessionId) =>
-      `/plans/plan-1/routines/routine-of-${sessionId}/sessions/${sessionId}`,
+      `/plans/plan-1/routines/routine-of-${sessionId}/workouts/${sessionId}`,
     sessionRoute: "plan-session",
   },
   {
-    name: "/workout-sessions route",
-    sessionPath: (sessionId) => `/workout-sessions/${sessionId}`,
+    name: "/workouts route",
+    sessionPath: (sessionId) => `/workouts/${sessionId}`,
     sessionRoute: "history-session",
   },
 ];
@@ -1007,7 +1004,7 @@ describe.each(ENTRY_ROUTES)(
       // The celebration: the app's own Finish opened it.
       expect(mockNavigator.routes[0]?.params).toEqual({
         celebrate: "true",
-        workoutSessionId: "s1",
+        workoutId: "s1",
       });
       expect(fakePublicApi.count(FINISH)).toBe(1);
       expect(
@@ -1504,7 +1501,7 @@ describe("starting a workout from Home", () => {
     const [started] = sessionsOf("w1");
     expect(mockNavigator.routes.at(-1)).toMatchObject({
       name: "plan-session",
-      params: { sessionId: started?.id, routineId: "w1" },
+      params: { workoutId: started?.id, routineId: "w1" },
     });
     await expect(focused().findByText("Squat")).resolves.toBeTruthy();
   });
@@ -1526,7 +1523,7 @@ describe("starting a workout from Home", () => {
     expect(sessionsOf("w1").map(({ id }) => id)).toEqual(["open-1"]);
     expect(mockNavigator.routes.at(-1)).toMatchObject({
       name: "plan-session",
-      params: { sessionId: "open-1" },
+      params: { workoutId: "open-1" },
     });
   });
 
@@ -1568,7 +1565,7 @@ describe("starting a workout from Home", () => {
 
     expect(mockNavigator.routes.at(-1)).toMatchObject({
       name: "plan-session",
-      params: { sessionId: "open-2", routineId: "w2" },
+      params: { workoutId: "open-2", routineId: "w2" },
     });
   });
 
@@ -1866,7 +1863,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   /** Opens the Workout Session over Home (the tab has no Finish) and finishes it. */
   const finishFromSession = async () => {
     await act(() =>
-      mockNavigator.push(`/plans/plan-1/routines/w1/sessions/${SESSION}`)
+      mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${SESSION}`)
     );
     await settle();
     await fireEvent.press(
@@ -1947,7 +1944,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     const squatBefore = structuredClone(squatPlanSets());
     await act(() =>
       mockNavigator.push(
-        `/plans/plan-1/routines/w1/sessions/${SESSION}/exercises/played-squat`
+        `/plans/plan-1/routines/w1/workouts/${SESSION}/exercises/played-squat`
       )
     );
     await settle();
@@ -1988,7 +1985,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     loggedSet("played-squat", 3, 5, 100, false);
 
     await act(() =>
-      mockNavigator.push(`/plans/plan-1/routines/w1/sessions/${SESSION}`)
+      mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${SESSION}`)
     );
     await settle();
     await fireEvent.press(
@@ -2328,7 +2325,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
       const finishInUkrainian = async () => {
         await act(() =>
-          mockNavigator.push(`/plans/plan-1/routines/w1/sessions/${SESSION}`)
+          mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${SESSION}`)
         );
         await settle();
         await fireEvent.press(

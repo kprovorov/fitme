@@ -63,8 +63,7 @@ export const isSessionRoute = (
 
   return (
     !!params &&
-    (("sessionId" in params && params.sessionId === sessionId) ||
-      ("workoutSessionId" in params && params.workoutSessionId === sessionId) ||
+    (("workoutId" in params && params.workoutId === sessionId) ||
       ("choice" in params &&
         [...sessionOfChoiceKey].some(
           ([key, owner]) => key === params.choice && owner === sessionId
@@ -150,7 +149,7 @@ export const readsChangedByFinish = (): InvalidateQueryFilters[] => [
 const HOME_ROUTE = "(tabs)";
 
 /** The Summary's route in the root stack. */
-const SUMMARY_ROUTE = "workout-sessions/[workoutSessionId]/summary";
+const SUMMARY_ROUTE = "workouts/[workoutId]/summary";
 
 /**
  * Closes the session's own screens wherever they are in the stack, since the
@@ -249,9 +248,7 @@ export const replaceSessionWithSummary = (
   const routes = state.routes.flatMap<{ name: string; params?: object }>(
     (route) => {
       if (route === own[0]) {
-        return [
-          { name: SUMMARY_ROUTE, params: { workoutSessionId: sessionId } },
-        ];
+        return [{ name: SUMMARY_ROUTE, params: { workoutId: sessionId } }];
       }
 
       return isOwn(route) ? [] : [route];

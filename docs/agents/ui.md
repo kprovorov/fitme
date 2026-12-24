@@ -64,7 +64,7 @@ iOS first. Android renders but is second: SF Symbols draw nothing there (their b
 - The Workout Session Exercise screen is the exception to the transparent header: its Exercise tabs are pinned under the bar (`components/workout-sessions/exercise-tabs.tsx`), so the header is opaque in `background` (`headerStyle`, `headerShadowVisible: false`, as Change Email's is) and the row draws the hairline under itself once the content has scrolled.
 - Content Screens scroll in a `ScrollView` with `contentInsetAdjustmentBehavior="automatic"`, so content sits under the transparent header and above the tab bar. Gutters and gaps go on `contentContainerClassName`, not `className`.
 - List Screens (anything that maps rows of data) use `LegendList` from `@legendapp/list`, as the Arnold Conversation does, with the same `contentInsetAdjustmentBehavior` and a `refreshControl`.
-- Secondary flows are sheets: a route with `presentation: "formSheet"`, `"pageSheet"` (a full-height sheet with its own native header, such as the Exercise picker, `app/workout-sessions/[workoutSessionId]/exercise-picker.tsx`) or `"modal"`, never an in-screen `Modal`.
+- Secondary flows are sheets: a route with `presentation: "formSheet"`, `"pageSheet"` (a full-height sheet with its own native header, such as the Exercise picker, `app/workouts/[workoutId]/exercise-picker.tsx`) or `"modal"`, never an in-screen `Modal`.
 - Liquid Glass comes from `Button`, switched on `GLASS_ENABLED` with a fallback for older iOS. Cards are flat, not glass. Never build your own glass or blur surface.
 
 ## Tokens
@@ -274,7 +274,7 @@ Copy patterns from these:
 
 - `components/views/workout-session-summary-view.tsx`: spacing tokens, stretched stacks, `Separator` between rows, a pill call to action with an SF Symbol.
 - `components/views/workout-session-view.tsx`: a `Card` per exercise (each holds its own sets table, so they aren't rows of one list).
-- `app/workout-sessions/[workoutSessionId]/exercise-picker.tsx`: a `pageSheet` route with a native header title and a close item.
+- `app/workouts/[workoutId]/exercise-picker.tsx`: a `pageSheet` route with a native header title and a close item.
 - `app/(tabs)/(home)/index.tsx`: a native header with the logo as its title and an SF Symbol button, pull to refresh, the empty state. Its `<Text>` button child is the older form.
 - `components/chat/conversation.tsx`: a `LegendList`.
 

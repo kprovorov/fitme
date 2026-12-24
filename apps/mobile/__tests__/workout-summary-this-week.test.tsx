@@ -24,9 +24,9 @@ import { useEffect } from "react";
 import { Alert, Text, View } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
-import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import {
   SUMMARY_THIS_WEEK,
@@ -112,8 +112,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 }));
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/sessions/s1` as const;
-const SUMMARY = "/workout-sessions/s1/summary";
+const SESSION = `${ROUTINE}/workouts/s1` as const;
+const SUMMARY = "/workouts/s1/summary";
 const HISTORY = "/history";
 
 const FINISH_BUTTON = "finish-workout-button";
@@ -195,11 +195,10 @@ const open = async (path: string, ...pushed: Href[]) => {
       _layout: Layout,
       "(tabs)/history/index": HistoryStub,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
         PlanWorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]": WorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]/summary":
-        WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]": WorkoutSessionRoute,
+      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
     },
     path
   );
@@ -507,7 +506,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
 
   it("shows no card on the History entry", async () => {
     finishedDaysAgo("s1-done", 0);
-    await open("/workout-sessions/s1-done/summary");
+    await open("/workouts/s1-done/summary");
 
     expect(card()).toBeNull();
     expect(fakePublicApi.count("GET /v1/weekly-goals")).toBe(0);

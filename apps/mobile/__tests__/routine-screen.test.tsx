@@ -108,7 +108,7 @@ const FINISH_FIRST = / first$/u;
 
 // A Workout Session screen of `routine-2`.
 const ROUTINE_2_SESSION_PATH =
-  /^\/plans\/plan-1\/routines\/routine-2\/sessions\//u;
+  /^\/plans\/plan-1\/routines\/routine-2\/workouts\//u;
 
 // A planned set's row, as VoiceOver reads it.
 const SET_ROW = /^Set \d:/u;
@@ -296,7 +296,7 @@ describe("starting a workout from a Routine's screen", () => {
       expect(fakePublicApi.count(START)).toBe(1);
       // Replaced, not pushed: Back goes to Home or the Plan.
       expect(mockReplace).toHaveBeenCalledWith(
-        `/plans/plan-1/routines/${routineId}/sessions/${started?.id}`
+        `/plans/plan-1/routines/${routineId}/workouts/${started?.id}`
       );
       expect(mockPush).not.toHaveBeenCalled();
       expect(Alert.alert).not.toHaveBeenCalled();
@@ -362,7 +362,7 @@ describe("starting a workout from a Routine's screen", () => {
     await settle(queryClient);
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-1/sessions/open-session"
+      "/plans/plan-1/routines/routine-1/workouts/open-session"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -413,7 +413,7 @@ describe("starting while another Routine is in progress", () => {
     );
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-1/sessions/open-session"
+      "/plans/plan-1/routines/routine-1/workouts/open-session"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -439,9 +439,7 @@ describe("starting while another Routine is in progress", () => {
       screen.getByRole("button", { name: "Continue Workout" })
     );
 
-    expect(mockReplace).toHaveBeenCalledWith(
-      "/workout-sessions/orphan-session"
-    );
+    expect(mockReplace).toHaveBeenCalledWith("/workouts/orphan-session");
   });
 
   it("turns a 409 from Start into the blocked state, without the alert", async () => {

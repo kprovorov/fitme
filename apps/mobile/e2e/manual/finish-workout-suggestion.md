@@ -1,11 +1,11 @@
 # Finish workout suggestion (FIT-55): regression coverage
 
-After the last untracked set of an active workout session is saved, the app suggests finishing the workout. This happens at most once per session, and on both workout session routes:
+After the last untracked set of an active workout is saved, the app suggests finishing the workout. This happens at most once per workout, and on both workout routes:
 
-- **Plan route**: `/plans/:planId/routines/:routineId/sessions/:sessionId`, opened from a routine card (Home or plan screen).
-- **Session route**: `/workout-sessions/:workoutSessionId`, opened from a link, e.g. `xcrun simctl openurl booted fitme://workout-sessions/<session id>`.
+- **Plan route**: `/plans/:planId/routines/:routineId/workouts/:workoutId`, opened from a routine card (Home or plan screen).
+- **Workout route**: `/workouts/:workoutId`, opened from a link, e.g. `open fitme://workouts/<workout id>` through the simulator's `agent-device` command (`docs/agents/ui.md`).
 
-On both routes, sets are tracked on the exercise screen (`.../sessions/:sessionId/exercises/:exerciseId`), which is usually where the suggestion appears. If the user goes back before the save lands, it appears on the route's own session screen instead.
+On both routes, sets are tracked on the exercise screen (`.../workouts/:workoutId/exercises/:exerciseId`), which is usually where the suggestion appears. If the user goes back before the save lands, it appears on the route's own workout screen instead.
 
 ## Automated coverage
 
@@ -73,7 +73,7 @@ Run each section on **both routes**. Start with a fresh session of a routine wit
 - [ ] On a slow connection, track the last set and go back right away: the sheet appears on the session screen, and Finish opens Summary.
 - [ ] Open a fully tracked session that was never suggested: no sheet on load.
 - [ ] Leave the session while the sheet is open (e.g. kill the app), then reopen it: no sheet. Track a newly added set: still no sheet.
-- [ ] Open a finished session (a link to `/workout-sessions/<id>` of a finished session): no sheet, even after logging a remaining set.
+- [ ] Open a finished workout (a link to its `/workouts/<id>`): no sheet, even after logging a remaining set.
 - [ ] A session with an exercise that has no sets: tracking all other sets shows no sheet.
 
 ### Other sessions

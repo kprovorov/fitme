@@ -350,7 +350,7 @@ describe.each([
     await fireEvent.press(card);
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/workout-sessions/${SESSION_ID}/summary`,
+      `/workouts/${SESSION_ID}/summary`,
     ]);
   });
 
@@ -381,7 +381,7 @@ describe.each([
     await fireEvent.press(card);
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/plan-1/routines/routine-of-${SESSION_ID}/sessions/${SESSION_ID}`,
+      `/plans/plan-1/routines/routine-of-${SESSION_ID}/workouts/${SESSION_ID}`,
     ]);
   });
 

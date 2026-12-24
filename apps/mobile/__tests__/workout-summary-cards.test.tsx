@@ -22,8 +22,8 @@ import { Slot, usePathname } from "expo-router";
 import { useEffect } from "react";
 import { Text } from "react-native";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { SUMMARY_MUSCLE_MAP } from "~/components/views/workout-session-summary-view";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -116,11 +116,11 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const SUMMARY = "/workout-sessions/s1/summary";
+const SUMMARY = "/workouts/s1/summary";
 const CELEBRATION = `${SUMMARY}?celebrate=true`;
 
 const SQUAT_SCREEN =
-  "/plans/plan-1/routines/routine-1/sessions/s1/exercises/s1-e1";
+  "/plans/plan-1/routines/routine-1/workouts/s1/exercises/s1-e1";
 
 const TROPHY = "symbol:trophy.fill";
 const CHEVRON = "symbol:chevron.right";
@@ -161,10 +161,9 @@ const open = async (path: string) => {
       "(tabs)/_layout": TabsStub,
       "(tabs)/index": HomeStub,
       _layout: Layout,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
         WorkoutSessionExerciseScreen,
-      "workout-sessions/[workoutSessionId]/summary":
-        WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
     },
     path
   );

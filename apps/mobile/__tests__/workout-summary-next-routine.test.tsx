@@ -18,9 +18,9 @@ import { useEffect } from "react";
 import { Alert, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/index";
-import WorkoutSessionRoute from "~/app/workout-sessions/[workoutSessionId]";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { SUMMARY_NEXT_ROUTINE } from "~/components/workout-sessions/summary-next-routine";
 import { SUMMARY_THIS_WEEK } from "~/components/workout-sessions/summary-this-week";
@@ -105,8 +105,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 }));
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/sessions/s1` as const;
-const SUMMARY = "/workout-sessions/s1/summary";
+const SESSION = `${ROUTINE}/workouts/s1` as const;
+const SUMMARY = "/workouts/s1/summary";
 
 const FINISH_BUTTON = "finish-workout-button";
 
@@ -166,11 +166,10 @@ const open = async (path: string, ...pushed: Href[]) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
-      "plans/[planId]/routines/[routineId]/sessions/[sessionId]/index":
+      "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
         PlanWorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]": WorkoutSessionRoute,
-      "workout-sessions/[workoutSessionId]/summary":
-        WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]": WorkoutSessionRoute,
+      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
     },
     path
   );
@@ -295,7 +294,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, prefix) => {
       id: "done",
       routineId: "routine-1",
     });
-    await open("/workout-sessions/done/summary");
+    await open("/workouts/done/summary");
 
     expect(row()).toBeNull();
     expect(fakePublicApi.count("GET /v1/plans/active")).toBe(0);

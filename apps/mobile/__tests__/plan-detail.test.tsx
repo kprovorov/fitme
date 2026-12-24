@@ -355,7 +355,7 @@ describe("the Plan screen, in English", () => {
 
     expect(
       screen.getByTestId(
-        "link:/plans/plan-1/routines/routine-1/sessions/session-1"
+        "link:/plans/plan-1/routines/routine-1/workouts/session-1"
       )
     ).toBeTruthy();
     expect(screen.getAllByText("To Workout")).toHaveLength(1);

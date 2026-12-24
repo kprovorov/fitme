@@ -180,7 +180,7 @@ const RootLayout = () => {
               }}
             />
             <Stack.Screen
-              name="workout-sessions/[workoutSessionId]/exercise-picker"
+              name="workouts/[workoutId]/exercise-picker"
               options={{
                 headerShown: true,
                 presentation: "pageSheet",

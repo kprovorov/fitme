@@ -29,8 +29,8 @@ import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
 import {
   closePlanUpdatePrompt,
@@ -160,7 +160,7 @@ const BENCH_PRESS = /^Bench Press/u;
 
 const TROPHY = "symbol:trophy.fill";
 
-const SESSION_SCREEN = "/plans/plan-1/routines/routine-1/sessions/s1";
+const SESSION_SCREEN = "/plans/plan-1/routines/routine-1/workouts/s1";
 
 // Each test mounts a whole screen and steps through many requests.
 jest.setTimeout(30_000);
@@ -182,7 +182,7 @@ const mountExercise = (exerciseId: string) => {
   mockParams.current = {
     exerciseId,
     planId: "plan-1",
-    sessionId: "s1",
+    workoutId: "s1",
     routineId: "routine-1",
   };
 
@@ -190,7 +190,7 @@ const mountExercise = (exerciseId: string) => {
 };
 
 const mountSummary = () => {
-  mockParams.current = { workoutSessionId: "s1" };
+  mockParams.current = { workoutId: "s1" };
 
   return mount(<WorkoutSessionSummaryScreen />);
 };
@@ -464,7 +464,7 @@ describe("the Workout Summary", () => {
     await fireEvent.press(screen.getByLabelText("Squat, 1 set"));
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/plans/plan-1/routines/routine-1/sessions/s1/exercises/s1-e2",
+      "/plans/plan-1/routines/routine-1/workouts/s1/exercises/s1-e2",
     ]);
   });
 
@@ -664,7 +664,7 @@ describe("start and Finish", () => {
     await settle(queryClient);
     const [started] = backend.sessions;
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/plan-1/routines/routine-1/sessions/${started?.id}`,
+      `/plans/plan-1/routines/routine-1/workouts/${started?.id}`,
     ]);
 
     // The pushed route's screen, in the same app.
@@ -702,13 +702,13 @@ describe("start and Finish", () => {
       pushedRoutes().map(({ params, pathname }) => ({ params, pathname }))
     ).toEqual([
       {
-        params: { celebrate: "true", workoutSessionId: "s1" },
-        pathname: "/workout-sessions/[workoutSessionId]/summary",
+        params: { celebrate: "true", workoutId: "s1" },
+        pathname: "/workouts/[workoutId]/summary",
       },
     ]);
 
     // The pushed route's screen, in the same app.
-    mockParams.current = { celebrate: "true", workoutSessionId: "s1" };
+    mockParams.current = { celebrate: "true", workoutId: "s1" };
     await render(
       <QueryClientProvider client={queryClient}>
         <WorkoutSessionSummaryScreen />
@@ -738,7 +738,7 @@ describe("start and Finish", () => {
     expect(fakePublicApi.count(START)).toBe(1);
     expect(backend.sessions).toHaveLength(1);
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      "/plans/plan-1/routines/routine-1/sessions/resumed",
+      "/plans/plan-1/routines/routine-1/workouts/resumed",
     ]);
 
     await render(
@@ -873,7 +873,7 @@ describe("a late Start or Finish answer", () => {
       )
     ).toMatchObject({ finished_at: expect.any(String), id: "s1" });
     expect(pushedRoutes().map(({ params }) => params)).toEqual([
-      { celebrate: "true", workoutSessionId: "s1" },
+      { celebrate: "true", workoutId: "s1" },
     ]);
   });
 
@@ -915,7 +915,7 @@ describe("a late Start or Finish answer", () => {
       expect(fakePublicApi.count(READ)).toBe(1);
       expect(shownSecondSet()).toBe(6);
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-        "/plans/plan-1/routines/routine-1/sessions/resumed",
+        "/plans/plan-1/routines/routine-1/workouts/resumed",
       ]);
     });
 
@@ -945,7 +945,7 @@ describe("a late Start or Finish answer", () => {
         )?.isInvalidated
       ).toBe(true);
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-        "/plans/plan-1/routines/routine-1/sessions/resumed",
+        "/plans/plan-1/routines/routine-1/workouts/resumed",
       ]);
       await render(
         <QueryClientProvider client={queryClient}>

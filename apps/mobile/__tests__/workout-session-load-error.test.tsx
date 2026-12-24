@@ -14,8 +14,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
 import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
@@ -143,7 +143,7 @@ const SCREENS: ScreenCase[] = [
       mockParams.current = {
         exerciseId: "s1-e1",
         planId: "plan-1",
-        sessionId: "s1",
+        workoutId: "s1",
         routineId: "routine-1",
       };
 
@@ -157,7 +157,7 @@ const SCREENS: ScreenCase[] = [
   },
   {
     mountScreen: () => {
-      mockParams.current = { workoutSessionId: "s1" };
+      mockParams.current = { workoutId: "s1" };
 
       return mount(<WorkoutSessionSummaryScreen />);
     },

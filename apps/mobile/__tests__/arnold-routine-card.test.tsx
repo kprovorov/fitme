@@ -435,7 +435,7 @@ describe.each([
 
     expect(started).toBeDefined();
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/routines/${UPPER_A}/sessions/${started?.id}`,
+      `/plans/${PLAN_ID}/routines/${UPPER_A}/workouts/${started?.id}`,
     ]);
   });
 
@@ -451,7 +451,7 @@ describe.each([
     );
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/routines/${UPPER_A}/sessions/s-a`,
+      `/plans/${PLAN_ID}/routines/${UPPER_A}/workouts/s-a`,
     ]);
   });
 
@@ -472,7 +472,7 @@ describe.each([
     );
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/routines/${UPPER_B}/sessions/s-b`,
+      `/plans/${PLAN_ID}/routines/${UPPER_B}/workouts/s-b`,
     ]);
   });
 
@@ -599,7 +599,7 @@ describe.each([
 
     expect(started).toBeDefined();
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/${PLAN_ID}/routines/${UPPER_A}/sessions/${started?.id}`,
+      `/plans/${PLAN_ID}/routines/${UPPER_A}/workouts/${started?.id}`,
     ]);
   });
 });

@@ -196,21 +196,36 @@ describe("screen events", () => {
     it("names the Routine screen and the routes under it by their templates", async () => {
       await openAppRoutes("/");
       await push("/plans/plan-1/routines/routine-1");
-      await push("/plans/plan-1/routines/routine-1/sessions/session-1");
+      await push("/plans/plan-1/routines/routine-1/workouts/session-1");
       await push(
-        "/plans/plan-1/routines/routine-1/sessions/session-1/exercises/exercise-1"
+        "/plans/plan-1/routines/routine-1/workouts/session-1/exercises/exercise-1"
       );
 
       expect(
         screen.getByText(
-          "plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index"
+          "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index"
         )
       ).toBeTruthy();
       expect(sentAnalytics.screens()).toEqual([
         "/(tabs)/(home)",
         "/plans/[planId]/routines/[routineId]",
-        "/plans/[planId]/routines/[routineId]/sessions/[sessionId]",
-        "/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]",
+        "/plans/[planId]/routines/[routineId]/workouts/[workoutId]",
+        "/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]",
+      ]);
+    });
+
+    it("names a Workout's own screens by their templates", async () => {
+      await openAppRoutes("/");
+      await push("/workouts/session-1");
+      await push("/workouts/session-1/exercise-picker");
+      await push("/workouts/session-1/summary?celebrate=true");
+
+      expect(screen.getByText("workouts/[workoutId]/summary")).toBeTruthy();
+      expect(sentAnalytics.screens()).toEqual([
+        "/(tabs)/(home)",
+        "/workouts/[workoutId]",
+        "/workouts/[workoutId]/exercise-picker",
+        "/workouts/[workoutId]/summary",
       ]);
     });
 
@@ -232,6 +247,11 @@ describe("screen events", () => {
       "/plans/plan-1/workouts/routine-1/sessions/session-1",
       "/plans/plan-1/workouts/routine-1/sessions/session-1/exercises/exercise-1",
       "/plans/plan-1/edit/workouts/routine-key",
+      "/plans/plan-1/routines/routine-1/sessions/session-1",
+      "/plans/plan-1/routines/routine-1/sessions/session-1/exercises/exercise-1",
+      "/workout-sessions/session-1",
+      "/workout-sessions/session-1/exercise-picker",
+      "/workout-sessions/session-1/summary",
     ])(
       "answers the old path %s with the not-found screen",
       async (location) => {

@@ -18,7 +18,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import EquipmentSheet from "~/app/equipment";
 import MusclesSheet from "~/app/muscles";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import {
   getEquipmentChoice,
   setEquipmentChoice,
@@ -95,7 +95,7 @@ const SESSION_ID = "s1";
 const openPicker = async (
   params: { muscleGroup?: string; replaceExerciseId?: string } = {}
 ) => {
-  mockParams.current = { ...params, workoutSessionId: SESSION_ID };
+  mockParams.current = { ...params, workoutId: SESSION_ID };
   client = createTestQueryClient();
 
   const { unmount } = await render(

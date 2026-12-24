@@ -17,7 +17,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionSummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
 import { i18n } from "~/lib/i18n";
 import {
@@ -166,7 +166,7 @@ const mount = async (children: ReactNode) => {
 };
 
 beforeEach(() => {
-  mockParams.current = { celebrate: "true", workoutSessionId: "session-1" };
+  mockParams.current = { celebrate: "true", workoutId: "session-1" };
   mockSessions.current = [longSession];
   serveExercises([
     fakeExercise("bench-press", {

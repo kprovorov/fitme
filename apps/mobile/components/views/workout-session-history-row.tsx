@@ -110,7 +110,7 @@ const WorkoutSessionHistoryRow = ({
   );
 
   return (
-    <Link asChild href={href ?? `/workout-sessions/${entry.id}/summary`}>
+    <Link asChild href={href ?? `/workouts/${entry.id}/summary`}>
       <Pressable
         accessibilityLabel={
           records.length > 0

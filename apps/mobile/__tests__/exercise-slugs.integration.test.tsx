@@ -18,10 +18,10 @@ import type { ReactNode } from "react";
 
 import PlanScreen from "~/app/plans/[planId]/index";
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
-import HistorySessionScreen from "~/app/workout-sessions/[workoutSessionId]";
-import ExercisePickerScreen from "~/app/workout-sessions/[workoutSessionId]/exercise-picker";
-import SummaryScreen from "~/app/workout-sessions/[workoutSessionId]/summary";
+import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
+import SummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import {
@@ -168,8 +168,7 @@ const renderScreen = async (
         <Screen />
         <PushedRoutes
           screens={{
-            "/workout-sessions/[workoutSessionId]/exercise-picker":
-              ExercisePickerScreen,
+            "/workouts/[workoutId]/exercise-picker": ExercisePickerScreen,
           }}
         />
       </InAppLanguage>
@@ -255,7 +254,7 @@ describe("a Plan", () => {
 describe("a Workout Session", () => {
   it("names its Exercises from the library and by their slug when unknown", async () => {
     seedSession();
-    await renderScreen(HistorySessionScreen, { workoutSessionId: "s1" });
+    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Squat")).resolves.toBeTruthy();
     await expect(screen.findByText("Chest")).resolves.toBeTruthy();
@@ -269,7 +268,7 @@ describe("a Workout Session", () => {
     await renderScreen(PlanSessionExerciseScreen, {
       exerciseId: "s1-e2",
       planId: "plan-1",
-      sessionId: "s1",
+      workoutId: "s1",
       routineId: "routine-of-s1",
     });
 
@@ -282,7 +281,7 @@ describe("a Workout Session", () => {
     await renderScreen(PlanSessionExerciseScreen, {
       exerciseId: "s1-e1",
       planId: "plan-1",
-      sessionId: "s1",
+      workoutId: "s1",
       routineId: "routine-of-s1",
     });
 
@@ -293,7 +292,7 @@ describe("a Workout Session", () => {
 
   it("adds an Exercise by its slug", async () => {
     seedSession();
-    await renderScreen(HistorySessionScreen, { workoutSessionId: "s1" });
+    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
 
     await fireEvent.press(await screen.findByText("Add Exercise"));
     // Tapping Lunge's row in the picker adds it.
@@ -313,7 +312,7 @@ describe("a Workout Session", () => {
 
   it("replaces an Exercise by its slug", async () => {
     seedSession();
-    await renderScreen(HistorySessionScreen, { workoutSessionId: "s1" });
+    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
 
     const [replaceSquat] = await screen.findAllByLabelText("Replace");
     await fireEvent.press(replaceSquat);
@@ -339,7 +338,7 @@ describe("a Workout Session", () => {
 describe("a Workout Session's summary", () => {
   it("names its Exercises from the library and by their slug when unknown", async () => {
     seedSession(true);
-    await renderScreen(SummaryScreen, { workoutSessionId: "s1" });
+    await renderScreen(SummaryScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Squat")).resolves.toBeTruthy();
     expect(screen.getByText("Mystery move")).toBeTruthy();
@@ -383,7 +382,7 @@ describe("a slug the Library no longer has", () => {
 
   it("shows a Workout Session's Exercise by its slug's name, with no thumbnail", async () => {
     seedOldSlugSession();
-    await renderScreen(HistorySessionScreen, { workoutSessionId: "s1" });
+    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Barbell back squat")).resolves.toBeTruthy();
     expect(screen.getByTestId("thumbnail:none")).toBeTruthy();

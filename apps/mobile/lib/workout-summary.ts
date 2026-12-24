@@ -10,14 +10,14 @@
 /** The Summary's route params: the celebration is `celebrate=true`. */
 export interface SummaryParams {
   celebrate?: string;
-  workoutSessionId: string;
+  workoutId: string;
 }
 
 /** The Summary of `sessionId`, as the app's own Finish opens it. */
 export const celebrationHref = (sessionId: string) =>
   ({
-    params: { celebrate: "true", workoutSessionId: sessionId },
-    pathname: "/workout-sessions/[workoutSessionId]/summary",
+    params: { celebrate: "true", workoutId: sessionId },
+    pathname: "/workouts/[workoutId]/summary",
   }) as const;
 
 /** Whether the Summary's params mark the celebration. */

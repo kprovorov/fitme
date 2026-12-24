@@ -21,7 +21,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Alert } from "react-native";
 
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/sessions/[sessionId]/exercises/[exerciseId]/index";
+import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
 import { i18n, useAppLanguageSync } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -51,7 +51,7 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({
     exerciseId: "s1-e1",
     planId: "plan-1",
-    sessionId: "s1",
+    workoutId: "s1",
     routineId: "routine-of-s1",
   }),
   useNavigation: () => ({ getState: () => ({ index: 0, routes: [{}] }) }),

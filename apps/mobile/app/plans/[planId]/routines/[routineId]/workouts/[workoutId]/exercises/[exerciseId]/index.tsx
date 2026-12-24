@@ -135,8 +135,8 @@ const useAddExercise = ({
         // the picker, so nothing else would.
         Keyboard.dismiss();
         router.push({
-          params: { opener, workoutSessionId: sessionId },
-          pathname: "/workout-sessions/[workoutSessionId]/exercise-picker",
+          params: { opener, workoutId: sessionId },
+          pathname: "/workouts/[workoutId]/exercise-picker",
         });
       }
     });
@@ -264,12 +264,12 @@ const WorkoutSessionExerciseScreen = () => {
   const {
     planId: _planId,
     routineId: _routineId,
-    sessionId,
+    workoutId: sessionId,
     exerciseId,
   } = useLocalSearchParams<{
     planId: string;
     routineId: string;
-    sessionId: string;
+    workoutId: string;
     exerciseId: string;
   }>();
 

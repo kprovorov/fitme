@@ -26,7 +26,7 @@ interface WorkoutSessionViewProps {
 interface ExercisePickerParams {
   muscleGroup?: string;
   replaceExerciseId: string;
-  workoutSessionId: string;
+  workoutId: string;
 }
 
 const WorkoutSessionView = ({
@@ -61,8 +61,8 @@ const WorkoutSessionView = ({
 
   const openPicker = useCallback(() => {
     router.push({
-      params: { workoutSessionId: sessionId },
-      pathname: "/workout-sessions/[workoutSessionId]/exercise-picker",
+      params: { workoutId: sessionId },
+      pathname: "/workouts/[workoutId]/exercise-picker",
     });
   }, [router, sessionId]);
 
@@ -100,7 +100,7 @@ const WorkoutSessionView = ({
 
     const params: ExercisePickerParams = {
       replaceExerciseId: exerciseId,
-      workoutSessionId: sessionId,
+      workoutId: sessionId,
     };
 
     if (muscleGroup) {
@@ -109,7 +109,7 @@ const WorkoutSessionView = ({
 
     router.push({
       params: { ...params },
-      pathname: "/workout-sessions/[workoutSessionId]/exercise-picker",
+      pathname: "/workouts/[workoutId]/exercise-picker",
     });
   };
 
