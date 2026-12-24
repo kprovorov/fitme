@@ -11,6 +11,7 @@ import { SET_NOTE_SENTRY_LABEL, SetNote } from "~/components/notes/set-note";
 import { SymbolImage } from "~/components/symbol-image";
 import type { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import { dropGoneAddedSet } from "~/hooks/added-sets";
+import { hasMovedOnFrom } from "~/hooks/ended-workout-session";
 import { reportWorkoutSetTracked } from "~/hooks/finish-workout-suggestion";
 import { useNoteRateLimitWait } from "~/hooks/note-editing";
 import { useOpenSetNote } from "~/hooks/open-set-note";
@@ -438,8 +439,18 @@ const useSetSaveError = (
     const waitSeconds = rateLimitedFor(error);
 
     // The row is gone: a toast, naming the Exercise, since the User may be
-    // anywhere in the session by now.
+    // anywhere in the session by now. Not once the session has ended (its
+    // screens moved on, it reads finished, or its read was dropped as
+    // gone), whatever the failure: no retry could land.
     if (!isShown.current) {
+      const read = queryClient.getQueryData<WorkoutSession>(
+        useWorkoutSessionQuery.getKey({ sessionId })
+      );
+
+      if (!read || read.finished_at || hasMovedOnFrom(queryClient, sessionId)) {
+        return;
+      }
+
       showToast(
         waitSeconds === null
           ? t("sets.errors.saveNamed", { exercise: shownName.current })

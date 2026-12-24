@@ -393,6 +393,35 @@ describe("a set's save failing after the Workout Session Exercise screen is left
   });
 
   it.each([
+    ["a network failure", "network" as const],
+    ["a 429", RATE_LIMITED],
+  ])(
+    "says nothing for %s once the screens moved on from a session finished elsewhere",
+    async (_, failure) => {
+      await open(ROUTINE, SESSION, EXERCISE);
+      const fail = await holdSave(LOG_SET, 2);
+      await goBack();
+      Object.assign(backend.sessions[0], {
+        finished_at: "2026-10-08T11:00:00.000Z",
+      });
+      // A read noticing the finish, as a poll or a return to the app would.
+      await act(async () => {
+        await queryClient.refetchQueries({
+          queryKey: ["workout-session", { sessionId: "s1" }],
+        });
+      });
+      await until(() => pathname === SUMMARY);
+      await fail(failure);
+
+      expect(pathname).toBe(SUMMARY);
+      expect(toasts(TOAST)).toEqual([]);
+      expect(
+        toasts("Couldn't save your Squat set. Try again in 30 s.")
+      ).toEqual([]);
+    }
+  );
+
+  it.each([
     ["signed out", null],
     ["another User signed in", "user_other"],
   ])("shows nothing once %s", async (_, userId) => {
