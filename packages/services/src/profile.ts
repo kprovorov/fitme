@@ -1,6 +1,12 @@
 import { getWeightLabel } from "@fitme/core/labels";
 import { measurementSystems } from "@fitme/core/models";
-import type { Gender, MeasurementSystem } from "@fitme/core/models";
+import type {
+  ExperienceLevel,
+  Gender,
+  Goal,
+  MeasurementSystem,
+  Place,
+} from "@fitme/core/models";
 import {
   personalRecords,
   plans,
@@ -35,15 +41,42 @@ const unitsFor = (measurementSystem: string) => {
 /** The units every height and weight of a User is stored and shown in. */
 export type ProfileUnits = ReturnType<typeof unitsFor>;
 
-/** A User's Profile, as the app's onboarding wrote it, plus its units. */
-export interface ProfileWithUnits {
-  age: number;
-  gender: string;
-  height: number;
+/**
+ * How the User wants to train (ADR 0034), with the names, lists and bounds a
+ * Plan's details have, each `null` until they say. A Plan keeps its own
+ * copies: none of these ever changes a Plan or the Weekly goal. Read as
+ * stored, plain strings like `gender`: a value outside today's lists is shown
+ * as it is rather than dropped.
+ */
+export interface TrainingPreferences {
+  experience_level: string | null;
+  frequency: number | null;
+  goal: string | null;
+  place: string | null;
+  /** In minutes. */
+  workout_duration: number | null;
+}
+
+/**
+ * A User's Profile plus its units. Gender, age, height and weight may be
+ * empty (ADR 0035), answered as `null`, never `0`.
+ *
+ * `getProfile` always answers every Training preference; they're optional in
+ * the type only so a Profile built by hand before the Public API, MCP and
+ * Arnold carried them still type-checks.
+ */
+export interface ProfileWithUnits extends Partial<TrainingPreferences> {
+  age: number | null;
+  gender: string | null;
+  height: number | null;
   measurement_system: string;
   units: ProfileUnits;
-  weight: number;
+  weight: number | null;
 }
+
+/** A numeric column (which arrives as a string) as a number, `null` kept. */
+const numericOrNull = (value: string | null) =>
+  value === null ? null : Number(value);
 
 /**
  * The User's Profile with its units, in `tx` (from `asUser`), or `null` when
@@ -56,10 +89,15 @@ export const getProfile = async (
   const [profile] = await tx
     .select({
       age: profiles.age,
+      experienceLevel: profiles.experienceLevel,
+      frequency: profiles.frequency,
       gender: profiles.gender,
+      goal: profiles.goal,
       height: profiles.height,
       measurementSystem: profiles.measurementSystem,
+      place: profiles.place,
       weight: profiles.weight,
+      workoutDuration: profiles.workoutDuration,
     })
     .from(profiles)
     .where(eq(profiles.userId, userId));
@@ -70,12 +108,17 @@ export const getProfile = async (
 
   return {
     age: profile.age,
+    experience_level: profile.experienceLevel,
+    frequency: profile.frequency,
     gender: profile.gender,
+    goal: profile.goal,
     // numeric columns arrive as strings; PostgREST returned numbers
-    height: Number(profile.height),
+    height: numericOrNull(profile.height),
     measurement_system: profile.measurementSystem,
+    place: profile.place,
     units: unitsFor(profile.measurementSystem),
-    weight: Number(profile.weight),
+    weight: numericOrNull(profile.weight),
+    workout_duration: profile.workoutDuration,
   };
 };
 
@@ -100,8 +143,21 @@ export const lockProfileUnits = async (
   return profile === undefined ? null : unitsFor(profile.measurementSystem);
 };
 
+/**
+ * Training preferences to change: each one given is set, `null` clears it,
+ * and one left out stays as it is. Never touches a Plan or the Weekly goal.
+ */
+export interface TrainingPreferenceChanges {
+  experience_level?: ExperienceLevel | null;
+  frequency?: number | null;
+  goal?: Goal | null;
+  place?: Place | null;
+  /** In minutes. */
+  workout_duration?: number | null;
+}
+
 /** Fields of a Profile to change; omitted ones stay as they are. */
-export interface ProfileChanges {
+export interface ProfileChanges extends TrainingPreferenceChanges {
   age?: number;
   gender?: Gender;
   /** In the unit of the resulting measurement system (cm or in). */
@@ -111,6 +167,19 @@ export interface ProfileChanges {
   /** In the unit of the resulting measurement system (kg or lbs). */
   weight?: number;
 }
+
+/** The Training preferences `changes` gives, as columns to write. */
+const trainingPreferenceColumns = (changes: TrainingPreferenceChanges) => ({
+  ...(changes.experience_level !== undefined && {
+    experienceLevel: changes.experience_level,
+  }),
+  ...(changes.frequency !== undefined && { frequency: changes.frequency }),
+  ...(changes.goal !== undefined && { goal: changes.goal }),
+  ...(changes.place !== undefined && { place: changes.place }),
+  ...(changes.workout_duration !== undefined && {
+    workoutDuration: changes.workout_duration,
+  }),
+});
 
 const isImperial = (system: string) => system === "us" || system === "uk";
 
@@ -271,6 +340,7 @@ export const updateProfile = async (
     ...(gender !== undefined && { gender }),
     ...(height !== undefined && { height: String(height) }),
     ...(weight !== undefined && { weight: String(weight) }),
+    ...trainingPreferenceColumns(changes),
   };
 
   if (Object.keys(fields).length > 0) {
@@ -280,12 +350,19 @@ export const updateProfile = async (
   return await getProfile(tx, userId);
 };
 
-/** A whole Profile, every field given. */
-export type WholeProfile = Required<ProfileChanges>;
+/**
+ * A whole Profile: every field given but the Training preferences, which a
+ * new Profile leaves empty and an existing one keeps when left out, so an
+ * older build never clears one.
+ */
+export type WholeProfile = Required<
+  Omit<ProfileChanges, keyof TrainingPreferenceChanges>
+> &
+  TrainingPreferenceChanges;
 
 /**
  * Creates the User's Profile in `tx` (from `asUser`), or replaces the one
- * they have exactly as `updateProfile` with every field would: a new
+ * they have exactly as `updateProfile` with every field given would: a new
  * measurement system first converts every stored height and weight of the
  * User, then the given height and weight are written as they are. Answers
  * whether it created the Profile, and the Profile with its units.
@@ -321,6 +398,7 @@ export const replaceProfile = async (
       measurementSystem: profile.measurement_system,
       userId,
       weight: String(profile.weight),
+      ...trainingPreferenceColumns(profile),
     })
     .onConflictDoNothing({ target: profiles.userId })
     .returning({ id: profiles.id });
