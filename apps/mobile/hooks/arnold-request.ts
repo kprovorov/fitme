@@ -32,6 +32,14 @@ export type KeptArnoldRequestStatus = "failed" | "sending" | "waiting";
 
 export interface KeptArnoldRequest {
   /**
+   * How many messages Arnold had echoed in the Conversation when it last
+   * went into it, `null` before it ever did: its echo is looked for after
+   * that, by its text, by whichever screen shows the Conversation, so a
+   * runtime remounted before the echo still recognises a request Arnold has
+   * taken rather than offer it again.
+   */
+  echoedBefore: number | null;
+  /**
    * This handover's own id: a send answers for the request it sent, never
    * one handed over after it.
    */
@@ -79,7 +87,14 @@ const keptFor = (owner: string): KeptArnoldRequest | null =>
 /** Keeps `text` for `owner`, to go out once the screen can send it. */
 export const keepArnoldRequest = (owner: string, text: string) => {
   nextId += 1;
-  set({ id: nextId, ignoreLocalPro: false, owner, status: "waiting", text });
+  set({
+    echoedBefore: null,
+    id: nextId,
+    ignoreLocalPro: false,
+    owner,
+    status: "waiting",
+    text,
+  });
 };
 
 /** The request kept for `owner`, or none: another User's is never theirs. */
@@ -103,6 +118,19 @@ export const claimKeptArnoldRequest = (
   set({ ...request, status: "sending" });
 
   return { id: request.id, text: request.text };
+};
+
+/** The request `id` went into the Conversation after `echoedBefore` echoes. */
+export const markKeptArnoldRequestSent = (
+  owner: string,
+  id: number,
+  echoedBefore: number
+) => {
+  const request = keptFor(owner);
+
+  if (request?.id === id) {
+    set({ ...request, echoedBefore });
+  }
 };
 
 /** The request `id` couldn't go out: kept, for Try Again. */

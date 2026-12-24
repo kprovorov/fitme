@@ -68,6 +68,7 @@ import {
   forgetKeptArnoldRequest,
   isAfterPurchaseParam,
   keepArnoldRequest,
+  markKeptArnoldRequestSent,
   retryKeptArnoldRequest,
   useArnoldAccessConfirmed,
   useKeptArnoldRequest,
@@ -236,17 +237,15 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   const echoedRef = useRef(echoed);
   const queryClient = useQueryClient();
 
-  // The request kept after a purchase that this screen put in the
-  // Conversation, with what Arnold had echoed before it. Apart from the
-  // last send, so its echo is recognised even once the send was counted
-  // failed (a turn settling before its echo was seen), never offering
-  // again what Arnold took. Recognised by its text, so the echo of a
+  // The request kept after a purchase, with what Arnold had echoed before
+  // it went into the Conversation (kept with it, outside the runtime). Its
+  // echo is recognised by its text past that point, even once it was counted
+  // failed (a turn settling before its echo was seen, or a screen remounted
+  // before it), so what Arnold took is never offered again, and the echo of a
   // message the User typed after it failed never counts as its own.
-  const keptSendRef = useRef<{
-    echoedBefore: number;
-    id: number;
-    text: string;
-  } | null>(null);
+  const kept = useKeptArnoldRequest(userId);
+  // The kept request this screen sent and hasn't seen echoed yet.
+  const keptInFlightRef = useRef<number | null>(null);
 
   // Arnold took a kept request, so the User has Fitme Pro, which the app's
   // own read may not know yet: read again once his answer has settled (a
@@ -257,18 +256,15 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   useEffect(() => {
     echoedRef.current = echoed;
 
-    const keptSend = keptSendRef.current;
-
     if (
-      keptSend &&
-      echoed > keptSend.echoedBefore &&
-      echoedMessageTexts(events)
-        .slice(keptSend.echoedBefore)
-        .includes(keptSend.text)
+      kept &&
+      kept.echoedBefore !== null &&
+      echoed > kept.echoedBefore &&
+      echoedMessageTexts(events).slice(kept.echoedBefore).includes(kept.text)
     ) {
-      keptSendRef.current = null;
+      keptInFlightRef.current = null;
       refreshProRef.current = true;
-      forgetKeptArnoldRequest(userId, keptSend.id);
+      forgetKeptArnoldRequest(userId, kept.id);
       // Arnold checked their Fitme Pro and let them through.
       confirmArnoldAccess(userId);
     }
@@ -284,7 +280,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       // or its photos.
       void analytics.send("Arnold Message Sent");
     }
-  }, [echoed, events, userId]);
+  }, [echoed, events, kept, userId]);
 
   useEffect(() => {
     if (!isRunning && refreshProRef.current) {
@@ -293,16 +289,16 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     }
   }, [isRunning, queryClient]);
 
-  // A kept request on its way when the screen goes (another User): whether
-  // it went is no longer known here, so it's kept as failed, for Try Again,
-  // rather than lost or sent a second time on its own. The runtime isn't
-  // remounted under one on its way (`ArnoldScreen`).
+  // A kept request on its way when the screen goes: kept as failed, for Try
+  // Again, rather than left sending. Should Arnold have taken it, the next
+  // screen showing the Conversation sees its echo and forgets it first. The
+  // runtime isn't remounted under one on its way (`ArnoldScreen`).
   useEffect(
     () => () => {
-      const keptSend = keptSendRef.current;
+      const keptId = keptInFlightRef.current;
 
-      if (keptSend) {
-        failKeptArnoldRequest(userId, keptSend.id);
+      if (keptId !== null) {
+        failKeptArnoldRequest(userId, keptId);
       }
     },
     [userId]
@@ -440,7 +436,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     // never a second paywall for someone who has just paid (FIT-1321).
     if (refused && refused.kept !== null) {
       // Refused before Arnold took it: no echo of it is coming.
-      keptSendRef.current = null;
+      keptInFlightRef.current = null;
       failKeptArnoldRequest(userId, refused.kept);
 
       return;
@@ -506,7 +502,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     async (
       text: string,
       attachments: readonly ArnoldAttachment[] = [],
-      { kept = null }: { kept?: number | null } = {}
+      { kept: keptId = null }: { kept?: number | null } = {}
     ): Promise<boolean> => {
       // Who the photos belong to, read before the files are: reading them
       // takes a moment, and a User who signs out meanwhile must not have
@@ -522,7 +518,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
         attachments,
         copies: [],
         echoedBefore: echoedRef.current,
-        kept,
+        kept: keptId,
         owner: sentBy,
         text,
       };
@@ -592,12 +588,9 @@ const useArnoldChat = (userId: string, composer: Composer) => {
         return false;
       }
 
-      if (kept !== null) {
-        keptSendRef.current = {
-          echoedBefore: sent.echoedBefore,
-          id: kept,
-          text,
-        };
+      if (keptId !== null) {
+        keptInFlightRef.current = keptId;
+        markKeptArnoldRequestSent(userId, keptId, sent.echoedBefore);
       }
 
       // From here the Conversation carries them: its own count, synced

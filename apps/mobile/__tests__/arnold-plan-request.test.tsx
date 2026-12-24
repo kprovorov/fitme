@@ -503,6 +503,33 @@ describe.each([
     expect(sentTexts()).toEqual([REQUEST]);
   });
 
+  it("forgets it once a screen opened again sees Arnold took it after the first went", async () => {
+    fakeRevenueCat.setPro("renewing");
+    // A Conversation already under way, so the request goes into its session.
+    await mount();
+    await typeAndSend("Hi");
+    await answered();
+    await screen.unmount();
+
+    const release = fakeArnold.holdNextSend();
+    await mountWithRequest();
+    // The screen goes while the request is still on its way to Arnold.
+    await screen.unmount();
+    release();
+
+    await mount();
+    await waitFor(() => {
+      expect(sentTexts()).toEqual(["Hi", REQUEST]);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText(FAKE_ARNOLD_REPLY)).toHaveLength(2);
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(copy.title)).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.tryAgain })).toBeNull();
+  });
+
   it("never offers again a request Arnold has taken", async () => {
     fakeRevenueCat.setPro("renewing");
     await mountWithRequest();
