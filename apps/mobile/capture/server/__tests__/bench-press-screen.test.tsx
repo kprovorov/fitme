@@ -24,7 +24,7 @@ import {
   within,
 } from "@testing-library/react-native";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
 import { advanceHeldClock, holdClock, startClockAt } from "~/capture/app/clock";
 import type { ExpectedElement, SceneExpectation } from "~/capture/server/scene";
 import { LOGGED_BY_FLOW, scene } from "~/capture/server/scenes/bench-press";
@@ -237,7 +237,7 @@ describe.each(["en", "uk"] as const)(
       await render(
         <QueryClientProvider client={queryClient}>
           <InAppLanguage>
-            <WorkoutSessionExerciseScreen />
+            <WorkoutExerciseScreen />
           </InAppLanguage>
         </QueryClientProvider>
       );

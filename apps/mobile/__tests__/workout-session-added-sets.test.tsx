@@ -14,8 +14,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutScreen from "~/components/workouts/workout-screen";
 import { storage } from "~/lib/mmkv";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import {
@@ -67,7 +67,7 @@ jest.mock("~/components/exercises/exercise-image", () => () => null);
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -96,7 +96,7 @@ const mount = async (children: ReactNode) => {
   await settle(queryClient);
 };
 
-const mountSession = () => mount(<WorkoutSessionScreen sessionId="s1" />);
+const mountSession = () => mount(<WorkoutScreen workoutId="s1" />);
 
 const mountExercise = () => {
   mockParams.current = {
@@ -106,7 +106,7 @@ const mountExercise = () => {
     routineId: "routine-1",
   };
 
-  return mount(<WorkoutSessionExerciseScreen />);
+  return mount(<WorkoutExerciseScreen />);
 };
 
 const addSet = async () => {

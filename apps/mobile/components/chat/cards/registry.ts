@@ -7,8 +7,8 @@ import { ProfileCard } from "./profile-card";
 import { RoutineCard } from "./routine-card";
 import type { ArnoldCardRegistry } from "./types";
 import { WeeklyGoalCard } from "./weekly-goal-card";
+import { WorkoutCard } from "./workout-card";
 import { WorkoutOrRoutineCard } from "./workout-or-routine-card";
-import { WorkoutSessionCard } from "./workout-session-card";
 
 export type { ArnoldCardProps, ArnoldCardRegistry } from "./types";
 
@@ -33,5 +33,5 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
   },
   // The Workout card under its old name (ADR 0036): never announced, drawn
   // for a result a Conversation saved before the app announced `workout`.
-  show_workout_session: { announced: false, Card: WorkoutSessionCard },
+  show_workout_session: { announced: false, Card: WorkoutCard },
 };

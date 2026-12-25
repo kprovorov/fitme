@@ -41,7 +41,7 @@ import {
   ROUTINE_CARD,
   ROUTINE_CARD_MORE,
 } from "~/components/chat/cards/routine-card-result";
-import { WORKOUT_SESSION_CARD } from "~/components/chat/cards/workout-session-card-result";
+import { WORKOUT_CARD } from "~/components/chat/cards/workout-card-result";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -588,7 +588,7 @@ describe.each([
     await ask(showWorkout());
 
     expect(screen.getByTestId(ROUTINE_CARD)).toBeTruthy();
-    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+    expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
     expect(fakePublicApi.count("GET /v1/workouts/{id}")).toBe(0);
   });
 

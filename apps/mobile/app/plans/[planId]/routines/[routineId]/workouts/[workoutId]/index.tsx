@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 
-import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
+import WorkoutScreen from "~/components/workouts/workout-screen";
 
-const PlanWorkoutSessionRoute = () => {
+const PlanWorkoutRoute = () => {
   const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
 
-  return <WorkoutSessionScreen sessionId={workoutId} />;
+  return <WorkoutScreen workoutId={workoutId} />;
 };
 
-export default PlanWorkoutSessionRoute;
+export default PlanWorkoutRoute;

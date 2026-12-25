@@ -11,7 +11,7 @@ import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
 
 /**
  * An Exercise's guide, a form sheet over its detail screen or a Workout
- * Session Exercise: the numbered steps, then the common mistakes (Figma's
+ * Exercise: the numbered steps, then the common mistakes (Figma's
  * Exercise Guide frames, FIT-737).
  */
 const ExerciseGuideScreen = () => {

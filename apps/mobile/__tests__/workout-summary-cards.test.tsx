@@ -22,9 +22,9 @@ import { Slot, usePathname } from "expo-router";
 import { useEffect } from "react";
 import { Text } from "react-native";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import { SUMMARY_MUSCLE_MAP } from "~/components/views/workout-session-summary-view";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import { SUMMARY_MUSCLE_MAP } from "~/components/views/workout-summary-view";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -102,7 +102,7 @@ jest.mock("~/components/symbol-image", () => {
   };
 });
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -162,8 +162,8 @@ const open = async (path: string) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
-        WorkoutSessionExerciseScreen,
-      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
+        WorkoutExerciseScreen,
+      "workouts/[workoutId]/summary": WorkoutSummaryScreen,
     },
     path
   );

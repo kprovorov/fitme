@@ -17,7 +17,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import type { Workout } from "~/hooks/queries/workouts";
 import { i18n } from "~/lib/i18n";
 import {
@@ -59,14 +59,11 @@ jest.mock("~/hooks/queries/workouts", () => ({
 
 // This Week reads History and the Weekly goals, which this file doesn't
 // serve: `workout-summary-this-week.test.tsx` covers it in Ukrainian.
-jest.mock("~/components/workout-sessions/summary-this-week", () => () => null);
+jest.mock("~/components/workouts/summary-this-week", () => () => null);
 
 // The Next row reads the active Plan, which this file doesn't serve:
 // `workout-summary-next-routine.test.tsx` covers it in Ukrainian.
-jest.mock(
-  "~/components/workout-sessions/summary-next-routine",
-  () => () => null
-);
+jest.mock("~/components/workouts/summary-next-routine", () => () => null);
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
@@ -186,7 +183,7 @@ afterEach(async () => {
 
 describe("the Workout Summary in Ukrainian", () => {
   it("shows its stats with their units and plural forms", async () => {
-    await mount(<WorkoutSessionSummaryScreen />);
+    await mount(<WorkoutSummaryScreen />);
 
     expect(screen.getByText("ср, 21 жовт. 2026 р.")).toBeTruthy();
     expect(screen.getByText("Тренування завершено!")).toBeTruthy();
@@ -216,7 +213,7 @@ describe("the Workout Summary in Ukrainian", () => {
         ],
       },
     ];
-    await mount(<WorkoutSessionSummaryScreen />);
+    await mount(<WorkoutSummaryScreen />);
 
     expect(
       screen.getByLabelText(

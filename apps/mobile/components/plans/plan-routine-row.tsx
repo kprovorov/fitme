@@ -13,7 +13,7 @@ import type { PlanRoutine } from "~/hooks/queries/plans";
 import { useOwnOpenWorkout } from "~/hooks/queries/workouts";
 import { useI18n } from "~/lib/i18n";
 
-import OpenSessionBar from "./open-session-bar";
+import OpenWorkoutBar from "./open-workout-bar";
 
 /** A thumbnail's side and corner radius, in points. */
 const THUMBNAIL_SIZE = 50;
@@ -36,8 +36,8 @@ interface PlanRoutineRowProps {
  * A Routine of the Plan screen, one row of its Routines card (Figma's
  * Workout Row): its name, its Exercise count, a chevron, and its first
  * Exercises' thumbnails (all of up to five, else four and "+N"). Pressing it
- * opens the Routine screen. With the Routine's session open, the timer bar
- * sits above it and opens that session. A Routine with no Exercise is the row
+ * opens the Routine screen. With the Routine's Workout open, the timer bar
+ * sits above it and opens that Workout. A Routine with no Exercise is the row
  * alone, reading "0 exercises".
  */
 const PlanRoutineRow = ({
@@ -48,7 +48,7 @@ const PlanRoutineRow = ({
   const router = useRouter();
   const { t } = useTranslation();
   const i18n = useI18n();
-  const openSession = useOwnOpenWorkout(routine.id);
+  const openWorkout = useOwnOpenWorkout(routine.id);
 
   const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
@@ -74,10 +74,10 @@ const PlanRoutineRow = ({
     <View className="px-sm">
       {separated ? <Separator /> : null}
       <View className="py-sm gap-3">
-        {openSession ? (
-          <OpenSessionBar
-            href={`/plans/${planId}/routines/${routine.id}/workouts/${openSession.id}`}
-            startedAt={openSession.started_at}
+        {openWorkout ? (
+          <OpenWorkoutBar
+            href={`/plans/${planId}/routines/${routine.id}/workouts/${openWorkout.id}`}
+            startedAt={openWorkout.started_at}
           />
         ) : null}
         <Pressable

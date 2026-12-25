@@ -36,7 +36,7 @@ import {
 } from "~/components/chat/cards/card-shell";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
 import { ROUTINE_CARD } from "~/components/chat/cards/routine-card-result";
-import { WORKOUT_SESSION_CARD } from "~/components/chat/cards/workout-session-card-result";
+import { WORKOUT_CARD } from "~/components/chat/cards/workout-card-result";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -368,7 +368,7 @@ describe.each([
       await mount();
       await ask({ name: "show_workout", output: malformed.output });
 
-      expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+      expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
       expect(screen.queryByTestId(ROUTINE_CARD)).toBeNull();
       expect(screen.queryByTestId(ARNOLD_CARD_GONE)).toBeNull();
       expect(screen.queryByTestId(ARNOLD_CARD_LOADING)).toBeNull();
@@ -384,7 +384,7 @@ describe.each([
       await ask(call());
 
       const card = within(screen.getByTestId(ARNOLD_CARDS)).getByTestId(
-        WORKOUT_SESSION_CARD
+        WORKOUT_CARD
       );
 
       expect(within(card).getByText(`Workout ${SESSION_ID}`)).toBeTruthy();
@@ -394,7 +394,7 @@ describe.each([
       expect(spaced(card.props.accessibilityLabel)).toBe(copy.label);
 
       for (const bubble of screen.getAllByTestId(ARNOLD_BUBBLE)) {
-        expect(within(bubble).queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+        expect(within(bubble).queryByTestId(WORKOUT_CARD)).toBeNull();
       }
 
       await fireEvent.press(card);
@@ -411,7 +411,7 @@ describe.each([
     await mount();
     await ask(showWorkout());
 
-    const card = screen.getByTestId(WORKOUT_SESSION_CARD);
+    const card = screen.getByTestId(WORKOUT_CARD);
 
     expect(within(card).getByText(copy.record)).toBeTruthy();
     expect(spaced(card.props.accessibilityLabel)).toBe(copy.labelWithRecord);
@@ -422,7 +422,7 @@ describe.each([
     await mount();
     await ask(showWorkout());
 
-    const card = screen.getByTestId(WORKOUT_SESSION_CARD);
+    const card = screen.getByTestId(WORKOUT_CARD);
 
     expect(
       within(card).getByText(new RegExp(copy.inProgress, "u"))
@@ -441,14 +441,14 @@ describe.each([
     await mount();
     await ask(showWorkout());
 
-    expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+    expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
 
     backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
     await queryClient.invalidateQueries({ queryKey: ["open-workout"] });
     await settle(queryClient);
 
     expect(screen.getByText(copy.gone)).toBeTruthy();
-    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+    expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
   });
 
   it("shows its skeleton while the session loads", async () => {
@@ -470,7 +470,7 @@ describe.each([
     await settle(queryClient);
 
     expect(screen.queryByTestId(ARNOLD_CARD_LOADING)).toBeNull();
-    expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+    expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
   });
 
   it("says a deleted session is gone, with nothing to open", async () => {
@@ -479,7 +479,7 @@ describe.each([
 
     expect(screen.getByTestId(ARNOLD_CARD_GONE)).toBeTruthy();
     expect(screen.getByText(copy.gone)).toBeTruthy();
-    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+    expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
   });
 
   it("says a session that's another User's is gone", async () => {
@@ -507,7 +507,7 @@ describe.each([
 
     const failed = screen.getByTestId(ARNOLD_CARD_FAILED);
 
-    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+    expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
 
     await fireEvent.press(within(failed).getByText(copy.tryAgain));
     await settle(queryClient);
@@ -535,7 +535,7 @@ describe.each([
     await settle(queryClient);
 
     expect(
-      spaced(screen.getByTestId(WORKOUT_SESSION_CARD).props.accessibilityLabel)
+      spaced(screen.getByTestId(WORKOUT_CARD).props.accessibilityLabel)
     ).toContain(copy.poundsRecord);
   });
 
@@ -553,7 +553,7 @@ describe.each([
     await settle(queryClient);
 
     expect(screen.queryByTestId(ARNOLD_CARD_FAILED)).toBeNull();
-    expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+    expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
   });
 
   it.each(BOTH_NAMES)(
@@ -563,18 +563,16 @@ describe.each([
       await mount();
       await ask(call());
 
-      expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+      expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
 
       await screen.unmount();
       await mount();
 
       await waitFor(() => {
-        expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+        expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
       });
       expect(
-        spaced(
-          screen.getByTestId(WORKOUT_SESSION_CARD).props.accessibilityLabel
-        )
+        spaced(screen.getByTestId(WORKOUT_CARD).props.accessibilityLabel)
       ).toBe(copy.label);
 
       await screen.unmount();
@@ -584,7 +582,7 @@ describe.each([
       await waitFor(() => {
         expect(screen.getByText(copy.gone)).toBeTruthy();
       });
-      expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+      expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
     }
   );
 });
@@ -599,11 +597,11 @@ describe("the Workout Session card on a British device", () => {
     await user.type(screen.getByPlaceholderText("Message Arnold"), "Last one?");
     await user.press(screen.getByLabelText("Send message"));
     await waitFor(() => {
-      expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+      expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
     });
 
-    expect(
-      screen.getByTestId(WORKOUT_SESSION_CARD).props.accessibilityLabel
-    ).toBe("Workout session-1, Thu 8 Oct, 1h 0min, 2 sets, 1,000 kilograms");
+    expect(screen.getByTestId(WORKOUT_CARD).props.accessibilityLabel).toBe(
+      "Workout session-1, Thu 8 Oct, 1h 0min, 2 sets, 1,000 kilograms"
+    );
   });
 });

@@ -18,12 +18,12 @@ import { useEffect } from "react";
 import { Alert, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
-import { SUMMARY_NEXT_ROUTINE } from "~/components/workout-sessions/summary-next-routine";
-import { SUMMARY_THIS_WEEK } from "~/components/workout-sessions/summary-this-week";
+import PlanWorkoutRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutRoute from "~/app/workouts/[workoutId]";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
+import { SUMMARY_NEXT_ROUTINE } from "~/components/workouts/summary-next-routine";
+import { SUMMARY_THIS_WEEK } from "~/components/workouts/summary-this-week";
 import {
   ACTIVE_PLAN_QUERY_KEY,
   useActivePlanQuery,
@@ -90,7 +90,7 @@ jest.mock("~/components/muscle-map", () => ({
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -167,9 +167,9 @@ const open = async (path: string, ...pushed: Href[]) => {
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
-        PlanWorkoutSessionRoute,
-      "workouts/[workoutId]": WorkoutSessionRoute,
-      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
+        PlanWorkoutRoute,
+      "workouts/[workoutId]": WorkoutRoute,
+      "workouts/[workoutId]/summary": WorkoutSummaryScreen,
     },
     path
   );

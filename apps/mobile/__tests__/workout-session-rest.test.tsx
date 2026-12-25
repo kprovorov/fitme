@@ -18,10 +18,10 @@ import { router, Slot } from "expo-router";
 import type { Href } from "expo-router";
 import { Text } from "react-native";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -141,10 +141,10 @@ const open = async (...pushed: Href[]) => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
-        WorkoutSessionExerciseScreen,
+        WorkoutExerciseScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
-        PlanWorkoutSessionRoute,
-      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
+        PlanWorkoutRoute,
+      "workouts/[workoutId]/summary": WorkoutSummaryScreen,
     },
     "/"
   );

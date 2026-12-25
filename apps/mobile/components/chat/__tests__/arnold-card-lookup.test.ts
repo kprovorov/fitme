@@ -10,7 +10,7 @@ import {
   arnoldCardFor,
 } from "~/components/chat/cards/lookup";
 import { RoutineCard } from "~/components/chat/cards/routine-card";
-import { WorkoutSessionCard } from "~/components/chat/cards/workout-session-card";
+import { WorkoutCard } from "~/components/chat/cards/workout-card";
 
 // The cards' imports reach Clerk; the real SDK leaves a handle open.
 jest.mock(
@@ -25,7 +25,7 @@ describe("the card registry", () => {
   it("draws a saved show_workout_session result as the Workout card, never announcing it", () => {
     expect(arnoldCardFor("show_workout_session")).toEqual({
       announced: false,
-      Card: WorkoutSessionCard,
+      Card: WorkoutCard,
     });
   });
 

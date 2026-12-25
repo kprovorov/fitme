@@ -14,8 +14,8 @@ import { ScopedVariables } from "uniwind";
 
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
-import WorkoutSessionSummaryView from "~/components/views/workout-session-summary-view";
-import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
+import WorkoutSummaryView from "~/components/views/workout-summary-view";
+import WorkoutUnavailable from "~/components/workouts/workout-unavailable";
 import { useHeaderItemColors } from "~/hooks/header-item-colors";
 import { useWorkoutQuery } from "~/hooks/queries/workouts";
 import { isCelebration } from "~/lib/workout-summary";
@@ -98,7 +98,7 @@ const ContinueBar = ({
  * Workout tab. The History entry, every other way in, has a back item that
  * goes to the Workout tab when nothing is below, and no Continue.
  */
-const WorkoutSessionSummaryScreen = () => {
+const WorkoutSummaryScreen = () => {
   const params = useLocalSearchParams<SummaryParams & Record<string, string>>();
   const { workoutId } = params;
   const celebrates = isCelebration(params);
@@ -108,9 +108,9 @@ const WorkoutSessionSummaryScreen = () => {
   const itemColors = useHeaderItemColors();
 
   // Finishing shows its answer here with no re-read; opened any other way
-  // the session is read, and a failed read with none shown is the load error.
+  // the Workout is read, and a failed read with none shown is the load error.
   const {
-    data: workoutSession,
+    data: workout,
     error,
     isError,
     refetch,
@@ -151,21 +151,18 @@ const WorkoutSessionSummaryScreen = () => {
     [goBack, itemColors, t]
   );
 
-  const showsContinue = celebrates && workoutSession !== undefined;
+  const showsContinue = celebrates && workout !== undefined;
 
   const renderContent = () => {
-    if (workoutSession) {
+    if (workout) {
       return (
-        <WorkoutSessionSummaryView
-          isCelebration={celebrates}
-          workoutSession={workoutSession}
-        />
+        <WorkoutSummaryView isCelebration={celebrates} workout={workout} />
       );
     }
 
     if (isError) {
       return (
-        <SessionUnavailable
+        <WorkoutUnavailable
           error={error}
           onRetry={retry}
           title={t("workout.loadErrorTitle")}
@@ -196,7 +193,7 @@ const WorkoutSessionSummaryScreen = () => {
               ? renderAndroidBackButton
               : undefined,
           // The celebration drops its back item only once Continue shows: while
-          // the session loads or fails to, back is the only way out.
+          // the Workout loads or fails to, back is the only way out.
           unstable_headerLeftItems: showsContinue ? undefined : backItems,
         }}
       />
@@ -220,4 +217,4 @@ const WorkoutSessionSummaryScreen = () => {
   );
 };
 
-export default WorkoutSessionSummaryScreen;
+export default WorkoutSummaryScreen;

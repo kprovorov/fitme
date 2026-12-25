@@ -108,7 +108,7 @@ jest.mock("~/components/exercises/exercise-image", () => {
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")

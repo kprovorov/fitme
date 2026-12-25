@@ -10,7 +10,7 @@ import {
 } from "~/lib/weekly-goal-progress";
 
 interface WeeklyGoalProgressProps {
-  /** The week's qualifying Workout Sessions. */
+  /** The week's qualifying Workouts. */
   count: number;
   /** The week's Weekly goal, a pip per workout of it. */
   goal: number;

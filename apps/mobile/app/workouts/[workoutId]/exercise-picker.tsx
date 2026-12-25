@@ -33,17 +33,17 @@ import type { ExerciseSummary } from "~/lib/exercises";
 import { workoutEditFailureMessage } from "~/lib/workout-edit-failure";
 
 /**
- * The Exercise picker, a page sheet over an open Workout Session: adds the
- * picked Exercise, or, given `replaceExerciseId` (a Workout Session Exercise),
+ * The Exercise picker, a page sheet over an open Workout: adds the
+ * picked Exercise, or, given `replaceExerciseId` (a Workout Exercise),
  * swaps it in place, starting on `muscleGroup` (the replaced one's first).
  * It searches from the native header search bar, empty on every open, and
  * narrows the list by Muscle group and Equipment through the same pills and
  * sheets as the Library tab, each choice its own per opening.
  * It closes once saved; a failure says so in an alert and keeps it open.
  * Given `opener` (`hooks/exercise-picker-adds.ts`), it tells the Screen that
- * opened it which Workout Session Exercise it added, before closing, but not
+ * opened it which Workout Exercise it added, before closing, but not
  * once it was closed while the add was on its way.
- * It moves on with its Workout Session when that ends elsewhere.
+ * It moves on with its Workout when that ends elsewhere.
  */
 const ExercisePickerScreen = () => {
   const { t } = useTranslation();
@@ -58,7 +58,7 @@ const ExercisePickerScreen = () => {
     muscleGroup,
     opener,
     replaceExerciseId: replacingId,
-    workoutId: sessionId,
+    workoutId,
   } = useLocalSearchParams<{
     muscleGroup?: string;
     opener?: string;
@@ -66,9 +66,9 @@ const ExercisePickerScreen = () => {
     workoutId: string;
   }>();
 
-  // Finished or deleted elsewhere: the session's screens move on, this sheet
-  // included, as from the session screen.
-  useEndedWorkout(sessionId);
+  // Finished or deleted elsewhere: the Workout's screens move on, this sheet
+  // included, as from the Workout screen.
+  useEndedWorkout(workoutId);
 
   // Each opening starts over: the replaced Exercise's first Muscle group, or
   // none, and forgotten once closed.
@@ -84,16 +84,16 @@ const ExercisePickerScreen = () => {
   const equipmentChoiceKey = useMemo(() => newEquipmentChoiceKey(), []);
   useEquipmentChoiceOpening(equipmentChoiceKey, []);
 
-  // The choice sheets it opens close with the session's screens.
+  // The choice sheets it opens close with the Workout's screens.
   useEffect(
     () =>
-      holdWorkoutChoiceKeys(sessionId, [muscleChoiceKey, equipmentChoiceKey]),
-    [equipmentChoiceKey, muscleChoiceKey, sessionId]
+      holdWorkoutChoiceKeys(workoutId, [muscleChoiceKey, equipmentChoiceKey]),
+    [equipmentChoiceKey, muscleChoiceKey, workoutId]
   );
 
   // A failed edit may still have been saved (a lost answer): read again
   // either way.
-  const rereadSession = useCallback(
+  const rereadWorkout = useCallback(
     (_: unknown, error: Error | null) => {
       // One that may have ended is read again at once by the save itself.
       if (!mayMeanWorkoutEnded(error)) {
@@ -106,15 +106,15 @@ const ExercisePickerScreen = () => {
   );
 
   const { mutateAsync: addExercise } = useCreateWorkoutExerciseMutation({
-    onSettled: rereadSession,
+    onSettled: rereadWorkout,
   });
 
   const { mutateAsync: replaceExercise } = useReplaceWorkoutExerciseMutation({
-    onSettled: rereadSession,
+    onSettled: rereadWorkout,
   });
 
   // Closing pops this route: never twice (a save landing after Close or a
-  // swipe down, or a second tap's save), which would pop the session too.
+  // swipe down, or a second tap's save), which would pop the Workout too.
   const left = useRef<boolean>(false);
   const saving = useRef<boolean>(false);
   // While a save is in flight neither choice sheet opens: closing on save
@@ -147,7 +147,7 @@ const ExercisePickerScreen = () => {
         } catch (error) {
           // Finished or deleted meanwhile: its screens move on, this one
           // included.
-          if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
+          if (await hasRefusingWorkoutEnded(queryClient, workoutId, error)) {
             return;
           }
 
@@ -162,7 +162,7 @@ const ExercisePickerScreen = () => {
 
         void analytics.send("Exercise Replaced", {
           exercise_slug: exercise.slug,
-          workout_id: sessionId,
+          workout_id: workoutId,
         });
       } else {
         let added: { id: string };
@@ -170,12 +170,12 @@ const ExercisePickerScreen = () => {
         try {
           added = await addExercise({
             data: { exercise_slug: exercise.slug },
-            workoutId: sessionId,
+            workoutId,
           });
         } catch (error) {
           // Finished or deleted meanwhile: its screens move on, this one
           // included.
-          if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
+          if (await hasRefusingWorkoutEnded(queryClient, workoutId, error)) {
             return;
           }
 
@@ -190,7 +190,7 @@ const ExercisePickerScreen = () => {
 
         void analytics.send("Exercise Added", {
           exercise_slug: exercise.slug,
-          workout_id: sessionId,
+          workout_id: workoutId,
         });
 
         // Only while the picker is still open: closed while the add was on
@@ -209,7 +209,7 @@ const ExercisePickerScreen = () => {
       queryClient,
       replaceExercise,
       replacingId,
-      sessionId,
+      workoutId,
       t,
     ]
   );

@@ -20,10 +20,10 @@ import {
   SET_NUMBER_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
   SET_TARGET_COLUMN_CLASS,
-} from "../forms/workout-session-exercise-set-form";
+} from "../forms/workout-exercise-set-form";
 import { Card, CardTitle } from "../ui/card";
 import { Text } from "../ui/text";
-import SessionLoadError from "../workout-sessions/session-load-error";
+import WorkoutLoadError from "../workouts/workout-load-error";
 
 /** How the screen's scroll asked for the next page. */
 export type ExerciseHistoryTrigger =
@@ -46,7 +46,7 @@ export interface ExerciseHistoryHandle {
 const MS_PER_SECOND = 1000;
 
 interface ExerciseHistoryViewProps {
-  /** The session exercise being logged, left out of its own history. */
+  /** The Workout Exercise being logged, left out of its own history. */
   excludeId?: string;
   /** The Exercise, by its Exercise slug. */
   exerciseSlug: string;
@@ -108,8 +108,8 @@ const HistorySetNote = ({ note }: { note: string }) => (
   </View>
 );
 
-/** One past session: its date, then its logged sets as a table. */
-const SessionTable = ({
+/** One past Workout: its date, then its logged sets as a table. */
+const HistoryEntryTable = ({
   entry,
   weightLabel,
 }: {
@@ -187,7 +187,7 @@ const SessionTable = ({
             <View
               accessibilityLabel={[
                 spokenSet,
-                // A set added during the session had no target.
+                // A set added during the Workout had no target.
                 target === "–" ? null : t("exerciseHistory.target", { target }),
               ]
                 .filter(Boolean)
@@ -214,7 +214,7 @@ const SessionTable = ({
 };
 
 /**
- * Progress: the Exercise's past Workout Sessions read through `GET
+ * Progress: the Exercise's past Workouts read through `GET
  * /v1/workout-exercises`, newest first, each a table of its logged
  * sets in its own page's `weight_unit` (a conversion between two page reads
  * leaves the pages in different units). A page is read at a time, the next
@@ -306,7 +306,7 @@ const ExerciseHistoryView = ({
       <Card variant="ghost">
         <View className="gap-sm">
           <CardTitle>{t("exerciseHistory.title")}</CardTitle>
-          <SessionLoadError
+          <WorkoutLoadError
             error={error}
             message={t("exerciseHistory.loadError")}
             onRetry={retry}
@@ -325,7 +325,7 @@ const ExerciseHistoryView = ({
       <View className="gap-sm">
         <CardTitle>{t("exerciseHistory.title")}</CardTitle>
         {entries.map(({ entry, weightUnit }) => (
-          <SessionTable
+          <HistoryEntryTable
             entry={entry}
             key={entry.id}
             weightLabel={unitName(i18n, weightUnit)}

@@ -21,7 +21,7 @@ import { addDraftExercise, replaceDraftExercise } from "~/lib/plan-draft";
  * `replaceExerciseKey` it swaps that Exercise in place, keeping its sets;
  * otherwise it appends one with its starting sets.
  *
- * It isn't the Workout Session's picker (which writes through the API), but
+ * It isn't the Workout's picker (which writes through the API), but
  * the two share `ExercisesView`: the same header search bar, Muscles pill
  * and sheet, paging and rate-limit behaviour.
  */

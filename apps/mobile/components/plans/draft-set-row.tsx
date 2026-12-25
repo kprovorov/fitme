@@ -10,7 +10,7 @@ import {
   SET_NUMBER_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
   SetCheckCell,
-} from "~/components/forms/workout-session-exercise-set-form";
+} from "~/components/forms/workout-exercise-set-form";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { Text } from "~/components/ui/text";

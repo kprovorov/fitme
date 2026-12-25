@@ -41,12 +41,12 @@ const StartAction = ({
   const { t } = useTranslation();
   const i18n = useI18n();
 
-  // A 409 (another Routine's session opened meanwhile) re-reads the open
-  // Workout Session, which turns the card into Resume.
+  // A 409 (another Routine's Workout opened meanwhile) re-reads the open
+  // Workout, which turns the card into Resume.
   const { isStarting, startWorkout } = useStartWorkout(
     routine.id,
-    (sessionId) => {
-      router.push(workoutPath(plan.id, routine.id, sessionId));
+    (workoutId) => {
+      router.push(workoutPath(plan.id, routine.id, workoutId));
     }
   );
 
@@ -70,14 +70,14 @@ const StartAction = ({
   );
 };
 
-const ResumeAction = ({ openSession }: { openSession: OpenWorkout }) => {
+const ResumeAction = ({ openWorkout }: { openWorkout: OpenWorkout }) => {
   const router = useRouter();
   const { t } = useTranslation();
-  const name = openSession.routine?.name;
+  const name = openWorkout.routine?.name;
 
   const resume = useCallback(
-    () => router.push(openWorkoutPath(openSession)),
-    [router, openSession]
+    () => router.push(openWorkoutPath(openWorkout)),
+    [router, openWorkout]
   );
 
   return (
@@ -121,27 +121,27 @@ interface EmptyHistoryCardProps {
    * (both read, never guessed).
    */
   activePlan: FullPlan | null;
-  /** The User's open Workout Session, `null` with none. */
-  openSession: OpenWorkout | null;
+  /** The User's open Workout, `null` with none. */
+  openWorkout: OpenWorkout | null;
 }
 
 /**
- * History with no finished Workout Session, after Figma's empty state: what
+ * History with no finished Workout, after Figma's empty state: what
  * shows up here, and the one next step (`nextStepOf`, shared with Profile's
- * New user state): Resume the open Workout Session, else Start the active
+ * New user state): Resume the open Workout, else Start the active
  * Plan's Next Routine, else Create a plan.
  */
 export const EmptyHistoryCard = ({
   activePlan,
-  openSession,
+  openWorkout,
 }: EmptyHistoryCardProps) => {
   const { t } = useTranslation();
-  const step = nextStepOf(activePlan, openSession);
+  const step = nextStepOf(activePlan, openWorkout);
 
   let action: ReactNode;
 
   if (step.kind === "resume") {
-    action = <ResumeAction openSession={step.openWorkout} />;
+    action = <ResumeAction openWorkout={step.openWorkout} />;
   } else if (step.kind === "start") {
     action = (
       <StartAction

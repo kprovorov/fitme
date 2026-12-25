@@ -31,7 +31,7 @@ import { GLASS_ENABLED } from "~/components/ui/swift-ui";
 import { Toaster } from "~/components/ui/toast";
 
 import "../global.css";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import { useScreenBackground } from "~/hooks/screen-background";
 import { useScreenEvents } from "~/hooks/screen-events";
 import { CaptureGate } from "~/lib/capture";

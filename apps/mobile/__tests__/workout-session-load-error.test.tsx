@@ -14,9 +14,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import WorkoutScreen from "~/components/workouts/workout-screen";
 import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -85,7 +85,7 @@ jest.mock("~/components/muscle-map", () => ({
   MuscleMapFront: () => null,
 }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -134,7 +134,7 @@ const WORKOUT_TITLE = {
 
 const SCREENS: ScreenCase[] = [
   {
-    mountScreen: () => mount(<WorkoutSessionScreen sessionId="s1" />),
+    mountScreen: () => mount(<WorkoutScreen workoutId="s1" />),
     name: "the Workout Session screen",
     title: WORKOUT_TITLE,
   },
@@ -147,7 +147,7 @@ const SCREENS: ScreenCase[] = [
         routineId: "routine-1",
       };
 
-      return mount(<WorkoutSessionExerciseScreen />);
+      return mount(<WorkoutExerciseScreen />);
     },
     name: "the Workout Session Exercise screen",
     title: {
@@ -159,7 +159,7 @@ const SCREENS: ScreenCase[] = [
     mountScreen: () => {
       mockParams.current = { workoutId: "s1" };
 
-      return mount(<WorkoutSessionSummaryScreen />);
+      return mount(<WorkoutSummaryScreen />);
     },
     name: "the Workout Summary",
     title: WORKOUT_TITLE,

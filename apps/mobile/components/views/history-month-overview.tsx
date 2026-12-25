@@ -43,7 +43,7 @@ const Stat = ({
 
 /**
  * The current calendar month's training, above History's list: qualifying
- * Workout Sessions, their full elapsed time and their volume. Always this
+ * Workouts, their full elapsed time and their volume. Always this
  * month, whatever the list shows, and zeros when it has none. Under it the
  * Weekly goal chart, with an active Plan only (`weeklyGoals` unread or
  * failed: none).

@@ -114,10 +114,10 @@ const HomeScreen = () => {
 
   // Read alongside the Plans, so the Next card's Start shows blocked from the
   // first frame while another Routine is in progress.
-  const { refetch: refetchOpenSession } = useOpenWorkoutQuery();
+  const { refetch: refetchOpenWorkout } = useOpenWorkoutQuery();
 
   // This Week's reads, only with an active Plan (This Week is hidden
-  // without one): every finished Workout Session (re-read after a finish) and
+  // without one): every finished Workout (re-read after a finish) and
   // the Weekly goals, for the Weekly streak (This Week shows neither the goal
   // nor the streak; the week strip takes the streak). Neither polls, so the
   // week and the streak change together, on a finish or a refresh.
@@ -148,13 +148,13 @@ const HomeScreen = () => {
       }
 
       // This Week's reads go too, without holding the spinner: History is
-      // every page of finished Workout Sessions.
+      // every page of finished Workouts.
       if (hasActivePlan) {
         void refetchHistory();
         void refetchWeeklyGoals();
       }
 
-      await Promise.all([refetchPlanReads(), refetchOpenSession()]);
+      await Promise.all([refetchPlanReads(), refetchOpenWorkout()]);
     } catch (error) {
       setRefreshing(false);
       throw error;
@@ -164,7 +164,7 @@ const HomeScreen = () => {
   }, [
     hasActivePlan,
     refetchPlanReads,
-    refetchOpenSession,
+    refetchOpenWorkout,
     refetchHistory,
     refetchWeeklyGoals,
   ]);

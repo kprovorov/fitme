@@ -45,7 +45,7 @@ const sameTraits = (a: AnalyticsTraits, b: AnalyticsTraits): boolean =>
 /**
  * Keys Sentry, RevenueCat and analytics on the signed-in Clerk User, and on
  * sign-out clears the query cache, the Attachments picked for Arnold and the
- * sets added to a Workout Session but not logged, forgets the onboarding
+ * sets added to a Workout but not logged, forgets the onboarding
  * summary's changes not saved yet and that onboarding was opened, and logs
  * out of RevenueCat.
  * The onboarding draft (`lib/onboarding-draft.ts`) is the signed-in User's

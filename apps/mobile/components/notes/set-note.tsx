@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, Pressable, View } from "react-native";
 
-import { SET_NUMBER_COLUMN_CLASS } from "~/components/forms/workout-session-exercise-set-form";
+import { SET_NUMBER_COLUMN_CLASS } from "~/components/forms/workout-exercise-set-form";
 import { Text } from "~/components/ui/text";
 import { isWorkoutMovingOn } from "~/hooks/ending-workout";
 import { useSaveWorkoutSetNoteMutation } from "~/hooks/mutations/workout-set-notes";
@@ -44,10 +44,10 @@ export const SetNoteLine = ({ children }: { children: ReactNode }) => (
 );
 
 /**
- * A set's note as read: the whole text (the Workout Session Exercise screen)
- * or its first `numberOfLines` lines (the Workout Session's cards). With
- * `onEdit`, it's a button opening the editor; without (a finished Workout
- * Session), just the text.
+ * A set's note as read: the whole text (the Workout Exercise screen)
+ * or its first `numberOfLines` lines (the Workout's cards). With
+ * `onEdit`, it's a button opening the editor; without (a finished
+ * Workout), just the text.
  */
 export const SetNoteText = ({
   note,
@@ -110,9 +110,9 @@ interface SetNoteEditorProps {
   onClose: () => void;
   /** A save answered 429: the wait, in seconds, kept by the row. */
   onRateLimited: (seconds: number) => void;
-  /** Reads the Workout Session again: the set has gone, or isn't logged. */
+  /** Reads the Workout again: the set has gone, or isn't logged. */
   onSetGone: () => void;
-  sessionId: string;
+  workoutId: string;
   setId: string;
   /**
    * A 429's wait, in seconds, while it lasts. Kept by the row, so closing and
@@ -126,10 +126,10 @@ interface SetNoteEditorProps {
  * as read, saves the whole text (blank clears it), and closes once saved. A
  * failed save keeps the text with its error, a 429 its wait. A set that's
  * gone (404) or no longer logged (409 `set_not_logged`) says so in an alert,
- * since the row may go with the read, and the session is read again; a 404
- * whose Workout Session has ended says nothing, its screens moving on. Cancel
- * and leaving with unsaved text ask first, but for its Workout Session's
- * screens moving on by themselves (`isWorkoutMovingOn`).
+ * since the row may go with the read, and the Workout is read again; a 404
+ * whose Workout has ended says nothing, its screens moving on. Cancel and
+ * leaving with unsaved text ask first, but for its Workout's screens moving on
+ * by themselves (`isWorkoutMovingOn`).
  */
 export const SetNoteEditor = ({
   note,
@@ -138,7 +138,7 @@ export const SetNoteEditor = ({
   onClose,
   onRateLimited,
   onSetGone,
-  sessionId,
+  workoutId,
   setId,
   waitSeconds,
 }: SetNoteEditorProps) => {
@@ -160,7 +160,7 @@ export const SetNoteEditor = ({
     // Finished, here (Finish moves on to its Summary) or elsewhere: unsaved
     // text goes, as the sets' unsaved input does.
     const isFinished = !!queryClient.getQueryData<Workout>(
-      useWorkoutQuery.getKey({ workoutId: sessionId })
+      useWorkoutQuery.getKey({ workoutId })
     )?.finished_at;
 
     if (isFinished || isWorkoutMovingOn(data.action)) {
@@ -189,8 +189,8 @@ export const SetNoteEditor = ({
 
   const refuse = useCallback(
     async (error: Error, shown: NoteSaveFailure) => {
-      // Gone with its Workout Session: its screens move on, nothing to say.
-      if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
+      // Gone with its Workout: its screens move on, nothing to say.
+      if (await hasRefusingWorkoutEnded(queryClient, workoutId, error)) {
         return;
       }
 
@@ -199,7 +199,7 @@ export const SetNoteEditor = ({
 
       onSetGone();
     },
-    [onClose, onSetGone, queryClient, sessionId, t]
+    [onClose, onSetGone, queryClient, workoutId, t]
   );
 
   const save = useCallback(() => {
@@ -209,7 +209,7 @@ export const SetNoteEditor = ({
 
     setFailure(null);
     mutate(
-      { note: draft, setId, workoutId: sessionId },
+      { note: draft, setId, workoutId },
       {
         onError: (saveError) => {
           const shown = noteSaveFailureOf(saveError, "set");
@@ -247,7 +247,7 @@ export const SetNoteEditor = ({
     mutate,
     onClose,
     refuse,
-    sessionId,
+    workoutId,
     setId,
     onRateLimited,
     t,
@@ -273,7 +273,7 @@ export const SetNoteEditor = ({
 };
 
 interface SetNoteProps extends Omit<SetNoteEditorProps, "note" | "setId"> {
-  /** Whether it can be written: not in a finished Workout Session. */
+  /** Whether it can be written: not in a finished Workout. */
   canEdit: boolean;
   /** Whether its editor is open. */
   isOpen: boolean;

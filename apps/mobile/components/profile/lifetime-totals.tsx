@@ -29,12 +29,12 @@ const StartButton = ({
   const router = useRouter();
   const { t } = useTranslation();
 
-  // A 409 (another Routine's session opened meanwhile) re-reads the open
-  // Workout Session, which turns the button into Resume.
+  // A 409 (another Routine's Workout opened meanwhile) re-reads the open
+  // Workout, which turns the button into Resume.
   const { isStarting, startWorkout } = useStartWorkout(
     routine.id,
-    (sessionId) => {
-      router.push(workoutPath(plan.id, routine.id, sessionId));
+    (workoutId) => {
+      router.push(workoutPath(plan.id, routine.id, workoutId));
     }
   );
 
@@ -51,13 +51,13 @@ const StartButton = ({
   );
 };
 
-const ResumeButton = ({ openSession }: { openSession: OpenWorkout }) => {
+const ResumeButton = ({ openWorkout }: { openWorkout: OpenWorkout }) => {
   const router = useRouter();
   const { t } = useTranslation();
 
   const resume = useCallback(
-    () => router.push(openWorkoutPath(openSession)),
-    [router, openSession]
+    () => router.push(openWorkoutPath(openWorkout)),
+    [router, openWorkout]
   );
 
   return (
@@ -90,22 +90,22 @@ const CreatePlanButton = () => {
 
 /**
  * The New user state's one next step, exactly as History's empty card picks
- * it (`nextStepOf`): Resume the open Workout Session, else Start the active
+ * it (`nextStepOf`): Resume the open Workout, else Start the active
  * Plan's Next Routine, else Create a Plan. Nothing while either read hasn't
  * answered (loading, or failed with nothing read), never a guessed action.
  */
 const NewUserAction = () => {
-  const { data: openSession } = useOpenWorkoutQuery();
+  const { data: openWorkout } = useOpenWorkoutQuery();
   const { data: activePlan } = useActivePlanQuery();
 
-  if (openSession === undefined || activePlan === undefined) {
+  if (openWorkout === undefined || activePlan === undefined) {
     return null;
   }
 
-  const step = nextStepOf(activePlan, openSession);
+  const step = nextStepOf(activePlan, openWorkout);
 
   if (step.kind === "resume") {
-    return <ResumeButton openSession={step.openWorkout} />;
+    return <ResumeButton openWorkout={step.openWorkout} />;
   }
 
   if (step.kind === "start") {
@@ -127,7 +127,7 @@ const NewUserAction = () => {
  * 1476:3624): Workouts, Time and Volume, in the answer's `weight_unit`. While
  * they load, and when the read fails with nothing read (a 429 included), each
  * value is "—" (none of it lime), with no banner: the rest of Profile works. A User with no
- * qualifying Workout Session gets the New user state (1476:3838): the zeros,
+ * qualifying Workout gets the New user state (1476:3838): the zeros,
  * and the button that gets them going.
  */
 const LifetimeTotals = () => {

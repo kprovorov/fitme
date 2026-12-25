@@ -9,7 +9,7 @@ const total = z.number().nonnegative();
 /**
  * What `show_lifetime_totals` answers (`readLifetimeTotals` in
  * `apps/arnold`, the Public API's Lifetime totals, flat): the qualifying
- * Workout Sessions' count, summed duration in seconds and volume in
+ * Workouts' count, summed duration in seconds and volume in
  * `weight_unit`. Fields the card doesn't draw are left out, so a newer Arnold
  * adding one still draws.
  */
