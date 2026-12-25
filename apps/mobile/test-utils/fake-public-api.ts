@@ -1951,6 +1951,12 @@ const finishSession = (_body: RequestBody, sessionId: string): Response => {
   return json(200, { already_finished: false, data: sessionBody(session) });
 };
 
+/** The 409 of an edit to a finished Workout Session, or `null` while it's open. */
+const refuseFinished = (session: SessionRow) =>
+  session.finished_at === null
+    ? null
+    : error(409, "workout_finished", `Workout ${session.id} is finished`);
+
 /** `logSet`: only a set of an open Workout Session, with the server's time. */
 const logSet = (body: RequestBody, setId: string): Response => {
   const parsed = completedSetSchema.safeParse(body);
@@ -1970,11 +1976,13 @@ const logSet = (body: RequestBody, setId: string): Response => {
   const session = exercise && backend.session(exercise.workout_session_id);
 
   if (!(set && session)) {
-    return notFound("Workout Session set");
+    return notFound("Workout set");
   }
 
-  if (session.finished_at !== null) {
-    return error(409, "workout_finished", `Workout ${session.id} is finished`);
+  const notOpen = refuseFinished(session);
+
+  if (notOpen) {
+    return notOpen;
   }
 
   Object.assign(set, {
@@ -2136,14 +2144,14 @@ const setSetNote = (body: RequestBody, setId: string): Response => {
   );
 
   if (!(set && exercise && ownSession(exercise.workout_session_id))) {
-    return notFound("Workout Session set");
+    return notFound("Workout set");
   }
 
   if (set.reps_completed === null) {
     return error(
       409,
       "set_not_logged",
-      `Workout Session set ${setId} has no reps logged; only a logged set can carry a note`
+      `Workout set ${setId} has no reps logged; only a logged set can carry a note`
     );
   }
 
@@ -2151,12 +2159,6 @@ const setSetNote = (body: RequestBody, setId: string): Response => {
 
   return json(200, { data: { ...setBody(set), weight_unit: weightUnit() } });
 };
-
-/** The 409 of an edit to a finished Workout Session, or `null` while it's open. */
-const refuseFinished = (session: SessionRow) =>
-  session.finished_at === null
-    ? null
-    : error(409, "workout_finished", `Workout ${session.id} is finished`);
 
 /**
  * `addExerciseToWorkoutSession`: appends the Exercise, with no sets, after the
@@ -2623,7 +2625,7 @@ const replaceSessionExercise = (
   const session = exercise && backend.session(exercise.workout_session_id);
 
   if (!(exercise && session)) {
-    return notFound("Workout Session Exercise");
+    return notFound("Workout Exercise");
   }
 
   const notOpen = refuseFinished(session);
@@ -2666,7 +2668,7 @@ const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
   const session = exercise && backend.session(exercise.workout_session_id);
 
   if (!session) {
-    return notFound("Workout Session Exercise");
+    return notFound("Workout Exercise");
   }
 
   const notOpen = refuseFinished(session);
