@@ -8,7 +8,7 @@ import {
 import { exerciseSlugSchema } from "../lib/exercises";
 import { getLibrary } from "../lib/library";
 import { requireConversationOwner } from "../lib/owner";
-import { offeredForCard } from "../lib/tool-offer";
+import { announcesWorkout, offeredForCard } from "../lib/tool-offer";
 
 /**
  * Throws unless the Library knows `slug`: the app draws every successful
@@ -33,17 +33,32 @@ const requireKnownExercise = async (slug: string): Promise<void> => {
 
 export const tool = defineTool({
   description:
-    "Show the user a card of their history of one exercise: their most recent sessions with it and their best result, read from their data (the same numbers get_exercise_history answers). Use it when the user asks how an exercise is going. An exercise they haven't logged still shows as a card saying so.",
+    "Show the user a card of their history of one exercise: their most recent workouts with it and their best result, read from their data (the same numbers get_exercise_history answers). Use it when the user asks how an exercise is going. An exercise they haven't logged still shows as a card saying so.",
   async execute({ exercise_slug }, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 
     await requireKnownExercise(exercise_slug);
 
-    return await readExerciseHistory(userId, {
+    const history = await readExerciseHistory(userId, {
       exerciseSlug: exercise_slug,
       limit: DEFAULT_HISTORY_ENTRIES,
       messages: ctx.messages,
     });
+
+    if (announcesWorkout(ctx.messages)) {
+      return history;
+    }
+
+    // The builds before the Workout build draw the card from each entry's
+    // `session`, and can't without it (ADR 0036)
+    return {
+      ...history,
+      entries: history.entries.map(({ id, sets, workout }) => ({
+        id,
+        session: workout,
+        sets,
+      })),
+    };
   },
   inputSchema: z.object({
     exercise_slug: exerciseSlugSchema.describe(

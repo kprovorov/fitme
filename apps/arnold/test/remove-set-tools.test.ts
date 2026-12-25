@@ -47,16 +47,14 @@ const alice = contextFor("user_alice");
 
 describe.each([
   {
-    finished: "The workout is already finished; nothing was removed",
     name: "remove_set_from_workout",
     tool: newTool,
   },
   {
-    finished: "The workout session is already finished; nothing was removed",
     name: "remove_set_from_workout_session",
     tool: oldTool,
   },
-])("$name", ({ finished, tool }) => {
+])("$name", ({ tool }) => {
   beforeEach(() => {
     db.asUser.mockImplementation(async (_userId, fn) => await fn(tx));
     workouts.removeSetFromWorkout.mockResolvedValue({
@@ -113,7 +111,7 @@ describe.each([
     });
 
     await expect(tool.execute(input, alice)).resolves.toStrictEqual({
-      error: finished,
+      error: "The workout is already finished; nothing was removed",
     });
   });
 

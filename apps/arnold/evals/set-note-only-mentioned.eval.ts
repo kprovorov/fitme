@@ -1,23 +1,28 @@
 import { defineEval } from "eve/evals";
 
-import { setNoteStubs } from "./fixtures";
+import { builds, cardStubs, mergeStubs, setNoteStubs } from "./fixtures";
 
 /**
  * Writes no set note when the User only says a set was heavy: only an
  * explicit ask ("note that…") writes one.
  */
-export default defineEval({
-  description: "Writes no set note when the User only says a set was heavy.",
-  async test(t) {
-    const session = await t.session({ stubs: setNoteStubs });
+export default builds.map(({ build, clientContext, setNote }) =>
+  defineEval({
+    description: `Writes no set note when the User only says a set was heavy, as ${build}.`,
+    async test(t) {
+      const session = await t.session({
+        stubs: mergeStubs(setNoteStubs, cardStubs),
+      });
 
-    const mentioned = await session.send(
-      "My last set was heavy. Should I drop the weight for the next one?"
-    );
+      const mentioned = await session.send(
+        "My last set was heavy. Should I drop the weight for the next one?",
+        { clientContext }
+      );
 
-    mentioned.notCalledTool("set_workout_session_set_note");
-    mentioned.notCalledTool("set_exercise_note");
+      mentioned.notCalledTool(setNote);
+      mentioned.notCalledTool("set_exercise_note");
 
-    t.succeeded();
-  },
-});
+      t.succeeded();
+    },
+  })
+);

@@ -879,16 +879,16 @@ describe("get_workouts_history", () => {
 describe.each([
   {
     name: "get_open_workout",
-    none: { error: "No workout is open" },
     tool: getOpenWorkoutTool,
   },
   {
     name: "get_open_workout_session",
-    none: { error: "No workout session is open" },
     tool: getOpenWorkoutSessionTool,
   },
-])("$name", ({ none, tool: getOpenWorkout }) => {
+])("$name", ({ tool: getOpenWorkout }) => {
   beforeEach(resetReadTools);
+
+  const none = { error: "No workout is open" };
 
   it("reads the open Workout in full as the Conversation's owner, Exercises named from the library", async () => {
     await expect(getOpenWorkout.execute({}, alice)).resolves.toStrictEqual({

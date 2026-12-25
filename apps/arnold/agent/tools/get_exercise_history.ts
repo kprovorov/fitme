@@ -11,7 +11,7 @@ import { requireConversationOwner } from "../lib/owner";
 
 export default defineTool({
   description:
-    "Get the user's history of one exercise: their most recent workout sessions with it, newest first, each with its date and logged sets (weights in weight_unit, null for a bodyweight set), the total number of sessions with it, and best_result, their best result so far by the personal record rule (the highest weight, with the most reps at it; null before any finished session). An empty entries list means they haven't logged it yet.",
+    "Get the user's history of one exercise: their most recent workouts with it, newest first, each with its date and logged sets (weights in weight_unit, null for a bodyweight set), the total number of workouts with it, and best_result, their best result so far by the personal record rule (the highest weight, with the most reps at it; null before any finished workout). An empty entries list means they haven't logged it yet.",
   async execute({ exercise_slug, limit }, ctx) {
     const userId = requireConversationOwner(ctx.session.auth);
 
@@ -32,7 +32,7 @@ export default defineTool({
       .max(MAX_HISTORY_ENTRIES)
       .default(DEFAULT_HISTORY_ENTRIES)
       .describe(
-        `Number of recent sessions to show (default ${DEFAULT_HISTORY_ENTRIES}, max ${MAX_HISTORY_ENTRIES})`
+        `Number of recent workouts to show (default ${DEFAULT_HISTORY_ENTRIES}, max ${MAX_HISTORY_ENTRIES})`
       ),
   }),
 });

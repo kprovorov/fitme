@@ -26,7 +26,7 @@ export default defineAgent({
       textCompaction(),
       // Show the model every tool's answer whole, until a compaction shortens
       // it. Since 1.26 eve cuts the middle out of one over 48,000 bytes, and
-      // Arnold's reads go past that: ten Workout Sessions are about 63 KB, and a
+      // Arnold's reads go past that: ten Workouts are about 63 KB, and a
       // Plan cut short would lose the row ids a Plan Proposal sends back. The
       // turn's cost cap (hooks/turn-limits.ts) bounds what a big answer can
       // spend.

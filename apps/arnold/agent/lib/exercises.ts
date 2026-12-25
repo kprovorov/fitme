@@ -74,7 +74,7 @@ export const checkExerciseSlugs = async (
     : null;
 };
 
-/** A Routine Exercise or Workout Session Exercise as the services return it. */
+/** A Routine Exercise or Workout Exercise as the services return it. */
 interface StoredExercise<Set> {
   exercise_slug: string;
   id: string;

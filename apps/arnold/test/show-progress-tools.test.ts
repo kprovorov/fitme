@@ -1,12 +1,12 @@
 import type * as Db from "@fitme/db";
 import type * as Observability from "@fitme/observability/node";
-import type * as ExerciseServices from "@fitme/services/exercises";
-import type { ExerciseHistoryEntry } from "@fitme/services/exercises";
+import type * as HistoryServices from "@fitme/services/exercise-history";
+import type { ExerciseHistoryEntry } from "@fitme/services/exercise-history";
 import type * as LifetimeServices from "@fitme/services/lifetime-totals";
 import type * as ProfileServices from "@fitme/services/profile";
 import type * as WeeklyGoalServices from "@fitme/services/weekly-goals";
-import type * as SessionServices from "@fitme/services/workout-sessions";
-import type { WorkoutSessionSummary } from "@fitme/services/workout-sessions";
+import type * as WorkoutServices from "@fitme/services/workouts";
+import type { WorkoutSummary } from "@fitme/services/workouts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -27,8 +27,8 @@ const db = vi.hoisted(() => ({
   asUser: vi.fn<(userId: string, fn: ReadTransaction) => Promise<unknown>>(),
 }));
 
-const exercises = vi.hoisted(() => ({
-  getExerciseHistory: vi.fn<typeof ExerciseServices.getExerciseHistory>(),
+const history = vi.hoisted(() => ({
+  getExerciseHistory: vi.fn<typeof HistoryServices.getExerciseHistory>(),
 }));
 
 const profile = vi.hoisted(() => ({
@@ -43,8 +43,8 @@ const weeklyGoals = vi.hoisted(() => ({
   getWeeklyGoals: vi.fn<typeof WeeklyGoalServices.getWeeklyGoals>(),
 }));
 
-const sessions = vi.hoisted(() => ({
-  listWorkoutSessions: vi.fn<typeof SessionServices.listWorkoutSessions>(),
+const workouts = vi.hoisted(() => ({
+  listWorkouts: vi.fn<typeof WorkoutServices.listWorkouts>(),
 }));
 
 const observability = vi.hoisted(() => ({
@@ -53,9 +53,9 @@ const observability = vi.hoisted(() => ({
 
 vi.mock<typeof Db | typeof db>(import("@fitme/db"), () => db);
 
-vi.mock<typeof ExerciseServices>(
-  import("@fitme/services/exercises"),
-  () => exercises
+vi.mock<typeof HistoryServices>(
+  import("@fitme/services/exercise-history"),
+  () => history
 );
 
 vi.mock<typeof ProfileServices | typeof profile>(
@@ -73,9 +73,9 @@ vi.mock<typeof WeeklyGoalServices | typeof weeklyGoals>(
   () => weeklyGoals
 );
 
-vi.mock<typeof SessionServices | typeof sessions>(
-  import("@fitme/services/workout-sessions"),
-  () => sessions
+vi.mock<typeof WorkoutServices | typeof workouts>(
+  import("@fitme/services/workouts"),
+  () => workouts
 );
 
 vi.mock<typeof Observability>(
@@ -148,17 +148,19 @@ const entry = (
   sets: ExerciseHistoryEntry["sets"]
 ): ExerciseHistoryEntry =>
   servicesAnswer<ExerciseHistoryEntry>({
-    finished_at: finishedAt,
+    id: `we_${id}`,
     plan: { id: "plan_1", name: "Push pull" },
-    session_exercise_id: `wse_${id}`,
-    session_id: `session_${id}`,
-    sets,
-    started_at: "2026-11-20T09:00:00Z",
     routine: { id: "routine_1", name: "Push" },
+    sets,
+    workout: {
+      finished_at: finishedAt,
+      id: `workout_${id}`,
+      started_at: "2026-11-20T09:00:00Z",
+    },
   });
 
-const summary = (id: string, startedAt: string): WorkoutSessionSummary =>
-  servicesAnswer<WorkoutSessionSummary>({
+const summary = (id: string, startedAt: string): WorkoutSummary =>
+  servicesAnswer<WorkoutSummary>({
     completed_rep_count: 10,
     exercise_count: 1,
     finished_at: startedAt,
@@ -223,7 +225,7 @@ describe.each([
 describe("show_exercise_history", () => {
   beforeEach(() => {
     setUp();
-    exercises.getExerciseHistory.mockResolvedValue({
+    history.getExerciseHistory.mockResolvedValue({
       entries: [
         entry("open", null, [historySet("s0", 12, 100)]),
         ...Array.from({ length: 6 }, (_, index) =>
@@ -239,7 +241,7 @@ describe("show_exercise_history", () => {
 
   it("answers what get_exercise_history answers for the slug, unit included", async () => {
     const ctx = withClientContext(alice, {
-      cards: ["exercise_history"],
+      cards: ["exercise_history", "workout"],
       language: "uk",
     });
 
@@ -297,7 +299,7 @@ describe("show_exercise_history", () => {
       expect(entries).toHaveLength(5);
       expect(entries[0]).toHaveProperty(field, {
         finished_at: null,
-        id: "session_open",
+        id: "workout_open",
         started_at: "2026-11-20T09:00:00Z",
       });
 
@@ -306,15 +308,23 @@ describe("show_exercise_history", () => {
         expect(shownEntry).not.toHaveProperty(otherField);
       }
 
-      // The read Arnold answers in text from names it the same way
-      await expect(
-        getExerciseHistory.execute({ ...input, limit: 5 }, ctx)
-      ).resolves.toStrictEqual(shown);
+      // Only the model reads get_exercise_history's answer, so its entries
+      // say `workout` whatever the build, with the card's own numbers
+      const read = shownEntriesSchema.parse(
+        await getExerciseHistory.execute({ ...input, limit: 5 }, ctx)
+      );
+
+      expect(read.entries).toStrictEqual(
+        entries.map(({ [field]: workout, ...shownEntry }) => ({
+          ...shownEntry,
+          workout,
+        }))
+      );
     }
   );
 
   it("answers an Exercise the User hasn't logged as a card with no entries", async () => {
-    exercises.getExerciseHistory.mockResolvedValue({ entries: [], total: 0 });
+    history.getExerciseHistory.mockResolvedValue({ entries: [], total: 0 });
 
     await expect(
       showExerciseHistory.execute({ exercise_slug: "back-squat" }, alice)
@@ -386,8 +396,8 @@ describe("show_weekly_goal", () => {
       changes: [{ recorded_at: "2026-11-02T00:00:00Z", target: 3 }],
       streak: 2,
     });
-    sessions.listWorkoutSessions.mockResolvedValue({
-      sessions: [
+    workouts.listWorkouts.mockResolvedValue({
+      workouts: [
         summary("monday", "2026-11-23T15:00:00Z"),
         summary("late-sunday", "2026-11-23T04:30:00Z"),
       ],
@@ -418,7 +428,7 @@ describe("show_weekly_goal", () => {
     expect(shown).toHaveProperty("weeks.length", 8);
   });
 
-  it("throws without an active Plan, reading no sessions", async () => {
+  it("throws without an active Plan, reading no Workouts", async () => {
     weeklyGoals.getWeeklyGoals.mockResolvedValue({
       changes: [
         { recorded_at: "2026-11-02T00:00:00Z", target: 3 },
@@ -430,7 +440,7 @@ describe("show_weekly_goal", () => {
     await expect(showWeeklyGoal.execute({}, alice)).rejects.toThrow(
       "No active plan, so the user has no Weekly goal"
     );
-    expect(sessions.listWorkoutSessions).not.toHaveBeenCalled();
+    expect(workouts.listWorkouts).not.toHaveBeenCalled();
   });
 
   it("takes nothing: no number, date or User id", () => {
