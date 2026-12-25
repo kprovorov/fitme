@@ -11,9 +11,9 @@ import {
 /** The codes a family refuses with; the services' own are the new names. */
 interface RefusalCodes {
   /** A change to a finished one. */
-  finished: string;
+  finished: "session_finished" | "workout_finished";
   /** A start while another Routine's is open. */
-  inProgress: string;
+  inProgress: "session_in_progress" | "workout_in_progress";
 }
 
 /**
@@ -23,10 +23,12 @@ interface RefusalCodes {
 interface WorkoutNames extends RefusalCodes {
   /** What its component names are built from (`WorkoutSummary`, …). */
   component: string;
+  /** Where its Workouts are served. */
+  path: string;
   /** What its descriptions and messages call one. */
   noun: string;
   /** The family that replaces it, for one on its way out. */
-  replacement?: RefusalCodes & { base: string };
+  replacement?: RefusalCodes & { path: string };
 }
 
 /** What `createRoute` takes: no `description` for an operation without one. */
@@ -89,13 +91,13 @@ const workoutFamily = (names: WorkoutNames) => {
         return text === undefined ? {} : { description: text };
       }
 
-      const [method, path = ""] = operation.split(" ");
+      const [method, operationPath = ""] = operation.split(" ");
 
       const refuses = refusal
         ? `, but refuses with \`${replacement[refusal]}\` instead of \`${names[refusal]}\``
         : "";
 
-      const replaced = `Replaced by \`${method} ${replacement.base}${path}\`, which does the same${refuses}. This path will be removed.`;
+      const replaced = `Replaced by \`${method} ${replacement.path}${operationPath}\`, which does the same${refuses}. This path will be removed.`;
 
       return {
         description: text === undefined ? replaced : `${text} ${replaced}`,
@@ -131,6 +133,7 @@ export const WORKOUT_FAMILY = workoutFamily({
   finished: "workout_finished",
   inProgress: "workout_in_progress",
   noun: "Workout",
+  path: "/v1/workouts",
 });
 
 /**
@@ -143,9 +146,6 @@ export const WORKOUT_SESSION_FAMILY = workoutFamily({
   finished: "session_finished",
   inProgress: "session_in_progress",
   noun: "Workout Session",
-  replacement: {
-    base: "/v1/workouts",
-    finished: "workout_finished",
-    inProgress: "workout_in_progress",
-  },
+  path: "/v1/workout-sessions",
+  replacement: WORKOUT_FAMILY,
 });

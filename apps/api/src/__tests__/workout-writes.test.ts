@@ -11,7 +11,7 @@ import type { UserServices, WorkoutInFull } from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 import { workoutPaths } from "../test/workout-paths.js";
 
-const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
+const WORKOUT_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
 const ROUTINE_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const SET_ID = "3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6a7b";
 
@@ -34,33 +34,33 @@ const exercise = {
   sets: [set],
 };
 
-/** The Exercise as a Workout Session answers it, with its Previous sets. */
-const sessionExercise = {
+/** The Exercise as a Workout answers it, with its Previous sets. */
+const workoutExercise = {
   ...exercise,
   previous_sets: [{ number: 1, reps_completed: 8, weight_completed: 75 }],
 };
 
-const sessionFields = {
+const workoutFields = {
   finished_at: null,
-  id: SESSION_ID,
+  id: WORKOUT_ID,
   plan: { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" },
   routine: { id: ROUTINE_ID, name: "Push" },
   started_at: "2026-10-01T10:00:00.123456+00:00",
   status: "in_progress",
 } as const;
 
-/** The Workout Session as the services answer it: with their internals. */
-const session: WorkoutInFull & { user_id: string } = {
-  ...sessionFields,
-  exercises: [sessionExercise],
+/** The Workout as the services answer it: with their internals. */
+const workout: WorkoutInFull & { user_id: string } = {
+  ...workoutFields,
+  exercises: [workoutExercise],
   personal_records: [],
   user_id: "user_alice",
 };
 
-/** The same Workout Session as the API answers it. */
+/** The same Workout as the API answers it. */
 const shown = {
-  ...sessionFields,
-  exercises: [sessionExercise],
+  ...workoutFields,
+  exercises: [workoutExercise],
   personal_records: [],
   weight_unit: "lbs",
 };
@@ -76,8 +76,8 @@ const personalRecords: WorkoutInFull["personal_records"] = [
   { exercise_slug: "pull-up", kind: "reps", reps: 12, weight: 0 },
 ];
 
-const finishedSession: WorkoutInFull = {
-  ...session,
+const finishedWorkout: WorkoutInFull = {
+  ...workout,
   finished_at: "2026-10-01T11:00:00+00:00",
   personal_records: personalRecords,
   status: "finished",
@@ -135,9 +135,9 @@ const recording = <M extends keyof UserServices>(
 describe.each(workoutPaths)("pOST $base", ({ base, inProgress, noun }) => {
   const name = "routine_id";
 
-  it("answers 201 with the new Workout Session in full, with no Personal records", async () => {
+  it("answers 201 with the new Workout in full, with no Personal records", async () => {
     const { calls, services } = recording("startWorkout", {
-      value: { resumed: false, status: "started", workout: session },
+      value: { resumed: false, status: "started", workout },
       weightUnit: "lbs",
     });
 
@@ -153,9 +153,9 @@ describe.each(workoutPaths)("pOST $base", ({ base, inProgress, noun }) => {
     expect(servicesFor).toStrictEqual(["user_alice"]);
   });
 
-  it("answers 200 with the same body when it resumes the open Workout Session", async () => {
+  it("answers 200 with the same body when it resumes the open Workout", async () => {
     const { services } = recording("startWorkout", {
-      value: { resumed: true, status: "started", workout: session },
+      value: { resumed: true, status: "started", workout },
       weightUnit: "lbs",
     });
 
@@ -171,7 +171,7 @@ describe.each(workoutPaths)("pOST $base", ({ base, inProgress, noun }) => {
 
   it("answers kg for a User without a Profile", async () => {
     const { services } = recording("startWorkout", {
-      value: { resumed: false, status: "started", workout: session },
+      value: { resumed: false, status: "started", workout },
       weightUnit: "kg",
     });
 
@@ -189,7 +189,7 @@ describe.each(workoutPaths)("pOST $base", ({ base, inProgress, noun }) => {
   it("answers 409 naming the Routine in progress, unreported", async () => {
     const { services } = recording("startWorkout", {
       value: {
-        workoutId: SESSION_ID,
+        workoutId: WORKOUT_ID,
         status: "workout_in_progress",
         routineName: "Day A",
       },
@@ -206,16 +206,16 @@ describe.each(workoutPaths)("pOST $base", ({ base, inProgress, noun }) => {
     await expect(response.json()).resolves.toStrictEqual({
       error: {
         code: inProgress,
-        message: `Routine "Day A" is in progress (${noun} ${SESSION_ID}); finish it before starting another`,
+        message: `Routine "Day A" is in progress (${noun} ${WORKOUT_ID}); finish it before starting another`,
       },
     });
     expect(reported).toStrictEqual([]);
   });
 
-  it("answers 409 for an open Workout Session whose Routine is gone", async () => {
+  it("answers 409 for an open Workout whose Routine is gone", async () => {
     const { services } = recording("startWorkout", {
       value: {
-        workoutId: SESSION_ID,
+        workoutId: WORKOUT_ID,
         status: "workout_in_progress",
         routineName: null,
       },
@@ -232,7 +232,7 @@ describe.each(workoutPaths)("pOST $base", ({ base, inProgress, noun }) => {
     await expect(response.json()).resolves.toStrictEqual({
       error: {
         code: inProgress,
-        message: `${noun} ${SESSION_ID} is in progress; finish it before starting another`,
+        message: `${noun} ${WORKOUT_ID} is in progress; finish it before starting another`,
       },
     });
   });
@@ -319,12 +319,12 @@ describe.each(workoutPaths)("pOST $base without `routine_id`", ({ base }) => {
 });
 
 describe.each(workoutPaths)("pOST $base/:id/finish", ({ base, noun }) => {
-  it("answers the finished Workout Session, with the Personal records the finish awarded, and already_finished: false", async () => {
+  it("answers the finished Workout, with the Personal records the finish awarded, and already_finished: false", async () => {
     const { calls, services } = recording("finishWorkout", {
       value: {
         alreadyFinished: false,
         rotated: true,
-        workout: finishedSession,
+        workout: finishedWorkout,
         status: "finished",
       },
       weightUnit: "lbs",
@@ -332,14 +332,14 @@ describe.each(workoutPaths)("pOST $base/:id/finish", ({ base, noun }) => {
 
     const { app } = testApp({ services });
 
-    const response = await send(app, "POST", `${base}/${SESSION_ID}/finish`);
+    const response = await send(app, "POST", `${base}/${WORKOUT_ID}/finish`);
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
       already_finished: false,
       data: shownFinished,
     });
-    expect(calls).toStrictEqual([SESSION_ID]);
+    expect(calls).toStrictEqual([WORKOUT_ID]);
   });
 
   it("answers already_finished: true on a repeat, with the same Personal records", async () => {
@@ -347,7 +347,7 @@ describe.each(workoutPaths)("pOST $base/:id/finish", ({ base, noun }) => {
       value: {
         alreadyFinished: true,
         rotated: false,
-        workout: finishedSession,
+        workout: finishedWorkout,
         status: "finished",
       },
       weightUnit: "lbs",
@@ -355,7 +355,7 @@ describe.each(workoutPaths)("pOST $base/:id/finish", ({ base, noun }) => {
 
     const { app } = testApp({ services });
 
-    const response = await send(app, "POST", `${base}/${SESSION_ID}/finish`);
+    const response = await send(app, "POST", `${base}/${WORKOUT_ID}/finish`);
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
@@ -364,7 +364,7 @@ describe.each(workoutPaths)("pOST $base/:id/finish", ({ base, noun }) => {
     });
   });
 
-  it("answers 404 not_found when the User has no such Workout Session, unreported", async () => {
+  it("answers 404 not_found when the User has no such Workout, unreported", async () => {
     const { services } = recording("finishWorkout", {
       value: { status: "not_found" },
       weightUnit: "kg",
@@ -372,7 +372,7 @@ describe.each(workoutPaths)("pOST $base/:id/finish", ({ base, noun }) => {
 
     const { app, reported } = testApp({ services });
 
-    const response = await send(app, "POST", `${base}/${SESSION_ID}/finish`);
+    const response = await send(app, "POST", `${base}/${WORKOUT_ID}/finish`);
 
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toStrictEqual({
@@ -394,22 +394,22 @@ describe.each(workoutPaths)("pOST $base/:id/finish", ({ base, noun }) => {
 });
 
 describe.each(workoutPaths)("dELETE $base/:id", ({ base }) => {
-  it("answers 204 with no body when it deletes the Workout Session", async () => {
+  it("answers 204 with no body when it deletes the Workout", async () => {
     const { calls, services } = recording("deleteWorkout", true);
     const { app } = testApp({ services });
 
-    const response = await send(app, "DELETE", `${base}/${SESSION_ID}`);
+    const response = await send(app, "DELETE", `${base}/${WORKOUT_ID}`);
 
     expect(response.status).toBe(204);
     await expect(response.text()).resolves.toBe("");
-    expect(calls).toStrictEqual([SESSION_ID]);
+    expect(calls).toStrictEqual([WORKOUT_ID]);
   });
 
   it("answers 204 too when nothing of the User's matched (a repeat, or another User's id), unreported", async () => {
     const { services } = recording("deleteWorkout", false);
     const { app, reported } = testApp({ services });
 
-    const response = await send(app, "DELETE", `${base}/${SESSION_ID}`);
+    const response = await send(app, "DELETE", `${base}/${WORKOUT_ID}`);
 
     expect(response.status).toBe(204);
     expect(reported).toStrictEqual([]);
@@ -489,11 +489,11 @@ describe("pATCH /v1/workout-session-sets/:id", () => {
     ]);
   });
 
-  it("answers 409 session_finished for a set of a finished Workout Session, unreported", async () => {
+  it("answers 409 session_finished for a set of a finished Workout, unreported", async () => {
     const { services } = recording("logSet", {
       value: {
         finishedAt: "2026-10-01T11:00:00+00:00",
-        workoutId: SESSION_ID,
+        workoutId: WORKOUT_ID,
         status: "workout_finished",
       },
       weightUnit: "kg",
@@ -632,10 +632,10 @@ describe("dELETE /v1/workout-session-sets/:id", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("answers 409 session_finished for a set of a finished Workout Session, unreported", async () => {
+  it("answers 409 session_finished for a set of a finished Workout, unreported", async () => {
     const { services } = recording("removeSetFromWorkout", {
       finishedAt: "2026-10-01T11:00:00+00:00",
-      workoutId: SESSION_ID,
+      workoutId: WORKOUT_ID,
       status: "workout_finished",
     });
 
@@ -647,7 +647,7 @@ describe("dELETE /v1/workout-session-sets/:id", () => {
     await expect(response.json()).resolves.toStrictEqual({
       error: {
         code: "session_finished",
-        message: `Workout Session ${SESSION_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
+        message: `Workout Session ${WORKOUT_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
       },
     });
     expect(reported).toStrictEqual([]);
@@ -879,7 +879,7 @@ describe("pUT /v1/workout-session-sets/:id/note", () => {
 describe.each(workoutPaths)(
   "pOST $base/:id/exercises",
   ({ base, finished, noun }) => {
-    const path = `${base}/${SESSION_ID}/exercises`;
+    const path = `${base}/${WORKOUT_ID}/exercises`;
 
     const added = {
       exercise_slug: "barbell-back-squat",
@@ -889,7 +889,7 @@ describe.each(workoutPaths)(
     };
 
     it("appends the Exercise and answers 201 with it, its sets and the weight unit", async () => {
-      const storedExercise = { ...added, workout_session_id: SESSION_ID };
+      const storedExercise = { ...added, workout_session_id: WORKOUT_ID };
 
       const { calls, services } = recording("addExerciseToWorkout", {
         value: {
@@ -910,12 +910,12 @@ describe.each(workoutPaths)(
         data: { ...added, weight_unit: "lbs" },
       });
       expect(calls).toStrictEqual([
-        { exerciseSlug: "barbell-back-squat", workoutId: SESSION_ID },
+        { exerciseSlug: "barbell-back-squat", workoutId: WORKOUT_ID },
       ]);
       expect(servicesFor).toStrictEqual(["user_alice"]);
     });
 
-    it("answers 404 not_found for a Workout Session the User doesn't have, unreported", async () => {
+    it("answers 404 not_found for a Workout the User doesn't have, unreported", async () => {
       const { services } = recording("addExerciseToWorkout", {
         value: { status: "not_found" },
         weightUnit: "kg",
@@ -934,7 +934,7 @@ describe.each(workoutPaths)(
       expect(reported).toStrictEqual([]);
     });
 
-    it("answers 409 for a finished Workout Session, unreported", async () => {
+    it("answers 409 for a finished Workout, unreported", async () => {
       const { services } = recording("addExerciseToWorkout", {
         value: {
           finishedAt: "2026-10-01T11:00:00+00:00",
@@ -953,7 +953,7 @@ describe.each(workoutPaths)(
       await expect(response.json()).resolves.toStrictEqual({
         error: {
           code: finished,
-          message: `${noun} ${SESSION_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
+          message: `${noun} ${WORKOUT_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
         },
       });
       expect(reported).toStrictEqual([]);
@@ -1031,7 +1031,7 @@ describe.each(workoutPaths)(
       expect(reported).toStrictEqual([]);
     });
 
-    it("answers 400 invalid_request for a Workout Session id that isn't a uuid, unreported", async () => {
+    it("answers 400 invalid_request for a Workout id that isn't a uuid, unreported", async () => {
       const { app, reported } = testApp({ services: fakeServices({}) });
 
       const response = await send(app, "POST", `${base}/nope/exercises`, {
@@ -1057,10 +1057,10 @@ describe.each(workoutPaths)(
   }
 );
 
-const SESSION_EXERCISE_ID = exercise.id;
+const WORKOUT_EXERCISE_ID = exercise.id;
 
 describe("dELETE /v1/workout-session-exercises/:id", () => {
-  const path = `/v1/workout-session-exercises/${SESSION_EXERCISE_ID}`;
+  const path = `/v1/workout-session-exercises/${WORKOUT_EXERCISE_ID}`;
 
   it("answers 204 with no body when it removes the Exercise", async () => {
     const { calls, services } = recording("removeExerciseFromWorkout", {
@@ -1073,7 +1073,7 @@ describe("dELETE /v1/workout-session-exercises/:id", () => {
 
     expect(response.status).toBe(204);
     await expect(response.text()).resolves.toBe("");
-    expect(calls).toStrictEqual([SESSION_EXERCISE_ID]);
+    expect(calls).toStrictEqual([WORKOUT_EXERCISE_ID]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
   });
 
@@ -1090,10 +1090,10 @@ describe("dELETE /v1/workout-session-exercises/:id", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("answers 409 session_finished for an Exercise of a finished Workout Session, unreported", async () => {
+  it("answers 409 session_finished for an Exercise of a finished Workout, unreported", async () => {
     const { services } = recording("removeExerciseFromWorkout", {
       finishedAt: "2026-10-01T11:00:00+00:00",
-      workoutId: SESSION_ID,
+      workoutId: WORKOUT_ID,
       status: "workout_finished",
     });
 
@@ -1105,7 +1105,7 @@ describe("dELETE /v1/workout-session-exercises/:id", () => {
     await expect(response.json()).resolves.toStrictEqual({
       error: {
         code: "session_finished",
-        message: `Workout Session ${SESSION_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
+        message: `Workout Session ${WORKOUT_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
       },
     });
     expect(reported).toStrictEqual([]);
@@ -1128,7 +1128,7 @@ describe("dELETE /v1/workout-session-exercises/:id", () => {
 });
 
 describe("pUT /v1/workout-session-exercises/:id", () => {
-  const path = `/v1/workout-session-exercises/${SESSION_EXERCISE_ID}`;
+  const path = `/v1/workout-session-exercises/${WORKOUT_EXERCISE_ID}`;
 
   const replaced = {
     ...exercise,
@@ -1155,13 +1155,13 @@ describe("pUT /v1/workout-session-exercises/:id", () => {
     expect(calls).toStrictEqual([
       {
         exerciseSlug: "barbell-back-squat",
-        workoutExerciseId: SESSION_EXERCISE_ID,
+        workoutExerciseId: WORKOUT_EXERCISE_ID,
       },
     ]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
   });
 
-  it("answers 404 not_found for a Workout Session Exercise the User doesn't have, unreported", async () => {
+  it("answers 404 not_found for a Workout Exercise the User doesn't have, unreported", async () => {
     const { services } = recording("replaceExerciseInWorkout", {
       value: { status: "not_found" },
       weightUnit: "kg",
@@ -1183,11 +1183,11 @@ describe("pUT /v1/workout-session-exercises/:id", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("answers 409 session_finished for a finished Workout Session, unreported", async () => {
+  it("answers 409 session_finished for a finished Workout, unreported", async () => {
     const { services } = recording("replaceExerciseInWorkout", {
       value: {
         finishedAt: "2026-10-01T11:00:00+00:00",
-        workoutId: SESSION_ID,
+        workoutId: WORKOUT_ID,
         status: "workout_finished",
       },
       weightUnit: "kg",
@@ -1203,7 +1203,7 @@ describe("pUT /v1/workout-session-exercises/:id", () => {
     await expect(response.json()).resolves.toStrictEqual({
       error: {
         code: "session_finished",
-        message: `Workout Session ${SESSION_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
+        message: `Workout Session ${WORKOUT_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
       },
     });
     expect(reported).toStrictEqual([]);
@@ -1299,7 +1299,7 @@ describe("pUT /v1/workout-session-exercises/:id", () => {
 });
 
 describe("pOST /v1/workout-session-exercises/:id/sets", () => {
-  const path = `/v1/workout-session-exercises/${SESSION_EXERCISE_ID}/sets`;
+  const path = `/v1/workout-session-exercises/${WORKOUT_EXERCISE_ID}/sets`;
 
   const added: WorkoutSet = {
     id: SET_ID,
@@ -1333,7 +1333,7 @@ describe("pOST /v1/workout-session-exercises/:id/sets", () => {
     expect(calls).toStrictEqual([
       {
         repsCompleted: 8,
-        workoutExerciseId: SESSION_EXERCISE_ID,
+        workoutExerciseId: WORKOUT_EXERCISE_ID,
         weightCompleted: 82.5,
       },
     ]);
@@ -1360,13 +1360,13 @@ describe("pOST /v1/workout-session-exercises/:id/sets", () => {
     expect(calls).toStrictEqual([
       {
         repsCompleted: reps,
-        workoutExerciseId: SESSION_EXERCISE_ID,
+        workoutExerciseId: WORKOUT_EXERCISE_ID,
         weightCompleted: weight,
       },
     ]);
   });
 
-  it("answers 404 not_found for a Workout Session Exercise the User doesn't have, unreported", async () => {
+  it("answers 404 not_found for a Workout Exercise the User doesn't have, unreported", async () => {
     const { services } = recording("addSetToWorkoutExercise", {
       value: { status: "not_found" },
       weightUnit: "kg",
@@ -1389,11 +1389,11 @@ describe("pOST /v1/workout-session-exercises/:id/sets", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("answers 409 session_finished for a finished Workout Session, unreported", async () => {
+  it("answers 409 session_finished for a finished Workout, unreported", async () => {
     const { services } = recording("addSetToWorkoutExercise", {
       value: {
         finishedAt: "2026-10-01T11:00:00+00:00",
-        workoutId: SESSION_ID,
+        workoutId: WORKOUT_ID,
         status: "workout_finished",
       },
       weightUnit: "kg",
@@ -1410,7 +1410,7 @@ describe("pOST /v1/workout-session-exercises/:id/sets", () => {
     await expect(response.json()).resolves.toStrictEqual({
       error: {
         code: "session_finished",
-        message: `Workout Session ${SESSION_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
+        message: `Workout Session ${WORKOUT_ID} was finished at 2026-10-01T11:00:00+00:00; it can no longer be changed`,
       },
     });
     expect(reported).toStrictEqual([]);

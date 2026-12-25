@@ -80,7 +80,7 @@ describe.each(workoutPaths)("gET $base/totals", ({ base }) => {
     });
   });
 
-  it("answers zeros for a User with no qualifying Workout Session", async () => {
+  it("answers zeros for a User with no qualifying Workout", async () => {
     const { app } = testApp({ services: totalling(NONE).services });
 
     const { body } = await totalsOf(app, base);

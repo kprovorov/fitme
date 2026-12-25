@@ -45,7 +45,7 @@ const testUserId = (label: string) =>
 
 /**
  * A fresh owner and intruder per test: a User has at most one open Workout
- * Session, so a test's open session would refuse the next test's start.
+ *, so a test's open workout would refuse the next test's start.
  */
 const users: string[] = [];
 let owner = "";
@@ -123,17 +123,17 @@ const send = (
     method,
   });
 
-const planUpdatePath = (sessionId: string) =>
-  `${base}/${sessionId}/plan-update`;
+const planUpdatePath = (workoutId: string) =>
+  `${base}/${workoutId}/plan-update`;
 
 /**
- * A new Plan of `owner` and an open Workout Session of its Routine, in which
+ * A new Plan of `owner` and an open Workout of its Routine, in which
  * the squat (its one set logged at 10×40) has been swapped for a lunge and
  * the deadlift removed: the Plan Update replaces one and removes the other.
  * The swap and removal are written straight to the rows, as installed builds
- * still do (no API route edits a Workout Session's Exercises in place yet).
+ * still do (no API route edits a Workout's Exercises in place yet).
  */
-const sessionWithChanges = async () => {
+const workoutWithChanges = async () => {
   const created = await send(owner, "POST", "/v1/plans", onePlan);
   const createdBody = await created.json();
   const plan = createdBody.data;
@@ -144,8 +144,8 @@ const sessionWithChanges = async () => {
   });
 
   const startedBody = await started.json();
-  const session = startedBody.data;
-  const [squat, deadlift] = session.exercises;
+  const workout = startedBody.data;
+  const [squat, deadlift] = workout.exercises;
   await send(owner, "PATCH", `/v1/workout-session-sets/${squat.sets[0].id}`, {
     reps_completed: 10,
     weight_completed: 40,
@@ -160,7 +160,7 @@ const sessionWithChanges = async () => {
       .where(
         and(
           eq(workoutExercises.id, squat.id),
-          eq(workoutExercises.workoutId, session.id)
+          eq(workoutExercises.workoutId, workout.id)
         )
       );
   });
@@ -168,12 +168,12 @@ const sessionWithChanges = async () => {
   return {
     planId: z.string().parse(plan.id),
     routineId: z.string().parse(routine.id),
-    sessionId: z.string().parse(session.id),
+    workoutId: z.string().parse(workout.id),
   };
 };
 
-const finish = (sessionId: string) =>
-  request(owner, "POST", `${base}/${sessionId}/finish`);
+const finish = (workoutId: string) =>
+  request(owner, "POST", `${base}/${workoutId}/finish`);
 
 /** `onePlan` with three squat sets, told apart by their targets. */
 const threeSetPlan = {
@@ -208,11 +208,11 @@ const threeSetPlan = {
 };
 
 /**
- * A finished Workout Session of `threeSetPlan`'s Routine in which only sets
+ * A finished Workout of `threeSetPlan`'s Routine in which only sets
  * changed, through the API: the squat's first set removed and a set added to
  * the deadlift. Both Exercises stay.
  */
-const sessionWithSetChangesOnly = async () => {
+const workoutWithSetChangesOnly = async () => {
   const created = await send(owner, "POST", "/v1/plans", threeSetPlan);
   const { data: plan } = await created.json();
 
@@ -220,8 +220,8 @@ const sessionWithSetChangesOnly = async () => {
     routine_id: plan.routines[0].id,
   });
 
-  const { data: session } = await started.json();
-  const [squat, deadlift] = session.exercises;
+  const { data: workout } = await started.json();
+  const [squat, deadlift] = workout.exercises;
 
   const removed = await request(
     owner,
@@ -240,11 +240,11 @@ const sessionWithSetChangesOnly = async () => {
 
   expect(added.status).toBe(201);
 
-  await finish(session.id);
+  await finish(workout.id);
 
   return {
     planId: z.string().parse(plan.id),
-    sessionId: z.string().parse(session.id),
+    workoutId: z.string().parse(workout.id),
   };
 };
 
@@ -299,10 +299,10 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
     await deleteTestUsers(users);
   });
 
-  it("has no changes while the Workout Session is open", async () => {
-    const { planId, routineId, sessionId } = await sessionWithChanges();
+  it("has no changes while the Workout is open", async () => {
+    const { planId, routineId, workoutId } = await workoutWithChanges();
 
-    const preview = await request(owner, "GET", planUpdatePath(sessionId));
+    const preview = await request(owner, "GET", planUpdatePath(workoutId));
 
     expect(preview).toStrictEqual({
       body: {
@@ -319,11 +319,11 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
   });
 
   it("previews without writing, applies once, then answers no changes", async () => {
-    const { planId, routineId, sessionId } = await sessionWithChanges();
-    await finish(sessionId);
+    const { planId, routineId, workoutId } = await workoutWithChanges();
+    await finish(workoutId);
     const before = await routineOf(planId);
 
-    const preview = await request(owner, "GET", planUpdatePath(sessionId));
+    const preview = await request(owner, "GET", planUpdatePath(workoutId));
     expect(preview).toStrictEqual({
       body: {
         data: {
@@ -338,12 +338,12 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
     });
     await expect(routineOf(planId)).resolves.toStrictEqual(before);
 
-    const applied = await request(owner, "POST", planUpdatePath(sessionId));
+    const applied = await request(owner, "POST", planUpdatePath(workoutId));
     expect(applied).toStrictEqual(preview);
     await expect(routineOf(planId)).resolves.toStrictEqual(updatedRoutine);
 
-    const previewAgain = await request(owner, "GET", planUpdatePath(sessionId));
-    const applyAgain = await request(owner, "POST", planUpdatePath(sessionId));
+    const previewAgain = await request(owner, "GET", planUpdatePath(workoutId));
+    const applyAgain = await request(owner, "POST", planUpdatePath(workoutId));
     expect({
       appliedChanges: applyAgain.body.data.changes,
       previewChanges: previewAgain.body.data.changes,
@@ -356,12 +356,12 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
   });
 
   it("writes once for concurrent applies", async () => {
-    const { planId, sessionId } = await sessionWithChanges();
-    await finish(sessionId);
+    const { planId, workoutId } = await workoutWithChanges();
+    await finish(workoutId);
 
     const applies = await Promise.all(
       Array.from({ length: 3 }, () =>
-        request(owner, "POST", planUpdatePath(sessionId))
+        request(owner, "POST", planUpdatePath(workoutId))
       )
     );
 
@@ -378,9 +378,9 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
   it.each(["", "?include_set_removals=false", "?include_set_removals=true"])(
     "has no changes and leaves the Plan alone when only sets changed (%s)",
     async (query) => {
-      const { planId, sessionId } = await sessionWithSetChangesOnly();
+      const { planId, workoutId } = await workoutWithSetChangesOnly();
       const before = await routineOf(planId);
-      const path = `${planUpdatePath(sessionId)}${query}`;
+      const path = `${planUpdatePath(workoutId)}${query}`;
 
       const preview = await request(owner, "GET", path);
       const applied = await request(owner, "POST", path);
@@ -403,8 +403,8 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
       routine_id: plan.routines[0].id,
     });
 
-    const { data: session } = await started.json();
-    const [squat, deadlift] = session.exercises;
+    const { data: workout } = await started.json();
+    const [squat, deadlift] = workout.exercises;
 
     for (const set of [squat.sets[0], deadlift.sets[0]]) {
       // oxlint-disable-next-line no-await-in-loop -- one edit at a time, as a User makes them
@@ -417,10 +417,10 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
       expect(removed.status).toBe(204);
     }
 
-    await finish(session.id);
+    await finish(workout.id);
     const [planSquat] = await routineOf(plan.id);
 
-    const applied = await request(owner, "POST", planUpdatePath(session.id));
+    const applied = await request(owner, "POST", planUpdatePath(workout.id));
 
     expect(applied.body.data.changes).toStrictEqual([
       { exercise_slug: "barbell-deadlift", kind: "remove_exercise" },
@@ -429,21 +429,21 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
     await expect(routineOf(plan.id)).resolves.toStrictEqual([planSquat]);
   });
 
-  it("answers 404 for another User's Workout Session, writing nothing", async () => {
-    const { planId, sessionId } = await sessionWithChanges();
-    await finish(sessionId);
+  it("answers 404 for another User's Workout, writing nothing", async () => {
+    const { planId, workoutId } = await workoutWithChanges();
+    await finish(workoutId);
     const before = await routineOf(planId);
 
     const refusedPreview = await request(
       intruder,
       "GET",
-      planUpdatePath(sessionId)
+      planUpdatePath(workoutId)
     );
 
     const refusedApply = await request(
       intruder,
       "POST",
-      planUpdatePath(sessionId)
+      planUpdatePath(workoutId)
     );
 
     for (const refused of [refusedPreview, refusedApply]) {
@@ -452,16 +452,16 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
     }
 
     await expect(routineOf(planId)).resolves.toStrictEqual(before);
-    const own = await request(owner, "GET", planUpdatePath(sessionId));
+    const own = await request(owner, "GET", planUpdatePath(workoutId));
     expect(own.body.data.changes).toStrictEqual(expectedChanges);
   });
 
   it("has no Routine once its Plan is deleted", async () => {
-    const { planId, sessionId } = await sessionWithChanges();
-    await finish(sessionId);
+    const { planId, workoutId } = await workoutWithChanges();
+    await finish(workoutId);
     await request(owner, "DELETE", `/v1/plans/${planId}`);
 
-    const applied = await request(owner, "POST", planUpdatePath(sessionId));
+    const applied = await request(owner, "POST", planUpdatePath(workoutId));
 
     expect(applied.body.data).toStrictEqual({
       changes: [],

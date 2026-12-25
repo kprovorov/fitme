@@ -5,7 +5,7 @@ import type { PlanUpdateAnswer, UserServices } from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
 import { workoutPaths } from "../test/workout-paths.js";
 
-const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
+const WORKOUT_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
 
 /** A Plan Update as the facade answers it, its Routine under `routine`. */
 const planUpdate: PlanUpdateAnswer = {
@@ -90,7 +90,7 @@ describe.each(
       ] as const
   )
 )("$method $base/:id/plan-update", ({ base, method, noun, service }) => {
-  const path = `${base}/${SESSION_ID}/plan-update`;
+  const path = `${base}/${WORKOUT_ID}/plan-update`;
 
   it(`answers the Plan Update through ${service} only`, async () => {
     const { calls, services } = answering(service, planUpdate);
@@ -102,7 +102,7 @@ describe.each(
     await expect(response.json()).resolves.toStrictEqual({
       data: withoutRemovals(planUpdate),
     });
-    expect(calls).toStrictEqual([[SESSION_ID]]);
+    expect(calls).toStrictEqual([[WORKOUT_ID]]);
     expect(servicesFor).toStrictEqual(["user_alice"]);
   });
 
@@ -124,7 +124,7 @@ describe.each(
     expect(data).not.toHaveProperty("workout");
   });
 
-  it("answers 200 with no changes for a Workout Session without a Plan Update", async () => {
+  it("answers 200 with no changes for a Workout without a Plan Update", async () => {
     const { services } = answering(service, noPlanUpdate);
     const { app } = testApp({ services });
 
@@ -164,7 +164,7 @@ describe.each(
       await expect(response.json()).resolves.toStrictEqual({
         data: withoutRemovals(planUpdate),
       });
-      expect(calls).toStrictEqual([[SESSION_ID]]);
+      expect(calls).toStrictEqual([[WORKOUT_ID]]);
     }
   );
 
@@ -191,7 +191,7 @@ describe.each(
     }
   );
 
-  it("answers 404 not_found for a Workout Session that's missing or another User's, unreported", async () => {
+  it("answers 404 not_found for a Workout that's missing or another User's, unreported", async () => {
     const { services } = answering(service, null);
     const { app, reported } = testApp({ services });
 

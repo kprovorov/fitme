@@ -18,10 +18,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import { clerk, signedInAs } from "../src/test/harness.js";
+import { workoutPaths } from "../src/test/workout-paths.js";
 
 /**
- * Each Workout Session Exercise's Previous sets (`GLOSSARY.md`, ADR 0025) on
- * the Workout Session read, start and finish, with the real services facade
+ * Each Workout Exercise's Previous sets (`GLOSSARY.md`, ADR 0025) on
+ * the Workout read, start and finish, with the real services facade
  * through `asUser` on the local stack's pooler.
  */
 const app = createApp({
@@ -32,10 +33,15 @@ const app = createApp({
 });
 
 const runId = randomBytes(8).toString("hex");
-const owner = `user_apiPrevOwner${runId}`;
-const intruder = `user_apiPrevIntruder${runId}`;
-const starter = `user_apiPrevStarter${runId}`;
-const lifter = `user_apiPrevLifter${runId}`;
+
+/** Fresh Users per family of paths: its tests change what's seeded. */
+let owner = "";
+let intruder = "";
+let starter = "";
+let lifter = "";
+
+/** The family of paths the tests go through. */
+let base = "";
 
 const slug = (name: string) => `test-api-prev-${name}-${runId}`;
 const bench = slug("bench");
@@ -48,7 +54,7 @@ const press = slug("press");
 /** More earlier sets than a Previous sets list ever answers. */
 const MANY_SETS = 101;
 
-/** A set of a seeded Workout Session: reps logged (or not) and the weight. */
+/** A set of a seeded Workout: reps logged (or not) and the weight. */
 interface SeedSet {
   reps: number | null;
   weight: string | null;
@@ -59,8 +65,8 @@ interface SeedExercise {
   sets: SeedSet[];
 }
 
-/** One of `userId`'s Workout Sessions, its Exercises in the order given. */
-const seedSession = async (
+/** One of `userId`'s Workouts, its Exercises in the order given. */
+const seedWorkout = async (
   tx: Transaction,
   {
     exercises,
@@ -78,7 +84,7 @@ const seedSession = async (
     routineId?: string;
   }
 ) => {
-  const [session] = await tx
+  const [workout] = await tx
     .insert(workouts)
     .values({
       finishedAt: finished ? startedAt : null,
@@ -90,13 +96,13 @@ const seedSession = async (
     .returning({ id: workouts.id });
 
   // One statement each: RETURNING keeps the VALUES order.
-  const sessionExercises = await tx
+  const inserted = await tx
     .insert(workoutExercises)
     .values(
       exercises.map(({ exerciseSlug }, index) => ({
         exerciseSlug,
         order: index + 1,
-        workoutId: session.id,
+        workoutId: workout.id,
       }))
     )
     .returning({ id: workoutExercises.id });
@@ -110,12 +116,12 @@ const seedSession = async (
         repsRecommended: 8,
         weightCompleted: weight,
         weightRecommended: weight,
-        workoutExerciseId: sessionExercises[index].id,
+        workoutExerciseId: inserted[index].id,
       }))
     )
   );
 
-  return session.id;
+  return workout.id;
 };
 
 /** A Plan with one Routine of `exerciseSlugs`, each with one set. */
@@ -160,13 +166,13 @@ const seedPlan = async (
 };
 
 interface Seeded {
-  /** The first session with bench, in the first Plan. */
+  /** The first workout with bench, in the first Plan. */
   firstId: string;
-  /** The open session read as "today". */
+  /** The open workout read as "today". */
   todayId: string;
-  /** The lifter's open session, after one of `MANY_SETS` press sets. */
+  /** The lifter's open workout, after one of `MANY_SETS` press sets. */
   liftedId: string;
-  /** The finished session between them, in another Plan. */
+  /** The finished workout between them, in another Plan. */
   secondId: string;
   starterRoutineId: string;
 }
@@ -188,7 +194,7 @@ const seed = (): Promise<Seeded> =>
     const first = await seedPlan(tx, owner, "First plan", [bench]);
     const second = await seedPlan(tx, owner, "Second plan", [bench]);
 
-    const firstId = await seedSession(tx, {
+    const firstId = await seedWorkout(tx, {
       exercises: [
         {
           exerciseSlug: bench,
@@ -207,7 +213,7 @@ const seed = (): Promise<Seeded> =>
       routineId: first.routineId,
     });
 
-    const secondId = await seedSession(tx, {
+    const secondId = await seedWorkout(tx, {
       exercises: [
         {
           exerciseSlug: bench,
@@ -218,7 +224,7 @@ const seed = (): Promise<Seeded> =>
             { reps: null, weight: null },
           ],
         },
-        // only 0 reps: skipped for the first session's row
+        // only 0 reps: skipped for the first workout's row
         { exerciseSlug: row, sets: [{ reps: 0, weight: "60" }] },
         // twice: the first appearance counts
         { exerciseSlug: curl, sets: [{ reps: 10, weight: "30" }] },
@@ -231,7 +237,7 @@ const seed = (): Promise<Seeded> =>
     });
 
     // Another User's, between them: never counted.
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       exercises: [{ exerciseSlug: bench, sets: [{ reps: 99, weight: "999" }] }],
       startedAt: "2026-09-08T10:00:00Z",
       userId: intruder,
@@ -239,7 +245,7 @@ const seed = (): Promise<Seeded> =>
 
     // Today, open, with bench twice and logged sets of its own: neither
     // appearance takes the other as "last time".
-    const todayId = await seedSession(tx, {
+    const todayId = await seedWorkout(tx, {
       exercises: [
         { exerciseSlug: bench, sets: [{ reps: 12, weight: "250" }] },
         { exerciseSlug: squat, sets: [{ reps: null, weight: null }] },
@@ -253,27 +259,27 @@ const seed = (): Promise<Seeded> =>
       userId: owner,
     });
 
-    // Started after today: never "last time" for an earlier session.
-    await seedSession(tx, {
+    // Started after today: never "last time" for an earlier workout.
+    await seedWorkout(tx, {
       exercises: [{ exerciseSlug: bench, sets: [{ reps: 20, weight: "150" }] }],
       startedAt: "2026-09-20T10:00:00Z",
       userId: owner,
     });
 
-    // The starter: one earlier session, and a Plan to start.
+    // The starter: one earlier workout, and a Plan to start.
     const starterPlan = await seedPlan(tx, starter, "Starter plan", [
       bench,
       dip,
     ]);
 
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       exercises: [{ exerciseSlug: bench, sets: [{ reps: 9, weight: "50" }] }],
       startedAt: "2026-09-01T10:00:00Z",
       userId: starter,
     });
 
     // The lifter: an earlier press of MANY_SETS sets, then press today.
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       exercises: [
         {
           exerciseSlug: press,
@@ -287,7 +293,7 @@ const seed = (): Promise<Seeded> =>
       userId: lifter,
     });
 
-    const liftedId = await seedSession(tx, {
+    const liftedId = await seedWorkout(tx, {
       exercises: [
         { exerciseSlug: press, sets: [{ reps: null, weight: null }] },
       ],
@@ -335,157 +341,157 @@ const previousSetsIn = (body: { data: { exercises: ShownExercise[] } }) =>
   ]);
 
 const readToday = async () => {
-  const { body, status } = await requestAs(
-    owner,
-    `/v1/workout-sessions/${seeded.todayId}`
-  );
+  const { body, status } = await requestAs(owner, `${base}/${seeded.todayId}`);
 
   expect(status).toBe(200);
 
   return body;
 };
 
-describe("previous sets against the local stack", () => {
-  beforeAll(async () => {
-    seeded = await seed();
-  });
-
-  afterAll(async () => {
-    await deleteTestUsers([owner, intruder, starter, lifter]);
-  });
-
-  it("takes the newest earlier session in any Plan, matched by number, without 0-rep sets", async () => {
-    const [benchToday] = previousSetsIn(await readToday());
-
-    expect(benchToday).toStrictEqual([
-      bench,
-      [
-        { number: 1, reps_completed: 10, weight_completed: 220.46 },
-        { number: 3, reps_completed: 7, weight_completed: 220.46 },
-      ],
-    ]);
-  });
-
-  it("answers bodyweight as null, skips a session with only 0-rep sets, and takes the first appearance", async () => {
-    const [, squatToday, rowToday, curlToday] = previousSetsIn(
-      await readToday()
-    );
-
-    expect([squatToday, rowToday, curlToday]).toStrictEqual([
-      [squat, [{ number: 1, reps_completed: 5, weight_completed: null }]],
-      [row, [{ number: 1, reps_completed: 12, weight_completed: 60 }]],
-      [curl, [{ number: 1, reps_completed: 10, weight_completed: 30 }]],
-    ]);
-  });
-
-  it("never counts the session itself, nor another User's, and is empty the first time", async () => {
-    const shown = previousSetsIn(await readToday());
-
-    const fromSecond = [
-      { number: 1, reps_completed: 10, weight_completed: 220.46 },
-      { number: 3, reps_completed: 7, weight_completed: 220.46 },
-    ];
-
-    expect(shown[4]).toStrictEqual([dip, []]);
-    // bench's second appearance today still takes the second session's
-    expect(shown[5]).toStrictEqual([bench, fromSecond]);
-  });
-
-  it("counts only sessions that started before a finished one", async () => {
-    const second = await requestAs(
-      owner,
-      `/v1/workout-sessions/${seeded.secondId}`
-    );
-
-    const first = await requestAs(
-      owner,
-      `/v1/workout-sessions/${seeded.firstId}`
-    );
-
-    expect(previousSetsIn(second.body)[0]).toStrictEqual([
-      bench,
-      [
-        { number: 1, reps_completed: 8, weight_completed: 100 },
-        { number: 2, reps_completed: 6, weight_completed: 100 },
-      ],
-    ]);
-    expect(previousSetsIn(first.body)).toStrictEqual([
-      [bench, []],
-      [squat, []],
-      [row, []],
-    ]);
-  });
-
-  it("answers only the first 100 sets by position", async () => {
-    const { body, status } = await requestAs(
-      lifter,
-      `/v1/workout-sessions/${seeded.liftedId}`
-    );
-
-    const [[, previous]] = previousSetsIn(body);
-
-    expect(status).toBe(200);
-    expect(previous).toHaveLength(100);
-    expect(previous.at(-1)).toStrictEqual({
-      number: 100,
-      reps_completed: 5,
-      weight_completed: 40,
-    });
-  });
-
-  describe("start and finish", () => {
-    const expected = () => [
-      [bench, [{ number: 1, reps_completed: 9, weight_completed: 50 }]],
-      [dip, []],
-    ];
-
-    const start = () =>
-      requestAs(starter, "/v1/workout-sessions", {
-        body: JSON.stringify({ routine_id: seeded.starterRoutineId }),
-        method: "POST",
-      });
-
-    it("answers starting (201) and resuming (200) with the field", async () => {
-      const started = await start();
-      const resumed = await start();
-
-      expect([started.status, resumed.status]).toStrictEqual([201, 200]);
-      expect(previousSetsIn(started.body)).toStrictEqual(expected());
-      expect(previousSetsIn(resumed.body)).toStrictEqual(expected());
+describe.each(workoutPaths)(
+  "previous sets through $base against the local stack",
+  (paths) => {
+    beforeAll(async () => {
+      ({ base } = paths);
+      const familyId = randomBytes(8).toString("hex");
+      owner = `user_apiPrevOwner${familyId}`;
+      intruder = `user_apiPrevIntruder${familyId}`;
+      starter = `user_apiPrevStarter${familyId}`;
+      lifter = `user_apiPrevLifter${familyId}`;
+      seeded = await seed();
     });
 
-    it("answers finishing with the field", async () => {
-      const { body } = await start();
+    afterAll(async () => {
+      await deleteTestUsers([owner, intruder, starter, lifter]);
+    });
 
-      const finished = await requestAs(
-        starter,
-        `/v1/workout-sessions/${body.data.id}/finish`,
-        { method: "POST" }
+    it("takes the newest earlier workout in any Plan, matched by number, without 0-rep sets", async () => {
+      const [benchToday] = previousSetsIn(await readToday());
+
+      expect(benchToday).toStrictEqual([
+        bench,
+        [
+          { number: 1, reps_completed: 10, weight_completed: 220.46 },
+          { number: 3, reps_completed: 7, weight_completed: 220.46 },
+        ],
+      ]);
+    });
+
+    it("answers bodyweight as null, skips a workout with only 0-rep sets, and takes the first appearance", async () => {
+      const [, squatToday, rowToday, curlToday] = previousSetsIn(
+        await readToday()
       );
 
-      expect(finished.status).toBe(200);
-      expect(previousSetsIn(finished.body)).toStrictEqual(expected());
-    });
-  });
-
-  // Last: it converts every stored weight of the owner.
-  it("answers the weight in the read's unit after a measurement system change", async () => {
-    const changed = await requestAs(owner, "/v1/profile", {
-      body: JSON.stringify({ measurement_system: "metric" }),
-      method: "PATCH",
+      expect([squatToday, rowToday, curlToday]).toStrictEqual([
+        [squat, [{ number: 1, reps_completed: 5, weight_completed: null }]],
+        [row, [{ number: 1, reps_completed: 12, weight_completed: 60 }]],
+        [curl, [{ number: 1, reps_completed: 10, weight_completed: 30 }]],
+      ]);
     });
 
-    expect(changed.status).toBe(200);
+    it("never counts the workout itself, nor another User's, and is empty the first time", async () => {
+      const shown = previousSetsIn(await readToday());
 
-    const body = await readToday();
+      const fromSecond = [
+        { number: 1, reps_completed: 10, weight_completed: 220.46 },
+        { number: 3, reps_completed: 7, weight_completed: 220.46 },
+      ];
 
-    expect(body.data.weight_unit).toBe("kg");
-    expect(previousSetsIn(body)[0]).toStrictEqual([
-      bench,
-      [
-        { number: 1, reps_completed: 10, weight_completed: 100 },
-        { number: 3, reps_completed: 7, weight_completed: 100 },
-      ],
-    ]);
-  });
-});
+      expect(shown[4]).toStrictEqual([dip, []]);
+      // bench's second appearance today still takes the second workout's
+      expect(shown[5]).toStrictEqual([bench, fromSecond]);
+    });
+
+    it("counts only workouts that started before a finished one", async () => {
+      const second = await requestAs(owner, `${base}/${seeded.secondId}`);
+
+      const first = await requestAs(owner, `${base}/${seeded.firstId}`);
+
+      expect(previousSetsIn(second.body)[0]).toStrictEqual([
+        bench,
+        [
+          { number: 1, reps_completed: 8, weight_completed: 100 },
+          { number: 2, reps_completed: 6, weight_completed: 100 },
+        ],
+      ]);
+      expect(previousSetsIn(first.body)).toStrictEqual([
+        [bench, []],
+        [squat, []],
+        [row, []],
+      ]);
+    });
+
+    it("answers only the first 100 sets by position", async () => {
+      const { body, status } = await requestAs(
+        lifter,
+        `${base}/${seeded.liftedId}`
+      );
+
+      const [[, previous]] = previousSetsIn(body);
+
+      expect(status).toBe(200);
+      expect(previous).toHaveLength(100);
+      expect(previous.at(-1)).toStrictEqual({
+        number: 100,
+        reps_completed: 5,
+        weight_completed: 40,
+      });
+    });
+
+    describe("start and finish", () => {
+      const expected = () => [
+        [bench, [{ number: 1, reps_completed: 9, weight_completed: 50 }]],
+        [dip, []],
+      ];
+
+      const start = () =>
+        requestAs(starter, base, {
+          body: JSON.stringify({ routine_id: seeded.starterRoutineId }),
+          method: "POST",
+        });
+
+      it("answers starting (201) and resuming (200) with the field", async () => {
+        const started = await start();
+        const resumed = await start();
+
+        expect([started.status, resumed.status]).toStrictEqual([201, 200]);
+        expect(previousSetsIn(started.body)).toStrictEqual(expected());
+        expect(previousSetsIn(resumed.body)).toStrictEqual(expected());
+      });
+
+      it("answers finishing with the field", async () => {
+        const { body } = await start();
+
+        const finished = await requestAs(
+          starter,
+          `${base}/${body.data.id}/finish`,
+          { method: "POST" }
+        );
+
+        expect(finished.status).toBe(200);
+        expect(previousSetsIn(finished.body)).toStrictEqual(expected());
+      });
+    });
+
+    // Last: it converts every stored weight of the owner.
+    it("answers the weight in the read's unit after a measurement system change", async () => {
+      const changed = await requestAs(owner, "/v1/profile", {
+        body: JSON.stringify({ measurement_system: "metric" }),
+        method: "PATCH",
+      });
+
+      expect(changed.status).toBe(200);
+
+      const body = await readToday();
+
+      expect(body.data.weight_unit).toBe("kg");
+      expect(previousSetsIn(body)[0]).toStrictEqual([
+        bench,
+        [
+          { number: 1, reps_completed: 10, weight_completed: 100 },
+          { number: 3, reps_completed: 7, weight_completed: 100 },
+        ],
+      ]);
+    });
+  }
+);

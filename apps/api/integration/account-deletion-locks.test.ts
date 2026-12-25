@@ -143,8 +143,8 @@ describe("a write racing an account deletion against the local stack", () => {
 
       routineId = routine.id;
 
-      // A finished Workout Session with one logged set, for the note write.
-      const [session] = await tx
+      // A finished Workout with one logged set, for the note write.
+      const [workout] = await tx
         .insert(workouts)
         .values({
           finishedAt: "2026-10-01T11:00:00Z",
@@ -158,7 +158,7 @@ describe("a write racing an account deletion against the local stack", () => {
         .values({
           exerciseSlug: "barbell-back-squat",
           order: 1,
-          workoutId: session.id,
+          workoutId: workout.id,
         })
         .returning({ id: workoutExercises.id });
 

@@ -16,11 +16,11 @@ import {
 import { workoutPaths } from "../src/test/workout-paths.js";
 
 /**
- * A Workout Session run end to end through the Public API with the real
+ * A Workout run end to end through the Public API with the real
  * services facade, through `asUser` on the local stack's pooler: create a
  * Plan, start, log sets, finish, see the Routine rotated and the Workout
- * Session listed as finished, then delete it; and none of it reaching another
- * User's Routines, Workout Sessions or sets.
+ * listed as finished, then delete it; and none of it reaching another
+ * User's Routines, Workouts or sets.
  */
 const reported: unknown[] = [];
 
@@ -103,7 +103,7 @@ const twoDayPlan = (name: string) => ({
   workout_duration: 60,
 });
 
-type SessionFlowBody =
+type WorkoutFlowBody =
   | ReturnType<typeof twoDayPlan>
   | { routine_id?: string; workout_id?: string }
   | { reps_completed: number; weight_completed: number };
@@ -112,7 +112,7 @@ const request = async (
   userId: string,
   method: string,
   path: string,
-  body?: SessionFlowBody
+  body?: WorkoutFlowBody
 ) => {
   const headers: ReturnType<typeof signedInAs> & { "content-type"?: string } = {
     ...signedInAs(userId),
@@ -138,12 +138,12 @@ const request = async (
 
 interface Ran {
   planId: string;
-  sessionId: string;
+  workoutId: string;
   routineIds: string[];
   setIds: string[];
 }
 
-/** A Plan created through the API and a Workout Session started on its first Routine. */
+/** A Plan created through the API and a Workout started on its first Routine. */
 const startOne = async (
   base: string,
   userId: string,
@@ -164,12 +164,12 @@ const startOne = async (
   });
 
   if (started.status !== 201) {
-    throw new Error(`Starting a Workout Session answered ${started.status}`);
+    throw new Error(`Starting a Workout answered ${started.status}`);
   }
 
   return {
     planId: created.body.data.id,
-    sessionId: started.body.data.id,
+    workoutId: started.body.data.id,
     setIds: started.body.data.exercises.flatMap(
       (exercise: { sets: { id: string }[] }) =>
         exercise.sets.map((set) => set.id)
@@ -195,8 +195,8 @@ describe.each(workoutPaths)(
   "a Workout through $base against the local stack",
   ({ base, inProgress }) => {
     beforeAll(async () => {
-      owner = testUserId("sessionOwner");
-      intruder = testUserId("sessionIntruder");
+      owner = testUserId("workoutOwner");
+      intruder = testUserId("workoutIntruder");
       // us: the owner's weights are in lbs; the intruder has no Profile (kg).
       await withService((tx) =>
         tx.insert(profiles).values({
@@ -216,11 +216,11 @@ describe.each(workoutPaths)(
       await deleteTestUsers([owner, intruder]);
     });
 
-    it("resumes the open Workout Session with 200 and the same body", async () => {
+    it("resumes the open Workout with 200 and the same body", async () => {
       const first = await request(
         owner,
         "GET",
-        `${base}/${ownerRun.sessionId}`
+        `${base}/${ownerRun.workoutId}`
       );
 
       const resumed = await request(owner, "POST", base, {
@@ -320,11 +320,11 @@ describe.each(workoutPaths)(
       expect(bodyweight.status).toBe(200);
     });
 
-    it("never reaches another User's Routine, Workout Session or set", async () => {
+    it("never reaches another User's Routine, Workout or set", async () => {
       const before = await request(
         intruder,
         "GET",
-        `${base}/${intruderRun.sessionId}`
+        `${base}/${intruderRun.workoutId}`
       );
 
       const planBefore = await rotation(intruder, intruderRun.planId);
@@ -343,13 +343,13 @@ describe.each(workoutPaths)(
       const finished = await request(
         owner,
         "POST",
-        `${base}/${intruderRun.sessionId}/finish`
+        `${base}/${intruderRun.workoutId}/finish`
       );
 
       const deleted = await request(
         owner,
         "DELETE",
-        `${base}/${intruderRun.sessionId}`
+        `${base}/${intruderRun.workoutId}`
       );
 
       expect({
@@ -367,7 +367,7 @@ describe.each(workoutPaths)(
       const after = await request(
         intruder,
         "GET",
-        `${base}/${intruderRun.sessionId}`
+        `${base}/${intruderRun.workoutId}`
       );
 
       expect(after).toStrictEqual(before);
@@ -376,9 +376,9 @@ describe.each(workoutPaths)(
         rotation(intruder, intruderRun.planId)
       ).resolves.toStrictEqual(planBefore);
 
-      const intruderSessions = await request(intruder, "GET", base);
+      const intruderWorkouts = await request(intruder, "GET", base);
 
-      expect(intruderSessions.body.total).toBe(1);
+      expect(intruderWorkouts.body.total).toBe(1);
     });
 
     it("finishes once, rotating the Routine to the end of the Plan, then answers already_finished", async () => {
@@ -391,7 +391,7 @@ describe.each(workoutPaths)(
       const finished = await request(
         owner,
         "POST",
-        `${base}/${ownerRun.sessionId}/finish`
+        `${base}/${ownerRun.workoutId}/finish`
       );
 
       expect(finished).toMatchObject({
@@ -399,7 +399,7 @@ describe.each(workoutPaths)(
           already_finished: false,
           data: {
             finished_at: expect.any(String),
-            id: ownerRun.sessionId,
+            id: ownerRun.workoutId,
             status: "finished",
             weight_unit: "lbs",
           },
@@ -414,7 +414,7 @@ describe.each(workoutPaths)(
       const repeated = await request(
         owner,
         "POST",
-        `${base}/${ownerRun.sessionId}/finish`
+        `${base}/${ownerRun.workoutId}/finish`
       );
 
       expect(repeated).toStrictEqual({
@@ -427,11 +427,11 @@ describe.each(workoutPaths)(
       ]);
     });
 
-    it("refuses to log a set of the finished Workout Session, writing nothing", async () => {
+    it("refuses to log a set of the finished Workout, writing nothing", async () => {
       const before = await request(
         owner,
         "GET",
-        `${base}/${ownerRun.sessionId}`
+        `${base}/${ownerRun.workoutId}`
       );
 
       const refused = await request(
@@ -444,11 +444,11 @@ describe.each(workoutPaths)(
       expect(refused.status).toBe(409);
       expect(refused.body.error.code).toBe("session_finished");
       await expect(
-        request(owner, "GET", `${base}/${ownerRun.sessionId}`)
+        request(owner, "GET", `${base}/${ownerRun.workoutId}`)
       ).resolves.toStrictEqual(before);
     });
 
-    it("lists the Workout Session as finished", async () => {
+    it("lists the Workout as finished", async () => {
       const { body, status } = await request(
         owner,
         "GET",
@@ -460,7 +460,7 @@ describe.each(workoutPaths)(
         data: [
           {
             exercise_count: 1,
-            id: ownerRun.sessionId,
+            id: ownerRun.workoutId,
             logged_set_count: 2,
             set_count: 2,
             status: "finished",
@@ -487,8 +487,8 @@ describe.each(workoutPaths)(
       expect(deleted.status).toBe(204);
     });
 
-    it("deletes the Workout Session, and answers 204 again on a repeat", async () => {
-      const path = `${base}/${ownerRun.sessionId}`;
+    it("deletes the Workout, and answers 204 again on a repeat", async () => {
+      const path = `${base}/${ownerRun.workoutId}`;
 
       const deleted = await request(owner, "DELETE", path);
       expect(deleted.status).toBe(204);
@@ -543,8 +543,8 @@ describe.each([
     });
 
     it("reads and resumes as the same Workout", async () => {
-      const own = await request(user, "GET", `${started}/${run.sessionId}`);
-      const read = await request(user, "GET", `${other}/${run.sessionId}`);
+      const own = await request(user, "GET", `${started}/${run.workoutId}`);
+      const read = await request(user, "GET", `${other}/${run.workoutId}`);
 
       const resumed = await request(user, "POST", other, {
         routine_id: run.routineIds[0],
@@ -568,7 +568,7 @@ describe.each([
       const finished = await request(
         user,
         "POST",
-        `${other}/${run.sessionId}/finish`
+        `${other}/${run.workoutId}/finish`
       );
 
       expect(finished).toMatchObject({
@@ -576,7 +576,7 @@ describe.each([
         status: 200,
       });
       await expect(
-        request(user, "POST", `${started}/${run.sessionId}/finish`)
+        request(user, "POST", `${started}/${run.workoutId}/finish`)
       ).resolves.toStrictEqual({
         body: { ...finished.body, already_finished: true },
         status: 200,
@@ -587,18 +587,18 @@ describe.each([
       const listed = await request(user, "GET", started);
 
       expect(listed.body.data).toMatchObject([
-        { id: run.sessionId, logged_set_count: 1, status: "finished" },
+        { id: run.workoutId, logged_set_count: 1, status: "finished" },
       ]);
       await expect(request(user, "GET", other)).resolves.toStrictEqual(listed);
 
       const deleted = await request(
         user,
         "DELETE",
-        `${other}/${run.sessionId}`
+        `${other}/${run.workoutId}`
       );
 
       expect(deleted.status).toBe(204);
-      const gone = await request(user, "GET", `${started}/${run.sessionId}`);
+      const gone = await request(user, "GET", `${started}/${run.workoutId}`);
       expect(gone.status).toBe(404);
     });
   }

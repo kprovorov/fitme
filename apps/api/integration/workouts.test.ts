@@ -18,7 +18,7 @@ import { clerk, signedInAs } from "../src/test/harness.js";
 import { workoutPaths } from "../src/test/workout-paths.js";
 
 /**
- * The Workout Session reads with the real services facade, through `asUser`
+ * The Workout reads with the real services facade, through `asUser`
  * on the local stack's pooler, as made-up Clerk-style User ids with
  * test-signed session tokens.
  */
@@ -33,7 +33,7 @@ const runId = randomBytes(8).toString("hex");
 const benchSlug = `test-api-sess-bench-${runId}`;
 const squatSlug = `test-api-sess-squat-${runId}`;
 
-/** A uuid nobody's Workout Session has. */
+/** A uuid nobody's Workout has. */
 const MISSING_ID = "00000000-0000-4000-8000-000000000000";
 
 interface Seeded {
@@ -66,7 +66,7 @@ const seed = (): Promise<Seeded> =>
       .values({
         frequency: 3,
         goal: "general",
-        name: "Sessions plan",
+        name: "Workouts plan",
         place: "gym",
         userId: owner,
       })
@@ -77,7 +77,7 @@ const seed = (): Promise<Seeded> =>
       .values({ description: "A", name: "Day A", order: 1, planId: plan.id })
       .returning({ id: routines.id });
 
-    const [finished, open, intruderSession] = await tx
+    const [finished, open, intruderWorkout] = await tx
       .insert(workouts)
       .values([
         {
@@ -107,7 +107,7 @@ const seed = (): Promise<Seeded> =>
         {
           exerciseSlug: benchSlug,
           order: 1,
-          workoutId: intruderSession.id,
+          workoutId: intruderWorkout.id,
         },
       ])
       .returning({ id: workoutExercises.id });
@@ -155,7 +155,7 @@ const seed = (): Promise<Seeded> =>
 
     return {
       finishedId: finished.id,
-      intruderId: intruderSession.id,
+      intruderId: intruderWorkout.id,
       openId: open.id,
       planId: plan.id,
       routineId: routine.id,
@@ -176,7 +176,7 @@ const openSummary = () => ({
   id: seeded.openId,
   logged_set_count: 1,
   personal_records: [],
-  plan: { id: seeded.planId, name: "Sessions plan" },
+  plan: { id: seeded.planId, name: "Workouts plan" },
   set_count: 3,
   started_at: "2026-10-02T10:00:00.123456+00:00",
   status: "in_progress",
@@ -193,7 +193,7 @@ const finishedSummary = () => ({
   id: seeded.finishedId,
   logged_set_count: 1,
   personal_records: [],
-  plan: { id: seeded.planId, name: "Sessions plan" },
+  plan: { id: seeded.planId, name: "Workouts plan" },
   set_count: 1,
   started_at: "2026-10-01T10:00:00+00:00",
   status: "finished",
@@ -216,7 +216,7 @@ describe.each(workoutPaths)(
     });
 
     describe("the list", () => {
-      it("lists only the User's Workout Sessions, newest first, with counts", async () => {
+      it("lists only the User's Workouts, newest first, with counts", async () => {
         await expect(getAs(owner, base)).resolves.toStrictEqual({
           body: {
             data: [openSummary(), finishedSummary()],
@@ -276,7 +276,7 @@ describe.each(workoutPaths)(
     });
 
     describe("/:id", () => {
-      it("reads the Workout Session in full, Exercises by slug, weights in the User's unit", async () => {
+      it("reads the Workout in full, Exercises by slug, weights in the User's unit", async () => {
         const { body, status } = await getAs(owner, `${base}/${seeded.openId}`);
 
         expect(status).toBe(200);
@@ -287,7 +287,7 @@ describe.each(workoutPaths)(
                 exercise_slug: benchSlug,
                 id: expect.any(String),
                 order: 1,
-                // the finished session's, the day before
+                // the finished workout's, the day before
                 previous_sets: [
                   { number: 1, reps_completed: 8, weight_completed: 130 },
                 ],
@@ -340,7 +340,7 @@ describe.each(workoutPaths)(
             id: seeded.openId,
             // open: none yet
             personal_records: [],
-            plan: { id: seeded.planId, name: "Sessions plan" },
+            plan: { id: seeded.planId, name: "Workouts plan" },
             routine: { id: seeded.routineId, name: "Day A" },
             started_at: "2026-10-02T10:00:00.123456+00:00",
             status: "in_progress",
@@ -373,8 +373,8 @@ describe.each(workoutPaths)(
       });
     });
 
-    describe("workout Session reads across Users", () => {
-      it("answers 404 for another User's Workout Session, either way round", async () => {
+    describe("workout reads across Users", () => {
+      it("answers 404 for another User's Workout, either way round", async () => {
         // Each request is its own asUser transaction, so they may run together.
         const answers = await Promise.all([
           getAs(intruder, `${base}/${seeded.openId}`),
@@ -387,21 +387,21 @@ describe.each(workoutPaths)(
         ]);
       });
 
-      it("never lists another User's Workout Sessions", async () => {
+      it("never lists another User's Workouts", async () => {
         const { body } = await getAs(intruder, base);
 
         expect(body.total).toBe(1);
         // No Profile: kg.
         expect(body.weight_unit).toBe("kg");
         expect(
-          body.data.map((session: { id: string }) => session.id)
+          body.data.map((workout: { id: string }) => workout.id)
         ).toStrictEqual([seeded.intruderId]);
       });
     });
 
     describe("personal records through the API against the local stack", () => {
-      it("finishing awards the records the session earned, listed in the User's unit and never to another User", async () => {
-        // The open session benched 135.5 lbs × 8 after 130 lbs × 8 last time
+      it("finishing awards the records the workout earned, listed in the User's unit and never to another User", async () => {
+        // The open workout benched 135.5 lbs × 8 after 130 lbs × 8 last time
         const finished = await app.request(`${base}/${seeded.openId}/finish`, {
           headers: signedInAs(owner),
           method: "POST",
@@ -418,9 +418,9 @@ describe.each(workoutPaths)(
         expect(body.weight_unit).toBe("lbs");
         expect(
           body.data.map(
-            (session: { id: string; personal_records: unknown[] }) => [
-              session.id,
-              session.personal_records,
+            (workout: { id: string; personal_records: unknown[] }) => [
+              workout.id,
+              workout.personal_records,
             ]
           )
         ).toStrictEqual([
@@ -441,8 +441,8 @@ describe.each(workoutPaths)(
         const other = await getAs(intruder, base);
         expect(
           other.body.data.map(
-            (session: { personal_records: unknown[] }) =>
-              session.personal_records
+            (workout: { personal_records: unknown[] }) =>
+              workout.personal_records
           )
         ).toStrictEqual([[]]);
       });

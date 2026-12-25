@@ -31,8 +31,8 @@ const app = createApp({
 let owner = "";
 let intruder = "";
 
-/** One Workout Session of `userId`, its sets (reps, weight) under one Exercise. */
-const seedSession = async (
+/** One Workout of `userId`, its sets (reps, weight) under one Exercise. */
+const seedWorkout = async (
   tx: Parameters<Parameters<typeof withService>[0]>[0],
   {
     finishedAt,
@@ -46,7 +46,7 @@ const seedSession = async (
     userId: string;
   }
 ) => {
-  const [session] = await tx
+  const [workout] = await tx
     .insert(workouts)
     .values({ finishedAt, startedAt, userId })
     .returning({ id: workouts.id });
@@ -56,7 +56,7 @@ const seedSession = async (
     .values({
       exerciseSlug: "barbell-back-squat",
       order: 1,
-      workoutId: session.id,
+      workoutId: workout.id,
     })
     .returning({ id: workoutExercises.id });
 
@@ -87,7 +87,7 @@ const seed = () =>
     });
 
     // qualifies: an hour, 8 × 100 + a bodyweight set
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       finishedAt: "2026-10-01T11:00:00Z",
       sets: [
         [8, 100],
@@ -98,7 +98,7 @@ const seed = () =>
     });
 
     // qualifies: half an hour, 5 × 135.5
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       finishedAt: "2026-10-02T10:30:00Z",
       sets: [[5, 135.5]],
       startedAt: "2026-10-02T10:00:00Z",
@@ -106,7 +106,7 @@ const seed = () =>
     });
 
     // finished with zero reps: doesn't count
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       finishedAt: "2026-10-03T11:00:00Z",
       sets: [[0, 200]],
       startedAt: "2026-10-03T10:00:00Z",
@@ -114,7 +114,7 @@ const seed = () =>
     });
 
     // still open: doesn't count
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       finishedAt: null,
       sets: [[10, 300]],
       startedAt: "2026-10-04T10:00:00Z",
@@ -122,7 +122,7 @@ const seed = () =>
     });
 
     // another User's: never in the owner's totals
-    await seedSession(tx, {
+    await seedWorkout(tx, {
       finishedAt: "2026-10-05T12:00:00Z",
       sets: [[20, 50]],
       startedAt: "2026-10-05T10:00:00Z",
@@ -153,7 +153,7 @@ describe.each(workoutPaths)(
       await deleteTestUsers([owner, intruder]);
     });
 
-    it("sums the qualifying Workout Sessions only, in the User's unit", async () => {
+    it("sums the qualifying Workouts only, in the User's unit", async () => {
       await expect(totalsAs(owner, base)).resolves.toStrictEqual({
         body: {
           // 1 h + 30 min; 8 × 100 + 5 × 135.5
