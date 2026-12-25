@@ -3,7 +3,7 @@
   "buildCommand": "pnpm build",
   "framework": null,
   "functions": {
-    "api/forgotten-workout-sessions.js": {
+    "api/forgotten-workouts.js": {
       "experimentalTriggers": [
         {
           "type": "schedule/v1beta"
@@ -16,8 +16,8 @@
   "outputDirectory": "public",
   "regions": ["cle1"],
   "schedules": {
-    "forgotten-workout-sessions": {
-      "function": "api/forgotten-workout-sessions",
+    "forgotten-workouts": {
+      "function": "api/forgotten-workouts",
       "schedule": "*/10 * * * *"
     }
   }
