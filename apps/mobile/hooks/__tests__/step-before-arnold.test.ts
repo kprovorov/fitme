@@ -26,6 +26,7 @@ import { fakeClerk } from "~/test-utils/fake-clerk";
 import { FAKE_USER_ID } from "~/test-utils/fake-identity";
 import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
 import { createTestQueryClient } from "~/test-utils/query-client";
+import { signInAs } from "~/test-utils/signed-in-user";
 
 jest.mock(
   "@clerk/expo",
@@ -169,5 +170,53 @@ describe("Fitme Pro read once the paywall has closed", () => {
     jest.useRealTimers();
 
     await expect(answer).resolves.toBe(false);
+  });
+
+  // Signing out clears the cache, which one key serves for every User.
+  it("shows nobody the Pro of a User who signed out meanwhile", async () => {
+    const client = createTestQueryClient();
+    fakeRevenueCat.setPro("trial");
+    const release = fakeRevenueCat.holdReads();
+    const answer = readIsPro(client);
+    signInAs(null);
+    client.clear();
+    release();
+
+    await expect(answer).resolves.toBe(false);
+    expect(client.getQueryData(useIsProQuery.getKey())).toBeUndefined();
+  });
+
+  it("leaves the read of whoever signed in next alone", async () => {
+    const client = createTestQueryClient();
+    fakeRevenueCat.setPro("trial");
+    const release = fakeRevenueCat.holdReads();
+    const answer = readIsPro(client);
+    signInAs("user_someone_else");
+    client.clear();
+    const theirs = Promise.withResolvers<boolean>();
+
+    const theirRead = client.fetchQuery({
+      queryFn: () => theirs.promise,
+      queryKey: useIsProQuery.getKey(),
+    });
+
+    release();
+
+    await expect(answer).resolves.toBe(false);
+    theirs.resolve(false);
+    await expect(theirRead).resolves.toBe(false);
+    expect(client.getQueryData(useIsProQuery.getKey())).toBe(false);
+  });
+
+  it("writes nothing when the session ends as the older read is cancelled", async () => {
+    const client = createTestQueryClient();
+    fakeRevenueCat.setPro("trial");
+    jest.spyOn(client, "cancelQueries").mockImplementation(async () => {
+      signInAs("user_someone_else");
+      await Promise.resolve();
+    });
+
+    await expect(readIsPro(client)).resolves.toBe(false);
+    expect(client.getQueryData(useIsProQuery.getKey())).toBeUndefined();
   });
 });

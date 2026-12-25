@@ -172,9 +172,15 @@ export const PRO_READ_WAIT_MS = 4000;
  * paywall has closed: a purchase and a restore alike. One that can't be read,
  * or takes longer than `PRO_READ_WAIT_MS`, counts as not. A yes goes into
  * `useIsProQuery` too, over any read from before the purchase, so the Arnold
- * screen opens on it. Never rejects: a failure is reported.
+ * screen opens on it, but only while the User it was asked for is still the
+ * one signed in: the cache holds one answer for whoever that is, so another's
+ * is never written, and their own read never cancelled. Never rejects: a
+ * failure is reported.
  */
 export const readIsPro = async (client: QueryClient): Promise<boolean> => {
+  const userId = getClerk().user?.id;
+  const isStillSignedIn = () => getClerk().user?.id === userId;
+
   const customerInfo = IS_E2E
     ? undefined
     : await withinTime(
@@ -183,12 +189,17 @@ export const readIsPro = async (client: QueryClient): Promise<boolean> => {
         undefined
       );
 
-  if (!customerInfo || !hasPro(customerInfo)) {
+  if (!customerInfo || !hasPro(customerInfo) || !isStillSignedIn()) {
     return false;
   }
 
   const queryKey = useIsProQuery.getKey();
   await client.cancelQueries({ queryKey });
+
+  if (!isStillSignedIn()) {
+    return false;
+  }
+
   client.setQueryData(queryKey, true);
 
   return true;
