@@ -53,6 +53,8 @@ let intruder = "";
 
 /** The family of paths the test goes through. */
 let base = "";
+let exercisesPath = "";
+let setsPath = "";
 
 const onePlan = {
   description: "One day",
@@ -146,7 +148,7 @@ const workoutWithChanges = async () => {
   const startedBody = await started.json();
   const workout = startedBody.data;
   const [squat, deadlift] = workout.exercises;
-  await send(owner, "PATCH", `/v1/workout-session-sets/${squat.sets[0].id}`, {
+  await send(owner, "PATCH", `${setsPath}/${squat.sets[0].id}`, {
     reps_completed: 10,
     weight_completed: 40,
   });
@@ -226,7 +228,7 @@ const workoutWithSetChangesOnly = async () => {
   const removed = await request(
     owner,
     "DELETE",
-    `/v1/workout-session-sets/${squat.sets[0].id}`
+    `${setsPath}/${squat.sets[0].id}`
   );
 
   expect(removed.status).toBe(204);
@@ -234,7 +236,7 @@ const workoutWithSetChangesOnly = async () => {
   const added = await send(
     owner,
     "POST",
-    `/v1/workout-session-exercises/${deadlift.id}/sets`,
+    `${exercisesPath}/${deadlift.id}/sets`,
     { reps_completed: 5, weight_completed: 140 }
   );
 
@@ -289,7 +291,7 @@ const updatedRoutine = [
 
 describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
   beforeEach(() => {
-    ({ base } = paths);
+    ({ base, exercises: exercisesPath, sets: setsPath } = paths);
     owner = testUserId("planUpdateOwner");
     intruder = testUserId("planUpdateIntruder");
     users.push(owner, intruder);
@@ -408,11 +410,7 @@ describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
 
     for (const set of [squat.sets[0], deadlift.sets[0]]) {
       // oxlint-disable-next-line no-await-in-loop -- one edit at a time, as a User makes them
-      const removed = await request(
-        owner,
-        "DELETE",
-        `/v1/workout-session-sets/${set.id}`
-      );
+      const removed = await request(owner, "DELETE", `${setsPath}/${set.id}`);
 
       expect(removed.status).toBe(204);
     }

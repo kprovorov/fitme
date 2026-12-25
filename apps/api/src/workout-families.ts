@@ -1,3 +1,4 @@
+import { MAX_REPS, MAX_WEIGHT } from "@fitme/core/limits";
 import { z } from "@hono/zod-openapi";
 
 import {
@@ -5,31 +6,49 @@ import {
   Id,
   SetNote,
   timestamp,
+  WEIGHT_STEP,
   WeightUnit,
 } from "./schemas.js";
 
-/** The codes a family refuses with; the services' own are the new names. */
-interface RefusalCodes {
-  /** A change to a finished one. */
+/** The names an answer carries that differ between the two families. */
+interface AnsweredNames {
+  /** The code of a refused change to a finished one. */
   finished: "session_finished" | "workout_finished";
-  /** A start while another Routine's is open. */
+  /** The field an Exercise history entry carries its Workout under. */
+  historyField: "session" | "workout";
+  /** The code of a start refused while another Routine's is open. */
   inProgress: "session_in_progress" | "workout_in_progress";
+}
+
+/** Where a family serves its Workouts, their Exercises and their sets. */
+interface WorkoutPaths {
+  exercises: string;
+  sets: string;
+  workouts: string;
 }
 
 /**
  * The names a family of paths serves Workouts under (ADR 0036). Both families
  * run the same code over the same services, which speak of Workouts only.
  */
-interface WorkoutNames extends RefusalCodes {
+interface WorkoutNames extends AnsweredNames {
   /** What its component names are built from (`WorkoutSummary`, …). */
   component: string;
-  /** Where its Workouts are served. */
-  path: string;
+  /** What its Exercise history components' names are built from. */
+  historyComponent: string;
   /** What its descriptions and messages call one. */
   noun: string;
+  paths: WorkoutPaths;
   /** The family that replaces it, for one on its way out. */
-  replacement?: RefusalCodes & { path: string };
+  replacement?: AnsweredNames & { paths: WorkoutPaths };
 }
+
+/** How a description says that the replacement answers another name. */
+const DIFFERENCES: Record<keyof AnsweredNames, string> = {
+  finished: "refuses with",
+  historyField: "carries each entry's Workout under",
+  inProgress: "refuses with",
+};
 
 /** What `createRoute` takes: no `description` for an operation without one. */
 interface OperationDescription {
@@ -75,34 +94,56 @@ const workoutFamily = (names: WorkoutNames) => {
     })
     .openapi(`${component}Exercise`);
 
+  /** A set's result, as logging a set and adding one take it. */
+  const LoggedSet = z
+    .strictObject({
+      reps_completed: z.number().int().min(0).max(MAX_REPS).openapi({
+        description: "Repetitions done",
+        example: 8,
+      }),
+      weight_completed: z
+        .number()
+        .min(0)
+        .max(MAX_WEIGHT)
+        .multipleOf(WEIGHT_STEP)
+        .openapi({
+          description:
+            "In the User's weight unit (`kg` for metric, `lbs` for us and uk), as stored; at most 2 decimals. 0 for bodyweight",
+          example: 80.5,
+        }),
+    })
+    .openapi(`Log${component}Set`);
+
   return {
     ...names,
     /**
-     * An operation's `description`. On a family on its way out it ends with
-     * the path that replaces it, and with the new code when the operation has
-     * a `refusal` of its own.
+     * Writes the `description`s of the operations under one of its `paths`. On
+     * a family on its way out each ends with the path that replaces it, and
+     * with the name that path answers instead when the operation `differs`.
      */
-    described: (
-      operation: string,
-      text?: string,
-      { refusal }: { refusal?: keyof RefusalCodes } = {}
-    ): OperationDescription => {
-      if (!replacement) {
-        return text === undefined ? {} : { description: text };
-      }
+    describing:
+      (resource: keyof WorkoutPaths) =>
+      (
+        operation: string,
+        text?: string,
+        { differs }: { differs?: keyof AnsweredNames } = {}
+      ): OperationDescription => {
+        if (!replacement) {
+          return text === undefined ? {} : { description: text };
+        }
 
-      const [method, operationPath = ""] = operation.split(" ");
+        const [method, operationPath = ""] = operation.split(" ");
 
-      const refuses = refusal
-        ? `, but refuses with \`${replacement[refusal]}\` instead of \`${names[refusal]}\``
-        : "";
+        const difference = differs
+          ? `, but ${DIFFERENCES[differs]} \`${replacement[differs]}\` instead of \`${names[differs]}\``
+          : "";
 
-      const replaced = `Replaced by \`${method} ${replacement.path}${operationPath}\`, which does the same${refuses}. This path will be removed.`;
+        const replaced = `Replaced by \`${method} ${replacement.paths[resource]}${operationPath}\`, which does the same${difference}. This path will be removed.`;
 
-      return {
-        description: text === undefined ? replaced : `${text} ${replaced}`,
-      };
-    },
+        return {
+          description: text === undefined ? replaced : `${text} ${replaced}`,
+        };
+      },
     /** The 409 of an edit to a finished one. */
     finishedError: (id: string, finishedAt: string) => ({
       error: {
@@ -113,6 +154,7 @@ const workoutFamily = (names: WorkoutNames) => {
     finishedResponse: errorResponse(
       `\`${finished}\`: the ${noun} is finished; nothing was written`
     ),
+    LoggedSet,
     WorkoutExercise,
     /** An Exercise of one that a write answers, with the User's weight unit. */
     WorkoutExerciseResponse: z.object({
@@ -127,13 +169,19 @@ const workoutFamily = (names: WorkoutNames) => {
 
 export type WorkoutFamily = ReturnType<typeof workoutFamily>;
 
-/** `/v1/workouts`. */
+/** `/v1/workouts`, `/v1/workout-exercises` and `/v1/workout-sets`. */
 export const WORKOUT_FAMILY = workoutFamily({
   component: "Workout",
   finished: "workout_finished",
+  historyComponent: "WorkoutExerciseHistory",
+  historyField: "workout",
   inProgress: "workout_in_progress",
   noun: "Workout",
-  path: "/v1/workouts",
+  paths: {
+    exercises: "/v1/workout-exercises",
+    sets: "/v1/workout-sets",
+    workouts: "/v1/workouts",
+  },
 });
 
 /**
@@ -144,8 +192,14 @@ export const WORKOUT_FAMILY = workoutFamily({
 export const WORKOUT_SESSION_FAMILY = workoutFamily({
   component: "WorkoutSession",
   finished: "session_finished",
+  historyComponent: "ExerciseHistory",
+  historyField: "session",
   inProgress: "session_in_progress",
   noun: "Workout Session",
-  path: "/v1/workout-sessions",
+  paths: {
+    exercises: "/v1/workout-session-exercises",
+    sets: "/v1/workout-session-sets",
+    workouts: "/v1/workout-sessions",
+  },
   replacement: WORKOUT_FAMILY,
 });

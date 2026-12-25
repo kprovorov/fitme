@@ -216,14 +216,20 @@ describe("a write racing an account deletion against the local stack", () => {
     }
   );
 
-  it("waits for them before locking the Profile row when it sets a set's note", async () => {
-    const { body, status } = await writeDuringDeletion(
-      "PUT",
-      `/v1/workout-session-sets/${loggedSetId}/note`,
-      { note: "Felt heavy" }
-    );
+  it.each(workoutPaths)(
+    "waits for them before locking the Profile row when it sets a note under $sets",
+    async ({ sets }) => {
+      const { body, status } = await writeDuringDeletion(
+        "PUT",
+        `${sets}/${loggedSetId}/note`,
+        { note: "Felt heavy" }
+      );
 
-    expect(status).toBe(200);
-    expect(body.data).toMatchObject({ note: "Felt heavy", weight_unit: "kg" });
-  });
+      expect(status).toBe(200);
+      expect(body.data).toMatchObject({
+        note: "Felt heavy",
+        weight_unit: "kg",
+      });
+    }
+  );
 });

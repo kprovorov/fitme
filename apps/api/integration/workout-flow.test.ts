@@ -193,7 +193,7 @@ let intruderRun: Ran;
 
 describe.each(workoutPaths)(
   "a Workout through $base against the local stack",
-  ({ base, inProgress }) => {
+  ({ base, finished: finishedCode, inProgress, sets }) => {
     beforeAll(async () => {
       owner = testUserId("workoutOwner");
       intruder = testUserId("workoutIntruder");
@@ -297,7 +297,7 @@ describe.each(workoutPaths)(
       const logged = await request(
         owner,
         "PATCH",
-        `/v1/workout-session-sets/${ownerRun.setIds[0]}`,
+        `${sets}/${ownerRun.setIds[0]}`,
         { reps_completed: 8, weight_completed: 137.5 }
       );
 
@@ -313,7 +313,7 @@ describe.each(workoutPaths)(
       const bodyweight = await request(
         owner,
         "PATCH",
-        `/v1/workout-session-sets/${ownerRun.setIds[1]}`,
+        `${sets}/${ownerRun.setIds[1]}`,
         { reps_completed: 0, weight_completed: 0 }
       );
 
@@ -336,7 +336,7 @@ describe.each(workoutPaths)(
       const logged = await request(
         owner,
         "PATCH",
-        `/v1/workout-session-sets/${intruderRun.setIds[0]}`,
+        `${sets}/${intruderRun.setIds[0]}`,
         { reps_completed: 1, weight_completed: 1 }
       );
 
@@ -437,12 +437,12 @@ describe.each(workoutPaths)(
       const refused = await request(
         owner,
         "PATCH",
-        `/v1/workout-session-sets/${ownerRun.setIds[0]}`,
+        `${sets}/${ownerRun.setIds[0]}`,
         { reps_completed: 12, weight_completed: 200 }
       );
 
       expect(refused.status).toBe(409);
-      expect(refused.body.error.code).toBe("session_finished");
+      expect(refused.body.error.code).toBe(finishedCode);
       await expect(
         request(owner, "GET", `${base}/${ownerRun.workoutId}`)
       ).resolves.toStrictEqual(before);
@@ -526,11 +526,19 @@ describe.each(workoutPaths)(
 );
 
 describe.each([
-  { other: "/v1/workout-sessions", started: "/v1/workouts" },
-  { other: "/v1/workouts", started: "/v1/workout-sessions" },
+  {
+    other: "/v1/workout-sessions",
+    otherSets: "/v1/workout-session-sets",
+    started: "/v1/workouts",
+  },
+  {
+    other: "/v1/workouts",
+    otherSets: "/v1/workout-sets",
+    started: "/v1/workout-sessions",
+  },
 ])(
   "a Workout started on $started and carried on through $other",
-  ({ other, started }) => {
+  ({ other, otherSets, started }) => {
     const user = testUserId("workoutAcross");
     let run: Ran;
 
@@ -559,7 +567,7 @@ describe.each([
       const logged = await request(
         user,
         "PATCH",
-        `/v1/workout-session-sets/${run.setIds[0]}`,
+        `${otherSets}/${run.setIds[0]}`,
         { reps_completed: 8, weight_completed: 60 }
       );
 

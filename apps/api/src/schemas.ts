@@ -2,8 +2,6 @@ import { muscleGroups } from "@fitme/core";
 import {
   MAX_EXERCISE_SLUG_LENGTH,
   MAX_NOTE_LENGTH,
-  MAX_REPS,
-  MAX_WEIGHT,
   MAX_WEIGHT_DECIMALS,
 } from "@fitme/core/limits";
 import { cleanNote } from "@fitme/core/notes";
@@ -158,23 +156,3 @@ export const SetNote = z.string().nullable().openapi({
     "The User's note on the set (a Note): trimmed, line breaks kept; `null` for none. Only a logged set carries one",
   example: "Left shoulder clicked on rep 6",
 });
-
-/** A set's result, as logging a set and adding one take it. */
-export const LoggedSet = z
-  .strictObject({
-    reps_completed: z.number().int().min(0).max(MAX_REPS).openapi({
-      description: "Repetitions done",
-      example: 8,
-    }),
-    weight_completed: z
-      .number()
-      .min(0)
-      .max(MAX_WEIGHT)
-      .multipleOf(WEIGHT_STEP)
-      .openapi({
-        description:
-          "In the User's weight unit (`kg` for metric, `lbs` for us and uk), as stored; at most 2 decimals. 0 for bodyweight",
-        example: 80.5,
-      }),
-  })
-  .openapi("LogWorkoutSessionSet");
