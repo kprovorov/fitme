@@ -34,7 +34,7 @@ import type {
  * names, holds no logic of its own, and goes once every app calls `./workouts`.
  */
 
-// The same function or type, only named differently
+// Re-exported as they are, renamed where the name changed
 export {
   closeForgottenWorkout as closeForgottenWorkoutSession,
   deleteWorkout as deleteWorkoutSession,

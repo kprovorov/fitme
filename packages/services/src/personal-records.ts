@@ -43,8 +43,8 @@ export interface WorkoutPersonalRecord {
 }
 
 /**
- * The Personal records of the Workout `workouts.id` refers to
- * in the enclosing query, as a JSON array (empty for none), by Exercise slug.
+ * The Personal records of the Workout `workouts.id` refers to in the enclosing
+ * query, as a JSON array (empty for none), by Exercise slug.
  */
 export const personalRecordsOfWorkout = sql<WorkoutPersonalRecord[]>`(
   select coalesce(

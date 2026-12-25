@@ -461,7 +461,7 @@ export interface PreviousSet {
  * The highest set number a Previous set can have. A Workout's sets have no cap,
  * and every Exercise of a workout with the same slug answers the same list, so
  * without one a read's size would grow with the product of the two (the Plan
- * Update's own cap on a workout Exercise's sets is the same).
+ * Update's own cap on a Workout Exercise's sets is the same).
  */
 export const MAX_PREVIOUS_SET_NUMBER = 100;
 
@@ -1057,8 +1057,8 @@ export type ReplaceExerciseInWorkoutResult =
   | { status: "not_found" };
 
 /**
- * Replaces the Exercise of one of the User's open Workout's Workout Exercises,
- * in `tx` (from `asUser`): the row keeps its id, its `order` and its sets with
+ * Replaces the Exercise of a Workout Exercise in the User's open Workout, in
+ * `tx` (from `asUser`): the row keeps its id, its `order` and its sets with
  * their logged values, and every set's targets (`reps_recommended`,
  * `weight_recommended`) become 0, as the app did, never `null`, which a set
  * added during the Workout has. The Plan Update reads none of them: a replaced
@@ -1127,8 +1127,8 @@ export type AddSetToWorkoutExerciseResult =
 
 /**
  * Appends a set, logged now (`logged_at` is the server's) and without targets,
- * after the last one of one of the User's open Workout's Workout Exercises, in
- * `tx` (from `asUser`). A finished Workout is left as it was
+ * after the last one of a Workout Exercise in the User's open Workout, in `tx`
+ * (from `asUser`). A finished Workout is left as it was
  * (`workout_finished`); an Exercise the User can't see is `not_found`.
  *
  * The Workout Exercise row is locked, after its workout's, before the next
