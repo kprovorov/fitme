@@ -14,11 +14,11 @@ import type { ParamListBase } from "expo-router/react-navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AndroidGrabber } from "~/components/grabber";
 import { SheetCheck, SheetHeading } from "~/components/start/sheet-heading";
 import { Button } from "~/components/ui/button";
+import { useSheetBottomInset } from "~/hooks/sheet-bottom-inset";
 import { isNewOnboardingOn } from "~/lib/new-onboarding";
 
 /** The tabs underneath, or in the sheet's place for a link with none. */
@@ -51,7 +51,7 @@ const useTitleFocus = () => {
 
 const ProfileSavedSheet = () => {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const bottomInset = useSheetBottomInset();
   const { isLoaded, isSignedIn } = useAuth();
   const isOff = !isNewOnboardingOn();
   const isSignedOut = isLoaded && !isSignedIn;
@@ -75,12 +75,7 @@ const ProfileSavedSheet = () => {
     // The sheet's root, so it's sized to its contents and scrolls once they
     // outgrow it.
     <ScrollView
-      contentContainerStyle={
-        // iOS floats the sheet above the home indicator itself.
-        process.env.EXPO_OS === "android"
-          ? { paddingBottom: insets.bottom }
-          : undefined
-      }
+      contentContainerStyle={{ paddingBottom: bottomInset }}
       stickyHeaderIndices={[0]}
       testID="profile-saved-sheet"
     >

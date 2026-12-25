@@ -8,7 +8,6 @@ import { router, useIsFocused, usePreventRemove } from "expo-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { arnoldRequestRoute } from "~/hooks/arnold-request";
-import { showProfileSaved } from "~/hooks/profile-saved";
 import type { Profile } from "~/hooks/queries/profiles";
 import { readIsPro } from "~/hooks/revenueCat";
 import type { PaywallSource } from "~/lib/analytics";
@@ -16,6 +15,12 @@ import { getClerk } from "~/lib/clerk";
 import { i18n } from "~/lib/i18n";
 import { leaveForTab, leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
 import { ONBOARDING_SUMMARY } from "~/lib/onboarding-flow";
+import {
+  leaveWayOut,
+  showProfileSaved,
+  takeWayOut,
+} from "~/lib/onboarding-way-out";
+import type { WayOut } from "~/lib/onboarding-way-out";
 import { presentPaywall } from "~/lib/paywall";
 import { planRequestMessage, planRequestOf } from "~/lib/plan-request";
 import { trainingPreferencesOf } from "~/lib/training-preferences";
@@ -31,32 +36,6 @@ interface LeaveOptions {
   /** Where the paywall says it was opened from. */
   source: OnboardingPaywallSource;
 }
-
-/** Where the User goes on to, and who they were. */
-interface WayOut {
-  isPro: boolean;
-  userId: string;
-}
-
-/**
- * The way on the promo code sheet left the summary to take, in memory only.
- * The sheet closes back onto the summary first, never along with it: iOS only
- * closes a sheet cleanly from the stack that opened it, and with the summary
- * gone under it the root stack shows no sheet any more.
- */
-let wayOut: WayOut | null = null;
-
-const leaveWayOut = (next: WayOut) => {
-  wayOut = next;
-};
-
-/** The way on left for the User signed in now, once. */
-const takeWayOut = (): WayOut | null => {
-  const taken = wayOut;
-  wayOut = null;
-
-  return taken?.userId === getClerk().user?.id ? taken : null;
-};
 
 /**
  * `leave` shows the paywall, but not to a User who has Fitme Pro already, and
@@ -154,9 +133,11 @@ export const useLeaveOnboarding = ({
   };
 
   // The promo code sheet has closed back onto the summary, which goes on for
-  // it. In an effect, so the sheet's own stack closes it first.
+  // it, never both at once: iOS only closes a sheet cleanly from the stack that
+  // opened it, and with the summary gone under it the root stack shows no sheet
+  // any more. In an effect, so the sheet's own stack closes it first.
   const goOnAfterSheet = useEffectEvent(() => {
-    const next = isOverSummary ? null : takeWayOut();
+    const next = isOverSummary ? null : takeWayOut(getClerk().user?.id);
 
     if (next) {
       goOn(next);

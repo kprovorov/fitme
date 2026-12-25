@@ -34,6 +34,7 @@ import { useLeaveOnboarding } from "~/hooks/leave-onboarding";
 import { useChangedProfile } from "~/hooks/profile-changes";
 import { usePromoCodeForm } from "~/hooks/promo-code";
 import type { AcceptedCreatorCode } from "~/hooks/promo-code";
+import { useSheetBottomInset } from "~/hooks/sheet-bottom-inset";
 import { ONBOARDING_SUMMARY } from "~/lib/onboarding-flow";
 
 /** The grabber's room over the form, and the `sm` gutter under it. */
@@ -108,7 +109,7 @@ const claimNothing = () => undefined;
 
 const OnboardingPromoCodeSheet = () => {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const bottomInset = useSheetBottomInset();
   const { profile } = useChangedProfile();
   const isMissing = !profile;
   const { handleFormLayout, scrollView } = useFormAboveKeyboard();
@@ -146,12 +147,7 @@ const OnboardingPromoCodeSheet = () => {
           they outgrow it, over the keyboard too. */}
       <ScrollView
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={
-          // iOS floats the sheet above the home indicator itself.
-          process.env.EXPO_OS === "android"
-            ? { paddingBottom: insets.bottom }
-            : undefined
-        }
+        contentContainerStyle={{ paddingBottom: bottomInset }}
         keyboardShouldPersistTaps="handled"
         ref={scrollView}
         stickyHeaderIndices={[0]}

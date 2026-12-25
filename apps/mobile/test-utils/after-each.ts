@@ -15,6 +15,7 @@ import { overrideAnalyticsDecision } from "~/lib/analytics-decision";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
 import { forgetOpenedOnboarding } from "~/lib/onboarding";
 import { forgetOnboardingDraft } from "~/lib/onboarding-draft";
+import { forgetOnboardingWayOut } from "~/lib/onboarding-way-out";
 import { resetDeviceLanguages } from "~/test-utils/device-locales";
 import {
   resetSentAnalytics,
@@ -98,6 +99,7 @@ afterEach(() => {
 // Every test starts with onboarding not opened for anyone, as a launch does.
 afterEach(() => {
   forgetOpenedOnboarding();
+  forgetOnboardingWayOut();
 });
 
 // Every test starts with no onboarding draft, as a fresh install does: it's

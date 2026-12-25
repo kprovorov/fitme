@@ -20,6 +20,7 @@ import {
   claimOnboardingDraft,
   forgetOwnedOnboardingDraft,
 } from "~/lib/onboarding-draft";
+import { forgetOnboardingWayOut } from "~/lib/onboarding-way-out";
 
 /** The Profile's measurement system as it has it, or nothing for one unknown. */
 const knownMeasurementSystem = (
@@ -107,6 +108,8 @@ const AuthSync = () => {
         clearKeptArnoldRequest();
         clearAddedSets();
         forgetProfileChanges();
+        // And where they were going as onboarding closed.
+        forgetOnboardingWayOut();
         forgetOpenedOnboarding();
 
         if (!IS_E2E) {
