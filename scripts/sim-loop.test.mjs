@@ -1118,6 +1118,138 @@ void describe("sim-loop.sh cloud session reuse", () => {
   });
 });
 
+// The real sign-in, run on its own over a stand-in for agent-device: the app
+// is on one screen at a time, and only what that screen shows can be waited
+// for, pressed or filled in.
+const FAKE_DEVICE = String.raw`
+set -euo pipefail
+get() { case "$1" in email) echo sim@example.com ;; password) echo pw ;; esac; }
+say() { echo "sim-loop: $*"; }
+die() { echo "sim-loop: $*" >&2; exit 1; }
+node() { echo "fitme://dev-client"; }
+shown() {
+  case "$(cat "$cache/screen")" in
+    old-welcome) echo login-here-link ;;
+    new-welcome) echo get-started-button already-registered-button ;;
+    login) echo login-email-input login-password-input ;;
+    home) echo home-screen ;;
+  esac
+}
+on_screen() {
+  local id
+  for id in $(shown); do
+    [[ "$1" != *"id=\"$id\""* ]] || return 0
+  done
+  return 1
+}
+ad() {
+  echo "$*" >>"$cache/calls"
+  case "$1 $2" in
+    "open "*) [[ "$*" != *--relaunch* ]] || echo "$relaunched" >"$cache/screen" ;;
+    "is exists") on_screen "$3" ;;
+    "wait "* | "fill "*) on_screen "$2" ;;
+    "press "*)
+      on_screen "$2" || return 1
+      echo login >"$cache/screen"
+      ;;
+    "keyboard enter") echo home >"$cache/screen" ;;
+  esac
+}
+ad_quiet() { ad "$@"; }
+dry_run="" session_started=1 metro_tunnel=https://tunnel helper=sim-loop.mjs
+BUNDLE_ID=app SCHEME=fitme APP_LOAD_MS=2 REUSED_APP_MS=1 SIGN_IN_MS=3
+DEV_MENU_ARGS=(-menu 0)
+`;
+
+/**
+ * Runs the script's own `sign_in_cloud` with the app on a screen.
+ *
+ * @param {string} screen The screen the app is on.
+ * @param {string} [relaunched] The screen a relaunch opens on.
+ */
+const signInFrom = (screen, relaunched = screen) => {
+  const script = fs.readFileSync(
+    fileURLToPath(new URL("sim-loop.sh", import.meta.url)),
+    "utf-8"
+  );
+
+  const signIn = /^sign_in_cloud\(\) \{\n[\s\S]*?^\}$/mu.exec(script)?.[0];
+  assert.ok(signIn, "no sign_in_cloud in sim-loop.sh");
+
+  const cache = tempDir("fitme-sign-in-");
+  fs.writeFileSync(path.join(cache, "screen"), screen);
+
+  const result = spawnSync(
+    bash,
+    ["-c", `${FAKE_DEVICE}\n${signIn}\nsign_in_cloud`],
+    { encoding: "utf-8", env: { ...process.env, cache, relaunched } }
+  );
+
+  const calls = fs
+    .readFileSync(path.join(cache, "calls"), "utf-8")
+    .trim()
+    .split("\n");
+
+  return {
+    calls,
+    presses: calls.filter((call) => call.startsWith("press ")),
+    result,
+    screen: fs.readFileSync(path.join(cache, "screen"), "utf-8").trim(),
+  };
+};
+
+void describe("sim-loop.sh cloud sign-in", () => {
+  for (const [welcome, button] of [
+    ["old-welcome", "login-here-link"],
+    ["new-welcome", "already-registered-button"],
+  ]) {
+    void test(`signs in from the ${welcome} screen, with no relaunch`, () => {
+      const { calls, presses, result, screen } = signInFrom(welcome);
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(screen, "home");
+      assert.deepEqual(presses, [`press id="${button}" --settle`]);
+      assert.ok(calls.includes('fill id="login-email-input" sim@example.com'));
+      assert.ok(!calls.some((call) => call.includes("--relaunch")));
+      assert.match(result.stdout, /signed in, on the Workout tab/u);
+    });
+  }
+
+  void test("fills in a login form already open", () => {
+    const { presses, result, screen } = signInFrom("login");
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(screen, "home");
+    assert.deepEqual(presses, []);
+  });
+
+  void test("leaves a session that's already signed in alone", () => {
+    const { calls, result } = signInFrom("home");
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /already signed in/u);
+    assert.ok(!calls.some((call) => /^(?:press|fill|keyboard) /u.test(call)));
+  });
+
+  void test("relaunches an app left on another screen, then signs in", () => {
+    const { calls, result, screen } = signInFrom("elsewhere", "new-welcome");
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(screen, "home");
+    assert.equal(calls.filter((call) => call.includes("--relaunch")).length, 1);
+  });
+
+  void test("says no screen it knows showed up, and names both logs", () => {
+    const { result } = signInFrom("elsewhere");
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /didn't reach a screen this script knows/u);
+    assert.match(result.stderr, /device\.log/u);
+    assert.match(result.stderr, /metro\.log/u);
+    assert.doesNotMatch(result.stderr, /didn't load its bundle/u);
+  });
+});
+
 void describe("sim-loop.sh locale", () => {
   // CocoaPods refuses to run without a UTF-8 locale, and an agent's shell often
   // starts with LANG unset (FIT-1237).

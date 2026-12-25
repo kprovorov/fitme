@@ -693,18 +693,20 @@ disable_autofill() {
 # on a local one, which can't reach it. Taps by test id, never by text; the
 # password goes over stdin, never on a command line.
 sign_in_cloud() {
-  local email user_pw landed first_wait arg relaunch
+  local email user_pw landed first_wait arg relaunch log_in
   email="$(get email)"
   user_pw="$(get password)"
   [[ -n "$dry_run" || -n "$email" ]] || die "no test User to sign in: see the seed step above"
   say "signing $email in on the cloud simulator, unless it already is (output in $cache/device.log)"
   ad_quiet open "$BUNDLE_ID" ||
     die "couldn't open the app on the cloud simulator: see $cache/device.log"
-  # Welcome once the bundle has loaded, the Workout tab when still signed in,
+  # Welcome once the bundle has loaded (login-here-link on the old one,
+  # already-registered-button on the new onboarding's, which
+  # EXPO_PUBLIC_NEW_ONBOARDING turns on), the Workout tab when still signed in,
   # or the login form a run that stopped part-way left on screen. A reused
   # session's app may be anywhere (History, a pushed screen): relaunched on
   # this Metro, it opens on Welcome or the Workout tab.
-  landed='id="login-here-link" || id="home-screen" || id="login-email-input"'
+  landed='id="login-here-link" || id="already-registered-button" || id="home-screen" || id="login-email-input"'
   first_wait="$APP_LOAD_MS"
   [[ -n "$session_started" ]] || first_wait="$REUSED_APP_MS"
   if ! ad_quiet wait "$landed" "$first_wait"; then
@@ -717,14 +719,18 @@ sign_in_cloud() {
     ad_quiet "${relaunch[@]}" ||
       die "couldn't relaunch the app on the cloud simulator: see $cache/device.log"
     ad_quiet wait "$landed" "$APP_LOAD_MS" ||
-      die "the app didn't load its bundle from Metro: see $cache/metro.log and $cache/device.log"
+      die "the app didn't reach a screen this script knows (Welcome, Log In or the Workout tab): see $cache/device.log and $cache/metro.log"
   fi
   if [[ -z "$dry_run" ]] && ad_quiet is exists 'id="home-screen"'; then
     say "already signed in, on the Workout tab"
     return 0
   fi
   if [[ -n "$dry_run" ]] || ! ad_quiet is exists 'id="login-email-input"'; then
-    ad_quiet press 'id="login-here-link"' --settle ||
+    log_in='id="login-here-link"'
+    if [[ -z "$dry_run" ]] && ad_quiet is exists 'id="already-registered-button"'; then
+      log_in='id="already-registered-button"'
+    fi
+    ad_quiet press "$log_in" --settle ||
       die "couldn't open the login form: see $cache/device.log"
   fi
   ad_quiet fill 'id="login-email-input"' "$email" ||
