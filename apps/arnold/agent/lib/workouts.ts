@@ -13,8 +13,10 @@ import { requireConversationOwner } from "./owner";
 
 /**
  * What a Workout's tools do, once for the two names each is offered under
- * (ADR 0036): the tool files hold only what the model reads, their
- * descriptions, inputs and refusals.
+ * (ADR 0036): the tool files hold only what differs between the names, their
+ * descriptions, inputs and every text that names the Workout. The open
+ * Workout's read, which also needs the Exercise notes and the Library, is in
+ * `open-workout.ts`.
  */
 
 /**

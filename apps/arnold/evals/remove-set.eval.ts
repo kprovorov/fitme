@@ -15,7 +15,7 @@ export default defineEval({
     'An unclear set removal with the Exercise in the open Workout Session: asks "just today, or your Plan too?" before removing anything.',
   async test(t) {
     const session = await t.session({
-      // The show tools too, as the Routine build is offered them
+      // The show tools too, as today's App Store build is offered them
       stubs: mergeStubs(removeSetStubs, cardStubs),
     });
 

@@ -8,8 +8,8 @@ import type { AppLanguage, ArnoldModelId } from "./models";
  * `workout` is the `workout_session` card under its new name (ADR 0036): both
  * stay listed until the minimum version gate has cut off the builds that
  * announce `workout_session`. No build announces `workout` yet; Arnold offers
- * one that does the new name only. Before 2.11.0 the id `workout` meant a Routine, now
- * the `routine` card (ADR 0029).
+ * one that does the new name only. Before 2.11.0 the id `workout` meant a
+ * Routine, now the `routine` card (ADR 0029).
  */
 export const arnoldCards = [
   { id: "exercises", tool: "show_exercises" },
@@ -85,7 +85,7 @@ export const isArnoldToolName = (value: unknown): value is ArnoldToolName =>
  * What a send carries as eve's client context: the picked model (none →
  * Arnold's default) and the App language, plus the cards the build can draw
  * and the device's IANA time zone. A build that sends no `cards` is an old
- * build, which keeps today's tools.
+ * build, which is offered no card's tool.
  */
 export interface ArnoldClientContext {
   cards?: readonly ArnoldCardId[];

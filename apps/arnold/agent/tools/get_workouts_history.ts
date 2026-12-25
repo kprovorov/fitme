@@ -16,11 +16,11 @@ export default defineTool({
     const userId = requireConversationOwner(ctx.session.auth);
 
     const { history, notes } = await asUser(userId, async (tx) => {
-      const sessions = await listWorkoutHistory(tx, { limit });
+      const workouts = await listWorkoutHistory(tx, { limit });
 
       return {
-        history: sessions,
-        notes: sessions.length > 0 ? await listExerciseNotes(tx, userId) : [],
+        history: workouts,
+        notes: workouts.length > 0 ? await listExerciseNotes(tx, userId) : [],
       };
     });
 
@@ -30,7 +30,7 @@ export default defineTool({
       notes
     );
 
-    return history.map((session, index) => shownWorkout(session, named[index]));
+    return history.map((workout, index) => shownWorkout(workout, named[index]));
   },
   inputSchema: z.object({
     limit: z

@@ -42,7 +42,7 @@ export default defineEval({
       ),
     });
 
-    // As the Routine build, so propose_plan is there to be wrongly called
+    // As today's App Store build, so propose_plan is there to be wrongly called
     const read = await session.send(
       "What do my exercise notes say? Then tell me one thing to focus on in my next upper day.",
       { clientContext: appBuild }

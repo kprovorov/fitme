@@ -286,7 +286,7 @@ const shownPlanSchema = z.object({
   routines: z.array(z.object({ exercises: z.array(shownExerciseSchema) })),
 });
 
-const shownSessionSchema = z.object({
+const shownWorkoutSchema = z.object({
   exercises: z.array(shownExerciseSchema),
 });
 
@@ -936,7 +936,7 @@ describe.each([
   });
 
   it("names the Exercises in the App language", async () => {
-    const answer = shownSessionSchema.parse(
+    const answer = shownWorkoutSchema.parse(
       await getOpenWorkout.execute(
         {},
         withClientContext(alice, { language: "uk" })
@@ -977,7 +977,7 @@ describe.each([
   it("still answers, with slug-derived names, when the library can't load", async () => {
     testLibrary.reset({ loads: "fail" });
 
-    const answer = shownSessionSchema.parse(
+    const answer = shownWorkoutSchema.parse(
       await getOpenWorkout.execute({}, alice)
     );
 
@@ -993,7 +993,7 @@ describe.each([
   it("shows the User's Exercise note beside each Exercise, null without one, read in the same transaction", async () => {
     notes.listExerciseNotes.mockResolvedValue([storedNote("back-squat", KNEE)]);
 
-    const answer = shownSessionSchema.parse(
+    const answer = shownWorkoutSchema.parse(
       await getOpenWorkout.execute({}, alice)
     );
 
@@ -1008,7 +1008,7 @@ describe.each([
     testLibrary.reset({ loads: "fail" });
     notes.listExerciseNotes.mockResolvedValue([storedNote("back-squat", KNEE)]);
 
-    const answer = shownSessionSchema.parse(
+    const answer = shownWorkoutSchema.parse(
       await getOpenWorkout.execute({}, alice)
     );
 
