@@ -30,6 +30,7 @@ import { Text } from "react-native";
 import AuthLayout from "~/app/auth/_layout";
 import LoginScreen from "~/app/auth/login";
 import RegisterScreen from "~/app/auth/register";
+import ProfileSavedSheet from "~/app/profile-saved";
 import StartLayout from "~/app/start/_layout";
 import AccountScreen from "~/app/start/account";
 import AgeQuestionScreen from "~/app/start/age";
@@ -183,6 +184,14 @@ jest.mock(
     ).purchasesModule
 );
 
+jest.mock(
+  "react-native-purchases-ui",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesUiModule
+);
+
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
@@ -196,6 +205,7 @@ jest.mock("~/components/ui/picker", () =>
 );
 
 const HOME = "(tabs)/index";
+const PROFILE_SAVED = "profile-saved";
 const WELCOME = "start/index";
 const GOAL = "start/goal";
 const LANDING = "start/signed-in";
@@ -327,6 +337,7 @@ const launch = async () => {
       "auth/register": RegisterScreen,
       "onboarding/index": TodaysOnboardingStub,
       profile: ProfileStub,
+      "profile-saved": ProfileSavedSheet,
       "start/_layout": StartLayout,
       "start/account": AccountScreen,
       "start/age": AgeQuestionScreen,
@@ -912,7 +923,7 @@ describe("a User with no Profile", () => {
 
       await press("Continue without a code");
 
-      expect(openScreens()).toEqual([HOME]);
+      expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
 
       await relaunch();
       expect(openScreens()).toEqual([HOME]);
@@ -928,7 +939,7 @@ describe("a User with no Profile", () => {
       expect(openScreens().at(-1)).toBe(PROMO_SHEET);
 
       await press("Continue");
-      expect(openScreens()).toEqual([HOME]);
+      expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
     });
 
     it("goes back to the summary, never to the questions, when swiped down", async () => {

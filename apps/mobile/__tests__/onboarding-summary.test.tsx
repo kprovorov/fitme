@@ -16,6 +16,7 @@ import { useEffect } from "react";
 import { Text } from "react-native";
 
 import AuthLayout from "~/app/auth/_layout";
+import ProfileSavedSheet from "~/app/profile-saved";
 import StartLayout from "~/app/start/_layout";
 import WelcomeScreen from "~/app/start/index";
 import SignedInScreen from "~/app/start/signed-in";
@@ -162,7 +163,16 @@ jest.mock(
     ).purchasesModule
 );
 
+jest.mock(
+  "react-native-purchases-ui",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesUiModule
+);
+
 const HOME = "(tabs)/index";
+const PROFILE_SAVED = "profile-saved";
 const WELCOME = "start/index";
 const SUMMARY = "start/summary/index";
 const PATCH = "PATCH /v1/profile";
@@ -326,6 +336,7 @@ const launch = async (path = "/start/summary") => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "auth/_layout": AuthLayout,
+      "profile-saved": ProfileSavedSheet,
       "start/_layout": StartLayout,
       "start/goal": FirstQuestionStub,
       "start/index": WelcomeScreen,
@@ -580,7 +591,7 @@ describe.each(LANGUAGES)("the summary in $name", (language) => {
     await launch();
     await press(language.getMyPlan);
 
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
     expect(screen.queryByText("Today’s onboarding")).toBeNull();
     expect(sent()).toEqual([]);
   });
@@ -819,7 +830,7 @@ describe("Get my plan", () => {
     await settle(queryClient);
 
     expect(saved()).toMatchObject({ goal: "fat-loss" });
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
   });
 
   it("stays while a change can't be saved, and goes on once it is", async () => {
@@ -839,7 +850,7 @@ describe("Get my plan", () => {
     await press("Get my plan");
 
     expect(saved()).toMatchObject({ goal: "fat-loss" });
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
   });
 
   it("is taken back by opening a wheel while it waits", async () => {
@@ -885,7 +896,7 @@ describe("getting to and from the summary", () => {
 
     await press("Get my plan");
 
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
   });
 
   it("is the Workout tab at the next launch, with no onboarding", async () => {
@@ -942,7 +953,7 @@ describe("getting to and from the summary", () => {
     await press("Get my plan");
 
     expect(sent()).toEqual([]);
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
   });
 
   it("shows a failed read of the Profile with Try Again", async () => {

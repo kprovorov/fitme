@@ -24,29 +24,32 @@ export interface PlanRequest {
 /**
  * The plan request as the message the User sends Arnold: their own text, so
  * it's in the App language, as they would write it, and Arnold answers in it.
+ * An answer that isn't there has no line, so nothing is made up for it.
  */
 export const planRequestMessage = (
-  request: PlanRequest,
+  request: Partial<PlanRequest>,
   t: TFunction
 ): string => {
   const labels = choiceLabels(t);
 
-  const lines = [
+  const { experience_level, frequency, goal, note, place, workout_duration } =
+    request;
+
+  return [
     t("planner.message.intro"),
-    t("planner.message.goal", { goal: labels.goal(request.goal) }),
-    t("planner.message.experience", {
-      experience: labels.experienceLevel(request.experience_level),
-    }),
-    t("planner.message.duration", { count: request.workout_duration }),
-    t("planner.message.place", { place: labels.place(request.place) }),
-    t("planner.message.frequency", { count: request.frequency }),
-  ];
-
-  if (request.note) {
-    lines.push(t("planner.message.note", { note: request.note }));
-  }
-
-  return lines.join("\n");
+    goal && t("planner.message.goal", { goal: labels.goal(goal) }),
+    experience_level &&
+      t("planner.message.experience", {
+        experience: labels.experienceLevel(experience_level),
+      }),
+    workout_duration &&
+      t("planner.message.duration", { count: workout_duration }),
+    place && t("planner.message.place", { place: labels.place(place) }),
+    frequency && t("planner.message.frequency", { count: frequency }),
+    note && t("planner.message.note", { note }),
+  ]
+    .filter(Boolean)
+    .join("\n");
 };
 
 /** The plan form's workout length slider, in minutes. */
@@ -84,6 +87,27 @@ export interface PlanFormStart {
 
 const isFrequency = (value: number): boolean =>
   Number.isInteger(value) && value >= MIN_FREQUENCY && value <= MAX_FREQUENCY;
+
+/**
+ * The User's Training preferences as onboarding asks Arnold for a Plan with
+ * them: exactly as saved (a 50-minute workout stays 50), one that's missing
+ * or that this build doesn't know left out.
+ */
+export const planRequestOf = ({
+  experience_level,
+  frequency,
+  goal,
+  place,
+  workout_duration,
+}: TrainingPreferences): Partial<PlanRequest> => ({
+  ...(experience_level !== null &&
+    isExperienceLevel(experience_level) && { experience_level }),
+  ...(frequency !== null && isFrequency(frequency) && { frequency }),
+  ...(goal !== null && isGoal(goal) && { goal }),
+  ...(place !== null && isPlace(place) && { place }),
+  ...(workout_duration !== null &&
+    workout_duration > 0 && { workout_duration }),
+});
 
 /**
  * Where the plan form starts from the User's Training preferences: each saved

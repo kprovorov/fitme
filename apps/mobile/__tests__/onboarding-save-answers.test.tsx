@@ -22,6 +22,7 @@ import { useEffect } from "react";
 import { Text } from "react-native";
 
 import AuthLayout from "~/app/auth/_layout";
+import ProfileSavedSheet from "~/app/profile-saved";
 import StartLayout from "~/app/start/_layout";
 import AccountScreen from "~/app/start/account";
 import AgeQuestionScreen from "~/app/start/age";
@@ -157,6 +158,14 @@ jest.mock(
     ).purchasesModule
 );
 
+jest.mock(
+  "react-native-purchases-ui",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesUiModule
+);
+
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
@@ -276,6 +285,7 @@ const launch = async (path = "/", { settles = true } = {}) => {
       "auth/_layout": AuthLayout,
       "auth/login": LoginStub,
       "onboarding/index": TodaysOnboardingStub,
+      "profile-saved": ProfileSavedSheet,
       "start/_layout": StartLayout,
       "start/account": AccountScreen,
       "start/age": AgeQuestionScreen,

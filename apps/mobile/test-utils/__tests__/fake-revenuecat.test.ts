@@ -14,7 +14,10 @@ import Purchases from "react-native-purchases";
 
 import { useCustomerInfoQuery, useIsProQuery } from "~/hooks/revenueCat";
 import { FAKE_USER_ID } from "~/test-utils/fake-public-api";
-import { fakeRevenueCat } from "~/test-utils/fake-revenuecat";
+import {
+  fakeRevenueCat,
+  purchasesUiModule,
+} from "~/test-utils/fake-revenuecat";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 jest.mock(
@@ -310,6 +313,43 @@ describe("fake RevenueCat customer", () => {
       await expect(
         Purchases.syncAttributesAndOfferingsIfNeeded()
       ).rejects.toThrow("Error performing request.");
+    });
+  });
+
+  describe("the paywall", () => {
+    const { presentPaywall } = purchasesUiModule.default;
+
+    it.each([
+      { ending: "closed", isPro: false, result: "CANCELLED" },
+      { ending: "purchased", isPro: true, result: "PURCHASED" },
+      { ending: "restored", isPro: true, result: "RESTORED" },
+    ] as const)(
+      "ends as the test says: $ending",
+      async ({ ending, isPro, result }) => {
+        fakeRevenueCat.endNextPaywall(ending);
+
+        await expect(presentPaywall()).resolves.toBe(result);
+        const customer = await readCustomer();
+        expect(customer.isPro.data).toBe(isPro);
+
+        // Only that one: the next is closed.
+        await expect(presentPaywall()).resolves.toBe("CANCELLED");
+        expect(fakeRevenueCat.paywalls).toBe(2);
+      }
+    );
+
+    it("fails to open, and stays open, on demand", async () => {
+      fakeRevenueCat.endNextPaywall("failed");
+      const close = fakeRevenueCat.holdPaywall();
+      const ended = jest.fn();
+      const paywall = rejection(presentPaywall()).finally(ended);
+      await Promise.resolve();
+
+      expect(ended).not.toHaveBeenCalled();
+
+      close();
+
+      await expect(paywall).resolves.toBeInstanceOf(Error);
     });
   });
 });

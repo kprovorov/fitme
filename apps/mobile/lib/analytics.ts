@@ -81,6 +81,7 @@ export type PaywallSource =
   | "arnold_refused_turn"
   | "arnold_send"
   | "create_plan"
+  | "onboarding"
   | "onboarding_creator_code"
   | "profile"
   | "subscription"

@@ -15,6 +15,7 @@ import { useEffect } from "react";
 import { AccessibilityInfo, Text } from "react-native";
 
 import AuthLayout from "~/app/auth/_layout";
+import ProfileSavedSheet from "~/app/profile-saved";
 import StartLayout from "~/app/start/_layout";
 import WelcomeScreen from "~/app/start/index";
 import SignedInScreen from "~/app/start/signed-in";
@@ -154,7 +155,16 @@ jest.mock(
     ).purchasesModule
 );
 
+jest.mock(
+  "react-native-purchases-ui",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesUiModule
+);
+
 const HOME = "(tabs)/index";
+const PROFILE_SAVED = "profile-saved";
 const SUMMARY = "start/summary/index";
 const SHEET = "start/summary/promo-code";
 const APPLY_CODE = "PUT /v1/creator-code";
@@ -212,6 +222,7 @@ const launch = async (path = "/start/summary") => {
       "(tabs)/index": HomeStub,
       _layout: Layout,
       "auth/_layout": AuthLayout,
+      "profile-saved": ProfileSavedSheet,
       "start/_layout": StartLayout,
       "start/index": WelcomeScreen,
       "start/signed-in": SignedInScreen,
@@ -341,7 +352,7 @@ describe("who Get my plan asks for a promo code", () => {
     await launch();
     await getMyPlan();
 
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
   });
 
   it("shows it's working while the App Store is asked", async () => {
@@ -498,7 +509,7 @@ describe.each(LANGUAGES)("the promo code sheet in $name", (language) => {
       });
 
       await without();
-      expect(openScreens()).toEqual([HOME]);
+      expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
     }
   );
 
@@ -516,7 +527,7 @@ describe.each(LANGUAGES)("the promo code sheet in $name", (language) => {
     await fireEvent.press(screen.getByText(language.continue));
     await settle(queryClient);
 
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
   });
 
   it("says only whose code was applied when the free month isn't sure", async () => {
@@ -532,7 +543,7 @@ describe.each(LANGUAGES)("the promo code sheet in $name", (language) => {
 
     await press("promo-code-continue");
 
-    expect(openScreens()).toEqual([HOME]);
+    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
   });
 
   it("shows it's checking, and can't be closed meanwhile", async () => {
@@ -598,7 +609,7 @@ describe("leaving the promo code sheet", () => {
 
       await press(way);
 
-      expect(openScreens()).toEqual([HOME]);
+      expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
     }
   );
 
