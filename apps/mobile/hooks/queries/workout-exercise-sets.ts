@@ -2,45 +2,45 @@ import { ApiError } from "@fitme/api-client";
 import { useMutationState } from "@tanstack/react-query";
 import { createMutation } from "react-query-kit";
 
-import type { WorkoutSessionSet } from "~/hooks/queries/workout-sessions";
+import type { WorkoutSet } from "~/hooks/queries/workouts";
 import { publicApi } from "~/lib/public-api";
 
-export interface UpdateWorkoutSessionExerciseSetParams {
+export interface UpdateWorkoutExerciseSetParams {
   setId: string;
 }
 
-export interface UpdateWorkoutSessionExerciseSetData {
+export interface UpdateWorkoutExerciseSetData {
   reps_completed: number;
   weight_completed: number;
 }
 
-export interface UpdateWorkoutSessionExerciseSetVariables {
-  data: UpdateWorkoutSessionExerciseSetData;
-  params: UpdateWorkoutSessionExerciseSetParams;
+export interface UpdateWorkoutExerciseSetVariables {
+  data: UpdateWorkoutExerciseSetData;
+  params: UpdateWorkoutExerciseSetParams;
 }
 
-/** A saved set, as both saves answer it: the Workout Session's own set. */
-export type SavedWorkoutSessionExerciseSet = WorkoutSessionSet;
+/** A saved set, as both saves answer it: the Workout's own set. */
+export type SavedWorkoutExerciseSet = WorkoutSet;
 
 /**
  * Logs a set's reps and weight through `PATCH /v1/workout-sets/{id}`;
  * the API sets `logged_at`. Rejects with an `ApiError`.
  */
 /** Logging a set, whichever screen's row runs it. */
-const LOG_SET_MUTATION_KEY = ["workout-session-set", "log"];
+const LOG_SET_MUTATION_KEY = ["workout-set", "log"];
 
 /** Logging an added set, which creates it, whichever screen's row runs it. */
-const ADD_SET_MUTATION_KEY = ["workout-session-set", "add"];
+const ADD_SET_MUTATION_KEY = ["workout-set", "add"];
 
-export const useUpdateWorkoutSessionExerciseSetMutation = createMutation<
-  SavedWorkoutSessionExerciseSet,
-  UpdateWorkoutSessionExerciseSetVariables
+export const useUpdateWorkoutExerciseSetMutation = createMutation<
+  SavedWorkoutExerciseSet,
+  UpdateWorkoutExerciseSetVariables
 >({
   mutationKey: LOG_SET_MUTATION_KEY,
   mutationFn: async ({
     data,
     params: { setId },
-  }: UpdateWorkoutSessionExerciseSetVariables): Promise<SavedWorkoutSessionExerciseSet> => {
+  }: UpdateWorkoutExerciseSetVariables): Promise<SavedWorkoutExerciseSet> => {
     const { data: logged } = await publicApi().PATCH("/v1/workout-sets/{id}", {
       body: {
         reps_completed: data.reps_completed,
@@ -57,34 +57,34 @@ export const useUpdateWorkoutSessionExerciseSetMutation = createMutation<
   },
 });
 
-export interface CreateWorkoutSessionExerciseSetParams {
+export interface CreateWorkoutExerciseSetParams {
   exerciseId: string;
 }
 
-export interface CreateWorkoutSessionExerciseSetData {
+export interface CreateWorkoutExerciseSetData {
   reps_completed: number;
   weight_completed: number;
 }
 
-export interface CreateWorkoutSessionExerciseSetVariables {
-  data: CreateWorkoutSessionExerciseSetData;
-  params: CreateWorkoutSessionExerciseSetParams;
+export interface CreateWorkoutExerciseSetVariables {
+  data: CreateWorkoutExerciseSetData;
+  params: CreateWorkoutExerciseSetParams;
 }
 
 /**
- * Adds a set, logged with these reps and weight, after a Workout Session
+ * Adds a set, logged with these reps and weight, after a Workout
  * Exercise's last one through `POST /v1/workout-exercises/{id}/sets`;
  * the API sets `logged_at` and `order`. Rejects with an `ApiError`.
  */
-export const useCreateWorkoutSessionExerciseSetMutation = createMutation<
-  SavedWorkoutSessionExerciseSet,
-  CreateWorkoutSessionExerciseSetVariables
+export const useCreateWorkoutExerciseSetMutation = createMutation<
+  SavedWorkoutExerciseSet,
+  CreateWorkoutExerciseSetVariables
 >({
   mutationKey: ADD_SET_MUTATION_KEY,
   mutationFn: async ({
     data,
     params: { exerciseId },
-  }: CreateWorkoutSessionExerciseSetVariables): Promise<SavedWorkoutSessionExerciseSet> => {
+  }: CreateWorkoutExerciseSetVariables): Promise<SavedWorkoutExerciseSet> => {
     const { data: added } = await publicApi().POST(
       "/v1/workout-exercises/{id}/sets",
       {
@@ -104,17 +104,17 @@ export const useCreateWorkoutSessionExerciseSetMutation = createMutation<
   },
 });
 
-export interface DeleteWorkoutSessionSetVariables {
+export interface DeleteWorkoutSetVariables {
   setId: string;
 }
 
 /**
- * Removes a set from an open Workout Session through
+ * Removes a set from an open Workout through
  * `DELETE /v1/workout-sets/{id}`, which answers 204 for a set that's
  * already gone too. Rejects with an `ApiError`.
  */
-export const useDeleteWorkoutSessionSetMutation = createMutation({
-  mutationFn: async ({ setId }: DeleteWorkoutSessionSetVariables) => {
+export const useDeleteWorkoutSetMutation = createMutation({
+  mutationFn: async ({ setId }: DeleteWorkoutSetVariables) => {
     await publicApi().DELETE("/v1/workout-sets/{id}", {
       params: { path: { id: setId } },
     });
@@ -122,32 +122,32 @@ export const useDeleteWorkoutSessionSetMutation = createMutation({
 });
 
 /**
- * Whether a save of this set runs, from any screen: the Workout Session
- * screen and the Workout Session Exercise screen each have their own row for
+ * Whether a save of this set runs, from any screen: the Workout
+ * screen and the Workout Exercise screen each have their own row for
  * it. `setId` is `null` for an added set not saved yet, whose save is any
- * set added to its Workout Session Exercise.
+ * set added to its Workout Exercise.
  */
 export const useIsSavingSet = (
   setId: string | null,
   exerciseId: string
 ): boolean => {
-  // Each pending save's set (a log) or Workout Session Exercise (an add).
+  // Each pending save's set (a log) or Workout Exercise (an add).
   const logged = useMutationState({
     filters: { mutationKey: LOG_SET_MUTATION_KEY, status: "pending" },
     select: ({ state }) =>
-      // SAFETY: only `useUpdateWorkoutSessionExerciseSetMutation` runs under
+      // SAFETY: only `useUpdateWorkoutExerciseSetMutation` runs under
       // this key, and it takes these variables.
-      (state.variables as UpdateWorkoutSessionExerciseSetVariables | undefined)
-        ?.params.setId,
+      (state.variables as UpdateWorkoutExerciseSetVariables | undefined)?.params
+        .setId,
   });
 
   const added = useMutationState({
     filters: { mutationKey: ADD_SET_MUTATION_KEY, status: "pending" },
     select: ({ state }) =>
-      // SAFETY: only `useCreateWorkoutSessionExerciseSetMutation` runs under
+      // SAFETY: only `useCreateWorkoutExerciseSetMutation` runs under
       // this key, and it takes these variables.
-      (state.variables as CreateWorkoutSessionExerciseSetVariables | undefined)
-        ?.params.exerciseId,
+      (state.variables as CreateWorkoutExerciseSetVariables | undefined)?.params
+        .exerciseId,
   });
 
   return setId === null ? added.includes(exerciseId) : logged.includes(setId);

@@ -36,10 +36,7 @@ import {
   closePlanUpdatePrompt,
   showPlanUpdatePrompt,
 } from "~/hooks/plan-update-prompt";
-import {
-  fetchWorkoutSessionHistory,
-  useWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
+import { fetchWorkoutHistory, useWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { publicApi } from "~/lib/public-api";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -517,10 +514,10 @@ describe("the Workout Summary's Personal records", () => {
 
   /** The Exercises History's read says the session earned a record for. */
   const historyRecords = async () => {
-    const { sessions } = await fetchWorkoutSessionHistory();
+    const { workouts } = await fetchWorkoutHistory();
 
     return (
-      sessions
+      workouts
         .find(({ id }) => id === "s1")
         ?.personal_records.map(({ exercise_slug }) => exercise_slug) ?? []
     );
@@ -805,7 +802,7 @@ describe("a late Start or Finish answer", () => {
 
       const nextUsersRead = next
         ? queryClient.fetchQuery(
-            useWorkoutSessionQuery.getFetchOptions({ sessionId: "s1" })
+            useWorkoutQuery.getFetchOptions({ workoutId: "s1" })
           )
         : null;
 
@@ -820,9 +817,7 @@ describe("a late Start or Finish answer", () => {
 
       // Not shown, not read again, and the next User's read not cancelled.
       expect(
-        queryClient.getQueryData(
-          useWorkoutSessionQuery.getKey({ sessionId: "s1" })
-        )
+        queryClient.getQueryData(useWorkoutQuery.getKey({ workoutId: "s1" }))
       ).toBeUndefined();
       expect(fakePublicApi.count(LIST, IN_PROGRESS)).toBe(openReads);
       expect(fakePublicApi.count(PLAN_UPDATE)).toBe(0);
@@ -853,7 +848,7 @@ describe("a late Start or Finish answer", () => {
     // A read asked after the finish started lands first (a pull to refresh).
     await act(async () => {
       await queryClient.refetchQueries({
-        queryKey: useWorkoutSessionQuery.getKey({ sessionId: "s1" }),
+        queryKey: useWorkoutQuery.getKey({ workoutId: "s1" }),
       });
     });
     const reads = fakePublicApi.count(READ);
@@ -864,9 +859,7 @@ describe("a late Start or Finish answer", () => {
     // The answer isn't put over it: the session is read again, finished.
     expect(fakePublicApi.count(READ)).toBe(reads + 1);
     expect(
-      queryClient.getQueryData(
-        useWorkoutSessionQuery.getKey({ sessionId: "s1" })
-      )
+      queryClient.getQueryData(useWorkoutQuery.getKey({ workoutId: "s1" }))
     ).toMatchObject({ finished_at: expect.any(String), id: "s1" });
     expect(pushedRoutes().map(({ params }) => params)).toEqual([
       { celebrate: "true", workoutId: "s1" },
@@ -884,7 +877,7 @@ describe("a late Start or Finish answer", () => {
       });
       await act(async () => {
         await queryClient.fetchQuery(
-          useWorkoutSessionQuery.getFetchOptions({ sessionId: "resumed" })
+          useWorkoutQuery.getFetchOptions({ workoutId: "resumed" })
         );
       });
       setSet("resumed-e1-s2", {
@@ -894,9 +887,8 @@ describe("a late Start or Finish answer", () => {
     };
 
     const shownSecondSet = () =>
-      queryClient.getQueryData(
-        useWorkoutSessionQuery.getKey({ sessionId: "resumed" })
-      )?.exercises[0]?.sets[1]?.reps_completed;
+      queryClient.getQueryData(useWorkoutQuery.getKey({ workoutId: "resumed" }))
+        ?.exercises[0]?.sets[1]?.reps_completed;
 
     it("shows Start's answer over the read it started from, with no second read", async () => {
       await mountWithCachedSession();
@@ -925,7 +917,7 @@ describe("a late Start or Finish answer", () => {
 
       await act(async () => {
         await queryClient.refetchQueries({
-          queryKey: useWorkoutSessionQuery.getKey({ sessionId: "resumed" }),
+          queryKey: useWorkoutQuery.getKey({ workoutId: "resumed" }),
         });
       });
       expect(fakePublicApi.count(READ)).toBe(2);
@@ -937,7 +929,7 @@ describe("a late Start or Finish answer", () => {
       // session screen the Start opens does as it mounts.
       expect(
         queryClient.getQueryState(
-          useWorkoutSessionQuery.getKey({ sessionId: "resumed" })
+          useWorkoutQuery.getKey({ workoutId: "resumed" })
         )?.isInvalidated
       ).toBe(true);
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([

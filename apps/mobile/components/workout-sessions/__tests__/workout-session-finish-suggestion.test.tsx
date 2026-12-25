@@ -18,8 +18,8 @@ jest.mock("~/hooks/finish-workout-suggestion", () => ({
   }),
 }));
 
-jest.mock("~/hooks/finish-workout-session", () => ({
-  useFinishWorkoutSession: () => ({
+jest.mock("~/hooks/finish-workout", () => ({
+  useFinishWorkout: () => ({
     finish: mockFinish,
     isFinishing: mockState.isFinishing,
   }),

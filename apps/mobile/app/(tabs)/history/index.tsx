@@ -21,21 +21,21 @@ import WorkoutSessionHistoryRow from "~/components/views/workout-session-history
 import { useActivePlanQuery } from "~/hooks/queries/plans";
 import { useWeeklyGoalsQuery } from "~/hooks/queries/weekly-goals";
 import {
-  useOpenWorkoutSessionQuery,
-  useWorkoutSessionHistoryQuery,
-} from "~/hooks/queries/workout-sessions";
+  useOpenWorkoutQuery,
+  useWorkoutHistoryQuery,
+} from "~/hooks/queries/workouts";
 import type {
-  WorkoutSessionHistory,
-  WorkoutSessionHistoryEntry,
-} from "~/hooks/queries/workout-sessions";
+  WorkoutHistory,
+  WorkoutHistoryEntry,
+} from "~/hooks/queries/workouts";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 
 interface Month {
-  entries: WorkoutSessionHistoryEntry[];
+  entries: WorkoutHistoryEntry[];
   key: string;
   title: string;
-  weightUnit: WorkoutSessionHistory["weightUnit"];
+  weightUnit: WorkoutHistory["weightUnit"];
 }
 
 /**
@@ -43,12 +43,12 @@ interface Month {
  * newest first (the query sorts them by start).
  */
 const groupByMonth = (
-  { sessions, weightUnit }: WorkoutSessionHistory,
+  { workouts, weightUnit }: WorkoutHistory,
   translator: Translator
 ): Month[] => {
   const months: Month[] = [];
 
-  for (const entry of sessions) {
+  for (const entry of workouts) {
     const startedAt = new Date(entry.started_at);
     const key = `${startedAt.getFullYear()}-${startedAt.getMonth() + 1}`;
     const last = months.at(-1);
@@ -141,7 +141,7 @@ const HistoryScreen = () => {
     error,
     isError,
     refetch: refetchWorkoutSessions,
-  } = useWorkoutSessionHistoryQuery();
+  } = useWorkoutHistoryQuery();
 
   // What the empty History offers to do next: read alongside it, so the card
   // never shows an action guessed from a read that hasn't answered.
@@ -150,7 +150,7 @@ const HistoryScreen = () => {
     error: openSessionError,
     isError: isOpenSessionError,
     refetch: refetchOpenSession,
-  } = useOpenWorkoutSessionQuery();
+  } = useOpenWorkoutQuery();
 
   // The active Plan, whose Next Routine the empty card starts (`null` with
   // none, which the card answers with Create a Plan).
@@ -279,7 +279,7 @@ const HistoryScreen = () => {
         keyExtractor={keyExtractor}
         ListEmptyComponent={renderEmpty()}
         ListHeaderComponent={
-          history && history.sessions.length > 0 ? (
+          history && history.workouts.length > 0 ? (
             <HistoryMonthOverview history={history} weeklyGoals={weeklyGoals} />
           ) : null
         }

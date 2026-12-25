@@ -10,7 +10,7 @@ import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
 import type { PlanRoutine } from "~/hooks/queries/plans";
-import { useOwnOpenWorkoutSession } from "~/hooks/queries/workout-sessions";
+import { useOwnOpenWorkout } from "~/hooks/queries/workouts";
 import { useI18n } from "~/lib/i18n";
 
 import OpenSessionBar from "./open-session-bar";
@@ -48,7 +48,7 @@ const PlanRoutineRow = ({
   const router = useRouter();
   const { t } = useTranslation();
   const i18n = useI18n();
-  const openSession = useOwnOpenWorkoutSession(routine.id);
+  const openSession = useOwnOpenWorkout(routine.id);
 
   const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 

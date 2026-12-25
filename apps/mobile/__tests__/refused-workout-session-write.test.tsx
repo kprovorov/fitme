@@ -144,7 +144,7 @@ const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const SUMMARY = "/workouts/s1/summary";
 const PICKER = "/workouts/s1/exercise-picker" as const;
 
-const SESSION_KEY = ["workout", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { workoutId: "s1" }];
 
 /** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";

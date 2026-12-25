@@ -13,54 +13,51 @@ import {
   markSetRemoved,
   showSetAgain,
 } from "~/hooks/added-sets";
-import { useDeleteWorkoutSessionSetMutation } from "~/hooks/queries/workout-session-exercise-sets";
-import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
-import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
-import type {
-  WorkoutSession,
-  WorkoutSessionSet,
-} from "~/hooks/queries/workout-sessions";
+import { useDeleteWorkoutSetMutation } from "~/hooks/queries/workout-exercise-sets";
+import type { SavedWorkoutExerciseSet } from "~/hooks/queries/workout-exercise-sets";
+import { useWorkoutQuery } from "~/hooks/queries/workouts";
+import type { Workout, WorkoutSet } from "~/hooks/queries/workouts";
 import {
-  hasRefusingSessionEnded,
-  mayMeanSessionEnded,
-} from "~/hooks/refused-session-write";
+  hasRefusingWorkoutEnded,
+  mayMeanWorkoutEnded,
+} from "~/hooks/refused-workout-write";
 import type { ShownSet } from "~/hooks/shown-sets";
 import { analytics } from "~/lib/analytics";
-import { sessionEditFailureMessage } from "~/lib/session-edit-failure";
+import { workoutEditFailureMessage } from "~/lib/workout-edit-failure";
 import { isStillWriteStarter, rememberWriteStarter } from "~/lib/write-answers";
 import type { WriteStarter } from "~/lib/write-answers";
 
 /** Whether a save answered after the read's copy of the set was logged. */
 const isNewerSave = (
-  saved: SavedWorkoutSessionExerciseSet,
-  set: WorkoutSessionSet
+  saved: SavedWorkoutExerciseSet,
+  set: WorkoutSet
 ): boolean =>
   set.logged_at === null ||
   (saved.logged_at !== null &&
     Date.parse(saved.logged_at) > Date.parse(set.logged_at));
 
-/** The Workout Session's read without the set. */
+/** The Workout's read without the set. */
 const withoutSet = (
-  session: WorkoutSession | undefined,
+  workout: Workout | undefined,
   setId: string
-): WorkoutSession | undefined =>
-  session && {
-    ...session,
-    exercises: session.exercises.map((exercise) => ({
+): Workout | undefined =>
+  workout && {
+    ...workout,
+    exercises: workout.exercises.map((exercise) => ({
       ...exercise,
       sets: exercise.sets.filter(({ id }) => id !== setId),
     })),
   };
 
-/** The Workout Session's read with the set back in its Exercise, by `order`. */
+/** The Workout's read with the set back in its Exercise, by `order`. */
 const withSet = (
-  session: WorkoutSession | undefined,
+  workout: Workout | undefined,
   exerciseId: string,
-  set: WorkoutSessionSet
-): WorkoutSession | undefined =>
-  session && {
-    ...session,
-    exercises: session.exercises.map((exercise) =>
+  set: WorkoutSet
+): Workout | undefined =>
+  workout && {
+    ...workout,
+    exercises: workout.exercises.map((exercise) =>
       exercise.id !== exerciseId ||
       exercise.sets.some(({ id }) => id === set.id)
         ? exercise
@@ -73,14 +70,14 @@ const withSet = (
 
 /**
  * Puts back a set whose removal failed, behind the "Couldn't remove set"
- * alert. A refusal that may mean the session has ended reads it first: read
+ * alert. A refusal that may mean the Workout has ended reads it first: read
  * finished or gone, its screens move on instead and the set isn't put back
  * in the read (the read has it again anyway).
  * Nothing at all once the User has signed out meanwhile.
  */
 const putBackUnlessEnded = async (
   client: QueryClient,
-  sessionId: string,
+  workoutId: string,
   {
     failure,
     putBack,
@@ -94,7 +91,7 @@ const putBackUnlessEnded = async (
   }
 ): Promise<void> => {
   if (
-    (await hasRefusingSessionEnded(client, sessionId, failure)) ||
+    (await hasRefusingWorkoutEnded(client, workoutId, failure)) ||
     !isStillWriteStarter(starter)
   ) {
     return;
@@ -103,47 +100,46 @@ const putBackUnlessEnded = async (
   putBack();
   Alert.alert(
     t("workout.editFailed.removeSetTitle"),
-    sessionEditFailureMessage(t, failure)
+    workoutEditFailureMessage(t, failure)
   );
 };
 
 /**
- * Removes a row of a Workout Session Exercise's sets table. An added set not
+ * Removes a row of a Workout Exercise's sets table. An added set not
  * logged yet only lives on the phone, so it's dropped there: no request, no
  * event. A saved one (a logged one once the User has confirmed, which the row
  * asks) is hidden at once and goes through `DELETE /v1/workout-sets/{id}`
- * (a set already gone answers 204 too): it leaves the Workout Session's read,
+ * (a set already gone answers 204 too): it leaves the Workout's read,
  * so the stats and Finish count without it, and stays hidden from the rows
  * (`hideRemovedSet`) should a read landing meanwhile still have it. A failure
  * puts it back in its place behind the "Couldn't remove set" alert, but a
- * refusal because the session has finished first reads it again at once, and
+ * refusal because the Workout has finished first reads it again at once, and
  * read finished or gone, its screens move on instead (`putBackUnlessEnded`).
- * The Workout Session is read again either way, since a lost answer may have
+ * The Workout is read again either way, since a lost answer may have
  * removed it, and so is Exercise history after a logged set.
  *
  * `logged` is whether the set was logged when the User acted, and `saved` what
  * logging it answered: a set just logged may not be in the read yet, and comes
  * back logged should its removal fail. Nothing happens once the read says the
- * Workout Session has finished, or there's no read (an alert answered after
- * it ended elsewhere),
- * and once the User who removed it has signed out, nothing is shown, alerted,
- * sent or read.
+ * Workout has finished, or there's no read (an alert answered after it ended
+ * elsewhere), and once the User who removed it has signed out, nothing is
+ * shown, alerted, sent or read.
  */
-export const useRemoveWorkoutSessionSet = (sessionId: string) => {
+export const useRemoveWorkoutSet = (workoutId: string) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { mutateAsync: deleteSet } = useDeleteWorkoutSessionSetMutation();
+  const { mutateAsync: deleteSet } = useDeleteWorkoutSetMutation();
 
   return useCallback(
     async (
       exerciseId: string,
       { id, set: shown }: ShownSet,
       logged: boolean,
-      saved?: SavedWorkoutSessionExerciseSet
+      saved?: SavedWorkoutExerciseSet
     ) => {
-      const queryKey = useWorkoutSessionQuery.getKey({ sessionId });
+      const queryKey = useWorkoutQuery.getKey({ workoutId });
 
-      const read = queryClient.getQueryData<WorkoutSession>(queryKey);
+      const read = queryClient.getQueryData<Workout>(queryKey);
 
       // Ended elsewhere: finished, or discarded and its read dropped.
       if (!read || read.finished_at) {
@@ -180,8 +176,8 @@ export const useRemoveWorkoutSessionSet = (sessionId: string) => {
       // Should it come back, no set added meanwhile takes its place.
       holdOrder(exerciseId, set.order);
       hideRemovedSet(exerciseId, set.id);
-      queryClient.setQueryData<WorkoutSession>(queryKey, (session) =>
-        withoutSet(session, set.id)
+      queryClient.setQueryData<Workout>(queryKey, (workout) =>
+        withoutSet(workout, set.id)
       );
 
       let removed = true;
@@ -206,20 +202,20 @@ export const useRemoveWorkoutSessionSet = (sessionId: string) => {
         void analytics.send("Set Removed", {
           exercise_id: exerciseId,
           logged,
-          workout_id: sessionId,
+          workout_id: workoutId,
         });
       } else {
-        await putBackUnlessEnded(queryClient, sessionId, {
+        await putBackUnlessEnded(queryClient, workoutId, {
           failure,
           putBack: () => {
-            queryClient.setQueryData<WorkoutSession>(queryKey, (session) =>
-              withSet(session, exerciseId, restored)
+            queryClient.setQueryData<Workout>(queryKey, (workout) =>
+              withSet(workout, exerciseId, restored)
             );
           },
           starter,
           t,
         });
-        // Its row shows again wherever the set is read: a finished session's
+        // Its row shows again wherever the set is read: a finished Workout's
         // read only Summary too, once its screens have moved on.
         showSetAgain(set.id);
       }
@@ -228,8 +224,8 @@ export const useRemoveWorkoutSessionSet = (sessionId: string) => {
         return;
       }
 
-      // A refusal that may mean the session ended has read it again already.
-      if (removed || !mayMeanSessionEnded(failure)) {
+      // A refusal that may mean the Workout ended has read it again already.
+      if (removed || !mayMeanWorkoutEnded(failure)) {
         void queryClient.invalidateQueries({ queryKey });
       }
 
@@ -237,6 +233,6 @@ export const useRemoveWorkoutSessionSet = (sessionId: string) => {
         void queryClient.invalidateQueries({ queryKey: ["exercise-history"] });
       }
     },
-    [deleteSet, queryClient, sessionId, t]
+    [deleteSet, queryClient, workoutId, t]
   );
 };

@@ -1,7 +1,7 @@
 import { useIsFocused } from "expo-router";
 import { useEffect } from "react";
 
-import { useFinishWorkoutSession } from "~/hooks/finish-workout-session";
+import { useFinishWorkout } from "~/hooks/finish-workout";
 import { useFinishWorkoutSuggestion } from "~/hooks/finish-workout-suggestion";
 
 import { FinishWorkoutSuggestionDialog } from "./finish-workout-suggestion-dialog";
@@ -9,7 +9,7 @@ import { FinishWorkoutSuggestionDialog } from "./finish-workout-suggestion-dialo
 interface WorkoutSessionFinishSuggestionProps {
   /** Whether the session has been finished; a finished one is never suggested. */
   isFinished: boolean;
-  /** How many screens this one sits above the session screen; see `useFinishWorkoutSession`. */
+  /** How many screens this one sits above the session screen; see `useFinishWorkout`. */
   screensAboveSession?: number;
   sessionId: string;
 }
@@ -28,8 +28,8 @@ export const WorkoutSessionFinishSuggestion = ({
 }: WorkoutSessionFinishSuggestionProps) => {
   const { dismiss, isSuggested } = useFinishWorkoutSuggestion(sessionId);
 
-  const { finish, isFinishing } = useFinishWorkoutSession(sessionId, {
-    screensAboveSession,
+  const { finish, isFinishing } = useFinishWorkout(sessionId, {
+    screensAboveWorkout: screensAboveSession,
   });
 
   const isFocused = useIsFocused();

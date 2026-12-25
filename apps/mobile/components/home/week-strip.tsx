@@ -10,7 +10,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { Badge } from "~/components/ui/badge";
 import { Text } from "~/components/ui/text";
 import type { WeeklyGoals } from "~/hooks/queries/weekly-goals";
-import type { WorkoutSessionHistory } from "~/hooks/queries/workout-sessions";
+import type { WorkoutHistory } from "~/hooks/queries/workouts";
 import { useNow } from "~/hooks/use-now";
 import { useI18n } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
@@ -165,7 +165,7 @@ const streakParts = (text: string) =>
 
 interface WeekStripProps {
   /** Every finished Workout Session; `undefined` while unread (or failed). */
-  history: WorkoutSessionHistory | undefined;
+  history: WorkoutHistory | undefined;
   /** The Weekly goals, for the streak; `undefined` while unread (or failed). */
   weeklyGoals: WeeklyGoals | undefined;
 }
@@ -184,7 +184,7 @@ export const WeekStrip = ({ history, weeklyGoals }: WeekStripProps) => {
   const i18n = useI18n();
   const router = useRouter();
   const now = new Date(useNow(true, CLOCK_INTERVAL_MS));
-  const week = thisWeek(history?.sessions ?? [], now);
+  const week = thisWeek(history?.workouts ?? [], now);
   const historyRead = history !== undefined;
 
   const states = week.days.map((day) =>

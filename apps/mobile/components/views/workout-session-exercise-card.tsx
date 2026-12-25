@@ -6,10 +6,7 @@ import { Card } from "~/components/ui/card";
 import { DropdownMenu } from "~/components/ui/dropdown-menu";
 import { shownExercise } from "~/hooks/queries/library";
 import type { ShownExercise } from "~/hooks/queries/library";
-import type {
-  WorkoutSession,
-  WorkoutSessionExercise,
-} from "~/hooks/queries/workout-sessions";
+import type { Workout, WorkoutExercise } from "~/hooks/queries/workouts";
 
 import ExerciseCardHeader, { OpenChevron } from "./exercise-card-header";
 import WorkoutSessionExerciseSetsTableView from "./workout-session-exercise-sets-table-view";
@@ -25,8 +22,8 @@ interface WorkoutSessionExerciseCardProps {
   routineId: string | null;
   sessionId: string;
   /** The unit its Workout Session's weights are in. */
-  weightUnit: WorkoutSession["weight_unit"];
-  workoutSessionExercise: WorkoutSessionExercise;
+  weightUnit: Workout["weight_unit"];
+  workoutSessionExercise: WorkoutExercise;
 }
 
 /** How many lines of a set's note a card shows (Figma's truncated SetNote). */

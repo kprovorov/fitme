@@ -28,10 +28,10 @@ import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import { createTestQueryClient } from "~/test-utils/query-client";
 
-import { useFinishWorkoutSession } from "../finish-workout-session";
+import { useFinishWorkout } from "../finish-workout";
 
 /** The celebration: the app's own Finish opens it. */
-const SUMMARY_HREF = celebrationHref("session-1");
+const SUMMARY_HREF = celebrationHref("workout-1");
 
 const mockReplace = jest.fn();
 const mockDismiss = jest.fn();
@@ -42,13 +42,13 @@ const mockNavigationState: {
 } = { index: 0, routes: [{}] };
 
 const mockFinishRpc =
-  jest.fn<(variables: { sessionId: string }) => Promise<unknown>>();
+  jest.fn<(variables: { workoutId: string }) => Promise<unknown>>();
 
-const mockFetchSession = jest.fn<() => Promise<unknown>>();
+const mockFetchWorkout = jest.fn<() => Promise<unknown>>();
 
 const mockPlanUpdate =
   jest.fn<
-    (sessionId: string, options: { apply: boolean }) => Promise<unknown>
+    (workoutId: string, options: { apply: boolean }) => Promise<unknown>
   >();
 
 const mockDiscard = jest.fn();
@@ -80,7 +80,7 @@ jest.mock("~/lib/clerk", () => ({
 
 // Keeps the real mutation key, react-query wiring and seeding, swapping only
 // the network call.
-jest.mock("~/hooks/queries/workout-sessions", () => {
+jest.mock("~/hooks/queries/workouts", () => {
   const { createMutation, createQuery } =
     jest.requireActual<typeof import("react-query-kit")>("react-query-kit");
 
@@ -88,49 +88,46 @@ jest.mock("~/hooks/queries/workout-sessions", () => {
     typeof import("~/lib/write-answers")
   >("~/lib/write-answers");
 
-  const {
-    discardingFilters,
-    FINISH_WORKOUT_SESSION_MUTATION_KEY,
-    finishingFilters,
-  } = jest.requireActual<typeof import("~/hooks/queries/workout-sessions")>(
-    "~/hooks/queries/workout-sessions"
-  );
+  const { discardingFilters, FINISH_WORKOUT_MUTATION_KEY, finishingFilters } =
+    jest.requireActual<typeof import("~/hooks/queries/workouts")>(
+      "~/hooks/queries/workouts"
+    );
 
   return {
     discardingFilters,
     finishingFilters,
-    FINISH_WORKOUT_SESSION_MUTATION_KEY,
-    fetchPlanUpdate: (sessionId: string) =>
-      mockPlanUpdate(sessionId, { apply: false }),
-    OPEN_WORKOUT_SESSION_QUERY_KEY: ["open-workout"],
-    seedWorkoutSession: (
+    FINISH_WORKOUT_MUTATION_KEY,
+    fetchPlanUpdate: (workoutId: string) =>
+      mockPlanUpdate(workoutId, { apply: false }),
+    OPEN_WORKOUT_QUERY_KEY: ["open-workout"],
+    seedWorkout: (
       client: import("@tanstack/react-query").QueryClient,
       starter: import("~/lib/write-answers").WriteStarter | undefined,
-      session: { id: string },
+      workout: { id: string },
       alsoInvalidate: import("@tanstack/react-query").InvalidateQueryFilters[]
     ) =>
       seedWriteAnswer(client, starter, {
         alsoInvalidate,
-        answer: session,
-        queryKey: ["workout", { sessionId: session.id }],
+        answer: workout,
+        queryKey: ["workout", { workoutId: workout.id }],
       }),
     useApplyPlanUpdateMutation: createMutation({
-      mutationFn: ({ sessionId }: { sessionId: string }) =>
-        mockPlanUpdate(sessionId, { apply: true }),
+      mutationFn: ({ workoutId }: { workoutId: string }) =>
+        mockPlanUpdate(workoutId, { apply: true }),
     }),
-    useFinishWorkoutSessionMutation: createMutation({
-      mutationFn: async (variables: { sessionId: string }) => ({
+    useFinishWorkoutMutation: createMutation({
+      mutationFn: async (variables: { workoutId: string }) => ({
         alreadyFinished: false,
-        session: await mockFinishRpc(variables),
+        workout: await mockFinishRpc(variables),
       }),
-      mutationKey: FINISH_WORKOUT_SESSION_MUTATION_KEY,
+      mutationKey: FINISH_WORKOUT_MUTATION_KEY,
       onMutate: (
-        { sessionId }: { sessionId: string },
+        { workoutId }: { workoutId: string },
         { client }: { client: import("@tanstack/react-query").QueryClient }
-      ) => rememberWriteStarter(client, [["workout", { sessionId }]]),
+      ) => rememberWriteStarter(client, [["workout", { workoutId }]]),
     }),
-    useWorkoutSessionQuery: createQuery({
-      fetcher: () => mockFetchSession(),
+    useWorkoutQuery: createQuery({
+      fetcher: () => mockFetchWorkout(),
       queryKey: ["workout"],
     }),
   };
@@ -138,7 +135,7 @@ jest.mock("~/hooks/queries/workout-sessions", () => {
 
 const deferred = () => Promise.withResolvers<unknown>();
 
-const setup = async (screensAboveSession = 0) => {
+const setup = async (screensAboveWorkout = 0) => {
   const queryClient = createTestQueryClient();
 
   // The sheet's host sits in the root layout, next to every screen.
@@ -149,11 +146,11 @@ const setup = async (screensAboveSession = 0) => {
     </QueryClientProvider>
   );
 
-  // Two screens of the same session, e.g. the session and an exercise.
+  // Two screens of the same Workout: its own and an Exercise's.
   const { result } = await renderHook(
     () => ({
-      exercise: useFinishWorkoutSession("session-1", { screensAboveSession }),
-      session: useFinishWorkoutSession("session-1"),
+      exercise: useFinishWorkout("workout-1", { screensAboveWorkout }),
+      workout: useFinishWorkout("workout-1"),
     }),
     { wrapper }
   );
@@ -169,7 +166,7 @@ const setup = async (screensAboveSession = 0) => {
         })
     );
     expect([
-      result.current.session.isFinishing,
+      result.current.workout.isFinishing,
       result.current.exercise.isFinishing,
     ]).toEqual([false, false]);
   };
@@ -241,7 +238,7 @@ const UPDATE = { name: "Update plan" } as const;
 const RETRY = { name: "Retry" } as const;
 const KEEP = { name: "Keep plan as is" } as const;
 
-describe("useFinishWorkoutSession", () => {
+describe("useFinishWorkout", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     Object.assign(mockNavigationState, { index: 0, routes: [{}] });
@@ -252,39 +249,39 @@ describe("useFinishWorkoutSession", () => {
 
   // A question left open would show in the next test's sheet.
   afterEach(async () => {
-    await act(() => closePlanUpdatePrompt("session-1"));
+    await act(() => closePlanUpdatePrompt("workout-1"));
   });
 
-  it("finishes the session and opens its summary", async () => {
+  it("finishes the Workout and opens its summary", async () => {
     mockFinishRpc.mockResolvedValue({});
     const { result, settled } = await setup();
 
-    await act(() => result.current.session.finish());
+    await act(() => result.current.workout.finish());
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY_HREF));
     await settled();
-    expect(mockFinishRpc).toHaveBeenCalledWith({ sessionId: "session-1" });
+    expect(mockFinishRpc).toHaveBeenCalledWith({ workoutId: "workout-1" });
   });
 
-  it("shows the finished session everywhere at once", async () => {
-    const finished = { finished_at: "2026-10-08T10:00:00Z", id: "session-1" };
+  it("shows the finished Workout everywhere at once", async () => {
+    const finished = { finished_at: "2026-10-08T10:00:00Z", id: "workout-1" };
     mockFinishRpc.mockResolvedValue(finished);
     const { queryClient, result, settled } = await setup();
 
-    await act(() => result.current.session.finish());
+    await act(() => result.current.workout.finish());
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     await settled();
     expect(
-      queryClient.getQueryData(["workout", { sessionId: "session-1" }])
+      queryClient.getQueryData(["workout", { workoutId: "workout-1" }])
     ).toEqual(finished);
   });
 
-  it("closes the screens above the session screen before the summary", async () => {
+  it("closes the screens above the Workout screen before the summary", async () => {
     mockFinishRpc.mockResolvedValue({});
     Object.assign(mockNavigationState, {
       index: 2,
-      routes: [{}, { params: { workoutId: "session-1" } }, {}],
+      routes: [{}, { params: { workoutId: "workout-1" } }, {}],
     });
     const { result, settled } = await setup(1);
 
@@ -298,7 +295,7 @@ describe("useFinishWorkoutSession", () => {
     );
   });
 
-  it("closes nothing when the session screen is not below", async () => {
+  it("closes nothing when the Workout screen is not below", async () => {
     mockFinishRpc.mockResolvedValue({});
     Object.assign(mockNavigationState, {
       index: 1,
@@ -319,14 +316,14 @@ describe("useFinishWorkoutSession", () => {
     const { result, settled } = await setup();
 
     await act(() => {
-      result.current.session.finish();
-      result.current.session.finish();
+      result.current.workout.finish();
+      result.current.workout.finish();
     });
     await waitFor(() => expect(result.current.exercise.isFinishing).toBe(true));
     await act(() => result.current.exercise.finish());
 
     expect(mockFinishRpc).toHaveBeenCalledTimes(1);
-    expect(result.current.session.isFinishing).toBe(true);
+    expect(result.current.workout.isFinishing).toBe(true);
 
     await act(async () => {
       pending.resolve({});
@@ -339,15 +336,15 @@ describe("useFinishWorkoutSession", () => {
     mockFinishRpc.mockRejectedValueOnce(new Error("offline"));
     const { result, settled } = await setup();
 
-    await act(() => result.current.session.finish());
+    await act(() => result.current.workout.finish());
 
     await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(1));
     await settled();
-    expect(result.current.session.isFinishing).toBe(false);
+    expect(result.current.workout.isFinishing).toBe(false);
     expect(mockReplace).not.toHaveBeenCalled();
 
     mockFinishRpc.mockResolvedValueOnce({});
-    await act(() => result.current.session.finish());
+    await act(() => result.current.workout.finish());
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
     await settled();
@@ -360,7 +357,7 @@ describe("useFinishWorkoutSession", () => {
         { sets: [{ reps_completed: 8 }, { reps_completed: null }] },
         { sets: [{ reps_completed: null }, { reps_completed: null }] },
       ],
-      id: "session-1",
+      id: "workout-1",
     };
 
     const pressAlertButton = async (text: string, call = 0) => {
@@ -370,11 +367,11 @@ describe("useFinishWorkoutSession", () => {
       await act(() => button?.onPress?.());
     };
 
-    const setupWith = async (session: unknown) => {
+    const setupWith = async (workout: unknown) => {
       const setupResult = await setup();
       setupResult.queryClient.setQueryData(
-        ["workout", { sessionId: "session-1" }],
-        session
+        ["workout", { workoutId: "workout-1" }],
+        workout
       );
 
       return setupResult;
@@ -384,7 +381,7 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockResolvedValue({});
       const { result, settled } = await setupWith(partlyLogged);
 
-      await act(() => result.current.session.confirmFinish(mockDiscard));
+      await act(() => result.current.workout.confirmFinish(mockDiscard));
 
       await waitFor(() =>
         expect(Alert.alert).toHaveBeenCalledWith(
@@ -405,10 +402,10 @@ describe("useFinishWorkoutSession", () => {
       expect(mockFinishRpc).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps the session going when cancelled", async () => {
+    it("keeps the Workout going when cancelled", async () => {
       const { result } = await setupWith(partlyLogged);
 
-      await act(() => result.current.session.confirmFinish(mockDiscard));
+      await act(() => result.current.workout.confirmFinish(mockDiscard));
       await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
       await pressAlertButton("Cancel");
 
@@ -421,10 +418,10 @@ describe("useFinishWorkoutSession", () => {
         exercises: [
           { sets: [{ reps_completed: 8 }, { reps_completed: null }] },
         ],
-        id: "session-1",
+        id: "workout-1",
       });
 
-      await act(() => result.current.session.confirmFinish(mockDiscard));
+      await act(() => result.current.workout.confirmFinish(mockDiscard));
 
       await waitFor(() =>
         expect(Alert.alert).toHaveBeenCalledWith(
@@ -442,10 +439,10 @@ describe("useFinishWorkoutSession", () => {
 
       const { result, settled } = await setupWith({
         exercises: [{ sets: [{ reps_completed: 0 }] }],
-        id: "session-1",
+        id: "workout-1",
       });
 
-      await act(() => result.current.session.confirmFinish(mockDiscard));
+      await act(() => result.current.workout.confirmFinish(mockDiscard));
 
       await waitFor(() => expect(mockReplace).toHaveBeenCalled());
       await settled();
@@ -457,7 +454,7 @@ describe("useFinishWorkoutSession", () => {
       const { result, settled } = await setupWith(partlyLogged);
 
       await act(() => {
-        result.current.session.confirmFinish(mockDiscard);
+        result.current.workout.confirmFinish(mockDiscard);
         result.current.exercise.confirmFinish(mockDiscard);
       });
       await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
@@ -475,11 +472,11 @@ describe("useFinishWorkoutSession", () => {
       expect(mockFinishRpc).toHaveBeenCalledTimes(1);
     });
 
-    it("doesn't finish when the session can't be read", async () => {
-      mockFetchSession.mockRejectedValueOnce(new Error("offline"));
+    it("doesn't finish when the Workout can't be read", async () => {
+      mockFetchWorkout.mockRejectedValueOnce(new Error("offline"));
       const { result } = await setup();
 
-      await act(() => result.current.session.confirmFinish(mockDiscard));
+      await act(() => result.current.workout.confirmFinish(mockDiscard));
 
       await waitFor(() =>
         expect(Alert.alert).toHaveBeenCalledWith(
@@ -494,7 +491,7 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockResolvedValue({});
       const { result, settled } = await setupWith(partlyLogged);
 
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
 
       await waitFor(() => expect(mockReplace).toHaveBeenCalled());
       await settled();
@@ -510,13 +507,13 @@ describe("useFinishWorkoutSession", () => {
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
       const setupResult = await setup();
       setupResult.queryClient.setQueryData(
-        ["workout", { sessionId: "session-1" }],
-        { exercises: [{ sets: [{ reps_completed: 8 }] }], id: "session-1" }
+        ["workout", { workoutId: "workout-1" }],
+        { exercises: [{ sets: [{ reps_completed: 8 }] }], id: "workout-1" }
       );
       await act(() =>
         how === "finish"
-          ? setupResult.result.current.session.finish()
-          : setupResult.result.current.session.confirmFinish(mockDiscard)
+          ? setupResult.result.current.workout.finish()
+          : setupResult.result.current.workout.confirmFinish(mockDiscard)
       );
       await screen.findByText("Update your plan?");
 
@@ -527,11 +524,11 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockResolvedValue({});
       const { result, settled } = await setup();
 
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
 
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY));
       await settled();
-      expect(mockPlanUpdate).toHaveBeenCalledWith("session-1", {
+      expect(mockPlanUpdate).toHaveBeenCalledWith("workout-1", {
         apply: false,
       });
       expect(screen.queryByText("Update your plan?")).toBeNull();
@@ -557,7 +554,7 @@ describe("useFinishWorkoutSession", () => {
         });
         const { result, settled } = await setup();
 
-        await act(() => result.current.session.finish());
+        await act(() => result.current.workout.finish());
 
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY));
         await settled();
@@ -615,7 +612,7 @@ describe("useFinishWorkoutSession", () => {
       });
       const { result } = await setup();
 
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
 
       await expect(
         screen.findByText("Add Cable Fly · 12×15, 12×17.5 lbs")
@@ -633,7 +630,7 @@ describe("useFinishWorkoutSession", () => {
           remove_exercise: 1,
           replace_exercise: 1,
           routine_id: "routine-1",
-          workout_id: "session-1",
+          workout_id: "workout-1",
         },
       });
     });
@@ -678,7 +675,7 @@ describe("useFinishWorkoutSession", () => {
 
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY));
       expect(mockPlanUpdate).toHaveBeenCalledTimes(2);
-      expect(mockPlanUpdate).toHaveBeenLastCalledWith("session-1", {
+      expect(mockPlanUpdate).toHaveBeenLastCalledWith("workout-1", {
         apply: true,
       });
       expect(queryClient.getQueryState(["plans"])?.isInvalidated).toBe(true);
@@ -690,7 +687,7 @@ describe("useFinishWorkoutSession", () => {
         properties: {
           plan_id: "plan-1",
           routine_id: "routine-1",
-          workout_id: "session-1",
+          workout_id: "workout-1",
         },
       });
       expect(screen.getByTestId("native-sheet")).toHaveProp(
@@ -711,7 +708,7 @@ describe("useFinishWorkoutSession", () => {
         properties: {
           plan_id: "plan-1",
           routine_id: "routine-1",
-          workout_id: "session-1",
+          workout_id: "workout-1",
         },
       });
       expect(screen.getByTestId("native-sheet")).toHaveProp(
@@ -761,7 +758,7 @@ describe("useFinishWorkoutSession", () => {
       mockPlanUpdate.mockRejectedValueOnce(failure);
       const { result, settled } = await setup();
 
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
 
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(SUMMARY));
       await settled();
@@ -774,12 +771,12 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockResolvedValue({});
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
       const { queryClient, result } = await setup();
-      queryClient.setQueryData(["workout", { sessionId: "session-1" }], {
+      queryClient.setQueryData(["workout", { workoutId: "workout-1" }], {
         exercises: [{ sets: [{ reps_completed: null }] }],
-        id: "session-1",
+        id: "workout-1",
       });
 
-      await act(() => result.current.session.confirmFinish(mockDiscard));
+      await act(() => result.current.workout.confirmFinish(mockDiscard));
       await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
       expect(mockPlanUpdate).not.toHaveBeenCalled();
       expect(screen.queryByText("Update your plan?")).toBeNull();
@@ -796,10 +793,10 @@ describe("useFinishWorkoutSession", () => {
       expect(mockReplace).toHaveBeenCalledWith(SUMMARY);
     });
 
-    it("asks when finishing from a screen above the session, then closes it", async () => {
+    it("asks when finishing from a screen above the Workout, then closes it", async () => {
       Object.assign(mockNavigationState, {
         index: 1,
-        routes: [{ params: { workoutId: "session-1" } }, {}],
+        routes: [{ params: { workoutId: "workout-1" } }, {}],
       });
       mockFinishRpc.mockResolvedValue({});
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
@@ -857,7 +854,7 @@ describe("useFinishWorkoutSession", () => {
       async (unlogged, message) => {
         mockFinishRpc.mockResolvedValue({});
         const { queryClient, result, settled } = await setup();
-        queryClient.setQueryData(["workout", { sessionId: "session-1" }], {
+        queryClient.setQueryData(["workout", { workoutId: "workout-1" }], {
           exercises: [
             {
               sets: [
@@ -868,10 +865,10 @@ describe("useFinishWorkoutSession", () => {
               ],
             },
           ],
-          id: "session-1",
+          id: "workout-1",
         });
 
-        await act(() => result.current.session.confirmFinish(mockDiscard));
+        await act(() => result.current.workout.confirmFinish(mockDiscard));
 
         await waitFor(() =>
           expect(Alert.alert).toHaveBeenCalledWith(
@@ -897,7 +894,7 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockRejectedValue(new Error("offline"));
       const { result, settled } = await setup();
 
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
 
       await waitFor(() =>
         expect(Alert.alert).toHaveBeenCalledWith(
@@ -913,7 +910,7 @@ describe("useFinishWorkoutSession", () => {
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
       const { result } = await setup();
 
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
 
       expect(
         screen.getByRole("heading", { name: "Оновити план?" })
@@ -960,7 +957,7 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockResolvedValue({});
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
       const { result } = await setup();
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
       mockPlanUpdate.mockRejectedValueOnce(new Error("offline"));
 
       await fireEvent.press(await screen.findByRole("button", UK_UPDATE));
@@ -980,7 +977,7 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockResolvedValue({});
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
       const { result } = await setup();
-      await act(() => result.current.session.finish());
+      await act(() => result.current.workout.finish());
       mockPlanUpdate.mockRejectedValueOnce(
         new ApiError("Too many requests", {
           code: "rate_limited",

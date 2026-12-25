@@ -4,34 +4,34 @@ import { Alert } from "react-native";
 
 import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
 import {
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-  seedWorkoutSession,
-  useCreateWorkoutSessionMutation,
-  useOpenWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
-import type { OpenWorkoutSession } from "~/hooks/queries/workout-sessions";
-import { analytics, workoutSessionProperties } from "~/lib/analytics";
+  OPEN_WORKOUT_QUERY_KEY,
+  seedWorkout,
+  useCreateWorkoutMutation,
+  useOpenWorkoutQuery,
+} from "~/hooks/queries/workouts";
+import type { OpenWorkout } from "~/hooks/queries/workouts";
+import { analytics, workoutProperties } from "~/lib/analytics";
 import { i18n } from "~/lib/i18n";
 import { isStillWriteStarter } from "~/lib/write-answers";
 
-/** The Workout Session screen of a Routine of a Plan. */
-export const workoutSessionPath = (
+/** The Workout screen of a Routine of a Plan. */
+export const workoutPath = (
   planId: string,
   routineId: string,
-  sessionId: string
-) => `/plans/${planId}/routines/${routineId}/workouts/${sessionId}` as const;
+  workoutId: string
+) => `/plans/${planId}/routines/${routineId}/workouts/${workoutId}` as const;
 
 /**
- * The screen of the User's open Workout Session: under its Routine, or on its
+ * The screen of the User's open Workout: under its Routine, or on its
  * own once the Routine is gone.
  */
-export const openSessionPath = ({
+export const openWorkoutPath = ({
   id,
   plan,
   routine,
-}: Pick<OpenWorkoutSession, "id" | "plan" | "routine">) =>
+}: Pick<OpenWorkout, "id" | "plan" | "routine">) =>
   plan && routine
-    ? workoutSessionPath(plan.id, routine.id, id)
+    ? workoutPath(plan.id, routine.id, id)
     : (`/workouts/${id}` as const);
 
 /**
@@ -45,27 +45,27 @@ export const nextRoutineOf = <R extends { order: number }>(plan: {
   plan.routines.toSorted((a, b) => a.order - b.order)[0];
 
 /**
- * What a User with no finished Workout Session does next (History's empty
- * card, Profile's New user state): resume the open Workout Session first (a
+ * What a User with no finished Workout does next (History's empty
+ * card, Profile's New user state): resume the open Workout first (a
  * User has at most one, ADR 0013, with or without an active Plan), else start
  * the active Plan's Next Routine, else create a Plan. An active Plan with no
  * Routine has nothing to start, so it's Create a Plan too.
  */
 export type NextStep =
   | { kind: "createPlan" }
-  | { kind: "resume"; openSession: OpenWorkoutSession }
+  | { kind: "resume"; openWorkout: OpenWorkout }
   | { kind: "start"; plan: FullPlan; routine: PlanRoutine };
 
 /**
- * The next step, from the open Workout Session and the active Plan as their
+ * The next step, from the open Workout and the active Plan as their
  * reads answered them (`null` for none: both read, never guessed).
  */
 export const nextStepOf = (
   activePlan: FullPlan | null,
-  openSession: OpenWorkoutSession | null
+  openWorkout: OpenWorkout | null
 ): NextStep => {
-  if (openSession) {
-    return { kind: "resume", openSession };
+  if (openWorkout) {
+    return { kind: "resume", openWorkout };
   }
 
   const routine = activePlan ? nextRoutineOf(activePlan) : undefined;
@@ -84,10 +84,10 @@ const alertStartFailed = (waitSeconds: number | null) => {
   );
 };
 
-/** "Finish or discard <Workout> first", with a way into that Workout Session. */
+/** "Finish or discard <Routine> first", with a way into that Workout. */
 const alertFinishOrDiscardFirst = (
-  open: OpenWorkoutSession,
-  onContinue: (open: OpenWorkoutSession) => void
+  open: OpenWorkout,
+  onContinue: (open: OpenWorkout) => void
 ) => {
   const name = open.routine?.name;
   Alert.alert(
@@ -108,37 +108,37 @@ const alertFinishOrDiscardFirst = (
 };
 
 /**
- * Starts a Workout (or resumes its open Workout Session) through the Public
+ * Starts a Workout of the Routine (or resumes its open one) through the Public
  * API, the way the Workout tab's cards and the Routine screen both do: the
- * answer is shown as the session's read (so its screen opens without reading
- * it again, unless a newer read landed meanwhile), the open Workout Session
- * read is invalidated, then `onStarted` opens the session; all of it only
+ * answer is shown as the Workout's read (so its screen opens without reading
+ * it again, unless a newer read landed meanwhile), the open Workout
+ * read is invalidated, then `onStarted` opens the Workout; all of it only
  * while the User who pressed Start is still signed in. A failure is the "Couldn't start workout" alert (the
  * wait on a 429), except a 409 `workout_in_progress` (another Routine's
- * session opened meanwhile), which re-reads the open Workout Session so
+ * Workout opened meanwhile), which re-reads the open Workout so
  * `blockedBy` shows it instead (still the alert if the re-read shows none).
  *
- * `blockedBy` is another Routine's open Workout Session, which Start waits
+ * `blockedBy` is another Routine's open Workout, which Start waits
  * on (a User has at most one, ADR 0013); `null` while it's unknown, so a
  * failed read never blocks: the API still refuses.
  *
  * `onContinueBlocking` is for a Start that stays pressable while blocked
- * (the Workout tab's cards, whose open session's own card reads Continue):
+ * (the Workout tab's cards, whose open Workout's own card reads Continue):
  * it still asks the API, and the 409 alerts "Finish or discard <Routine>
- * first", its Continue button handing the blocking session to
+ * first", its Continue button handing the blocking Workout to
  * `onContinueBlocking`.
  */
 export const useStartWorkout = (
   routineId: string,
-  onStarted: (sessionId: string) => void,
+  onStarted: (workoutId: string) => void,
   {
     onContinueBlocking,
-  }: { onContinueBlocking?: (open: OpenWorkoutSession) => void } = {}
+  }: { onContinueBlocking?: (open: OpenWorkout) => void } = {}
 ) => {
   const queryClient = useQueryClient();
-  const { data: openSession } = useOpenWorkoutSessionQuery();
+  const { data: openWorkout } = useOpenWorkoutQuery();
 
-  const { mutate, isPending } = useCreateWorkoutSessionMutation({
+  const { mutate, isPending } = useCreateWorkoutMutation({
     // Signed out (or another User signed in) before the answer: it's the
     // previous User's, so it neither shows, nor reads, nor opens anything.
     onError: async (error, _variables, starter) => {
@@ -148,15 +148,15 @@ export const useStartWorkout = (
 
       if (error instanceof ApiError && error.code === "workout_in_progress") {
         await queryClient.invalidateQueries({
-          queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+          queryKey: OPEN_WORKOUT_QUERY_KEY,
         });
 
         if (!isStillWriteStarter(starter)) {
           return;
         }
 
-        const open = queryClient.getQueryData<OpenWorkoutSession | null>(
-          OPEN_WORKOUT_SESSION_QUERY_KEY
+        const open = queryClient.getQueryData<OpenWorkout | null>(
+          OPEN_WORKOUT_QUERY_KEY
         );
 
         // The blocked state shows it; otherwise (finished meanwhile, or the
@@ -172,38 +172,28 @@ export const useStartWorkout = (
 
       alertStartFailed(rateLimitedFor(error));
     },
-    onSuccess: async (
-      { isNew, session: workoutSession },
-      _variables,
-      starter
-    ) => {
+    onSuccess: async ({ isNew, workout }, _variables, starter) => {
       // Only a new one, and only for the User who started it.
       if (isNew && isStillWriteStarter(starter)) {
-        void analytics.send(
-          "Workout Started",
-          workoutSessionProperties(workoutSession)
-        );
+        void analytics.send("Workout Started", workoutProperties(workout));
       }
 
       // Shown, or read again when a newer read landed meanwhile: either way
       // it opens. Signed out meanwhile, it was the previous User's.
-      const seeded = await seedWorkoutSession(
-        queryClient,
-        starter,
-        workoutSession,
-        [{ queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY }]
-      );
+      const seeded = await seedWorkout(queryClient, starter, workout, [
+        { queryKey: OPEN_WORKOUT_QUERY_KEY },
+      ]);
 
       if (seeded === "signed-out") {
         return;
       }
 
-      onStarted(workoutSession.id);
+      onStarted(workout.id);
     },
   });
 
   const blockedBy =
-    openSession && openSession.routine?.id !== routineId ? openSession : null;
+    openWorkout && openWorkout.routine?.id !== routineId ? openWorkout : null;
 
   return {
     blockedBy,

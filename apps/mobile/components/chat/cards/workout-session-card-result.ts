@@ -1,10 +1,7 @@
 import { z } from "zod";
 
 import type { WorkoutSessionHistoryRowEntry } from "~/components/views/workout-session-history-row";
-import type {
-  WorkoutSession,
-  WorkoutSessionHistoryEntry,
-} from "~/hooks/queries/workout-sessions";
+import type { Workout, WorkoutHistoryEntry } from "~/hooks/queries/workouts";
 
 export const WORKOUT_SESSION_CARD = "arnold-workout-session-card";
 
@@ -46,8 +43,8 @@ export const shownWorkoutSessionId = (result: unknown): string | null => {
  * with the Personal records History's read holds for it (none until read).
  */
 export const historyEntryOf = (
-  session: WorkoutSession,
-  records: WorkoutSessionHistoryEntry["personal_records"]
+  session: Workout,
+  records: WorkoutHistoryEntry["personal_records"]
 ): WorkoutSessionHistoryRowEntry => {
   const sets = session.exercises.flatMap((exercise) => exercise.sets);
 

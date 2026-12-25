@@ -30,7 +30,7 @@ On both routes, sets are tracked on the exercise screen (`.../workouts/:workoutI
 
 Removing never suggests: neither an exercise (from the session screen's menu) nor a single set (swiped away, a logged one after its alert) is reported to the suggestion, so removing the last unlogged set leaves the session fully logged with no sheet, and removing the last logged one leaves nothing logged, so Finish offers Discard (`__tests__/workout-session-remove-set.test.tsx`).
 
-Lower layers have their own tests: `packages/core/src/__tests__/finish-suggestion.test.ts` (trigger rules, races, suppression that persists across controllers), `packages/core/src/__tests__/workouts.test.ts` (eligibility), `components/workout-sessions/__tests__/` (dialog and per-screen wiring) and `hooks/__tests__/finish-workout-session.test.tsx` (finish and Summary navigation).
+Lower layers have their own tests: `packages/core/src/__tests__/finish-suggestion.test.ts` (trigger rules, races, suppression that persists across controllers), `packages/core/src/__tests__/workouts.test.ts` (eligibility), `components/workout-sessions/__tests__/` (dialog and per-screen wiring) and `hooks/__tests__/finish-workout.test.tsx` (finish and Summary navigation).
 
 ## Automation gaps
 

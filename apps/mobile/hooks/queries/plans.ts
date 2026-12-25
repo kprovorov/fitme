@@ -231,7 +231,7 @@ export const useActivatePlanMutation = createMutation<
 });
 
 /**
- * Soft-deletes the Plan through `DELETE /v1/plans/{id}` (its Workout Sessions
+ * Soft-deletes the Plan through `DELETE /v1/plans/{id}` (its Workouts
  * stay); a Plan already deleted succeeds again. Rejects with an `ApiError`.
  */
 export const useDeletePlanMutation = createMutation<undefined, { id: string }>({

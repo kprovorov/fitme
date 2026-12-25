@@ -17,7 +17,7 @@ import { Text } from "~/components/ui/text";
 import { H4 } from "~/components/ui/typography";
 import HistoryWeeklyGoal from "~/components/views/history-weekly-goal";
 import type { WeeklyGoals } from "~/hooks/queries/weekly-goals";
-import type { WorkoutSessionHistory } from "~/hooks/queries/workout-sessions";
+import type { WorkoutHistory } from "~/hooks/queries/workouts";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 
@@ -52,17 +52,17 @@ const HistoryMonthOverview = ({
   history,
   weeklyGoals,
 }: {
-  history: WorkoutSessionHistory;
+  history: WorkoutHistory;
   weeklyGoals: WeeklyGoals | undefined;
 }) => {
   const i18n = useI18n();
   const { t } = useTranslation();
-  const totals = monthlyTotals(history.sessions);
+  const totals = monthlyTotals(history.workouts);
   const time = formatDuration(i18n, totals.elapsedMs);
   const stacked = useStackedLayout();
 
   const goalOverview = weeklyGoals
-    ? weeklyGoalOverview(weeklyGoals.changes, history.sessions)
+    ? weeklyGoalOverview(weeklyGoals.changes, history.workouts)
     : null;
 
   return (

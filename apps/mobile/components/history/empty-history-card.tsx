@@ -11,12 +11,12 @@ import { Card, CardDescription } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { H3 } from "~/components/ui/typography";
 import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
-import type { OpenWorkoutSession } from "~/hooks/queries/workout-sessions";
+import type { OpenWorkout } from "~/hooks/queries/workouts";
 import {
   nextStepOf,
-  openSessionPath,
+  openWorkoutPath,
   useStartWorkout,
-  workoutSessionPath,
+  workoutPath,
 } from "~/hooks/start-workout";
 import { useI18n } from "~/lib/i18n";
 
@@ -46,7 +46,7 @@ const StartAction = ({
   const { isStarting, startWorkout } = useStartWorkout(
     routine.id,
     (sessionId) => {
-      router.push(workoutSessionPath(plan.id, routine.id, sessionId));
+      router.push(workoutPath(plan.id, routine.id, sessionId));
     }
   );
 
@@ -70,13 +70,13 @@ const StartAction = ({
   );
 };
 
-const ResumeAction = ({ openSession }: { openSession: OpenWorkoutSession }) => {
+const ResumeAction = ({ openSession }: { openSession: OpenWorkout }) => {
   const router = useRouter();
   const { t } = useTranslation();
   const name = openSession.routine?.name;
 
   const resume = useCallback(
-    () => router.push(openSessionPath(openSession)),
+    () => router.push(openWorkoutPath(openSession)),
     [router, openSession]
   );
 
@@ -122,7 +122,7 @@ interface EmptyHistoryCardProps {
    */
   activePlan: FullPlan | null;
   /** The User's open Workout Session, `null` with none. */
-  openSession: OpenWorkoutSession | null;
+  openSession: OpenWorkout | null;
 }
 
 /**
@@ -141,7 +141,7 @@ export const EmptyHistoryCard = ({
   let action: ReactNode;
 
   if (step.kind === "resume") {
-    action = <ResumeAction openSession={step.openSession} />;
+    action = <ResumeAction openSession={step.openWorkout} />;
   } else if (step.kind === "start") {
     action = (
       <StartAction

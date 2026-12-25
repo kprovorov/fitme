@@ -1,46 +1,46 @@
 import { ApiError } from "@fitme/api-client";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { hasMovedOnFrom } from "~/hooks/ended-workout-session";
-import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
-import { isWorkoutFinishedRefusal } from "~/lib/session-edit-failure";
+import { hasMovedOnFrom } from "~/hooks/ended-workout";
+import { useWorkoutQuery } from "~/hooks/queries/workouts";
+import type { Workout } from "~/hooks/queries/workouts";
+import { isWorkoutFinishedRefusal } from "~/lib/workout-edit-failure";
 
 /**
- * Whether a write's refusal may mean its Workout Session has ended: finished
+ * Whether a write's refusal may mean its Workout has ended: finished
  * (`isWorkoutFinishedRefusal`) or gone (404, which a set or an Exercise
  * removed elsewhere answers too).
  */
-export const mayMeanSessionEnded = (error: unknown): boolean =>
+export const mayMeanWorkoutEnded = (error: unknown): boolean =>
   error instanceof ApiError &&
   (isWorkoutFinishedRefusal(error) || error.code === "not_found");
 
 /**
- * Reads the Workout Session again at once after a write it refused, rather
+ * Reads the Workout again at once after a write it refused, rather
  * than at the next poll, and answers whether that read says it has ended:
  * finished, or gone (the API's 404). Its screens then move on as for a poll
- * (`useEndedWorkoutSession`): the Summary, or closed as after a discard, so
+ * (`useEndedWorkout`): the Summary, or closed as after a discard, so
  * the caller says nothing about the write. Any other refusal (a 429
  * included) reads nothing, and a read that fails or finds it still open
- * answers false: the caller shows the write's usual error. So does a session
+ * answers false: the caller shows the write's usual error. So does a Workout
  * already shown finished, whose screens never move.
  */
-export const hasRefusingSessionEnded = async (
+export const hasRefusingWorkoutEnded = async (
   client: QueryClient,
-  sessionId: string,
+  workoutId: string,
   error: unknown
 ): Promise<boolean> => {
-  if (!mayMeanSessionEnded(error)) {
+  if (!mayMeanWorkoutEnded(error)) {
     return false;
   }
 
-  const queryKey = useWorkoutSessionQuery.getKey({ sessionId });
+  const queryKey = useWorkoutQuery.getKey({ workoutId });
 
   // Read finished already: ended if its screens have moved on from it (a
   // poll noticed while the write was on its way), but shown finished from
   // the start, they stay read only and nothing moves.
-  if (client.getQueryData<WorkoutSession>(queryKey)?.finished_at) {
-    return hasMovedOnFrom(client, sessionId);
+  if (client.getQueryData<Workout>(queryKey)?.finished_at) {
+    return hasMovedOnFrom(client, workoutId);
   }
 
   const askedAt = Date.now();
@@ -48,7 +48,7 @@ export const hasRefusingSessionEnded = async (
   // A read in flight was asked before the refusal: it's asked again.
   await client.refetchQueries({ exact: true, queryKey });
 
-  let read = client.getQueryState<WorkoutSession>(queryKey);
+  let read = client.getQueryState<Workout>(queryKey);
 
   // Another read asked meanwhile cancelled this one: it was asked after the
   // refusal too, so it's the one waited for.
@@ -58,10 +58,10 @@ export const hasRefusingSessionEnded = async (
       { exact: true, queryKey },
       { cancelRefetch: false }
     );
-    read = client.getQueryState<WorkoutSession>(queryKey);
+    read = client.getQueryState<Workout>(queryKey);
   }
 
-  // Dropped: a screen of the session has closed them as gone already.
+  // Dropped: a screen of the Workout has closed them as gone already.
   if (!read) {
     return true;
   }

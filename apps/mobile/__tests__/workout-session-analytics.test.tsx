@@ -10,7 +10,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
-import { useFinishWorkoutSession } from "~/hooks/finish-workout-session";
+import { useFinishWorkout } from "~/hooks/finish-workout";
 import { useStartWorkout } from "~/hooks/start-workout";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import {
@@ -91,10 +91,9 @@ const start = async (routineId = "routine-1") => {
 };
 
 const finish = async (sessionId = "session-1") => {
-  const { result } = await renderHook(
-    () => useFinishWorkoutSession(sessionId),
-    { wrapper }
-  );
+  const { result } = await renderHook(() => useFinishWorkout(sessionId), {
+    wrapper,
+  });
 
   await act(() => {
     result.current.finish();
@@ -207,10 +206,9 @@ describe("Workout Completed", () => {
     seedSession();
     const resume = fakePublicApi.pause(FINISH);
 
-    const { result } = await renderHook(
-      () => useFinishWorkoutSession("session-1"),
-      { wrapper }
-    );
+    const { result } = await renderHook(() => useFinishWorkout("session-1"), {
+      wrapper,
+    });
 
     await act(() => {
       result.current.finish();

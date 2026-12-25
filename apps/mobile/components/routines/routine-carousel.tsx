@@ -10,7 +10,7 @@ import type {
 import { ScopedVariables } from "uniwind";
 
 import type { FullPlan } from "~/hooks/queries/plans";
-import { useOpenWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useOpenWorkoutQuery } from "~/hooks/queries/workouts";
 import { cn } from "~/lib/utils";
 
 import RoutineCarouselCard from "./routine-carousel-card";
@@ -103,7 +103,7 @@ interface RoutineCarouselProps {
 const RoutineCarousel = ({ plan }: RoutineCarouselProps) => {
   const { width } = useWindowDimensions();
   const scrollView = useRef<ScrollViewInstance>(null);
-  const { data: openSession } = useOpenWorkoutSessionQuery();
+  const { data: openSession } = useOpenWorkoutQuery();
 
   // The open Workout Session's Routine, if it's one of this Plan's.
   const openRoutineId =

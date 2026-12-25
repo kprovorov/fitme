@@ -36,7 +36,7 @@ import {
   SUMMARY_THIS_WEEK_STREAK,
 } from "~/components/workout-sessions/summary-this-week";
 import { useWeeklyGoalsQuery } from "~/hooks/queries/weekly-goals";
-import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
+import { useWorkoutHistoryQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -147,12 +147,12 @@ const TabsStub = () => <Slot />;
 
 /** History, reading what the real tab reads: its sessions and the goals. */
 const HistoryStub = () => {
-  const { data } = useWorkoutSessionHistoryQuery();
+  const { data } = useWorkoutHistoryQuery();
   useWeeklyGoalsQuery({ variables: { timeZone: "UTC" } });
 
   return (
     <View>
-      <Text>{`History: ${data?.sessions.length ?? 0}`}</Text>
+      <Text>{`History: ${data?.workouts.length ?? 0}`}</Text>
     </View>
   );
 };

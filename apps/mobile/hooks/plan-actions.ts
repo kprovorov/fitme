@@ -16,7 +16,7 @@ import {
 } from "~/hooks/queries/plans";
 import type { PlanSummary } from "~/hooks/queries/plans";
 import { WEEKLY_GOALS_QUERY_KEY } from "~/hooks/queries/weekly-goals";
-import { OPEN_WORKOUT_SESSION_QUERY_KEY } from "~/hooks/queries/workout-sessions";
+import { OPEN_WORKOUT_QUERY_KEY } from "~/hooks/queries/workouts";
 import { isStillWriteStarter } from "~/lib/write-answers";
 
 /**
@@ -57,12 +57,12 @@ export interface PlanActionTarget {
  *   read again (the mutation's own seeding), so the Plan moves into the hero
  *   card where the list shows one. A failure alerts "Couldn't Activate Plan"
  *   (the wait for a 429, the Plan being gone for a 404) and reads the Plans
- *   again. A Workout Session open on any Plan is left alone.
+ *   again. A Workout open on any Plan is left alone.
  * - `remove` refuses the active Plan ("Can't Delete Active Plan", nothing
  *   deleted); any other Plan asks "Delete Plan?" first, then deletes it. A
  *   failure alerts "Couldn't Delete Plan" (the wait for a 429, the Plan being
  *   gone for a 404). The Plans are read again either way, so a deleted one
- *   leaves every list. A Workout Session open on it keeps running.
+ *   leaves every list. A Workout open on it keeps running.
  *
  * `onDeleted` runs once the API has deleted the Plan (the Plan screen leaves),
  * and `onActivated` once the API has activated it. `activatingPlanId` is the
@@ -84,10 +84,10 @@ export const usePlanActions = ({
     void queryClient.invalidateQueries({ queryKey: ["plan"] });
     // Deleting a Plan can change the Weekly goal.
     void queryClient.invalidateQueries({ queryKey: WEEKLY_GOALS_QUERY_KEY });
-    // A Workout Session open on the deleted Plan keeps running; its read
+    // A Workout open on the deleted Plan keeps running; its read
     // names the Plan.
     void queryClient.invalidateQueries({
-      queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+      queryKey: OPEN_WORKOUT_QUERY_KEY,
     });
   }, [queryClient]);
 

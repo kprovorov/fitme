@@ -9,14 +9,14 @@ import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
 import { useActivePlanQuery } from "~/hooks/queries/plans";
 import {
   useLifetimeTotalsQuery,
-  useOpenWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
-import type { OpenWorkoutSession } from "~/hooks/queries/workout-sessions";
+  useOpenWorkoutQuery,
+} from "~/hooks/queries/workouts";
+import type { OpenWorkout } from "~/hooks/queries/workouts";
 import {
   nextStepOf,
-  openSessionPath,
+  openWorkoutPath,
   useStartWorkout,
-  workoutSessionPath,
+  workoutPath,
 } from "~/hooks/start-workout";
 
 const StartButton = ({
@@ -34,7 +34,7 @@ const StartButton = ({
   const { isStarting, startWorkout } = useStartWorkout(
     routine.id,
     (sessionId) => {
-      router.push(workoutSessionPath(plan.id, routine.id, sessionId));
+      router.push(workoutPath(plan.id, routine.id, sessionId));
     }
   );
 
@@ -51,12 +51,12 @@ const StartButton = ({
   );
 };
 
-const ResumeButton = ({ openSession }: { openSession: OpenWorkoutSession }) => {
+const ResumeButton = ({ openSession }: { openSession: OpenWorkout }) => {
   const router = useRouter();
   const { t } = useTranslation();
 
   const resume = useCallback(
-    () => router.push(openSessionPath(openSession)),
+    () => router.push(openWorkoutPath(openSession)),
     [router, openSession]
   );
 
@@ -95,7 +95,7 @@ const CreatePlanButton = () => {
  * answered (loading, or failed with nothing read), never a guessed action.
  */
 const NewUserAction = () => {
-  const { data: openSession } = useOpenWorkoutSessionQuery();
+  const { data: openSession } = useOpenWorkoutQuery();
   const { data: activePlan } = useActivePlanQuery();
 
   if (openSession === undefined || activePlan === undefined) {
@@ -105,7 +105,7 @@ const NewUserAction = () => {
   const step = nextStepOf(activePlan, openSession);
 
   if (step.kind === "resume") {
-    return <ResumeButton openSession={step.openSession} />;
+    return <ResumeButton openSession={step.openWorkout} />;
   }
 
   if (step.kind === "start") {

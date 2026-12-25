@@ -59,8 +59,8 @@ jest.mock("expo-router", () => {
 
 // Moving on when the session ends elsewhere needs the real navigator, which
 // `__tests__/ended-workout-session-exercise.test.tsx` mounts.
-jest.mock("~/hooks/ended-workout-session", () => ({
-  useEndedWorkoutSession: () => undefined,
+jest.mock("~/hooks/ended-workout", () => ({
+  useEndedWorkout: () => undefined,
 }));
 
 jest.mock("~/components/ui/button", () =>

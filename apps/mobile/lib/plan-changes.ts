@@ -23,7 +23,7 @@ export type ExerciseChangeKind = PlanUpdateChange["kind"];
 
 /**
  * The Plan Update the app asks about: the Plan and Routine a finished Workout
- * Session would update (null when they're gone), its Exercise changes in
+ * would update (null when they're gone), its Exercise changes in
  * Routine order (Exercises as slugs), and the unit of their weights.
  */
 export interface PlanUpdate {
@@ -209,10 +209,10 @@ export const countPlanChanges = (
 
 /** What every Plan Update analytics event says about the question. */
 export const planUpdateProperties = (
-  sessionId: string,
+  workoutId: string,
   { plan, routine }: PlanUpdate
 ) => ({
   plan_id: plan?.id,
   routine_id: routine?.id,
-  workout_id: sessionId,
+  workout_id: workoutId,
 });

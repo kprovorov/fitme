@@ -14,122 +14,119 @@ import { PLANS_QUERY_KEY, usePlanQuery } from "~/hooks/queries/plans";
 import { WEEKLY_GOALS_QUERY_KEY } from "~/hooks/queries/weekly-goals";
 import {
   LIFETIME_TOTALS_QUERY_KEY,
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-  useWorkoutSessionQuery,
-  WORKOUT_SESSION_HISTORY_QUERY_KEY,
-} from "~/hooks/queries/workout-sessions";
-import type {
-  OpenWorkoutSession,
-  WorkoutSession,
-} from "~/hooks/queries/workout-sessions";
+  OPEN_WORKOUT_QUERY_KEY,
+  useWorkoutQuery,
+  WORKOUT_HISTORY_QUERY_KEY,
+} from "~/hooks/queries/workouts";
+import type { OpenWorkout, Workout } from "~/hooks/queries/workouts";
 
 /**
- * The Workout Session each open Exercise picker's choice keys belong to: the
+ * The Workout each open Exercise picker's choice keys belong to: the
  * Muscles and Equipment sheets it opens carry only that key, and close with
- * the session's screens.
+ * the Workout's screens.
  */
-const sessionOfChoiceKey = new Map<string, string>();
+const workoutOfChoiceKey = new Map<string, string>();
 
 /**
- * Makes the choice sheets opened under these keys screens of the session,
+ * Makes the choice sheets opened under these keys screens of the Workout,
  * until the returned function is called (the picker closing).
  */
-export const holdSessionChoiceKeys = (
-  sessionId: string,
+export const holdWorkoutChoiceKeys = (
+  workoutId: string,
   keys: readonly string[]
 ): (() => void) => {
   for (const key of keys) {
-    sessionOfChoiceKey.set(key, sessionId);
+    workoutOfChoiceKey.set(key, workoutId);
   }
 
   return () => {
     for (const key of keys) {
-      if (sessionOfChoiceKey.get(key) === sessionId) {
-        sessionOfChoiceKey.delete(key);
+      if (workoutOfChoiceKey.get(key) === workoutId) {
+        workoutOfChoiceKey.delete(key);
       }
     }
   };
 };
 
 /**
- * Whether a route is one of the session's own screens: its Exercise picker
+ * Whether a route is one of the Workout's own screens: its Exercise picker
  * included, and the choice sheets the picker opened.
  */
-export const isSessionRoute = (
+export const isWorkoutRoute = (
   route: { params?: object } | undefined,
-  sessionId: string
+  workoutId: string
 ): boolean => {
   const params = route?.params;
 
   return (
     !!params &&
-    (("workoutId" in params && params.workoutId === sessionId) ||
+    (("workoutId" in params && params.workoutId === workoutId) ||
       ("choice" in params &&
-        [...sessionOfChoiceKey].some(
-          ([key, owner]) => key === params.choice && owner === sessionId
+        [...workoutOfChoiceKey].some(
+          ([key, owner]) => key === params.choice && owner === workoutId
         )))
   );
 };
 
-/** A question about ending a Workout Session that's on screen. */
+/** A question about ending a Workout that's on screen. */
 interface EndingQuestion {
-  /** Whether the session has ended meanwhile, so an answer does nothing. */
+  /** Whether the Workout has ended meanwhile, so an answer does nothing. */
   isRevoked: () => boolean;
   /** To call once it's answered or dismissed. */
   release: () => void;
 }
 
-/** Each client's questions on screen, by Workout Session id. */
+/** Each client's questions on screen, by Workout id. */
 const openQuestions = new WeakMap<
   QueryClient,
   Map<string, { revoked: boolean }>
 >();
 
 /**
- * Claims the one question that may be open about ending the session ("Finish
+ * Claims the one question that may be open about ending the Workout ("Finish
  * workout?" or "Discard workout?"), or answers null while one is already open.
  */
 export const claimEndingQuestion = (
   client: QueryClient,
-  sessionId: string
+  workoutId: string
 ): EndingQuestion | null => {
   const open =
     openQuestions.get(client) ?? new Map<string, { revoked: boolean }>();
 
-  if (open.has(sessionId)) {
+  if (open.has(workoutId)) {
     return null;
   }
 
   const question = { revoked: false };
-  open.set(sessionId, question);
+  open.set(workoutId, question);
   openQuestions.set(client, open);
 
   return {
     isRevoked: () => question.revoked,
     release: () => {
       // A late second call never frees a question asked since.
-      if (open.get(sessionId) === question) {
-        open.delete(sessionId);
+      if (open.get(workoutId) === question) {
+        open.delete(workoutId);
       }
     },
   };
 };
 
-/** Makes answering the question open about ending the session do nothing. */
+/** Makes answering the question open about ending the Workout do nothing. */
 export const revokeEndingQuestion = (
   client: QueryClient,
-  sessionId: string
+  workoutId: string
 ): void => {
   const open = openQuestions.get(client);
-  const question = open?.get(sessionId);
+  const question = open?.get(workoutId);
 
   if (question) {
     question.revoked = true;
-    open?.delete(sessionId);
+    open?.delete(workoutId);
   }
 };
 
-/** The reads a finish changes, besides the Workout Session's own. */
+/** The reads a finish changes, besides the Workout's own. */
 export const readsChangedByFinish = (): InvalidateQueryFilters[] => [
   // Its Routine moved to the end of the rotation.
   { queryKey: PLANS_QUERY_KEY },
@@ -137,12 +134,12 @@ export const readsChangedByFinish = (): InvalidateQueryFilters[] => [
   { queryKey: ["exercise-history"] },
   // History's months and Weekly goal chart count it now (a finish may
   // also start goal tracking)
-  { queryKey: WORKOUT_SESSION_HISTORY_QUERY_KEY },
+  { queryKey: WORKOUT_HISTORY_QUERY_KEY },
   { queryKey: WEEKLY_GOALS_QUERY_KEY },
   // Profile's Lifetime totals count it too.
   { queryKey: LIFETIME_TOTALS_QUERY_KEY },
   // Start is no longer blocked on it.
-  { queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY },
+  { queryKey: OPEN_WORKOUT_QUERY_KEY },
 ];
 
 /** Home's route in the root stack. */
@@ -152,13 +149,13 @@ const HOME_ROUTE = "(tabs)";
 const SUMMARY_ROUTE = "workouts/[workoutId]/summary";
 
 /**
- * Closes the session's own screens wherever they are in the stack, since the
+ * Closes the Workout's own screens wherever they are in the stack, since the
  * User may have opened or left some while the server answered: what they came
  * from shows again, or Home when nothing is behind. Any other screen stays.
  */
-const leaveSession = (
+const leaveWorkout = (
   navigation: NavigationProp<ParamListBase>,
-  sessionId: string
+  workoutId: string
 ): void => {
   const state = navigation.getState();
 
@@ -167,7 +164,7 @@ const leaveSession = (
   }
 
   const firstOwn = state.routes.findIndex((route) =>
-    isSessionRoute(route, sessionId)
+    isWorkoutRoute(route, workoutId)
   );
 
   if (firstOwn === -1) {
@@ -175,7 +172,7 @@ const leaveSession = (
   }
 
   const kept = state.routes.filter(
-    (route) => !isSessionRoute(route, sessionId)
+    (route) => !isWorkoutRoute(route, workoutId)
   );
 
   const routes = firstOwn === 0 ? [{ name: HOME_ROUTE }, ...kept] : kept;
@@ -222,12 +219,12 @@ const dropOnceUnused = (client: QueryClient, queryKey: QueryKey): void => {
 };
 
 /**
- * Replaces the session's own screens, wherever they are in the stack, with
+ * Replaces the Workout's own screens, wherever they are in the stack, with
  * its Summary. Any other screen stays, even over it.
  */
-export const replaceSessionWithSummary = (
+export const replaceWorkoutWithSummary = (
   navigation: NavigationProp<ParamListBase>,
-  sessionId: string
+  workoutId: string
 ): void => {
   const state = navigation.getState();
 
@@ -236,11 +233,11 @@ export const replaceSessionWithSummary = (
   }
 
   const isOwn = (route: { params?: object }) =>
-    isSessionRoute(route, sessionId);
+    isWorkoutRoute(route, workoutId);
 
   const own = state.routes.filter(isOwn);
 
-  // Another screen of the session has already done it.
+  // Another screen of the Workout has already done it.
   if (own.every(({ name }) => name === SUMMARY_ROUTE)) {
     return;
   }
@@ -248,7 +245,7 @@ export const replaceSessionWithSummary = (
   const routes = state.routes.flatMap<{ name: string; params?: object }>(
     (route) => {
       if (route === own[0]) {
-        return [{ name: SUMMARY_ROUTE, params: { workoutId: sessionId } }];
+        return [{ name: SUMMARY_ROUTE, params: { workoutId } }];
       }
 
       return isOwn(route) ? [] : [route];
@@ -262,37 +259,36 @@ export const replaceSessionWithSummary = (
 };
 
 /**
- * What follows once the session is deleted: its own screens close, its read
- * and its added sets (those of `shown`, the session as it was known) are
+ * What follows once the Workout is deleted: its own screens close, its read
+ * and its added sets (those of `shown`, the Workout as it was known) are
  * dropped, and the reads a discard changes are read again.
  */
-export const closeDiscardedSession = (
+export const closeDiscardedWorkout = (
   client: QueryClient,
   navigation: NavigationProp<ParamListBase>,
-  sessionId: string,
-  shown: (WorkoutSession | undefined)[]
+  workoutId: string,
+  shown: (Workout | undefined)[]
 ): void => {
-  leaveSession(navigation, sessionId);
-  dropOnceUnused(client, useWorkoutSessionQuery.getKey({ sessionId }));
+  leaveWorkout(navigation, workoutId);
+  dropOnceUnused(client, useWorkoutQuery.getKey({ workoutId }));
   forgetAddedSets(
-    shown.flatMap((session) => session?.exercises.map(({ id }) => id) ?? [])
+    shown.flatMap((workout) => workout?.exercises.map(({ id }) => id) ?? [])
   );
 
   // Start is free at once, even if reading it again fails.
-  client.setQueryData<OpenWorkoutSession | null>(
-    OPEN_WORKOUT_SESSION_QUERY_KEY,
-    (open) => (open?.id === sessionId ? null : open)
+  client.setQueryData<OpenWorkout | null>(OPEN_WORKOUT_QUERY_KEY, (open) =>
+    open?.id === workoutId ? null : open
   );
-  void client.invalidateQueries({ queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY });
+  void client.invalidateQueries({ queryKey: OPEN_WORKOUT_QUERY_KEY });
   void client.invalidateQueries({ queryKey: ["exercise-history"] });
 };
 
 /**
- * Whether leaving a Workout Session's Screen goes without asking about an
+ * Whether leaving a Workout's Screen goes without asking about an
  * unsaved note: its screens moving on by themselves (it ended elsewhere, or a
  * finish or discard elsewhere in the app), which reset the stack. Unsaved
  * text is lost then, as the sets' unsaved input is; the User's own way back
  * still asks.
  */
-export const isSessionMovingOn = ({ type }: { type: string }): boolean =>
+export const isWorkoutMovingOn = ({ type }: { type: string }): boolean =>
   type === "RESET";

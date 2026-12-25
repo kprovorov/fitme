@@ -79,8 +79,8 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Exercise Added | `exercise_slug`, `session_id` | `apps/mobile/app/workouts/[workoutId]/exercise-picker.tsx` |
 | Exercise Deleted | `exercise_id`, `session_id` | `apps/mobile/components/views/workout-session-view.tsx` |
 | Exercise Replaced | `exercise_slug`, `session_id` | `apps/mobile/app/workouts/[workoutId]/exercise-picker.tsx` |
-| Note Cleared | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-session-set-notes.ts` |
-| Note Saved | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-session-set-notes.ts` |
+| Note Cleared | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-set-notes.ts` |
+| Note Saved | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-set-notes.ts` |
 | Paywall Opened | `source` (`profile`, `subscription`, `create_plan`, `arnold_send` or `arnold_refused_turn`) | `apps/mobile/lib/paywall.ts` (each time the app presents the paywall, from those screens) |
 | Plan Activated | `plan_id` | `apps/mobile/hooks/queries/plans.ts` (activating a Plan, and saving a new one) |
 | Plan Deleted | `plan_id` | `apps/mobile/hooks/queries/plans.ts` |
@@ -91,16 +91,16 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Plan Saved | `plan_id`, `source` (`builder` or `arnold`) | `apps/mobile/hooks/queries/plans.ts` |
 | Plan Update Accepted | `plan_id`, `routine_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx` |
 | Plan Update Declined | `plan_id`, `routine_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx` |
-| Plan Update Suggested | `plan_id`, `routine_id`, `workout_session_id`, and a count per change kind: `replace_exercise`, `add_exercise`, `remove_exercise` | `apps/mobile/hooks/finish-workout-session.ts` |
+| Plan Update Suggested | `plan_id`, `routine_id`, `workout_session_id`, and a count per change kind: `replace_exercise`, `add_exercise`, `remove_exercise` | `apps/mobile/hooks/finish-workout.ts` |
 | Profile Filled | `age`, `gender`, `weight_unit` (holds the measurement system) | `apps/mobile/app/onboarding/profile.tsx` |
-| Set Removed | `exercise_id`, `logged`, `session_id` | `apps/mobile/hooks/remove-workout-session-set.ts` |
+| Set Removed | `exercise_id`, `logged`, `session_id` | `apps/mobile/hooks/remove-workout-set.ts` |
 | Set Tracked | `exercise_id` | `apps/mobile/components/views/workout-session-exercise-set-row-view.tsx` |
 | User Deleted Account | none | `apps/mobile/hooks/mutations/auth.ts` (sent anonymously, after the reset) |
 | User Logged In | none | `apps/mobile/components/views/login-view.tsx`, `apps/mobile/components/views/verify-code-view.tsx`, `apps/mobile/hooks/native-social-auth.ts` |
 | User Logged Out | none | `apps/mobile/hooks/mutations/auth.ts` (sent before the sign-out) |
 | User Registered | none | `apps/mobile/components/views/verify-code-view.tsx`, `apps/mobile/hooks/native-social-auth.ts` |
-| Workout Completed | `plan_id`, `routine_id` (each left out once gone) | `apps/mobile/hooks/finish-workout-session.ts` (a first finish only, not a repeat) |
-| Workout Discarded | `logged_set_count`, `source` (`finish_alert` or `menu`) | `apps/mobile/hooks/discard-workout-session.ts` |
+| Workout Completed | `plan_id`, `routine_id` (each left out once gone) | `apps/mobile/hooks/finish-workout.ts` (a first finish only, not a repeat) |
+| Workout Discarded | `logged_set_count`, `source` (`finish_alert` or `menu`) | `apps/mobile/hooks/discard-workout.ts` |
 | Workout Started | `plan_id`, `routine_id` (each left out once gone) | `apps/mobile/hooks/start-workout.ts` (a new Workout Session only, not a resume) |
 
 `exercise_id` holds a Workout Session Exercise's id and `weight_unit` the measurement system; the names are kept as they were in the history (ADR 0026), but for `routine_id` and `routine_count`, which replaced `workout_id` and `workout_count` when a Plan's day became a Routine (ADR 0029). A Plan Proposal's events carry counts only, never a name, an Exercise, a weight or any text of the Conversation. `Set Tracked` carries no reps and no weight, and no event in the map carries a set's reps, a weight or a note's text.

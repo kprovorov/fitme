@@ -24,7 +24,7 @@ import type {
 } from "posthog-react-native";
 
 import type { PlanSource } from "~/hooks/queries/plans";
-import type { DiscardSource } from "~/hooks/queries/workout-sessions";
+import type { DiscardSource } from "~/hooks/queries/workouts";
 import {
   analyticsDecisionOverride,
   shouldSendAnalytics,
@@ -33,7 +33,7 @@ import { IS_E2E } from "~/lib/constants";
 import { storage } from "~/lib/mmkv";
 import type { ExerciseChangeKind } from "~/lib/plan-changes";
 
-/** The Plan Update a finished Workout Session offered (`planUpdateProperties`). */
+/** The Plan Update a finished Workout offered (`planUpdateProperties`). */
 interface PlanUpdateProperties {
   plan_id: string | undefined;
   routine_id: string | undefined;
@@ -47,10 +47,10 @@ interface PlanUpdateProperties {
 type PlanChangeCounts = Record<ExerciseChangeKind, number>;
 
 /**
- * The Plan and Routine a Workout Session was started from, each left out once
- * it's gone (`workoutSessionProperties`).
+ * The Plan and Routine a Workout was started from, each left out once
+ * it's gone (`workoutProperties`).
  */
-interface WorkoutSessionProperties {
+interface WorkoutProperties {
   plan_id?: string;
   routine_id?: string;
 }
@@ -159,11 +159,11 @@ export interface AnalyticsEvents {
   "User Logged In": undefined;
   "User Logged Out": undefined;
   "User Registered": undefined;
-  /** A Workout Session finished by the app, not a repeat finish. */
-  "Workout Completed": WorkoutSessionProperties;
+  /** A Workout finished by the app, not a repeat finish. */
+  "Workout Completed": WorkoutProperties;
   "Workout Discarded": { logged_set_count: number; source: DiscardSource };
-  /** A new Workout Session, not one resumed or a refused start. */
-  "Workout Started": WorkoutSessionProperties;
+  /** A new Workout, not one resumed or a refused start. */
+  "Workout Started": WorkoutProperties;
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
@@ -172,14 +172,14 @@ export type AnalyticsEventName = keyof AnalyticsEvents;
  * `Workout Started` and `Workout Completed`'s properties from the API's
  * answer: the Plan and Routine it names, each left out once it's gone.
  */
-export const workoutSessionProperties = ({
+export const workoutProperties = ({
   plan,
   routine,
 }: {
   plan: { id: string } | null;
   routine: { id: string } | null;
-}): WorkoutSessionProperties => {
-  const properties: WorkoutSessionProperties = {};
+}): WorkoutProperties => {
+  const properties: WorkoutProperties = {};
 
   if (plan) {
     properties.plan_id = plan.id;

@@ -4,9 +4,9 @@ import { useAskToDiscardNote } from "~/hooks/note-editing";
 
 /**
  * The row whose set note is being written, in memory only: one at a time
- * across the Workout Session's screens, so leaving asks about one draft only
+ * across the Workout's screens, so leaving asks about one draft only
  * and opening another closes the first. Kept by the row, not the set: the
- * Workout Session screen's card stays mounted under the Exercise screen with
+ * Workout screen's card stays mounted under the Exercise screen with
  * its own row for the same set, which never opens with it.
  */
 let openRow: string | null = null;

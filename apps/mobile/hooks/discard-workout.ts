@@ -12,21 +12,18 @@ import { Alert } from "react-native";
 
 import {
   claimEndingQuestion,
-  closeDiscardedSession,
+  closeDiscardedWorkout,
   readsChangedByFinish,
-} from "~/hooks/ending-workout-session";
+} from "~/hooks/ending-workout";
 import {
   discardingFilters,
   finishingFilters,
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-  seedWorkoutSession,
-  useDiscardWorkoutSessionMutation,
-  useWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
-import type {
-  DiscardSource,
-  WorkoutSession,
-} from "~/hooks/queries/workout-sessions";
+  OPEN_WORKOUT_QUERY_KEY,
+  seedWorkout,
+  useDiscardWorkoutMutation,
+  useWorkoutQuery,
+} from "~/hooks/queries/workouts";
+import type { DiscardSource, Workout } from "~/hooks/queries/workouts";
 import { analytics } from "~/lib/analytics";
 import { i18n } from "~/lib/i18n";
 import { isStillWriteStarter, rememberWriteStarter } from "~/lib/write-answers";
@@ -40,26 +37,26 @@ const alertDiscardFailed = (waitSeconds: number | null) =>
   );
 
 /**
- * Discards an open Workout Session for good, as if it had never been started.
+ * Discards an open Workout for good, as if it had never been started.
  * Every way of discarding goes through it: `confirmDiscard` asks first (the
- * session screen's menu), `discard` is for a caller that has already asked
+ * Workout screen's menu), `discard` is for a caller that has already asked
  * (the Finish alert with nothing logged).
  *
- * It waits for the server: the session is read again and, only while it's
- * still open, deleted (`useDiscardWorkoutSessionMutation`). Once it's gone its
+ * It waits for the server: the Workout is read again and, only while it's
+ * still open, deleted (`useDiscardWorkoutMutation`). Once it's gone its
  * own screens close, whatever else is open, and nothing else is shown. One
  * finished elsewhere is shown finished, with an alert. A failure shows an
- * alert and keeps the session, so the User can try again. Nothing happens
- * while the session is already being discarded or finished, nor once the
+ * alert and keeps the Workout, so the User can try again. Nothing happens
+ * while the Workout is already being discarded or finished, nor once the
  * User who asked has signed out.
  */
-export const useDiscardWorkoutSession = (sessionId: string) => {
+export const useDiscardWorkout = (workoutId: string) => {
   const queryClient = useQueryClient();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const filters = useMemo(() => discardingFilters(sessionId), [sessionId]);
+  const filters = useMemo(() => discardingFilters(workoutId), [workoutId]);
   const isDiscarding = useIsMutating(filters) > 0;
 
-  const { mutate } = useDiscardWorkoutSessionMutation({
+  const { mutate } = useDiscardWorkoutMutation({
     onError: (error, { starter }) => {
       const waitSeconds = rateLimitedFor(error);
 
@@ -74,7 +71,7 @@ export const useDiscardWorkoutSession = (sessionId: string) => {
       }
     },
     onSuccess: async (result, { source, starter }) => {
-      const queryKey = useWorkoutSessionQuery.getKey({ sessionId });
+      const queryKey = useWorkoutQuery.getKey({ workoutId });
 
       if (result.status === "signed-out" || !isStillWriteStarter(starter)) {
         return;
@@ -83,7 +80,7 @@ export const useDiscardWorkoutSession = (sessionId: string) => {
       // A read in flight was asked before the answer.
       await Promise.all([
         queryClient.cancelQueries({ exact: true, queryKey }),
-        queryClient.cancelQueries({ queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY }),
+        queryClient.cancelQueries({ queryKey: OPEN_WORKOUT_QUERY_KEY }),
       ]);
 
       if (!isStillWriteStarter(starter)) {
@@ -95,28 +92,28 @@ export const useDiscardWorkoutSession = (sessionId: string) => {
 
         // Over what was shown when the discard started, or read again when a
         // newer read landed meanwhile.
-        const seeded = await seedWorkoutSession(
+        const seeded = await seedWorkout(
           queryClient,
           starter,
-          result.session,
+          result.workout,
           readsChangedByFinish()
         );
 
         // A finish is for good: reading it again may have failed, but an open
-        // session is never left on screen.
+        // Workout is never left on screen.
         if (seeded === "superseded") {
-          queryClient.setQueryData<WorkoutSession>(queryKey, (shown) =>
-            shown?.finished_at ? shown : result.session
+          queryClient.setQueryData<Workout>(queryKey, (shown) =>
+            shown?.finished_at ? shown : result.workout
           );
         }
 
         return;
       }
 
-      const shown = queryClient.getQueryData<WorkoutSession>(queryKey);
-      const deleted = result.status === "discarded" ? result.session : shown;
+      const shown = queryClient.getQueryData<Workout>(queryKey);
+      const deleted = result.status === "discarded" ? result.workout : shown;
 
-      closeDiscardedSession(queryClient, navigation, sessionId, [
+      closeDiscardedWorkout(queryClient, navigation, workoutId, [
         shown,
         deleted,
       ]);
@@ -131,30 +128,30 @@ export const useDiscardWorkoutSession = (sessionId: string) => {
   const isBusy = useCallback(
     () =>
       queryClient.isMutating(filters) > 0 ||
-      queryClient.isMutating(finishingFilters(sessionId)) > 0,
-    [filters, queryClient, sessionId]
+      queryClient.isMutating(finishingFilters(workoutId)) > 0,
+    [filters, queryClient, workoutId]
   );
 
   const discard = useCallback(
     (source: DiscardSource) => {
       if (!isBusy()) {
         const starter = rememberWriteStarter(queryClient, [
-          useWorkoutSessionQuery.getKey({ sessionId }),
+          useWorkoutQuery.getKey({ workoutId }),
         ]);
 
-        mutate({ sessionId, source, starter });
+        mutate({ workoutId, source, starter });
       }
     },
-    [isBusy, mutate, queryClient, sessionId]
+    [isBusy, mutate, queryClient, workoutId]
   );
 
   const confirmDiscard = useCallback(
-    (session: WorkoutSession, source: DiscardSource) => {
+    (workout: Workout, source: DiscardSource) => {
       if (isBusy()) {
         return;
       }
 
-      const question = claimEndingQuestion(queryClient, sessionId);
+      const question = claimEndingQuestion(queryClient, workoutId);
 
       if (!question) {
         return;
@@ -164,7 +161,7 @@ export const useDiscardWorkoutSession = (sessionId: string) => {
 
       // Who is asked: another User may be signed in once it's answered.
       const asked = rememberWriteStarter(queryClient, []);
-      const loggedSets = countLoggedSets(session);
+      const loggedSets = countLoggedSets(workout);
 
       Alert.alert(
         i18n.t("discardWorkout.confirm.title"),
@@ -195,7 +192,7 @@ export const useDiscardWorkoutSession = (sessionId: string) => {
         }
       );
     },
-    [isBusy, queryClient, discard, sessionId]
+    [isBusy, queryClient, discard, workoutId]
   );
 
   return { confirmDiscard, discard, isDiscarding };

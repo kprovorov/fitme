@@ -20,10 +20,7 @@ import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routine
 import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
 import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
 import { useAddedSets } from "~/hooks/added-sets";
-import {
-  useOpenWorkoutSessionQuery,
-  useWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
+import { useOpenWorkoutQuery, useWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
@@ -107,7 +104,7 @@ const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
 const BARE_SESSION = "/workouts/s1";
 
-const SESSION_KEY = ["workout", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { workoutId: "s1" }];
 
 const OPTIONS = "Workout options";
 const DISCARD = "Discard Workout";
@@ -128,16 +125,16 @@ let watchesSession = false;
 
 /** Still reads the session once its own screens have closed. */
 const SessionWatcher = () => {
-  useWorkoutSessionQuery({ variables: { sessionId: "s1" } });
+  useWorkoutQuery({ variables: { workoutId: "s1" } });
   // Renders on every change of the open session too, as a screen would.
-  useOpenWorkoutSessionQuery();
+  useOpenWorkoutQuery();
 
   return null;
 };
 
 /** Home: which Workout Session is open, and one of its Exercises' added sets. */
 const HomeStub = () => {
-  const { data } = useOpenWorkoutSessionQuery();
+  const { data } = useOpenWorkoutQuery();
   const added = useAddedSets("s1-e1");
 
   return (

@@ -1,27 +1,27 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
-import type { WorkoutSessionSet } from "~/hooks/queries/workout-sessions";
+import type { SavedWorkoutExerciseSet } from "~/hooks/queries/workout-exercise-sets";
+import type { WorkoutSet } from "~/hooks/queries/workouts";
 
 /**
- * A set added with Add Set in an open Workout Session and not read back yet.
+ * A set added with Add Set in an open Workout and not read back yet.
  * The Public API has no route creating an unlogged set, so it lives on the
  * phone until the User logs it, which creates it, and a read has it.
  */
 export interface AddedSet {
   id: string;
   order: number;
-  /** The set logging it created, until the Workout Session's read has it. */
-  saved?: SavedWorkoutSessionExerciseSet;
+  /** The set logging it created, until the Workout's read has it. */
+  saved?: SavedWorkoutExerciseSet;
 }
 
 const NO_ADDED_SETS: readonly AddedSet[] = [];
 
-// Keyed by Workout Session Exercise id, in memory only (never MMKV): the
-// session screen and the Workout Session Exercise screen show the same rows.
+// Keyed by Workout Exercise id, in memory only (never MMKV): the
+// Workout screen and the Workout Exercise screen show the same rows.
 let addedSets = new Map<string, readonly AddedSet[]>();
 
-// The highest `order` each Workout Session Exercise has given out, so a set
+// The highest `order` each Workout Exercise has given out, so a set
 // added after one was removed never takes an `order` a row still holds, or
 // gets back when its removal fails.
 let highestOrders = new Map<string, number>();
@@ -71,7 +71,7 @@ const setAddedSetsOf = (exerciseId: string, sets: readonly AddedSet[]) => {
 };
 
 /**
- * Adds an unlogged set to the Workout Session Exercise, after
+ * Adds an unlogged set to the Workout Exercise, after
  * `highestOrder` (the highest one its rows hold) and after every one added
  * to it before.
  */
@@ -114,7 +114,7 @@ export const dropAddedSet = (exerciseId: string, id: string): void => {
 export const markAddedSetSaved = (
   exerciseId: string,
   id: string,
-  saved: SavedWorkoutSessionExerciseSet
+  saved: SavedWorkoutExerciseSet
 ): void => {
   setAddedSetsOf(
     exerciseId,
@@ -144,7 +144,7 @@ export const dropGoneAddedSet = (exerciseId: string, savedId: string): void => {
 };
 
 /**
- * Forgets the added and removed sets of these Workout Session Exercises (a
+ * Forgets the added and removed sets of these Workout Exercises (a
  * discard).
  */
 export const forgetAddedSets = (exerciseIds: Iterable<string>): void => {
@@ -174,7 +174,7 @@ export const forgetAddedSets = (exerciseIds: Iterable<string>): void => {
   }
 };
 
-/** Hides a saved set of the Workout Session Exercise while its removal runs. */
+/** Hides a saved set of the Workout Exercise while its removal runs. */
 export const hideRemovedSet = (exerciseId: string, setId: string): void => {
   hiddenSets = new Map(hiddenSets).set(setId, {
     exerciseId,
@@ -205,7 +205,7 @@ export const markSetRemoved = (setId: string): void => {
   }
 };
 
-/** Forgets the Workout Session Exercise's removed sets a read no longer has. */
+/** Forgets the Workout Exercise's removed sets a read no longer has. */
 export const forgetUnreadRemovedSets = (
   exerciseId: string,
   readIds: ReadonlySet<string>
@@ -234,38 +234,38 @@ const getHiddenSets = () => hiddenSets;
 export const useHiddenSets = (): ReadonlyMap<string, HiddenSet> =>
   useSyncExternalStore(subscribe, getHiddenSets, getHiddenSets);
 
-interface SessionWithSets {
+interface WorkoutWithSets {
   exercises: readonly { sets: readonly { id: string }[] }[];
 }
 
 /**
- * The Workout Session without the saved sets being removed, or removed and
+ * The Workout without the saved sets being removed, or removed and
  * still in its read: what its stats and Finish count. A read landing while a
  * removal runs still has the set.
  */
-export const withoutRemovedSets = <Session extends SessionWithSets>(
-  session: Session,
+export const withoutRemovedSets = <W extends WorkoutWithSets>(
+  workout: W,
   hidden: ReadonlyMap<string, HiddenSet> = hiddenSets
-): Session =>
+): W =>
   hidden.size === 0
-    ? session
+    ? workout
     : {
-        ...session,
-        exercises: session.exercises.map((exercise) => ({
+        ...workout,
+        exercises: workout.exercises.map((exercise) => ({
           ...exercise,
           sets: exercise.sets.filter(({ id }) => !hidden.has(id)),
         })),
       };
 
 /** `withoutRemovedSets`, following the sets being removed. */
-export const useWithoutRemovedSets = <Session extends SessionWithSets>(
-  session: Session
-): Session => withoutRemovedSets(session, useHiddenSets());
+export const useWithoutRemovedSets = <W extends WorkoutWithSets>(
+  workout: W
+): W => withoutRemovedSets(workout, useHiddenSets());
 
 const getAddedSets = () => addedSets;
 
 /** An added set not logged yet, as a set with nothing logged on it. */
-const blankSet = ({ id, order }: AddedSet): WorkoutSessionSet => ({
+const blankSet = ({ id, order }: AddedSet): WorkoutSet => ({
   id,
   logged_at: null,
   note: null,
@@ -278,18 +278,18 @@ const blankSet = ({ id, order }: AddedSet): WorkoutSessionSet => ({
 });
 
 /**
- * A Workout Session Exercise's sets with its added ones: the read sets and
+ * A Workout Exercise's sets with its added ones: the read sets and
  * the ones logging an added set created that the read hasn't got yet, by
  * their `order`, then the added sets not logged yet, blank, oldest first.
  * A logged added set the read has is counted once, as the read's.
  */
 export const withAddedSetsOf = (
-  sets: readonly WorkoutSessionSet[],
+  sets: readonly WorkoutSet[],
   added: readonly AddedSet[]
-): WorkoutSessionSet[] => {
+): WorkoutSet[] => {
   const readIds = new Set(sets.map(({ id }) => id));
   const saved = [...sets];
-  const blank: WorkoutSessionSet[] = [];
+  const blank: WorkoutSet[] = [];
 
   for (const addedSet of added) {
     if (!addedSet.saved) {
@@ -303,26 +303,26 @@ export const withAddedSetsOf = (
   return [...saved.toSorted((a, b) => a.order - b.order), ...blank];
 };
 
-interface SessionWithAddableSets {
-  exercises: readonly { id: string; sets: readonly WorkoutSessionSet[] }[];
+interface WorkoutWithAddableSets {
+  exercises: readonly { id: string; sets: readonly WorkoutSet[] }[];
   finished_at?: string | null;
 }
 
 /**
- * The Workout Session with its added sets (`withAddedSetsOf`), the blank ones
+ * The Workout with its added sets (`withAddedSetsOf`), the blank ones
  * as sets nothing is logged on: what its stats, Finish and the finish prompt
- * count, so they agree with the sets tables. A finished Workout Session has
+ * count, so they agree with the sets tables. A finished Workout has
  * none. Leaves the sets being removed in: `withoutRemovedSets` takes them out.
  */
-export const withAddedSets = <Session extends SessionWithAddableSets>(
-  session: Session,
+export const withAddedSets = <W extends WorkoutWithAddableSets>(
+  workout: W,
   added: ReadonlyMap<string, readonly AddedSet[]> = addedSets
-): Session =>
-  added.size === 0 || session.finished_at
-    ? session
+): W =>
+  added.size === 0 || workout.finished_at
+    ? workout
     : {
-        ...session,
-        exercises: session.exercises.map((exercise) => {
+        ...workout,
+        exercises: workout.exercises.map((exercise) => {
           const exerciseAdded = added.get(exercise.id);
 
           return exerciseAdded
@@ -335,11 +335,11 @@ export const withAddedSets = <Session extends SessionWithAddableSets>(
       };
 
 /** `withAddedSets`, following the sets added and logged. */
-export const useWithAddedSets = <Session extends SessionWithAddableSets>(
-  session: Session
-): Session =>
+export const useWithAddedSets = <W extends WorkoutWithAddableSets>(
+  workout: W
+): W =>
   withAddedSets(
-    session,
+    workout,
     useSyncExternalStore(subscribe, getAddedSets, getAddedSets)
   );
 
@@ -360,7 +360,7 @@ export const clearAddedSets = (): void => {
   emit();
 };
 
-/** The Workout Session Exercise's added sets no read has yet, oldest first. */
+/** The Workout Exercise's added sets no read has yet, oldest first. */
 export const useAddedSets = (exerciseId: string): readonly AddedSet[] => {
   const getSnapshot = useCallback(() => addedSetsOf(exerciseId), [exerciseId]);
 

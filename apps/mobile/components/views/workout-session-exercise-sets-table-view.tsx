@@ -4,13 +4,13 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { addSet, markAddedSetSaved } from "~/hooks/added-sets";
-import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
+import type { SavedWorkoutExerciseSet } from "~/hooks/queries/workout-exercise-sets";
 import type {
   PreviousSet,
-  WorkoutSession,
-  WorkoutSessionSet,
-} from "~/hooks/queries/workout-sessions";
-import { useRemoveWorkoutSessionSet } from "~/hooks/remove-workout-session-set";
+  Workout,
+  WorkoutSet,
+} from "~/hooks/queries/workouts";
+import { useRemoveWorkoutSet } from "~/hooks/remove-workout-set";
 import { isUnlogged, nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
 import { cn } from "~/lib/utils";
 
@@ -35,10 +35,7 @@ interface WorkoutSessionExerciseSetsTableViewProps {
    * A set was logged for the first time; `hasNextSet` is whether one is still
    * to log (an added one included).
    */
-  onSetLogged?: (
-    set: SavedWorkoutSessionExerciseSet,
-    hasNextSet: boolean
-  ) => void;
+  onSetLogged?: (set: SavedWorkoutExerciseSet, hasNextSet: boolean) => void;
   /**
    * The Exercise's Previous sets (`GLOSSARY.md`), each shown on the row with
    * its number. None from an API that doesn't answer them.
@@ -47,8 +44,8 @@ interface WorkoutSessionExerciseSetsTableViewProps {
   readOnly?: boolean;
   sessionId: string;
   /** The unit its Workout Session's weights are in. */
-  weightUnit: WorkoutSession["weight_unit"];
-  workoutSessionExerciseSets: WorkoutSessionSet[];
+  weightUnit: Workout["weight_unit"];
+  workoutSessionExerciseSets: WorkoutSet[];
 }
 
 const ColumnLabel = ({
@@ -86,7 +83,7 @@ const WorkoutSessionExerciseSetsTableView = ({
   // Added sets live outside this table, so the session screen and the
   // Workout Session Exercise screen show the same ones until they're logged.
   const rows = useShownSets(exerciseId, workoutSessionExerciseSets, readOnly);
-  const removeSet = useRemoveWorkoutSessionSet(sessionId);
+  const removeSet = useRemoveWorkoutSet(sessionId);
   const lastSet = rows.findLast(({ set }) => set)?.set;
 
   // Matched by the number a row shows, an added set's included.

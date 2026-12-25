@@ -1,8 +1,8 @@
 /**
  * The Workout Summary's two modes (project "Workout Summary redesign"): the
  * celebration, which only the app's own Finish opens, and the History entry,
- * every other way in (History's rows, Arnold's Workout Session card, a link,
- * a session ended elsewhere). One route; the celebration is a search param
+ * every other way in (History's rows, Arnold's Workout card, a link,
+ * a Workout ended elsewhere). One route; the celebration is a search param
  * no other way in sets, so it never becomes part of the route's template (the
  * screen event's name).
  */
@@ -13,10 +13,10 @@ export interface SummaryParams {
   workoutId: string;
 }
 
-/** The Summary of `sessionId`, as the app's own Finish opens it. */
-export const celebrationHref = (sessionId: string) =>
+/** The Summary of `workoutId`, as the app's own Finish opens it. */
+export const celebrationHref = (workoutId: string) =>
   ({
-    params: { celebrate: "true", workoutId: sessionId },
+    params: { celebrate: "true", workoutId },
     pathname: "/workouts/[workoutId]/summary",
   }) as const;
 

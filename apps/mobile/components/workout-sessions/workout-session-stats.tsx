@@ -11,13 +11,13 @@ import { useWindowDimensions, View } from "react-native";
 
 import { Text } from "~/components/ui/text";
 import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import type { Workout } from "~/hooks/queries/workouts";
 import { useNow } from "~/hooks/use-now";
 import { useI18n } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
 
 interface WorkoutSessionStatsProps {
-  workoutSession: WorkoutSession;
+  workoutSession: Workout;
 }
 
 /** Lime once an exercise is done, grey until then (started or not). */

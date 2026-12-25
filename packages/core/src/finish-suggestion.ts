@@ -4,8 +4,8 @@ import type { TrackableWorkout } from "./workouts";
 
 type PersistedSet = Pick<WorkoutExerciseSet, "id" | "reps_completed">;
 
-/** A workout session whose sets can be matched against a just-saved set. */
-export interface ReconcilableWorkoutSession extends TrackableWorkout {
+/** A Workout whose sets can be matched against a just-saved set. */
+export interface ReconcilableWorkout extends TrackableWorkout {
   exercises: { sets: PersistedSet[] }[];
 }
 
@@ -17,67 +17,67 @@ export interface SetTrackedEvent {
    * zero included, means the save was an edit of a tracked set.
    */
   previousRepsCompleted: number | null | undefined;
-  sessionId: string;
+  workoutId: string;
   /** The set as returned by the successful mutation. */
   set: PersistedSet;
 }
 
 export interface FinishSuggestionControllerOptions {
   /**
-   * Reads the session from the server. Must bypass any cache: the result
-   * decides whether the save completed the workout.
+   * Reads the Workout from the server. Must bypass any cache: the result
+   * decides whether the save completed the Workout.
    */
-  loadSession: (sessionId: string) => Promise<ReconcilableWorkoutSession>;
+  loadWorkout: (workoutId: string) => Promise<ReconcilableWorkout>;
   /**
-   * Called when `loadSession` fails; that save then does not trigger, unless
+   * Called when `loadWorkout` fails; that save then does not trigger, unless
    * another save arrived during the failed read.
    */
   onError?: (error: Error) => void;
   /**
-   * Remembers the sessions already suggested. Defaults to memory; pass a
-   * persistent store to keep the once-per-session rule across app restarts.
+   * Remembers the Workouts already suggested. Defaults to memory; pass a
+   * persistent store to keep the once-per-Workout rule across app restarts.
    */
-  suggestedSessionStore?: SuggestedSessionStore;
+  suggestedWorkoutStore?: SuggestedWorkoutStore;
 }
 
-export interface SuggestedSessionStore {
-  add: (sessionId: string) => void;
-  has: (sessionId: string) => boolean;
+export interface SuggestedWorkoutStore {
+  add: (workoutId: string) => void;
+  has: (workoutId: string) => boolean;
 }
 
 /**
- * Decides when to suggest finishing a workout session (FIT-55).
+ * Decides when to suggest finishing a Workout (FIT-55).
  *
  * Integration:
  * - Call `reportSetTracked` from the `onSuccess` of a set create/update
  *   mutation, never on failure. Edits of tracked sets are ignored, and
  *   deletions, additions, loads and finishes are simply not reported.
- * - Every screen that can show the suggestion calls `watch(sessionId)` while
- *   mounted and the returned function on unmount. A session is only suggested
+ * - Every screen that can show the suggestion calls `watch(workoutId)` while
+ *   mounted and the returned function on unmount. A Workout is only suggested
  *   while watched, and a suggestion is cleared once its last watcher leaves,
  *   so it never shows up later on a reopened screen.
- * - Read `getSuggestedSessionIds()` (subscribe with `subscribe`, e.g. through
+ * - Read `getSuggestedWorkoutIds()` (subscribe with `subscribe`, e.g. through
  *   `useSyncExternalStore`) and show the suggestion while it contains the
- *   current session id.
- * - Call `dismiss(sessionId)` when the suggestion is closed, whichever action
+ *   current Workout id.
+ * - Call `dismiss(workoutId)` when the suggestion is closed, whichever action
  *   the user took.
  *
- * A session is suggested at most once: after it has been suggested, later
- * saves in that session (including sets of exercises added afterwards) never
- * suggest again. Other sessions are unaffected.
+ * A Workout is suggested at most once: after it has been suggested, later
+ * saves in that Workout (including sets of exercises added afterwards) never
+ * suggest again. Other Workouts are unaffected.
  */
 export interface FinishSuggestionController {
-  dismiss: (sessionId: string) => void;
-  /** Sessions to suggest finishing now; a new set on every change. */
-  getSuggestedSessionIds: () => ReadonlySet<string>;
+  dismiss: (workoutId: string) => void;
+  /** Workouts to suggest finishing now; a new set on every change. */
+  getSuggestedWorkoutIds: () => ReadonlySet<string>;
   reportSetTracked: (event: SetTrackedEvent) => Promise<void>;
   subscribe: (listener: () => void) => () => void;
-  watch: (sessionId: string) => () => void;
+  watch: (workoutId: string) => () => void;
 }
 
 interface PendingCheck {
   dirty: boolean;
-  /** Watch generation of the session when the latest save was reported. */
+  /** Watch generation of the Workout when the latest save was reported. */
   generation: number;
   promise: Promise<void>;
   sets: Map<string, PersistedSet>;
@@ -87,16 +87,16 @@ const hasReps = (reps: number | null | undefined): reps is number =>
   reps !== null && reps !== undefined;
 
 /**
- * Overlays the saved sets on the loaded session, so a read that raced the
- * write cannot hide the save. Only replaces sets the session already has:
+ * Overlays the saved sets on the loaded Workout, so a read that raced the
+ * write cannot hide the save. Only replaces sets the Workout already has:
  * a missing set may have been deleted since.
  */
 const reconcile = (
-  session: ReconcilableWorkoutSession,
+  workout: ReconcilableWorkout,
   savedSets: Map<string, PersistedSet>
-): ReconcilableWorkoutSession => ({
-  ...session,
-  exercises: session.exercises.map((exercise) => ({
+): ReconcilableWorkout => ({
+  ...workout,
+  exercises: workout.exercises.map((exercise) => ({
     ...exercise,
     sets: exercise.sets.map((set) => {
       const saved = savedSets.get(set.id);
@@ -109,36 +109,36 @@ const reconcile = (
 });
 
 export const createFinishSuggestionController = ({
-  loadSession,
+  loadWorkout,
   onError,
-  suggestedSessionStore,
+  suggestedWorkoutStore,
 }: FinishSuggestionControllerOptions): FinishSuggestionController => {
   const listeners = new Set<() => void>();
-  const suggestedSessions = suggestedSessionStore ?? new Set<string>();
+  const suggestedWorkouts = suggestedWorkoutStore ?? new Set<string>();
   const pendingChecks = new Map<string, PendingCheck>();
   const watchers = new Map<string, number>();
-  // Bumped each time a session goes from unwatched to watched, so a save made
+  // Bumped each time a Workout goes from unwatched to watched, so a save made
   // before its screens were closed never suggests on a reopened one.
   const watchGenerations = new Map<string, number>();
-  let suggestedSessionIds: ReadonlySet<string> = new Set();
+  let suggestedWorkoutIds: ReadonlySet<string> = new Set();
 
-  const generationOf = (sessionId: string) =>
-    watchGenerations.get(sessionId) ?? 0;
+  const generationOf = (workoutId: string) =>
+    watchGenerations.get(workoutId) ?? 0;
 
-  const setSuggested = (sessionId: string, suggested: boolean) => {
-    if (suggestedSessionIds.has(sessionId) === suggested) {
+  const setSuggested = (workoutId: string, suggested: boolean) => {
+    if (suggestedWorkoutIds.has(workoutId) === suggested) {
       return;
     }
 
-    const next = new Set(suggestedSessionIds);
+    const next = new Set(suggestedWorkoutIds);
 
     if (suggested) {
-      next.add(sessionId);
+      next.add(workoutId);
     } else {
-      next.delete(sessionId);
+      next.delete(workoutId);
     }
 
-    suggestedSessionIds = next;
+    suggestedWorkoutIds = next;
 
     for (const listener of listeners) {
       listener();
@@ -148,13 +148,13 @@ export const createFinishSuggestionController = ({
   // Saves arriving while a check runs are coalesced into one follow-up check,
   // so quick repeated saves never overlap reads and suggest at most once.
   const check = async (
-    sessionId: string,
+    workoutId: string,
     pending: PendingCheck
   ): Promise<void> => {
     // Stop synchronously, so a save reported from now on starts a new check
     // instead of joining one that is about to end.
-    if (!pending.dirty || suggestedSessions.has(sessionId)) {
-      pendingChecks.delete(sessionId);
+    if (!pending.dirty || suggestedWorkouts.has(workoutId)) {
+      pendingChecks.delete(workoutId);
 
       return;
     }
@@ -162,47 +162,47 @@ export const createFinishSuggestionController = ({
     pending.dirty = false;
 
     try {
-      const session = reconcile(await loadSession(sessionId), pending.sets);
+      const workout = reconcile(await loadWorkout(workoutId), pending.sets);
 
       if (
-        isWorkoutFullyTracked(session) &&
-        watchers.has(sessionId) &&
-        generationOf(sessionId) === pending.generation &&
-        !suggestedSessions.has(sessionId)
+        isWorkoutFullyTracked(workout) &&
+        watchers.has(workoutId) &&
+        generationOf(workoutId) === pending.generation &&
+        !suggestedWorkouts.has(workoutId)
       ) {
-        suggestedSessions.add(sessionId);
-        setSuggested(sessionId, true);
+        suggestedWorkouts.add(workoutId);
+        setSuggested(workoutId, true);
       }
     } catch (error) {
       // A save that arrived during the failed read still gets its own check.
       onError?.(
         error instanceof Error
           ? error
-          : new Error("Failed to load workout session", { cause: error })
+          : new Error("Failed to load Workout", { cause: error })
       );
     }
 
-    await check(sessionId, pending);
+    await check(workoutId, pending);
   };
 
   const reportSetTracked = async ({
     previousRepsCompleted,
-    sessionId,
+    workoutId,
     set,
   }: SetTrackedEvent): Promise<void> => {
     const isNewlyTracked =
       !hasReps(previousRepsCompleted) && hasReps(set.reps_completed);
 
-    if (!isNewlyTracked || suggestedSessions.has(sessionId)) {
+    if (!isNewlyTracked || suggestedWorkouts.has(workoutId)) {
       return;
     }
 
-    const existing = pendingChecks.get(sessionId);
+    const existing = pendingChecks.get(workoutId);
 
     if (existing) {
       existing.sets.set(set.id, set);
       existing.dirty = true;
-      existing.generation = generationOf(sessionId);
+      existing.generation = generationOf(workoutId);
 
       await existing.promise;
 
@@ -211,29 +211,29 @@ export const createFinishSuggestionController = ({
 
     const pending: PendingCheck = {
       dirty: true,
-      generation: generationOf(sessionId),
+      generation: generationOf(workoutId),
       promise: Promise.resolve(),
       sets: new Map([[set.id, set]]),
     };
 
-    pendingChecks.set(sessionId, pending);
-    pending.promise = check(sessionId, pending);
+    pendingChecks.set(workoutId, pending);
+    pending.promise = check(workoutId, pending);
 
     await pending.promise;
   };
 
-  const dismiss = (sessionId: string) => {
-    setSuggested(sessionId, false);
+  const dismiss = (workoutId: string) => {
+    setSuggested(workoutId, false);
   };
 
-  const watch = (sessionId: string) => {
-    const count = watchers.get(sessionId) ?? 0;
+  const watch = (workoutId: string) => {
+    const count = watchers.get(workoutId) ?? 0;
 
     if (count === 0) {
-      watchGenerations.set(sessionId, generationOf(sessionId) + 1);
+      watchGenerations.set(workoutId, generationOf(workoutId) + 1);
     }
 
-    watchers.set(sessionId, count + 1);
+    watchers.set(workoutId, count + 1);
     let watching = true;
 
     return () => {
@@ -242,22 +242,22 @@ export const createFinishSuggestionController = ({
       }
 
       watching = false;
-      const remaining = (watchers.get(sessionId) ?? 1) - 1;
+      const remaining = (watchers.get(workoutId) ?? 1) - 1;
 
       if (remaining > 0) {
-        watchers.set(sessionId, remaining);
+        watchers.set(workoutId, remaining);
 
         return;
       }
 
-      watchers.delete(sessionId);
-      dismiss(sessionId);
+      watchers.delete(workoutId);
+      dismiss(workoutId);
     };
   };
 
   return {
     dismiss,
-    getSuggestedSessionIds: () => suggestedSessionIds,
+    getSuggestedWorkoutIds: () => suggestedWorkoutIds,
     reportSetTracked,
     subscribe: (listener) => {
       listeners.add(listener);

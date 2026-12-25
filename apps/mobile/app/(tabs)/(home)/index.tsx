@@ -36,9 +36,9 @@ import {
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useWeeklyGoalsQuery } from "~/hooks/queries/weekly-goals";
 import {
-  useOpenWorkoutSessionQuery,
-  useWorkoutSessionHistoryQuery,
-} from "~/hooks/queries/workout-sessions";
+  useOpenWorkoutQuery,
+  useWorkoutHistoryQuery,
+} from "~/hooks/queries/workouts";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
 
@@ -114,7 +114,7 @@ const HomeScreen = () => {
 
   // Read alongside the Plans, so the Next card's Start shows blocked from the
   // first frame while another Routine is in progress.
-  const { refetch: refetchOpenSession } = useOpenWorkoutSessionQuery();
+  const { refetch: refetchOpenSession } = useOpenWorkoutQuery();
 
   // This Week's reads, only with an active Plan (This Week is hidden
   // without one): every finished Workout Session (re-read after a finish) and
@@ -124,8 +124,9 @@ const HomeScreen = () => {
   // Either failing only blanks the values that depend on it.
   const hasActivePlan = Boolean(activePlan);
 
-  const { data: history, refetch: refetchHistory } =
-    useWorkoutSessionHistoryQuery({ enabled: hasActivePlan });
+  const { data: history, refetch: refetchHistory } = useWorkoutHistoryQuery({
+    enabled: hasActivePlan,
+  });
 
   const calendars = useCalendars();
   const timeZone = calendars[0]?.timeZone ?? "UTC";

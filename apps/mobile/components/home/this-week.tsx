@@ -10,7 +10,7 @@ import { ThisWeekVolumeCard } from "~/components/home/this-week-volume-card";
 import { H3 } from "~/components/ui/typography";
 import { WEEKLY_GOALS_QUERY_KEY } from "~/hooks/queries/weekly-goals";
 import type { WeeklyGoals } from "~/hooks/queries/weekly-goals";
-import type { WorkoutSessionHistory } from "~/hooks/queries/workout-sessions";
+import type { WorkoutHistory } from "~/hooks/queries/workouts";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useNow } from "~/hooks/use-now";
 
@@ -24,12 +24,12 @@ const CLOCK_INTERVAL_MS = 60_000;
 
 /** What the Workout tab reads for its week, each `undefined` while it's unread (or failed). */
 export interface ThisWeekReads {
-  history: WorkoutSessionHistory | undefined;
+  history: WorkoutHistory | undefined;
   weeklyGoals: WeeklyGoals | undefined;
 }
 
 interface ThisWeekSectionProps {
-  history: WorkoutSessionHistory | undefined;
+  history: WorkoutHistory | undefined;
 }
 
 /**
@@ -45,7 +45,7 @@ export const ThisWeekSection = ({ history }: ThisWeekSectionProps) => {
   const { t } = useTranslation();
   const stacked = useStackedLayout();
   const now = new Date(useNow(true, CLOCK_INTERVAL_MS));
-  const week = thisWeek(history?.sessions ?? [], now);
+  const week = thisWeek(history?.workouts ?? [], now);
   const queryClient = useQueryClient();
   const weekStart = week.days[0].date.getTime();
   const shownWeekStart = useRef(weekStart);

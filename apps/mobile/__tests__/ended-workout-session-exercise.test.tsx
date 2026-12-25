@@ -34,7 +34,7 @@ import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { useAddedSets } from "~/hooks/added-sets";
-import { useOpenWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useOpenWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -126,7 +126,7 @@ const BARE_SESSION = "/workouts/s1";
 const SUMMARY = `${BARE_SESSION}/summary`;
 const PICKER = `${BARE_SESSION}/exercise-picker` as const;
 
-const SESSION_KEY = ["workout", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { workoutId: "s1" }];
 
 /** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";
@@ -149,7 +149,7 @@ const realClearTimeout = globalThis.clearTimeout;
 
 /** Home: which Workout Session is open, and one of its Exercises' added sets. */
 const HomeStub = () => {
-  const { data } = useOpenWorkoutSessionQuery();
+  const { data } = useOpenWorkoutQuery();
   const added = useAddedSets("s1-e1");
 
   return (

@@ -31,7 +31,7 @@ import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
 import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { useAddedSets } from "~/hooks/added-sets";
-import { useOpenWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useOpenWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
@@ -120,7 +120,7 @@ const GUIDE = "/exercises/squat/guide";
 const BARE_SESSION = "/workouts/s1";
 const SUMMARY = `${BARE_SESSION}/summary`;
 
-const SESSION_KEY = ["workout", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { workoutId: "s1" }];
 
 const DONE = "Workout Complete!";
 const CONTINUE = "Continue";
@@ -132,7 +132,7 @@ const FINISH_BUTTON = "finish-workout-button";
 const POLL_MS = 30_000;
 
 /** An old answer, in the shape the Summary reads History in. */
-const SEEDED = { sessions: [], weightUnit: "kg" };
+const SEEDED = { weightUnit: "kg", workouts: [] };
 
 /** The queries a finish changes, each as a screen may have left it. */
 const CHANGED_BY_FINISH = [
@@ -158,7 +158,7 @@ const realClearTimeout = globalThis.clearTimeout;
 
 /** Home: which Workout Session is open, and one of its Exercises' added sets. */
 const HomeStub = () => {
-  const { data } = useOpenWorkoutSessionQuery();
+  const { data } = useOpenWorkoutQuery();
   const added = useAddedSets("s1-e1");
 
   return (

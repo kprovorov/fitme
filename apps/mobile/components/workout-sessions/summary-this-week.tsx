@@ -13,10 +13,10 @@ import {
 } from "~/hooks/queries/weekly-goals";
 import type { WeeklyGoals } from "~/hooks/queries/weekly-goals";
 import {
-  useWorkoutSessionHistoryQuery,
-  WORKOUT_SESSION_HISTORY_QUERY_KEY,
-} from "~/hooks/queries/workout-sessions";
-import type { WorkoutSessionHistory } from "~/hooks/queries/workout-sessions";
+  useWorkoutHistoryQuery,
+  WORKOUT_HISTORY_QUERY_KEY,
+} from "~/hooks/queries/workouts";
+import type { WorkoutHistory } from "~/hooks/queries/workouts";
 import { useReadSinceFinish } from "~/hooks/read-since-finish";
 import { useNow } from "~/hooks/use-now";
 import { weeklyGoalProgress } from "~/lib/weekly-goal-progress";
@@ -70,23 +70,21 @@ const SummaryThisWeek = ({ sessionId }: SummaryThisWeekProps) => {
   ]);
 
   const hasGoal = (weeklyGoals?.changes.at(-1)?.target ?? null) !== null;
-  useWorkoutSessionHistoryQuery({ enabled: hasGoal });
+  useWorkoutHistoryQuery({ enabled: hasGoal });
 
-  const history = useReadSinceFinish<WorkoutSessionHistory>(
-    WORKOUT_SESSION_HISTORY_QUERY_KEY
-  );
+  const history = useReadSinceFinish<WorkoutHistory>(WORKOUT_HISTORY_QUERY_KEY);
 
   if (
     !history ||
     !weeklyGoals ||
-    !history.sessions.some(({ id }) => id === sessionId)
+    !history.workouts.some(({ id }) => id === sessionId)
   ) {
     return null;
   }
 
   const overview = weeklyGoalOverview(
     weeklyGoals.changes,
-    history.sessions,
+    history.workouts,
     new Date(now)
   );
 

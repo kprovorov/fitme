@@ -6,8 +6,8 @@ import { Alert } from "react-native";
 
 import { ExerciseRowSymbol } from "~/components/exercises/exercise-row";
 import ExercisesView from "~/components/views/exercises-view";
-import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
-import { holdSessionChoiceKeys } from "~/hooks/ending-workout-session";
+import { useEndedWorkout } from "~/hooks/ended-workout";
+import { holdWorkoutChoiceKeys } from "~/hooks/ending-workout";
 import {
   newEquipmentChoiceKey,
   useEquipmentChoiceOpening,
@@ -20,17 +20,17 @@ import {
   useMuscleChoiceOpening,
 } from "~/hooks/muscle-choice";
 import {
-  useCreateWorkoutSessionExerciseMutation,
-  useReplaceWorkoutSessionExerciseMutation,
-} from "~/hooks/queries/workout-session-exercises";
-import { WORKOUT_SESSION_QUERY_KEY } from "~/hooks/queries/workout-sessions";
+  useCreateWorkoutExerciseMutation,
+  useReplaceWorkoutExerciseMutation,
+} from "~/hooks/queries/workout-exercises";
+import { WORKOUT_QUERY_KEY } from "~/hooks/queries/workouts";
 import {
-  hasRefusingSessionEnded,
-  mayMeanSessionEnded,
-} from "~/hooks/refused-session-write";
+  hasRefusingWorkoutEnded,
+  mayMeanWorkoutEnded,
+} from "~/hooks/refused-workout-write";
 import { analytics } from "~/lib/analytics";
 import type { ExerciseSummary } from "~/lib/exercises";
-import { sessionEditFailureMessage } from "~/lib/session-edit-failure";
+import { workoutEditFailureMessage } from "~/lib/workout-edit-failure";
 
 /**
  * The Exercise picker, a page sheet over an open Workout Session: adds the
@@ -68,7 +68,7 @@ const ExercisePickerScreen = () => {
 
   // Finished or deleted elsewhere: the session's screens move on, this sheet
   // included, as from the session screen.
-  useEndedWorkoutSession(sessionId);
+  useEndedWorkout(sessionId);
 
   // Each opening starts over: the replaced Exercise's first Muscle group, or
   // none, and forgotten once closed.
@@ -87,7 +87,7 @@ const ExercisePickerScreen = () => {
   // The choice sheets it opens close with the session's screens.
   useEffect(
     () =>
-      holdSessionChoiceKeys(sessionId, [muscleChoiceKey, equipmentChoiceKey]),
+      holdWorkoutChoiceKeys(sessionId, [muscleChoiceKey, equipmentChoiceKey]),
     [equipmentChoiceKey, muscleChoiceKey, sessionId]
   );
 
@@ -96,21 +96,22 @@ const ExercisePickerScreen = () => {
   const rereadSession = useCallback(
     (_: unknown, error: Error | null) => {
       // One that may have ended is read again at once by the save itself.
-      if (!mayMeanSessionEnded(error)) {
+      if (!mayMeanWorkoutEnded(error)) {
         void queryClient.invalidateQueries({
-          queryKey: WORKOUT_SESSION_QUERY_KEY,
+          queryKey: WORKOUT_QUERY_KEY,
         });
       }
     },
     [queryClient]
   );
 
-  const { mutateAsync: addExercise } = useCreateWorkoutSessionExerciseMutation({
+  const { mutateAsync: addExercise } = useCreateWorkoutExerciseMutation({
     onSettled: rereadSession,
   });
 
-  const { mutateAsync: replaceExercise } =
-    useReplaceWorkoutSessionExerciseMutation({ onSettled: rereadSession });
+  const { mutateAsync: replaceExercise } = useReplaceWorkoutExerciseMutation({
+    onSettled: rereadSession,
+  });
 
   // Closing pops this route: never twice (a save landing after Close or a
   // swipe down, or a second tap's save), which would pop the session too.
@@ -146,14 +147,14 @@ const ExercisePickerScreen = () => {
         } catch (error) {
           // Finished or deleted meanwhile: its screens move on, this one
           // included.
-          if (await hasRefusingSessionEnded(queryClient, sessionId, error)) {
+          if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
             return;
           }
 
           // The picker stays open, so the User can try again.
           Alert.alert(
             t("workout.editFailed.replaceTitle"),
-            sessionEditFailureMessage(t, error)
+            workoutEditFailureMessage(t, error)
           );
 
           return;
@@ -169,19 +170,19 @@ const ExercisePickerScreen = () => {
         try {
           added = await addExercise({
             data: { exercise_slug: exercise.slug },
-            sessionId,
+            workoutId: sessionId,
           });
         } catch (error) {
           // Finished or deleted meanwhile: its screens move on, this one
           // included.
-          if (await hasRefusingSessionEnded(queryClient, sessionId, error)) {
+          if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
             return;
           }
 
           // The picker stays open, so the User can try again.
           Alert.alert(
             t("workout.editFailed.addTitle"),
-            sessionEditFailureMessage(t, error)
+            workoutEditFailureMessage(t, error)
           );
 
           return;

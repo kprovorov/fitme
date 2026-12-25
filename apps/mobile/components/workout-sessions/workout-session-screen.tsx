@@ -13,10 +13,10 @@ import WorkoutSessionView from "~/components/views/workout-session-view";
 import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
 import WorkoutSessionStats from "~/components/workout-sessions/workout-session-stats";
-import { useDiscardWorkoutSession } from "~/hooks/discard-workout-session";
-import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
-import { useFinishWorkoutSession } from "~/hooks/finish-workout-session";
-import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useDiscardWorkout } from "~/hooks/discard-workout";
+import { useEndedWorkout } from "~/hooks/ended-workout";
+import { useFinishWorkout } from "~/hooks/finish-workout";
+import { useWorkoutQuery } from "~/hooks/queries/workouts";
 
 /** Past this text scale Finish goes under the name, which would break mid-word. */
 const STACKED_FONT_SCALE = 1.4;
@@ -44,16 +44,16 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
     error,
     isError,
     refetch,
-  } = useWorkoutSessionQuery({
-    variables: { sessionId },
+  } = useWorkoutQuery({
+    variables: { workoutId: sessionId },
   });
 
-  useEndedWorkoutSession(sessionId);
+  useEndedWorkout(sessionId);
 
-  const { confirmFinish, isFinishing } = useFinishWorkoutSession(sessionId);
+  const { confirmFinish, isFinishing } = useFinishWorkout(sessionId);
 
   const { confirmDiscard, discard, isDiscarding } =
-    useDiscardWorkoutSession(sessionId);
+    useDiscardWorkout(sessionId);
 
   const retry = useCallback(() => {
     void refetch();

@@ -26,10 +26,7 @@ import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import { ExerciseNote } from "~/components/notes/exercise-note";
 import { useExerciseNotesQuery } from "~/hooks/queries/exercise-notes";
 import { useExerciseHistoryQuery } from "~/hooks/queries/exercises";
-import {
-  useOpenWorkoutSessionQuery,
-  useWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
+import { useOpenWorkoutQuery, useWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
 import type { FakeToolCall } from "~/test-utils/fake-arnold";
@@ -211,11 +208,11 @@ const removedBy = (name: string): FakeToolCall => ({
 
 /** The Workout Session's sets as a screen of it would show them. */
 const SessionSets = () => {
-  const { data } = useWorkoutSessionQuery({
-    variables: { sessionId: SESSION_ID },
+  const { data } = useWorkoutQuery({
+    variables: { workoutId: SESSION_ID },
   });
 
-  useOpenWorkoutSessionQuery();
+  useOpenWorkoutQuery();
 
   const sets = data?.exercises.flatMap((exercise) => exercise.sets);
 
@@ -247,8 +244,8 @@ const HistoryNotes = () => {
 
 /** The Workout Session's set notes, as a screen of it would show them. */
 const SessionNotes = () => {
-  const { data } = useWorkoutSessionQuery({
-    variables: { sessionId: SESSION_ID },
+  const { data } = useWorkoutQuery({
+    variables: { workoutId: SESSION_ID },
   });
 
   const notes = data?.exercises
@@ -357,9 +354,9 @@ describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
     it("leaves a Workout Session no screen shows stale, for the next one to open", async () => {
       await mount({ session: false });
       // Read once, as a screen that has since closed did.
-      const key = useWorkoutSessionQuery.getKey({ sessionId: SESSION_ID });
+      const key = useWorkoutQuery.getKey({ workoutId: SESSION_ID });
       await queryClient.fetchQuery(
-        useWorkoutSessionQuery.getFetchOptions({ sessionId: SESSION_ID })
+        useWorkoutQuery.getFetchOptions({ workoutId: SESSION_ID })
       );
 
       expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);

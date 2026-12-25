@@ -18,7 +18,7 @@ import {
 } from "~/hooks/plan-update-prompt";
 import type { PlanUpdatePrompt } from "~/hooks/plan-update-prompt";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
-import { useApplyPlanUpdateMutation } from "~/hooks/queries/workout-sessions";
+import { useApplyPlanUpdateMutation } from "~/hooks/queries/workouts";
 import { analytics } from "~/lib/analytics";
 import { useI18n } from "~/lib/i18n";
 import {
@@ -216,7 +216,7 @@ export const PlanUpdateSheet = ({
 };
 
 /**
- * Shows the "Update your plan?" question `useFinishWorkoutSession` asks after
+ * Shows the "Update your plan?" question `useFinishWorkout` asks after
  * a finish (see `showPlanUpdatePrompt`). Mounted once, in the root layout.
  * Update plan applies the changes, refetches the Plan and opens the Summary;
  * a failed apply stays in the sheet with Retry. Keep plan as is opens the
@@ -249,7 +249,7 @@ export const PlanUpdateSheetHost = () => {
   }, [prompt, reset]);
 
   const close = useCallback((answered: PlanUpdatePrompt) => {
-    closePlanUpdatePrompt(answered.sessionId);
+    closePlanUpdatePrompt(answered.workoutId);
     answered.onDone();
   }, []);
 
@@ -260,7 +260,7 @@ export const PlanUpdateSheetHost = () => {
 
     answeredRef.current = true;
     apply(
-      { sessionId: prompt.sessionId },
+      { workoutId: prompt.workoutId },
       {
         onError: (error) => {
           // Too many requests is the User's to wait out, not a bug.
@@ -277,7 +277,7 @@ export const PlanUpdateSheetHost = () => {
 
           void analytics.send(
             "Plan Update Accepted",
-            planUpdateProperties(prompt.sessionId, prompt.preview)
+            planUpdateProperties(prompt.workoutId, prompt.preview)
           );
           close(prompt);
         },
@@ -293,7 +293,7 @@ export const PlanUpdateSheetHost = () => {
     answeredRef.current = true;
     void analytics.send(
       "Plan Update Declined",
-      planUpdateProperties(prompt.sessionId, prompt.preview)
+      planUpdateProperties(prompt.workoutId, prompt.preview)
     );
     close(prompt);
   }, [close, prompt]);

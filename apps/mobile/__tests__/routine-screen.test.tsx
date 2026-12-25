@@ -12,9 +12,9 @@ import { Alert } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
 import {
-  OPEN_WORKOUT_SESSION_POLL_MS,
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-} from "~/hooks/queries/workout-sessions";
+  OPEN_WORKOUT_POLL_MS,
+  OPEN_WORKOUT_QUERY_KEY,
+} from "~/hooks/queries/workouts";
 import {
   backend,
   FAKE_USER_ID,
@@ -498,7 +498,7 @@ describe("starting while another Routine is in progress", () => {
 
     await act(() =>
       queryClient.invalidateQueries({
-        queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+        queryKey: OPEN_WORKOUT_QUERY_KEY,
       })
     );
     await settle(queryClient);
@@ -547,7 +547,7 @@ describe("starting while another Routine is in progress", () => {
       }
 
       await act(() => {
-        jest.advanceTimersByTime(OPEN_WORKOUT_SESSION_POLL_MS - 1);
+        jest.advanceTimersByTime(OPEN_WORKOUT_POLL_MS - 1);
       });
       await settle(queryClient);
       expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
@@ -590,7 +590,7 @@ describe("starting while another Routine is in progress", () => {
       const reads = fakePublicApi.count(LIST, IN_PROGRESS);
 
       await act(() => {
-        jest.advanceTimersByTime(3 * OPEN_WORKOUT_SESSION_POLL_MS);
+        jest.advanceTimersByTime(3 * OPEN_WORKOUT_POLL_MS);
       });
       await settle(queryClient);
 
@@ -664,7 +664,7 @@ describe("the open Workout Session's read on the Routine screen", () => {
 
     await act(() =>
       queryClient.invalidateQueries({
-        queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+        queryKey: OPEN_WORKOUT_QUERY_KEY,
       })
     );
     await settle(queryClient);

@@ -14,7 +14,7 @@ import {
 } from "~/components/home/this-week-card-title";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
-import type { WorkoutSessionHistory } from "~/hooks/queries/workout-sessions";
+import type { WorkoutHistory } from "~/hooks/queries/workouts";
 import { useI18n } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
 
@@ -42,7 +42,7 @@ interface ThisWeekVolumeCardProps {
   days: ThisWeekDay[];
   /** This week's volume; `null` while History is unread. */
   volume: number | null;
-  weightUnit: WorkoutSessionHistory["weightUnit"] | null;
+  weightUnit: WorkoutHistory["weightUnit"] | null;
 }
 
 /**
