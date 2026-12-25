@@ -17,7 +17,7 @@ import {
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { getExerciseHistory } from "../src/exercises";
+import { getExerciseHistory } from "../src/exercise-history";
 import { applyPlanUpdate } from "../src/plan-update";
 import {
   addSetToWorkoutExercise,

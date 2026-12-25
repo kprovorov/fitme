@@ -1,0 +1,195 @@
+import {
+  plans,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
+  routines,
+} from "@fitme/db";
+import type { Transaction } from "@fitme/db";
+import { and, asc, count, desc, eq, exists, isNotNull, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+
+import { jsonTimestamp } from "./json-timestamp";
+
+export interface ExerciseHistorySet {
+  id: string;
+  logged_at: string | null;
+  /** The User's note on the set (`GLOSSARY.md`, Note), `null` for none. */
+  note: string | null;
+  order: number;
+  reps_completed: number | null;
+  reps_recommended: number | null;
+  /** `null` for a bodyweight set, which logs no weight. */
+  weight_completed: number | null;
+  weight_recommended: number | null;
+}
+
+/** One time the Exercise appeared in one of the User's Workouts. */
+export interface ExerciseHistoryEntry {
+  /** The Workout Exercise's id. */
+  id: string;
+  plan: { id: string; name: string | null } | null;
+  /** The Routine its Workout was started from, `null` once it's gone. */
+  routine: { id: string; name: string } | null;
+  /** Only sets with logged reps, by `order`. */
+  sets: ExerciseHistorySet[];
+  /** The Workout the Exercise was in. */
+  workout: { finished_at: string | null; id: string; started_at: string };
+}
+
+export interface ExerciseHistoryQuery {
+  /** The Exercise, by its Exercise slug. */
+  exerciseSlug: string;
+  /** Maximum number of entries. */
+  limit: number;
+  /** How many entries to skip. */
+  offset: number;
+}
+
+export interface ExerciseHistoryPage {
+  entries: ExerciseHistoryEntry[];
+  /** How many entries match, across every page. */
+  total: number;
+}
+
+/**
+ * A set counts once its reps are logged. A bodyweight set logs no weight, so
+ * the weight says nothing about whether it was done.
+ */
+const isLogged = isNotNull(workoutExerciseSets.repsCompleted);
+
+/** numeric columns arrive as strings; PostgREST returned numbers */
+const asNumber = (value: string | null) =>
+  value === null ? null : Number(value);
+
+const countEntries = async (tx: Transaction, where: SQL | undefined) => {
+  const [{ total }] = await tx
+    .select({ total: count() })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .where(where);
+
+  return total;
+};
+
+/**
+ * A page of the User's logged sets for one Exercise, newest Workout
+ * first, in `tx` (from `asUser`). A set counts once its reps are logged, a
+ * bodyweight set (no weight) included; an entry with no counted set is left
+ * out, of the page and of `total` alike. Only the User's own Workouts
+ * count; RLS hides everyone else's too. An unknown slug, and an offset past
+ * the end, answer an empty page.
+ */
+export const getExerciseHistory = async (
+  tx: Transaction,
+  userId: string,
+  { exerciseSlug, limit, offset }: ExerciseHistoryQuery
+): Promise<ExerciseHistoryPage> => {
+  const matches = and(
+    eq(workoutExercises.exerciseSlug, exerciseSlug),
+    eq(workouts.userId, userId),
+    exists(
+      tx
+        .select({ one: sql`1` })
+        .from(workoutExerciseSets)
+        .where(
+          and(
+            eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id),
+            isLogged
+          )
+        )
+    )
+  );
+
+  // Newest Workout first; an Exercise added to one Workout twice keeps its
+  // place in it.
+  const newest = [
+    desc(workouts.startedAt),
+    desc(workouts.id),
+    asc(workoutExercises.order),
+    asc(workoutExercises.id),
+  ] as const;
+
+  const page = tx
+    .select({
+      id: workoutExercises.id,
+      // counted in the page's own statement, so it matches the rows
+      total: sql<number>`(count(*) over ())::int`.mapWith(Number).as("total"),
+    })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .where(matches)
+    .orderBy(...newest)
+    .limit(limit)
+    .offset(offset)
+    .as("page");
+
+  const rows = await tx
+    .select({
+      id: workoutExercises.id,
+      plan: { id: plans.id, name: plans.name },
+      set: {
+        id: workoutExerciseSets.id,
+        logged_at: jsonTimestamp(workoutExerciseSets.loggedAt),
+        note: workoutExerciseSets.note,
+        order: workoutExerciseSets.order,
+        reps_completed: workoutExerciseSets.repsCompleted,
+        reps_recommended: workoutExerciseSets.repsRecommended,
+        weight_completed: workoutExerciseSets.weightCompleted,
+        weight_recommended: workoutExerciseSets.weightRecommended,
+      },
+      routine: { id: routines.id, name: routines.name },
+      total: page.total,
+      workout: {
+        finished_at: jsonTimestamp(workouts.finishedAt),
+        id: workouts.id,
+        // startedAt is NOT NULL, so its JSON text is always a string.
+        started_at: sql<string>`to_json(${workouts.startedAt}) #>> '{}'`,
+      },
+    })
+    .from(workoutExercises)
+    .innerJoin(page, eq(page.id, workoutExercises.id))
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .innerJoin(
+      workoutExerciseSets,
+      and(
+        eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id),
+        isLogged
+      )
+    )
+    .leftJoin(routines, eq(routines.id, workouts.routineId))
+    .leftJoin(plans, eq(plans.id, workouts.planId))
+    .orderBy(
+      ...newest,
+      asc(workoutExerciseSets.order),
+      asc(workoutExerciseSets.id)
+    );
+
+  const entries = new Map<string, ExerciseHistoryEntry>();
+
+  for (const { id, plan, routine, set, workout } of rows) {
+    const current = entries.get(id) ?? {
+      id,
+      plan,
+      routine,
+      sets: [],
+      workout,
+    };
+
+    current.sets.push({
+      ...set,
+      weight_completed: asNumber(set.weight_completed),
+      weight_recommended: asNumber(set.weight_recommended),
+    });
+    entries.set(id, current);
+  }
+
+  const [first] = rows;
+
+  return {
+    entries: [...entries.values()],
+    // An empty page has no row to carry the total: count on its own (no rows
+    // to disagree with).
+    total: first === undefined ? await countEntries(tx, matches) : first.total,
+  };
+};

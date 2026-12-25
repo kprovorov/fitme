@@ -37,28 +37,28 @@ interface SeedSet {
   weight: string | null;
 }
 
-interface SeedSession {
+interface SeedWorkout {
   finishedAt?: string;
   sets: SeedSet[];
   startedAt: string;
 }
 
-/** One Workout Session per entry, its sets under a single Exercise. */
-const seedSessions = async (userId: string, sessions: SeedSession[]) =>
+/** One Workout per entry, its sets under a single Exercise. */
+const seedWorkouts = async (userId: string, seeds: SeedWorkout[]) =>
   await withService(async (tx) => {
     const rows = await tx
       .insert(workouts)
       .values(
-        sessions.map((session) => ({
-          finishedAt: session.finishedAt,
-          startedAt: session.startedAt,
+        seeds.map((workout) => ({
+          finishedAt: workout.finishedAt,
+          startedAt: workout.startedAt,
           userId,
         }))
       )
       .returning({ id: workouts.id });
 
-    const withSets = sessions.flatMap((session, index) =>
-      session.sets.length > 0 ? [{ id: rows[index].id, session }] : []
+    const withSets = seeds.flatMap((workout, index) =>
+      workout.sets.length > 0 ? [{ id: rows[index].id, workout }] : []
     );
 
     if (withSets.length === 0) {
@@ -77,9 +77,9 @@ const seedSessions = async (userId: string, sessions: SeedSession[]) =>
       .returning({ id: workoutExercises.id });
 
     await tx.insert(workoutExerciseSets).values(
-      withSets.flatMap(({ session }, exerciseIndex) =>
-        session.sets.map((set, index) => ({
-          loggedAt: set.reps === null ? null : session.startedAt,
+      withSets.flatMap(({ workout }, exerciseIndex) =>
+        workout.sets.map((set, index) => ({
+          loggedAt: set.reps === null ? null : workout.startedAt,
           order: index + 1,
           repsCompleted: set.reps,
           weightCompleted: set.weight,
@@ -104,10 +104,10 @@ const seedProfile = async (userId: string, system: "metric" | "us") =>
 const totalsOf = async (userId: string) =>
   await asUser(userId, async (tx) => await getLifetimeTotals(tx, userId));
 
-/** A User with two qualifying Workout Sessions among ones that don't count. */
+/** A User with two qualifying Workouts among ones that don't count. */
 const seedLifter = async (userId: string) => {
   await seedProfile(userId, "metric");
-  await seedSessions(userId, [
+  await seedWorkouts(userId, [
     // 1 h: 100 × 5, a bodyweight set (no weight) and an unlogged set
     {
       finishedAt: "2026-10-01T11:00:00Z",
@@ -152,7 +152,7 @@ describe(getLifetimeTotals, () => {
     await deleteTestUsers(users);
   });
 
-  it("counts only finished Workout Sessions with a set with positive reps", async () => {
+  it("counts only finished Workouts with a set with positive reps", async () => {
     const lifter = newUser("Lifter");
     await seedLifter(lifter);
 
@@ -164,11 +164,11 @@ describe(getLifetimeTotals, () => {
     });
   });
 
-  it("never counts another User's Workout Sessions", async () => {
+  it("never counts another User's Workouts", async () => {
     const lifter = newUser("Owner");
     const other = newUser("Other");
     await seedLifter(lifter);
-    await seedSessions(other, [
+    await seedWorkouts(other, [
       {
         finishedAt: "2026-10-02T12:00:00Z",
         sets: [{ reps: 3, weight: "200" }],
@@ -196,7 +196,7 @@ describe(getLifetimeTotals, () => {
 
   it("answers zeros in kg for a User with nothing that counts", async () => {
     const newcomer = newUser("Newcomer");
-    await seedSessions(newcomer, [
+    await seedWorkouts(newcomer, [
       { sets: [{ reps: 5, weight: "100" }], startedAt: "2026-10-01T10:00:00Z" },
     ]);
 
@@ -211,7 +211,7 @@ describe(getLifetimeTotals, () => {
   it("answers the volume in the converted unit after a measurement system switch", async () => {
     const switcher = newUser("Switcher");
     await seedProfile(switcher, "metric");
-    await seedSessions(switcher, [
+    await seedWorkouts(switcher, [
       {
         finishedAt: "2026-10-01T11:00:00Z",
         sets: [{ reps: 5, weight: "100" }],
@@ -239,7 +239,7 @@ describe(getLifetimeTotals, () => {
   it("holds off a conversion until its transaction ends", async () => {
     const reader = newUser("Reader");
     await seedProfile(reader, "metric");
-    await seedSessions(reader, [
+    await seedWorkouts(reader, [
       {
         finishedAt: "2026-10-01T11:00:00Z",
         sets: [{ reps: 5, weight: "100" }],

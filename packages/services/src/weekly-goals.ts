@@ -48,11 +48,11 @@ const latestTarget = (userId: string) => sql`(
 
 /**
  * Records the User's Weekly goal as it is now, in `tx` (from `asUser`, or
- * `withService` for a Forgotten Workout Session's finish), when
+ * `withService` for a Forgotten Workout's finish), when
  * it differs from the last one recorded: every write that can change the
  * active Plan or its frequency calls it last, in its own transaction, so
  * the log follows them whoever the caller is (the Public API, MCP, Arnold).
- * Finishing a Workout Session calls it too, which starts tracking for a User
+ * Finishing a Workout calls it too, which starts tracking for a User
  * whose Plan was activated by a writer that bypassed the services. Safe to
  * repeat: an unchanged goal adds nothing, and so does "no Plan" before
  * tracking has started (the first change is the first goal).
@@ -112,7 +112,7 @@ export interface WeeklyGoals {
  * derives the same achievement from durable goals and logged training. Walks backwards
  * from this week, stopping in SQL at the first completed miss/unknown week.
  * Each week's indexed qualification-cache read stops once its goal is met,
- * without scanning rejected Sessions or their children. The tracking release
+ * without scanning rejected Workouts or their children. The tracking release
  * bounds the total walk without truncating any legitimate retained history.
  * `now` and `trackingStartedAt` are clock seams for historical fixtures;
  * public callers never supply either one.

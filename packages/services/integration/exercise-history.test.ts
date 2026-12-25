@@ -14,7 +14,7 @@ import {
 import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { getExerciseHistory } from "../src/exercises";
+import { getExerciseHistory } from "../src/exercise-history";
 import { deleteTestUsers } from "./delete-test-users";
 
 /**
@@ -34,22 +34,22 @@ interface SeedSet {
   weight: number | null;
 }
 
-interface SeededSession {
+interface SeededWorkout {
   planId: string;
-  sessionExerciseId: string;
-  sessionId: string;
+  workoutExerciseId: string;
+  workoutId: string;
   routineId: string;
 }
 
 /**
- * A Plan with one Routine and a Workout Session of it, holding one entry of
+ * A Plan with one Routine and a Workout of it, holding one entry of
  * `alphaSlug` with the given sets, each with targets (8 reps at 70).
  */
-const seedSession = async (
+const seedWorkout = async (
   userId: string,
   startedAt: string,
   sets: SeedSet[]
-): Promise<SeededSession> =>
+): Promise<SeededWorkout> =>
   await withService(async (tx) => {
     const [plan] = await tx
       .insert(plans)
@@ -72,7 +72,7 @@ const seedSession = async (
       })
       .returning({ id: routines.id });
 
-    const [session] = await tx
+    const [workout] = await tx
       .insert(workouts)
       .values({
         finishedAt: startedAt,
@@ -83,13 +83,13 @@ const seedSession = async (
       })
       .returning({ id: workouts.id });
 
-    const [sessionExercise] = await tx
+    const [workoutExercise] = await tx
       .insert(workoutExercises)
       .values({
         createdAt: startedAt,
         exerciseSlug: alphaSlug,
         order: 1,
-        workoutId: session.id,
+        workoutId: workout.id,
       })
       .returning({ id: workoutExercises.id });
 
@@ -102,15 +102,15 @@ const seedSession = async (
           repsRecommended: 8,
           weightCompleted: weight === null ? null : String(weight),
           weightRecommended: "70",
-          workoutExerciseId: sessionExercise.id,
+          workoutExerciseId: workoutExercise.id,
         }))
         .toReversed()
     );
 
     return {
       planId: plan.id,
-      sessionExerciseId: sessionExercise.id,
-      sessionId: session.id,
+      workoutExerciseId: workoutExercise.id,
+      workoutId: workout.id,
       routineId: routine.id,
     };
   });
@@ -123,10 +123,10 @@ const logged = (reps: number, weight: number | null): SeedSet => ({
 /** A set nobody logged: no reps, no weight. */
 const unlogged: SeedSet = { reps: null, weight: null };
 
-let older: SeededSession;
-let bodyweight: SeededSession;
-let newer: SeededSession;
-let intruders: SeededSession;
+let older: SeededWorkout;
+let bodyweight: SeededWorkout;
+let newer: SeededWorkout;
+let intruders: SeededWorkout;
 
 const history = async (userId: string, limit = 10, offset = 0) =>
   await asUser(
@@ -141,21 +141,21 @@ const history = async (userId: string, limit = 10, offset = 0) =>
 
 describe("exercise history", () => {
   beforeAll(async () => {
-    older = await seedSession(owner, "2026-10-01T10:00:00+00:00", [
+    older = await seedWorkout(owner, "2026-10-01T10:00:00+00:00", [
       logged(8, 75),
       logged(7, 80),
       unlogged,
     ]);
     // bodyweight: reps logged, no weight — counted all the same
-    bodyweight = await seedSession(owner, "2026-10-02T10:00:00+00:00", [
+    bodyweight = await seedWorkout(owner, "2026-10-02T10:00:00+00:00", [
       logged(12, null),
     ]);
-    newer = await seedSession(owner, "2026-10-03T10:00:00+00:00", [
+    newer = await seedWorkout(owner, "2026-10-03T10:00:00+00:00", [
       logged(5, 85),
     ]);
     // nothing logged at all: left out
-    await seedSession(owner, "2026-10-04T10:00:00+00:00", [unlogged, unlogged]);
-    intruders = await seedSession(intruder, "2026-10-05T10:00:00+00:00", [
+    await seedWorkout(owner, "2026-10-04T10:00:00+00:00", [unlogged, unlogged]);
+    intruders = await seedWorkout(intruder, "2026-10-05T10:00:00+00:00", [
       logged(10, 200),
     ]);
   });
@@ -170,10 +170,8 @@ describe("exercise history", () => {
     await expect(history(owner)).resolves.toStrictEqual({
       entries: [
         {
-          finished_at: "2026-10-03T10:00:00+00:00",
           plan: { id: newer.planId, name: "Plan 2026-10-03T10:00:00+00:00" },
-          session_exercise_id: newer.sessionExerciseId,
-          session_id: newer.sessionId,
+          id: newer.workoutExerciseId,
           sets: [
             {
               id: setId,
@@ -186,17 +184,19 @@ describe("exercise history", () => {
               weight_recommended: 70,
             },
           ],
-          started_at: "2026-10-03T10:00:00+00:00",
           routine: { id: newer.routineId, name: "Day A" },
+          workout: {
+            finished_at: "2026-10-03T10:00:00+00:00",
+            id: newer.workoutId,
+            started_at: "2026-10-03T10:00:00+00:00",
+          },
         },
         {
-          finished_at: "2026-10-02T10:00:00+00:00",
           plan: {
             id: bodyweight.planId,
             name: "Plan 2026-10-02T10:00:00+00:00",
           },
-          session_exercise_id: bodyweight.sessionExerciseId,
-          session_id: bodyweight.sessionId,
+          id: bodyweight.workoutExerciseId,
           // a bodyweight set: logged reps, no weight
           sets: [
             expect.objectContaining({
@@ -205,21 +205,27 @@ describe("exercise history", () => {
               weight_completed: null,
             }),
           ],
-          started_at: "2026-10-02T10:00:00+00:00",
           routine: { id: bodyweight.routineId, name: "Day A" },
+          workout: {
+            finished_at: "2026-10-02T10:00:00+00:00",
+            id: bodyweight.workoutId,
+            started_at: "2026-10-02T10:00:00+00:00",
+          },
         },
         {
-          finished_at: "2026-10-01T10:00:00+00:00",
           plan: { id: older.planId, name: "Plan 2026-10-01T10:00:00+00:00" },
-          session_exercise_id: older.sessionExerciseId,
-          session_id: older.sessionId,
+          id: older.workoutExerciseId,
           // the third set was never logged: left out
           sets: [
             expect.objectContaining({ order: 1, weight_completed: 75 }),
             expect.objectContaining({ order: 2, weight_completed: 80 }),
           ],
-          started_at: "2026-10-01T10:00:00+00:00",
           routine: { id: older.routineId, name: "Day A" },
+          workout: {
+            finished_at: "2026-10-01T10:00:00+00:00",
+            id: older.workoutId,
+            started_at: "2026-10-01T10:00:00+00:00",
+          },
         },
       ],
       total: 3,
@@ -237,13 +243,13 @@ describe("exercise history", () => {
     const first = await history(owner, 2);
     const second = await history(owner, 2, 2);
 
-    expect(first.entries.map((entry) => entry.session_id)).toStrictEqual([
-      newer.sessionId,
-      bodyweight.sessionId,
+    expect(first.entries.map((entry) => entry.workout.id)).toStrictEqual([
+      newer.workoutId,
+      bodyweight.workoutId,
     ]);
     expect(first.total).toBe(3);
-    expect(second.entries.map((entry) => entry.session_id)).toStrictEqual([
-      older.sessionId,
+    expect(second.entries.map((entry) => entry.workout.id)).toStrictEqual([
+      older.workoutId,
     ]);
     expect(second.total).toBe(3);
   });
@@ -269,10 +275,10 @@ describe("exercise history", () => {
     ).resolves.toStrictEqual({ entries: [], total: 0 });
   });
 
-  it("never includes another User's Workout Sessions", async () => {
+  it("never includes another User's Workouts", async () => {
     const theirs = await history(intruder);
-    expect(theirs.entries.map((entry) => entry.session_id)).toStrictEqual([
-      intruders.sessionId,
+    expect(theirs.entries.map((entry) => entry.workout.id)).toStrictEqual([
+      intruders.workoutId,
     ]);
     await expect(
       asUser(
@@ -287,8 +293,8 @@ describe("exercise history", () => {
     ).resolves.toStrictEqual({ entries: [], total: 0 });
   });
 
-  it("shows a Workout Session whose Plan and Routine are gone without them", async () => {
-    const orphan = await seedSession(owner, "2026-09-01T10:00:00+00:00", [
+  it("shows a Workout whose Plan and Routine are gone without them", async () => {
+    const orphan = await seedWorkout(owner, "2026-09-01T10:00:00+00:00", [
       logged(6, 60),
     ]);
 
@@ -300,8 +306,8 @@ describe("exercise history", () => {
 
     expect(entries.at(-1)).toMatchObject({
       plan: null,
-      session_id: orphan.sessionId,
       routine: null,
+      workout: { id: orphan.workoutId },
     });
   });
 });

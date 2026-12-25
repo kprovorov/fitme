@@ -8,10 +8,7 @@ import { deleteUserData } from "../src/delete-user-data";
 import { activatePlan, createPlan, deletePlan, updatePlan } from "../src/plans";
 import type { NewPlan } from "../src/plans";
 import { listWeeklyGoalChanges, recordWeeklyGoal } from "../src/weekly-goals";
-import {
-  finishWorkoutSession,
-  startWorkoutSession,
-} from "../src/workout-sessions";
+import { finishWorkout, startWorkout } from "../src/workouts";
 import { deleteTestUsers, withUserTablesLocked } from "./delete-test-users";
 
 /**
@@ -250,22 +247,21 @@ describe("the Weekly goal log", () => {
 
     const started = await asUser(
       userId,
-      async (tx) =>
-        await startWorkoutSession(tx, created?.routines[0]?.id ?? "")
+      async (tx) => await startWorkout(tx, created?.routines[0]?.id ?? "")
     );
 
     if (started.status !== "started") {
-      throw new Error(`Expected a started session, got ${started.status}`);
+      throw new Error(`Expected a started workout, got ${started.status}`);
     }
 
     await asUser(
       userId,
-      async (tx) => await finishWorkoutSession(tx, started.session.id)
+      async (tx) => await finishWorkout(tx, started.workout.id)
     );
     // A repeated finish changes nothing, and records nothing more
     await asUser(
       userId,
-      async (tx) => await finishWorkoutSession(tx, started.session.id)
+      async (tx) => await finishWorkout(tx, started.workout.id)
     );
 
     await expect(targets(userId)).resolves.toStrictEqual([4]);

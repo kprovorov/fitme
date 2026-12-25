@@ -1,28 +1,23 @@
-import {
-  plans,
-  workoutExerciseSets,
-  workoutExercises,
-  workouts,
-  routines,
-} from "@fitme/db";
 import type { Transaction } from "@fitme/db";
-import { and, asc, count, desc, eq, exists, isNotNull, sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
 
-import { jsonTimestamp } from "./json-timestamp";
+import { getExerciseHistory as getHistory } from "./exercise-history";
+import type {
+  ExerciseHistoryEntry as HistoryEntry,
+  ExerciseHistoryQuery,
+  ExerciseHistorySet,
+} from "./exercise-history";
 
-export interface ExerciseHistorySet {
-  id: string;
-  logged_at: string | null;
-  /** The User's note on the set (`GLOSSARY.md`, Note), `null` for none. */
-  note: string | null;
-  order: number;
-  reps_completed: number | null;
-  reps_recommended: number | null;
-  /** `null` for a bodyweight set, which logs no weight. */
-  weight_completed: number | null;
-  weight_recommended: number | null;
-}
+/**
+ * An Exercise's history (`./exercise-history`) as it was answered before ADR
+ * 0036, each entry flat with its Workout Session's fields, for the apps that
+ * haven't moved yet. It only translates names, holds no logic of its own, and
+ * goes once every app calls `./exercise-history`.
+ */
+
+export type {
+  ExerciseHistoryQuery,
+  ExerciseHistorySet,
+} from "./exercise-history";
 
 /** One time the Exercise appeared in one of the User's Workout Sessions. */
 export interface ExerciseHistoryEntry {
@@ -37,158 +32,35 @@ export interface ExerciseHistoryEntry {
   started_at: string;
 }
 
-export interface ExerciseHistoryQuery {
-  /** The Exercise, by its Exercise slug. */
-  exerciseSlug: string;
-  /** Maximum number of entries. */
-  limit: number;
-  /** How many entries to skip. */
-  offset: number;
-}
-
 export interface ExerciseHistoryPage {
   entries: ExerciseHistoryEntry[];
   /** How many entries match, across every page. */
   total: number;
 }
 
-/**
- * A set counts once its reps are logged. A bodyweight set logs no weight, so
- * the weight says nothing about whether it was done.
- */
-const isLogged = isNotNull(workoutExerciseSets.repsCompleted);
+/** The keys keep their old order: MCP serialises an entry as it is. */
+const inOldNames = ({
+  id,
+  plan,
+  routine,
+  sets,
+  workout,
+}: HistoryEntry): ExerciseHistoryEntry => ({
+  finished_at: workout.finished_at,
+  session_exercise_id: id,
+  session_id: workout.id,
+  started_at: workout.started_at,
+  plan,
+  routine,
+  sets,
+});
 
-/** numeric columns arrive as strings; PostgREST returned numbers */
-const asNumber = (value: string | null) =>
-  value === null ? null : Number(value);
-
-const countEntries = async (tx: Transaction, where: SQL | undefined) => {
-  const [{ total }] = await tx
-    .select({ total: count() })
-    .from(workoutExercises)
-    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-    .where(where);
-
-  return total;
-};
-
-/**
- * A page of the User's logged sets for one Exercise, newest Workout Session
- * first, in `tx` (from `asUser`). A set counts once its reps are logged, a
- * bodyweight set (no weight) included; an entry with no counted set is left
- * out, of the page and of `total` alike. Only the User's own Workout Sessions
- * count; RLS hides everyone else's too. An unknown slug, and an offset past
- * the end, answer an empty page.
- */
 export const getExerciseHistory = async (
   tx: Transaction,
   userId: string,
-  { exerciseSlug, limit, offset }: ExerciseHistoryQuery
+  query: ExerciseHistoryQuery
 ): Promise<ExerciseHistoryPage> => {
-  const matches = and(
-    eq(workoutExercises.exerciseSlug, exerciseSlug),
-    eq(workouts.userId, userId),
-    exists(
-      tx
-        .select({ one: sql`1` })
-        .from(workoutExerciseSets)
-        .where(
-          and(
-            eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id),
-            isLogged
-          )
-        )
-    )
-  );
+  const { entries, total } = await getHistory(tx, userId, query);
 
-  // Newest Workout Session first; an Exercise added to one session twice
-  // keeps its place in it.
-  const newest = [
-    desc(workouts.startedAt),
-    desc(workouts.id),
-    asc(workoutExercises.order),
-    asc(workoutExercises.id),
-  ] as const;
-
-  const page = tx
-    .select({
-      id: workoutExercises.id,
-      // counted in the page's own statement, so it matches the rows
-      total: sql<number>`(count(*) over ())::int`.mapWith(Number).as("total"),
-    })
-    .from(workoutExercises)
-    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-    .where(matches)
-    .orderBy(...newest)
-    .limit(limit)
-    .offset(offset)
-    .as("page");
-
-  const rows = await tx
-    .select({
-      entry: {
-        finished_at: jsonTimestamp(workouts.finishedAt),
-        session_exercise_id: workoutExercises.id,
-        session_id: workouts.id,
-        // startedAt is NOT NULL, so its JSON text is always a string.
-        started_at: sql<string>`to_json(${workouts.startedAt}) #>> '{}'`,
-      },
-      plan: { id: plans.id, name: plans.name },
-      set: {
-        id: workoutExerciseSets.id,
-        logged_at: jsonTimestamp(workoutExerciseSets.loggedAt),
-        note: workoutExerciseSets.note,
-        order: workoutExerciseSets.order,
-        reps_completed: workoutExerciseSets.repsCompleted,
-        reps_recommended: workoutExerciseSets.repsRecommended,
-        weight_completed: workoutExerciseSets.weightCompleted,
-        weight_recommended: workoutExerciseSets.weightRecommended,
-      },
-      routine: { id: routines.id, name: routines.name },
-      total: page.total,
-    })
-    .from(workoutExercises)
-    .innerJoin(page, eq(page.id, workoutExercises.id))
-    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
-    .innerJoin(
-      workoutExerciseSets,
-      and(
-        eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id),
-        isLogged
-      )
-    )
-    .leftJoin(routines, eq(routines.id, workouts.routineId))
-    .leftJoin(plans, eq(plans.id, workouts.planId))
-    .orderBy(
-      ...newest,
-      asc(workoutExerciseSets.order),
-      asc(workoutExerciseSets.id)
-    );
-
-  const entries = new Map<string, ExerciseHistoryEntry>();
-
-  for (const { entry, plan, routine, set } of rows) {
-    const current = entries.get(entry.session_exercise_id) ?? {
-      ...entry,
-      plan,
-      routine,
-      sets: [],
-    };
-
-    current.sets.push({
-      ...set,
-      weight_completed: asNumber(set.weight_completed),
-      weight_recommended: asNumber(set.weight_recommended),
-    });
-    entries.set(entry.session_exercise_id, current);
-  }
-
-  const [first] = rows;
-
-  return {
-    entries: [...entries.values()],
-    // An empty page has no row to carry the total: count on its own (no rows
-    // to disagree with).
-    total: first === undefined ? await countEntries(tx, matches) : first.total,
-  };
+  return { entries: entries.map(inOldNames), total };
 };
