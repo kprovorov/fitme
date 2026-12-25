@@ -77,7 +77,7 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Arnold Attachment Sent | `count` | `apps/mobile/app/(tabs)/arnold/index.tsx` |
 | Arnold Message Sent | none (never the message's text or its photos) | `apps/mobile/app/(tabs)/arnold/index.tsx` (once Arnold has taken the message: typed, a starter prompt or the planner's) |
 | Exercise Added | `exercise_slug`, `session_id` | `apps/mobile/app/workouts/[workoutId]/exercise-picker.tsx` |
-| Exercise Deleted | `exercise_id`, `session_id` | `apps/mobile/components/views/workout-session-view.tsx` |
+| Exercise Deleted | `exercise_id`, `session_id` | `apps/mobile/components/views/workout-view.tsx` |
 | Exercise Replaced | `exercise_slug`, `session_id` | `apps/mobile/app/workouts/[workoutId]/exercise-picker.tsx` |
 | Note Cleared | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-set-notes.ts` |
 | Note Saved | `target` (`exercise` or `set`) | `apps/mobile/hooks/mutations/exercise-notes.ts`, `apps/mobile/hooks/mutations/workout-set-notes.ts` |
@@ -89,12 +89,12 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Plan Proposal Declined | `kind` (`change` or `new_plan`), `routine_count`, `exercise_count`, `set_count` | `apps/mobile/components/chat/cards/plan-proposal-card.tsx` |
 | Plan Proposal Suggested | `kind` (`change` or `new_plan`), `routine_count`, `exercise_count`, `set_count` | `apps/mobile/hooks/arnold-plan-proposals.ts` (a proposal arriving live, not one a reopened screen replays) |
 | Plan Saved | `plan_id`, `source` (`builder` or `arnold`) | `apps/mobile/hooks/queries/plans.ts` |
-| Plan Update Accepted | `plan_id`, `routine_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx` |
-| Plan Update Declined | `plan_id`, `routine_id`, `workout_session_id` | `apps/mobile/components/workout-sessions/plan-update-sheet.tsx` |
+| Plan Update Accepted | `plan_id`, `routine_id`, `workout_session_id` | `apps/mobile/components/workouts/plan-update-sheet.tsx` |
+| Plan Update Declined | `plan_id`, `routine_id`, `workout_session_id` | `apps/mobile/components/workouts/plan-update-sheet.tsx` |
 | Plan Update Suggested | `plan_id`, `routine_id`, `workout_session_id`, and a count per change kind: `replace_exercise`, `add_exercise`, `remove_exercise` | `apps/mobile/hooks/finish-workout.ts` |
 | Profile Filled | `age`, `gender`, `weight_unit` (holds the measurement system) | `apps/mobile/app/onboarding/profile.tsx` |
 | Set Removed | `exercise_id`, `logged`, `session_id` | `apps/mobile/hooks/remove-workout-set.ts` |
-| Set Tracked | `exercise_id` | `apps/mobile/components/views/workout-session-exercise-set-row-view.tsx` |
+| Set Tracked | `exercise_id` | `apps/mobile/components/views/workout-exercise-set-row-view.tsx` |
 | User Deleted Account | none | `apps/mobile/hooks/mutations/auth.ts` (sent anonymously, after the reset) |
 | User Logged In | none | `apps/mobile/components/views/login-view.tsx`, `apps/mobile/components/views/verify-code-view.tsx`, `apps/mobile/hooks/native-social-auth.ts` |
 | User Logged Out | none | `apps/mobile/hooks/mutations/auth.ts` (sent before the sign-out) |
