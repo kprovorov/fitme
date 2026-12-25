@@ -353,8 +353,8 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
     expect(status).toBe(200);
 
     const [readA, readB] = await Promise.all([
-      request(`/v1/workout-sessions/${sessionA}`, owner),
-      request(`/v1/workout-sessions/${sessionB}`, owner),
+      request(`/v1/workouts/${sessionA}`, owner),
+      request(`/v1/workouts/${sessionB}`, owner),
     ]);
 
     expect(readA.body.data).toMatchObject({
@@ -386,25 +386,23 @@ describe("pUT /v1/plans/{id} against the local stack", () => {
 
     expect(status).toBe(200);
 
-    const open = await request(`/v1/workout-sessions/${sessionId}`, owner);
+    const open = await request(`/v1/workouts/${sessionId}`, owner);
     expect(open.body.data).toMatchObject({
       routine: null,
       status: "in_progress",
     });
     const setId = open.body.data.exercises[0].sets[1].id;
 
-    const logged = await request(`/v1/workout-session-sets/${setId}`, owner, {
+    const logged = await request(`/v1/workout-sets/${setId}`, owner, {
       body: { reps_completed: 6, weight_completed: 85 },
       method: "PATCH",
     });
 
     expect(logged.status).toBe(200);
 
-    const finished = await request(
-      `/v1/workout-sessions/${sessionId}/finish`,
-      owner,
-      { method: "POST" }
-    );
+    const finished = await request(`/v1/workouts/${sessionId}/finish`, owner, {
+      method: "POST",
+    });
 
     expect(finished.status).toBe(200);
     expect(finished.body.data.status).toBe("finished");

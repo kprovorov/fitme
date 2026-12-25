@@ -876,7 +876,7 @@ describe.each(workoutPaths)(
     };
 
     it("appends the Exercise and answers 201 with it, its sets and the weight unit", async () => {
-      const storedExercise = { ...added, workout_session_id: WORKOUT_ID };
+      const storedExercise = { ...added, workout_id: WORKOUT_ID };
 
       const { calls, services } = recording("addExerciseToWorkout", {
         value: {
