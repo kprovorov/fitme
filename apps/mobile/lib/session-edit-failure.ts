@@ -5,7 +5,8 @@ import type { TFunction } from "i18next";
  * Whether the API refused a write because its Workout is finished (a 409):
  * `workout_finished` from `/v1/workouts`, `session_finished` from the
  * `/v1/workout-session-exercises` and `/v1/workout-session-sets` paths the
- * app still writes an Exercise and a set through (ADR 0036).
+ * app still replaces and removes an Exercise and writes a set through (ADR
+ * 0036).
  */
 export const isWorkoutFinishedRefusal = (error: ApiError): boolean =>
   error.code === "workout_finished" || error.code === "session_finished";

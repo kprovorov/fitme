@@ -122,7 +122,7 @@ const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
  * Each failure the alerts name, the Ukrainian message for it, and how adding
  * an Exercise fails when `/v1/workouts` names that failure differently.
  */
-const failures: [Failure, string, Failure?][] = [
+const failures: [failure: Failure, message: string, addFailure?: Failure][] = [
   [
     { code: "library_unavailable", status: 503 },
     "Бібліотека вправ зараз недоступна. Спробуйте ще раз.",
