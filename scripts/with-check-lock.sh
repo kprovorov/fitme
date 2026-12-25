@@ -18,7 +18,9 @@
 #                       and tsgolint use (default 2): exported as
 #                       VITEST_MAX_WORKERS and GOMAXPROCS, and read by
 #                       apps/mobile/jest.config.js, which also bounds each
-#                       worker's memory then
+#                       worker's memory then. That config and
+#                       apps/arnold/vitest.config.ts also give a test 20 s
+#                       instead of 5 when it's set (FIT-1400)
 # TURBO_CONCURRENCY     how many tasks a turbo run has at once (default 2; the
 #                       mobile Jest suite, about 1 GB a worker, runs on one
 #                       worker under turbo, jest-expo's own rule)
