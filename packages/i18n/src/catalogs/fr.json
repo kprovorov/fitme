@@ -153,7 +153,7 @@
         "bodyweightResult": "Poids du corps × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}} : {{sets}}, meilleur {{result}}",
-        "empty": "Aucun entraînement avec cet exercice pour l'instant."
+        "empty": "Aucune séance avec cet exercice pour l'instant."
       },
       "exercises": {
         "gone": "Ces exercices ne sont plus disponibles.",
@@ -653,7 +653,7 @@
       "close": "Fermer",
       "keepTrainingHint": "Ferme cette suggestion et poursuit la séance",
       "finish": "Terminer la séance",
-      "finishHint": "Termine cette séance d'entraînement",
+      "finishHint": "Termine cette séance",
       "keepTraining": "Continuer à s'entraîner"
     }
   },

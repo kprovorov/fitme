@@ -82,7 +82,7 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
                     disabled={isDiscarding}
                     fill={false}
                     isLoading={isFinishing}
-                    label={t("workoutSession.finish")}
+                    label={t("workout.finish")}
                     onPress={() => confirmFinish(discard)}
                     size="lg"
                     testID="finish-workout-button"
@@ -105,7 +105,7 @@ const WorkoutSessionScreen = ({ sessionId }: WorkoutSessionScreenProps) => {
         <SessionUnavailable
           error={error}
           onRetry={retry}
-          title={t("workoutSession.loadErrorTitle")}
+          title={t("workout.loadErrorTitle")}
         />
       );
     }

@@ -147,7 +147,7 @@
         "bodyweightResult": "自重 × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}：{{sets}}，最佳 {{result}}",
-        "empty": "还没有此动作的训练记录。"
+        "empty": "还没有包含此动作的训练。"
       },
       "exercises": {
         "gone": "这些动作已不可用。",

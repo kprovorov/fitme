@@ -150,7 +150,7 @@
         "bodyweightResult": "Bodyweight × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}: {{sets}}, best {{result}}",
-        "empty": "No sessions of this Exercise yet."
+        "empty": "No workouts with this Exercise yet."
       },
       "exercises": {
         "gone": "These Exercises aren't available anymore.",
@@ -626,7 +626,7 @@
       "close": "Close",
       "keepTrainingHint": "Closes this suggestion and keeps the workout going",
       "finish": "Finish Workout",
-      "finishHint": "Finishes this workout session",
+      "finishHint": "Finishes this workout",
       "keepTraining": "Keep Training"
     }
   },
@@ -648,7 +648,7 @@
   "history": {
     "empty": {
       "title": "No workouts yet",
-      "body": "Finish your first session and it shows up here with time, sets, volume and PRs.",
+      "body": "Finish your first workout and it shows up here with time, sets, volume and PRs.",
       "start": "Start {{name}}",
       "nextUp": "Next up in {{plan}} · {{exercises}}",
       "resume": "Resume Workout",

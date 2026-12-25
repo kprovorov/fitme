@@ -120,7 +120,7 @@ const ExerciseTab = ({
 
   return (
     <Pressable
-      accessibilityLabel={t("workoutSessionExercise.tab", {
+      accessibilityLabel={t("workoutExercise.tab", {
         exercise: exercise.name,
         logged: progress.logged,
         total: progress.total,
@@ -163,7 +163,7 @@ const AddExerciseTab = ({
 
   return (
     <Pressable
-      accessibilityLabel={t("workoutSession.addExercise")}
+      accessibilityLabel={t("workout.addExercise")}
       accessibilityRole="button"
       className="p-1.5"
       onPress={onPress}

@@ -156,7 +156,7 @@
         "bodyweightResult": "Власна вага × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}: {{sets}}, найкраще {{result}}",
-        "empty": "Ще немає занять із цією вправою."
+        "empty": "Ще немає тренувань із цією вправою."
       },
       "exercises": {
         "gone": "Ці вправи більше недоступні.",

@@ -9,17 +9,17 @@ export const isWorkoutFinishedRefusal = (error: ApiError): boolean =>
 export const sessionEditFailureMessage = (t: TFunction, error: unknown) => {
   if (error instanceof ApiError) {
     if (error.code === "library_unavailable") {
-      return t("workoutSession.editFailed.libraryUnavailable");
+      return t("workout.editFailed.libraryUnavailable");
     }
 
     if (isWorkoutFinishedRefusal(error)) {
-      return t("workoutSession.editFailed.sessionFinished");
+      return t("workout.editFailed.workoutFinished");
     }
   }
 
   const waitSeconds = rateLimitedFor(error);
 
   return waitSeconds === null
-    ? t("workoutSession.editFailed.generic")
-    : t("workoutSession.editFailed.rateLimited", { seconds: waitSeconds });
+    ? t("workout.editFailed.generic")
+    : t("workout.editFailed.rateLimited", { seconds: waitSeconds });
 };

@@ -277,13 +277,13 @@ describe.each([
   {
     composer: "Message Arnold",
     device: "en-US",
-    failed: "Couldn't load this Workout Session",
-    gone: "This Workout Session isn't available anymore.",
+    failed: "Couldn't load this Workout",
+    gone: "This Workout isn't available anymore.",
     inProgress: "In progress",
     label: "Workout session-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms",
     labelWithRecord:
       "Workout session-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms. Personal record: Bench press, 100 kilograms × 5 reps",
-    loading: "Loading workout session",
+    loading: "Loading workout",
     name: "English",
     poundsRecord: "Bench press, 220.46 pounds × 5 reps",
     record: "PR",
@@ -293,14 +293,14 @@ describe.each([
   {
     composer: "Повідомлення для Arnold",
     device: "uk-UA",
-    failed: "Не вдалося завантажити заняття",
-    gone: "Це заняття більше недоступне.",
+    failed: "Не вдалося завантажити тренування",
+    gone: "Це тренування більше недоступне.",
     inProgress: "Триває",
     label:
       "Workout session-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів",
     labelWithRecord:
       "Workout session-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів. Особистий рекорд: Bench press, 100 кілограмів × 5 повторень",
-    loading: "Завантаження заняття",
+    loading: "Завантаження тренування",
     name: "Ukrainian",
     poundsRecord: "Bench press, 220,46 фунта × 5 повторень",
     record: "Рекорд",

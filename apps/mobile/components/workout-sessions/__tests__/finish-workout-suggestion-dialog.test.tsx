@@ -2,6 +2,9 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type * as React from "react";
 
+import { setDeviceLanguages } from "~/test-utils/device-locales";
+import { InAppLanguage } from "~/test-utils/in-app-language";
+
 import { FinishWorkoutSuggestionDialog } from "../finish-workout-suggestion-dialog";
 
 // The real primitives render native SwiftUI views that can't mount under
@@ -139,10 +142,7 @@ describe("FinishWorkoutSuggestionDialog", () => {
 
     const finish = screen.getByTestId("finish-workout-suggestion-finish");
     expect(finish).toHaveProp("accessibilityLabel", "Finish Workout");
-    expect(finish).toHaveProp(
-      "accessibilityHint",
-      "Finishes this workout session"
-    );
+    expect(finish).toHaveProp("accessibilityHint", "Finishes this workout");
 
     const keepTraining = screen.getByTestId(
       "finish-workout-suggestion-keep-training"
@@ -327,5 +327,26 @@ describe("FinishWorkoutSuggestionDialog", () => {
     await fireEvent.press(screen.getByRole("button", KEEP_TRAINING));
     expect(onKeepTraining).toHaveBeenCalledTimes(1);
     expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Last: the language it syncs stays for tests rendered without the sync.
+describe("FinishWorkoutSuggestionDialog on a Ukrainian device", () => {
+  it("hints what Finish does", async () => {
+    setDeviceLanguages(["uk-UA"]);
+    await render(
+      <InAppLanguage>
+        <FinishWorkoutSuggestionDialog
+          isFinishing={false}
+          onFinish={jest.fn<Props["onFinish"]>()}
+          onKeepTraining={jest.fn()}
+          open
+        />
+      </InAppLanguage>
+    );
+
+    const finish = screen.getByTestId("finish-workout-suggestion-finish");
+    expect(finish).toHaveProp("accessibilityLabel", "Завершити тренування");
+    expect(finish).toHaveProp("accessibilityHint", "Завершує це тренування");
   });
 });

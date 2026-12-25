@@ -102,7 +102,7 @@ const putBackUnlessEnded = async (
 
   putBack();
   Alert.alert(
-    t("workoutSession.editFailed.removeSetTitle"),
+    t("workout.editFailed.removeSetTitle"),
     sessionEditFailureMessage(t, failure)
   );
 };

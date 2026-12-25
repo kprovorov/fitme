@@ -170,7 +170,7 @@ const WorkoutSessionSummaryScreen = () => {
         <SessionUnavailable
           error={error}
           onRetry={retry}
-          title={t("workoutSession.loadErrorTitle")}
+          title={t("workout.loadErrorTitle")}
         />
       );
     }
