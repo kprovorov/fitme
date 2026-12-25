@@ -961,8 +961,10 @@ describe.each([
   {
     composer: "Message Arnold",
     device: "en-US",
+    history: "Reading your history…",
     name: "English",
     plan: "Reading your plan…",
+    saving: "Saving…",
     search: "Searching exercises…",
     send: "Send message",
     starter: "Build me a plan",
@@ -972,8 +974,10 @@ describe.each([
   {
     composer: "Повідомлення для Arnold",
     device: "uk-UA",
+    history: "Читаю вашу історію…",
     name: "Ukrainian",
     plan: "Читаю ваш план…",
+    saving: "Зберігаю…",
     search: "Шукаю вправи…",
     send: "Надіслати повідомлення",
     starter: "Склади мені план",
@@ -1328,6 +1332,32 @@ describe.each([
     expect(screen.queryByText(copy.working)).toBeNull();
     expect(screen.queryByText(copy.search)).toBeNull();
     expect(screen.queryByText(TOOL_NAMES)).toBeNull();
+  });
+
+  it.each([
+    { line: copy.history, tool: "show_workout" },
+    { line: copy.history, tool: "get_open_workout" },
+    { line: copy.saving, tool: "remove_set_from_workout" },
+    { line: copy.saving, tool: "set_workout_set_note" },
+  ])("says what he's doing while $tool runs", async ({ line, tool }) => {
+    const release = fakeArnold.holdNextToolCall({ name: tool, output: {} });
+
+    await mount();
+    await send("My last workout");
+
+    await expect(screen.findByText(line)).resolves.toBeTruthy();
+    expect(screen.queryByText(new RegExp(tool, "u"))).toBeNull();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).toBeTruthy();
+    });
+    await settle(queryClient);
+
+    expect(screen.queryByText(line)).toBeNull();
   });
 
   it("keeps Working… in the pause after a narrated tool", async () => {

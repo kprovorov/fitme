@@ -690,6 +690,14 @@ describe("arnoldEdits", () => {
           toolCall("c", {
             result: { note: "Felt heavy", success: true },
             toolName: "set_workout_session_set_note",
+          }),
+          toolCall("d", {
+            result: { set_id: "s", success: true },
+            toolName: "remove_set_from_workout",
+          }),
+          toolCall("e", {
+            result: { note: "Felt heavy", success: true },
+            toolName: "set_workout_set_note",
           })
         ),
       ])
@@ -697,6 +705,8 @@ describe("arnoldEdits", () => {
       { tool: "remove_set_from_workout_session", toolCallId: "a" },
       { tool: "set_exercise_note", toolCallId: "b" },
       { tool: "set_workout_session_set_note", toolCallId: "c" },
+      { tool: "remove_set_from_workout", toolCallId: "d" },
+      { tool: "set_workout_set_note", toolCallId: "e" },
     ]);
   });
 

@@ -1,9 +1,10 @@
 /**
  * What Arnold changes is read again, so the User sees it when they're back
- * on the screen showing it: a set removed from the open Workout Session
- * (`remove_set_from_workout_session`, FIT-805), an Exercise note
- * (`set_exercise_note`) and a set's note (`set_workout_session_set_note`,
- * FIT-839). The real Arnold screen over the fake Arnold, whose turn calls the
+ * on the screen showing it: a set removed from the open Workout
+ * (`remove_set_from_workout`, FIT-805), an Exercise note
+ * (`set_exercise_note`) and a set's note (`set_workout_set_note`, FIT-839),
+ * the first and the last under their old names too (ADR 0036:
+ * `remove_set_from_workout_session`, `set_workout_session_set_note`). The real Arnold screen over the fake Arnold, whose turn calls the
  * tool, beside mounted reads over the fake Public API, whose requests a test
  * counts. An `{ error }` result, a failed call, another tool and a reopened
  * Conversation's replayed result read nothing.
@@ -199,12 +200,12 @@ const OPEN_SESSION_ROUTE = "GET /v1/workout-sessions";
 const COMPOSER = "Message Arnold";
 const SEND = "Send message";
 
-/** What the tool answers when it removed the set. */
-const removed: FakeToolCall = {
+/** What the tool answers when it removed the set, under either name. */
+const removedBy = (name: string): FakeToolCall => ({
   input: { set_id: SET_ID },
-  name: "remove_set_from_workout_session",
+  name,
   output: { set_id: SET_ID, success: true },
-};
+});
 
 /** The Workout Session's sets as a screen of it would show them. */
 const SessionSets = () => {
@@ -328,116 +329,121 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_ARNOLD_URL = fakeArnold.baseUrl;
 });
 
-describe("a set Arnold removes from the open Workout Session", () => {
-  it("reads the Workout Session again, so the set shows as gone", async () => {
-    await mount();
+describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
+  "a set Arnold removes from the open Workout with %s",
+  (tool) => {
+    const removed = removedBy(tool);
 
-    expect(screen.getByText("Sets: 3")).toBeTruthy();
+    it("reads the Workout Session again, so the set shows as gone", async () => {
+      await mount();
 
-    const before = reads();
-    const openBefore = fakePublicApi.count(OPEN_SESSION_ROUTE);
-    removeOnServer();
-    fakeArnold.callToolsNextTurn([removed]);
-    await send("Remove my second squat set");
+      expect(screen.getByText("Sets: 3")).toBeTruthy();
 
-    expect(screen.getByText("Sets: 2")).toBeTruthy();
-    expect(reads()).toBe(before + 1);
-    expect(fakePublicApi.count(OPEN_SESSION_ROUTE)).toBe(openBefore + 1);
-  });
+      const before = reads();
+      const openBefore = fakePublicApi.count(OPEN_SESSION_ROUTE);
+      removeOnServer();
+      fakeArnold.callToolsNextTurn([removed]);
+      await send("Remove my second squat set");
 
-  it("leaves a Workout Session no screen shows stale, for the next one to open", async () => {
-    await mount({ session: false });
-    // Read once, as a screen that has since closed did.
-    const key = useWorkoutSessionQuery.getKey({ sessionId: SESSION_ID });
-    await queryClient.fetchQuery(
-      useWorkoutSessionQuery.getFetchOptions({ sessionId: SESSION_ID })
-    );
-
-    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
-
-    fakeArnold.callToolsNextTurn([removed]);
-    await send("Remove my second squat set");
-
-    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
-  });
-
-  it.each<{ call: FakeToolCall; name: string }>([
-    {
-      call: {
-        input: { set_id: SET_ID },
-        name: "remove_set_from_workout_session",
-        output: {
-          error: "Set not found: it doesn't exist or was already removed",
-        },
-      },
-      name: "an { error } result",
-    },
-    {
-      call: {
-        error: "The database is down",
-        input: { set_id: SET_ID },
-        name: "remove_set_from_workout_session",
-      },
-      name: "a failed call",
-    },
-    {
-      call: {
-        input: { set_id: SET_ID },
-        name: "remove_set_from_exercise",
-        output: { success: true },
-      },
-      name: "another tool",
-    },
-  ])("reads nothing after $name", async ({ call }) => {
-    await mount();
-    const before = reads();
-    fakeArnold.callToolsNextTurn([call]);
-    await send("Remove a set");
-
-    expect(reads()).toBe(before);
-    expect(screen.getByText("Sets: 3")).toBeTruthy();
-  });
-
-  it("counts each result once: later turns and a reopened Conversation read nothing more", async () => {
-    const view = await mount();
-    fakeArnold.callToolsNextTurn([removed]);
-    await send("Remove my second squat set");
-    const afterRemoval = reads();
-    await send("Thanks");
-
-    expect(reads()).toBe(afterRemoval);
-
-    // The Arnold screen closes and opens again on the saved Conversation,
-    // which replays the removal, while the Workout Session stays read.
-    await view.rerender(tree({ arnold: false }));
-    await settle(queryClient);
-    await view.rerender(tree({}));
-
-    await waitFor(() => {
-      expect(screen.getAllByText(FAKE_ARNOLD_REPLY)).toHaveLength(2);
+      expect(screen.getByText("Sets: 2")).toBeTruthy();
+      expect(reads()).toBe(before + 1);
+      expect(fakePublicApi.count(OPEN_SESSION_ROUTE)).toBe(openBefore + 1);
     });
-    await settle(queryClient);
 
-    expect(reads()).toBe(afterRemoval);
+    it("leaves a Workout Session no screen shows stale, for the next one to open", async () => {
+      await mount({ session: false });
+      // Read once, as a screen that has since closed did.
+      const key = useWorkoutSessionQuery.getKey({ sessionId: SESSION_ID });
+      await queryClient.fetchQuery(
+        useWorkoutSessionQuery.getFetchOptions({ sessionId: SESSION_ID })
+      );
 
-    await send("And now?");
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
 
-    expect(reads()).toBe(afterRemoval);
-  });
+      fakeArnold.callToolsNextTurn([removed]);
+      await send("Remove my second squat set");
 
-  it("still shows the plan card", async () => {
-    await mount();
-    fakeArnold.callToolsNextTurn([
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    });
+
+    it.each<{ call: FakeToolCall; name: string }>([
       {
-        name: "display_workout_plan",
-        output: { name: "Push Pull Legs", workouts: [] },
+        call: {
+          input: { set_id: SET_ID },
+          name: tool,
+          output: {
+            error: "Set not found: it doesn't exist or was already removed",
+          },
+        },
+        name: "an { error } result",
       },
-    ]);
-    await send("Make me a plan");
+      {
+        call: {
+          error: "The database is down",
+          input: { set_id: SET_ID },
+          name: tool,
+        },
+        name: "a failed call",
+      },
+      {
+        call: {
+          input: { set_id: SET_ID },
+          name: "remove_set_from_exercise",
+          output: { success: true },
+        },
+        name: "another tool",
+      },
+    ])("reads nothing after $name", async ({ call }) => {
+      await mount();
+      const before = reads();
+      fakeArnold.callToolsNextTurn([call]);
+      await send("Remove a set");
 
-    expect(screen.getByText("Plan card: Push Pull Legs")).toBeTruthy();
-  });
-});
+      expect(reads()).toBe(before);
+      expect(screen.getByText("Sets: 3")).toBeTruthy();
+    });
+
+    it("counts each result once: later turns and a reopened Conversation read nothing more", async () => {
+      const view = await mount();
+      fakeArnold.callToolsNextTurn([removed]);
+      await send("Remove my second squat set");
+      const afterRemoval = reads();
+      await send("Thanks");
+
+      expect(reads()).toBe(afterRemoval);
+
+      // The Arnold screen closes and opens again on the saved Conversation,
+      // which replays the removal, while the Workout Session stays read.
+      await view.rerender(tree({ arnold: false }));
+      await settle(queryClient);
+      await view.rerender(tree({}));
+
+      await waitFor(() => {
+        expect(screen.getAllByText(FAKE_ARNOLD_REPLY)).toHaveLength(2);
+      });
+      await settle(queryClient);
+
+      expect(reads()).toBe(afterRemoval);
+
+      await send("And now?");
+
+      expect(reads()).toBe(afterRemoval);
+    });
+
+    it("still shows the plan card", async () => {
+      await mount();
+      fakeArnold.callToolsNextTurn([
+        {
+          name: "display_workout_plan",
+          output: { name: "Push Pull Legs", workouts: [] },
+        },
+      ]);
+      await send("Make me a plan");
+
+      expect(screen.getByText("Plan card: Push Pull Legs")).toBeTruthy();
+    });
+  }
+);
 
 const NOTES_ROUTE = "GET /v1/exercise-notes";
 const HISTORY_ROUTE = "GET /v1/workout-session-exercises";
@@ -450,12 +456,12 @@ const exerciseNoteSaved: FakeToolCall = {
   output: { exercise_slug: "squat", note: "Knees out", success: true },
 };
 
-/** What `set_workout_session_set_note` answers when it saved the note. */
-const setNoteSaved: FakeToolCall = {
+/** What the tool answers when it saved the set's note, under either name. */
+const setNoteSavedBy = (name: string): FakeToolCall => ({
   input: { current_note: "", note: "Felt heavy", set_id: LOGGED_SET_ID },
-  name: "set_workout_session_set_note",
+  name,
   output: { note: "Felt heavy", success: true },
-};
+});
 
 /** Saves the set's note on the server, as Arnold's tool does. */
 const noteSetOnServer = (note: string) => {
@@ -560,52 +566,61 @@ describe("a note Arnold writes on an Exercise", () => {
   });
 });
 
-describe("a note Arnold writes on a logged set", () => {
-  it("reads the Workout Session and the Exercise history again, and not the notes", async () => {
-    await mount({ notes: true, session: false, setNotes: true });
+describe.each(["set_workout_set_note", "set_workout_session_set_note"])(
+  "a note Arnold writes on a logged set with %s",
+  (tool) => {
+    const setNoteSaved = setNoteSavedBy(tool);
 
-    expect(screen.getByText("Set notes: -, -, -")).toBeTruthy();
-    expect(screen.getByText("History notes: -")).toBeTruthy();
+    it("reads the Workout Session and the Exercise history again, and not the notes", async () => {
+      await mount({ notes: true, session: false, setNotes: true });
 
-    const notesBefore = fakePublicApi.count(NOTES_ROUTE);
-    const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
-    const openBefore = fakePublicApi.count(OPEN_SESSION_ROUTE);
-    noteSetOnServer("Felt heavy");
-    fakeArnold.callToolsNextTurn([setNoteSaved]);
-    await send("Note on my first squat set: felt heavy");
+      expect(screen.getByText("Set notes: -, -, -")).toBeTruthy();
+      expect(screen.getByText("History notes: -")).toBeTruthy();
 
-    expect(screen.getByText("Set notes: Felt heavy, -, -")).toBeTruthy();
-    expect(screen.getByText("History notes: Felt heavy")).toBeTruthy();
-    expect(fakePublicApi.count(HISTORY_ROUTE)).toBe(historyBefore + 1);
-    expect(fakePublicApi.count(NOTES_ROUTE)).toBe(notesBefore);
-    expect(fakePublicApi.count(OPEN_SESSION_ROUTE)).toBe(openBefore);
-  });
+      const notesBefore = fakePublicApi.count(NOTES_ROUTE);
+      const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
+      const sessionBefore = reads();
+      const openBefore = fakePublicApi.count(OPEN_SESSION_ROUTE);
+      noteSetOnServer("Felt heavy");
+      fakeArnold.callToolsNextTurn([setNoteSaved]);
+      await send("Note on my first squat set: felt heavy");
 
-  it.each<{ call: FakeToolCall; name: string }>([
-    {
-      call: {
-        input: setNoteSaved.input,
-        name: "set_workout_session_set_note",
-        output: { error: "That set isn't logged yet, so it can't have a note" },
+      expect(screen.getByText("Set notes: Felt heavy, -, -")).toBeTruthy();
+      expect(screen.getByText("History notes: Felt heavy")).toBeTruthy();
+      expect(reads()).toBe(sessionBefore + 1);
+      expect(fakePublicApi.count(HISTORY_ROUTE)).toBe(historyBefore + 1);
+      expect(fakePublicApi.count(NOTES_ROUTE)).toBe(notesBefore);
+      expect(fakePublicApi.count(OPEN_SESSION_ROUTE)).toBe(openBefore);
+    });
+
+    it.each<{ call: FakeToolCall; name: string }>([
+      {
+        call: {
+          input: setNoteSaved.input,
+          name: tool,
+          output: {
+            error: "That set isn't logged yet, so it can't have a note",
+          },
+        },
+        name: "an { error } result",
       },
-      name: "an { error } result",
-    },
-    {
-      call: {
-        error: "The database is down",
-        input: setNoteSaved.input,
-        name: "set_workout_session_set_note",
+      {
+        call: {
+          error: "The database is down",
+          input: setNoteSaved.input,
+          name: tool,
+        },
+        name: "a failed call",
       },
-      name: "a failed call",
-    },
-  ])("reads nothing after $name", async ({ call }) => {
-    await mount({ session: false, setNotes: true });
-    const before = reads();
-    const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
-    fakeArnold.callToolsNextTurn([call]);
-    await send("Note on my first squat set");
+    ])("reads nothing after $name", async ({ call }) => {
+      await mount({ session: false, setNotes: true });
+      const before = reads();
+      const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
+      fakeArnold.callToolsNextTurn([call]);
+      await send("Note on my first squat set");
 
-    expect(reads()).toBe(before);
-    expect(fakePublicApi.count(HISTORY_ROUTE)).toBe(historyBefore);
-  });
-});
+      expect(reads()).toBe(before);
+      expect(fakePublicApi.count(HISTORY_ROUTE)).toBe(historyBefore);
+    });
+  }
+);

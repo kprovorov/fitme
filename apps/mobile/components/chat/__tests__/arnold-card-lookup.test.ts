@@ -1,11 +1,8 @@
 /**
- * The real card registry over `@fitme/core`'s lists, which name `workout` and
- * `show_workout` again, now meaning a Workout (ADR 0036): the build doesn't
- * announce that card yet, and a `show_workout` result a saved Conversation
- * holds, from when the name meant a Routine (ADR 0029), is still drawn as the
- * Routine card.
+ * The real card registry over `@fitme/core`'s lists: the build announces the
+ * Workout card as `workout` (ADR 0036), and still registers
+ * `show_workout_session`, its old name, for a saved Conversation's results.
  */
-import { arnoldCards } from "@fitme/core";
 import { describe, expect, it, jest } from "@jest/globals";
 
 import {
@@ -13,6 +10,7 @@ import {
   arnoldCardFor,
 } from "~/components/chat/cards/lookup";
 import { RoutineCard } from "~/components/chat/cards/routine-card";
+import { WorkoutSessionCard } from "~/components/chat/cards/workout-session-card";
 
 // The cards' imports reach Clerk; the real SDK leaves a handle open.
 jest.mock(
@@ -24,22 +22,21 @@ jest.mock(
 );
 
 describe("the card registry", () => {
-  it("draws a saved show_workout result as the Routine card, though the shared lists give the name to a Workout", () => {
-    expect(arnoldCards).toContainEqual({ id: "workout", tool: "show_workout" });
-    expect(arnoldCardFor("show_workout")).toEqual({
+  it("draws a saved show_workout_session result as the Workout card, never announcing it", () => {
+    expect(arnoldCardFor("show_workout_session")).toEqual({
       announced: false,
-      Card: RoutineCard,
+      Card: WorkoutSessionCard,
     });
   });
 
-  it("draws a show_routine result as the same card", () => {
+  it("draws a show_routine result as the Routine card", () => {
     expect(arnoldCardFor("show_routine")?.Card).toBe(RoutineCard);
   });
 
-  it("announces routine and workout_session, and not workout yet", () => {
+  it("announces routine and workout, and never workout_session", () => {
     expect(announcedArnoldCardIds()).toContain("routine");
-    expect(announcedArnoldCardIds()).toContain("workout_session");
-    expect(announcedArnoldCardIds()).not.toContain("workout");
+    expect(announcedArnoldCardIds()).toContain("workout");
+    expect(announcedArnoldCardIds()).not.toContain("workout_session");
   });
 
   it("draws nothing for a tool it doesn't register", () => {

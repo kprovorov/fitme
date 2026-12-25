@@ -71,8 +71,9 @@ const WorkoutSessionCardBody = ({ session }: { session: WorkoutSession }) => {
 };
 
 /**
- * Arnold's Workout Session card (ADR 0027), drawn from a
- * `show_workout_session` result: the Workout Session as it is now, read
+ * Arnold's Workout card (ADR 0027), drawn from a `show_workout` result, or
+ * from a `show_workout_session` one a Conversation saved before the app
+ * announced `workout` (ADR 0036): the Workout Session as it is now, read
  * through its query with the id Arnold answered, as History's row draws it
  * (date, Routine, duration, sets, volume in the session's own unit, the PR
  * badge). Tapping it opens its Workout Summary, or an open one's screen; a

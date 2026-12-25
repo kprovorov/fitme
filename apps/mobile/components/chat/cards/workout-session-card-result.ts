@@ -8,17 +8,34 @@ import type {
 
 export const WORKOUT_SESSION_CARD = "arnold-workout-session-card";
 
-/** What `show_workout_session` answers: the Workout Session's id. */
+/**
+ * What `show_workout` answers: the Workout's id. A result carrying a
+ * `plan_id`, whatever it holds, is from before 2.11.0 and its `workout_id` a
+ * Routine's, so it's never read as a Workout (ADR 0036).
+ */
+const ShownWorkout = z.object({
+  plan_id: z.never().optional(),
+  workout_id: z.string(),
+});
+
+/** What `show_workout_session` answered, the same card under its old name. */
 const ShownWorkoutSession = z.object({ workout_session_id: z.string() });
 
 /**
- * The Workout Session a `show_workout_session` result names, or `null` when
- * the result isn't one (a malformed result draws no card).
+ * The Workout a `show_workout` result, or an older `show_workout_session`
+ * one, names, or `null` when the result is neither (a malformed result draws
+ * no card).
  */
 export const shownWorkoutSessionId = (result: unknown): string | null => {
-  const parsed = ShownWorkoutSession.safeParse(result);
+  const workout = ShownWorkout.safeParse(result);
 
-  return parsed.success ? parsed.data.workout_session_id : null;
+  if (workout.success) {
+    return workout.data.workout_id;
+  }
+
+  const session = ShownWorkoutSession.safeParse(result);
+
+  return session.success ? session.data.workout_session_id : null;
 };
 
 /**
