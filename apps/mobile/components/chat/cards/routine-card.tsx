@@ -67,7 +67,7 @@ interface RoutineCardBodyProps {
 }
 
 /**
- * The Routine as it is now (Figma's `Card / Workout`): its name with a
+ * The Routine as it is now (Figma's `Card Routine`): its name with a
  * chevron, its Exercise count and planned duration, its first Exercises'
  * thumbnails (four, then "+N"), all one button opening its Routine screen,
  * then Start, Continue for its own open Workout, or the blocked Start
@@ -229,7 +229,7 @@ const RoutineCardBody = ({
   );
 };
 
-/** The skeleton (Figma's `Card / Workout / loading`). */
+/** The skeleton (Figma's `Card Routine / Loading`). */
 const RoutineSkeleton = () => (
   <View className="gap-sm">
     <View className="gap-xs">
