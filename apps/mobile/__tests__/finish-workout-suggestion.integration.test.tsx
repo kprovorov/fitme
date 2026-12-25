@@ -1784,7 +1784,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   const eventProperties = {
     plan_id: "plan-1",
     routine_id: "w1",
-    workout_session_id: SESSION,
+    workout_id: SESSION,
   };
 
   let nextSet = 0;

@@ -156,7 +156,7 @@ describe("analytics", () => {
         remove_exercise: 0,
         replace_exercise: 0,
         routine_id: "routine-1",
-        workout_session_id: "session-1",
+        workout_id: "workout-1",
       };
 
       void analytics.send("Plan Update Suggested", planUpdate);
@@ -170,12 +170,49 @@ describe("analytics", () => {
         // @ts-expect-error: the Plan Update offers no sets removed from an Exercise
         remove_sets: 0,
       });
+      void analytics.send("Plan Update Suggested", {
+        ...planUpdate,
+        // @ts-expect-error: the Workout goes by `workout_id` (ADR 0036)
+        workout_session_id: "workout-1",
+      });
       void analytics.send("Plan Update Accepted", {
         plan_id: "plan-1",
         routine_id: "routine-1",
-        // @ts-expect-error: the Routine goes by `routine_id` (ADR 0029)
-        workout_id: "routine-1",
-        workout_session_id: "session-1",
+        workout_id: "workout-1",
+        // @ts-expect-error: the Workout goes by `workout_id` (ADR 0036)
+        workout_session_id: "workout-1",
+      });
+      void analytics.send("Plan Update Declined", {
+        plan_id: "plan-1",
+        routine_id: "routine-1",
+        workout_id: "workout-1",
+        // @ts-expect-error: the Workout goes by `workout_id` (ADR 0036)
+        workout_session_id: "workout-1",
+      });
+      void analytics.send("Exercise Added", {
+        exercise_slug: "squat",
+        // @ts-expect-error: the Workout goes by `workout_id` (ADR 0036)
+        session_id: "workout-1",
+        workout_id: "workout-1",
+      });
+      void analytics.send("Exercise Deleted", {
+        exercise_id: "exercise-1",
+        // @ts-expect-error: the Workout goes by `workout_id` (ADR 0036)
+        session_id: "workout-1",
+        workout_id: "workout-1",
+      });
+      void analytics.send("Exercise Replaced", {
+        exercise_slug: "squat",
+        // @ts-expect-error: the Workout goes by `workout_id` (ADR 0036)
+        session_id: "workout-1",
+        workout_id: "workout-1",
+      });
+      void analytics.send("Set Removed", {
+        exercise_id: "exercise-1",
+        logged: true,
+        // @ts-expect-error: the Workout goes by `workout_id` (ADR 0036)
+        session_id: "workout-1",
+        workout_id: "workout-1",
       });
       // @ts-expect-error: the Routine goes by `routine_id` (ADR 0029)
       void analytics.send("Workout Started", { workout_id: "routine-1" });

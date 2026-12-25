@@ -87,7 +87,7 @@ const WorkoutSessionView = ({
 
     void analytics.send("Exercise Deleted", {
       exercise_id: exerciseId,
-      session_id: sessionId,
+      workout_id: sessionId,
     });
   };
 

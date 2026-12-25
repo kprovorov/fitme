@@ -263,7 +263,7 @@ describe.each([
       properties: {
         exercise_id: "s1-e1",
         logged: false,
-        session_id: "s1",
+        workout_id: "s1",
       },
     });
   });
@@ -862,7 +862,7 @@ describe.each([
       properties: {
         exercise_id: "s1-e1",
         logged: true,
-        session_id: "s1",
+        workout_id: "s1",
       },
     });
   });

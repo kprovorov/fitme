@@ -37,7 +37,7 @@ import type { ExerciseChangeKind } from "~/lib/plan-changes";
 interface PlanUpdateProperties {
   plan_id: string | undefined;
   routine_id: string | undefined;
-  workout_session_id: string;
+  workout_id: string;
 }
 
 /**
@@ -101,11 +101,13 @@ export type CreatorCodeRefusal =
 /**
  * Every event the app sends, with its properties (`undefined` for none).
  * The names and property names are the ones already in the history, kept
- * exactly as they are (ADR 0026): `exercise_id` holds a Workout Session
- * Exercise's id and `weight_unit` the measurement system. The one exception
- * is the Routine (ADR 0029): `routine_id` and `routine_count` replaced
- * `workout_id` and `workout_count`, while the `Workout …` events keep their
- * names, since they're about the Workout Session.
+ * exactly as they are (ADR 0026): `exercise_id` holds a Workout Exercise's
+ * id and `weight_unit` the measurement system. There are two exceptions. The
+ * Routine (ADR 0029): `routine_id` and `routine_count` replaced `workout_id`
+ * and `workout_count`, while the `Workout …` events keep their names, since
+ * they're about the Workout. And the Workout (ADR 0036): `workout_id` replaced
+ * `workout_session_id` and `session_id`. Events up to 2026-12-09 hold a
+ * Routine's id under that name, so a query on it starts after that day.
  */
 export interface AnalyticsEvents {
   "Arnold Attachment Sent": { count: number };
@@ -118,9 +120,9 @@ export interface AnalyticsEvents {
   "Creator Code Accepted": { code: string };
   /** A Creator code that wasn't taken: the reason alone, never the text. */
   "Creator Code Refused": { reason: CreatorCodeRefusal };
-  "Exercise Added": { exercise_slug: string; session_id: string };
-  "Exercise Deleted": { exercise_id: string; session_id: string };
-  "Exercise Replaced": { exercise_slug: string; session_id: string };
+  "Exercise Added": { exercise_slug: string; workout_id: string };
+  "Exercise Deleted": { exercise_id: string; workout_id: string };
+  "Exercise Replaced": { exercise_slug: string; workout_id: string };
   "Note Cleared": { target: NoteTarget };
   "Note Saved": { target: NoteTarget };
   /** The paywall shown, and the screen that sent the User to it. */
@@ -150,7 +152,7 @@ export interface AnalyticsEvents {
     weight_unit: MeasurementSystem;
     workout_duration?: number;
   };
-  "Set Removed": { exercise_id: string; logged: boolean; session_id: string };
+  "Set Removed": { exercise_id: string; logged: boolean; workout_id: string };
   /** A logged set, never its reps or weight: training results stay ours. */
   "Set Tracked": { exercise_id: string };
   "User Deleted Account": undefined;
