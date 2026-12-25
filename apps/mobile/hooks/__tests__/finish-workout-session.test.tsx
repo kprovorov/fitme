@@ -633,7 +633,7 @@ describe("useFinishWorkoutSession", () => {
           remove_exercise: 1,
           replace_exercise: 1,
           routine_id: "routine-1",
-          workout_session_id: "session-1",
+          workout_id: "session-1",
         },
       });
     });
@@ -690,7 +690,7 @@ describe("useFinishWorkoutSession", () => {
         properties: {
           plan_id: "plan-1",
           routine_id: "routine-1",
-          workout_session_id: "session-1",
+          workout_id: "session-1",
         },
       });
       expect(screen.getByTestId("native-sheet")).toHaveProp(
@@ -711,7 +711,7 @@ describe("useFinishWorkoutSession", () => {
         properties: {
           plan_id: "plan-1",
           routine_id: "routine-1",
-          workout_session_id: "session-1",
+          workout_id: "session-1",
         },
       });
       expect(screen.getByTestId("native-sheet")).toHaveProp(

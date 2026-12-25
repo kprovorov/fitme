@@ -206,7 +206,7 @@ export const useRemoveWorkoutSessionSet = (sessionId: string) => {
         void analytics.send("Set Removed", {
           exercise_id: exerciseId,
           logged,
-          session_id: sessionId,
+          workout_id: sessionId,
         });
       } else {
         await putBackUnlessEnded(queryClient, sessionId, {

@@ -621,7 +621,7 @@ describe("adding an Exercise to a Workout Session", () => {
       name: "Exercise Added",
       properties: {
         exercise_slug: "lunge",
-        session_id: "s1",
+        workout_id: "s1",
       },
     });
   });
@@ -879,7 +879,7 @@ describe("removing an Exercise from a Workout Session", () => {
       name: "Exercise Deleted",
       properties: {
         exercise_id: "s1-e1",
-        session_id: "s1",
+        workout_id: "s1",
       },
     });
   });
@@ -953,7 +953,7 @@ describe("replacing an Exercise in a Workout Session", () => {
       name: "Exercise Replaced",
       properties: {
         exercise_slug: "lunge",
-        session_id: "s1",
+        workout_id: "s1",
       },
     });
   });

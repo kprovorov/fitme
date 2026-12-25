@@ -161,7 +161,7 @@ const ExercisePickerScreen = () => {
 
         void analytics.send("Exercise Replaced", {
           exercise_slug: exercise.slug,
-          session_id: sessionId,
+          workout_id: sessionId,
         });
       } else {
         let added: { id: string };
@@ -189,7 +189,7 @@ const ExercisePickerScreen = () => {
 
         void analytics.send("Exercise Added", {
           exercise_slug: exercise.slug,
-          session_id: sessionId,
+          workout_id: sessionId,
         });
 
         // Only while the picker is still open: closed while the add was on
