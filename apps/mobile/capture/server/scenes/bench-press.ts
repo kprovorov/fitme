@@ -329,7 +329,7 @@ const tabElements = (
 
       return {
         id: `tab-${index + 1}`,
-        label: i18n.t("workoutSessionExercise.tab", {
+        label: i18n.t("workoutExercise.tab", {
           exercise: element.label,
           logged,
           total,

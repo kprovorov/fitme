@@ -150,7 +150,7 @@
         "bodyweightResult": "Lichaamsgewicht × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}: {{sets}}, beste {{result}}",
-        "empty": "Nog geen sessies met deze oefening."
+        "empty": "Nog geen trainingen met deze oefening."
       },
       "exercises": {
         "gone": "Deze oefeningen zijn niet meer beschikbaar.",
@@ -626,7 +626,7 @@
       "close": "Sluiten",
       "keepTrainingHint": "Sluit deze suggestie en laat de training doorgaan",
       "finish": "Training afronden",
-      "finishHint": "Rondt deze trainingssessie af",
+      "finishHint": "Rondt deze training af",
       "keepTraining": "Verder trainen"
     }
   },
@@ -648,7 +648,7 @@
   "history": {
     "empty": {
       "title": "Nog geen trainingen",
-      "body": "Rond je eerste sessie af. Je ziet die hier met de tijd, sets, het volume en je persoonlijke records.",
+      "body": "Rond je eerste training af. Je ziet die hier met de tijd, sets, het volume en je persoonlijke records.",
       "start": "{{name}} starten",
       "nextUp": "Volgende in {{plan}} · {{exercises}}",
       "resume": "Training hervatten",

@@ -147,7 +147,7 @@
         "bodyweightResult": "自重 × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}：{{sets}}、ベスト {{result}}",
-        "empty": "このエクササイズのセッションはまだありません。"
+        "empty": "このエクササイズを含むワークアウトはまだありません。"
       },
       "exercises": {
         "gone": "これらのエクササイズは利用できなくなりました。",

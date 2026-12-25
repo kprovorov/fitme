@@ -153,7 +153,7 @@
         "bodyweightResult": "Corpo libero × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}: {{sets}}, migliore {{result}}",
-        "empty": "Ancora nessuna sessione con questo esercizio."
+        "empty": "Ancora nessun allenamento con questo esercizio."
       },
       "exercises": {
         "gone": "Questi esercizi non sono più disponibili.",
@@ -653,7 +653,7 @@
       "close": "Chiudi",
       "keepTrainingHint": "Chiude questo suggerimento e prosegue l'allenamento",
       "finish": "Termina allenamento",
-      "finishHint": "Termina questa sessione di allenamento",
+      "finishHint": "Termina questo allenamento",
       "keepTraining": "Continua ad allenarti"
     }
   },
@@ -675,7 +675,7 @@
   "history": {
     "empty": {
       "title": "Nessun allenamento ancora",
-      "body": "Termina la prima sessione per vederla qui con durata, serie, volume e record personali.",
+      "body": "Termina il primo allenamento per vederlo qui con durata, serie, volume e record personali.",
       "start": "Inizia {{name}}",
       "nextUp": "Il prossimo in {{plan}} · {{exercises}}",
       "resume": "Riprendi allenamento",

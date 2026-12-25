@@ -152,7 +152,7 @@ const ExercisePickerScreen = () => {
 
           // The picker stays open, so the User can try again.
           Alert.alert(
-            t("workoutSession.editFailed.replaceTitle"),
+            t("workout.editFailed.replaceTitle"),
             sessionEditFailureMessage(t, error)
           );
 
@@ -180,7 +180,7 @@ const ExercisePickerScreen = () => {
 
           // The picker stays open, so the User can try again.
           Alert.alert(
-            t("workoutSession.editFailed.addTitle"),
+            t("workout.editFailed.addTitle"),
             sessionEditFailureMessage(t, error)
           );
 
@@ -242,8 +242,8 @@ const ExercisePickerScreen = () => {
   const rowAccessibilityLabel = useCallback(
     ({ name }: ExerciseSummary) =>
       replacingId
-        ? t("workoutSession.picker.replaceWith", { name })
-        : t("workoutSession.picker.addExercise", { name }),
+        ? t("workout.picker.replaceWith", { name })
+        : t("workout.picker.addExercise", { name }),
     [replacingId, t]
   );
 
@@ -258,16 +258,16 @@ const ExercisePickerScreen = () => {
           },
           headerTransparent: true,
           title: replacingId
-            ? t("workoutSession.picker.replaceTitle")
-            : t("workoutSession.picker.addTitle"),
+            ? t("workout.picker.replaceTitle")
+            : t("workout.picker.addTitle"),
           unstable_headerRightItems: () => [
             {
-              accessibilityLabel: t("workoutSession.picker.close"),
+              accessibilityLabel: t("workout.picker.close"),
               icon: {
                 name: "xmark",
                 type: "sfSymbol",
               },
-              label: t("workoutSession.picker.close"),
+              label: t("workout.picker.close"),
               onPress: close,
               type: "button",
             },

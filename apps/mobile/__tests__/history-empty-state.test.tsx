@@ -166,7 +166,7 @@ describe("the empty History", () => {
     expect(screen.getByText("No workouts yet")).toBeTruthy();
     expect(
       screen.getByText(
-        "Finish your first session and it shows up here with time, sets, volume and PRs."
+        "Finish your first workout and it shows up here with time, sets, volume and PRs."
       )
     ).toBeTruthy();
     expect(
@@ -503,6 +503,11 @@ describe("the empty History on a Ukrainian device", () => {
     await mount((node) => <InAppLanguage>{node}</InAppLanguage>);
 
     expect(screen.getByText("Ще немає тренувань")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Завершіть перше тренування, і воно з’явиться тут разом із часом, підходами, об’ємом і рекордами."
+      )
+    ).toBeTruthy();
     expect(button(label)).toBeTruthy();
   });
 

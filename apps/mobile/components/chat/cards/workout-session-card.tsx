@@ -141,9 +141,9 @@ export const WorkoutSessionCard = ({ result }: ArnoldCardProps) => {
 
   return (
     <ArnoldCardShell
-      failedTitle={t("arnold.cards.workoutSession.failed")}
-      goneMessage={t("arnold.cards.workoutSession.gone")}
-      loadingLabel={t("arnold.cards.workoutSession.loading")}
+      failedTitle={t("arnold.cards.workout.failed")}
+      goneMessage={t("arnold.cards.workout.gone")}
+      loadingLabel={t("arnold.cards.workout.loading")}
       skeleton={<WorkoutSessionSkeleton />}
       state={state}
     >

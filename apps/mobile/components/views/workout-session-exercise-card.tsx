@@ -66,7 +66,7 @@ const WorkoutSessionExerciseCard = ({
     ...(onReplace
       ? [
           {
-            label: t("workoutSession.exercise.replace"),
+            label: t("workout.exercise.replace"),
             onPress: onReplace,
             systemImage: "arrow.triangle.2.circlepath" as const,
           },
@@ -76,7 +76,7 @@ const WorkoutSessionExerciseCard = ({
       ? [
           {
             destructive: true,
-            label: t("workoutSession.exercise.remove"),
+            label: t("workout.exercise.remove"),
             onPress: onDelete,
             systemImage: "trash" as const,
           },
@@ -88,13 +88,13 @@ const WorkoutSessionExerciseCard = ({
     <Card>
       <View className="gap-sm">
         <ExerciseCardHeader
-          accessibilityHint={t("workoutSession.exercise.openHint")}
+          accessibilityHint={t("workout.exercise.openHint")}
           exercise={exercise}
           onPress={canOpen ? handlePress : undefined}
           trailing={
             menuItems.length > 0 ? (
               <DropdownMenu
-                accessibilityLabel={t("workoutSession.exercise.moreOptions", {
+                accessibilityLabel={t("workout.exercise.moreOptions", {
                   name: exercise.name,
                 })}
                 items={menuItems}

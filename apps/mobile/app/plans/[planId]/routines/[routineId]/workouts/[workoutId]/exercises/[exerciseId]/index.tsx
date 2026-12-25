@@ -435,7 +435,7 @@ const WorkoutSessionExerciseScreen = () => {
         <SessionUnavailable
           error={error}
           onRetry={retry}
-          title={t("workoutSessionExercise.loadErrorTitle")}
+          title={t("workoutExercise.loadErrorTitle")}
         />
       );
     }

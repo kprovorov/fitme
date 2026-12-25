@@ -153,7 +153,7 @@
         "bodyweightResult": "Pes corporal × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}: {{sets}}, millor {{result}}",
-        "empty": "Encara no hi ha sessions d'aquest exercici."
+        "empty": "Encara no hi ha entrenaments amb aquest exercici."
       },
       "exercises": {
         "gone": "Aquests exercicis ja no estan disponibles.",
@@ -653,7 +653,7 @@
       "close": "Tanca",
       "keepTrainingHint": "Tanca aquest suggeriment i manté l'entrenament en curs",
       "finish": "Acaba l'entrenament",
-      "finishHint": "Acaba aquesta sessió d'entrenament",
+      "finishHint": "Acaba aquest entrenament",
       "keepTraining": "Continua entrenant"
     }
   },
@@ -675,7 +675,7 @@
   "history": {
     "empty": {
       "title": "Encara no hi ha entrenaments",
-      "body": "Acaba la primera sessió i apareixerà aquí amb el temps, les sèries, el volum i els rècords personals.",
+      "body": "Acaba el primer entrenament i apareixerà aquí amb el temps, les sèries, el volum i els rècords personals.",
       "start": "Comença {{name}}",
       "nextUp": "A continuació a {{plan}} · {{exercises}}",
       "resume": "Reprèn l'entrenament",

@@ -112,15 +112,15 @@ const WorkoutSessionStats = ({
       <StatRow
         stats={[
           {
-            label: t("workoutSession.stats.duration"),
+            label: t("workout.stats.duration"),
             value: formatElapsed(endedAt - startedAt),
           },
           {
-            label: t("workoutSession.stats.volume"),
+            label: t("workout.stats.volume"),
             value: formatVolume(i18n, volume, workoutSession.weight_unit),
           },
           {
-            label: t("workoutSession.stats.sets"),
+            label: t("workout.stats.sets"),
             value: `${formatNumber(i18n, countLoggedSets(workoutSession))}/${formatNumber(i18n, totalSets)}`,
           },
         ]}
@@ -140,7 +140,7 @@ const WorkoutSessionStats = ({
             ))}
           </View>
           <Text variant="muted">
-            {t("workoutSession.stats.exercisesDone", {
+            {t("workout.stats.exercisesDone", {
               count: progress.length,
               done: doneCount,
             })}

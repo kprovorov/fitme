@@ -345,7 +345,7 @@ describe.each([
     mixedEntry: "2 sets · Bodyweight × 25",
     composer: "Message Arnold",
     device: "en-US",
-    empty: "No sessions of this Exercise yet.",
+    empty: "No workouts with this Exercise yet.",
     entries: [
       ["Jan 15", "3 sets · 80 kg × 6"],
       ["October 22, 2025", "2 sets · 77.5 kg × 6"],
@@ -367,7 +367,7 @@ describe.each([
     mixedEntry: "2 підходи · Власна вага × 25",
     composer: "Повідомлення для Arnold",
     device: "uk-UA",
-    empty: "Ще немає занять із цією вправою.",
+    empty: "Ще немає тренувань із цією вправою.",
     entries: [
       ["15 січ.", "3 підходи · 80 кг × 6"],
       ["22 жовтня 2025 р.", "2 підходи · 77,5 кг × 6"],
@@ -553,6 +553,7 @@ describe.each([
 
     expect(within(card).getByTestId(EXERCISE_HISTORY_EMPTY)).toBeTruthy();
     expect(within(card).getByText(copy.empty)).toBeTruthy();
+    expect(card.props.accessibilityLabel).toContain(copy.empty);
     expect(within(card).queryByTestId(EXERCISE_HISTORY_RECORD)).toBeNull();
     expect(within(card).queryByTestId(EXERCISE_HISTORY_ENTRY)).toBeNull();
   });

@@ -195,7 +195,7 @@ const WorkoutSessionSummaryView = ({
                   ? undefined
                   : t("profile.totals.unavailable")
               }
-              title={t("workoutSession.stats.duration")}
+              title={t("workout.stats.duration")}
               value={
                 workoutSession.finished_at
                   ? formatWorkoutDuration(
@@ -209,7 +209,7 @@ const WorkoutSessionSummaryView = ({
             <WorkoutSessionSummaryStat
               icon="scalemass.fill"
               spokenValue={spokenVolume(i18n, volume, weightUnit)}
-              title={t("workoutSession.stats.volume")}
+              title={t("workout.stats.volume")}
               value={formatVolume(i18n, volume, weightUnit)}
             />
             <WorkoutSessionSummaryStat
@@ -221,7 +221,7 @@ const WorkoutSessionSummaryView = ({
             <WorkoutSessionSummaryStat
               icon="bolt.fill"
               spokenValue={formatCount(i18n, "sets", setsLogged)}
-              title={t("workoutSession.stats.sets")}
+              title={t("workout.stats.sets")}
               value={formatNumber(i18n, setsLogged)}
             />
           </View>

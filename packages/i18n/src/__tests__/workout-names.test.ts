@@ -25,11 +25,19 @@ const retiredWords: Readonly<Record<AppLanguage, RegExp>> = {
   "zh-Hant": /訓練紀錄|會話/u,
 };
 
-// Until the app reads the Workout keys (ADR 0036), each one stands beside the
-// Workout Session key it replaces, so a text changed under one name has to
-// change under the other. The old keys take this test with them.
+// The app reads the Workout keys alone (ADR 0036). Each stands beside the
+// Workout Session key it replaced until those leave the catalogs, so a text
+// changed under one name has to change under the other. The old keys take the
+// twins' test with them.
 describe.each(appLanguages)("the %s Workout strings", (language) => {
-  const { arnold, workout, workoutExercise, ...catalog } = catalogs[language];
+  const {
+    arnold,
+    finishWorkout,
+    history,
+    workout,
+    workoutExercise,
+    ...catalog
+  } = catalogs[language];
 
   it("have a twin for every Workout Session string, the same outside Arnold's card", () => {
     const { sessionFinished, ...editFailed } =
@@ -47,7 +55,10 @@ describe.each(appLanguages)("the %s Workout strings", (language) => {
 
   it("never call the training a session", () => {
     const texts = JSON.stringify([
+      arnold.cards.exerciseHistory.empty,
       arnold.cards.workout,
+      finishWorkout,
+      history.empty.body,
       workout,
       workoutExercise,
     ]);

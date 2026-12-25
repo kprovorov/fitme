@@ -78,7 +78,7 @@ const WorkoutSessionView = ({
       }
 
       Alert.alert(
-        t("workoutSession.editFailed.removeTitle"),
+        t("workout.editFailed.removeTitle"),
         sessionEditFailureMessage(t, error)
       );
 
@@ -144,7 +144,7 @@ const WorkoutSessionView = ({
       {!workoutSession.finished_at && (
         <Button
           icon="plus"
-          label={t("workoutSession.addExercise")}
+          label={t("workout.addExercise")}
           onPress={openPicker}
           size="lg"
           variant="secondary"

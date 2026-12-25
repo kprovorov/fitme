@@ -150,7 +150,7 @@
         "bodyweightResult": "Körpergewicht × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}: {{sets}}, bestes {{result}}",
-        "empty": "Noch keine Einheiten mit dieser Übung."
+        "empty": "Noch keine Trainings mit dieser Übung."
       },
       "exercises": {
         "gone": "Diese Übungen sind nicht mehr verfügbar.",
@@ -626,7 +626,7 @@
       "close": "Schließen",
       "keepTrainingHint": "Schließt diesen Vorschlag und setzt das Training fort",
       "finish": "Training beenden",
-      "finishHint": "Beendet diese Trainingseinheit",
+      "finishHint": "Beendet dieses Training",
       "keepTraining": "Weitertrainieren"
     }
   },
@@ -648,7 +648,7 @@
   "history": {
     "empty": {
       "title": "Noch keine Trainings",
-      "body": "Beende deine erste Trainingseinheit. Hier siehst du dann Zeit, Sätze, Volumen und persönliche Rekorde.",
+      "body": "Beende dein erstes Training. Hier siehst du dann Zeit, Sätze, Volumen und persönliche Rekorde.",
       "start": "{{name}} starten",
       "nextUp": "Als Nächstes in {{plan}} · {{exercises}}",
       "resume": "Training fortsetzen",

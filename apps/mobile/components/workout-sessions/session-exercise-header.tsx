@@ -88,7 +88,7 @@ const SessionExerciseHeader = ({
     <>
       {description && onOpenGuide ? (
         <Pressable
-          accessibilityHint={t("workoutSessionExercise.guideHint")}
+          accessibilityHint={t("workoutExercise.guideHint")}
           accessibilityRole="button"
           className="px-sm active:opacity-60"
           onPress={onOpenGuide}
@@ -119,9 +119,9 @@ const SessionExerciseHeader = ({
             <View className="flex-row justify-end" pointerEvents="box-none">
               {onOpenGuide ? (
                 <Button
-                  accessibilityHint={t("workoutSessionExercise.guideHint")}
+                  accessibilityHint={t("workoutExercise.guideHint")}
                   fill={false}
-                  label={t("workoutSessionExercise.howTo")}
+                  label={t("workoutExercise.howTo")}
                   onPress={onOpenGuide}
                   size="sm"
                 />
