@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsdown",
-    "job:forgotten-workout-sessions": "tsx --env-file-if-exists=.env src/run-forgotten-workout-sessions.ts",
+    "job:forgotten-workouts": "tsx --env-file-if-exists=.env src/run-forgotten-workouts.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

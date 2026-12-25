@@ -15,7 +15,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 
 import { createHandler } from "../create-handler";
-import { FORGOTTEN_WORKOUT_SESSIONS_MONITOR } from "../monitors";
+import { FORGOTTEN_WORKOUTS_MONITOR } from "../monitors";
 import { AlreadyReportedError } from "../reported";
 
 const URL = "https://jobs.test/";
@@ -31,7 +31,7 @@ const scheduledRun = () =>
       [SCHEDULE_EXPRESSION_HEADER]: "*/10 * * * *",
       [SCHEDULE_ID_HEADER]: "schedule",
       [SCHEDULE_NAMESPACE_HEADER]: "default",
-      [SCHEDULE_NAME_HEADER]: "forgotten-workout-sessions",
+      [SCHEDULE_NAME_HEADER]: "forgotten-workouts",
       [SCHEDULE_SCHEDULED_AT_HEADER]: "2026-11-25T10:00:00.000Z",
       [SCHEDULE_SOURCE_HEADER]: "static",
     },
@@ -65,7 +65,7 @@ const monitorRecorder = () => {
   return { checkIns, runMonitored };
 };
 
-const MONITOR = FORGOTTEN_WORKOUT_SESSIONS_MONITOR;
+const MONITOR = FORGOTTEN_WORKOUTS_MONITOR;
 
 describe("a scheduled function's handler", () => {
   it("runs the job and answers 200", async () => {
@@ -83,8 +83,8 @@ describe("a scheduled function's handler", () => {
     expect(job).toHaveBeenCalledOnce();
     expect(reportError).not.toHaveBeenCalled();
     expect(checkIns).toStrictEqual([
-      "forgotten-workout-sessions in_progress",
-      "forgotten-workout-sessions ok",
+      "forgotten-workouts in_progress",
+      "forgotten-workouts ok",
     ]);
   });
 
@@ -101,8 +101,8 @@ describe("a scheduled function's handler", () => {
     await expect(handler(scheduledRun())).rejects.toBe(failure);
     expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
     expect(checkIns).toStrictEqual([
-      "forgotten-workout-sessions in_progress",
-      "forgotten-workout-sessions error",
+      "forgotten-workouts in_progress",
+      "forgotten-workouts error",
     ]);
   });
 
@@ -118,7 +118,7 @@ describe("a scheduled function's handler", () => {
 
     await expect(handler(scheduledRun())).rejects.toThrow("1 of 2 failed");
     expect(reportError).not.toHaveBeenCalled();
-    expect(checkIns.at(-1)).toBe("forgotten-workout-sessions error");
+    expect(checkIns.at(-1)).toBe("forgotten-workouts error");
   });
 
   it("fails the run on a query error without its SQL or parameters", async () => {

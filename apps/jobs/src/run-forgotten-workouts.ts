@@ -1,10 +1,10 @@
 import { sanitizeError } from "@fitme/observability";
 
-import { forgottenWorkoutSessions } from "./jobs/forgotten-workout-sessions.js";
+import { forgottenWorkouts } from "./jobs/forgotten-workouts.js";
 import { isLocalDatabaseUrl } from "./local-database.js";
 
 /**
- * One real run of the job by hand (`pnpm jobs job:forgotten-workout-sessions`),
+ * One real run of the job by hand (`pnpm jobs job:forgotten-workouts`),
  * against the database in this checkout's `.env`, which must be a local one.
  * It sets `process.exitCode` rather than calling `process.exit`, so piped
  * output is flushed first; the database pool's idle clients let the process
@@ -12,7 +12,7 @@ import { isLocalDatabaseUrl } from "./local-database.js";
  */
 if (isLocalDatabaseUrl(process.env.FITME_DATABASE_URL)) {
   try {
-    await forgottenWorkoutSessions()();
+    await forgottenWorkouts()();
   } catch (error) {
     // No SQL, parameters or Postgres message: they could echo User data
     console.error(sanitizeError(error).error);

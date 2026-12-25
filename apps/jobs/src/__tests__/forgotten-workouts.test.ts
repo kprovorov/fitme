@@ -1,38 +1,38 @@
-import type { CloseForgottenWorkoutSessionResult } from "@fitme/services/workout-sessions";
+import type { CloseForgottenWorkoutResult } from "@fitme/services/workouts";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  forgottenWorkoutSessions,
+  forgottenWorkouts,
   MAX_FAILURES_IN_A_ROW,
   RUN_BUDGET_MS,
-} from "../jobs/forgotten-workout-sessions";
-import type { ForgottenWorkoutSessionsDeps } from "../jobs/forgotten-workout-sessions";
+} from "../jobs/forgotten-workouts";
+import type { ForgottenWorkoutsDeps } from "../jobs/forgotten-workouts";
 import { AlreadyReportedError } from "../reported";
 
-type Status = CloseForgottenWorkoutSessionResult["status"];
+type Status = CloseForgottenWorkoutResult["status"];
 
 /**
- * A run over `sessions` (each id with what closing it answers, or `Error` to
+ * A run over `workouts` (each id with what closing it answers, or `Error` to
  * fail), recording what it closed, logged and reported.
  */
 const harness = (
-  sessions: Record<string, Status | Error>,
-  overrides: Partial<ForgottenWorkoutSessionsDeps> = {}
+  workouts: Record<string, Status | Error>,
+  overrides: Partial<ForgottenWorkoutsDeps> = {}
 ) => {
   const closed: string[] = [];
   const logs: string[] = [];
   const reports: { error: unknown; tags?: Record<string, string> }[] = [];
 
-  const deps: ForgottenWorkoutSessionsDeps = {
-    closeSession: (sessionId) => {
-      closed.push(sessionId);
-      const outcome = sessions[sessionId];
+  const deps: ForgottenWorkoutsDeps = {
+    closeWorkout: (workoutId) => {
+      closed.push(workoutId);
+      const outcome = workouts[workoutId];
 
       return outcome instanceof Error
         ? Promise.reject(outcome)
         : Promise.resolve(outcome ?? "left_alone");
     },
-    listSessions: () => Promise.resolve(Object.keys(sessions)),
+    listWorkouts: () => Promise.resolve(Object.keys(workouts)),
     log: (message) => {
       logs.push(message);
     },
@@ -45,11 +45,11 @@ const harness = (
     ...overrides,
   };
 
-  return { closed, logs, reports, run: forgottenWorkoutSessions(deps) };
+  return { closed, logs, reports, run: forgottenWorkouts(deps) };
 };
 
-describe("the forgotten-workout-sessions job", () => {
-  it("closes every listed Workout Session, in order, and logs the counts", async () => {
+describe("the forgotten-workouts job", () => {
+  it("closes every listed Workout, in order, and logs the counts", async () => {
     const { closed, logs, reports, run } = harness({
       a: "finished",
       b: "discarded",
@@ -62,18 +62,18 @@ describe("the forgotten-workout-sessions job", () => {
     expect(closed).toStrictEqual(["a", "b", "c", "d"]);
     expect(reports).toStrictEqual([]);
     expect(logs).toStrictEqual([
-      "forgotten-workout-sessions: 4 listed, 2 finished, 1 discarded, 1 left alone, 0 failed, 0 postponed",
+      "forgotten-workouts: 4 listed, 2 finished, 1 discarded, 1 left alone, 0 failed, 0 postponed",
     ]);
   });
 
-  it("closes one Workout Session at a time", async () => {
+  it("closes one Workout at a time", async () => {
     let open = 0;
     let most = 0;
 
     const { run } = harness(
       { a: "finished", b: "finished", c: "finished" },
       {
-        closeSession: async () => {
+        closeWorkout: async () => {
           open += 1;
           most = Math.max(most, open);
           await new Promise((resolve) => {
@@ -97,7 +97,7 @@ describe("the forgotten-workout-sessions job", () => {
     await expect(run()).resolves.toBeUndefined();
     expect(closed).toStrictEqual([]);
     expect(logs).toStrictEqual([
-      "forgotten-workout-sessions: 0 listed, 0 finished, 0 discarded, 0 left alone, 0 failed, 0 postponed",
+      "forgotten-workouts: 0 listed, 0 finished, 0 discarded, 0 left alone, 0 failed, 0 postponed",
     ]);
   });
 
@@ -120,28 +120,28 @@ describe("the forgotten-workout-sessions job", () => {
 
     await expect(result).rejects.toBeInstanceOf(AlreadyReportedError);
     await expect(result).rejects.toThrow(
-      "1 of 3 Forgotten Workout Sessions failed to close"
+      "1 of 3 Forgotten Workouts failed to close"
     );
     expect(closed).toStrictEqual(["a", "b", "c"]);
     expect(reports).toStrictEqual([
-      { error: failure, tags: { workout_session_id: "b" } },
+      { error: failure, tags: { workout_id: "b" } },
     ]);
     expect(logs).toStrictEqual([
-      "forgotten-workout-sessions: 3 listed, 1 finished, 1 discarded, 0 left alone, 1 failed, 0 postponed",
+      "forgotten-workouts: 3 listed, 1 finished, 1 discarded, 0 left alone, 1 failed, 0 postponed",
     ]);
   });
 
   it("fails the run on a failing list, closing nothing", async () => {
     const failure = new Error("no database");
-    const closeSession = vi.fn<ForgottenWorkoutSessionsDeps["closeSession"]>();
+    const closeWorkout = vi.fn<ForgottenWorkoutsDeps["closeWorkout"]>();
 
     const { logs, reports, run } = harness(
       {},
-      { closeSession, listSessions: () => Promise.reject(failure) }
+      { closeWorkout, listWorkouts: () => Promise.reject(failure) }
     );
 
     await expect(run()).rejects.toBe(failure);
-    expect(closeSession).not.toHaveBeenCalled();
+    expect(closeWorkout).not.toHaveBeenCalled();
     expect(reports).toStrictEqual([]);
     expect(logs).toStrictEqual([]);
   });
@@ -152,8 +152,8 @@ describe("the forgotten-workout-sessions job", () => {
     const { closed, logs, run } = harness(
       { a: "finished", b: "finished", c: "finished", d: "finished" },
       {
-        closeSession: (sessionId) => {
-          closed.push(sessionId);
+        closeWorkout: (workoutId) => {
+          closed.push(workoutId);
           clock += RUN_BUDGET_MS / 2;
 
           return Promise.resolve("finished");
@@ -165,7 +165,7 @@ describe("the forgotten-workout-sessions job", () => {
     await expect(run()).resolves.toBeUndefined();
     expect(closed).toStrictEqual(["a", "b"]);
     expect(logs).toStrictEqual([
-      "forgotten-workout-sessions: 4 listed, 2 finished, 0 discarded, 0 left alone, 0 failed, 2 postponed",
+      "forgotten-workouts: 4 listed, 2 finished, 0 discarded, 0 left alone, 0 failed, 2 postponed",
     ]);
   });
 
@@ -187,41 +187,41 @@ describe("the forgotten-workout-sessions job", () => {
   it("is harmless run twice: a second run leaves alone what the first closed", async () => {
     const closedBefore = new Set<string>();
 
-    const closeSession = (sessionId: string): Promise<Status> => {
-      if (closedBefore.has(sessionId)) {
+    const closeWorkout = (workoutId: string): Promise<Status> => {
+      if (closedBefore.has(workoutId)) {
         return Promise.resolve("left_alone");
       }
 
-      closedBefore.add(sessionId);
+      closedBefore.add(workoutId);
 
       return Promise.resolve("finished");
     };
 
-    const first = harness({ a: "finished" }, { closeSession });
-    const second = harness({ a: "finished" }, { closeSession });
+    const first = harness({ a: "finished" }, { closeWorkout });
+    const second = harness({ a: "finished" }, { closeWorkout });
 
     await Promise.all([first.run(), second.run()]);
 
     expect([...first.logs, ...second.logs].toSorted()).toStrictEqual([
-      "forgotten-workout-sessions: 1 listed, 0 finished, 0 discarded, 1 left alone, 0 failed, 0 postponed",
-      "forgotten-workout-sessions: 1 listed, 1 finished, 0 discarded, 0 left alone, 0 failed, 0 postponed",
+      "forgotten-workouts: 1 listed, 0 finished, 0 discarded, 1 left alone, 0 failed, 0 postponed",
+      "forgotten-workouts: 1 listed, 1 finished, 0 discarded, 0 left alone, 0 failed, 0 postponed",
     ]);
   });
 
   it("stops after too many closes fail in a row, leaving the rest to the next run", async () => {
-    const sessions: Record<string, Status | Error> = { a: "finished" };
+    const workouts: Record<string, Status | Error> = { a: "finished" };
 
     for (let i = 0; i < MAX_FAILURES_IN_A_ROW + 3; i += 1) {
-      sessions[`f${i}`] = new Error("connection refused");
+      workouts[`f${i}`] = new Error("connection refused");
     }
 
-    const { closed, logs, reports, run } = harness(sessions);
+    const { closed, logs, reports, run } = harness(workouts);
 
     await expect(run()).rejects.toThrow(AlreadyReportedError);
     expect(closed).toHaveLength(1 + MAX_FAILURES_IN_A_ROW);
     expect(reports).toHaveLength(MAX_FAILURES_IN_A_ROW);
     expect(logs).toStrictEqual([
-      `forgotten-workout-sessions: ${MAX_FAILURES_IN_A_ROW + 4} listed, 1 finished, 0 discarded, 0 left alone, ${MAX_FAILURES_IN_A_ROW} failed, 3 postponed`,
+      `forgotten-workouts: ${MAX_FAILURES_IN_A_ROW + 4} listed, 1 finished, 0 discarded, 0 left alone, ${MAX_FAILURES_IN_A_ROW} failed, 3 postponed`,
     ]);
   });
 
@@ -236,7 +236,7 @@ describe("the forgotten-workout-sessions job", () => {
     await expect(run()).rejects.toThrow(AlreadyReportedError);
     expect(closed).toStrictEqual(["a", "b"]);
     expect(logs).toStrictEqual([
-      "forgotten-workout-sessions: 2 listed, 1 finished, 0 discarded, 0 left alone, 1 failed, 0 postponed",
+      "forgotten-workouts: 2 listed, 1 finished, 0 discarded, 0 left alone, 1 failed, 0 postponed",
     ]);
   });
 });

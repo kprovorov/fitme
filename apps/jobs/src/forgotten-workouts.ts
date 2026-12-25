@@ -11,13 +11,12 @@ await reportMissingEnv(REQUIRED_ENV);
 // started and get instrumented (a static import would load them first).
 const { createHandler } = await import("./create-handler.js");
 
-const { forgottenWorkoutSessions } =
-  await import("./jobs/forgotten-workout-sessions.js");
+const { forgottenWorkouts } = await import("./jobs/forgotten-workouts.js");
 
-const { FORGOTTEN_WORKOUT_SESSIONS_MONITOR } = await import("./monitors.js");
+const { FORGOTTEN_WORKOUTS_MONITOR } = await import("./monitors.js");
 
-// The private function Vercel Schedules calls (api/forgotten-workout-sessions.js).
+// The private function Vercel Schedules calls (api/forgotten-workouts.js).
 export const POST = createHandler(
-  forgottenWorkoutSessions(),
-  FORGOTTEN_WORKOUT_SESSIONS_MONITOR
+  forgottenWorkouts(),
+  FORGOTTEN_WORKOUTS_MONITOR
 );

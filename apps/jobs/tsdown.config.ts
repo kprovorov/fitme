@@ -43,7 +43,7 @@ const sentry = sentryRollupPlugin({
 export default defineConfig({
   ...shared,
   clean: true,
-  entry: ["src/forgotten-workout-sessions.ts"],
+  entry: ["src/forgotten-workouts.ts"],
   outDir: "dist",
   plugins: [sentry],
   sourcemap: true,

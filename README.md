@@ -44,7 +44,7 @@ pnpm dev:mcp             # :3002
 pnpm dev:api             # :3003
 pnpm dev:webhooks        # :3004
 pnpm dev:arnold          # :3005
-pnpm jobs job:forgotten-workout-sessions # one run of the scheduled job, against the local stack
+pnpm jobs job:forgotten-workouts # one run of the scheduled job, against the local stack
 ```
 
 Apps get their env from Infisical `dev` when they start through `scripts/with-dev-env.sh` (`infisical login` first; AGENTS.md Commands has each app's command). Nothing is pulled to disk: worktree setup only writes `FITME_DATABASE_URL` for the checkout's own Supabase stack into the `.env` of `apps/api`, `apps/arnold`, `apps/jobs`, `apps/mcp` and `apps/webhooks`. Each app's `.env.example` lists what it reads, and AGENTS.md what each variable does; [Secrets](docs/agents/secrets.md) describes the flow.
