@@ -131,7 +131,7 @@ export const canSavePlanCard = (plan: WorkoutPlan) =>
  * The `POST /v1/plans` body for a card, fitted into the Public API's bounds
  * (`@fitme/core`'s limits): the card is a suggestion, so it's adjusted rather
  * than refused. Set counts, reps and rest are clamped and rounded to
- * integers, as are frequency and Workout duration; Workouts without Exercises
+ * integers, as are frequency and Workout duration; Routines without Exercises
  * are left out, and lists and text cut to their maximum. Every set starts at
  * no weight. `null` when the card can't be saved (`canSavePlanCard`).
  */

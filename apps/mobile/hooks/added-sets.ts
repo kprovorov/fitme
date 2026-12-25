@@ -243,10 +243,10 @@ interface WorkoutWithSets {
  * still in its read: what its stats and Finish count. A read landing while a
  * removal runs still has the set.
  */
-export const withoutRemovedSets = <Workout extends WorkoutWithSets>(
-  workout: Workout,
+export const withoutRemovedSets = <W extends WorkoutWithSets>(
+  workout: W,
   hidden: ReadonlyMap<string, HiddenSet> = hiddenSets
-): Workout =>
+): W =>
   hidden.size === 0
     ? workout
     : {
@@ -258,9 +258,9 @@ export const withoutRemovedSets = <Workout extends WorkoutWithSets>(
       };
 
 /** `withoutRemovedSets`, following the sets being removed. */
-export const useWithoutRemovedSets = <Workout extends WorkoutWithSets>(
-  workout: Workout
-): Workout => withoutRemovedSets(workout, useHiddenSets());
+export const useWithoutRemovedSets = <W extends WorkoutWithSets>(
+  workout: W
+): W => withoutRemovedSets(workout, useHiddenSets());
 
 const getAddedSets = () => addedSets;
 
@@ -314,10 +314,10 @@ interface WorkoutWithAddableSets {
  * count, so they agree with the sets tables. A finished Workout has
  * none. Leaves the sets being removed in: `withoutRemovedSets` takes them out.
  */
-export const withAddedSets = <Workout extends WorkoutWithAddableSets>(
-  workout: Workout,
+export const withAddedSets = <W extends WorkoutWithAddableSets>(
+  workout: W,
   added: ReadonlyMap<string, readonly AddedSet[]> = addedSets
-): Workout =>
+): W =>
   added.size === 0 || workout.finished_at
     ? workout
     : {
@@ -335,9 +335,9 @@ export const withAddedSets = <Workout extends WorkoutWithAddableSets>(
       };
 
 /** `withAddedSets`, following the sets added and logged. */
-export const useWithAddedSets = <Workout extends WorkoutWithAddableSets>(
-  workout: Workout
-): Workout =>
+export const useWithAddedSets = <W extends WorkoutWithAddableSets>(
+  workout: W
+): W =>
   withAddedSets(
     workout,
     useSyncExternalStore(subscribe, getAddedSets, getAddedSets)

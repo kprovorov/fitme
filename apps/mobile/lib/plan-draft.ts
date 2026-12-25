@@ -647,7 +647,7 @@ export const addDraftRoutine = (draft: PlanDraft, name: string) => {
 
 /**
  * The draft a create starts from (the create sheet's name and frequency):
- * one empty Routine per workout a week, named by letter, and no detail set —
+ * one empty Routine for each workout a week, named by letter, and no detail set —
  * the goal, place, experience level and Workout duration are the User's to
  * fill in or leave unset (ADR 0017). `weightUnit` is the User's own, so the
  * set rows label the targets they type.

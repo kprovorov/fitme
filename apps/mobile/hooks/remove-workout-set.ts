@@ -121,10 +121,9 @@ const putBackUnlessEnded = async (
  * `logged` is whether the set was logged when the User acted, and `saved` what
  * logging it answered: a set just logged may not be in the read yet, and comes
  * back logged should its removal fail. Nothing happens once the read says the
- * Workout has finished, or there's no read (an alert answered after
- * it ended elsewhere),
- * and once the User who removed it has signed out, nothing is shown, alerted,
- * sent or read.
+ * Workout has finished, or there's no read (an alert answered after it ended
+ * elsewhere), and once the User who removed it has signed out, nothing is
+ * shown, alerted, sent or read.
  */
 export const useRemoveWorkoutSet = (workoutId: string) => {
   const { t } = useTranslation();

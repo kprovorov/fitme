@@ -25,7 +25,7 @@ export interface SetTrackedEvent {
 export interface FinishSuggestionControllerOptions {
   /**
    * Reads the Workout from the server. Must bypass any cache: the result
-   * decides whether the save completed the workout.
+   * decides whether the save completed the Workout.
    */
   loadWorkout: (workoutId: string) => Promise<ReconcilableWorkout>;
   /**

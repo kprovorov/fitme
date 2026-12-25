@@ -146,7 +146,7 @@ const setup = async (screensAboveWorkout = 0) => {
     </QueryClientProvider>
   );
 
-  // Two screens of the same Workout, e.g. the Workout and an exercise.
+  // Two screens of the same Workout: its own and an Exercise's.
   const { result } = await renderHook(
     () => ({
       exercise: useFinishWorkout("workout-1", { screensAboveWorkout }),
