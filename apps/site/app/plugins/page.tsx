@@ -56,13 +56,13 @@ const examples = [
   },
   {
     description:
-      "Record the reps and weight you actually lifted in an active session. Use your account’s units.",
+      "Record the reps and weight you actually lifted in an open workout. Use your account’s units.",
     prompt: "For this planned set, log 10 reps at 40 kg.",
     title: "Log your planned sets",
   },
   {
     description:
-      "Look back at the sessions and logged sets you have already saved in Fitme.",
+      "Look back at the workouts and logged sets you have already saved in Fitme.",
     prompt: "Show my recent squat history.",
     title: "Review an exercise",
   },
@@ -190,7 +190,7 @@ const PluginsPage = () => (
             title="Know what you’re giving access to."
           />
           <p className="text-body text-muted-foreground">
-            The connection can read your profile, plans, sessions, and exercise
+            The connection can read your profile, plans, workouts, and exercise
             history. It can also save changes to plans and workout records when
             you ask it to.
           </p>
@@ -207,9 +207,9 @@ const PluginsPage = () => (
             <p>
               Planned sets can be logged and removed, but exercises cannot be
               added, replaced, or removed, nor sets added, during an open
-              session. The connection cannot edit your profile, access
-              personal-record trophies or streaks, or apply post-session plan
-              updates.
+              workout. The connection cannot edit your profile, access
+              personal-record trophies or streaks, or apply the plan updates the
+              app offers after a workout.
             </p>
           </AccordionItem>
           <AccordionItem title="What if I want to connect another AI client?">

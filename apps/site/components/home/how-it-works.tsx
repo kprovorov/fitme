@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 const steps = [
   {
     description:
-      "Share your goal, experience, training days, session length, and any extra focus you want.",
+      "Share your goal, experience, training days, workout length, and any extra focus you want.",
     icon: IconTarget,
     title: "Make it personal",
   },
@@ -29,7 +29,7 @@ const steps = [
   },
   {
     description:
-      "See your session summary and personal bests. Ask Arnold to adjust your plan as you go.",
+      "See your workout summary and personal bests. Ask Arnold to adjust your plan as you go.",
     icon: IconMessageCircle,
     title: "Review. Chat. Adjust.",
   },

@@ -2,13 +2,13 @@
 
 > Fitme is an iPhone app for personalized AI workout plans, set-by-set gym tracking, and Arnold, a contextual in-app AI. Your plan. Your lifts. Your Arnold.
 
-Fitme plans use the user's goal, experience, training frequency, session length, and preferences. Plans include exercises, sets, reps, target weights, and rest times. Workout sessions log actual reps and weights against targets with a running timer. Finished sessions show duration, total volume, exercises, sets, and a muscle body map. Each exercise has a history, and new personal bests earn trophies.
+Fitme plans use the user's goal, experience, training frequency, workout length, and preferences. Plans include exercises, sets, reps, target weights, and rest times. Workouts log actual reps and weights against targets with a running timer. Finished workouts show duration, total volume, exercises, sets, and a muscle body map. Each exercise has a history, and new personal bests earn trophies.
 
 Arnold, the in-app AI, can read the user's profile, plan, and workout history. Through chat, it can swap exercises, add sets, adjust weights, or write a new plan. Do not assume automatic weekly plan updates, specific prices or trials, guaranteed outcomes, or features not described by the linked sources.
 
-Fitme also offers an authenticated remote Model Context Protocol (MCP) endpoint at https://mcp.fitmeproject.com. Its 25 tools cover the catalog, read-only profile, English exercise library, plans, sessions, exercise and set notes, and exercise history. Client setup requires HTTP MCP, OAuth 2.1, and admission by Clerk; availability depends on the client, plan, workspace, and version. Setup instructions are not a guarantee of interoperability with every AI client.
+Fitme also offers an authenticated remote Model Context Protocol (MCP) endpoint at https://mcp.fitmeproject.com. Its 25 tools cover the catalog, read-only profile, English exercise library, plans, workouts, exercise and set notes, and exercise history. Client setup requires HTTP MCP, OAuth 2.1, and admission by Clerk; availability depends on the client, plan, workspace, and version. Setup instructions are not a guarantee of interoperability with every AI client.
 
-MCP is separate from Arnold. It supports logging and removing planned sets, but not profile editing, adding sets or editing exercises during an open session, post-session plan updates, personal records, weekly goals, streaks, chat with Arnold, or Ukrainian library responses. Follow the MCP guide for authentication, user units, tool rules, and retry limitations.
+MCP is separate from Arnold. It supports logging and removing planned sets, but not profile editing, adding sets or editing exercises during an open workout, plan updates after a workout, personal records, weekly goals, streaks, chat with Arnold, or Ukrainian library responses. Follow the MCP guide for authentication, user units, tool rules, and retry limitations.
 
 The privacy policy describes the existing Fitme app, including its data collection and service providers. Relative links below refer to pages on this website.
 

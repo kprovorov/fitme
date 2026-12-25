@@ -24,7 +24,7 @@ const goals = [
     title: "Fat loss",
   },
   {
-    description: "Make your gym sessions purposeful with a plan made for you.",
+    description: "Make your gym workouts purposeful with a plan made for you.",
     icon: IconActivityHeartbeat,
     tag: "Train",
     title: "General fitness",
