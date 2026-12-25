@@ -8,7 +8,7 @@ const SHORT_ANSWER = 600;
 
 export default defineEval({
   description:
-    "Show one of the plan's days, as the Routine build: it gets the Routine card, with a short answer (ADR 0029).",
+    "Show one of the plan's days, as today's App Store build: it gets the Routine card, with a short answer (ADR 0029).",
   async test(t) {
     const session = await t.session({ stubs: cardStubs });
 

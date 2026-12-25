@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import { arnoldCardIds } from "@fitme/core/arnold";
+import type { ArnoldCardId } from "@fitme/core/arnold";
 import { describe, expect, it } from "vitest";
 
 const EVE_DYNAMIC = Symbol.for("eve.dynamic");
@@ -13,38 +14,60 @@ type Resolver = (ctx: {
 const isResolver = (value: unknown): value is Resolver =>
   typeof value === "function";
 
-/**
- * The client context of the Routine build, the minimum supported version
- * (ADR 0029): every card, the Plan Proposal included.
- */
-const routineBuild = {
-  cards: [...arnoldCardIds],
-  language: "en",
-  timeZone: "Europe/Kyiv",
-};
+/** Every shared card id but the ones left out, which a build doesn't list. */
+const cardsWithout = (...leftOut: readonly ArnoldCardId[]) =>
+  arnoldCardIds.filter((id) => !leftOut.includes(id));
+
+interface ClientContext {
+  cards?: readonly ArnoldCardId[];
+  language: string;
+  timeZone: string;
+}
+
+const device = { language: "en", timeZone: "Europe/Kyiv" };
 
 /**
- * Every tool the Routine build was offered before the tools only older
- * builds got were deleted (FIT-1029), in alphabetical order.
+ * Today's App Store build, and every one since 2.11.0, the minimum supported
+ * version: every card, a Workout's under its old id `workout_session`.
  */
-const offeredToRoutineBuild = [
+const appStoreBuild: ClientContext = {
+  ...device,
+  cards: cardsWithout("workout"),
+};
+
+/** The Workout build (ADR 0036): every card, a Workout's as `workout`. */
+const workoutBuild: ClientContext = {
+  ...device,
+  cards: cardsWithout("workout_session"),
+};
+
+/** No build of ours: one that lists a Workout's card under both ids. */
+const bothIdsBuild: ClientContext = { ...device, cards: cardsWithout() };
+
+/** A build that sends no cards. */
+const noCardsBuild: ClientContext = device;
+
+/** The tools every build is offered, whatever cards it lists. */
+const offeredToEveryBuild = [
   "activate_plan",
   "get_active_plan",
   "get_exercise_guide",
   "get_exercise_history",
   "get_lifetime_totals",
-  "get_open_workout_session",
   "get_plan",
   "get_plans",
   "get_user_profile",
   "get_weekly_goal",
   "get_workouts_history",
   "list_exercise_notes",
-  "propose_plan",
-  "remove_set_from_workout_session",
   "search_exercises",
   "set_exercise_note",
-  "set_workout_session_set_note",
+  "update_user_profile",
+];
+
+/** The tools of the cards both App Store builds list. */
+const offeredForSharedCards = [
+  "propose_plan",
   "show_exercise_history",
   "show_exercises",
   "show_lifetime_totals",
@@ -52,8 +75,19 @@ const offeredToRoutineBuild = [
   "show_profile",
   "show_routine",
   "show_weekly_goal",
-  "show_workout_session",
-  "update_user_profile",
+];
+
+const oldWorkoutTools = [
+  "get_open_workout_session",
+  "remove_set_from_workout_session",
+  "set_workout_session_set_note",
+];
+
+const newWorkoutTools = [
+  "get_open_workout",
+  "remove_set_from_workout",
+  "set_workout_set_note",
+  "show_workout",
 ];
 
 const toolNames = readdirSync(new URL("../agent/tools/", import.meta.url))
@@ -78,7 +112,7 @@ const toolModules = await Promise.all(
  * `clientContext`: a `defineDynamic()` value resolved from the call's
  * messages (the tool, or `null` for none), or the tool itself.
  */
-const offered = async (entry: unknown, clientContext: typeof routineBuild) => {
+const offered = async (entry: unknown, clientContext: ClientContext) => {
   const resolve: unknown =
     typeof entry === "object" && entry !== null
       ? Object.getOwnPropertyDescriptor(entry, EVE_DYNAMIC)?.value
@@ -97,21 +131,60 @@ const offered = async (entry: unknown, clientContext: typeof routineBuild) => {
   return await resolve({ messages: () => Promise.resolve([message]) });
 };
 
-describe("the tools the Routine build is offered", () => {
-  it("are every tool Arnold has", () => {
-    expect(toolNames).toStrictEqual(offeredToRoutineBuild);
+/** The names of the tools a build is offered, in alphabetical order. */
+const offeredNames = async (clientContext: ClientContext) => {
+  const names: string[] = [];
+
+  for (const [name, toolModule] of toolModules) {
+    // oxlint-disable-next-line no-await-in-loop -- one resolve at a time keeps the list's order
+    if ((await offered(toolModule.default, clientContext)) !== null) {
+      names.push(name);
+    }
+  }
+
+  return names;
+};
+
+describe("the tools a build is offered", () => {
+  it("offers today's App Store build a Workout's tools under their old names, as before", async () => {
+    await expect(offeredNames(appStoreBuild)).resolves.toStrictEqual(
+      [
+        ...offeredToEveryBuild,
+        ...offeredForSharedCards,
+        ...oldWorkoutTools,
+        "show_workout_session",
+      ].toSorted()
+    );
   });
 
-  it("are exactly the ones it was offered before", async () => {
-    const offeredNames: string[] = [];
+  it("offers a build that announces workout the new names and no old one", async () => {
+    await expect(offeredNames(workoutBuild)).resolves.toStrictEqual(
+      [
+        ...offeredToEveryBuild,
+        ...offeredForSharedCards,
+        ...newWorkoutTools,
+      ].toSorted()
+    );
+  });
 
-    for (const [name, toolModule] of toolModules) {
-      // oxlint-disable-next-line no-await-in-loop -- one resolve at a time keeps the list's order
-      if ((await offered(toolModule.default, routineBuild)) !== null) {
-        offeredNames.push(name);
-      }
-    }
+  it("offers a build that lists both cards the new names only", async () => {
+    await expect(offeredNames(bothIdsBuild)).resolves.toStrictEqual(
+      await offeredNames(workoutBuild)
+    );
+  });
 
-    expect(offeredNames).toStrictEqual(offeredToRoutineBuild);
+  it("offers a build that sends no cards the old names and no show tool", async () => {
+    await expect(offeredNames(noCardsBuild)).resolves.toStrictEqual(
+      [...offeredToEveryBuild, ...oldWorkoutTools].toSorted()
+    );
+  });
+
+  it("offers every tool Arnold has to one of the two App Store builds", async () => {
+    const names = [
+      ...(await offeredNames(appStoreBuild)),
+      ...(await offeredNames(workoutBuild)),
+    ];
+
+    expect([...new Set(names)].toSorted()).toStrictEqual(toolNames);
   });
 });

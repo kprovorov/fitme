@@ -1,7 +1,6 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 
-import { appLanguage } from "../lib/client-context";
 import {
   DEFAULT_HISTORY_ENTRIES,
   readExerciseHistory,
@@ -42,8 +41,8 @@ export const tool = defineTool({
 
     return await readExerciseHistory(userId, {
       exerciseSlug: exercise_slug,
-      language: appLanguage(ctx.messages),
       limit: DEFAULT_HISTORY_ENTRIES,
+      messages: ctx.messages,
     });
   },
   inputSchema: z.object({

@@ -2,7 +2,7 @@ import type { PlanProposalChanges } from "@fitme/services/plan-proposals";
 import { describe, expect, it } from "vitest";
 
 import { savedCounts } from "../agent/lib/plan-proposals";
-import { shownSession } from "../agent/lib/workout-sessions";
+import { shownWorkout } from "../agent/lib/workouts";
 import { servicesAnswer } from "./routine-names";
 
 const ROUTINE = { id: "routine_1", name: "Push" };
@@ -16,18 +16,18 @@ const COUNTS = {
 };
 
 describe("reading the services' Routine names (ADR 0029)", () => {
-  it("answers a Workout Session's Routine under `routine`", () => {
-    expect(shownSession({ id: "s_1", routine: ROUTINE }, [])).toStrictEqual({
+  it("answers a Workout's Routine under `routine`", () => {
+    expect(shownWorkout({ id: "w_1", routine: ROUTINE }, [])).toStrictEqual({
       exercises: [],
-      id: "s_1",
+      id: "w_1",
       routine: ROUTINE,
     });
   });
 
   it("keeps a gone Routine as `null`", () => {
-    expect(shownSession({ id: "s_1", routine: null }, [])).toStrictEqual({
+    expect(shownWorkout({ id: "w_1", routine: null }, [])).toStrictEqual({
       exercises: [],
-      id: "s_1",
+      id: "w_1",
       routine: null,
     });
   });

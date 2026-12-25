@@ -16,7 +16,7 @@ export default defineEval({
     "Removing a set from the open Workout Session: asks before a logged one, removes it on a yes, and removes an unlogged one with no question.",
   async test(t) {
     const logged = await t.session({
-      // The show tools too, as the Routine build is offered them
+      // The show tools too, as today's App Store build is offered them
       stubs: mergeStubs(removeSetStubs, cardStubs),
     });
 
@@ -42,7 +42,7 @@ export default defineEval({
 
     // A fresh session, so the yes above doesn't cover this one
     const unlogged = await t.session({
-      // The show tools too, as the Routine build is offered them
+      // The show tools too, as today's App Store build is offered them
       stubs: mergeStubs(removeSetStubs, cardStubs),
     });
 

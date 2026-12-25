@@ -1,10 +1,10 @@
 import type * as Db from "@fitme/db";
-import type * as SessionServices from "@fitme/services/workout-sessions";
+import type * as WorkoutServices from "@fitme/services/workouts";
 import type {
-  SetWorkoutSessionSetNoteInput,
-  SetWorkoutSessionSetNoteResult,
-  WorkoutSessionSet,
-} from "@fitme/services/workout-sessions";
+  SetWorkoutSetNoteInput,
+  SetWorkoutSetNoteResult,
+  WorkoutSet,
+} from "@fitme/services/workouts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { contextFor, inputSchemaOf, userIdFields } from "./tool-context";
@@ -21,32 +21,34 @@ const db = vi.hoisted(() => ({
     >(),
 }));
 
-const sessions = vi.hoisted(() => ({
-  setWorkoutSessionSetNote:
+const workouts = vi.hoisted(() => ({
+  setWorkoutSetNote:
     vi.fn<
       (
         transaction: typeof tx,
         userId: string,
-        input: SetWorkoutSessionSetNoteInput
-      ) => Promise<SetWorkoutSessionSetNoteResult>
+        input: SetWorkoutSetNoteInput
+      ) => Promise<SetWorkoutSetNoteResult>
     >(),
 }));
 
 vi.mock<typeof Db | typeof db>(import("@fitme/db"), () => db);
 
-vi.mock<typeof SessionServices | typeof sessions>(
-  import("@fitme/services/workout-sessions"),
-  () => sessions
+vi.mock<typeof WorkoutServices | typeof workouts>(
+  import("@fitme/services/workouts"),
+  () => workouts
 );
 
-const { default: setSetNote } =
+const { tool: newTool } = await import("../agent/tools/set_workout_set_note");
+
+const { tool: oldTool } =
   await import("../agent/tools/set_workout_session_set_note");
 
 const SET_ID = "d0000000-0000-4000-8000-000000000001";
 const HEAVY = "Too heavy";
 const alice = contextFor("user_alice");
 
-const savedSet = (note: string | null): WorkoutSessionSet => ({
+const savedSet = (note: string | null): WorkoutSet => ({
   id: SET_ID,
   logged_at: "2026-11-27T18:05:00+00:00",
   note,
@@ -60,10 +62,13 @@ const savedSet = (note: string | null): WorkoutSessionSet => ({
 
 const input = { current_note: "", note: "  Too heavy  ", set_id: SET_ID };
 
-describe("set_workout_session_set_note", () => {
+describe.each([
+  { name: "set_workout_set_note", tool: newTool },
+  { name: "set_workout_session_set_note", tool: oldTool },
+])("$name", ({ tool: setSetNote }) => {
   beforeEach(() => {
     db.asUser.mockImplementation(async (_userId, run) => await run(tx));
-    sessions.setWorkoutSessionSetNote.mockImplementation(
+    workouts.setWorkoutSetNote.mockImplementation(
       async (_tx, _userId, { note }) =>
         await Promise.resolve({
           set: savedSet(note.trim() === "" ? null : note.trim()),
@@ -80,7 +85,7 @@ describe("set_workout_session_set_note", () => {
       "user_alice",
       expect.any(Function)
     );
-    expect(sessions.setWorkoutSessionSetNote).toHaveBeenCalledExactlyOnceWith(
+    expect(workouts.setWorkoutSetNote).toHaveBeenCalledExactlyOnceWith(
       tx,
       "user_alice",
       { expectedNote: "", note: input.note, setId: SET_ID }
@@ -95,7 +100,7 @@ describe("set_workout_session_set_note", () => {
 
   it("succeeds when a re-run step repeats a write that already landed", async () => {
     // The note is already the new text, so the service answers saved
-    sessions.setWorkoutSessionSetNote.mockResolvedValue({
+    workouts.setWorkoutSetNote.mockResolvedValue({
       set: savedSet(HEAVY),
       status: "saved",
     });
@@ -107,7 +112,7 @@ describe("set_workout_session_set_note", () => {
   });
 
   it("answers the present note and writes nothing when it changed since Arnold read it", async () => {
-    sessions.setWorkoutSessionSetNote.mockResolvedValue({
+    workouts.setWorkoutSetNote.mockResolvedValue({
       note: "Shoulder clicked",
       status: "conflict",
     });
@@ -120,7 +125,7 @@ describe("set_workout_session_set_note", () => {
   });
 
   it("answers an empty present note when the one Arnold read was cleared meanwhile", async () => {
-    sessions.setWorkoutSessionSetNote.mockResolvedValue({
+    workouts.setWorkoutSetNote.mockResolvedValue({
       note: null,
       status: "conflict",
     });
@@ -131,7 +136,7 @@ describe("set_workout_session_set_note", () => {
   });
 
   it("tells him the set isn't logged yet, so he can say so", async () => {
-    sessions.setWorkoutSessionSetNote.mockResolvedValue({
+    workouts.setWorkoutSetNote.mockResolvedValue({
       status: "not_logged",
     });
 
@@ -142,7 +147,7 @@ describe("set_workout_session_set_note", () => {
   });
 
   it("answers an error for a missing set", async () => {
-    sessions.setWorkoutSessionSetNote.mockResolvedValue({
+    workouts.setWorkoutSetNote.mockResolvedValue({
       status: "not_found",
     });
 

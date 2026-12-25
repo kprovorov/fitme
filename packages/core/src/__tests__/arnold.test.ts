@@ -53,7 +53,7 @@ describe("Arnold's cards", () => {
 });
 
 describe("Arnold's tool names", () => {
-  it("lists every tool once: the 26 Arnold has and the four Workout ones", () => {
+  it("lists every tool once: 26 and the four Workout names", () => {
     expect(arnoldToolNames).toHaveLength(30);
     expect(new Set(arnoldToolNames).size).toBe(arnoldToolNames.length);
 
