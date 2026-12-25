@@ -73,6 +73,86 @@ const requireKnownSlug = async (
   }
 };
 
+/** What the set note tool calls things under each of its two names. */
+interface SetNoteToolNames {
+  name: "set_workout_session_set_note" | "set_workout_set_note";
+  /** The read answering the set ids and notes this one takes. */
+  readTool: "get_workout" | "get_workout_session";
+  setIdName: string;
+  title: string;
+  training: "workout" | "workout session";
+}
+
+/**
+ * The set note tool under one of its two names (ADR 0036): one handler, whose
+ * answers differ in nothing but the read a missing set points at. `sessions.ts`
+ * registers the old one.
+ */
+export const registerSetNoteTool = (
+  server: McpServer,
+  ctx: ToolContext,
+  { name, readTool, setIdName, title, training }: SetNoteToolNames
+) => {
+  server.registerTool(
+    name,
+    {
+      annotations: NOTE_WRITE_HINTS,
+      description: `Sets the authenticated user's note on one logged set of a ${training} (plain text, line breaks allowed, at most ${MAX_NOTE_LENGTH} characters once trimmed) to \`note\`, the whole resulting text: empty or blank text clears it. Works on a finished ${training} too; only the note changes, never the logged result. A set that isn't logged yet can't carry a note. ${USER_WORDS_RULES} \`expectedNote\` is the set's note as you last read it (${readTool} or get_exercise_history; empty for none): if the note has changed since, nothing is written and the error shows the note as it is now, so read it again and ask the user. Repeating a write that already landed succeeds. Returns \`{ set }\`, its \`note\` \`null\` once cleared. ${NOTE_IS_INFORMATION}`,
+      inputSchema: {
+        expectedNote: noteTextSchema(
+          "The set's note as you last read it, exactly (empty string for no note)."
+        ),
+        note: noteTextSchema(
+          "The whole resulting note; empty or blank clears it."
+        ),
+        setId: z
+          .guid()
+          .describe(
+            `${setIdName} from ${readTool} or get_exercise_history — not a plan set id.`
+          ),
+      },
+      title,
+    },
+    withServices(ctx, async ({ expectedNote, note, setId }, services) => {
+      const result = await services.setWorkoutSetNote({
+        expectedNote,
+        note,
+        setId,
+      });
+
+      switch (result.status) {
+        case "saved": {
+          return asJson({ set: result.set });
+        }
+
+        case "conflict": {
+          throw new ToolError(changedSinceRead(`set ${setId}`, result.note));
+        }
+
+        case "not_logged": {
+          throw new ToolError(
+            `Set ${setId} isn't logged yet, so it can't carry a note. Log it with log_set first.`
+          );
+        }
+
+        case "not_found": {
+          throw new ToolError(
+            `Set ${setId} not found (it may have been removed or belong to another user). Use the set ids from ${readTool}.`
+          );
+        }
+
+        case "invalid": {
+          throw new ToolError(NOTE_REFUSED);
+        }
+
+        default: {
+          throw new Error("Unknown set note result");
+        }
+      }
+    })
+  );
+};
+
 export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
   server.registerTool(
     "list_exercise_notes",
@@ -150,62 +230,11 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
     )
   );
 
-  server.registerTool(
-    "set_workout_session_set_note",
-    {
-      annotations: NOTE_WRITE_HINTS,
-      description: `Sets the authenticated user's note on one logged set of a workout session (plain text, line breaks allowed, at most ${MAX_NOTE_LENGTH} characters once trimmed) to \`note\`, the whole resulting text: empty or blank text clears it. Works on a finished workout session too; only the note changes, never the logged result. A set that isn't logged yet can't carry a note. ${USER_WORDS_RULES} \`expectedNote\` is the set's note as you last read it (get_workout_session or get_exercise_history; empty for none): if the note has changed since, nothing is written and the error shows the note as it is now, so read it again and ask the user. Repeating a write that already landed succeeds. Returns \`{ set }\`, its \`note\` \`null\` once cleared. ${NOTE_IS_INFORMATION}`,
-      inputSchema: {
-        expectedNote: noteTextSchema(
-          "The set's note as you last read it, exactly (empty string for no note)."
-        ),
-        note: noteTextSchema(
-          "The whole resulting note; empty or blank clears it."
-        ),
-        setId: z
-          .guid()
-          .describe(
-            "Session set id (workout_session_exercise_sets.id) from get_workout_session or get_exercise_history — not a plan set id."
-          ),
-      },
-      title: "Set workout session set note",
-    },
-    withServices(ctx, async ({ expectedNote, note, setId }, services) => {
-      const result = await services.setWorkoutSessionSetNote({
-        expectedNote,
-        note,
-        setId,
-      });
-
-      switch (result.status) {
-        case "saved": {
-          return asJson({ set: result.set });
-        }
-
-        case "conflict": {
-          throw new ToolError(changedSinceRead(`set ${setId}`, result.note));
-        }
-
-        case "not_logged": {
-          throw new ToolError(
-            `Set ${setId} isn't logged yet, so it can't carry a note. Log it with log_set first.`
-          );
-        }
-
-        case "not_found": {
-          throw new ToolError(
-            `Set ${setId} not found (it may have been removed or belong to another user). Use the set ids from get_workout_session.`
-          );
-        }
-
-        case "invalid": {
-          throw new ToolError(NOTE_REFUSED);
-        }
-
-        default: {
-          throw new Error("Unknown set note result");
-        }
-      }
-    })
-  );
+  registerSetNoteTool(server, ctx, {
+    name: "set_workout_set_note",
+    readTool: "get_workout",
+    setIdName: "Workout set id (workout_exercise_sets.id)",
+    title: "Set workout set note",
+    training: "workout",
+  });
 };

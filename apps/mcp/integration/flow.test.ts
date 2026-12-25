@@ -3,7 +3,7 @@
 import { muscleGroups } from "@fitme/core";
 import type { MuscleGroup } from "@fitme/core";
 import { asUser, profiles } from "@fitme/db";
-import type { ExerciseHistoryPage } from "@fitme/services/exercises";
+import type { ExerciseHistoryPage } from "@fitme/services/exercise-history";
 import type { ProfileWithUnits } from "@fitme/services/profile";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -22,9 +22,9 @@ import type {
   ExerciseRow,
   PlanDetail,
   PlanSummary,
-  SessionDetail,
+  WorkoutDetail,
   SessionPage,
-  SessionSet,
+  WorkoutSet,
   TestUser,
 } from "./setup.js";
 
@@ -51,7 +51,7 @@ describe("plan and routine flow against the local stack", () => {
   let exercises: readonly [ExerciseRow, ExerciseRow];
   let plan: PlanDetail;
   let otherPlan: PlanDetail;
-  let session: SessionDetail;
+  let session: WorkoutDetail;
 
   beforeAll(async () => {
     user = createTestUser("flow");
@@ -264,7 +264,7 @@ describe("plan and routine flow against the local stack", () => {
   it("starts a session from a routine and resumes it", async () => {
     const dayA = routineNamed(plan, "Day A");
 
-    const started = await callOk<{ resumed: boolean; session: SessionDetail }>(
+    const started = await callOk<{ resumed: boolean; session: WorkoutDetail }>(
       client,
       "start_workout_session",
       { routineId: dayA.id }
@@ -300,7 +300,7 @@ describe("plan and routine flow against the local stack", () => {
       ])
     );
 
-    const resumed = await callOk<{ resumed: boolean; session: SessionDetail }>(
+    const resumed = await callOk<{ resumed: boolean; session: WorkoutDetail }>(
       client,
       "start_workout_session",
       { routineId: dayA.id }
@@ -329,7 +329,7 @@ describe("plan and routine flow against the local stack", () => {
       weightCompleted: 50,
     });
 
-    const logged = await callOk<SessionSet>(client, "log_set", {
+    const logged = await callOk<WorkoutSet>(client, "log_set", {
       repsCompleted: 7,
       setId,
       weightCompleted: 62.5,
@@ -370,7 +370,7 @@ describe("plan and routine flow against the local stack", () => {
     const finished = await callOk<{
       alreadyFinished: boolean;
       rotated: boolean;
-      session: SessionDetail;
+      session: WorkoutDetail;
     }>(client, "finish_workout_session", { sessionId: session.id });
 
     expect(finished).toMatchObject({
@@ -471,7 +471,7 @@ describe("plan and routine flow against the local stack", () => {
     expect(unlogged.isError).toBeTruthy();
     expect(unlogged.text).toContain("isn't logged");
 
-    const read = await callOk<SessionDetail>(client, "get_workout_session", {
+    const read = await callOk<WorkoutDetail>(client, "get_workout_session", {
       sessionId: session.id,
     });
 
@@ -493,7 +493,6 @@ describe("plan and routine flow against the local stack", () => {
     expect(history.entries).toStrictEqual([
       expect.objectContaining({
         plan: { id: plan.id, name: plan.name },
-        session_id: session.id,
         sets: [
           expect.objectContaining({
             note: "Grip slipped\non rep 7",
@@ -501,6 +500,7 @@ describe("plan and routine flow against the local stack", () => {
             weight_completed: 62.5,
           }),
         ],
+        workout: expect.objectContaining({ id: session.id }),
       }),
     ]);
   });
@@ -534,7 +534,7 @@ describe("plan and routine flow against the local stack", () => {
     ]);
     plan = replaced;
 
-    const past = await callOk<SessionDetail>(client, "get_workout_session", {
+    const past = await callOk<WorkoutDetail>(client, "get_workout_session", {
       sessionId: session.id,
     });
 
@@ -550,7 +550,7 @@ describe("plan and routine flow against the local stack", () => {
   });
 
   it("removes a set from an open session, and from no finished one", async () => {
-    const { session: open } = await callOk<{ session: SessionDetail }>(
+    const { session: open } = await callOk<{ session: WorkoutDetail }>(
       client,
       "start_workout_session",
       { routineId: routineNamed(plan, "Day A").id }
@@ -583,7 +583,7 @@ describe("plan and routine flow against the local stack", () => {
       expect.stringContaining("not found"),
     ]);
 
-    const current = await callOk<SessionDetail>(client, "get_workout_session", {
+    const current = await callOk<WorkoutDetail>(client, "get_workout_session", {
       sessionId: open.id,
     });
 
@@ -593,7 +593,7 @@ describe("plan and routine flow against the local stack", () => {
       ...open.exercises.slice(1),
     ]);
 
-    const { session: finished } = await callOk<{ session: SessionDetail }>(
+    const { session: finished } = await callOk<{ session: WorkoutDetail }>(
       client,
       "finish_workout_session",
       { sessionId: open.id }
@@ -612,7 +612,7 @@ describe("plan and routine flow against the local stack", () => {
   });
 
   it("finishes a session whose routine was replaced without rotating", async () => {
-    const { session: open } = await callOk<{ session: SessionDetail }>(
+    const { session: open } = await callOk<{ session: WorkoutDetail }>(
       client,
       "start_workout_session",
       { routineId: routineNamed(plan, "Day A").id }
@@ -626,7 +626,7 @@ describe("plan and routine flow against the local stack", () => {
     const finished = await callOk<{
       alreadyFinished: boolean;
       rotated: boolean;
-      session: SessionDetail;
+      session: WorkoutDetail;
     }>(client, "finish_workout_session", { sessionId: open.id });
 
     expect(finished).toMatchObject({
@@ -724,7 +724,7 @@ describe("plan and routine flow against the local stack", () => {
     expect(planNotes.get(first.slug)).toBe(note);
     expect(planNotes.get(second.slug)).toBeNull();
 
-    const past = await callOk<SessionDetail>(client, "get_workout_session", {
+    const past = await callOk<WorkoutDetail>(client, "get_workout_session", {
       sessionId: session.id,
     });
 

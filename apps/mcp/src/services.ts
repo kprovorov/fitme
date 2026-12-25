@@ -1,5 +1,10 @@
 import { asUser } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
+import { getExerciseHistory } from "@fitme/services/exercise-history";
+import type {
+  ExerciseHistoryPage,
+  ExerciseHistoryQuery,
+} from "@fitme/services/exercise-history";
 import {
   listExerciseNotes,
   setExerciseNote,
@@ -9,11 +14,6 @@ import type {
   SetExerciseNoteInput,
   SetExerciseNoteResult,
 } from "@fitme/services/exercise-notes";
-import { getExerciseHistory } from "@fitme/services/exercises";
-import type {
-  ExerciseHistoryPage,
-  ExerciseHistoryQuery,
-} from "@fitme/services/exercises";
 import {
   activatePlan,
   createPlan,
@@ -32,27 +32,27 @@ import type {
 import { getProfile } from "@fitme/services/profile";
 import type { ProfileWithUnits } from "@fitme/services/profile";
 import {
-  deleteWorkoutSession,
-  finishWorkoutSession,
-  getWorkoutSession,
-  listWorkoutSessions,
+  deleteWorkout,
+  finishWorkout,
+  getWorkout,
+  listWorkouts,
   logSet,
-  removeSetFromWorkoutSession,
-  setWorkoutSessionSetNote,
-  startWorkoutSession,
-} from "@fitme/services/workout-sessions";
+  removeSetFromWorkout,
+  setWorkoutSetNote,
+  startWorkout,
+} from "@fitme/services/workouts";
 import type {
-  FinishWorkoutSessionResult,
-  ListWorkoutSessionsOptions,
+  FinishWorkoutResult,
+  ListWorkoutsOptions,
   LogSetInput,
   LogSetResult,
-  RemoveSetFromWorkoutSessionResult,
-  SetWorkoutSessionSetNoteInput,
-  SetWorkoutSessionSetNoteResult,
-  StartWorkoutSessionResult,
-  WorkoutSessionDetail,
-  WorkoutSessionPage,
-} from "@fitme/services/workout-sessions";
+  RemoveSetFromWorkoutResult,
+  SetWorkoutSetNoteInput,
+  SetWorkoutSetNoteResult,
+  StartWorkoutResult,
+  WorkoutDetail,
+  WorkoutPage,
+} from "@fitme/services/workouts";
 
 /**
  * A read (or a write's answer) together with the User's Exercise notes, read
@@ -76,36 +76,26 @@ export interface UserServices {
     plan: NewPlanWithRoutines
   ) => Promise<Noted<PlanDetailWithRoutines>>;
   deletePlan: (planId: string) => Promise<DeletedPlan | null>;
-  deleteWorkoutSession: (sessionId: string) => Promise<boolean>;
-  finishWorkoutSession: (
-    sessionId: string
-  ) => Promise<Noted<FinishWorkoutSessionResult>>;
+  deleteWorkout: (workoutId: string) => Promise<boolean>;
+  finishWorkout: (workoutId: string) => Promise<Noted<FinishWorkoutResult>>;
   getExerciseHistory: (
     query: ExerciseHistoryQuery
   ) => Promise<Noted<ExerciseHistoryPage>>;
   getPlan: (planId: string) => Promise<Noted<PlanDetailWithRoutines | null>>;
   getProfile: () => Promise<ProfileWithUnits | null>;
-  getWorkoutSession: (
-    sessionId: string
-  ) => Promise<Noted<WorkoutSessionDetail | null>>;
+  getWorkout: (workoutId: string) => Promise<Noted<WorkoutDetail | null>>;
   listExerciseNotes: () => Promise<ExerciseNote[]>;
   listPlans: () => Promise<PlanSummaryWithRoutines[]>;
-  listWorkoutSessions: (
-    options: ListWorkoutSessionsOptions
-  ) => Promise<WorkoutSessionPage>;
+  listWorkouts: (options: ListWorkoutsOptions) => Promise<WorkoutPage>;
   logSet: (input: LogSetInput) => Promise<LogSetResult>;
-  removeSetFromWorkoutSession: (
-    setId: string
-  ) => Promise<RemoveSetFromWorkoutSessionResult>;
+  removeSetFromWorkout: (setId: string) => Promise<RemoveSetFromWorkoutResult>;
   setExerciseNote: (
     input: SetExerciseNoteInput
   ) => Promise<SetExerciseNoteResult>;
-  setWorkoutSessionSetNote: (
-    input: SetWorkoutSessionSetNoteInput
-  ) => Promise<SetWorkoutSessionSetNoteResult>;
-  startWorkoutSession: (
-    routineId: string
-  ) => Promise<Noted<StartWorkoutSessionResult>>;
+  setWorkoutSetNote: (
+    input: SetWorkoutSetNoteInput
+  ) => Promise<SetWorkoutSetNoteResult>;
+  startWorkout: (routineId: string) => Promise<Noted<StartWorkoutResult>>;
   updatePlan: (
     planId: string,
     changes: PlanChanges
@@ -156,18 +146,13 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       ),
     deletePlan: (planId) =>
       asUser(userId, (tx) => deletePlan(tx, userId, planId)),
-    deleteWorkoutSession: (sessionId) =>
-      asUser(userId, (tx) => deleteWorkoutSession(tx, sessionId)),
-    finishWorkoutSession: (sessionId) =>
+    deleteWorkout: (workoutId) =>
+      asUser(userId, (tx) => deleteWorkout(tx, workoutId)),
+    finishWorkout: (workoutId) =>
       asUser(
         userId,
         async (tx) =>
-          await noted(
-            tx,
-            userId,
-            await finishWorkoutSession(tx, sessionId),
-            started
-          )
+          await noted(tx, userId, await finishWorkout(tx, workoutId), started)
       ),
     getExerciseHistory: (query) =>
       asUser(
@@ -187,39 +172,29 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
           await noted(tx, userId, await getPlan(tx, userId, planId), present)
       ),
     getProfile: () => asUser(userId, (tx) => getProfile(tx, userId)),
-    getWorkoutSession: (sessionId) =>
+    getWorkout: (workoutId) =>
       asUser(
         userId,
         async (tx) =>
-          await noted(
-            tx,
-            userId,
-            await getWorkoutSession(tx, sessionId),
-            present
-          )
+          await noted(tx, userId, await getWorkout(tx, workoutId), present)
       ),
     listExerciseNotes: () =>
       asUser(userId, (tx) => listExerciseNotes(tx, userId)),
     listPlans: () => asUser(userId, (tx) => listPlans(tx, userId)),
-    listWorkoutSessions: (options) =>
-      asUser(userId, (tx) => listWorkoutSessions(tx, options)),
+    listWorkouts: (options) =>
+      asUser(userId, (tx) => listWorkouts(tx, options)),
     logSet: (input) => asUser(userId, (tx) => logSet(tx, input)),
-    removeSetFromWorkoutSession: (setId) =>
-      asUser(userId, (tx) => removeSetFromWorkoutSession(tx, userId, setId)),
+    removeSetFromWorkout: (setId) =>
+      asUser(userId, (tx) => removeSetFromWorkout(tx, userId, setId)),
     setExerciseNote: (input) =>
       asUser(userId, (tx) => setExerciseNote(tx, userId, input)),
-    setWorkoutSessionSetNote: (input) =>
-      asUser(userId, (tx) => setWorkoutSessionSetNote(tx, userId, input)),
-    startWorkoutSession: (routineId) =>
+    setWorkoutSetNote: (input) =>
+      asUser(userId, (tx) => setWorkoutSetNote(tx, userId, input)),
+    startWorkout: (routineId) =>
       asUser(
         userId,
         async (tx) =>
-          await noted(
-            tx,
-            userId,
-            await startWorkoutSession(tx, routineId),
-            started
-          )
+          await noted(tx, userId, await startWorkout(tx, routineId), started)
       ),
     updatePlan: (planId, changes) =>
       asUser(

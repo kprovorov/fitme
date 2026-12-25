@@ -1,4 +1,3 @@
-import { MAX_REPS, MAX_WEIGHT } from "@fitme/core/limits";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
@@ -11,8 +10,23 @@ import {
   WEIGHT_UNIT_NOTE,
   withServices,
 } from "./helpers.js";
-import { EXERCISE_NOTE_NOTE, namedSession } from "./library.js";
+import { OLD_EXERCISE_NOTE_NOTE, namedWorkout } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
+import { registerSetNoteTool } from "./notes.js";
+import { routineIdSchema, routineNotFound } from "./workouts.js";
+
+/**
+ * The seven Workout tools (`workouts.ts`, and the set note in `notes.ts`)
+ * under the Workout Session names they had before ADR 0036. ChatGPT reviewed
+ * them as they are and hides a new tool name until it's approved, so their
+ * names, inputs, outputs, texts and annotations never change
+ * (`old-session-tools.json` holds them). The services speak the Workout names
+ * only: the old ones are put back here.
+ *
+ * Once the new names are approved (FIT-1384) this file goes whole, and with it
+ * the old names in `SetNoteToolNames` (`notes.ts`), `OLD_EXERCISE_NOTE_NOTE`
+ * (`library.ts`) and the instructions' line on the two sets (`server.ts`).
+ */
 
 const sessionIdSchema = z
   .guid()
@@ -30,24 +44,20 @@ const sessionNotFound = (sessionId: string) =>
 const setNotFound = (setId: string) =>
   `Set ${setId} not found. Use the set ids from get_workout_session (workout_session_exercise_sets.id).`;
 
-const routineNotFound = (routineId: string) =>
-  `Routine ${routineId} not found (its plan may have been deleted or belong to another user, or update_plan replaced it — get_plan returns the current routine ids).`;
-
 const registerSessionReadTools = (server: McpServer, ctx: ToolContext) => {
   server.registerTool(
     "get_workout_session",
     {
       annotations: READ_ONLY,
-      description: `Returns a workout session with the routine it was started from and its plan (id, name; \`routine\` is null once that routine is gone), and its exercises in order, each with the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library and its sets in order. Each set's \`id\` is the \`setId\` that log_set and remove_set_from_workout_session need; its \`order\` can have gaps where sets were removed, so count sets by position; \`reps_completed\` / \`weight_completed\` / \`logged_at\` are null until the set is logged. ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
+      description: `Returns a workout session with the routine it was started from and its plan (id, name; \`routine\` is null once that routine is gone), and its exercises in order, each with the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library and its sets in order. Each set's \`id\` is the \`setId\` that log_set and remove_set_from_workout_session need; its \`order\` can have gaps where sets were removed, so count sets by position; \`reps_completed\` / \`weight_completed\` / \`logged_at\` are null until the set is logged. ${OLD_EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
       inputSchema: { sessionId: sessionIdSchema },
       title: "Get workout session",
     },
     withServices(ctx, async ({ sessionId }, services) => {
-      const { exerciseNotes, value } =
-        await services.getWorkoutSession(sessionId);
+      const { exerciseNotes, value } = await services.getWorkout(sessionId);
 
       return asJson(
-        await namedSession(
+        await namedWorkout(
           ctx,
           requireFound(value, sessionNotFound(sessionId)),
           exerciseNotes
@@ -86,17 +96,17 @@ const registerSessionReadTools = (server: McpServer, ctx: ToolContext) => {
       title: "List workout sessions",
     },
     withServices(ctx, async ({ limit, offset, status }, services) => {
-      const { sessions, total } = await services.listWorkoutSessions({
+      const { total, workouts } = await services.listWorkouts({
         limit,
         offset,
         status,
       });
 
       return asJson({
-        hasMore: offset + sessions.length < total,
+        hasMore: offset + workouts.length < total,
         limit,
         offset,
-        sessions,
+        sessions: workouts,
         total,
       });
     })
@@ -122,80 +132,33 @@ const registerSessionWriteTools = (server: McpServer, ctx: ToolContext) => {
         openWorldHint: false,
         readOnlyHint: false,
       },
-      description: `Starts a workout session from one of the routines of the user's plans (ids from get_plan / list_plans): the routine's exercises and recommended sets are copied into the session. A user has at most one unfinished session: if it's this routine's, that session is returned instead (\`resumed: true\`); if it's another routine's, the start fails naming that routine, and nothing is written (finish or delete it first). Returns \`{ resumed, session }\`, the session as get_workout_session shows it; its set ids are what log_set and remove_set_from_workout_session need. Call finish_workout_session when done. ${EXERCISE_NOTE_NOTE}`,
+      description: `Starts a workout session from one of the routines of the user's plans (ids from get_plan / list_plans): the routine's exercises and recommended sets are copied into the session. A user has at most one unfinished session: if it's this routine's, that session is returned instead (\`resumed: true\`); if it's another routine's, the start fails naming that routine, and nothing is written (finish or delete it first). Returns \`{ resumed, session }\`, the session as get_workout_session shows it; its set ids are what log_set and remove_set_from_workout_session need. Call finish_workout_session when done. ${OLD_EXERCISE_NOTE_NOTE}`,
       // strict: an old `workoutId` is refused, never stripped (ADR 0029)
       inputSchema: z.strictObject({
-        routineId: z
-          .guid()
-          .describe(
-            "Routine id (routines.id) of one of the user's plans, e.g. from get_plan."
-          ),
+        routineId: routineIdSchema,
       }),
       title: "Start workout session",
     },
     withServices(ctx, async ({ routineId }, services) => {
       const { exerciseNotes, value: result } =
-        await services.startWorkoutSession(routineId);
+        await services.startWorkout(routineId);
 
       if (result.status === "not_found") {
         throw new ToolError(routineNotFound(routineId));
       }
 
-      if (result.status === "session_in_progress") {
+      if (result.status === "workout_in_progress") {
         throw new ToolError(
-          sessionInProgress(result.sessionId, result.routineName)
+          sessionInProgress(result.workoutId, result.routineName)
         );
       }
 
-      const { resumed, session } = result;
+      const { resumed, workout } = result;
 
       return asJson({
         resumed,
-        session: await namedSession(ctx, session, exerciseNotes),
+        session: await namedWorkout(ctx, workout, exerciseNotes),
       });
-    })
-  );
-
-  server.registerTool(
-    "log_set",
-    {
-      annotations: {
-        destructiveHint: true,
-        idempotentHint: true,
-        openWorldHint: false,
-        readOnlyHint: false,
-      },
-      description: `Records what the user actually did for one set of an in-progress workout session: sets reps_completed, weight_completed and logged_at (now). Logging the same set again overwrites the previous values. ${WEIGHT_UNIT_NOTE} Use 0 for bodyweight exercises.`,
-      inputSchema: {
-        repsCompleted: z
-          .number()
-          .int()
-          .min(0)
-          .max(MAX_REPS)
-          .describe("Repetitions performed."),
-        setId: sessionSetIdSchema,
-        weightCompleted: z
-          .number()
-          .min(0)
-          .max(MAX_WEIGHT)
-          .describe("Weight used, in the user's unit (kg or lbs)."),
-      },
-      title: "Log set",
-    },
-    withServices(ctx, async (input, services) => {
-      const result = await services.logSet(input);
-
-      if (result.status === "not_found") {
-        throw new ToolError(setNotFound(input.setId));
-      }
-
-      if (result.status === "session_finished") {
-        throw new ToolError(
-          `Workout session ${result.sessionId} was finished at ${result.finishedAt}; its sets can no longer be logged.`
-        );
-      }
-
-      return asJson(result.set);
     })
   );
 
@@ -214,15 +177,15 @@ const registerSessionWriteTools = (server: McpServer, ctx: ToolContext) => {
       title: "Remove set from workout session",
     },
     withServices(ctx, async ({ setId }, services) => {
-      const result = await services.removeSetFromWorkoutSession(setId);
+      const result = await services.removeSetFromWorkout(setId);
 
       if (result.status === "not_found") {
         throw new ToolError(setNotFound(setId));
       }
 
-      if (result.status === "session_finished") {
+      if (result.status === "workout_finished") {
         throw new ToolError(
-          `Workout session ${result.sessionId} was finished at ${result.finishedAt}; its sets can no longer be removed.`
+          `Workout session ${result.workoutId} was finished at ${result.finishedAt}; its sets can no longer be removed.`
         );
       }
 
@@ -239,24 +202,24 @@ const registerSessionWriteTools = (server: McpServer, ctx: ToolContext) => {
         openWorldHint: false,
         readOnlyHint: false,
       },
-      description: `Marks an in-progress workout session as finished and moves its routine to the end of the plan's rotation, so the next routine comes up (\`rotated: true\`). Rotation is skipped (\`rotated: false\`) when the session's routine no longer exists, e.g. after update_plan replaced the routines. Calling it on an already finished session changes nothing (\`alreadyFinished: true\`). Returns \`{ alreadyFinished, rotated, session }\`, the session as get_workout_session shows it. ${EXERCISE_NOTE_NOTE}`,
+      description: `Marks an in-progress workout session as finished and moves its routine to the end of the plan's rotation, so the next routine comes up (\`rotated: true\`). Rotation is skipped (\`rotated: false\`) when the session's routine no longer exists, e.g. after update_plan replaced the routines. Calling it on an already finished session changes nothing (\`alreadyFinished: true\`). Returns \`{ alreadyFinished, rotated, session }\`, the session as get_workout_session shows it. ${OLD_EXERCISE_NOTE_NOTE}`,
       inputSchema: { sessionId: sessionIdSchema },
       title: "Finish workout session",
     },
     withServices(ctx, async ({ sessionId }, services) => {
       const { exerciseNotes, value: result } =
-        await services.finishWorkoutSession(sessionId);
+        await services.finishWorkout(sessionId);
 
       if (result.status === "not_found") {
         throw new ToolError(sessionNotFound(sessionId));
       }
 
-      const { alreadyFinished, rotated, session } = result;
+      const { alreadyFinished, rotated, workout } = result;
 
       return asJson({
         alreadyFinished,
         rotated,
-        session: await namedSession(ctx, session, exerciseNotes),
+        session: await namedWorkout(ctx, workout, exerciseNotes),
       });
     })
   );
@@ -276,7 +239,7 @@ const registerSessionWriteTools = (server: McpServer, ctx: ToolContext) => {
       title: "Delete workout session",
     },
     withServices(ctx, async ({ sessionId }, services) => {
-      if (!(await services.deleteWorkoutSession(sessionId))) {
+      if (!(await services.deleteWorkout(sessionId))) {
         throw new ToolError(sessionNotFound(sessionId));
       }
 
@@ -285,7 +248,17 @@ const registerSessionWriteTools = (server: McpServer, ctx: ToolContext) => {
   );
 };
 
-export const registerSessionTools = (server: McpServer, ctx: ToolContext) => {
+export const registerOldSessionTools = (
+  server: McpServer,
+  ctx: ToolContext
+) => {
   registerSessionReadTools(server, ctx);
   registerSessionWriteTools(server, ctx);
+  registerSetNoteTool(server, ctx, {
+    name: "set_workout_session_set_note",
+    readTool: "get_workout_session",
+    setIdName: "Session set id (workout_session_exercise_sets.id)",
+    title: "Set workout session set note",
+    training: "workout session",
+  });
 };

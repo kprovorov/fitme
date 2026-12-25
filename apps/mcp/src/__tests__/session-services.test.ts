@@ -1,4 +1,4 @@
-import type { WorkoutSessionSet } from "@fitme/services/workout-sessions";
+import type { WorkoutSet } from "@fitme/services/workouts";
 import { describe, expect, it, vi } from "vitest";
 
 import type { UserServices } from "../services.js";
@@ -12,8 +12,8 @@ import {
   recordingReporter,
   ROUTINE_ID,
   servicesRefusedStart,
-  servicesSession,
-  SESSION_ID,
+  servicesWorkout,
+  WORKOUT_ID,
   SET_ID,
   SQUAT,
   testLibrary,
@@ -21,7 +21,7 @@ import {
 
 const FINISHED_AT = "2026-10-01T11:00:00.123+00:00";
 
-const loggedSet: WorkoutSessionSet = {
+const loggedSet: WorkoutSet = {
   id: SET_ID,
   logged_at: "2026-10-01T10:30:00.5+00:00",
   note: "Felt easy",
@@ -50,7 +50,7 @@ const routineSession = {
     },
   ],
   finished_at: FINISHED_AT,
-  id: SESSION_ID,
+  id: WORKOUT_ID,
   plan: { id: "plan", name: null },
   routine: null,
   started_at: "2026-10-01T10:00:00+00:00",
@@ -61,7 +61,7 @@ const routineSession = {
  * The session as the services answer it: its Routine under `routine`
  * (ADR 0029).
  */
-const sessionDetail = servicesSession(routineSession);
+const sessionDetail = servicesWorkout(routineSession);
 
 /**
  * The session as the tools return it: its Routine under `routine` alone,
@@ -93,19 +93,19 @@ const toolSession = {
 
 describe("get_workout_session", () => {
   it("returns the session the service found, its Exercises named", async () => {
-    const getWorkoutSession = vi.fn<UserServices["getWorkoutSession"]>(() =>
+    const getWorkout = vi.fn<UserServices["getWorkout"]>(() =>
       Promise.resolve(noted(sessionDetail))
     );
 
-    const client = await connectWithServices({ getWorkoutSession });
+    const client = await connectWithServices({ getWorkout });
 
     const result = await call(client, "get_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.isError).toBeFalsy();
     expect(result.json).toStrictEqual(toolSession);
-    expect(getWorkoutSession).toHaveBeenCalledWith(SESSION_ID);
+    expect(getWorkout).toHaveBeenCalledWith(WORKOUT_ID);
   });
 
   it("still answers, with slug-derived names, when the library fails, and reports it", async () => {
@@ -113,13 +113,13 @@ describe("get_workout_session", () => {
     const library = testLibrary({ loads: "fail", reportError });
 
     const client = await connectWithServices(
-      { getWorkoutSession: () => Promise.resolve(noted(sessionDetail)) },
+      { getWorkout: () => Promise.resolve(noted(sessionDetail)) },
       reportError,
       library
     );
 
     const result = await call(client, "get_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.isError).toBeFalsy();
@@ -133,7 +133,7 @@ describe("get_workout_session", () => {
   });
 
   it("shows the User's Exercise note beside each Exercise, read with the session", async () => {
-    const getWorkoutSession = vi.fn<UserServices["getWorkoutSession"]>(() =>
+    const getWorkout = vi.fn<UserServices["getWorkout"]>(() =>
       Promise.resolve(
         noted(sessionDetail, [
           exerciseNote("cable-fly-legacy", "Stand in the middle"),
@@ -143,10 +143,10 @@ describe("get_workout_session", () => {
       )
     );
 
-    const client = await connectWithServices({ getWorkoutSession });
+    const client = await connectWithServices({ getWorkout });
 
     const result = await call(client, "get_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     // an Exercise the Library doesn't know still shows its note
@@ -159,34 +159,34 @@ describe("get_workout_session", () => {
         },
       ],
     });
-    expect(getWorkoutSession).toHaveBeenCalledOnce();
+    expect(getWorkout).toHaveBeenCalledOnce();
   });
 
   it("errors for an unknown session", async () => {
     const client = await connectWithServices({
-      getWorkoutSession: () => Promise.resolve(noted(null)),
+      getWorkout: () => Promise.resolve(noted(null)),
     });
 
     const result = await call(client, "get_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toBe(
-      `Workout session ${SESSION_ID} not found (it may have been deleted or belong to another user).`
+      `Workout session ${WORKOUT_ID} not found (it may have been deleted or belong to another user).`
     );
   });
 
   it("rejects a session id that isn't a uuid", async () => {
-    const getWorkoutSession = vi.fn<UserServices["getWorkoutSession"]>();
-    const client = await connectWithServices({ getWorkoutSession });
+    const getWorkout = vi.fn<UserServices["getWorkout"]>();
+    const client = await connectWithServices({ getWorkout });
 
     const result = await call(client, "get_workout_session", {
       sessionId: "nope",
     });
 
     expect(result.isError).toBeTruthy();
-    expect(getWorkoutSession).not.toHaveBeenCalled();
+    expect(getWorkout).not.toHaveBeenCalled();
   });
 });
 
@@ -195,7 +195,7 @@ describe("list_workout_sessions", () => {
     completed_rep_count: 16,
     exercise_count: 2,
     finished_at: null,
-    id: SESSION_ID,
+    id: WORKOUT_ID,
     logged_set_count: 2,
     personal_records: [],
     plan: null,
@@ -209,15 +209,15 @@ describe("list_workout_sessions", () => {
   };
 
   it("passes the defaults and returns the page with hasMore", async () => {
-    const listWorkoutSessions = vi.fn<UserServices["listWorkoutSessions"]>(() =>
-      Promise.resolve({ sessions: [servicesSession(summary)], total: 21 })
+    const listWorkouts = vi.fn<UserServices["listWorkouts"]>(() =>
+      Promise.resolve({ total: 21, workouts: [servicesWorkout(summary)] })
     );
 
-    const client = await connectWithServices({ listWorkoutSessions });
+    const client = await connectWithServices({ listWorkouts });
 
     const result = await call(client, "list_workout_sessions");
 
-    expect(listWorkoutSessions).toHaveBeenCalledWith({
+    expect(listWorkouts).toHaveBeenCalledWith({
       limit: 20,
       offset: 0,
       status: "all",
@@ -232,11 +232,11 @@ describe("list_workout_sessions", () => {
   });
 
   it("passes the status filter and reports the last page", async () => {
-    const listWorkoutSessions = vi.fn<UserServices["listWorkoutSessions"]>(() =>
-      Promise.resolve({ sessions: [servicesSession(summary)], total: 6 })
+    const listWorkouts = vi.fn<UserServices["listWorkouts"]>(() =>
+      Promise.resolve({ total: 6, workouts: [servicesWorkout(summary)] })
     );
 
-    const client = await connectWithServices({ listWorkoutSessions });
+    const client = await connectWithServices({ listWorkouts });
 
     const result = await call(client, "list_workout_sessions", {
       limit: 5,
@@ -244,7 +244,7 @@ describe("list_workout_sessions", () => {
       status: "in_progress",
     });
 
-    expect(listWorkoutSessions).toHaveBeenCalledWith({
+    expect(listWorkouts).toHaveBeenCalledWith({
       limit: 5,
       offset: 5,
       status: "in_progress",
@@ -254,7 +254,7 @@ describe("list_workout_sessions", () => {
 
   it("returns an empty page for an offset past the end", async () => {
     const client = await connectWithServices({
-      listWorkoutSessions: () => Promise.resolve({ sessions: [], total: 3 }),
+      listWorkouts: () => Promise.resolve({ total: 3, workouts: [] }),
     });
 
     const result = await call(client, "list_workout_sessions", {
@@ -272,95 +272,15 @@ describe("list_workout_sessions", () => {
   });
 
   it("rejects a page size over the maximum", async () => {
-    const listWorkoutSessions = vi.fn<UserServices["listWorkoutSessions"]>();
-    const client = await connectWithServices({ listWorkoutSessions });
+    const listWorkouts = vi.fn<UserServices["listWorkouts"]>();
+    const client = await connectWithServices({ listWorkouts });
 
     const result = await call(client, "list_workout_sessions", {
       limit: 101,
     });
 
     expect(result.isError).toBeTruthy();
-    expect(listWorkoutSessions).not.toHaveBeenCalled();
-  });
-});
-
-describe("log_set", () => {
-  const args = { repsCompleted: 8, setId: SET_ID, weightCompleted: 62.5 };
-
-  it("logs the set and returns it, weight unconverted", async () => {
-    const logSet = vi.fn<UserServices["logSet"]>(() =>
-      Promise.resolve({ set: loggedSet, status: "logged" as const })
-    );
-
-    const client = await connectWithServices({ logSet });
-
-    const result = await call(client, "log_set", args);
-
-    expect(result.isError).toBeFalsy();
-    expect(result.json).toStrictEqual(loggedSet);
-    expect(logSet).toHaveBeenCalledWith(args);
-  });
-
-  it("errors when no set matches (e.g. another user's set or a plan set id)", async () => {
-    const client = await connectWithServices({
-      logSet: () => Promise.resolve({ status: "not_found" as const }),
-    });
-
-    const result = await call(client, "log_set", args);
-
-    expect(result.isError).toBeTruthy();
-    expect(result.text).toBe(
-      `Set ${SET_ID} not found. Use the set ids from get_workout_session (workout_session_exercise_sets.id).`
-    );
-  });
-
-  it("refuses to log into a finished session", async () => {
-    const client = await connectWithServices({
-      logSet: () =>
-        Promise.resolve({
-          finishedAt: FINISHED_AT,
-          sessionId: SESSION_ID,
-          status: "session_finished" as const,
-        }),
-    });
-
-    const result = await call(client, "log_set", args);
-
-    expect(result.isError).toBeTruthy();
-    expect(result.text).toBe(
-      `Workout session ${SESSION_ID} was finished at ${FINISHED_AT}; its sets can no longer be logged.`
-    );
-  });
-
-  it("rejects negative reps before calling the service", async () => {
-    const logSet = vi.fn<UserServices["logSet"]>();
-    const client = await connectWithServices({ logSet });
-
-    const result = await call(client, "log_set", {
-      ...args,
-      repsCompleted: -1,
-    });
-
-    expect(result.isError).toBeTruthy();
-    expect(logSet).not.toHaveBeenCalled();
-  });
-
-  it("reports a database failure as a tool error", async () => {
-    const client = await connectWithServices({
-      logSet: () =>
-        Promise.reject(
-          new Error("Failed query: update ...", {
-            cause: Object.assign(new Error("deadlock detected"), {
-              code: "40P01",
-            }),
-          })
-        ),
-    });
-
-    const result = await call(client, "log_set", args);
-
-    expect(result.isError).toBeTruthy();
-    expect(result.text).toBe("deadlock detected");
+    expect(listWorkouts).not.toHaveBeenCalled();
   });
 });
 
@@ -402,11 +322,11 @@ describe("remove_set_from_workout_session", () => {
   });
 
   it("removes the set", async () => {
-    const removeSetFromWorkoutSession = vi.fn<
-      UserServices["removeSetFromWorkoutSession"]
-    >(() => Promise.resolve({ status: "removed" }));
+    const removeSetFromWorkout = vi.fn<UserServices["removeSetFromWorkout"]>(
+      () => Promise.resolve({ status: "removed" })
+    );
 
-    const client = await connectWithServices({ removeSetFromWorkoutSession });
+    const client = await connectWithServices({ removeSetFromWorkout });
 
     const result = await call(client, "remove_set_from_workout_session", {
       setId: SET_ID,
@@ -414,7 +334,7 @@ describe("remove_set_from_workout_session", () => {
 
     expect(result.isError).toBeFalsy();
     expect(result.json).toStrictEqual({ removed: true, setId: SET_ID });
-    expect(removeSetFromWorkoutSession).toHaveBeenCalledWith(SET_ID);
+    expect(removeSetFromWorkout).toHaveBeenCalledWith(SET_ID);
   });
 
   it("errors, unreported, when no set matches", async () => {
@@ -422,8 +342,7 @@ describe("remove_set_from_workout_session", () => {
 
     const client = await connectWithServices(
       {
-        removeSetFromWorkoutSession: () =>
-          Promise.resolve({ status: "not_found" }),
+        removeSetFromWorkout: () => Promise.resolve({ status: "not_found" }),
       },
       reportError
     );
@@ -444,11 +363,11 @@ describe("remove_set_from_workout_session", () => {
 
     const client = await connectWithServices(
       {
-        removeSetFromWorkoutSession: () =>
+        removeSetFromWorkout: () =>
           Promise.resolve({
             finishedAt: FINISHED_AT,
-            sessionId: SESSION_ID,
-            status: "session_finished",
+            status: "workout_finished",
+            workoutId: WORKOUT_ID,
           }),
       },
       reportError
@@ -460,59 +379,58 @@ describe("remove_set_from_workout_session", () => {
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toBe(
-      `Workout session ${SESSION_ID} was finished at ${FINISHED_AT}; its sets can no longer be removed.`
+      `Workout session ${WORKOUT_ID} was finished at ${FINISHED_AT}; its sets can no longer be removed.`
     );
     expect(reported).toStrictEqual([]);
   });
 
   it("rejects a set id that isn't a uuid", async () => {
-    const removeSetFromWorkoutSession =
-      vi.fn<UserServices["removeSetFromWorkoutSession"]>();
+    const removeSetFromWorkout = vi.fn<UserServices["removeSetFromWorkout"]>();
 
-    const client = await connectWithServices({ removeSetFromWorkoutSession });
+    const client = await connectWithServices({ removeSetFromWorkout });
 
     const result = await call(client, "remove_set_from_workout_session", {
       setId: "nope",
     });
 
     expect(result.isError).toBeTruthy();
-    expect(removeSetFromWorkoutSession).not.toHaveBeenCalled();
+    expect(removeSetFromWorkout).not.toHaveBeenCalled();
   });
 });
 
 describe("delete_workout_session", () => {
   it("deletes the session", async () => {
-    const deleteWorkoutSession = vi.fn<UserServices["deleteWorkoutSession"]>(
-      () => Promise.resolve(true)
+    const deleteWorkout = vi.fn<UserServices["deleteWorkout"]>(() =>
+      Promise.resolve(true)
     );
 
-    const client = await connectWithServices({ deleteWorkoutSession });
+    const client = await connectWithServices({ deleteWorkout });
 
     const result = await call(client, "delete_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
-    expect(result.json).toStrictEqual({ deleted: true, sessionId: SESSION_ID });
-    expect(deleteWorkoutSession).toHaveBeenCalledWith(SESSION_ID);
+    expect(result.json).toStrictEqual({ deleted: true, sessionId: WORKOUT_ID });
+    expect(deleteWorkout).toHaveBeenCalledWith(WORKOUT_ID);
   });
 
   it("errors when nothing was deleted", async () => {
     const client = await connectWithServices({
-      deleteWorkoutSession: () => Promise.resolve(false),
+      deleteWorkout: () => Promise.resolve(false),
     });
 
     const result = await call(client, "delete_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toBe(
-      `Workout session ${SESSION_ID} not found (it may have been deleted or belong to another user).`
+      `Workout session ${WORKOUT_ID} not found (it may have been deleted or belong to another user).`
     );
   });
 });
 
-const openSession = servicesSession({
+const openSession = servicesWorkout({
   ...routineSession,
   finished_at: null,
   routine: { id: ROUTINE_ID, name: "Day A" },
@@ -528,17 +446,17 @@ const toolOpenSession = {
 
 describe("start_workout_session", () => {
   it("starts a session and returns it", async () => {
-    const startWorkoutSession = vi.fn<UserServices["startWorkoutSession"]>(() =>
+    const startWorkout = vi.fn<UserServices["startWorkout"]>(() =>
       Promise.resolve(
         noted({
           resumed: false,
-          session: openSession,
           status: "started" as const,
+          workout: openSession,
         })
       )
     );
 
-    const client = await connectWithServices({ startWorkoutSession });
+    const client = await connectWithServices({ startWorkout });
 
     const result = await call(client, "start_workout_session", {
       routineId: ROUTINE_ID,
@@ -549,17 +467,17 @@ describe("start_workout_session", () => {
       resumed: false,
       session: toolOpenSession,
     });
-    expect(startWorkoutSession).toHaveBeenCalledWith(ROUTINE_ID);
+    expect(startWorkout).toHaveBeenCalledWith(ROUTINE_ID);
   });
 
   it("returns the open session it resumed", async () => {
     const client = await connectWithServices({
-      startWorkoutSession: () =>
+      startWorkout: () =>
         Promise.resolve(
           noted({
             resumed: true,
-            session: openSession,
             status: "started" as const,
+            workout: openSession,
           })
         ),
     });
@@ -576,7 +494,7 @@ describe("start_workout_session", () => {
 
   it("errors for a Routine it can't start (unknown, another user's or of a deleted plan)", async () => {
     const client = await connectWithServices({
-      startWorkoutSession: () =>
+      startWorkout: () =>
         Promise.resolve(noted({ status: "not_found" as const })),
     });
 
@@ -595,8 +513,8 @@ describe("start_workout_session", () => {
 
     const client = await connectWithServices(
       {
-        startWorkoutSession: () =>
-          Promise.resolve(noted(servicesRefusedStart(SESSION_ID, "Day A"))),
+        startWorkout: () =>
+          Promise.resolve(noted(servicesRefusedStart(WORKOUT_ID, "Day A"))),
       },
       reportError
     );
@@ -607,15 +525,15 @@ describe("start_workout_session", () => {
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toBe(
-      `A workout session of routine "Day A" is already in progress (session ${SESSION_ID}): a user has at most one open workout session. Finish it with finish_workout_session (or delete_workout_session) before starting another.`
+      `A workout session of routine "Day A" is already in progress (session ${WORKOUT_ID}): a user has at most one open workout session. Finish it with finish_workout_session (or delete_workout_session) before starting another.`
     );
     expect(reported).toStrictEqual([]);
   });
 
   it("refuses while a session whose Routine is gone is open", async () => {
     const client = await connectWithServices({
-      startWorkoutSession: () =>
-        Promise.resolve(noted(servicesRefusedStart(SESSION_ID, null))),
+      startWorkout: () =>
+        Promise.resolve(noted(servicesRefusedStart(WORKOUT_ID, null))),
     });
 
     const result = await call(client, "start_workout_session", {
@@ -624,13 +542,13 @@ describe("start_workout_session", () => {
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toBe(
-      `Workout session ${SESSION_ID} is already in progress: a user has at most one open workout session. Finish it with finish_workout_session (or delete_workout_session) before starting another.`
+      `Workout session ${WORKOUT_ID} is already in progress: a user has at most one open workout session. Finish it with finish_workout_session (or delete_workout_session) before starting another.`
     );
   });
 
   it("refuses the old `workoutId` as invalid input, alone or beside `routineId` (ADR 0029)", async () => {
-    const startWorkoutSession = vi.fn<UserServices["startWorkoutSession"]>();
-    const client = await connectWithServices({ startWorkoutSession });
+    const startWorkout = vi.fn<UserServices["startWorkout"]>();
+    const client = await connectWithServices({ startWorkout });
 
     const old = await call(client, "start_workout_session", {
       workoutId: ROUTINE_ID,
@@ -644,24 +562,24 @@ describe("start_workout_session", () => {
     expect(old.isError).toBeTruthy();
     expect(both.isError).toBeTruthy();
     expect(both.text).toContain("workoutId");
-    expect(startWorkoutSession).not.toHaveBeenCalled();
+    expect(startWorkout).not.toHaveBeenCalled();
   });
 
   it("rejects a routine id that isn't a uuid", async () => {
-    const startWorkoutSession = vi.fn<UserServices["startWorkoutSession"]>();
-    const client = await connectWithServices({ startWorkoutSession });
+    const startWorkout = vi.fn<UserServices["startWorkout"]>();
+    const client = await connectWithServices({ startWorkout });
 
     const result = await call(client, "start_workout_session", {
       routineId: "nope",
     });
 
     expect(result.isError).toBeTruthy();
-    expect(startWorkoutSession).not.toHaveBeenCalled();
+    expect(startWorkout).not.toHaveBeenCalled();
   });
 
   it("reports a database failure as a tool error", async () => {
     const client = await connectWithServices({
-      startWorkoutSession: () =>
+      startWorkout: () =>
         Promise.reject(
           new Error("Failed query: ...", {
             cause: Object.assign(new Error("deadlock detected"), {
@@ -685,8 +603,8 @@ const finished = (alreadyFinished: boolean, rotated: boolean) => () =>
     noted({
       alreadyFinished,
       rotated,
-      session: sessionDetail,
       status: "finished" as const,
+      workout: sessionDetail,
     })
   );
 
@@ -695,13 +613,13 @@ describe("Exercise notes on start and finish", () => {
 
   it("start_workout_session shows each Exercise's note", async () => {
     const client = await connectWithServices({
-      startWorkoutSession: () =>
+      startWorkout: () =>
         Promise.resolve(
           noted(
             {
               resumed: false,
-              session: openSession,
               status: "started" as const,
+              workout: openSession,
             },
             notes
           )
@@ -724,14 +642,14 @@ describe("Exercise notes on start and finish", () => {
 
   it("finish_workout_session shows each Exercise's note", async () => {
     const client = await connectWithServices({
-      finishWorkoutSession: () =>
+      finishWorkout: () =>
         Promise.resolve(
           noted(
             {
               alreadyFinished: false,
               rotated: true,
-              session: sessionDetail,
               status: "finished" as const,
+              workout: sessionDetail,
             },
             notes
           )
@@ -739,7 +657,7 @@ describe("Exercise notes on start and finish", () => {
     });
 
     const result = await call(client, "finish_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.json).toMatchObject({
@@ -755,14 +673,14 @@ describe("Exercise notes on start and finish", () => {
 
 describe("finish_workout_session", () => {
   it("finishes the session and reports the rotation", async () => {
-    const finishWorkoutSession = vi.fn<UserServices["finishWorkoutSession"]>(
+    const finishWorkout = vi.fn<UserServices["finishWorkout"]>(
       finished(false, true)
     );
 
-    const client = await connectWithServices({ finishWorkoutSession });
+    const client = await connectWithServices({ finishWorkout });
 
     const result = await call(client, "finish_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.isError).toBeFalsy();
@@ -771,16 +689,16 @@ describe("finish_workout_session", () => {
       rotated: true,
       session: toolSession,
     });
-    expect(finishWorkoutSession).toHaveBeenCalledWith(SESSION_ID);
+    expect(finishWorkout).toHaveBeenCalledWith(WORKOUT_ID);
   });
 
   it("reports rotated: false when the session's Routine is gone", async () => {
     const client = await connectWithServices({
-      finishWorkoutSession: finished(false, false),
+      finishWorkout: finished(false, false),
     });
 
     const result = await call(client, "finish_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.json).toMatchObject({
@@ -791,11 +709,11 @@ describe("finish_workout_session", () => {
 
   it("reports an already finished session", async () => {
     const client = await connectWithServices({
-      finishWorkoutSession: finished(true, false),
+      finishWorkout: finished(true, false),
     });
 
     const result = await call(client, "finish_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.json).toMatchObject({
@@ -806,35 +724,35 @@ describe("finish_workout_session", () => {
 
   it("errors for an unknown session", async () => {
     const client = await connectWithServices({
-      finishWorkoutSession: () =>
+      finishWorkout: () =>
         Promise.resolve(noted({ status: "not_found" as const })),
     });
 
     const result = await call(client, "finish_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toBe(
-      `Workout session ${SESSION_ID} not found (it may have been deleted or belong to another user).`
+      `Workout session ${WORKOUT_ID} not found (it may have been deleted or belong to another user).`
     );
   });
 
   it("rejects a session id that isn't a uuid", async () => {
-    const finishWorkoutSession = vi.fn<UserServices["finishWorkoutSession"]>();
-    const client = await connectWithServices({ finishWorkoutSession });
+    const finishWorkout = vi.fn<UserServices["finishWorkout"]>();
+    const client = await connectWithServices({ finishWorkout });
 
     const result = await call(client, "finish_workout_session", {
       sessionId: "nope",
     });
 
     expect(result.isError).toBeTruthy();
-    expect(finishWorkoutSession).not.toHaveBeenCalled();
+    expect(finishWorkout).not.toHaveBeenCalled();
   });
 
   it("reports a database failure as a tool error", async () => {
     const client = await connectWithServices({
-      finishWorkoutSession: () =>
+      finishWorkout: () =>
         Promise.reject(
           new Error("Failed query: ...", {
             cause: Object.assign(new Error("deadlock detected"), {
@@ -845,7 +763,7 @@ describe("finish_workout_session", () => {
     });
 
     const result = await call(client, "finish_workout_session", {
-      sessionId: SESSION_ID,
+      sessionId: WORKOUT_ID,
     });
 
     expect(result.isError).toBeTruthy();

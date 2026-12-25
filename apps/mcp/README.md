@@ -60,8 +60,8 @@ Inside a request that passed the check:
 
 - Database errors are returned as `isError: true` results carrying the Postgres message (never the SQL); any other failure is returned as "The database request failed." Both are reported to Sentry (`fitme-mcp`); expected outcomes (not found, invalid input, 401) aren't.
 - Every write runs in one transaction with its read-back, so it either returns its result or fails without changing anything.
-- Paginated tools (`list_exercises`, `list_workout_sessions`) return an empty page with the `total` when the offset is past the end.
-- Exercises are referred to by their Exercise slug (`exercise_slug`), never a uuid, and come from the Library ([ADR 0022](../../docs/adr/)), loaded from its bundle into the server's own memory once per instance. A write carrying slugs (`create_plan`, `update_plan` with `routines`) checks them against the Library before its transaction: unknown slugs are an error naming them, and nothing is written. Plan and Workout Session reads add each Exercise's `name` and primary `muscle_groups` after their transaction; a slug the Library doesn't know, or a bundle that can't load, gets a name derived from the slug, and the read still answers. A bundle that can't load fails searches, `get_exercise` and those writes with "Library unavailable, try again." (reported to Sentry).
+- Paginated tools (`list_exercises`, `list_workouts`) return an empty page with the `total` when the offset is past the end.
+- Exercises are referred to by their Exercise slug (`exercise_slug`), never a uuid, and come from the Library ([ADR 0022](../../docs/adr/)), loaded from its bundle into the server's own memory once per instance. A write carrying slugs (`create_plan`, `update_plan` with `routines`) checks them against the Library before its transaction: unknown slugs are an error naming them, and nothing is written. Plan and Workout reads add each Exercise's `name` and primary `muscle_groups` after their transaction; a slug the Library doesn't know, or a bundle that can't load, gets a name derived from the slug, and the read still answers. A bundle that can't load fails searches, `get_exercise` and those writes with "Library unavailable, try again." (reported to Sentry).
 
 ## Tools
 
@@ -77,20 +77,39 @@ Weights are stored and returned in the user's unit (kg for the `metric` measurem
 | `get_profile` | Gender, age, height, weight, measurement system and units. |
 | `list_exercises` | Search the Library by name or other name, primary muscle group and Equipment (paginated); each row's `slug` is the `exercise_slug` plans take, with its muscle groups, Equipment, `movement_patterns` and `difficulty`. |
 | `get_exercise` | Full Exercise details by slug (`short_description`, `long_description`, `steps`, `common_mistakes`, `benefits`, media, `equipment` ids); a slug the Library doesn't have is not found. |
-| `get_exercise_history` | The user's logged sets for an Exercise slug, one entry per session-exercise row. |
+| `get_exercise_history` | The user's logged sets for an Exercise slug, one entry per time the Exercise was in a workout, each with its `workout`. |
 | `list_plans` | The user's plans with a summary of their routines (a plan's training days). |
 | `get_plan` | Full plan: routines → exercises → sets, in order. |
 | `create_plan` | Create a plan (in one transaction); it becomes the active plan. |
 | `update_plan` | Update metadata in place, or replace all routines (in one transaction; routine ids change). |
 | `delete_plan` | Soft delete (`deleted_at`) and deactivate; repeating it is a no-op (`alreadyDeleted`). |
 | `activate_plan` | Make a plan the active one (in one transaction); returns the plan summary. |
-| `start_workout_session` | Start a session from a plan's routine (`routineId`), or resume its open session (`resumed: true`). |
-| `get_workout_session` | Session with exercises and sets; set ids feed `log_set` and `remove_set_from_workout_session`. |
-| `list_workout_sessions` | Sessions filtered by `all` / `in_progress` / `finished`. |
-| `log_set` | Record reps and weight for a session set. |
-| `remove_set_from_workout_session` | Permanently remove a set from an open session (errors if nothing was removed or the session is finished). |
-| `finish_workout_session` | Finish a session and rotate its routine (`rotated`); no-op if already finished. |
-| `delete_workout_session` | Permanently delete a session and its sets (errors if nothing was deleted). |
+| `start_workout` | Start a workout from a plan's routine (`routineId`), or resume its open workout (`resumed: true`). |
+| `get_workout` | Workout with exercises and sets; set ids feed `log_set` and `remove_set_from_workout`. |
+| `list_workouts` | Workouts filtered by `all` / `in_progress` / `finished`. |
+| `log_set` | Record reps and weight for a workout's set. |
+| `remove_set_from_workout` | Permanently remove a set from an open workout (errors if nothing was removed or the workout is finished). |
+| `finish_workout` | Finish a workout and rotate its routine (`rotated`); no-op if already finished. |
+| `delete_workout` | Permanently delete a workout and its sets (errors if nothing was deleted). |
+| `list_exercise_notes` | The user's notes on Exercises, each with its Exercise's name. |
+| `set_exercise_note` | Set or clear the user's note on an Exercise. |
+| `set_workout_set_note` | Set or clear the user's note on a logged set, in an open or finished workout. |
+
+### The earlier names
+
+Seven workout tools are also listed under the names they had before a workout session was renamed to a workout ([ADR 0036](../../docs/adr/0036-a-workout-session-is-a-workout.md)). Each is the same tool: it takes and answers `sessionId`, `session` and `sessions` where the new one has `workoutId`, `workout` and `workouts`.
+
+| Tool                      | Earlier name                      |
+| ------------------------- | --------------------------------- |
+| `start_workout`           | `start_workout_session`           |
+| `get_workout`             | `get_workout_session`             |
+| `list_workouts`           | `list_workout_sessions`           |
+| `remove_set_from_workout` | `remove_set_from_workout_session` |
+| `finish_workout`          | `finish_workout_session`          |
+| `delete_workout`          | `delete_workout_session`          |
+| `set_workout_set_note`    | `set_workout_session_set_note`    |
+
+ChatGPT hides a new tool name until it has reviewed it, so the earlier names stay, exactly as it reviewed them (`src/__tests__/old-session-tools.json`), until it has approved the new ones. Then they are deleted (FIT-1384). `log_set` and `get_exercise_history` have one name.
 
 ## Connecting
 

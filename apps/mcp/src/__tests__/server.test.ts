@@ -12,13 +12,16 @@ describe("tool registry", () => {
       "activate_plan",
       "create_plan",
       "delete_plan",
+      "delete_workout",
       "delete_workout_session",
       "describe_muscle_group",
+      "finish_workout",
       "finish_workout_session",
       "get_exercise",
       "get_exercise_history",
       "get_plan",
       "get_profile",
+      "get_workout",
       "get_workout_session",
       "list_equipment",
       "list_exercise_notes",
@@ -27,11 +30,15 @@ describe("tool registry", () => {
       "list_plan_options",
       "list_plans",
       "list_workout_sessions",
+      "list_workouts",
       "log_set",
       "ping",
+      "remove_set_from_workout",
       "remove_set_from_workout_session",
       "set_exercise_note",
       "set_workout_session_set_note",
+      "set_workout_set_note",
+      "start_workout",
       "start_workout_session",
       "update_plan",
     ]);
@@ -95,7 +102,7 @@ describe("catalog tools", () => {
 
     const ping = await call(client, "ping");
     expect(ping.isError).toBeFalsy();
-    expect(ping.json).toMatchObject({ ok: true, version: "0.3.0" });
+    expect(ping.json).toMatchObject({ ok: true, version: "0.4.0" });
 
     const group = await call(client, "describe_muscle_group", {
       muscleGroup: "lower-back",

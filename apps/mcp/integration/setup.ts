@@ -163,7 +163,7 @@ export interface PlanSummary {
   routines: { exercise_count: number; id: string; name: string }[];
 }
 
-export interface SessionSet {
+export interface WorkoutSet {
   id: string;
   logged_at: string | null;
   note: string | null;
@@ -174,13 +174,13 @@ export interface SessionSet {
   weight_recommended: number;
 }
 
-export interface SessionDetail {
+export interface WorkoutDetail {
   exercises: {
     exercise_note: string | null;
     exercise_slug: string;
     id: string;
     name: string;
-    sets: SessionSet[];
+    sets: WorkoutSet[];
   }[];
   finished_at: string | null;
   id: string;
@@ -189,16 +189,21 @@ export interface SessionDetail {
   routine: { id: string; name: string } | null;
 }
 
-export interface SessionPage {
+export interface WorkoutPage {
   hasMore: boolean;
-  sessions: {
+  total: number;
+  workouts: {
     id: string;
     logged_set_count: number;
     set_count: number;
     status: string;
   }[];
-  total: number;
 }
+
+/** The same page as the old `list_workout_sessions` answers it. */
+export type SessionPage = Omit<WorkoutPage, "workouts"> & {
+  sessions: WorkoutPage["workouts"];
+};
 
 /** A two-routine plan: Day A (both exercises), Day B (the second one). */
 export const planInput = (

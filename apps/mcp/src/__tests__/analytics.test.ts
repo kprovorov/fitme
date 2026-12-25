@@ -9,7 +9,12 @@ import {
 import type { Analytics } from "../analytics.js";
 import { createApp } from "../create-app.js";
 import type { UserServices } from "../services.js";
-import { SET_ID, fakeServices, recordingReporter } from "./harness.js";
+import {
+  fakeServices,
+  recordingReporter,
+  SET_ID,
+  WORKOUT_ID,
+} from "./harness.js";
 import {
   callTool,
   clerkToken,
@@ -235,6 +240,34 @@ describe("MCP usage analytics", () => {
     // ...and none in what reached PostHog
     expect(client.captured).toHaveLength(2);
     expect(values.filter((value) => sent.includes(value))).toStrictEqual([]);
+  });
+
+  it("sends a Workout tool's name and argument names, never the workout's id", async () => {
+    const { app, client } = createAnalyticsApp({
+      services: { deleteWorkout: () => Promise.resolve(true) },
+    });
+
+    const response = await callTool(app, "delete_workout", TOKEN, {
+      workoutId: WORKOUT_ID,
+    });
+
+    await client.flushed();
+
+    const [event] = client.captured;
+
+    expect(client.captured).toHaveLength(1);
+    expect(event?.properties).toMatchObject({
+      $mcp_input_keys: ["workoutId"],
+      $mcp_is_error: false,
+      $mcp_tool_name: "delete_workout",
+    });
+    expect(
+      Object.keys(event?.properties ?? {}).filter(
+        (name) => !(name.startsWith("$mcp_") || name === "$session_id")
+      )
+    ).toStrictEqual([]);
+    expect(JSON.stringify(await answerOf(response))).toContain(WORKOUT_ID);
+    expect(JSON.stringify(client.captured)).not.toContain(WORKOUT_ID);
   });
 
   it("flags a refused tool call as an error, with no error message", async () => {
@@ -779,7 +812,7 @@ describe(toAllowedEvent, () => {
       $mcp_protocol_version: "2025-06-18",
       $mcp_server_build: "4be4eefb",
       $mcp_server_name: "fitme",
-      $mcp_server_version: "0.3.0",
+      $mcp_server_version: "0.4.0",
       $mcp_session_source: "transport",
       $mcp_source: "posthog_mcp_analytics",
       $mcp_tool_name: "log_set",

@@ -22,9 +22,10 @@ import type {
   ExerciseRow,
   PlanDetail,
   PlanSummary,
-  SessionDetail,
+  WorkoutDetail,
   SessionPage,
   TestUser,
+  WorkoutPage,
 } from "./setup.js";
 
 /**
@@ -41,7 +42,7 @@ describe("cross-user isolation against the local stack", () => {
   let ownerUserId: string;
   let exercises: readonly [ExerciseRow, ExerciseRow];
   let plan: PlanDetail;
-  let session: SessionDetail;
+  let session: WorkoutDetail;
 
   const ownerSetId = () => session.exercises[0]?.sets[0]?.id;
 
@@ -61,7 +62,7 @@ describe("cross-user isolation against the local stack", () => {
       "create_plan",
       planInput(exercises, "Owner plan")
     );
-    ({ session } = await callOk<{ session: SessionDetail }>(
+    ({ session } = await callOk<{ session: WorkoutDetail }>(
       owner,
       "start_workout_session",
       { routineId: plan.routines[0]?.id }
@@ -146,6 +147,39 @@ describe("cross-user isolation against the local stack", () => {
     ).resolves.toBeTypeOf("string");
   });
 
+  // The Workout tools do what the old session tools above do (ADR 0036)
+  it.each([
+    ["delete_workout", () => ({ workoutId: session.id })],
+    ["finish_workout", () => ({ workoutId: session.id })],
+    ["get_workout", () => ({ workoutId: session.id })],
+    ["remove_set_from_workout", () => ({ setId: ownerSetId() })],
+    [
+      "set_workout_set_note",
+      () => ({
+        expectedNote: OWNER_SET_NOTE,
+        note: "Hijacked",
+        setId: ownerSetId(),
+      }),
+    ],
+    ["start_workout", () => ({ routineId: plan.routines[1]?.id })],
+  ])(
+    "finds nothing of the owner's for another user in %s",
+    async (name, args) => {
+      await expect(callError(intruder, name, args())).resolves.toContain(
+        "not found"
+      );
+    }
+  );
+
+  it("lists none of the owner's workouts for another user", async () => {
+    await expect(
+      callOk<WorkoutPage>(intruder, "list_workouts")
+    ).resolves.toMatchObject({ total: 0, workouts: [] });
+    await expect(
+      callOk<WorkoutPage>(owner, "list_workouts")
+    ).resolves.toMatchObject({ total: 1, workouts: [{ id: session.id }] });
+  });
+
   it("keeps each user's Exercise notes separate", async () => {
     const intruderNote = await callOk(intruder, "set_exercise_note", {
       exerciseSlug: exercises[0].slug,
@@ -205,7 +239,7 @@ describe("cross-user isolation against the local stack", () => {
       exercise_note: "Intruder's own note",
     });
 
-    const ownerSession = await callOk<SessionDetail>(
+    const ownerSession = await callOk<WorkoutDetail>(
       owner,
       "get_workout_session",
       { sessionId: session.id }
@@ -339,7 +373,7 @@ describe("cross-user isolation against the local stack", () => {
       })),
     });
 
-    const current = await callOk<SessionDetail>(owner, "get_workout_session", {
+    const current = await callOk<WorkoutDetail>(owner, "get_workout_session", {
       sessionId: session.id,
     });
 
