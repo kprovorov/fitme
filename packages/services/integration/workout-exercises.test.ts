@@ -14,26 +14,26 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { deleteUserData } from "../src/delete-user-data";
 import {
-  addExerciseToWorkoutSession,
-  addSetToWorkoutSessionExercise,
-  finishWorkoutSession,
-  removeExerciseFromWorkoutSession,
-  removeSetFromWorkoutSession,
-  replaceExerciseInWorkoutSession,
-} from "../src/workout-sessions";
+  addExerciseToWorkout,
+  addSetToWorkoutExercise,
+  finishWorkout,
+  removeExerciseFromWorkout,
+  removeSetFromWorkout,
+  replaceExerciseInWorkout,
+} from "../src/workouts";
 import { deleteTestUsers, withUserTablesLocked } from "./delete-test-users";
 
 /**
- * Editing an open Workout Session's Exercises through asUser, against a local
- * Supabase stack via the Supavisor pooler as the fitme login. Made-up
- * Clerk-style User ids, unique per run.
+ * Editing an open Workout's Exercises through asUser, against a local Supabase
+ * stack via the Supavisor pooler as the fitme login. Made-up Clerk-style User
+ * ids, unique per run.
  */
 
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
 
 /**
- * A fresh owner and intruder per test: a User has at most one open Workout
- * Session, so a test's open session would collide with the next test's.
+ * A fresh owner and intruder per test: a User has at most one open Workout, so
+ * a test's open workout would collide with the next test's.
  */
 const users: string[] = [];
 let owner = "";
@@ -50,12 +50,12 @@ const POSTGREST_TIMESTAMP =
 const anyString: unknown = expect.any(String);
 const postgrestTimestamp: unknown = expect.stringMatching(POSTGREST_TIMESTAMP);
 
-const insertSession = async (
+const insertWorkout = async (
   userId: string,
   { finished = false }: { finished?: boolean } = {}
 ) =>
   await withService(async (tx) => {
-    const [session] = await tx
+    const [workout] = await tx
       .insert(workouts)
       .values({
         finishedAt: finished ? "2026-10-01T11:00:00Z" : null,
@@ -64,25 +64,25 @@ const insertSession = async (
       })
       .returning({ id: workouts.id });
 
-    return session.id;
+    return workout.id;
   });
 
 /** Exercises at 1 and 3: a remove left a gap at 2. Their ids, in order. */
-const insertExercises = async (sessionId: string) =>
+const insertExercises = async (workoutId: string) =>
   await withService(async (tx) => {
     const inserted = await tx
       .insert(workoutExercises)
       .values([
-        { exerciseSlug: benchSlug, order: 1, workoutId: sessionId },
-        { exerciseSlug: squatSlug, order: 3, workoutId: sessionId },
+        { exerciseSlug: benchSlug, order: 1, workoutId },
+        { exerciseSlug: squatSlug, order: 3, workoutId },
       ])
       .returning({ id: workoutExercises.id });
 
     return inserted.map(({ id }) => id);
   });
 
-/** Two sets with targets on a Workout Session Exercise, the first one logged. */
-const insertSets = async (sessionExerciseId: string) =>
+/** Two sets with targets on a Workout Exercise, the first one logged. */
+const insertSets = async (workoutExerciseId: string) =>
   await withService((tx) =>
     tx.insert(workoutExerciseSets).values([
       {
@@ -93,19 +93,19 @@ const insertSets = async (sessionExerciseId: string) =>
         restRecommended: 90,
         weightCompleted: "62.5",
         weightRecommended: "60",
-        workoutExerciseId: sessionExerciseId,
+        workoutExerciseId,
       },
       {
         order: 2,
         repsRecommended: 8,
         restRecommended: 90,
         weightRecommended: "65",
-        workoutExerciseId: sessionExerciseId,
+        workoutExerciseId,
       },
     ])
   );
 
-const setsOf = async (sessionExerciseId: string) =>
+const setsOf = async (workoutExerciseId: string) =>
   await withService((tx) =>
     tx
       .select({
@@ -117,11 +117,11 @@ const setsOf = async (sessionExerciseId: string) =>
         weightRecommended: workoutExerciseSets.weightRecommended,
       })
       .from(workoutExerciseSets)
-      .where(eq(workoutExerciseSets.workoutExerciseId, sessionExerciseId))
+      .where(eq(workoutExerciseSets.workoutExerciseId, workoutExerciseId))
       .orderBy(asc(workoutExerciseSets.order))
   );
 
-const exercisesOf = async (sessionId: string) =>
+const exercisesOf = async (workoutId: string) =>
   await withService((tx) =>
     tx
       .select({
@@ -129,11 +129,11 @@ const exercisesOf = async (sessionId: string) =>
         order: workoutExercises.order,
       })
       .from(workoutExercises)
-      .where(eq(workoutExercises.workoutId, sessionId))
+      .where(eq(workoutExercises.workoutId, workoutId))
       .orderBy(asc(workoutExercises.order))
   );
 
-describe("workout session exercises", () => {
+describe("workout exercises", () => {
   beforeEach(() => {
     owner = `user_svcSessEditOwner${runId}${users.length}`;
     intruder = `user_svcSessEditIntruder${runId}${users.length}`;
@@ -144,17 +144,17 @@ describe("workout session exercises", () => {
     await deleteTestUsers(users);
   });
 
-  describe("adding an exercise to a workout session", () => {
-    it("appends the Exercise after the open Workout Session's last one, with no sets", async () => {
-      const sessionId = await insertSession(owner);
-      await insertExercises(sessionId);
+  describe("adding an exercise to a workout", () => {
+    it("appends the Exercise after the open Workout's last one, with no sets", async () => {
+      const workoutId = await insertWorkout(owner);
+      await insertExercises(workoutId);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await addExerciseToWorkoutSession(tx, owner, {
+          await addExerciseToWorkout(tx, owner, {
             exerciseSlug: lungeSlug,
-            sessionId,
+            workoutId,
           })
       );
 
@@ -167,63 +167,63 @@ describe("workout session exercises", () => {
         },
         status: "added",
       });
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: benchSlug, order: 1 },
         { exerciseSlug: squatSlug, order: 3 },
         { exerciseSlug: lungeSlug, order: 4 },
       ]);
     });
 
-    it("starts at 1 in a Workout Session without Exercises", async () => {
-      const sessionId = await insertSession(owner);
+    it("starts at 1 in a Workout without Exercises", async () => {
+      const workoutId = await insertWorkout(owner);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await addExerciseToWorkoutSession(tx, owner, {
+          await addExerciseToWorkout(tx, owner, {
             exerciseSlug: lungeSlug,
-            sessionId,
+            workoutId,
           })
       );
 
       expect(result).toMatchObject({ exercise: { order: 1 }, status: "added" });
     });
 
-    it("writes nothing to a finished Workout Session", async () => {
-      const sessionId = await insertSession(owner, { finished: true });
-      await insertExercises(sessionId);
+    it("writes nothing to a finished Workout", async () => {
+      const workoutId = await insertWorkout(owner, { finished: true });
+      await insertExercises(workoutId);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await addExerciseToWorkoutSession(tx, owner, {
+          await addExerciseToWorkout(tx, owner, {
             exerciseSlug: lungeSlug,
-            sessionId,
+            workoutId,
           })
       );
 
       expect(result).toStrictEqual({
         finishedAt: postgrestTimestamp,
-        status: "session_finished",
+        status: "workout_finished",
       });
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: benchSlug, order: 1 },
         { exerciseSlug: squatSlug, order: 3 },
       ]);
     });
 
-    it("finds no Workout Session of another User's, or an unknown id, and writes nothing", async () => {
-      const intruderSessionId = await insertSession(intruder);
+    it("finds no Workout of another User's, or an unknown id, and writes nothing", async () => {
+      const intruderWorkoutId = await insertWorkout(intruder);
 
       const results = await Promise.all(
-        [intruderSessionId, randomUUID()].map(
-          async (sessionId) =>
+        [intruderWorkoutId, randomUUID()].map(
+          async (workoutId) =>
             await asUser(
               owner,
               async (tx) =>
-                await addExerciseToWorkoutSession(tx, owner, {
+                await addExerciseToWorkout(tx, owner, {
                   exerciseSlug: lungeSlug,
-                  sessionId,
+                  workoutId,
                 })
             )
         )
@@ -233,12 +233,12 @@ describe("workout session exercises", () => {
         { status: "not_found" },
         { status: "not_found" },
       ]);
-      await expect(exercisesOf(intruderSessionId)).resolves.toStrictEqual([]);
+      await expect(exercisesOf(intruderWorkoutId)).resolves.toStrictEqual([]);
     });
 
-    it("gives concurrent adds to one Workout Session distinct, consecutive orders", async () => {
-      const sessionId = await insertSession(owner);
-      await insertExercises(sessionId);
+    it("gives concurrent adds to one Workout distinct, consecutive orders", async () => {
+      const workoutId = await insertWorkout(owner);
+      await insertExercises(workoutId);
 
       const results = await Promise.all(
         Array.from(
@@ -247,9 +247,9 @@ describe("workout session exercises", () => {
             await asUser(
               owner,
               async (tx) =>
-                await addExerciseToWorkoutSession(tx, owner, {
+                await addExerciseToWorkout(tx, owner, {
                   exerciseSlug: lungeSlug,
-                  sessionId,
+                  workoutId,
                 })
             )
         )
@@ -265,20 +265,20 @@ describe("workout session exercises", () => {
     });
   });
 
-  describe("removing an exercise from a workout session", () => {
+  describe("removing an exercise from a workout", () => {
     it("deletes the Exercise and its sets, leaving the others' order and the gap", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId, squatId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId, squatId] = await insertExercises(workoutId);
       await insertSets(benchId);
       await insertSets(squatId);
 
       const result = await asUser(
         owner,
-        async (tx) => await removeExerciseFromWorkoutSession(tx, owner, benchId)
+        async (tx) => await removeExerciseFromWorkout(tx, owner, benchId)
       );
 
       expect(result).toStrictEqual({ status: "removed" });
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: squatSlug, order: 3 },
       ]);
       await expect(setsOf(benchId)).resolves.toStrictEqual([]);
@@ -288,61 +288,60 @@ describe("workout session exercises", () => {
       await asUser(
         owner,
         async (tx) =>
-          await addExerciseToWorkoutSession(tx, owner, {
+          await addExerciseToWorkout(tx, owner, {
             exerciseSlug: lungeSlug,
-            sessionId,
+            workoutId,
           })
       );
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: squatSlug, order: 3 },
         { exerciseSlug: lungeSlug, order: 4 },
       ]);
     });
 
     it("finds nothing on a repeat", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       await asUser(
         owner,
-        async (tx) => await removeExerciseFromWorkoutSession(tx, owner, benchId)
+        async (tx) => await removeExerciseFromWorkout(tx, owner, benchId)
       );
 
       const repeat = await asUser(
         owner,
-        async (tx) => await removeExerciseFromWorkoutSession(tx, owner, benchId)
+        async (tx) => await removeExerciseFromWorkout(tx, owner, benchId)
       );
 
       expect(repeat).toStrictEqual({ status: "not_found" });
     });
 
-    it("deletes nothing of a finished Workout Session", async () => {
-      const sessionId = await insertSession(owner, { finished: true });
-      const [benchId] = await insertExercises(sessionId);
+    it("deletes nothing of a finished Workout", async () => {
+      const workoutId = await insertWorkout(owner, { finished: true });
+      const [benchId] = await insertExercises(workoutId);
 
       const result = await asUser(
         owner,
-        async (tx) => await removeExerciseFromWorkoutSession(tx, owner, benchId)
+        async (tx) => await removeExerciseFromWorkout(tx, owner, benchId)
       );
 
       expect(result).toStrictEqual({
         finishedAt: postgrestTimestamp,
-        sessionId,
-        status: "session_finished",
+        workoutId,
+        status: "workout_finished",
       });
-      await expect(exercisesOf(sessionId)).resolves.toHaveLength(2);
+      await expect(exercisesOf(workoutId)).resolves.toHaveLength(2);
     });
 
     it("finds no Exercise of another User's, or an unknown id, and deletes nothing", async () => {
-      const sessionId = await insertSession(intruder);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(intruder);
+      const [benchId] = await insertExercises(workoutId);
 
       const results = await Promise.all(
         [benchId, randomUUID()].map(
           async (id) =>
             await asUser(
               owner,
-              async (tx) =>
-                await removeExerciseFromWorkoutSession(tx, owner, id)
+              async (tx) => await removeExerciseFromWorkout(tx, owner, id)
             )
         )
       );
@@ -351,22 +350,22 @@ describe("workout session exercises", () => {
         { status: "not_found" },
         { status: "not_found" },
       ]);
-      await expect(exercisesOf(sessionId)).resolves.toHaveLength(2);
+      await expect(exercisesOf(workoutId)).resolves.toHaveLength(2);
     });
   });
 
-  describe("replacing an exercise in a workout session", () => {
+  describe("replacing an exercise in a workout", () => {
     it("swaps the slug and zeroes every set's targets, keeping the row, its place and the logged values", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       await insertSets(benchId);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await replaceExerciseInWorkoutSession(tx, owner, {
+          await replaceExerciseInWorkout(tx, owner, {
             exerciseSlug: lungeSlug,
-            sessionExerciseId: benchId,
+            workoutExerciseId: benchId,
           })
       );
 
@@ -402,7 +401,7 @@ describe("workout session exercises", () => {
         },
         status: "replaced",
       });
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: lungeSlug, order: 1 },
         { exerciseSlug: squatSlug, order: 3 },
       ]);
@@ -426,22 +425,22 @@ describe("workout session exercises", () => {
       ]);
     });
 
-    it("changes nothing of a finished Workout Session", async () => {
-      const sessionId = await insertSession(owner, { finished: true });
-      const [benchId] = await insertExercises(sessionId);
+    it("changes nothing of a finished Workout", async () => {
+      const workoutId = await insertWorkout(owner, { finished: true });
+      const [benchId] = await insertExercises(workoutId);
       await insertSets(benchId);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await replaceExerciseInWorkoutSession(tx, owner, {
+          await replaceExerciseInWorkout(tx, owner, {
             exerciseSlug: lungeSlug,
-            sessionExerciseId: benchId,
+            workoutExerciseId: benchId,
           })
       );
 
-      expect(result).toMatchObject({ sessionId, status: "session_finished" });
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      expect(result).toMatchObject({ workoutId, status: "workout_finished" });
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: benchSlug, order: 1 },
         { exerciseSlug: squatSlug, order: 3 },
       ]);
@@ -452,18 +451,18 @@ describe("workout session exercises", () => {
     });
 
     it("finds no Exercise of another User's, or an unknown id, and changes nothing", async () => {
-      const sessionId = await insertSession(intruder);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(intruder);
+      const [benchId] = await insertExercises(workoutId);
 
       const results = await Promise.all(
         [benchId, randomUUID()].map(
-          async (sessionExerciseId) =>
+          async (workoutExerciseId) =>
             await asUser(
               owner,
               async (tx) =>
-                await replaceExerciseInWorkoutSession(tx, owner, {
+                await replaceExerciseInWorkout(tx, owner, {
                   exerciseSlug: lungeSlug,
-                  sessionExerciseId,
+                  workoutExerciseId,
                 })
             )
         )
@@ -473,27 +472,27 @@ describe("workout session exercises", () => {
         { status: "not_found" },
         { status: "not_found" },
       ]);
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: benchSlug, order: 1 },
         { exerciseSlug: squatSlug, order: 3 },
       ]);
     });
   });
 
-  describe("adding a set to a workout session exercise", () => {
+  describe("adding a set to a workout exercise", () => {
     const logged = { repsCompleted: 7, weightCompleted: 72.5 };
 
     it("appends a logged set with the server's time and no targets", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       await insertSets(benchId);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await addSetToWorkoutSessionExercise(tx, owner, {
+          await addSetToWorkoutExercise(tx, owner, {
             ...logged,
-            sessionExerciseId: benchId,
+            workoutExerciseId: benchId,
           })
       );
 
@@ -522,57 +521,57 @@ describe("workout session exercises", () => {
       });
     });
 
-    it("starts at 1 for a Workout Session Exercise without sets", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+    it("starts at 1 for a Workout Exercise without sets", async () => {
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await addSetToWorkoutSessionExercise(tx, owner, {
+          await addSetToWorkoutExercise(tx, owner, {
             ...logged,
-            sessionExerciseId: benchId,
+            workoutExerciseId: benchId,
           })
       );
 
       expect(result).toMatchObject({ set: { order: 1 }, status: "added" });
     });
 
-    it("writes nothing to a finished Workout Session", async () => {
-      const sessionId = await insertSession(owner, { finished: true });
-      const [benchId] = await insertExercises(sessionId);
+    it("writes nothing to a finished Workout", async () => {
+      const workoutId = await insertWorkout(owner, { finished: true });
+      const [benchId] = await insertExercises(workoutId);
       await insertSets(benchId);
 
       const result = await asUser(
         owner,
         async (tx) =>
-          await addSetToWorkoutSessionExercise(tx, owner, {
+          await addSetToWorkoutExercise(tx, owner, {
             ...logged,
-            sessionExerciseId: benchId,
+            workoutExerciseId: benchId,
           })
       );
 
       expect(result).toStrictEqual({
         finishedAt: postgrestTimestamp,
-        sessionId,
-        status: "session_finished",
+        workoutId,
+        status: "workout_finished",
       });
       await expect(setsOf(benchId)).resolves.toHaveLength(2);
     });
 
     it("finds no Exercise of another User's, or an unknown id, and writes nothing", async () => {
-      const sessionId = await insertSession(intruder);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(intruder);
+      const [benchId] = await insertExercises(workoutId);
 
       const results = await Promise.all(
         [benchId, randomUUID()].map(
-          async (sessionExerciseId) =>
+          async (workoutExerciseId) =>
             await asUser(
               owner,
               async (tx) =>
-                await addSetToWorkoutSessionExercise(tx, owner, {
+                await addSetToWorkoutExercise(tx, owner, {
                   ...logged,
-                  sessionExerciseId,
+                  workoutExerciseId,
                 })
             )
         )
@@ -585,9 +584,9 @@ describe("workout session exercises", () => {
       await expect(setsOf(benchId)).resolves.toStrictEqual([]);
     });
 
-    it("gives concurrent adds to one Workout Session Exercise distinct, consecutive orders", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+    it("gives concurrent adds to one Workout Exercise distinct, consecutive orders", async () => {
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       await insertSets(benchId);
 
       const results = await Promise.all(
@@ -597,9 +596,9 @@ describe("workout session exercises", () => {
             await asUser(
               owner,
               async (tx) =>
-                await addSetToWorkoutSessionExercise(tx, owner, {
+                await addSetToWorkoutExercise(tx, owner, {
                   ...logged,
-                  sessionExerciseId: benchId,
+                  workoutExerciseId: benchId,
                 })
             )
         )
@@ -615,18 +614,18 @@ describe("workout session exercises", () => {
     });
   });
 
-  describe("removing a set from a workout session", () => {
+  describe("removing a set from a workout", () => {
     const HOLDS_LOCKS_MS = 500;
 
     const removeSet = async (setId: string) =>
       await asUser(
         owner,
-        async (tx) => await removeSetFromWorkoutSession(tx, owner, setId)
+        async (tx) => await removeSetFromWorkout(tx, owner, setId)
       );
 
     /** A logged planned set, an unlogged planned set and an added one, in order. */
-    const insertPlannedAndAddedSets = async (sessionExerciseId: string) => {
-      await insertSets(sessionExerciseId);
+    const insertPlannedAndAddedSets = async (workoutExerciseId: string) => {
+      await insertSets(workoutExerciseId);
 
       return await withService(async (tx) => {
         await tx.insert(workoutExerciseSets).values({
@@ -634,31 +633,31 @@ describe("workout session exercises", () => {
           order: 3,
           repsCompleted: 6,
           weightCompleted: "60",
-          workoutExerciseId: sessionExerciseId,
+          workoutExerciseId,
         });
 
         const sets = await tx
           .select({ id: workoutExerciseSets.id })
           .from(workoutExerciseSets)
-          .where(eq(workoutExerciseSets.workoutExerciseId, sessionExerciseId))
+          .where(eq(workoutExerciseSets.workoutExerciseId, workoutExerciseId))
           .orderBy(asc(workoutExerciseSets.order));
 
         return sets.map(({ id }) => id);
       });
     };
 
-    const ordersOf = async (sessionExerciseId: string) => {
-      const sets = await setsOf(sessionExerciseId);
+    const ordersOf = async (workoutExerciseId: string) => {
+      const sets = await setsOf(workoutExerciseId);
 
       return sets.map(({ order }) => order);
     };
 
-    const completedSetsOf = async (sessionId: string) => {
+    const completedSetsOf = async (workoutId: string) => {
       const [progress] = await withService((tx) =>
         tx
           .select({ completed: workoutProgress.completedSetCount })
           .from(workoutProgress)
-          .where(eq(workoutProgress.workoutId, sessionId))
+          .where(eq(workoutProgress.workoutId, workoutId))
       );
 
       return progress.completed;
@@ -671,8 +670,8 @@ describe("workout session exercises", () => {
     ])(
       "removes $set set and leaves the others as they were",
       async ({ left, position }) => {
-        const sessionId = await insertSession(owner);
-        const [benchId, squatId] = await insertExercises(sessionId);
+        const workoutId = await insertWorkout(owner);
+        const [benchId, squatId] = await insertExercises(workoutId);
         const setIds = await insertPlannedAndAddedSets(benchId);
         await insertSets(squatId);
         const before = await setsOf(benchId);
@@ -689,8 +688,8 @@ describe("workout session exercises", () => {
     );
 
     it("keeps an Exercise whose every set was removed", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       const [first, second, third] = await insertPlannedAndAddedSets(benchId);
 
       await removeSet(first);
@@ -700,7 +699,7 @@ describe("workout session exercises", () => {
       });
 
       await expect(setsOf(benchId)).resolves.toStrictEqual([]);
-      await expect(exercisesOf(sessionId)).resolves.toStrictEqual([
+      await expect(exercisesOf(workoutId)).resolves.toStrictEqual([
         { exerciseSlug: benchSlug, order: 1 },
         { exerciseSlug: squatSlug, order: 3 },
       ]);
@@ -713,17 +712,17 @@ describe("workout session exercises", () => {
     ])(
       "adds a set after the highest order left once set $position is gone",
       async ({ orders, position }) => {
-        const sessionId = await insertSession(owner);
-        const [benchId] = await insertExercises(sessionId);
+        const workoutId = await insertWorkout(owner);
+        const [benchId] = await insertExercises(workoutId);
         const setIds = await insertPlannedAndAddedSets(benchId);
         await removeSet(setIds[position - 1]);
 
         await asUser(
           owner,
           async (tx) =>
-            await addSetToWorkoutSessionExercise(tx, owner, {
+            await addSetToWorkoutExercise(tx, owner, {
               repsCompleted: 7,
-              sessionExerciseId: benchId,
+              workoutExerciseId: benchId,
               weightCompleted: 72.5,
             })
         );
@@ -733,21 +732,21 @@ describe("workout session exercises", () => {
     );
 
     it("takes a removed logged set out of progress", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       const [logged, unlogged] = await insertPlannedAndAddedSets(benchId);
-      await expect(completedSetsOf(sessionId)).resolves.toBe(2);
+      await expect(completedSetsOf(workoutId)).resolves.toBe(2);
 
       await removeSet(logged);
-      await expect(completedSetsOf(sessionId)).resolves.toBe(1);
+      await expect(completedSetsOf(workoutId)).resolves.toBe(1);
 
       await removeSet(unlogged);
-      await expect(completedSetsOf(sessionId)).resolves.toBe(1);
+      await expect(completedSetsOf(workoutId)).resolves.toBe(1);
     });
 
     it("finds nothing on a repeat and removes nothing more", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       const [first] = await insertPlannedAndAddedSets(benchId);
       await removeSet(first);
 
@@ -757,22 +756,22 @@ describe("workout session exercises", () => {
       await expect(ordersOf(benchId)).resolves.toStrictEqual([2, 3]);
     });
 
-    it("removes nothing from a finished Workout Session", async () => {
-      const sessionId = await insertSession(owner, { finished: true });
-      const [benchId] = await insertExercises(sessionId);
+    it("removes nothing from a finished Workout", async () => {
+      const workoutId = await insertWorkout(owner, { finished: true });
+      const [benchId] = await insertExercises(workoutId);
       const [first] = await insertPlannedAndAddedSets(benchId);
 
       await expect(removeSet(first)).resolves.toStrictEqual({
         finishedAt: postgrestTimestamp,
-        sessionId,
-        status: "session_finished",
+        workoutId,
+        status: "workout_finished",
       });
       await expect(ordersOf(benchId)).resolves.toStrictEqual([1, 2, 3]);
     });
 
     it("finds no set of another User's, or an unknown id, and removes nothing", async () => {
-      const sessionId = await insertSession(intruder);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(intruder);
+      const [benchId] = await insertExercises(workoutId);
       const [first] = await insertPlannedAndAddedSets(benchId);
 
       const results = await Promise.all([first, randomUUID()].map(removeSet));
@@ -785,12 +784,12 @@ describe("workout session exercises", () => {
     });
 
     it("filters on the User id where RLS doesn't", async () => {
-      const sessionId = await insertSession(intruder);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(intruder);
+      const [benchId] = await insertExercises(workoutId);
       const [first] = await insertPlannedAndAddedSets(benchId);
 
       const result = await withService(
-        async (tx) => await removeSetFromWorkoutSession(tx, owner, first)
+        async (tx) => await removeSetFromWorkout(tx, owner, first)
       );
 
       expect(result).toStrictEqual({ status: "not_found" });
@@ -798,8 +797,8 @@ describe("workout session exercises", () => {
     });
 
     it("removes a set once when two calls race", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       const [first] = await insertPlannedAndAddedSets(benchId);
 
       const results = await Promise.all([first, first].map(removeSet));
@@ -812,18 +811,18 @@ describe("workout session exercises", () => {
     });
 
     it("makes a concurrent finish wait for the removal", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       // Unlogged: removing a logged set would also make the finish wait on its
-      // progress row, whatever the session lock does
+      // progress row, whatever the workout lock does
       const [, unlogged] = await insertPlannedAndAddedSets(benchId);
-      let finishing: ReturnType<typeof finishWorkoutSession> | undefined;
+      let finishing: ReturnType<typeof finishWorkout> | undefined;
 
       const result = await asUser(owner, async (tx) => {
-        const removal = await removeSetFromWorkoutSession(tx, owner, unlogged);
+        const removal = await removeSetFromWorkout(tx, owner, unlogged);
         finishing = asUser(
           owner,
-          async (finishTx) => await finishWorkoutSession(finishTx, sessionId)
+          async (finishTx) => await finishWorkout(finishTx, workoutId)
         );
         // A finish that doesn't wait would read the set before it's gone
         await Promise.race([finishing, delay(HOLDS_LOCKS_MS)]);
@@ -836,34 +835,34 @@ describe("workout session exercises", () => {
       expect(finished).toMatchObject({ status: "finished" });
 
       const [bench] =
-        finished?.status === "finished" ? finished.session.exercises : [];
+        finished?.status === "finished" ? finished.workout.exercises : [];
 
       expect(bench.sets.map(({ order }) => order)).toStrictEqual([1, 3]);
     });
 
     it("is refused by a finish that was first", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       const [first] = await insertPlannedAndAddedSets(benchId);
       let removing: ReturnType<typeof removeSet> | undefined;
 
       await asUser(owner, async (tx) => {
-        await finishWorkoutSession(tx, sessionId);
+        await finishWorkout(tx, workoutId);
         removing = removeSet(first);
-        // A removal that doesn't wait would still see the session open
+        // A removal that doesn't wait would still see the workout open
         await Promise.race([removing, delay(HOLDS_LOCKS_MS)]);
       });
 
       await expect(removing).resolves.toMatchObject({
-        sessionId,
-        status: "session_finished",
+        workoutId,
+        status: "workout_finished",
       });
       await expect(ordersOf(benchId)).resolves.toStrictEqual([1, 2, 3]);
     });
 
     it("queues behind an account deletion instead of deadlocking with it", async () => {
-      const sessionId = await insertSession(owner);
-      const [benchId] = await insertExercises(sessionId);
+      const workoutId = await insertWorkout(owner);
+      const [benchId] = await insertExercises(workoutId);
       const [first] = await insertPlannedAndAddedSets(benchId);
       let removing: ReturnType<typeof removeSet> | undefined;
 

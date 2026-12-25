@@ -20,26 +20,26 @@ import { afterAll, describe, expect, it } from "vitest";
 import { getExerciseHistory } from "../src/exercises";
 import { applyPlanUpdate } from "../src/plan-update";
 import {
-  addSetToWorkoutSessionExercise,
-  deleteWorkoutSession,
-  finishWorkoutSession,
-  getWorkoutSession,
+  addSetToWorkoutExercise,
+  deleteWorkout,
+  finishWorkout,
+  getWorkout,
   listWorkoutHistory,
   logSet,
-  removeExerciseFromWorkoutSession,
-  removeSetFromWorkoutSession,
-  replaceExerciseInWorkoutSession,
-  setWorkoutSessionSetNote,
-  startWorkoutSession,
-} from "../src/workout-sessions";
-import type { SetWorkoutSessionSetNoteInput } from "../src/workout-sessions";
+  removeExerciseFromWorkout,
+  removeSetFromWorkout,
+  replaceExerciseInWorkout,
+  setWorkoutSetNote,
+  startWorkout,
+} from "../src/workouts";
+import type { SetWorkoutSetNoteInput } from "../src/workouts";
 import { deleteTestUsers } from "./delete-test-users";
 
 /**
- * setWorkoutSessionSetNote, and the note on every set read, through asUser
- * against a local Supabase stack via the Supavisor pooler as the fitme login.
- * Made-up Clerk-style User ids, unique per run; a fresh User per Workout
- * Session, since a User has at most one open.
+ * setWorkoutSetNote, and the note on every set read, through asUser against a
+ * local Supabase stack via the Supavisor pooler as the fitme login. Made-up
+ * Clerk-style User ids, unique per run; a fresh User per Workout, since a User
+ * has at most one open.
  */
 
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -58,25 +58,25 @@ const newUser = () => {
 
 const slugOf = (name: string) => `test-setnote-${name}-${runId}`;
 
-interface SeededSession {
+interface SeededWorkout {
   exerciseId: string;
   loggedSetId: string;
-  sessionId: string;
+  workoutId: string;
   unloggedSetId: string;
   userId: string;
 }
 
 /**
- * A Workout Session of a new User with one Exercise and two sets: one logged
- * (8 × 60), one not.
+ * A Workout of a new User with one Exercise and two sets: one logged (8 × 60),
+ * one not.
  */
-const seedSession = async ({
+const seedWorkout = async ({
   finished = false,
-}: { finished?: boolean } = {}): Promise<SeededSession> => {
+}: { finished?: boolean } = {}): Promise<SeededWorkout> => {
   const userId = newUser();
 
   return await withService(async (tx) => {
-    const [session] = await tx
+    const [workout] = await tx
       .insert(workouts)
       .values({
         finishedAt: finished ? "2026-10-01T11:00:00Z" : null,
@@ -90,7 +90,7 @@ const seedSession = async ({
       .values({
         exerciseSlug: slugOf("bench"),
         order: 1,
-        workoutId: session.id,
+        workoutId: workout.id,
       })
       .returning({ id: workoutExercises.id });
 
@@ -120,17 +120,17 @@ const seedSession = async ({
     return {
       exerciseId: exercise.id,
       loggedSetId: logged.id,
-      sessionId: session.id,
+      workoutId: workout.id,
       unloggedSetId: unlogged.id,
       userId,
     };
   });
 };
 
-const setNote = async (userId: string, input: SetWorkoutSessionSetNoteInput) =>
+const setNote = async (userId: string, input: SetWorkoutSetNoteInput) =>
   await asUser(
     userId,
-    async (tx) => await setWorkoutSessionSetNote(tx, userId, input)
+    async (tx) => await setWorkoutSetNote(tx, userId, input)
   );
 
 /** The set's row, read past RLS. */
@@ -150,19 +150,19 @@ const noteOf = async (setId: string) => {
   return row.note;
 };
 
-const sessionState = async (sessionId: string) =>
+const workoutState = async (workoutId: string) =>
   await withService(async (tx) => {
-    const [session] = await tx
+    const [workout] = await tx
       .select({ finishedAt: workouts.finishedAt })
       .from(workouts)
-      .where(eq(workouts.id, sessionId));
+      .where(eq(workouts.id, workoutId));
 
     const [progress] = await tx
       .select({ completedSetCount: workoutProgress.completedSetCount })
       .from(workoutProgress)
-      .where(eq(workoutProgress.workoutId, sessionId));
+      .where(eq(workoutProgress.workoutId, workoutId));
 
-    return { progress, session };
+    return { progress, workout };
   });
 
 /** Everything about a set but its note and bookkeeping timestamps. */
@@ -221,8 +221,8 @@ describe("notes on logged sets", () => {
   });
 
   describe("writing", () => {
-    it("writes, changes and clears a note on an open Workout Session", async () => {
-      const { loggedSetId, userId } = await seedSession();
+    it("writes, changes and clears a note on an open Workout", async () => {
+      const { loggedSetId, userId } = await seedWorkout();
 
       const written = await setNote(userId, {
         note: "  Felt easy\nadd 2.5  ",
@@ -264,8 +264,8 @@ describe("notes on logged sets", () => {
       await expect(noteOf(loggedSetId)).resolves.toBeNull();
     });
 
-    it("writes and clears a note on a finished Workout Session", async () => {
-      const { loggedSetId, userId } = await seedSession({ finished: true });
+    it("writes and clears a note on a finished Workout", async () => {
+      const { loggedSetId, userId } = await seedWorkout({ finished: true });
 
       await expect(
         setNote(userId, { note: "Last rep slow", setId: loggedSetId })
@@ -280,7 +280,7 @@ describe("notes on logged sets", () => {
     });
 
     it("counts a bodyweight set, which logs reps and no weight, as logged", async () => {
-      const { exerciseId, userId } = await seedSession();
+      const { exerciseId, userId } = await seedWorkout();
 
       const [bodyweight] = await withService((tx) =>
         tx
@@ -303,7 +303,7 @@ describe("notes on logged sets", () => {
     });
 
     it("answers not logged for a set without reps, blank text or not, and writes nothing", async () => {
-      const { unloggedSetId, userId } = await seedSession();
+      const { unloggedSetId, userId } = await seedWorkout();
 
       await expect(
         setNote(userId, { note: "Too early", setId: unloggedSetId })
@@ -315,7 +315,7 @@ describe("notes on logged sets", () => {
     });
 
     it("answers not found for a missing set and another User's, and writes nothing", async () => {
-      const { loggedSetId } = await seedSession();
+      const { loggedSetId } = await seedWorkout();
 
       await expect(
         setNote(intruder, { note: "Mine now", setId: loggedSetId })
@@ -327,7 +327,7 @@ describe("notes on logged sets", () => {
     });
 
     it("refuses text that can't be a note without touching the database", async () => {
-      const { loggedSetId, userId } = await seedSession();
+      const { loggedSetId, userId } = await seedWorkout();
 
       await expect(
         setNote(userId, {
@@ -342,12 +342,12 @@ describe("notes on logged sets", () => {
     });
 
     it("changes only the note", async () => {
-      const { loggedSetId, sessionId, userId } = await seedSession({
+      const { loggedSetId, workoutId, userId } = await seedWorkout({
         finished: true,
       });
 
       const rowBefore = await setRow(loggedSetId);
-      const stateBefore = await sessionState(sessionId);
+      const stateBefore = await workoutState(workoutId);
 
       await setNote(userId, { note: "Only this", setId: loggedSetId });
 
@@ -355,13 +355,13 @@ describe("notes on logged sets", () => {
 
       expect(rowAfter.note).toBe("Only this");
       expect(loggedValues(rowAfter)).toStrictEqual(loggedValues(rowBefore));
-      await expect(sessionState(sessionId)).resolves.toStrictEqual(stateBefore);
+      await expect(workoutState(workoutId)).resolves.toStrictEqual(stateBefore);
     });
   });
 
   describe("the expected note", () => {
     it("writes while the note is the expected one, and answers the present note otherwise", async () => {
-      const { loggedSetId, userId } = await seedSession();
+      const { loggedSetId, userId } = await seedWorkout();
 
       await expect(
         setNote(userId, {
@@ -399,7 +399,7 @@ describe("notes on logged sets", () => {
     });
 
     it("saves when the note is already the new text, whatever was expected", async () => {
-      const { loggedSetId, userId } = await seedSession();
+      const { loggedSetId, userId } = await seedWorkout();
 
       await setNote(userId, { note: "Second", setId: loggedSetId });
 
@@ -416,7 +416,7 @@ describe("notes on logged sets", () => {
     });
 
     it("lets one of two saves expecting the same note win", async () => {
-      const { loggedSetId, userId } = await seedSession();
+      const { loggedSetId, userId } = await seedWorkout();
 
       const results = await Promise.all(
         ["Left", "Right"].map(
@@ -446,8 +446,8 @@ describe("notes on logged sets", () => {
   });
 
   describe("locks", () => {
-    it("queues behind a finish holding the Workout Session, then writes on the finished one", async () => {
-      const { loggedSetId, sessionId, userId } = await seedSession();
+    it("queues behind a finish holding the Workout, then writes on the finished one", async () => {
+      const { loggedSetId, workoutId, userId } = await seedWorkout();
 
       let releaseFinish = () => {};
 
@@ -462,7 +462,7 @@ describe("notes on logged sets", () => {
       });
 
       const finish = asUser(userId, async (tx) => {
-        const result = await finishWorkoutSession(tx, sessionId);
+        const result = await finishWorkout(tx, workoutId);
         finishing();
         await finishHeld;
 
@@ -501,15 +501,15 @@ describe("notes on logged sets", () => {
 
       const started = await asUser(
         userId,
-        async (tx) => await startWorkoutSession(tx, routineId)
+        async (tx) => await startWorkout(tx, routineId)
       );
 
       if (started.status !== "started") {
-        throw new Error(`Expected a session, got ${started.status}`);
+        throw new Error(`Expected a workout, got ${started.status}`);
       }
 
-      const sessionId = started.session.id;
-      const [exercise] = started.session.exercises;
+      const workoutId = started.workout.id;
+      const [exercise] = started.workout.exercises;
       const [planSet] = exercise.sets;
 
       await asUser(
@@ -523,13 +523,13 @@ describe("notes on logged sets", () => {
       );
       await setNote(userId, { note: "Plan set note", setId: planSet.id });
 
-      // A set added during the session, which the replacement takes along.
+      // A set added during the workout, which the replacement takes along.
       const added = await asUser(
         userId,
         async (tx) =>
-          await addSetToWorkoutSessionExercise(tx, userId, {
+          await addSetToWorkoutExercise(tx, userId, {
             repsCompleted: 10,
-            sessionExerciseId: exercise.id,
+            workoutExerciseId: exercise.id,
             weightCompleted: 50,
           })
       );
@@ -554,24 +554,24 @@ describe("notes on logged sets", () => {
       await asUser(
         userId,
         async (tx) =>
-          await replaceExerciseInWorkoutSession(tx, userId, {
+          await replaceExerciseInWorkout(tx, userId, {
             exerciseSlug: slugOf("incline"),
-            sessionExerciseId: exercise.id,
+            workoutExerciseId: exercise.id,
           })
       );
       const afterReplace = await noteOf(planSet.id);
 
       await expect(
-        asUser(userId, async (tx) => await finishWorkoutSession(tx, sessionId))
+        asUser(userId, async (tx) => await finishWorkout(tx, workoutId))
       ).resolves.toMatchObject({ status: "finished" });
       const afterFinish = await noteOf(planSet.id);
 
       const applied = await asUser(
         userId,
-        async (tx) => await applyPlanUpdate(tx, userId, sessionId)
+        async (tx) => await applyPlanUpdate(tx, userId, workoutId)
       );
 
-      // The replacement copies the session's sets into the Plan, never a note
+      // The replacement copies the workout's sets into the Plan, never a note
       expect(applied?.changes).toStrictEqual([
         expect.objectContaining({ kind: "replace_exercise" }),
       ]);
@@ -593,25 +593,24 @@ describe("notes on logged sets", () => {
 
   describe("what the note goes with", () => {
     it("goes with its set", async () => {
-      const { loggedSetId, userId } = await seedSession();
+      const { loggedSetId, userId } = await seedWorkout();
 
       await setNote(userId, { note: "Doomed", setId: loggedSetId });
       await asUser(
         userId,
-        async (tx) => await removeSetFromWorkoutSession(tx, userId, loggedSetId)
+        async (tx) => await removeSetFromWorkout(tx, userId, loggedSetId)
       );
 
       await expect(setRow(loggedSetId)).resolves.toBeUndefined();
     });
 
     it("goes with its Exercise", async () => {
-      const { exerciseId, loggedSetId, userId } = await seedSession();
+      const { exerciseId, loggedSetId, userId } = await seedWorkout();
 
       await setNote(userId, { note: "Doomed", setId: loggedSetId });
       await asUser(
         userId,
-        async (tx) =>
-          await removeExerciseFromWorkoutSession(tx, userId, exerciseId)
+        async (tx) => await removeExerciseFromWorkout(tx, userId, exerciseId)
       );
 
       await expect(setRow(loggedSetId)).resolves.toBeUndefined();
@@ -620,35 +619,32 @@ describe("notes on logged sets", () => {
     it.each([
       { finished: false, kind: "a discarded open" },
       { finished: true, kind: "a deleted finished" },
-    ])("goes with $kind Workout Session", async ({ finished }) => {
-      const { loggedSetId, sessionId, userId } = await seedSession({
+    ])("goes with $kind Workout", async ({ finished }) => {
+      const { loggedSetId, workoutId, userId } = await seedWorkout({
         finished,
       });
 
       await setNote(userId, { note: "Doomed", setId: loggedSetId });
-      await asUser(
-        userId,
-        async (tx) => await deleteWorkoutSession(tx, sessionId)
-      );
+      await asUser(userId, async (tx) => await deleteWorkout(tx, workoutId));
 
       await expect(setRow(loggedSetId)).resolves.toBeUndefined();
     });
   });
 
   describe("reads", () => {
-    it("carries the note on one Workout Session, finished history and Exercise history", async () => {
-      const { loggedSetId, sessionId, unloggedSetId, userId } =
-        await seedSession({ finished: true });
+    it("carries the note on one Workout, finished history and Exercise history", async () => {
+      const { loggedSetId, workoutId, unloggedSetId, userId } =
+        await seedWorkout({ finished: true });
 
       await setNote(userId, { note: "Read me", setId: loggedSetId });
 
-      const session = await asUser(
+      const workout = await asUser(
         userId,
-        async (tx) => await getWorkoutSession(tx, sessionId)
+        async (tx) => await getWorkout(tx, workoutId)
       );
 
       expect(
-        session?.exercises[0].sets.map(({ id, note }) => ({ id, note }))
+        workout?.exercises[0].sets.map(({ id, note }) => ({ id, note }))
       ).toStrictEqual([
         { id: loggedSetId, note: "Read me" },
         { id: unloggedSetId, note: null },
