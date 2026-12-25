@@ -20,7 +20,7 @@ interface NavigationState {
  * Whether the tabs are in the root stack. The container's state holds the
  * root layout (`__root`), whose own state is the root stack.
  */
-const hasTabs = (): boolean => {
+export const hasTabs = (): boolean => {
   // SAFETY: React Navigation's state is a NavigationState; only the route names it holds are read.
   const container = navigationRef.getRootState() as NavigationState | undefined;
 

@@ -14,8 +14,8 @@ import { SummaryView } from "~/components/start/summary-view";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { useChangedProfile } from "~/hooks/profile-changes";
+import { leaveForWelcome } from "~/lib/leave-for-welcome";
 import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
-import { NEW_ONBOARDING_START } from "~/lib/new-onboarding";
 import { AFTER_SIGN_IN, ONBOARDING_PROMO_CODE } from "~/lib/onboarding-flow";
 
 /**
@@ -27,7 +27,7 @@ import { AFTER_SIGN_IN, ONBOARDING_PROMO_CODE } from "~/lib/onboarding-flow";
  * code, and leads to the Workout tab for everyone else; so does the next
  * launch, since there is a Profile.
  * Without one (a link) it's onboarding's landing, and signed out it's
- * Welcome.
+ * Welcome, with the questions under it gone too.
  */
 const SummaryScreen = () => {
   const { t } = useTranslation();
@@ -48,13 +48,7 @@ const SummaryScreen = () => {
     useCallback(() => {
       if (isSignedOut) {
         release();
-
-        // The questions under it go too.
-        if (router.canDismiss()) {
-          router.dismissAll();
-        }
-
-        router.replace(NEW_ONBOARDING_START);
+        leaveForWelcome();
       } else if (hasNoProfile) {
         release();
         router.replace(AFTER_SIGN_IN);
