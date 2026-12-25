@@ -43,8 +43,11 @@ jobs:
       #
       # The image registry throttles the shared runner IPs now and then
       # (`toomanyrequests: retry-after: 47µs, allowed: 44000/minute`), failing a
-      # pull mid-start; a retry moments later gets through, so try three times,
-      # from a clean slate each time.
+      # pull mid-start; a retry moments later gets through, so try three times.
+      # A start that fails partway leaves a standalone database the next one
+      # refuses to start over, and `supabase stop` keeps it, so destroy the stack
+      # in between. Destroy after the wait, not before it: destroying runs a
+      # container too, so it can fail on the same Docker trouble the start did.
       - name: Start Supabase
         working-directory: packages/supabase
         run: |
@@ -52,8 +55,9 @@ jobs:
             pnpm exec supabase start --exclude studio,realtime,storage,functions,mail,analytics && exit 0
             [ "$attempt" -eq 3 ] && exit 1
             echo "::warning::supabase start failed (attempt $attempt of 3), retrying in 30 s"
-            pnpm exec supabase stop --no-backup || true
             sleep 30
+            pnpm exec supabase stack destroy --yes ||
+              echo "::warning::supabase stack destroy failed, so the next attempt may not start clean"
           done
 
       - name: Run database tests (pgTAP)
