@@ -106,8 +106,8 @@ export type CreatorCodeRefusal =
  * Routine (ADR 0029): `routine_id` and `routine_count` replaced `workout_id`
  * and `workout_count`, while the `Workout …` events keep their names, since
  * they're about the Workout. And the Workout (ADR 0036): `workout_id` replaced
- * `workout_session_id` and `session_id`. Events up to 2026-12-09 hold a
- * Routine's id under that name, so a query on it starts after that day.
+ * `workout_session_id` and `session_id`. Up to 2026-12-09 `workout_id` held a
+ * Routine's id, so a query on it starts after that day.
  */
 export interface AnalyticsEvents {
   "Arnold Attachment Sent": { count: number };
