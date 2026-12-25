@@ -108,7 +108,10 @@ describe("proposalStateOf", () => {
       proposalStateOf({
         approval: { ...APPROVAL, approved: false },
         isError: true,
-        result: { error: "Tool execution was denied." },
+        result: {
+          error:
+            "The person asked to approve this call declined it, so it did not run.",
+        },
       })
     ).toEqual({ kind: "declined" });
     expect(

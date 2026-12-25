@@ -107,10 +107,9 @@ patchedDependencies:
   # `fetch` option), and without the patch mobile's fake-arnold,
   # fake-arnold-runtime and arnold-base-screen tests still hang or fail
   # (FIT-946, FIT-1048, FIT-1070, FIT-1234, FIT-1260, FIT-1272, FIT-1347): on a
-  # bump,
-  # compare those two files first; if either changed, try without the patch,
-  # and if mobile's fake-arnold, fake-arnold-runtime, arnold-base-screen or
-  # arnold-screen tests fail, make it again for the new version. Never test
+  # bump, compare those two files first; if either changed, try without the
+  # patch, and if mobile's fake-arnold, fake-arnold-runtime, arnold-base-screen
+  # or arnold-screen tests fail, make it again for the new version. Never test
   # that by copying files over node_modules/eve: they are hard links into
   # pnpm's store.
   # It also has eve's reader (dist/src/client/ndjson.js) take any failure of a

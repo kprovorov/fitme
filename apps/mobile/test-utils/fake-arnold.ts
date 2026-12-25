@@ -1593,10 +1593,11 @@ class FakeArnold {
       ]);
       commit(session, [callSettled(callId, call, turnId)]);
     } else {
-      const message =
-        answer.text === undefined
-          ? DECLINED
-          : `${DECLINED} The person who denied it wrote: ${JSON.stringify(answer.text)}`;
+      const note = answer.text?.trim();
+
+      const message = note
+        ? `${DECLINED} The person who denied it wrote: ${JSON.stringify(note)}`
+        : DECLINED;
 
       commit(session, [applied]);
       commit(session, [

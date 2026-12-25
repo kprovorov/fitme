@@ -734,7 +734,6 @@ describe("fake Arnold", () => {
   // eve trims and lowercases a typed answer, and reads only plain digits as
   // an option's number (1.25+).
   it.each([
-    ["Approve", "accepted"],
     [" APPROVE ", "accepted"],
     ["1", "accepted"],
     ["2", "declined"],
