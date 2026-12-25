@@ -20,7 +20,7 @@
 //   seed <state file> <api url> <worktree name>
 //                                    the worktree's +clerk_test User, then a
 //                                    Profile, a Plan and a finished Workout
-//                                    Session through the Public API
+//                                    through the Public API
 //   delete-user <state file>         deletes that Clerk User
 //
 // The cloud loop (--cloud):
@@ -764,58 +764,51 @@ export const warmUp = async (read, options = {}) => {
 };
 
 /**
- * Logs every set of a started Workout Session at its targets, then finishes it.
+ * Logs every set of a started Workout at its targets, then finishes it.
  *
  * @param {(method: string, route: string, body?: unknown) => Promise<unknown>} call
  *   The Public API client's call.
- * @param {unknown} session The started Workout Session.
+ * @param {unknown} workout The started Workout.
  */
-const logAndFinish = async (call, session) => {
-  const sets = list(field(session, "exercises")).flatMap((exercise) =>
+const logAndFinish = async (call, workout) => {
+  const sets = list(field(workout, "exercises")).flatMap((exercise) =>
     list(field(exercise, "sets"))
   );
 
   for (const set of sets) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- one set at a time, as a User logs them.
-    await call("PATCH", `/v1/workout-session-sets/${text(field(set, "id"))}`, {
+    await call("PATCH", `/v1/workout-sets/${text(field(set, "id"))}`, {
       reps_completed: Number(field(set, "reps_recommended")) || 10,
       weight_completed: Number(field(set, "weight_recommended")) || 20,
     });
   }
 
-  await call(
-    "POST",
-    `/v1/workout-sessions/${text(field(session, "id"))}/finish`
-  );
+  await call("POST", `/v1/workouts/${text(field(workout, "id"))}/finish`);
 };
 
 /**
- * The Workout Session to finish for History: the one already open (a seed
- * that failed partway, or one started in the app; a User has at most one,
- * so starting another would answer 409), else a new one of the Plan's first
- * Routine.
+ * The Workout to finish for History: the one already open (a seed that failed
+ * partway, or one started in the app; a User has at most one, so starting
+ * another would answer 409), else a new one of the Plan's first Routine.
  *
  * @param {(method: string, route: string, body?: unknown) => Promise<unknown>} call
  *   The Public API client's call.
  * @param {unknown} plan The active Plan.
- * @returns {Promise<unknown>} The Workout Session in full.
+ * @returns {Promise<unknown>} The Workout in full.
  */
-const openOrStartSession = async (call, plan) => {
-  const open = await call(
-    "GET",
-    "/v1/workout-sessions?status=in_progress&limit=1"
-  );
+const openOrStartWorkout = async (call, plan) => {
+  const open = await call("GET", "/v1/workouts?status=in_progress&limit=1");
 
   const openId = text(field(list(field(open, "data")).at(0), "id"));
 
   if (openId !== "") {
-    return field(await call("GET", `/v1/workout-sessions/${openId}`), "data");
+    return field(await call("GET", `/v1/workouts/${openId}`), "data");
   }
 
   const routineId = text(field(list(field(plan, "routines")).at(0), "id"));
 
   return field(
-    await call("POST", "/v1/workout-sessions", { routine_id: routineId }),
+    await call("POST", "/v1/workouts", { routine_id: routineId }),
     "data"
   );
 };
@@ -823,8 +816,8 @@ const openOrStartSession = async (call, plan) => {
 /**
  * Seeds the User's data, each part only when the User has none: a Profile (or
  * the app opens on onboarding), an active Plan, and one finished Workout
- * Session (so History has a row). All through the Public API, so the rows have
- * the shape the app writes.
+ * (so History has a row). All through the Public API, so the rows have the
+ * shape the app writes.
  *
  * @param {(method: string, route: string, body?: unknown) => Promise<unknown>} call
  *   The Public API client's call.
@@ -851,14 +844,11 @@ export const seedData = async (call) => {
     seeded.push("Plan");
   }
 
-  const finished = await call(
-    "GET",
-    "/v1/workout-sessions?status=finished&limit=1"
-  );
+  const finished = await call("GET", "/v1/workouts?status=finished&limit=1");
 
   if (Number(field(finished, "total")) === 0) {
-    await logAndFinish(call, await openOrStartSession(call, plan));
-    seeded.push("Workout Session");
+    await logAndFinish(call, await openOrStartWorkout(call, plan));
+    seeded.push("Workout");
   }
 
   return seeded;

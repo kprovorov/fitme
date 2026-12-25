@@ -2,7 +2,7 @@
 # The iOS simulator loop in one command: gets this worktree to "Public API and
 # Metro running on their own ports, its own simulator booted with a dev client
 # installed, and a +clerk_test User with a Profile, a Plan and a finished
-# Workout Session", then prints the agent-device steps that open the app and
+# Workout", then prints the agent-device steps that open the app and
 # sign in. On a local simulator those stay with the T3 device tools
 # (docs/agents/ui.md): the script never launches the app or taps it there. On
 # a cloud one (--cloud, below) it opens the app and signs in itself.

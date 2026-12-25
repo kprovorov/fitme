@@ -219,8 +219,8 @@ void test("testEmail is a +clerk_test address per worktree", () => {
   assert.match(testEmail("---"), /^sim-loop-worktree-[0-9a-f]{8}\+/u);
   // Names sharing their first 30 characters still get their own User.
   assert.notEqual(
-    testEmail("feature-workout-session-remove-set-swipe-a"),
-    testEmail("feature-workout-session-remove-set-swipe-b")
+    testEmail("feature-workout-remove-set-swipe-row-a"),
+    testEmail("feature-workout-remove-set-swipe-row-b")
   );
   // A Clerk address's local part stays under 64 characters.
   assert.ok(testEmail("x".repeat(200)).split("@")[0].length < 64);
@@ -250,7 +250,7 @@ void describe("seedPlanBody", () => {
 /**
  * A fake Public API over one User's rows, answering like `/v1`.
  *
- * @param {{ profile?: boolean, plan?: boolean, sessions?: number, open?: boolean }} [start] What the User already has.
+ * @param {{ profile?: boolean, plan?: boolean, workouts?: number, open?: boolean }} [start] What the User already has.
  */
 const fakeApi = (start = {}) => {
   /** @type {string[]} */
@@ -258,8 +258,8 @@ const fakeApi = (start = {}) => {
   const plan = { id: "plan", routines: [{ id: "r1" }, { id: "r2" }] };
   let hasProfile = start.profile ?? false;
   let hasPlan = start.plan ?? false;
-  let sessions = start.sessions ?? 0;
-  let openSession = start.open ?? false;
+  let workouts = start.workouts ?? 0;
+  let hasOpenWorkout = start.open ?? false;
   /** @type {unknown} */
   let createdPlan;
 
@@ -298,12 +298,12 @@ const fakeApi = (start = {}) => {
         return { data: plan };
       }
 
-      case "GET /v1/workout-sessions?status=in_progress&limit=1": {
-        return { data: openSession ? [{ id: "open" }] : [] };
+      case "GET /v1/workouts?status=in_progress&limit=1": {
+        return { data: hasOpenWorkout ? [{ id: "open" }] : [] };
       }
 
-      case "GET /v1/workout-sessions/open": {
-        openSession = false;
+      case "GET /v1/workouts/open": {
+        hasOpenWorkout = false;
 
         return {
           data: {
@@ -314,16 +314,16 @@ const fakeApi = (start = {}) => {
                 ],
               },
             ],
-            id: "session",
+            id: "workout",
           },
         };
       }
 
-      case "GET /v1/workout-sessions?status=finished&limit=1": {
-        return { total: sessions };
+      case "GET /v1/workouts?status=finished&limit=1": {
+        return { total: workouts };
       }
 
-      case "POST /v1/workout-sessions": {
+      case "POST /v1/workouts": {
         assert.deepEqual(body, { routine_id: "r1" });
 
         return {
@@ -340,23 +340,23 @@ const fakeApi = (start = {}) => {
                 ],
               },
             ],
-            id: "session",
+            id: "workout",
           },
         };
       }
 
-      case "PATCH /v1/workout-session-sets/s1": {
+      case "PATCH /v1/workout-sets/s1": {
         assert.deepEqual(body, { reps_completed: 8, weight_completed: 40 });
 
         return {};
       }
 
-      case "PATCH /v1/workout-session-sets/s2": {
+      case "PATCH /v1/workout-sets/s2": {
         return {};
       }
 
-      case "POST /v1/workout-sessions/session/finish": {
-        sessions += 1;
+      case "POST /v1/workouts/workout/finish": {
+        workouts += 1;
 
         return {};
       }
@@ -371,16 +371,12 @@ const fakeApi = (start = {}) => {
 };
 
 void describe("seedData", () => {
-  void test("seeds a Profile, a Plan and a finished Workout Session for a new User", async () => {
+  void test("seeds a Profile, a Plan and a finished Workout for a new User", async () => {
     const api = fakeApi();
 
-    assert.deepEqual(await seedData(api.call), [
-      "Profile",
-      "Plan",
-      "Workout Session",
-    ]);
-    assert.ok(api.calls.includes("PATCH /v1/workout-session-sets/s2"));
-    assert.equal(api.calls.at(-1), "POST /v1/workout-sessions/session/finish");
+    assert.deepEqual(await seedData(api.call), ["Profile", "Plan", "Workout"]);
+    assert.ok(api.calls.includes("PATCH /v1/workout-sets/s2"));
+    assert.equal(api.calls.at(-1), "POST /v1/workouts/workout/finish");
   });
 
   void test("a rerun writes nothing", async () => {
@@ -395,16 +391,16 @@ void describe("seedData", () => {
     );
   });
 
-  void test("finishes a Workout Session left open rather than starting another", async () => {
+  void test("finishes a Workout left open rather than starting another", async () => {
     const api = fakeApi({ open: true, plan: true, profile: true });
 
-    assert.deepEqual(await seedData(api.call), ["Workout Session"]);
-    assert.ok(!api.calls.includes("POST /v1/workout-sessions"));
-    assert.equal(api.calls.at(-1), "POST /v1/workout-sessions/session/finish");
+    assert.deepEqual(await seedData(api.call), ["Workout"]);
+    assert.ok(!api.calls.includes("POST /v1/workouts"));
+    assert.equal(api.calls.at(-1), "POST /v1/workouts/workout/finish");
   });
 
   void test("leaves what the User already has alone", async () => {
-    const api = fakeApi({ plan: true, profile: true, sessions: 3 });
+    const api = fakeApi({ plan: true, profile: true, workouts: 3 });
 
     assert.deepEqual(await seedData(api.call), []);
   });
@@ -497,7 +493,7 @@ const fakeFetch = (options = {}) => {
       return json(200, { data: { routines: [] } });
     }
 
-    if (url.endsWith("/v1/workout-sessions?status=finished&limit=1")) {
+    if (url.endsWith("/v1/workouts?status=finished&limit=1")) {
       return json(200, { total: 1 });
     }
 
