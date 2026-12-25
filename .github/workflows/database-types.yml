@@ -47,16 +47,18 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Use the lockfile-pinned CLI for both steps so output only changes on a bump.
-      # Retried like the integration tests' start: the image registry throttles
-      # the shared runner IPs now and then (`toomanyrequests`).
+      # Retried like the integration tests' start, the failed stack destroyed after
+      # the wait (integration-tests.yml says why): the image registry throttles the
+      # shared runner IPs now and then (`toomanyrequests`).
       - name: Start local database
         run: |
           for attempt in 1 2 3; do
             pnpm db exec supabase db start && exit 0
             [ "$attempt" -eq 3 ] && exit 1
             echo "::warning::supabase db start failed (attempt $attempt of 3), retrying in 30 s"
-            pnpm db exec supabase stop --no-backup || true
             sleep 30
+            pnpm db exec supabase stack destroy --yes ||
+              echo "::warning::supabase stack destroy failed, so the next attempt may not start clean"
           done
 
       - name: Regenerate types
