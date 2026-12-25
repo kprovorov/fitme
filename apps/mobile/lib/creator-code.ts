@@ -16,6 +16,8 @@ import Purchases, { INTRO_ELIGIBILITY_STATUS } from "react-native-purchases";
 import type { CustomerInfo, PurchasesOfferings } from "react-native-purchases";
 import { z } from "zod";
 
+import { withinTime } from "~/lib/within-time";
+
 /** The customer attribute RevenueCat's targeting rule reads (FIT-1215). */
 export const CREATOR_CODE_ATTRIBUTE = "creator_code";
 
@@ -86,6 +88,34 @@ export const shouldAskForCreatorCode = (
   );
 };
 
+/** What the store says about this person's free trial of a product, if it can. */
+const trialStatusOf = async (product: string) => {
+  const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility([
+    product,
+  ]);
+
+  return eligibility[product]?.status;
+};
+
+/**
+ * Whether the store says for sure that this person has used the free trial,
+ * so no Creator code can give them a free month: the store allows one per
+ * subscription group (ADR 0032), and the Creator offering's annual plan is
+ * the one asked about, whichever offering RevenueCat serves them now. `false`
+ * for every other answer, a store that can't say included. Rejects with
+ * RevenueCat's error when it can't be asked.
+ */
+export const isFreeTrialUsed = async (): Promise<boolean> => {
+  const offerings = await Purchases.getOfferings();
+  const product = offerings.all[CREATOR_OFFERING]?.annual?.product.identifier;
+
+  return (
+    product !== undefined &&
+    (await trialStatusOf(product)) ===
+      INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE
+  );
+};
+
 /**
  * What a Creator code offers this User once RevenueCat has it:
  * - `free_month`: RevenueCat serves the Creator offering and the store says
@@ -124,11 +154,7 @@ const offerOf = async (
     return "no_trial";
   }
 
-  const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility([
-    product,
-  ]);
-
-  return eligibility[product]?.status ===
+  return (await trialStatusOf(product)) ===
     INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE
     ? "free_month"
     : "no_trial";
@@ -147,17 +173,11 @@ export const readCreatorOffer = async (
 ): Promise<CreatorOffer> =>
   await offerOf(await Purchases.getOfferings(), customerInfo);
 
-/**
- * Sets the `creator_code` attribute and has RevenueCat sync it and fetch the
- * offerings it now serves, then asks the store whether the Creator
- * offering's annual plan still has its trial for this person. Never throws:
- * whatever can't be read leaves the promise out (and is reported), and the
- * attribute is set again whenever the User is next identified to RevenueCat
- * (`components/auth-sync.tsx`).
- */
-export const prepareCreatorOffer = async (
-  code: string
-): Promise<CreatorOffer> => {
+/** How long an accepted code waits for its offer before promising nothing. */
+export const CREATOR_OFFER_WAIT_MS = 10_000;
+
+/** `prepareCreatorOffer`'s own calls, a failure reported as `none`. */
+const syncCreatorOffer = async (code: string): Promise<CreatorOffer> => {
   try {
     await Purchases.setAttributes({ [CREATOR_CODE_ATTRIBUTE]: code });
     const offerings = await Purchases.syncAttributesAndOfferingsIfNeeded();
@@ -172,3 +192,18 @@ export const prepareCreatorOffer = async (
     return "none";
   }
 };
+
+/**
+ * Sets the `creator_code` attribute and has RevenueCat sync it and fetch the
+ * offerings it now serves, then asks the store whether the Creator
+ * offering's annual plan still has its trial for this person. Never throws:
+ * whatever can't be read leaves the promise out (and is reported), and the
+ * attribute is set again whenever the User is next identified to RevenueCat
+ * (`components/auth-sync.tsx`). A store that doesn't answer within
+ * `CREATOR_OFFER_WAIT_MS` counts as unread: the screens that wait for this
+ * can't be closed meanwhile.
+ */
+export const prepareCreatorOffer = async (
+  code: string
+): Promise<CreatorOffer> =>
+  await withinTime(syncCreatorOffer(code), CREATOR_OFFER_WAIT_MS, "none");

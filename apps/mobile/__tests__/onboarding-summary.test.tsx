@@ -60,18 +60,11 @@ jest.mock("expo-router", () => {
   const actual =
     jest.requireActual<typeof import("expo-router")>("expo-router");
 
-  const { createElement } = jest.requireActual<typeof import("react")>("react");
-
-  const { StackScreenStub } = jest.requireActual<
+  const { stackWithStubHeaders } = jest.requireActual<
     typeof import("~/test-utils/router-stub")
   >("~/test-utils/router-stub");
 
-  const TestStack = (props: Parameters<typeof actual.Stack>[0]) =>
-    createElement(actual.Stack, props);
-
-  TestStack.Screen = StackScreenStub;
-
-  return { ...actual, Stack: TestStack };
+  return { ...actual, Stack: stackWithStubHeaders(actual.Stack) };
 });
 
 // There is no app manifest under Jest to read the scheme from.
@@ -435,7 +428,12 @@ beforeEach(() => {
   mockStacked = false;
   backend.reset();
   overrideNewOnboarding(true);
-  fakeClerk.setUser({ id: FAKE_USER_ID });
+  // They have a promo code already, so Get my plan doesn't ask for one
+  // (`onboarding-promo-sheet.test.tsx` covers the sheet).
+  fakeClerk.setUser({
+    creatorCode: { code: "TESTMIKE", name: "Mike" },
+    id: FAKE_USER_ID,
+  });
   signInAs(FAKE_USER_ID);
   backend.seedProfile(FAKE_USER_ID, PROFILE);
 });

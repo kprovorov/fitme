@@ -365,3 +365,19 @@ export const StackScreenStub = ({
     ) : null}
   </>
 );
+
+/**
+ * The real expo-router `Stack` for a test on the real router, whose screens'
+ * native headers are drawn as plain views (`StackScreenStub`). A layout's own
+ * `Stack.Screen` children only carry native options (a sheet's detents),
+ * which nothing draws under Jest, so they're left out.
+ */
+export const stackWithStubHeaders = <Props extends { children?: ReactNode }>(
+  RealStack: ComponentType<Props>
+) => {
+  const TestStack = (props: Props) => <RealStack {...props}>{null}</RealStack>;
+
+  TestStack.Screen = StackScreenStub;
+
+  return TestStack;
+};

@@ -1,9 +1,10 @@
 /**
  * The promo code form (ADR 0032; Users read "promo code", the code is a
- * Creator code), shared by onboarding's step (`app/onboarding/promo-code.tsx`)
- * and the Subscription screen's sheet (`app/promo-code.tsx`): the field's
- * text, Apply, each refusal and the accepted code with its offer. Where each
- * goes once it's done is its own.
+ * Creator code), shared by onboarding's step (`app/onboarding/promo-code.tsx`),
+ * the new onboarding's sheet (`app/start/summary/promo-code.tsx`) and the
+ * Subscription screen's sheet (`app/promo-code.tsx`): the field's text, Apply,
+ * each refusal and the accepted code with its offer. Where each goes once
+ * it's done is its own.
  *
  * Apply sends the code to `PUT /v1/creator-code` and reloads the Clerk User.
  * Each refusal is shown on the field, the text kept: a code no Creator has, a
@@ -73,8 +74,8 @@ export interface AcceptedCreatorCode {
 
 /**
  * Where the form is: onboarding's step, whose "couldn't check" message points
- * the User at Skip and the Subscription screen, or the Subscription screen's
- * sheet, which is that place.
+ * the User at Skip and the Subscription screen, or a sheet, the Subscription
+ * screen's or the new onboarding's, which has no Skip.
  */
 export type PromoCodeContext = "onboarding" | "sheet";
 

@@ -7,8 +7,9 @@
  * then the Workout tab, with no summary; a failure can be tried again, now or
  * at the next launch. With no Profile: the questions open over the Workout
  * tab, from the first one, with no intro and no account step after the last,
- * once per launch, and never for someone who skipped today's onboarding. In
- * English and Ukrainian.
+ * once per launch, and never for someone who skipped today's onboarding. Its
+ * summary's promo code sheet (FIT-1333) then closes the questions under it
+ * too. In English and Ukrainian.
  */
 import {
   afterEach,
@@ -41,6 +42,7 @@ import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
 import SignedInScreen from "~/app/start/signed-in";
 import SummaryScreen from "~/app/start/summary/index";
+import PromoCodeSheet from "~/app/start/summary/promo-code";
 import WeightQuestionScreen from "~/app/start/weight";
 import AuthSync from "~/components/auth-sync";
 import Authenticated from "~/components/authenticated";
@@ -61,6 +63,7 @@ import type { OnboardingDraft } from "~/lib/onboarding-draft";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { clerkModule, FAKE_PASSWORD, fakeClerk } from "~/test-utils/fake-clerk";
+import { serveCreators } from "~/test-utils/fake-creator-codes";
 import { FAKE_USER_ID } from "~/test-utils/fake-identity";
 import { backend, fakePublicApi } from "~/test-utils/fake-public-api";
 import { InAppLanguage } from "~/test-utils/in-app-language";
@@ -73,18 +76,11 @@ jest.mock("expo-router", () => {
   const actual =
     jest.requireActual<typeof import("expo-router")>("expo-router");
 
-  const { createElement } = jest.requireActual<typeof import("react")>("react");
-
-  const { StackScreenStub } = jest.requireActual<
+  const { stackWithStubHeaders } = jest.requireActual<
     typeof import("~/test-utils/router-stub")
   >("~/test-utils/router-stub");
 
-  const TestStack = (props: Parameters<typeof actual.Stack>[0]) =>
-    createElement(actual.Stack, props);
-
-  TestStack.Screen = StackScreenStub;
-
-  return { ...actual, Stack: TestStack };
+  return { ...actual, Stack: stackWithStubHeaders(actual.Stack) };
 });
 
 // There is no app manifest under Jest to read the scheme from.
@@ -196,6 +192,7 @@ const WELCOME = "start/index";
 const GOAL = "start/goal";
 const LANDING = "start/signed-in";
 const SUMMARY = "start/summary/index";
+const PROMO_SHEET = "start/summary/promo-code";
 
 const QUESTIONS = [
   GOAL,
@@ -336,6 +333,7 @@ const launch = async () => {
       "start/place": PlaceQuestionScreen,
       "start/signed-in": SignedInScreen,
       "start/summary/index": SummaryScreen,
+      "start/summary/promo-code": PromoCodeSheet,
       "start/weight": WeightQuestionScreen,
     },
     "/"
@@ -878,6 +876,62 @@ describe("a User with no Profile", () => {
     expect(creates()).toBe(1);
     expect(profile()).toMatchObject(TRAINING_ANSWERS);
     expect(openScreens()).toEqual([HOME, SUMMARY]);
+  });
+
+  describe("with the promo code sheet open over the summary and the questions", () => {
+    beforeEach(async () => {
+      serveCreators({ TESTMIKE: "Mike" });
+      signInAs(FAKE_USER_ID);
+      answerUpToHeight();
+      await launch();
+      await press("Continue");
+      await press("Get my plan");
+    });
+
+    it("opens the Workout tab without a code, and stays there", async () => {
+      expect(openScreens()).toEqual([HOME, ...QUESTIONS, SUMMARY, PROMO_SHEET]);
+
+      await press("Continue without a code");
+
+      expect(openScreens()).toEqual([HOME]);
+
+      await relaunch();
+      expect(openScreens()).toEqual([HOME]);
+      expect(creates()).toBe(1);
+    });
+
+    it("holds on an accepted code, then opens the Workout tab", async () => {
+      await type("Promo code", "TESTMIKE");
+      await press("Apply");
+      expect(screen.getByText("Mike's code applied")).toBeTruthy();
+
+      await goBack();
+      expect(openScreens().at(-1)).toBe(PROMO_SHEET);
+
+      await press("Continue");
+      expect(openScreens()).toEqual([HOME]);
+    });
+
+    it("goes back to the summary, never to the questions, when swiped down", async () => {
+      await goBack();
+      expect(openScreens()).toEqual([HOME, ...QUESTIONS, SUMMARY]);
+
+      await goBack();
+      expect(openScreens()).toEqual([HOME, ...QUESTIONS, SUMMARY]);
+    });
+
+    it("closes for Welcome when the session ends", async () => {
+      await act(async () => {
+        signInAs(null);
+        await Promise.resolve();
+      });
+      await settle(queryClient);
+
+      const open = openScreens();
+      expect(open.at(-1)).toBe(WELCOME);
+      expect(open).not.toContain(PROMO_SHEET);
+      expect(open).not.toContain(SUMMARY);
+    });
   });
 
   it("never sees the questions after skipping today's onboarding", async () => {

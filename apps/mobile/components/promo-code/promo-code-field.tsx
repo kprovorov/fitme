@@ -35,7 +35,8 @@ const AppliedCode = ({ code }: { code: string }) => {
 /**
  * The promo code field, with its refusal under it, or once a code is
  * accepted the card showing it: onboarding's step and the Subscription
- * screen's sheet alike (the iOS Figma file's "Promo Code" sections).
+ * screen's sheet alike (the iOS Figma file's "Promo Code" sections). The new
+ * onboarding's sheet shows an accepted code its own way.
  */
 export const PromoCodeField = ({ form }: { form: PromoCodeForm }) => {
   const { t } = useTranslation();

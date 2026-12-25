@@ -1,5 +1,11 @@
 import { rateLimitedFor } from "@fitme/api-client";
-import { router, Stack, useFocusEffect, usePreventRemove } from "expo-router";
+import {
+  router,
+  Stack,
+  useFocusEffect,
+  useIsFocused,
+  usePreventRemove,
+} from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, View } from "react-native";
@@ -10,14 +16,16 @@ import { ErrorMessage } from "~/components/ui/error-message";
 import { useChangedProfile } from "~/hooks/profile-changes";
 import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
 import { NEW_ONBOARDING_START } from "~/lib/new-onboarding";
-import { AFTER_SIGN_IN } from "~/lib/onboarding-flow";
+import { AFTER_SIGN_IN, ONBOARDING_PROMO_CODE } from "~/lib/onboarding-flow";
 
 /**
  * Onboarding's "You're all set" (the iOS Figma file, Onboarding v2 /
  * Summary), once the answers are saved: the User's Profile, each answer
  * changed right here. The account exists by now, so there's no going back:
- * no header, the swipe is off and Android's back is held. Get my plan leads
- * to the Workout tab, and so does the next launch, since there is a Profile.
+ * no header, the swipe is off and Android's back is held. Get my plan opens
+ * the promo code sheet over it (`./promo-code`) for a User who may have a
+ * code, and leads to the Workout tab for everyone else; so does the next
+ * launch, since there is a Profile.
  * Without one (a link) it's onboarding's landing, and signed out it's
  * Welcome.
  */
@@ -27,7 +35,10 @@ const SummaryScreen = () => {
   const { failure, isFetching, isSignedOut, loadError, profile, reload } =
     useChangedProfile();
 
-  const release = usePreventRemove(!isSignedOut);
+  // Only while it's the screen in front: the promo code sheet's ways on close
+  // the summary under it too.
+  const isFocused = useIsFocused();
+  const release = usePreventRemove(isFocused && !isSignedOut);
   const hasNoProfile = profile === null && !isFetching;
 
   // The hold goes first, which a `Redirect` wouldn't wait for. On focus: a
@@ -56,13 +67,22 @@ const SummaryScreen = () => {
     leaveForWorkoutTab();
   }, [release]);
 
+  const askForPromoCode = useCallback(() => {
+    router.push(ONBOARDING_PROMO_CODE);
+  }, []);
+
   const loadWaitSeconds = rateLimitedFor(loadError);
 
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: false }} />
       {profile ? (
-        <SummaryView failure={failure} onLeave={leave} profile={profile} />
+        <SummaryView
+          failure={failure}
+          onAskForPromoCode={askForPromoCode}
+          onLeave={leave}
+          profile={profile}
+        />
       ) : null}
       {!profile && loadError ? (
         <ScrollView

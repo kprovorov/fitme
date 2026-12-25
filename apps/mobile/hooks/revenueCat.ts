@@ -1,13 +1,20 @@
 import { proEntitlement } from "@fitme/core";
+import * as Sentry from "@sentry/react-native";
 import Purchases from "react-native-purchases";
 import type { CustomerInfo } from "react-native-purchases";
 import { createMutation, createQuery } from "react-query-kit";
 
 import { getClerk } from "~/lib/clerk";
-import { readCreatorOffer } from "~/lib/creator-code";
+import {
+  creatorCodeOf,
+  isFreeTrialUsed,
+  readCreatorOffer,
+  shouldAskForCreatorCode,
+} from "~/lib/creator-code";
 import type { CreatorOffer } from "~/lib/creator-code";
 import { subscriptionOf } from "~/lib/subscription";
 import type { Subscription } from "~/lib/subscription";
+import { withinTime } from "~/lib/within-time";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
 
@@ -92,6 +99,48 @@ export const useCreatorOfferQuery = createQuery<CreatorOffer, { code: string }>(
     retry: false,
   }
 );
+
+/**
+ * How long Get my plan waits for RevenueCat and the App Store before it goes
+ * on without their answer.
+ */
+export const ASK_BEFORE_PAYWALL_WAIT_MS = 4000;
+
+/** What `read` answers, or `undefined` when it fails, which is reported. */
+const answerOrNone = async <T>(
+  read: () => Promise<T>
+): Promise<T | undefined> => {
+  try {
+    return await read();
+  } catch (error) {
+    Sentry.captureException(error);
+  }
+};
+
+/** Whether nothing known rules out a free month for a User with no code. */
+const mayTakeFreeMonth = async (): Promise<boolean> =>
+  shouldAskForCreatorCode(null, await answerOrNone(readSignedInCustomer)) &&
+  (await answerOrNone(isFreeTrialUsed)) !== true;
+
+/**
+ * Whether onboarding asks the signed-in User for a promo code before the
+ * paywall (`app/start/summary/promo-code.tsx`): not one who has a code, has
+ * paid before or has used the free trial, who could only be promised a free
+ * month they can't have. Whatever can't be read, or takes longer than
+ * `ASK_BEFORE_PAYWALL_WAIT_MS`, counts as not known, and then they're asked.
+ * The Subscription screen's rule is its own (`shouldAskForCreatorCode`).
+ * Never rejects: a failure is reported.
+ */
+export const shouldAskBeforePaywall = async (): Promise<boolean> => {
+  if (creatorCodeOf(getClerk().user) !== null) {
+    return false;
+  }
+
+  return (
+    IS_E2E ||
+    (await withinTime(mayTakeFreeMonth(), ASK_BEFORE_PAYWALL_WAIT_MS, true))
+  );
+};
 
 /**
  * The billing period (ISO 8601, `P1M`, `P1Y`) of the store product a

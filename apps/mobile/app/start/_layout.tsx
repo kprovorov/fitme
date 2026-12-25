@@ -1,8 +1,12 @@
 import { Redirect, Stack } from "expo-router";
+import { Platform } from "react-native";
 
 import { useReduceMotion } from "~/hooks/reduce-motion";
 import { useScreenBackground } from "~/hooks/screen-background";
 import { isNewOnboardingOn } from "~/lib/new-onboarding";
+
+/** Not the screens' gradient: a sheet sits on the theme's solid background. */
+const SHEET_CONTENT_STYLE = {};
 
 /**
  * The new onboarding's screens (project "New onboarding"), open to a
@@ -27,7 +31,19 @@ const Layout = () => {
         contentStyle: screenBackground,
         headerShown: false,
       }}
-    />
+    >
+      <Stack.Screen
+        name="summary/promo-code"
+        // Sized to its contents, as the Subscription screen's promo code sheet.
+        options={{
+          contentStyle: SHEET_CONTENT_STYLE,
+          presentation: "formSheet",
+          sheetAllowedDetents: "fitToContents",
+          sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
+          sheetGrabberVisible: true,
+        }}
+      />
+    </Stack>
   );
 };
 

@@ -64,18 +64,11 @@ jest.mock("expo-router", () => {
   const actual =
     jest.requireActual<typeof import("expo-router")>("expo-router");
 
-  const { createElement } = jest.requireActual<typeof import("react")>("react");
-
-  const { StackScreenStub } = jest.requireActual<
+  const { stackWithStubHeaders } = jest.requireActual<
     typeof import("~/test-utils/router-stub")
   >("~/test-utils/router-stub");
 
-  const TestStack = (props: Parameters<typeof actual.Stack>[0]) =>
-    createElement(actual.Stack, props);
-
-  TestStack.Screen = StackScreenStub;
-
-  return { ...actual, Stack: TestStack };
+  return { ...actual, Stack: stackWithStubHeaders(actual.Stack) };
 });
 
 // There is no app manifest under Jest to read the scheme from.

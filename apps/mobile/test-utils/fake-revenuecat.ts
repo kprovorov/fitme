@@ -43,6 +43,8 @@
  * `v2` to everyone, and `failOfferings()` fails the sync.
  * `checkTrialOrIntroductoryPriceEligibility` answers every product
  * `eligible` until `setTrialEligibility` says `ineligible` or `unknown`.
+ * `holdTrialChecks()` holds those answers until the function it returns is
+ * called, a store that takes its time.
  * `calls` lists those calls, and `logIn`, in order, so a test can see what
  * happened before the paywall was asked for.
  * `after-each.ts` resets it.
@@ -360,6 +362,7 @@ let offeringsFail = false;
 export type TrialEligibility = "eligible" | "ineligible" | "unknown";
 
 let trialEligibility: TrialEligibility = "eligible";
+let heldTrialChecks: Promise<undefined> | null = null;
 let calls: string[] = [];
 const listeners = new Set<(info: CustomerInfo) => void>();
 
@@ -518,19 +521,18 @@ const Purchases = {
   addCustomerInfoUpdateListener: (listener: (info: CustomerInfo) => void) => {
     listeners.add(listener);
   },
-  checkTrialOrIntroductoryPriceEligibility: (identifiers: string[]) => {
+  checkTrialOrIntroductoryPriceEligibility: async (identifiers: string[]) => {
     calls.push("checkTrialOrIntroductoryPriceEligibility");
+    await heldTrialChecks;
 
-    return Promise.resolve(
-      Object.fromEntries(
-        identifiers.map((identifier) => [
-          identifier,
-          {
-            description: trialEligibility,
-            status: ELIGIBILITY_STATUS[trialEligibility],
-          },
-        ])
-      )
+    return Object.fromEntries(
+      identifiers.map((identifier) => [
+        identifier,
+        {
+          description: trialEligibility,
+          status: ELIGIBILITY_STATUS[trialEligibility],
+        },
+      ])
     );
   },
   configure: () => {
@@ -651,6 +653,19 @@ export const fakeRevenueCat = {
     };
   },
   /**
+   * Holds every trial check until the function it returns is called, which
+   * answers them with the eligibility as it stands then.
+   */
+  holdTrialChecks: () => {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    heldTrialChecks = promise;
+
+    return () => {
+      heldTrialChecks = null;
+      resolve(undefined);
+    };
+  },
+  /**
    * Fails the next `restorePurchases` with RevenueCat's network error, or
    * the User cancelling (`cancelled`) or a store problem (`store`); each call
    * queues one more.
@@ -675,6 +690,7 @@ export const fakeRevenueCat = {
     servesCreatorOffering = true;
     offeringsFail = false;
     trialEligibility = "eligible";
+    heldTrialChecks = null;
     calls = [];
   },
   /** How many times `restorePurchases` was called, failed ones included. */
