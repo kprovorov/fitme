@@ -9,7 +9,7 @@ const faqs = [
   },
   {
     answer:
-      "Your goal, experience, training frequency, and session length shape your plan. You can also share preferences, like more focus on abs. Arnold writes a multi-day plan with exercises, sets, reps, target weights, and rest times.",
+      "Your goal, experience, training frequency, and workout length shape your plan. You can also share preferences, like more focus on abs. Arnold writes a multi-day plan with exercises, sets, reps, target weights, and rest times.",
     question: "What makes my plan personal?",
   },
   {
@@ -19,7 +19,7 @@ const faqs = [
   },
   {
     answer:
-      "Finished sessions show duration, total volume, exercises, sets, and the muscles you trained on a body map. New personal bests earn trophies, and each exercise has its own history so you can compare your numbers over time.",
+      "Finished workouts show duration, total volume, exercises, sets, and the muscles you trained on a body map. New personal bests earn trophies, and each exercise has its own history so you can compare your numbers over time.",
     question: "How can I see my progress?",
   },
 ];

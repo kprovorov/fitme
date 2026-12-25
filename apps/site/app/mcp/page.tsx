@@ -103,34 +103,44 @@ const McpPage = () => (
           id="toolkit-heading"
           title={`${mcpToolCount} tools. From first plan to final set.`}
         />
-        <Accordion>
-          {mcpToolGroups.map((group) => (
-            <AccordionItem
-              key={group.name}
-              meta={
-                <Badge>
-                  {group.tools.length}{" "}
-                  {group.tools.length === 1 ? "tool" : "tools"}
-                </Badge>
-              }
-              title={group.name}
-            >
-              <p className="mb-4">{group.description}</p>
-              <dl className="flex flex-col gap-3">
-                {group.tools.map((tool) => (
-                  <div className="flex flex-col gap-1" key={tool.name}>
-                    <dt>
-                      <code className="text-mono-subhead-semibold text-primary">
-                        {tool.name}
-                      </code>
-                    </dt>
-                    <dd className="text-subhead">{tool.description}</dd>
-                  </div>
-                ))}
-              </dl>
-            </AccordionItem>
-          ))}
-        </Accordion>
+        <div className="flex flex-col gap-6">
+          <Accordion>
+            {mcpToolGroups.map((group) => (
+              <AccordionItem
+                key={group.name}
+                meta={
+                  <Badge>
+                    {group.tools.length}{" "}
+                    {group.tools.length === 1 ? "tool" : "tools"}
+                  </Badge>
+                }
+                title={group.name}
+              >
+                <p className="mb-4">{group.description}</p>
+                <dl className="flex flex-col gap-3">
+                  {group.tools.map((tool) => (
+                    <div className="flex flex-col gap-1" key={tool.name}>
+                      <dt>
+                        <code className="text-mono-subhead-semibold text-primary">
+                          {tool.name}
+                        </code>
+                      </dt>
+                      <dd className="text-subhead">{tool.description}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </AccordionItem>
+            ))}
+          </Accordion>
+          <p className="text-footnote text-muted-foreground">
+            Some tools have new names:{" "}
+            <code className="text-mono-footnote">start_workout</code>, for
+            example, was{" "}
+            <code className="text-mono-footnote">start_workout_session</code>.
+            The earlier names still work for now, and ChatGPT may show those
+            until it approves the new ones.
+          </p>
+        </div>
       </div>
     </Section>
 
@@ -145,7 +155,7 @@ const McpPage = () => (
           <figure className="flex flex-col gap-3">
             <blockquote className="text-title-2-emphasized border-primary border-l-2 pl-5">
               “Make me a 4-day muscle-gain plan for the gym, 60 minutes a
-              session.”
+              workout.”
             </blockquote>
             <figcaption className="text-footnote text-muted-foreground pl-5">
               Example request—not a live conversation.
@@ -157,9 +167,10 @@ const McpPage = () => (
             active and appears in Fitme right away.
           </p>
           <p className="text-body text-muted-foreground">
-            When you train, it starts a routine, logs your actual sets, and
-            finishes the session. That routine moves to the end of the rotation.
-            Later, exercise history can help answer “How has my squat gone?”
+            When you train, it starts a workout from a routine, logs your actual
+            sets, and finishes the workout. That routine moves to the end of the
+            rotation. Later, exercise history can help answer “How has my squat
+            gone?”
           </p>
         </div>
         <div className="flex flex-col gap-3">

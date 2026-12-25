@@ -239,23 +239,22 @@ export const mcpToolGroups: McpToolGroup[] = [
     ],
   },
   {
-    description:
-      "Run a workout from start to finish and browse previous sessions.",
-    name: "Workout sessions",
+    description: "Run a workout from start to finish and browse previous ones.",
+    name: "Workouts",
     tools: [
       {
         description:
-          "Copy a routine’s exercises and target sets into a session. Starting the same routine while its session is open resumes it.",
-        name: "start_workout_session",
+          "Copy a routine’s exercises and target sets into a workout. Starting the same routine while its workout is open resumes it.",
+        name: "start_workout",
       },
       {
-        description: "Read one session in full, including its set IDs.",
-        name: "get_workout_session",
+        description: "Read one workout in full, including its set IDs.",
+        name: "get_workout",
       },
       {
         description:
-          "Browse all, in-progress, or finished sessions with logged-set counts.",
-        name: "list_workout_sessions",
+          "Browse all, in-progress, or finished workouts with logged-set counts.",
+        name: "list_workouts",
       },
       {
         description:
@@ -264,17 +263,17 @@ export const mcpToolGroups: McpToolGroup[] = [
       },
       {
         description:
-          "Remove a set from the open session. Your plan stays as it is.",
-        name: "remove_set_from_workout_session",
+          "Remove a set from the open workout. Your plan stays as it is.",
+        name: "remove_set_from_workout",
       },
       {
         description:
-          "Close the session and move that routine to the end of the rotation.",
-        name: "finish_workout_session",
+          "Finish the workout and move that routine to the end of the rotation.",
+        name: "finish_workout",
       },
       {
-        description: "Delete a workout session.",
-        name: "delete_workout_session",
+        description: "Delete a workout and its logged sets.",
+        name: "delete_workout",
       },
     ],
   },
@@ -294,8 +293,8 @@ export const mcpToolGroups: McpToolGroup[] = [
       },
       {
         description:
-          "Add, change, or clear your note on a logged set, in an open or finished session.",
-        name: "set_workout_session_set_note",
+          "Add, change, or clear your note on a logged set, in an open or finished workout.",
+        name: "set_workout_set_note",
       },
     ],
   },
@@ -331,8 +330,8 @@ export const mcpRules = [
   },
   {
     description:
-      "Starting a different routine while a session is open is refused, with the open session named. Starting the same routine again resumes its session. Finish the open session before starting a different one.",
-    title: "Only one workout session can be open",
+      "Starting a different routine while a workout is open is refused, with the open workout named. Starting the same routine again resumes its workout. Finish the open workout before starting a different one.",
+    title: "Only one workout can be open",
   },
   {
     description:
@@ -341,17 +340,17 @@ export const mcpRules = [
   },
   {
     description:
-      "Finishing a finished session, deleting a deleted plan, activating the active plan, and logging a set again are safe repeats; repeated logging overwrites the set. Creating a plan or starting a session is not generally retry-safe: a retry can create a second one. If the outcome is unclear, inspect plans or sessions before retrying. The same-routine resume rule still applies while that session is open.",
+      "Finishing a finished workout, deleting a deleted plan, activating the active plan, and logging a set again are safe repeats; repeated logging overwrites the set. Creating a plan or starting a workout is not generally retry-safe: a retry can create a second one. If the outcome is unclear, inspect plans or workouts before retrying. The same-routine resume rule still applies while that workout is open.",
     title: "Do not assume every retry is safe",
   },
   {
     description:
-      "Passing routines to update_plan recreates every routine, exercise, and set with new IDs. Past sessions keep their logged sets but lose their link to the old routine. Without routines in the update, IDs stay the same. Re-read the plan after a replacement.",
+      "Passing routines to update_plan recreates every routine, exercise, and set with new IDs. Past workouts keep their logged sets but lose their link to the old routine. Without routines in the update, IDs stay the same. Re-read the plan after a replacement.",
     title: "Replacing routines creates new IDs",
   },
   {
     description:
-      "Missing plans, sets, and sessions, refused starts, and unknown slugs return an error explaining the next step: which tool provides the right ID or what to finish first. If the library is unavailable, searches and plan writes ask you to try again. Reads still answer, using exercise slugs as names.",
+      "Missing plans, sets, and workouts, refused starts, and unknown slugs return an error explaining the next step: which tool provides the right ID or what to finish first. If the library is unavailable, searches and plan writes ask you to try again. Reads still answer, using exercise slugs as names.",
     title: "Read the error before trying again",
   },
 ];
@@ -393,8 +392,8 @@ export const mcpBounds = [
 
 export const mcpLimits = [
   "Edit your profile or switch your measurement system. get_profile is read-only.",
-  "Add, replace, or remove exercises, or add sets, during an open session. Only planned sets can be logged; a set can be removed.",
-  "Preview or apply the plan update offered in the app after a finished session.",
+  "Add, replace, or remove exercises, or add sets, during an open workout. Only planned sets can be logged; a set can be removed.",
+  "Preview or apply the plan update offered in the app after a finished workout.",
   "Access personal records, the weekly goal, or your streak.",
   "Talk to Arnold, Fitme’s in-app AI.",
   "Search or read the exercise library in Ukrainian. MCP library responses are in English.",
@@ -404,6 +403,6 @@ export const mcpFlow = `get_profile             → units (kg or lbs)
 list_exercises          → library exercise slugs
 create_plan             → full plan, now active
 get_plan                → routine IDs
-start_workout_session   → session and set IDs
+start_workout           → workout and set IDs
 log_set (once per set)  → actual reps and weight
-finish_workout_session  → finished; rotation moves on`;
+finish_workout          → finished; rotation moves on`;

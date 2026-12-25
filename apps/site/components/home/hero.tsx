@@ -68,7 +68,7 @@ const Hero = () => (
             className="text-footnote text-muted-foreground flex items-center gap-2 uppercase"
           >
             <IconPlus className="text-primary size-4" />
-            Your next session starts here
+            Your next workout starts here
           </p>
           <div className="relative w-full max-w-xl">
             <div

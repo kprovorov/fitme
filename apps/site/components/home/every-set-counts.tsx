@@ -9,14 +9,14 @@ import { PhoneShot } from "@/components/phone-shot";
 import { Section, SectionHeading } from "@/components/section";
 import { ThisWeekCard } from "@/components/this-week-card";
 import { Card } from "@/components/ui/card";
-import sessionShot from "@/public/screens/session-logging.png";
+import workoutShot from "@/public/screens/session-logging.png";
 
 const points = [
   {
     description:
-      "Open today’s workout and start the session. Log each set’s reps and weight with your targets and a running timer right there.",
+      "Open today’s routine and start the workout. Log each set’s reps and weight with your targets and a running timer right there.",
     icon: IconClipboardList,
-    title: "Your session, set by set.",
+    title: "Your workout, set by set.",
   },
   {
     description:
@@ -45,9 +45,9 @@ const EverySetCounts = () => (
           </div>
           <div className="relative mx-auto w-3/4">
             <PhoneShot
-              alt="Fitme’s workout session: each set with its target and the reps and weight logged so far"
+              alt="An open workout in Fitme: each set with its target and the reps and weight logged so far"
               sizes="(min-width: 1024px) 290px, 70vw"
-              src={sessionShot}
+              src={workoutShot}
             />
           </div>
           <Card
@@ -64,7 +64,7 @@ const EverySetCounts = () => (
           <ThisWeekCard className="relative mx-auto mt-6 sm:absolute sm:-right-16 sm:-bottom-10 sm:mt-0" />
         </div>
         <figcaption className="text-footnote text-muted-foreground sm:mt-10">
-          A look inside a Fitme workout session.
+          A look inside a Fitme workout.
         </figcaption>
       </figure>
 
