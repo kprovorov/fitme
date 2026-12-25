@@ -1,14 +1,15 @@
--- At most one open Workout Session per User (ADR 0013, FIT-380): the partial
+-- At most one open Workout per User (ADR 0013, FIT-380): the partial
 -- unique index startWorkoutSession inserts against, and the cleanup of
--- 20261029120000_one_open_session_per_user.sql run over seeded duplicates.
+-- 20261029120000_one_open_session_per_user.sql (its names since the swap,
+-- 20261224200000_workouts_swap.sql) run over seeded duplicates.
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
 select plan(15);
 
-select has_index('public', 'workout_sessions', 'workout_sessions_one_open_per_user_idx',
-  array['user_id'], 'workout_sessions has the one-open-per-User index');
-select hasnt_index('public', 'workout_sessions', 'workout_sessions_one_open_per_workout_idx',
+select has_index('public', 'workouts', 'workouts_one_open_per_user_idx',
+  array['user_id'], 'workouts has the one-open-per-User index');
+select hasnt_index('public', 'workouts', 'workout_sessions_one_open_per_workout_idx',
   'the one-open-per-Workout index is gone');
 
 -- ------------------------------------------------------------
@@ -24,7 +25,7 @@ insert into public.routines (id, plan_id, "order", name, description) values
   ('b8000000-0000-0000-0000-000000000003', 'a8000000-0000-0000-0000-000000000001', 3, 'Day C', 'Pull'),
   ('b8000000-0000-0000-0000-000000000004', 'a8000000-0000-0000-0000-000000000002', 1, 'Day A', 'Legs');
 
-insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at) values
+insert into public.workouts (id, routine_id, plan_id, user_id, started_at) values
   ('c8000000-0000-0000-0000-000000000001', 'b8000000-0000-0000-0000-000000000001',
    'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now());
 
@@ -32,7 +33,7 @@ insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_a
 -- Index behaviour
 -- ------------------------------------------------------------
 select throws_ok(
-  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
+  $$insert into public.workouts (routine_id, plan_id, user_id, started_at)
     values (
       'b8000000-0000-0000-0000-000000000002',
       'a8000000-0000-0000-0000-000000000001',
@@ -41,30 +42,30 @@ select throws_ok(
     )$$,
   '23505',
   null,
-  'a second open session of the User, for another Routine, violates the unique index'
+  'a second open Workout of the User, for another Routine, violates the unique index'
 );
 
 select throws_ok(
-  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
+  $$insert into public.workouts (routine_id, plan_id, user_id, started_at)
     values (null, 'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now())$$,
   '23505',
   null,
-  'an open session whose Routine is gone counts too'
+  'an open Workout whose Routine is gone counts too'
 );
 
 select lives_ok(
-  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at)
+  $$insert into public.workouts (routine_id, plan_id, user_id, started_at)
     values (
       'b8000000-0000-0000-0000-000000000004',
       'a8000000-0000-0000-0000-000000000002',
       'user_2OneOpenOther0000000000',
       now()
     )$$,
-  'another User''s open session does not collide'
+  'another User''s open Workout does not collide'
 );
 
 select lives_ok(
-  $$insert into public.workout_sessions (routine_id, plan_id, user_id, started_at, finished_at)
+  $$insert into public.workouts (routine_id, plan_id, user_id, started_at, finished_at)
     values (
       'b8000000-0000-0000-0000-000000000002',
       'a8000000-0000-0000-0000-000000000001',
@@ -72,15 +73,15 @@ select lives_ok(
       now(),
       now()
     )$$,
-  'finished sessions of the User are unrestricted'
+  'finished Workouts of the User are unrestricted'
 );
 
 -- ------------------------------------------------------------
 -- The cleanup, over duplicates seeded with the index dropped (rolled back)
 -- ------------------------------------------------------------
-drop index public.workout_sessions_one_open_per_user_idx;
+drop index public.workouts_one_open_per_user_idx;
 
-insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at) values
+insert into public.workouts (id, routine_id, plan_id, user_id, started_at) values
   -- Older, nothing logged: deleted
   ('c8000000-0000-0000-0000-000000000002', 'b8000000-0000-0000-0000-000000000002',
    'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now() - interval '2 days'),
@@ -91,48 +92,48 @@ insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_a
   ('c8000000-0000-0000-0000-000000000004', null,
    'a8000000-0000-0000-0000-000000000001', 'user_2OneOpenOwner0000000000', now() - interval '4 days');
 
-insert into public.workout_session_exercises (id, workout_session_id, exercise_slug, "order") values
+insert into public.workout_exercises (id, workout_id, exercise_slug, "order") values
   ('d8000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000002', 'bench-press', 1),
   ('d8000000-0000-0000-0000-000000000003', 'c8000000-0000-0000-0000-000000000003', 'barbell-row', 1);
 
-insert into public.workout_session_exercise_sets
-  (workout_session_exercise_id, "order", reps_recommended, weight_recommended, reps_completed, weight_completed, logged_at)
+insert into public.workout_exercise_sets
+  (workout_exercise_id, "order", reps_recommended, weight_recommended, reps_completed, weight_completed, logged_at)
 values
   ('d8000000-0000-0000-0000-000000000002', 1, 8, 60, null, null, null),
   ('d8000000-0000-0000-0000-000000000003', 1, 8, 50, 8, 50, now());
 
-select private.close_extra_open_workout_sessions();
+select private.close_extra_open_workouts();
 
 select results_eq(
-  $$select id from public.workout_sessions
+  $$select id from public.workouts
     where user_id = 'user_2OneOpenOwner0000000000' and finished_at is null$$,
   $$values ('c8000000-0000-0000-0000-000000000001'::uuid)$$,
-  'only the most recently started open session stays open'
+  'only the most recently started open Workout stays open'
 );
 
 select is_empty(
-  $$select 1 from public.workout_sessions where id in (
+  $$select 1 from public.workouts where id in (
     'c8000000-0000-0000-0000-000000000002', 'c8000000-0000-0000-0000-000000000004')$$,
-  'the older open sessions with nothing logged are deleted'
+  'the older open Workouts with nothing logged are deleted'
 );
 
 select is_empty(
-  $$select 1 from public.workout_session_exercises
+  $$select 1 from public.workout_exercises
     where id = 'd8000000-0000-0000-0000-000000000002'$$,
   'their Exercises go with them'
 );
 
 select isnt(
-  (select finished_at from public.workout_sessions where id = 'c8000000-0000-0000-0000-000000000003'),
+  (select finished_at from public.workouts where id = 'c8000000-0000-0000-0000-000000000003'),
   null,
-  'the older open session with a logged set is closed'
+  'the older open Workout with a logged set is closed'
 );
 
 select is(
-  (select count(*)::int from public.workout_session_exercise_sets wses
-    join public.workout_session_exercises wse on wse.id = wses.workout_session_exercise_id
-    where wse.workout_session_id = 'c8000000-0000-0000-0000-000000000003'
-      and wses.logged_at is not null),
+  (select count(*)::int from public.workout_exercise_sets wes
+    join public.workout_exercises we on we.id = wes.workout_exercise_id
+    where we.workout_id = 'c8000000-0000-0000-0000-000000000003'
+      and wes.logged_at is not null),
   1,
   'its logged set stays in History'
 );
@@ -148,17 +149,17 @@ select results_eq(
 );
 
 select is(
-  (select plan_changes_applied_at from public.workout_sessions
+  (select plan_changes_applied_at from public.workouts
     where id = 'c8000000-0000-0000-0000-000000000003'),
   null,
-  'no Plan Update is applied to the closed session'
+  'no Plan Update is applied to the closed Workout'
 );
 
 select results_eq(
-  $$select count(*)::int from public.workout_sessions
+  $$select count(*)::int from public.workouts
     where user_id = 'user_2OneOpenOther0000000000' and finished_at is null$$,
   $$values (1)$$,
-  'another User''s single open session is left alone'
+  'another User''s single open Workout is left alone'
 );
 
 select is(
@@ -166,7 +167,7 @@ select is(
     select r
     from unnest(array['public', 'anon', 'authenticated', 'service_role']) r
     where has_function_privilege(
-      r, 'private.close_extra_open_workout_sessions()', 'execute')
+      r, 'private.close_extra_open_workouts()', 'execute')
   ),
   array[]::text[],
   'nobody but its owner may run the cleanup'

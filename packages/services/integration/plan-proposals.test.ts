@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { asUser, withService, workoutSessions } from "@fitme/db";
+import { asUser, withService, workouts } from "@fitme/db";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -174,9 +174,9 @@ const train = async (
 const sessionRoutine = async (sessionId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
-      .select({ routineId: workoutSessions.routineId })
-      .from(workoutSessions)
-      .where(eq(workoutSessions.id, sessionId));
+      .select({ routineId: workouts.routineId })
+      .from(workouts)
+      .where(eq(workouts.id, sessionId));
 
     return row?.routineId;
   });

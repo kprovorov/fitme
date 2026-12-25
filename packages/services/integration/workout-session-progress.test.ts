@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import {
   asUser,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessionProgress,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workoutProgress,
+  workouts,
 } from "@fitme/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ const seed = async () => {
 
   return await withService(async (tx) => {
     const sessions = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values(
         [0, 1].map(() => ({
           finishedAt: "2026-10-31T11:00:00Z",
@@ -32,12 +32,12 @@ const seed = async () => {
       .returning();
 
     const exercises = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values(
         sessions.map((session) => ({
           exerciseSlug: "progress-fixture",
           order: 1,
-          workoutSessionId: session.id,
+          workoutId: session.id,
         }))
       )
       .returning();
@@ -47,16 +47,16 @@ const seed = async () => {
 };
 
 const progress = async (user: string) =>
-  await asUser(user, (tx) => tx.select().from(workoutSessionProgress));
+  await asUser(user, (tx) => tx.select().from(workoutProgress));
 
 const addSet = async (user: string, exercise: string, reps: number | null) =>
   await asUser(user, async (tx) => {
     const [set] = await tx
-      .insert(workoutSessionExerciseSets)
+      .insert(workoutExerciseSets)
       .values({
         order: 1,
         repsCompleted: reps,
-        workoutSessionExerciseId: exercise,
+        workoutExerciseId: exercise,
       })
       .returning();
 
@@ -67,7 +67,7 @@ const counts = async (user: string) => {
   const rows = await progress(user);
 
   return Object.fromEntries(
-    rows.map((row) => [row.workoutSessionId, row.completedSetCount])
+    rows.map((row) => [row.workoutId, row.completedSetCount])
   );
 };
 
@@ -93,13 +93,13 @@ describe("server-maintained Workout Session qualification", () => {
     });
     await asUser(user, async (tx) => {
       await tx
-        .update(workoutSessionExerciseSets)
+        .update(workoutExerciseSets)
         .set({ repsCompleted: 12 })
-        .where(eq(workoutSessionExerciseSets.id, positive.id));
+        .where(eq(workoutExerciseSets.id, positive.id));
       await tx
-        .update(workoutSessionExerciseSets)
+        .update(workoutExerciseSets)
         .set({ repsCompleted: 4 })
-        .where(eq(workoutSessionExerciseSets.id, empty.id));
+        .where(eq(workoutExerciseSets.id, empty.id));
     });
     await expect(counts(user)).resolves.toStrictEqual({
       [first.id]: 2,
@@ -107,11 +107,11 @@ describe("server-maintained Workout Session qualification", () => {
     });
     await asUser(user, (tx) =>
       tx
-        .update(workoutSessionExerciseSets)
+        .update(workoutExerciseSets)
         .set({
-          workoutSessionExerciseId: destination.id,
+          workoutExerciseId: destination.id,
         })
-        .where(eq(workoutSessionExerciseSets.id, positive.id))
+        .where(eq(workoutExerciseSets.id, positive.id))
     );
     await expect(counts(user)).resolves.toStrictEqual({
       [first.id]: 1,
@@ -119,14 +119,14 @@ describe("server-maintained Workout Session qualification", () => {
     });
     await asUser(user, (tx) =>
       tx
-        .update(workoutSessionExerciseSets)
+        .update(workoutExerciseSets)
         .set({ repsCompleted: 0 })
-        .where(eq(workoutSessionExerciseSets.id, empty.id))
+        .where(eq(workoutExerciseSets.id, empty.id))
     );
     await asUser(user, (tx) =>
       tx
-        .delete(workoutSessionExerciseSets)
-        .where(eq(workoutSessionExerciseSets.id, positive.id))
+        .delete(workoutExerciseSets)
+        .where(eq(workoutExerciseSets.id, positive.id))
     );
     await expect(counts(user)).resolves.toStrictEqual({
       [first.id]: 0,
@@ -142,20 +142,18 @@ describe("server-maintained Workout Session qualification", () => {
     await addSet(user, exercise.id, 5);
     await asUser(user, (tx) =>
       tx
-        .update(workoutSessionExercises)
+        .update(workoutExercises)
         .set({
-          workoutSessionId: second.id,
+          workoutId: second.id,
         })
-        .where(eq(workoutSessionExercises.id, exercise.id))
+        .where(eq(workoutExercises.id, exercise.id))
     );
     await expect(counts(user)).resolves.toStrictEqual({
       [first.id]: 0,
       [second.id]: 2,
     });
     await asUser(user, (tx) =>
-      tx
-        .delete(workoutSessionExercises)
-        .where(eq(workoutSessionExercises.id, exercise.id))
+      tx.delete(workoutExercises).where(eq(workoutExercises.id, exercise.id))
     );
     await expect(counts(user)).resolves.toStrictEqual({
       [first.id]: 0,
@@ -163,7 +161,7 @@ describe("server-maintained Workout Session qualification", () => {
     });
     await addSet(user, exercises[1].id, 3);
     await asUser(user, (tx) =>
-      tx.delete(workoutSessions).where(eq(workoutSessions.id, second.id))
+      tx.delete(workouts).where(eq(workouts.id, second.id))
     );
     await expect(counts(user)).resolves.toStrictEqual({ [first.id]: 0 });
   });
@@ -175,13 +173,13 @@ describe("server-maintained Workout Session qualification", () => {
     await addSet(user, exercises[0].id, 8);
     await asUser(user, (tx) =>
       tx
-        .update(workoutSessions)
+        .update(workouts)
         .set({ finishedAt: null, startedAt: "2026-10-30T10:00:00Z" })
-        .where(eq(workoutSessions.id, sessions[0].id))
+        .where(eq(workouts.id, sessions[0].id))
     );
     const userProgress = await progress(user);
     expect(
-      userProgress.find((row) => row.workoutSessionId === sessions[0].id)
+      userProgress.find((row) => row.workoutId === sessions[0].id)
     ).toMatchObject({
       completedSetCount: 1,
       finishedAt: null,
@@ -190,16 +188,16 @@ describe("server-maintained Workout Session qualification", () => {
     await expect(progress(intruder)).resolves.toStrictEqual([]);
     await withService((tx) =>
       tx
-        .update(workoutSessions)
+        .update(workouts)
         .set({ userId: intruder })
-        .where(eq(workoutSessions.id, sessions[0].id))
+        .where(eq(workouts.id, sessions[0].id))
     );
     const intruderProgress = await progress(intruder);
     expect(intruderProgress.map((row) => row.completedSetCount)).toStrictEqual([
       1,
     ]);
     const remainingProgress = await progress(user);
-    expect(remainingProgress.map((row) => row.workoutSessionId)).toStrictEqual([
+    expect(remainingProgress.map((row) => row.workoutId)).toStrictEqual([
       sessions[1].id,
     ]);
   });
@@ -208,10 +206,10 @@ describe("server-maintained Workout Session qualification", () => {
     const { user, sessions, exercises } = await seed();
     await expect(
       asUser(user, async (tx) => {
-        await tx.insert(workoutSessionExerciseSets).values({
+        await tx.insert(workoutExerciseSets).values({
           order: 1,
           repsCompleted: 8,
-          workoutSessionExerciseId: exercises[0].id,
+          workoutExerciseId: exercises[0].id,
         });
         throw new Error("roll back fixture");
       })
@@ -238,9 +236,9 @@ describe("server-maintained Workout Session qualification", () => {
       addSet(user, exercises[0].id, 8),
       asUser(user, (tx) =>
         tx
-          .update(workoutSessionExercises)
-          .set({ workoutSessionId: sessions[1].id })
-          .where(eq(workoutSessionExercises.id, exercises[0].id))
+          .update(workoutExercises)
+          .set({ workoutId: sessions[1].id })
+          .where(eq(workoutExercises.id, exercises[0].id))
       ),
     ]);
     await expect(counts(user)).resolves.toStrictEqual({
@@ -254,16 +252,16 @@ describe("server-maintained Workout Session qualification", () => {
     await expect(
       asUser(user, (tx) =>
         tx
-          .update(workoutSessionProgress)
+          .update(workoutProgress)
           .set({ completedSetCount: 999 })
-          .where(eq(workoutSessionProgress.workoutSessionId, sessions[0].id))
+          .where(eq(workoutProgress.workoutId, sessions[0].id))
       )
     ).rejects.toMatchObject({ cause: { code: "42501" } });
     await expect(
       asUser(user, (tx) =>
         tx
-          .delete(workoutSessionProgress)
-          .where(eq(workoutSessionProgress.workoutSessionId, sessions[0].id))
+          .delete(workoutProgress)
+          .where(eq(workoutProgress.workoutId, sessions[0].id))
       )
     ).rejects.toMatchObject({ cause: { code: "42501" } });
 
@@ -273,7 +271,7 @@ describe("server-maintained Workout Session qualification", () => {
         await tx.execute<{ allowed: boolean }>(
           sql`select has_function_privilege(current_user, p.oid, 'execute') as allowed
           from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-          where n.nspname = 'private' and p.proname = 'count_workout_session_progress'`
+          where n.nspname = 'private' and p.proname = 'count_workout_progress'`
         )
     );
 

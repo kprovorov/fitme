@@ -4,9 +4,9 @@ import {
   plans,
   profiles,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
@@ -74,7 +74,7 @@ const seedSession = async (
   }
 ) => {
   const [session] = await tx
-    .insert(workoutSessions)
+    .insert(workouts)
     .values({
       finishedAt: startedAt,
       planId,
@@ -82,16 +82,16 @@ const seedSession = async (
       userId,
       routineId,
     })
-    .returning({ id: workoutSessions.id });
+    .returning({ id: workouts.id });
 
   const [exercise] = await tx
-    .insert(workoutSessionExercises)
-    .values({ exerciseSlug: slug, order: 1, workoutSessionId: session.id })
-    .returning({ id: workoutSessionExercises.id });
+    .insert(workoutExercises)
+    .values({ exerciseSlug: slug, order: 1, workoutId: session.id })
+    .returning({ id: workoutExercises.id });
 
   if (sets.length > 0) {
     // inserted out of order, so the read must sort by `order`
-    await tx.insert(workoutSessionExerciseSets).values(
+    await tx.insert(workoutExerciseSets).values(
       sets
         .map(({ note, reps, weight }, index) => ({
           loggedAt: reps === null ? null : startedAt,
@@ -102,7 +102,7 @@ const seedSession = async (
           restRecommended: 90,
           weightCompleted: weight === null ? null : String(weight),
           weightRecommended: "45.00",
-          workoutSessionExerciseId: exercise.id,
+          workoutExerciseId: exercise.id,
         }))
         .toReversed()
     );

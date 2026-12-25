@@ -13,7 +13,7 @@ select plan(17);
 -- Fixtures (as postgres, bypassing RLS)
 -- ------------------------------------------------------------
 -- Each User gets a Profile, a Plan with a Routine, exercise and set, a
--- Workout Session with an exercise and set.
+-- Workout with an exercise and set.
 create temporary table test_users (n int, user_id text) on commit drop;
 insert into test_users values
   (1, 'user_2DeleteMe00000000000000'),
@@ -39,17 +39,17 @@ insert into public.routine_exercise_sets
   (routine_exercise_id, "order", reps_recommended, weight_recommended, rest_recommended)
 select ('f3c00000-0000-0000-0000-00000000000' || n)::uuid, 1, 8, 40, 90 from test_users;
 
-insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at)
+insert into public.workouts (id, routine_id, plan_id, user_id, started_at)
 select ('f3500000-0000-0000-0000-00000000000' || n)::uuid, ('f3b00000-0000-0000-0000-00000000000' || n)::uuid,
   ('f3a00000-0000-0000-0000-00000000000' || n)::uuid, user_id, now()
 from test_users;
 
-insert into public.workout_session_exercises (id, workout_session_id, exercise_slug, "order")
+insert into public.workout_exercises (id, workout_id, exercise_slug, "order")
 select ('f3600000-0000-0000-0000-00000000000' || n)::uuid, ('f3500000-0000-0000-0000-00000000000' || n)::uuid,
   'test-lunge-user-data-functions', 1
 from test_users;
 
-insert into public.workout_session_exercise_sets (workout_session_exercise_id, "order", reps_completed)
+insert into public.workout_exercise_sets (workout_exercise_id, "order", reps_completed)
 select ('f3600000-0000-0000-0000-00000000000' || n)::uuid, 1, 8 from test_users;
 
 -- Rows of every User-owned table reachable from a User id
@@ -69,12 +69,12 @@ as $$
        join public.routine_exercises we on we.id = wes.routine_exercise_id
        join public.routines w on w.id = we.routine_id
        join public.plans p on p.id = w.plan_id where p.user_id = p_user_id)
-    + (select count(*) from public.workout_sessions where user_id = p_user_id)
-    + (select count(*) from public.workout_session_exercises wse
-       join public.workout_sessions ws on ws.id = wse.workout_session_id where ws.user_id = p_user_id)
-    + (select count(*) from public.workout_session_exercise_sets wses
-       join public.workout_session_exercises wse on wse.id = wses.workout_session_exercise_id
-       join public.workout_sessions ws on ws.id = wse.workout_session_id where ws.user_id = p_user_id)
+    + (select count(*) from public.workouts where user_id = p_user_id)
+    + (select count(*) from public.workout_exercises we
+       join public.workouts w on w.id = we.workout_id where w.user_id = p_user_id)
+    + (select count(*) from public.workout_exercise_sets wes
+       join public.workout_exercises we on we.id = wes.workout_exercise_id
+       join public.workouts w on w.id = we.workout_id where w.user_id = p_user_id)
   )::int
 $$;
 
@@ -92,7 +92,7 @@ select hasnt_function('public', 'rekey_user', 'rekey_user is gone');
 -- does it (as postgres here)
 -- ------------------------------------------------------------
 insert into private.retired_user_ids (user_id) values ('user_2DeleteMe00000000000000');
-delete from public.workout_sessions where user_id = 'user_2DeleteMe00000000000000';
+delete from public.workouts where user_id = 'user_2DeleteMe00000000000000';
 delete from public.plans where user_id = 'user_2DeleteMe00000000000000';
 delete from public.profiles where user_id = 'user_2DeleteMe00000000000000';
 
@@ -135,10 +135,10 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into public.workout_sessions (user_id, started_at)
+  $$insert into public.workouts (user_id, started_at)
     values ('user_2DeleteMe00000000000000', now())$$,
   '42501', 'User id user_2DeleteMe00000000000000 is retired',
-  'service_role can''t create a Workout Session under a deleted User id'
+  'service_role can''t create a Workout under a deleted User id'
 );
 
 reset role;
@@ -151,7 +151,7 @@ update public.profiles set user_id = 'user_2Rekeyed0000000000000000'
   where user_id = '7a1b2c3d-0000-4000-8000-000000000003';
 update public.plans set user_id = 'user_2Rekeyed0000000000000000'
   where user_id = '7a1b2c3d-0000-4000-8000-000000000003';
-update public.workout_sessions set user_id = 'user_2Rekeyed0000000000000000'
+update public.workouts set user_id = 'user_2Rekeyed0000000000000000'
   where user_id = '7a1b2c3d-0000-4000-8000-000000000003';
 insert into private.retired_user_ids (user_id, rekeyed_to)
   values ('7a1b2c3d-0000-4000-8000-000000000003', 'user_2Rekeyed0000000000000000');
@@ -163,9 +163,9 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"user_2Rekeyed0000000000000000","role":"authenticated"}';
 
 select is(
-  (select count(*)::int from public.workout_session_exercise_sets),
+  (select count(*)::int from public.workout_exercise_sets),
   1,
-  'the rekeyed User sees their Workout Session sets under the Clerk sub'
+  'the rekeyed User sees their Workout sets under the Clerk sub'
 );
 
 -- A token for the legacy id reads and writes nothing
@@ -179,7 +179,7 @@ select is_empty(
 );
 
 select throws_ok(
-  $$insert into public.workout_sessions (user_id, started_at)
+  $$insert into public.workouts (user_id, started_at)
     values ('7a1b2c3d-0000-4000-8000-000000000003', now())$$,
   '42501', null,
   'the legacy sub can''t write'

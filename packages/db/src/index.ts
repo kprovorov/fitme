@@ -17,11 +17,11 @@ export {
   routineExercises,
   routines,
   weeklyGoalChanges,
-  workoutSessionExerciseProgressInPrivate,
-  workoutSessionExercises,
-  workoutSessionExerciseSets,
-  workoutSessionProgress,
-  workoutSessions,
+  workoutExerciseProgressInPrivate,
+  workoutExercises,
+  workoutExerciseSets,
+  workoutProgress,
+  workouts,
 } from "./schema";
 
 /**

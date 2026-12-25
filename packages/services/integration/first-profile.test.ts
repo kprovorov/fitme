@@ -10,9 +10,9 @@ import {
   routineExercises,
   routines,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
 } from "@fitme/db";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -73,7 +73,7 @@ const seedUserWithoutProfile = async (userId: string) => {
     });
 
     const [finished, open] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values([
         {
           finishedAt: "2026-10-01T01:00:00Z",
@@ -89,33 +89,33 @@ const seedUserWithoutProfile = async (userId: string) => {
           userId,
         },
       ])
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     const sessionExercises = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values(
         [finished, open].map(({ id }) => ({
           exerciseSlug,
           order: 1,
-          workoutSessionId: id,
+          workoutId: id,
         }))
       )
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
-    await tx.insert(workoutSessionExerciseSets).values(
+    await tx.insert(workoutExerciseSets).values(
       sessionExercises.flatMap(({ id }) => [
         {
           order: 1,
           repsCompleted: 5,
           weightCompleted: "57.5",
           weightRecommended: "60",
-          workoutSessionExerciseId: id,
+          workoutExerciseId: id,
         },
         {
           order: 2,
           weightCompleted: null,
           weightRecommended: "62.5",
-          workoutSessionExerciseId: id,
+          workoutExerciseId: id,
         },
       ])
     );
@@ -126,7 +126,7 @@ const seedUserWithoutProfile = async (userId: string) => {
       reps: 5,
       userId,
       weight: "57.5",
-      workoutSessionId: finished.id,
+      workoutId: finished.id,
     });
   });
 };
@@ -156,26 +156,17 @@ const storedValues = async (userId: string) =>
 
     const sessionSets = await tx
       .select({
-        weightCompleted: workoutSessionExerciseSets.weightCompleted,
-        weightRecommended: workoutSessionExerciseSets.weightRecommended,
+        weightCompleted: workoutExerciseSets.weightCompleted,
+        weightRecommended: workoutExerciseSets.weightRecommended,
       })
-      .from(workoutSessionExerciseSets)
+      .from(workoutExerciseSets)
       .innerJoin(
-        workoutSessionExercises,
-        eq(
-          workoutSessionExercises.id,
-          workoutSessionExerciseSets.workoutSessionExerciseId
-        )
+        workoutExercises,
+        eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
       )
-      .innerJoin(
-        workoutSessions,
-        eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-      )
-      .where(eq(workoutSessions.userId, userId))
-      .orderBy(
-        asc(workoutSessions.startedAt),
-        workoutSessionExerciseSets.order
-      );
+      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+      .where(eq(workouts.userId, userId))
+      .orderBy(asc(workouts.startedAt), workoutExerciseSets.order);
 
     const records = await tx
       .select({ weight: personalRecords.weight })

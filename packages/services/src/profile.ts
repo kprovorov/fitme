@@ -13,9 +13,9 @@ import {
   profiles,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -238,33 +238,30 @@ const convertStoredWeights = async (
       )
     );
   await tx
-    .update(workoutSessionExerciseSets)
+    .update(workoutExerciseSets)
     .set({
       weightCompleted: converted(
-        workoutSessionExerciseSets.weightCompleted,
+        workoutExerciseSets.weightCompleted,
         weightFactor
       ),
       weightRecommended: converted(
-        workoutSessionExerciseSets.weightRecommended,
+        workoutExerciseSets.weightRecommended,
         weightFactor
       ),
     })
     .where(
       and(
         or(
-          isNotNull(workoutSessionExerciseSets.weightRecommended),
-          isNotNull(workoutSessionExerciseSets.weightCompleted)
+          isNotNull(workoutExerciseSets.weightRecommended),
+          isNotNull(workoutExerciseSets.weightCompleted)
         ),
         inArray(
-          workoutSessionExerciseSets.workoutSessionExerciseId,
+          workoutExerciseSets.workoutExerciseId,
           tx
-            .select({ id: workoutSessionExercises.id })
-            .from(workoutSessionExercises)
-            .innerJoin(
-              workoutSessions,
-              eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-            )
-            .where(eq(workoutSessions.userId, userId))
+            .select({ id: workoutExercises.id })
+            .from(workoutExercises)
+            .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+            .where(eq(workouts.userId, userId))
         )
       )
     );

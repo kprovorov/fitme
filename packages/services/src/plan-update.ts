@@ -3,9 +3,9 @@ import {
   plans,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -144,9 +144,9 @@ const isUnmatchable = async (
   } = await tx.execute<{ unmatchable: boolean }>(sql`
     select (
       exists (
-        select 1 from ${workoutSessionExercises}
-        where ${workoutSessionExercises.workoutSessionId} = ${sessionId}
-        group by ${workoutSessionExercises.order}
+        select 1 from ${workoutExercises}
+        where ${workoutExercises.workoutId} = ${sessionId}
+        group by ${workoutExercises.order}
         having count(*) > 1
       ) or exists (
         select 1 from ${routineExercises}
@@ -154,18 +154,18 @@ const isUnmatchable = async (
         group by ${routineExercises.order}
         having count(*) > 1
       ) or (
-        select count(*) from ${workoutSessionExercises}
-        where ${workoutSessionExercises.workoutSessionId} = ${sessionId}
+        select count(*) from ${workoutExercises}
+        where ${workoutExercises.workoutId} = ${sessionId}
       ) > ${MAX_EXERCISES} or (
         select count(*) from ${routineExercises}
         where ${routineExercises.routineId} = ${routineId}
       ) > ${MAX_EXERCISES} or exists (
         select 1
-        from ${workoutSessionExercises}
-        join ${workoutSessionExerciseSets}
-          on ${workoutSessionExerciseSets.workoutSessionExerciseId} = ${workoutSessionExercises.id}
-        where ${workoutSessionExercises.workoutSessionId} = ${sessionId}
-        group by ${workoutSessionExercises.id}
+        from ${workoutExercises}
+        join ${workoutExerciseSets}
+          on ${workoutExerciseSets.workoutExerciseId} = ${workoutExercises.id}
+        where ${workoutExercises.workoutId} = ${sessionId}
+        group by ${workoutExercises.id}
         having count(*) > ${MAX_INPUT_SETS}
       ) or exists (
         select 1
@@ -207,27 +207,24 @@ const loadSlots = async (
       async () => {
         const sessionRows = await tx
           .select({
-            id: workoutSessionExercises.id,
-            order: workoutSessionExercises.order,
-            repsCompleted: workoutSessionExerciseSets.repsCompleted,
-            setId: workoutSessionExerciseSets.id,
-            slug: workoutSessionExercises.exerciseSlug,
-            weightCompleted: workoutSessionExerciseSets.weightCompleted,
+            id: workoutExercises.id,
+            order: workoutExercises.order,
+            repsCompleted: workoutExerciseSets.repsCompleted,
+            setId: workoutExerciseSets.id,
+            slug: workoutExercises.exerciseSlug,
+            weightCompleted: workoutExerciseSets.weightCompleted,
           })
-          .from(workoutSessionExercises)
+          .from(workoutExercises)
           .leftJoin(
-            workoutSessionExerciseSets,
-            eq(
-              workoutSessionExerciseSets.workoutSessionExerciseId,
-              workoutSessionExercises.id
-            )
+            workoutExerciseSets,
+            eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id)
           )
-          .where(eq(workoutSessionExercises.workoutSessionId, sessionId))
+          .where(eq(workoutExercises.workoutId, sessionId))
           .orderBy(
-            asc(workoutSessionExercises.order),
-            asc(workoutSessionExercises.id),
-            asc(workoutSessionExerciseSets.order),
-            asc(workoutSessionExerciseSets.id)
+            asc(workoutExercises.order),
+            asc(workoutExercises.id),
+            asc(workoutExerciseSets.order),
+            asc(workoutExerciseSets.id)
           );
 
         for (const row of sessionRows) {
@@ -487,9 +484,9 @@ const applyChanges = async (
   });
 
   await tx
-    .update(workoutSessions)
+    .update(workouts)
     .set({ planChangesAppliedAt: sql`now()` })
-    .where(eq(workoutSessions.id, sessionId));
+    .where(eq(workouts.id, sessionId));
 };
 
 const sets = (rested: RestedSet[]) =>
@@ -529,7 +526,7 @@ const toAnswer = (change: PlannedChange): PlanUpdateChange => {
  * The Plan Update of one of the User's Workout Sessions, applied in `tx` when
  * `apply` is set, or `null` when the User has no such Workout Session.
  *
- * Locks, in preview too: ROW EXCLUSIVE on `workout_sessions` and the Routine
+ * Locks, in preview too: ROW EXCLUSIVE on `workouts` and the Routine
  * tables in `deleteUserData`'s order (so a call queues behind
  * an account deletion before it holds any row the deletion's cascade needs),
  * then the Profile row (`lockProfileUnits`, for the unit), the Plan row, the
@@ -544,21 +541,18 @@ const planUpdate = async (
   apply: boolean
 ): Promise<PlanUpdate | null> => {
   await tx.execute(sql`
-    lock table ${workoutSessions}, ${routines}, ${routineExercises},
+    lock table ${workouts}, ${routines}, ${routineExercises},
       ${routineExerciseSets}
     in row exclusive mode
   `);
   const units = await lockProfileUnits(tx, userId);
   const weightUnit = units?.weight ?? "kg";
 
-  const ofUser = and(
-    eq(workoutSessions.id, sessionId),
-    eq(workoutSessions.userId, userId)
-  );
+  const ofUser = and(eq(workouts.id, sessionId), eq(workouts.userId, userId));
 
   const [sessionRoutine] = await tx
-    .select({ routineId: workoutSessions.routineId })
-    .from(workoutSessions)
+    .select({ routineId: workouts.routineId })
+    .from(workouts)
     .where(ofUser);
 
   if (sessionRoutine === undefined) {
@@ -621,11 +615,11 @@ const planUpdate = async (
 
   const [session] = await tx
     .select({
-      appliedAt: workoutSessions.planChangesAppliedAt,
-      finishedAt: workoutSessions.finishedAt,
-      routineId: workoutSessions.routineId,
+      appliedAt: workouts.planChangesAppliedAt,
+      finishedAt: workouts.finishedAt,
+      routineId: workouts.routineId,
     })
-    .from(workoutSessions)
+    .from(workouts)
     .where(ofUser)
     .for("no key update");
 

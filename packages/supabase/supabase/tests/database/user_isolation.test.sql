@@ -10,8 +10,8 @@ select plan(37);
 -- ------------------------------------------------------------
 select col_type_is('public', 'profiles', 'user_id', 'text', 'profiles.user_id is text');
 select col_type_is('public', 'plans', 'user_id', 'text', 'plans.user_id is text');
-select col_type_is('public', 'workout_sessions', 'user_id', 'text', 'workout_sessions.user_id is text');
-select col_not_null('public', 'workout_sessions', 'user_id', 'workout_sessions.user_id stays NOT NULL');
+select col_type_is('public', 'workouts', 'user_id', 'text', 'workouts.user_id is text');
+select col_not_null('public', 'workouts', 'user_id', 'workouts.user_id stays NOT NULL');
 
 select is(
   (select count(*)::int from pg_constraint
@@ -65,14 +65,14 @@ insert into public.routine_exercise_sets
 values
   ('f1d00000-0000-0000-0000-000000000001', 'f1c00000-0000-0000-0000-000000000001', 1, 5, 100, 120);
 
-insert into public.workout_sessions (id, routine_id, plan_id, user_id, started_at) values
+insert into public.workouts (id, routine_id, plan_id, user_id, started_at) values
   ('f1500000-0000-0000-0000-000000000001', 'f1b00000-0000-0000-0000-000000000001',
    'f1a00000-0000-0000-0000-000000000001', 'user_2IsolationA000000000000', now());
 
-insert into public.workout_session_exercises (id, workout_session_id, exercise_slug, "order") values
+insert into public.workout_exercises (id, workout_id, exercise_slug, "order") values
   ('f1600000-0000-0000-0000-000000000001', 'f1500000-0000-0000-0000-000000000001', 'test-bench-user-isolation', 1);
 
-insert into public.workout_session_exercise_sets (id, workout_session_exercise_id, "order", reps_recommended) values
+insert into public.workout_exercise_sets (id, workout_exercise_id, "order", reps_recommended) values
   ('f1700000-0000-0000-0000-000000000001', 'f1600000-0000-0000-0000-000000000001', 1, 5);
 
 -- ------------------------------------------------------------
@@ -90,9 +90,9 @@ select is(
      + (select count(*) from public.routines)
      + (select count(*) from public.routine_exercises)
      + (select count(*) from public.routine_exercise_sets)
-     + (select count(*) from public.workout_sessions)
-     + (select count(*) from public.workout_session_exercises)
-     + (select count(*) from public.workout_session_exercise_sets))::int,
+     + (select count(*) from public.workouts)
+     + (select count(*) from public.workout_exercises)
+     + (select count(*) from public.workout_exercise_sets))::int,
   8,
   'User A sees one row in each of their eight tables'
 );
@@ -107,9 +107,9 @@ select is_empty($$select id from public.plans$$, 'User B cannot read User A''s P
 select is_empty($$select id from public.routines$$, 'User B cannot read User A''s Routines');
 select is_empty($$select id from public.routine_exercises$$, 'User B cannot read User A''s Routine Exercises');
 select is_empty($$select id from public.routine_exercise_sets$$, 'User B cannot read User A''s sets');
-select is_empty($$select id from public.workout_sessions$$, 'User B cannot read User A''s Workout Sessions');
-select is_empty($$select id from public.workout_session_exercises$$, 'User B cannot read User A''s session exercises');
-select is_empty($$select id from public.workout_session_exercise_sets$$, 'User B cannot read User A''s session sets');
+select is_empty($$select id from public.workouts$$, 'User B cannot read User A''s Workouts');
+select is_empty($$select id from public.workout_exercises$$, 'User B cannot read User A''s Workout Exercises');
+select is_empty($$select id from public.workout_exercise_sets$$, 'User B cannot read User A''s Workout sets');
 
 -- ------------------------------------------------------------
 -- User B can't update or delete User A's rows
@@ -127,12 +127,12 @@ select is_empty(
   'User B cannot update User A''s sets'
 );
 select is_empty(
-  $$update public.workout_sessions set finished_at = now() returning id$$,
-  'User B cannot update User A''s Workout Sessions'
+  $$update public.workouts set finished_at = now() returning id$$,
+  'User B cannot update User A''s Workouts'
 );
 select is_empty(
-  $$update public.workout_session_exercise_sets set reps_completed = 99 returning id$$,
-  'User B cannot update User A''s session sets'
+  $$update public.workout_exercise_sets set reps_completed = 99 returning id$$,
+  'User B cannot update User A''s Workout sets'
 );
 select is_empty(
   $$delete from public.routines returning id$$,
@@ -168,16 +168,16 @@ select throws_ok(
   'User B cannot add a set to User A''s Routine'
 );
 select throws_ok(
-  $$insert into public.workout_sessions (user_id, started_at)
+  $$insert into public.workouts (user_id, started_at)
     values ('user_2IsolationA000000000000', now())$$,
   '42501', null,
-  'User B cannot create a Workout Session for User A'
+  'User B cannot create a Workout for User A'
 );
 select throws_ok(
-  $$insert into public.workout_session_exercise_sets (workout_session_exercise_id, "order")
+  $$insert into public.workout_exercise_sets (workout_exercise_id, "order")
     values ('f1600000-0000-0000-0000-000000000001', 2)$$,
   '42501', null,
-  'User B cannot add a set to User A''s Workout Session'
+  'User B cannot add a set to User A''s Workout'
 );
 
 -- User B can still write their own rows
@@ -211,9 +211,9 @@ select is(
   'User A''s Plan is unchanged'
 );
 select is(
-  (select finished_at from public.workout_sessions where id = 'f1500000-0000-0000-0000-000000000001'),
+  (select finished_at from public.workouts where id = 'f1500000-0000-0000-0000-000000000001'),
   null,
-  'User A''s Workout Session is unchanged'
+  'User A''s Workout is unchanged'
 );
 select is(
   (select count(*)::int from public.routines where plan_id = 'f1a00000-0000-0000-0000-000000000001'),

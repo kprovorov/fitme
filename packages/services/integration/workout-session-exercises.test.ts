@@ -4,10 +4,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   asUser,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessionProgress,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workoutProgress,
+  workouts,
 } from "@fitme/db";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -56,13 +56,13 @@ const insertSession = async (
 ) =>
   await withService(async (tx) => {
     const [session] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values({
         finishedAt: finished ? "2026-10-01T11:00:00Z" : null,
         startedAt: "2026-10-01T10:00:00Z",
         userId,
       })
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     return session.id;
   });
@@ -71,12 +71,12 @@ const insertSession = async (
 const insertExercises = async (sessionId: string) =>
   await withService(async (tx) => {
     const inserted = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values([
-        { exerciseSlug: benchSlug, order: 1, workoutSessionId: sessionId },
-        { exerciseSlug: squatSlug, order: 3, workoutSessionId: sessionId },
+        { exerciseSlug: benchSlug, order: 1, workoutId: sessionId },
+        { exerciseSlug: squatSlug, order: 3, workoutId: sessionId },
       ])
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
     return inserted.map(({ id }) => id);
   });
@@ -84,7 +84,7 @@ const insertExercises = async (sessionId: string) =>
 /** Two sets with targets on a Workout Session Exercise, the first one logged. */
 const insertSets = async (sessionExerciseId: string) =>
   await withService((tx) =>
-    tx.insert(workoutSessionExerciseSets).values([
+    tx.insert(workoutExerciseSets).values([
       {
         loggedAt: "2026-10-01T10:05:00Z",
         order: 1,
@@ -93,14 +93,14 @@ const insertSets = async (sessionExerciseId: string) =>
         restRecommended: 90,
         weightCompleted: "62.5",
         weightRecommended: "60",
-        workoutSessionExerciseId: sessionExerciseId,
+        workoutExerciseId: sessionExerciseId,
       },
       {
         order: 2,
         repsRecommended: 8,
         restRecommended: 90,
         weightRecommended: "65",
-        workoutSessionExerciseId: sessionExerciseId,
+        workoutExerciseId: sessionExerciseId,
       },
     ])
   );
@@ -109,33 +109,28 @@ const setsOf = async (sessionExerciseId: string) =>
   await withService((tx) =>
     tx
       .select({
-        order: workoutSessionExerciseSets.order,
-        repsCompleted: workoutSessionExerciseSets.repsCompleted,
-        repsRecommended: workoutSessionExerciseSets.repsRecommended,
-        restRecommended: workoutSessionExerciseSets.restRecommended,
-        weightCompleted: workoutSessionExerciseSets.weightCompleted,
-        weightRecommended: workoutSessionExerciseSets.weightRecommended,
+        order: workoutExerciseSets.order,
+        repsCompleted: workoutExerciseSets.repsCompleted,
+        repsRecommended: workoutExerciseSets.repsRecommended,
+        restRecommended: workoutExerciseSets.restRecommended,
+        weightCompleted: workoutExerciseSets.weightCompleted,
+        weightRecommended: workoutExerciseSets.weightRecommended,
       })
-      .from(workoutSessionExerciseSets)
-      .where(
-        eq(
-          workoutSessionExerciseSets.workoutSessionExerciseId,
-          sessionExerciseId
-        )
-      )
-      .orderBy(asc(workoutSessionExerciseSets.order))
+      .from(workoutExerciseSets)
+      .where(eq(workoutExerciseSets.workoutExerciseId, sessionExerciseId))
+      .orderBy(asc(workoutExerciseSets.order))
   );
 
 const exercisesOf = async (sessionId: string) =>
   await withService((tx) =>
     tx
       .select({
-        exerciseSlug: workoutSessionExercises.exerciseSlug,
-        order: workoutSessionExercises.order,
+        exerciseSlug: workoutExercises.exerciseSlug,
+        order: workoutExercises.order,
       })
-      .from(workoutSessionExercises)
-      .where(eq(workoutSessionExercises.workoutSessionId, sessionId))
-      .orderBy(asc(workoutSessionExercises.order))
+      .from(workoutExercises)
+      .where(eq(workoutExercises.workoutId, sessionId))
+      .orderBy(asc(workoutExercises.order))
   );
 
 describe("workout session exercises", () => {
@@ -634,24 +629,19 @@ describe("workout session exercises", () => {
       await insertSets(sessionExerciseId);
 
       return await withService(async (tx) => {
-        await tx.insert(workoutSessionExerciseSets).values({
+        await tx.insert(workoutExerciseSets).values({
           loggedAt: "2026-10-01T10:15:00Z",
           order: 3,
           repsCompleted: 6,
           weightCompleted: "60",
-          workoutSessionExerciseId: sessionExerciseId,
+          workoutExerciseId: sessionExerciseId,
         });
 
         const sets = await tx
-          .select({ id: workoutSessionExerciseSets.id })
-          .from(workoutSessionExerciseSets)
-          .where(
-            eq(
-              workoutSessionExerciseSets.workoutSessionExerciseId,
-              sessionExerciseId
-            )
-          )
-          .orderBy(asc(workoutSessionExerciseSets.order));
+          .select({ id: workoutExerciseSets.id })
+          .from(workoutExerciseSets)
+          .where(eq(workoutExerciseSets.workoutExerciseId, sessionExerciseId))
+          .orderBy(asc(workoutExerciseSets.order));
 
         return sets.map(({ id }) => id);
       });
@@ -666,9 +656,9 @@ describe("workout session exercises", () => {
     const completedSetsOf = async (sessionId: string) => {
       const [progress] = await withService((tx) =>
         tx
-          .select({ completed: workoutSessionProgress.completedSetCount })
-          .from(workoutSessionProgress)
-          .where(eq(workoutSessionProgress.workoutSessionId, sessionId))
+          .select({ completed: workoutProgress.completedSetCount })
+          .from(workoutProgress)
+          .where(eq(workoutProgress.workoutId, sessionId))
       );
 
       return progress.completed;

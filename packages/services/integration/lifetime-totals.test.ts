@@ -6,9 +6,9 @@ import {
   asUser,
   profiles,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
 } from "@fitme/db";
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -47,7 +47,7 @@ interface SeedSession {
 const seedSessions = async (userId: string, sessions: SeedSession[]) =>
   await withService(async (tx) => {
     const rows = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values(
         sessions.map((session) => ({
           finishedAt: session.finishedAt,
@@ -55,7 +55,7 @@ const seedSessions = async (userId: string, sessions: SeedSession[]) =>
           userId,
         }))
       )
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     const withSets = sessions.flatMap((session, index) =>
       session.sets.length > 0 ? [{ id: rows[index].id, session }] : []
@@ -66,24 +66,24 @@ const seedSessions = async (userId: string, sessions: SeedSession[]) =>
     }
 
     const exercises = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values(
         withSets.map(({ id }) => ({
           exerciseSlug: `test-totals-${runId}`,
           order: 1,
-          workoutSessionId: id,
+          workoutId: id,
         }))
       )
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
-    await tx.insert(workoutSessionExerciseSets).values(
+    await tx.insert(workoutExerciseSets).values(
       withSets.flatMap(({ session }, exerciseIndex) =>
         session.sets.map((set, index) => ({
           loggedAt: set.reps === null ? null : session.startedAt,
           order: index + 1,
           repsCompleted: set.reps,
           weightCompleted: set.weight,
-          workoutSessionExerciseId: exercises[exerciseIndex].id,
+          workoutExerciseId: exercises[exerciseIndex].id,
         }))
       )
     );

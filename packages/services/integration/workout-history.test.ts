@@ -4,9 +4,9 @@ import {
   asUser,
   plans,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -61,7 +61,7 @@ const seedOwner = async (): Promise<Seeded> =>
       .returning({ id: routines.id });
 
     const [late, oldest, middle, open] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values([
         {
           finishedAt: "2026-10-05T12:00:00Z",
@@ -91,19 +91,19 @@ const seedOwner = async (): Promise<Seeded> =>
           routineId: routine.id,
         },
       ])
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     // Inserted out of order, so the history must sort by `order`.
     const [lateSquat, lateBench] = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values([
-        { exerciseSlug: squatSlug, order: 2, workoutSessionId: late.id },
-        { exerciseSlug: benchSlug, order: 1, workoutSessionId: late.id },
-        { exerciseSlug: benchSlug, order: 1, workoutSessionId: middle.id },
+        { exerciseSlug: squatSlug, order: 2, workoutId: late.id },
+        { exerciseSlug: benchSlug, order: 1, workoutId: late.id },
+        { exerciseSlug: benchSlug, order: 1, workoutId: middle.id },
       ])
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
-    await tx.insert(workoutSessionExerciseSets).values([
+    await tx.insert(workoutExerciseSets).values([
       {
         loggedAt: "2026-10-05T11:30:00Z",
         order: 2,
@@ -112,7 +112,7 @@ const seedOwner = async (): Promise<Seeded> =>
         restRecommended: 90,
         weightCompleted: "62.50",
         weightRecommended: "62.50",
-        workoutSessionExerciseId: lateBench.id,
+        workoutExerciseId: lateBench.id,
       },
       {
         loggedAt: "2026-10-05T11:20:00Z",
@@ -122,14 +122,14 @@ const seedOwner = async (): Promise<Seeded> =>
         restRecommended: 90,
         weightCompleted: "60.00",
         weightRecommended: "60.00",
-        workoutSessionExerciseId: lateBench.id,
+        workoutExerciseId: lateBench.id,
       },
       {
         order: 1,
         repsRecommended: 5,
         restRecommended: 180,
         weightRecommended: "100.00",
-        workoutSessionExerciseId: lateSquat.id,
+        workoutExerciseId: lateSquat.id,
       },
     ]);
 
@@ -148,13 +148,13 @@ describe("workout history", () => {
     seeded = await seedOwner();
     [{ id: intruderSessionId }] = await withService((tx) =>
       tx
-        .insert(workoutSessions)
+        .insert(workouts)
         .values({
           finishedAt: "2026-10-07T11:00:00Z",
           startedAt: "2026-10-07T10:00:00Z",
           userId: intruder,
         })
-        .returning({ id: workoutSessions.id })
+        .returning({ id: workouts.id })
     );
   });
 

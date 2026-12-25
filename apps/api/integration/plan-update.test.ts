@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { asUser, workoutSessionExercises } from "@fitme/db";
+import { asUser, workoutExercises } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -148,15 +148,15 @@ const sessionWithChanges = async () => {
   });
   await asUser(owner, async (tx) => {
     await tx
-      .delete(workoutSessionExercises)
-      .where(eq(workoutSessionExercises.id, deadlift.id));
+      .delete(workoutExercises)
+      .where(eq(workoutExercises.id, deadlift.id));
     await tx
-      .update(workoutSessionExercises)
+      .update(workoutExercises)
       .set({ exerciseSlug: "walking-lunge" })
       .where(
         and(
-          eq(workoutSessionExercises.id, squat.id),
-          eq(workoutSessionExercises.workoutSessionId, session.id)
+          eq(workoutExercises.id, squat.id),
+          eq(workoutExercises.workoutId, session.id)
         )
       );
   });

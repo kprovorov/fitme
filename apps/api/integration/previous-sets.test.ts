@@ -6,9 +6,9 @@ import {
   withService,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -79,7 +79,7 @@ const seedSession = async (
   }
 ) => {
   const [session] = await tx
-    .insert(workoutSessions)
+    .insert(workouts)
     .values({
       finishedAt: finished ? startedAt : null,
       planId,
@@ -87,21 +87,21 @@ const seedSession = async (
       userId,
       routineId,
     })
-    .returning({ id: workoutSessions.id });
+    .returning({ id: workouts.id });
 
   // One statement each: RETURNING keeps the VALUES order.
   const sessionExercises = await tx
-    .insert(workoutSessionExercises)
+    .insert(workoutExercises)
     .values(
       exercises.map(({ exerciseSlug }, index) => ({
         exerciseSlug,
         order: index + 1,
-        workoutSessionId: session.id,
+        workoutId: session.id,
       }))
     )
-    .returning({ id: workoutSessionExercises.id });
+    .returning({ id: workoutExercises.id });
 
-  await tx.insert(workoutSessionExerciseSets).values(
+  await tx.insert(workoutExerciseSets).values(
     exercises.flatMap(({ sets }, index) =>
       sets.map(({ reps, weight }, setIndex) => ({
         loggedAt: reps === null ? null : startedAt,
@@ -110,7 +110,7 @@ const seedSession = async (
         repsRecommended: 8,
         weightCompleted: weight,
         weightRecommended: weight,
-        workoutSessionExerciseId: sessionExercises[index].id,
+        workoutExerciseId: sessionExercises[index].id,
       }))
     )
   );

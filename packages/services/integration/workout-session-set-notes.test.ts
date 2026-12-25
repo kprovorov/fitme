@@ -8,10 +8,10 @@ import {
   withService,
   routineExerciseSets,
   routineExercises,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessionProgress,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workoutProgress,
+  workouts,
   routines,
 } from "@fitme/db";
 import { eq } from "drizzle-orm";
@@ -77,25 +77,25 @@ const seedSession = async ({
 
   return await withService(async (tx) => {
     const [session] = await tx
-      .insert(workoutSessions)
+      .insert(workouts)
       .values({
         finishedAt: finished ? "2026-10-01T11:00:00Z" : null,
         startedAt: "2026-10-01T10:00:00Z",
         userId,
       })
-      .returning({ id: workoutSessions.id });
+      .returning({ id: workouts.id });
 
     const [exercise] = await tx
-      .insert(workoutSessionExercises)
+      .insert(workoutExercises)
       .values({
         exerciseSlug: slugOf("bench"),
         order: 1,
-        workoutSessionId: session.id,
+        workoutId: session.id,
       })
-      .returning({ id: workoutSessionExercises.id });
+      .returning({ id: workoutExercises.id });
 
     const [logged, unlogged] = await tx
-      .insert(workoutSessionExerciseSets)
+      .insert(workoutExerciseSets)
       .values([
         {
           loggedAt: "2026-10-01T10:30:00Z",
@@ -105,17 +105,17 @@ const seedSession = async ({
           restRecommended: 90,
           weightCompleted: "60.00",
           weightRecommended: "60.00",
-          workoutSessionExerciseId: exercise.id,
+          workoutExerciseId: exercise.id,
         },
         {
           order: 2,
           repsRecommended: 8,
           restRecommended: 90,
           weightRecommended: "60.00",
-          workoutSessionExerciseId: exercise.id,
+          workoutExerciseId: exercise.id,
         },
       ])
-      .returning({ id: workoutSessionExerciseSets.id });
+      .returning({ id: workoutExerciseSets.id });
 
     return {
       exerciseId: exercise.id,
@@ -138,8 +138,8 @@ const setRow = async (setId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
       .select()
-      .from(workoutSessionExerciseSets)
-      .where(eq(workoutSessionExerciseSets.id, setId));
+      .from(workoutExerciseSets)
+      .where(eq(workoutExerciseSets.id, setId));
 
     return row;
   });
@@ -153,14 +153,14 @@ const noteOf = async (setId: string) => {
 const sessionState = async (sessionId: string) =>
   await withService(async (tx) => {
     const [session] = await tx
-      .select({ finishedAt: workoutSessions.finishedAt })
-      .from(workoutSessions)
-      .where(eq(workoutSessions.id, sessionId));
+      .select({ finishedAt: workouts.finishedAt })
+      .from(workouts)
+      .where(eq(workouts.id, sessionId));
 
     const [progress] = await tx
-      .select({ completedSetCount: workoutSessionProgress.completedSetCount })
-      .from(workoutSessionProgress)
-      .where(eq(workoutSessionProgress.workoutSessionId, sessionId));
+      .select({ completedSetCount: workoutProgress.completedSetCount })
+      .from(workoutProgress)
+      .where(eq(workoutProgress.workoutId, sessionId));
 
     return { progress, session };
   });
@@ -174,7 +174,7 @@ const loggedValues = (row: Awaited<ReturnType<typeof setRow>>) => ({
   restRecommended: row.restRecommended,
   weightCompleted: row.weightCompleted,
   weightRecommended: row.weightRecommended,
-  workoutSessionExerciseId: row.workoutSessionExerciseId,
+  workoutExerciseId: row.workoutExerciseId,
 });
 
 /** A Plan of a new User whose one Routine has bench with one set. */
@@ -284,14 +284,14 @@ describe("notes on logged sets", () => {
 
       const [bodyweight] = await withService((tx) =>
         tx
-          .insert(workoutSessionExerciseSets)
+          .insert(workoutExerciseSets)
           .values({
             loggedAt: "2026-10-01T10:40:00Z",
             order: 3,
             repsCompleted: 12,
-            workoutSessionExerciseId: exerciseId,
+            workoutExerciseId: exerciseId,
           })
-          .returning({ id: workoutSessionExerciseSets.id })
+          .returning({ id: workoutExerciseSets.id })
       );
 
       await expect(

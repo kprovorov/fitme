@@ -1,8 +1,8 @@
 import {
   plans,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
@@ -56,7 +56,7 @@ export interface ExerciseHistoryPage {
  * A set counts once its reps are logged. A bodyweight set logs no weight, so
  * the weight says nothing about whether it was done.
  */
-const isLogged = isNotNull(workoutSessionExerciseSets.repsCompleted);
+const isLogged = isNotNull(workoutExerciseSets.repsCompleted);
 
 /** numeric columns arrive as strings; PostgREST returned numbers */
 const asNumber = (value: string | null) =>
@@ -65,11 +65,8 @@ const asNumber = (value: string | null) =>
 const countEntries = async (tx: Transaction, where: SQL | undefined) => {
   const [{ total }] = await tx
     .select({ total: count() })
-    .from(workoutSessionExercises)
-    .innerJoin(
-      workoutSessions,
-      eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-    )
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
     .where(where);
 
   return total;
@@ -89,18 +86,15 @@ export const getExerciseHistory = async (
   { exerciseSlug, limit, offset }: ExerciseHistoryQuery
 ): Promise<ExerciseHistoryPage> => {
   const matches = and(
-    eq(workoutSessionExercises.exerciseSlug, exerciseSlug),
-    eq(workoutSessions.userId, userId),
+    eq(workoutExercises.exerciseSlug, exerciseSlug),
+    eq(workouts.userId, userId),
     exists(
       tx
         .select({ one: sql`1` })
-        .from(workoutSessionExerciseSets)
+        .from(workoutExerciseSets)
         .where(
           and(
-            eq(
-              workoutSessionExerciseSets.workoutSessionExerciseId,
-              workoutSessionExercises.id
-            ),
+            eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id),
             isLogged
           )
         )
@@ -110,23 +104,20 @@ export const getExerciseHistory = async (
   // Newest Workout Session first; an Exercise added to one session twice
   // keeps its place in it.
   const newest = [
-    desc(workoutSessions.startedAt),
-    desc(workoutSessions.id),
-    asc(workoutSessionExercises.order),
-    asc(workoutSessionExercises.id),
+    desc(workouts.startedAt),
+    desc(workouts.id),
+    asc(workoutExercises.order),
+    asc(workoutExercises.id),
   ] as const;
 
   const page = tx
     .select({
-      id: workoutSessionExercises.id,
+      id: workoutExercises.id,
       // counted in the page's own statement, so it matches the rows
       total: sql<number>`(count(*) over ())::int`.mapWith(Number).as("total"),
     })
-    .from(workoutSessionExercises)
-    .innerJoin(
-      workoutSessions,
-      eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-    )
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
     .where(matches)
     .orderBy(...newest)
     .limit(limit)
@@ -136,48 +127,42 @@ export const getExerciseHistory = async (
   const rows = await tx
     .select({
       entry: {
-        finished_at: jsonTimestamp(workoutSessions.finishedAt),
-        session_exercise_id: workoutSessionExercises.id,
-        session_id: workoutSessions.id,
+        finished_at: jsonTimestamp(workouts.finishedAt),
+        session_exercise_id: workoutExercises.id,
+        session_id: workouts.id,
         // startedAt is NOT NULL, so its JSON text is always a string.
-        started_at: sql<string>`to_json(${workoutSessions.startedAt}) #>> '{}'`,
+        started_at: sql<string>`to_json(${workouts.startedAt}) #>> '{}'`,
       },
       plan: { id: plans.id, name: plans.name },
       set: {
-        id: workoutSessionExerciseSets.id,
-        logged_at: jsonTimestamp(workoutSessionExerciseSets.loggedAt),
-        note: workoutSessionExerciseSets.note,
-        order: workoutSessionExerciseSets.order,
-        reps_completed: workoutSessionExerciseSets.repsCompleted,
-        reps_recommended: workoutSessionExerciseSets.repsRecommended,
-        weight_completed: workoutSessionExerciseSets.weightCompleted,
-        weight_recommended: workoutSessionExerciseSets.weightRecommended,
+        id: workoutExerciseSets.id,
+        logged_at: jsonTimestamp(workoutExerciseSets.loggedAt),
+        note: workoutExerciseSets.note,
+        order: workoutExerciseSets.order,
+        reps_completed: workoutExerciseSets.repsCompleted,
+        reps_recommended: workoutExerciseSets.repsRecommended,
+        weight_completed: workoutExerciseSets.weightCompleted,
+        weight_recommended: workoutExerciseSets.weightRecommended,
       },
       routine: { id: routines.id, name: routines.name },
       total: page.total,
     })
-    .from(workoutSessionExercises)
-    .innerJoin(page, eq(page.id, workoutSessionExercises.id))
+    .from(workoutExercises)
+    .innerJoin(page, eq(page.id, workoutExercises.id))
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
     .innerJoin(
-      workoutSessions,
-      eq(workoutSessions.id, workoutSessionExercises.workoutSessionId)
-    )
-    .innerJoin(
-      workoutSessionExerciseSets,
+      workoutExerciseSets,
       and(
-        eq(
-          workoutSessionExerciseSets.workoutSessionExerciseId,
-          workoutSessionExercises.id
-        ),
+        eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id),
         isLogged
       )
     )
-    .leftJoin(routines, eq(routines.id, workoutSessions.routineId))
-    .leftJoin(plans, eq(plans.id, workoutSessions.planId))
+    .leftJoin(routines, eq(routines.id, workouts.routineId))
+    .leftJoin(plans, eq(plans.id, workouts.planId))
     .orderBy(
       ...newest,
-      asc(workoutSessionExerciseSets.order),
-      asc(workoutSessionExerciseSets.id)
+      asc(workoutExerciseSets.order),
+      asc(workoutExerciseSets.id)
     );
 
   const entries = new Map<string, ExerciseHistoryEntry>();

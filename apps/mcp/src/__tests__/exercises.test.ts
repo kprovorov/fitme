@@ -99,7 +99,7 @@ const slugsOf = (json: ToolOutcome["json"]) =>
 /** A failure as Drizzle throws it: the SQL in the message, Postgres as the cause. */
 const queryFailure = (message: string) =>
   new DrizzleQueryError(
-    'select "id" from "workout_session_exercises"',
+    'select "id" from "workout_exercises"',
     [],
     Object.assign(new Error(message), { code: "57014" })
   );

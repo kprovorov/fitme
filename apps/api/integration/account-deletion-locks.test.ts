@@ -5,9 +5,9 @@ import {
   plans,
   profiles,
   withService,
-  workoutSessionExerciseSets,
-  workoutSessionExercises,
-  workoutSessions,
+  workoutExerciseSets,
+  workoutExercises,
+  workouts,
   routines,
 } from "@fitme/db";
 import {
@@ -94,33 +94,33 @@ describe("a write racing an account deletion against the local stack", () => {
 
       // A finished Workout Session with one logged set, for the note write.
       const [session] = await tx
-        .insert(workoutSessions)
+        .insert(workouts)
         .values({
           finishedAt: "2026-10-01T11:00:00Z",
           startedAt: "2026-10-01T10:00:00Z",
           userId: user,
         })
-        .returning({ id: workoutSessions.id });
+        .returning({ id: workouts.id });
 
       const [exercise] = await tx
-        .insert(workoutSessionExercises)
+        .insert(workoutExercises)
         .values({
           exerciseSlug: "barbell-back-squat",
           order: 1,
-          workoutSessionId: session.id,
+          workoutId: session.id,
         })
-        .returning({ id: workoutSessionExercises.id });
+        .returning({ id: workoutExercises.id });
 
       const [set] = await tx
-        .insert(workoutSessionExerciseSets)
+        .insert(workoutExerciseSets)
         .values({
           loggedAt: "2026-10-01T10:05:00Z",
           order: 1,
           repsCompleted: 8,
           weightCompleted: "80",
-          workoutSessionExerciseId: exercise.id,
+          workoutExerciseId: exercise.id,
         })
-        .returning({ id: workoutSessionExerciseSets.id });
+        .returning({ id: workoutExerciseSets.id });
 
       loggedSetId = set.id;
     });
