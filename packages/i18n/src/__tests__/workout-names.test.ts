@@ -3,6 +3,8 @@ import type { AppLanguage } from "@fitme/core";
 import { describe, expect, it } from "vitest";
 
 import { catalogs } from "..";
+import type { Catalog } from "..";
+import { isCatalogSection } from "../check";
 
 // What each language called the training beside its one word for a workout:
 // mostly its "session", and in some another word (French's "séance" is its
@@ -25,35 +27,38 @@ const retiredWords: Readonly<Record<AppLanguage, RegExp>> = {
   "zh-Hant": /訓練紀錄|會話/u,
 };
 
-// The app reads the Workout keys alone (ADR 0036). Each stands beside the
-// Workout Session key it replaced until those leave the catalogs, so a text
-// changed under one name has to change under the other. The old keys take the
-// twins' test with them.
+// The status lines of Arnold's four old tools stay while core's tool list
+// names them (arnold-status.test.ts holds the two equal), and leave with it.
+const oldToolLines = [
+  "arnold.status.tools.get_open_workout_session",
+  "arnold.status.tools.remove_set_from_workout_session",
+  "arnold.status.tools.set_workout_session_set_note",
+  "arnold.status.tools.show_workout_session",
+];
+
+const keyPaths = (section: Catalog): string[] =>
+  Object.entries(section).flatMap(([key, value]) =>
+    isCatalogSection(value)
+      ? keyPaths(value).map((nested) => `${key}.${nested}`)
+      : [key]
+  );
+
+// The training is a Workout (ADR 0036): no key in the catalog says otherwise,
+// nor do the texts that once called it a session. Other texts may use those
+// words for something else, such as a sign-in session.
 describe.each(appLanguages)("the %s Workout strings", (language) => {
-  const {
-    arnold,
-    finishWorkout,
-    history,
-    workout,
-    workoutExercise,
-    ...catalog
-  } = catalogs[language];
-
-  it("have a twin for every Workout Session string, the same outside Arnold's card", () => {
-    const { sessionFinished, ...editFailed } =
-      catalog.workoutSession.editFailed;
-
-    expect(workout).toStrictEqual({
-      ...catalog.workoutSession,
-      editFailed: { ...editFailed, workoutFinished: sessionFinished },
-    });
-    expect(workoutExercise).toStrictEqual(catalog.workoutSessionExercise);
-    expect(Object.keys(arnold.cards.workout).toSorted()).toStrictEqual(
-      Object.keys(arnold.cards.workoutSession).toSorted()
-    );
+  it("have no key naming a session but Arnold's four old tools", () => {
+    expect(
+      keyPaths(catalogs[language])
+        .filter((key) => /session/iu.test(key))
+        .toSorted()
+    ).toStrictEqual(oldToolLines);
   });
 
   it("never call the training a session", () => {
+    const { arnold, finishWorkout, history, workout, workoutExercise } =
+      catalogs[language];
+
     const texts = JSON.stringify([
       arnold.cards.exerciseHistory.empty,
       arnold.cards.workout,

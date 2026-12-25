@@ -190,11 +190,6 @@
         "gone": "Це тренування більше недоступне.",
         "failed": "Не вдалося завантажити тренування",
         "loading": "Завантаження тренування"
-      },
-      "workoutSession": {
-        "gone": "Це заняття більше недоступне.",
-        "failed": "Не вдалося завантажити заняття",
-        "loading": "Завантаження заняття"
       }
     },
     "proposal": {
@@ -1748,50 +1743,6 @@
     "toWorkout": "Перейти до тренування"
   },
   "workoutExercise": {
-    "loadErrorTitle": "Не вдалося завантажити вправу",
-    "howTo": "Як виконувати?",
-    "guideHint": "Відкриває інструкцію до вправи",
-    "tab": "{{exercise}}, записано підходів: {{logged, number}} з {{total, number}}"
-  },
-  "workoutSession": {
-    "finish": "Завершити",
-    "loadErrorTitle": "Не вдалося завантажити тренування",
-    "stats": {
-      "duration": "Тривалість",
-      "volume": "Обсяг",
-      "sets": "Підходи",
-      "exercisesDone_one": "Виконано {{done, number}} з {{count, number}} вправи",
-      "exercisesDone_few": "Виконано {{done, number}} з {{count, number}} вправ",
-      "exercisesDone_many": "Виконано {{done, number}} з {{count, number}} вправ",
-      "exercisesDone_other": "Виконано {{done, number}} з {{count, number}} вправи"
-    },
-    "addExercise": "Додати вправу",
-    "picker": {
-      "addExercise": "Додати вправу «{{name}}»",
-      "replaceWith": "Замінити на «{{name}}»",
-      "close": "Закрити",
-      "addTitle": "Додати вправу",
-      "replaceTitle": "Замінити вправу"
-    },
-    "exercise": {
-      "openHint": "Відкриває вправу",
-      "moreOptions": "Інші дії для «{{name}}»",
-      "replace": "Замінити",
-      "remove": "Видалити"
-    },
-    "editFailed": {
-      "addTitle": "Не вдалося додати вправу",
-      "replaceTitle": "Не вдалося замінити вправу",
-      "removeTitle": "Не вдалося видалити вправу",
-      "removeSetTitle": "Не вдалося видалити підхід",
-      "libraryUnavailable": "Бібліотека вправ зараз недоступна. Спробуйте ще раз.",
-      "sessionFinished": "Це тренування вже завершено.",
-      "rateLimited": "Забагато запитів: спробуйте ще раз через {{seconds, number}} с.",
-      "generic": "Перевірте з’єднання і спробуйте ще раз."
-    },
-    "toWorkout": "Перейти до тренування"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "Не вдалося завантажити вправу",
     "howTo": "Як виконувати?",
     "guideHint": "Відкриває інструкцію до вправи",

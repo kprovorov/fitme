@@ -184,11 +184,6 @@
         "gone": "Deze training is niet meer beschikbaar.",
         "failed": "Kan deze training niet laden",
         "loading": "Training laden"
-      },
-      "workoutSession": {
-        "gone": "Deze trainingssessie is niet meer beschikbaar.",
-        "failed": "Kan deze trainingssessie niet laden",
-        "loading": "Trainingssessie laden"
       }
     },
     "proposal": {
@@ -1628,48 +1623,6 @@
     "toWorkout": "Naar training"
   },
   "workoutExercise": {
-    "loadErrorTitle": "Oefening laden mislukt",
-    "howTo": "Hoe werkt het?",
-    "guideHint": "Opent de uitleg van de oefening",
-    "tab": "{{exercise}}, geregistreerde sets: {{logged, number}} van {{total, number}}"
-  },
-  "workoutSession": {
-    "finish": "Afronden",
-    "loadErrorTitle": "Training laden mislukt",
-    "stats": {
-      "duration": "Duur",
-      "volume": "Volume",
-      "sets": "Sets",
-      "exercisesDone_one": "{{done, number}} van {{count, number}} oefening voltooid",
-      "exercisesDone_other": "{{done, number}} van {{count, number}} oefeningen voltooid"
-    },
-    "addExercise": "Oefening toevoegen",
-    "picker": {
-      "addExercise": "{{name}} toevoegen",
-      "replaceWith": "Vervangen door {{name}}",
-      "close": "Sluiten",
-      "addTitle": "Oefening toevoegen",
-      "replaceTitle": "Oefening vervangen"
-    },
-    "exercise": {
-      "openHint": "Opent de oefening",
-      "moreOptions": "Meer opties voor {{name}}",
-      "replace": "Vervangen",
-      "remove": "Verwijderen"
-    },
-    "editFailed": {
-      "addTitle": "Oefening toevoegen mislukt",
-      "replaceTitle": "Oefening vervangen mislukt",
-      "removeTitle": "Oefening verwijderen mislukt",
-      "removeSetTitle": "Set verwijderen mislukt",
-      "libraryUnavailable": "De oefeningenbibliotheek is momenteel niet beschikbaar. Probeer het opnieuw.",
-      "sessionFinished": "Deze training is al afgerond.",
-      "rateLimited": "Te veel verzoeken: probeer het over {{seconds, number}} s opnieuw.",
-      "generic": "Controleer je verbinding en probeer het opnieuw."
-    },
-    "toWorkout": "Naar training"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "Oefening laden mislukt",
     "howTo": "Hoe werkt het?",
     "guideHint": "Opent de uitleg van de oefening",

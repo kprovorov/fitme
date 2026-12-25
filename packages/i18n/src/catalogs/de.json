@@ -184,11 +184,6 @@
         "gone": "Dieses Training ist nicht mehr verfügbar.",
         "failed": "Training konnte nicht geladen werden",
         "loading": "Training wird geladen"
-      },
-      "workoutSession": {
-        "gone": "Diese Trainingseinheit ist nicht mehr verfügbar.",
-        "failed": "Trainingseinheit konnte nicht geladen werden",
-        "loading": "Trainingseinheit wird geladen"
       }
     },
     "proposal": {
@@ -1628,48 +1623,6 @@
     "toWorkout": "Zum Training"
   },
   "workoutExercise": {
-    "loadErrorTitle": "Übung konnte nicht geladen werden",
-    "howTo": "Wie geht das?",
-    "guideHint": "Öffnet die Übungsanleitung",
-    "tab": "{{exercise}}, protokollierte Sätze: {{logged, number}} von {{total, number}}"
-  },
-  "workoutSession": {
-    "finish": "Beenden",
-    "loadErrorTitle": "Training konnte nicht geladen werden",
-    "stats": {
-      "duration": "Dauer",
-      "volume": "Volumen",
-      "sets": "Sätze",
-      "exercisesDone_one": "{{done, number}} von {{count, number}} Übungen erledigt",
-      "exercisesDone_other": "{{done, number}} von {{count, number}} Übungen erledigt"
-    },
-    "addExercise": "Übung hinzufügen",
-    "picker": {
-      "addExercise": "{{name}} hinzufügen",
-      "replaceWith": "Durch {{name}} ersetzen",
-      "close": "Schließen",
-      "addTitle": "Übung hinzufügen",
-      "replaceTitle": "Übung ersetzen"
-    },
-    "exercise": {
-      "openHint": "Öffnet die Übung",
-      "moreOptions": "Weitere Optionen für {{name}}",
-      "replace": "Ersetzen",
-      "remove": "Entfernen"
-    },
-    "editFailed": {
-      "addTitle": "Übung konnte nicht hinzugefügt werden",
-      "replaceTitle": "Übung konnte nicht ersetzt werden",
-      "removeTitle": "Übung konnte nicht entfernt werden",
-      "removeSetTitle": "Satz konnte nicht entfernt werden",
-      "libraryUnavailable": "Die Übungsbibliothek ist gerade nicht verfügbar. Bitte versuche es erneut.",
-      "sessionFinished": "Dieses Training ist bereits beendet.",
-      "rateLimited": "Zu viele Anfragen. Bitte versuche es in {{seconds, number}} s erneut.",
-      "generic": "Bitte prüfe deine Verbindung und versuche es erneut."
-    },
-    "toWorkout": "Zum Training"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "Übung konnte nicht geladen werden",
     "howTo": "Wie geht das?",
     "guideHint": "Öffnet die Übungsanleitung",

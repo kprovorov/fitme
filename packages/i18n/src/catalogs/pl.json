@@ -190,11 +190,6 @@
         "gone": "Ten trening nie jest już dostępny.",
         "failed": "Nie udało się wczytać treningu",
         "loading": "Wczytywanie treningu"
-      },
-      "workoutSession": {
-        "gone": "Ta sesja treningowa nie jest już dostępna.",
-        "failed": "Nie udało się wczytać sesji treningowej",
-        "loading": "Wczytywanie sesji treningowej"
       }
     },
     "proposal": {
@@ -1748,50 +1743,6 @@
     "toWorkout": "Do treningu"
   },
   "workoutExercise": {
-    "loadErrorTitle": "Nie udało się wczytać ćwiczenia",
-    "howTo": "Jak wykonać?",
-    "guideHint": "Otwiera instrukcję ćwiczenia",
-    "tab": "{{exercise}}, zapisane serie: {{logged, number}} z {{total, number}}"
-  },
-  "workoutSession": {
-    "finish": "Zakończ",
-    "loadErrorTitle": "Nie udało się wczytać treningu",
-    "stats": {
-      "duration": "Czas",
-      "volume": "Objętość",
-      "sets": "Serie",
-      "exercisesDone_one": "Ukończono {{done, number}} z {{count, number}} ćwiczenia",
-      "exercisesDone_few": "Ukończono {{done, number}} z {{count, number}} ćwiczeń",
-      "exercisesDone_many": "Ukończono {{done, number}} z {{count, number}} ćwiczeń",
-      "exercisesDone_other": "Ukończono {{done, number}} z {{count, number}} ćwiczenia"
-    },
-    "addExercise": "Dodaj ćwiczenie",
-    "picker": {
-      "addExercise": "Dodaj {{name}}",
-      "replaceWith": "Zastąp ćwiczeniem {{name}}",
-      "close": "Zamknij",
-      "addTitle": "Dodaj ćwiczenie",
-      "replaceTitle": "Zastąp ćwiczenie"
-    },
-    "exercise": {
-      "openHint": "Otwiera ćwiczenie",
-      "moreOptions": "Więcej opcji dla {{name}}",
-      "replace": "Zastąp",
-      "remove": "Usuń"
-    },
-    "editFailed": {
-      "addTitle": "Nie udało się dodać ćwiczenia",
-      "replaceTitle": "Nie udało się zastąpić ćwiczenia",
-      "removeTitle": "Nie udało się usunąć ćwiczenia",
-      "removeSetTitle": "Nie udało się usunąć serii",
-      "libraryUnavailable": "Biblioteka ćwiczeń jest teraz niedostępna. Spróbuj ponownie.",
-      "sessionFinished": "Ten trening jest już zakończony.",
-      "rateLimited": "Zbyt wiele żądań. Spróbuj ponownie za {{seconds, number}} s.",
-      "generic": "Sprawdź połączenie i spróbuj ponownie."
-    },
-    "toWorkout": "Do treningu"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "Nie udało się wczytać ćwiczenia",
     "howTo": "Jak wykonać?",
     "guideHint": "Otwiera instrukcję ćwiczenia",
