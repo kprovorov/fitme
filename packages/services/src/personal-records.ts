@@ -28,7 +28,7 @@ import {
 
 import { lockProfileUnits } from "./profile";
 
-/** After the Profile lock, before Plan/session locks; transaction-local. */
+/** After the Profile lock, before Plan/Workout locks; transaction-local. */
 export const lockPersonalRecordHistory = (tx: Transaction, userId: string) =>
   tx.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`personal-records:${userId}`}, 0))`
@@ -67,20 +67,19 @@ const toNumber = (value: string | null) =>
   value === null ? null : Number(value);
 
 /**
- * Awards the Personal records Workout Session `sessionId` of `userId` earned,
- * in `tx` (from `asUser`, or `withService` for a Forgotten Workout Session,
- * after finish has claimed it, or during historical
- * initialization): per Exercise, its best usable set against the best usable
- * result of that Exercise in the User's other finished Workout Sessions,
- * restricted to earlier finish order for chronological replay, whatever the
- * Plan (`personalRecordFor`, ADR 0015). Weights compare as
- * stored, all in the User's unit, which the caller has share-locked.
- * A repeat writes nothing: one record per Exercise per Workout Session.
+ * Awards the Personal records the Workout `workoutId` of `userId` earned, in
+ * `tx` (from `asUser`, or `withService` for a Forgotten Workout, after finish
+ * has claimed it, or during historical initialization): per Exercise, its best
+ * usable set against the best usable result of that Exercise in the User's
+ * other finished Workouts, restricted to earlier finish order for chronological
+ * replay, whatever the Plan (`personalRecordFor`, ADR 0015). Weights compare as
+ * stored, all in the User's unit, which the caller has share-locked. A repeat
+ * writes nothing: one record per Exercise per Workout.
  */
 export const awardPersonalRecords = async (
   tx: Transaction,
   userId: string,
-  sessionId: string,
+  workoutId: string,
   chronological = false
 ): Promise<void> => {
   const sets = await tx
@@ -94,7 +93,7 @@ export const awardPersonalRecords = async (
       workoutExercises,
       eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
     )
-    .where(eq(workoutExercises.workoutId, sessionId));
+    .where(eq(workoutExercises.workoutId, workoutId));
 
   const setsBySlug = new Map<string, RecordSet[]>();
 
@@ -112,7 +111,7 @@ export const awardPersonalRecords = async (
   }
 
   // Per Exercise, the highest usable weight with the most reps at it, over
-  // the User's other finished Workout Sessions. Loads within the conversion
+  // the User's other finished Workouts. Loads within the conversion
   // rounding step share their highest rep count; retain the absolute maximum
   // weight as the comparison anchor so the tolerance never accumulates.
   const earlierResults = tx
@@ -134,14 +133,14 @@ export const awardPersonalRecords = async (
     .where(
       and(
         eq(workouts.userId, userId),
-        ne(workouts.id, sessionId),
+        ne(workouts.id, workoutId),
         isNotNull(workouts.finishedAt),
         // Compare database timestamps directly: JS would lose microseconds.
         // Stable tie-breakers also make equal legacy finish times repeatable.
         chronological
           ? sql`(${workouts.finishedAt}, ${workouts.startedAt}, ${workouts.id}) < (
           select target.finished_at, target.started_at, target.id
-          from public.workouts target where target.id = ${sessionId}
+          from public.workouts target where target.id = ${workoutId}
         )`
           : undefined,
         inArray(workoutExercises.exerciseSlug, [...setsBySlug.keys()]),
@@ -187,7 +186,7 @@ export const awardPersonalRecords = async (
             reps: record.reps,
             userId,
             weight: String(record.weight),
-            workoutId: sessionId,
+            workoutId,
           },
         ]
       : [];
@@ -221,7 +220,7 @@ export const initializePersonalRecords = async (
     return { alreadyInitialized: true };
   }
 
-  const sessions = await tx
+  const finished = await tx
     .select({ id: workouts.id })
     .from(workouts)
     .where(and(eq(workouts.userId, userId), isNotNull(workouts.finishedAt)))
@@ -234,9 +233,9 @@ export const initializePersonalRecords = async (
   // Keep the replay chronological within this transaction.
   let replay = Promise.resolve();
 
-  for (const session of sessions) {
+  for (const { id } of finished) {
     replay = replay.then(
-      awardPersonalRecords.bind(undefined, tx, userId, session.id, true)
+      awardPersonalRecords.bind(undefined, tx, userId, id, true)
     );
   }
 

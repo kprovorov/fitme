@@ -10,10 +10,9 @@ import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
 
 /**
- * A User's Lifetime totals (GLOSSARY.md): what their qualifying Workout
- * Sessions add up to, the same sessions `@fitme/core`'s
- * `qualifiesForProgress` / `monthlyTotals` count for History's month
- * overview and the Weekly goal.
+ * A User's Lifetime totals (GLOSSARY.md): what their qualifying Workouts add up
+ * to, the same ones `@fitme/core`'s `qualifiesForProgress` / `monthlyTotals`
+ * count for History's month overview and the Weekly goal.
  */
 export interface LifetimeTotals {
   /** `finished_at − started_at` summed over them, in whole seconds. */
@@ -25,7 +24,7 @@ export interface LifetimeTotals {
   volume: number;
   /** `kg` without a Profile. */
   weight_unit: ProfileUnits["weight"];
-  /** Finished Workout Sessions with at least one set with positive reps. */
+  /** Finished Workouts with at least one set with positive reps. */
   workout_count: number;
 }
 
@@ -34,7 +33,7 @@ export interface LifetimeTotals {
  * share-locked first (`lockProfileUnits`), so a measurement system switch
  * can't commit between reading the unit and summing the weights. One
  * statement, so the count, the time and the volume come from one snapshot.
- * Zeros for a User with no qualifying Workout Session.
+ * Zeros for a User with no qualifying Workout.
  */
 export const getLifetimeTotals = async (
   tx: Transaction,
@@ -43,7 +42,7 @@ export const getLifetimeTotals = async (
   const units = await lockProfileUnits(tx, userId);
 
   // The Weekly goal's own source (migration 20261101100000): the triggers keep
-  // `completed_set_count` at the session's sets with positive reps, so both
+  // `completed_set_count` at the Workout's sets with positive reps, so both
   // read one copy of the rule, through its partial index.
   const qualifying = sql`
     select ${workoutProgress.workoutId} as id, ${workoutProgress.startedAt} as started_at, ${workoutProgress.finishedAt} as finished_at

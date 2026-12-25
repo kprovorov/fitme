@@ -15,18 +15,17 @@ import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
 
 /**
- * The Plan Update: the structural changes a finished Workout Session made to
- * its Routine, which the User can save to the Plan ("Update your plan?").
- * Preview and apply, run inside `asUser`.
+ * The Plan Update: the structural changes a finished Workout made to its
+ * Routine, which the User can save to the Plan ("Update your plan?"). Preview
+ * and apply, run inside `asUser`.
  *
- * Workout Session Exercises are matched to Routine Exercises by `order`:
- * a slot with only a Routine Exercise was removed, one with only a Workout
- * Session Exercise was added, and one whose slugs differ was replaced. Those
- * Exercise changes are the whole Plan Update: sets added to or removed from
- * an Exercise that stays are never offered or saved, and the one exception is
- * an Exercise whose every set the User removed, which goes as removed. A
- * replaced or added Exercise takes its targets from the logged sets; nothing
- * never logged is offered.
+ * Workout Exercises are matched to Routine Exercises by `order`: a slot with
+ * only a Routine Exercise was removed, one with only a Workout Exercise was
+ * added, and one whose slugs differ was replaced. Those Exercise changes are
+ * the whole Plan Update: sets added to or removed from an Exercise that stays
+ * are never offered or saved, and the one exception is an Exercise whose every
+ * set the User removed, which goes as removed. A replaced or added Exercise
+ * takes its targets from the logged sets; nothing never logged is offered.
  */
 
 /** No Plan Update past this many Exercises on either side. */
@@ -64,10 +63,10 @@ export type PlanUpdateChange =
   | { exercise_slug: string; kind: "remove_exercise" };
 
 /**
- * The Plan Update of a Workout Session, in both modes: the Plan and Routine
- * it updates (`null` when the Routine is gone or its Plan soft-deleted), the
- * changes in Routine order (none for an open, unmatchable or already applied
- * Workout Session), and the unit its weights are stored in.
+ * The Plan Update of a Workout, in both modes: the Plan and Routine it updates
+ * (`null` when the Routine is gone or its Plan soft-deleted), the changes in
+ * Routine order (none for an open, unmatchable or already applied Workout), and
+ * the unit its weights are stored in.
  */
 export interface PlanUpdate {
   changes: PlanUpdateChange[];
@@ -98,14 +97,14 @@ type PlannedChange =
       routineExerciseId: string;
     };
 
-interface SessionSet {
+interface PerformedSet {
   repsCompleted: number | null;
   weightCompleted: string | null;
 }
 
 interface Slot {
   planExercise?: { id: string; sets: RestedSet[]; slug: string };
-  sessionExercise?: { sets: SessionSet[]; slug: string };
+  workoutExercise?: { sets: PerformedSet[]; slug: string };
 }
 
 /** A transaction has one connection; each operation must finish before the next. */
@@ -136,7 +135,7 @@ const inSequence = async <T>(
  */
 const isUnmatchable = async (
   tx: Transaction,
-  sessionId: string,
+  workoutId: string,
   routineId: string
 ) => {
   const {
@@ -145,7 +144,7 @@ const isUnmatchable = async (
     select (
       exists (
         select 1 from ${workoutExercises}
-        where ${workoutExercises.workoutId} = ${sessionId}
+        where ${workoutExercises.workoutId} = ${workoutId}
         group by ${workoutExercises.order}
         having count(*) > 1
       ) or exists (
@@ -155,7 +154,7 @@ const isUnmatchable = async (
         having count(*) > 1
       ) or (
         select count(*) from ${workoutExercises}
-        where ${workoutExercises.workoutId} = ${sessionId}
+        where ${workoutExercises.workoutId} = ${workoutId}
       ) > ${MAX_EXERCISES} or (
         select count(*) from ${routineExercises}
         where ${routineExercises.routineId} = ${routineId}
@@ -164,7 +163,7 @@ const isUnmatchable = async (
         from ${workoutExercises}
         join ${workoutExerciseSets}
           on ${workoutExerciseSets.workoutExerciseId} = ${workoutExercises.id}
-        where ${workoutExercises.workoutId} = ${sessionId}
+        where ${workoutExercises.workoutId} = ${workoutId}
         group by ${workoutExercises.id}
         having count(*) > ${MAX_INPUT_SETS}
       ) or exists (
@@ -185,7 +184,7 @@ const isUnmatchable = async (
 /** Both sides' Exercises and sets, by `order` (then id), as slots by `order`. */
 const loadSlots = async (
   tx: Transaction,
-  sessionId: string,
+  workoutId: string,
   routineId: string
 ): Promise<Slot[]> => {
   // Orders are unique on each side here (isUnmatchable), so one per slot
@@ -205,7 +204,7 @@ const loadSlots = async (
   await inSequence(
     [
       async () => {
-        const sessionRows = await tx
+        const workoutRows = await tx
           .select({
             id: workoutExercises.id,
             order: workoutExercises.order,
@@ -219,7 +218,7 @@ const loadSlots = async (
             workoutExerciseSets,
             eq(workoutExerciseSets.workoutExerciseId, workoutExercises.id)
           )
-          .where(eq(workoutExercises.workoutId, sessionId))
+          .where(eq(workoutExercises.workoutId, workoutId))
           .orderBy(
             asc(workoutExercises.order),
             asc(workoutExercises.id),
@@ -227,12 +226,12 @@ const loadSlots = async (
             asc(workoutExerciseSets.id)
           );
 
-        for (const row of sessionRows) {
+        for (const row of workoutRows) {
           const slot = slotAt(row.order);
-          slot.sessionExercise ??= { sets: [], slug: row.slug };
+          slot.workoutExercise ??= { sets: [], slug: row.slug };
 
           if (row.setId !== null) {
-            slot.sessionExercise.sets.push({
+            slot.workoutExercise.sets.push({
               repsCompleted: row.repsCompleted,
               weightCompleted: row.weightCompleted,
             });
@@ -289,15 +288,15 @@ const loadSlots = async (
     .map(([, slot]) => slot);
 };
 
-type LoggedSet = SessionSet & { repsCompleted: number };
+type LoggedSet = PerformedSet & { repsCompleted: number };
 
-const isLogged = (set: SessionSet): set is LoggedSet =>
+const isLogged = (set: PerformedSet): set is LoggedSet =>
   set.repsCompleted !== null;
 
-const weightOf = (set: SessionSet) => Number(set.weightCompleted ?? 0);
+const weightOf = (set: PerformedSet) => Number(set.weightCompleted ?? 0);
 
 /** The logged sets of an added Exercise, rest 90 s; none logged, `null`. */
-const addedSets = (sets: SessionSet[]): RestedSet[] | null => {
+const addedSets = (sets: PerformedSet[]): RestedSet[] | null => {
   const logged = sets
     .filter(isLogged)
     .slice(0, MAX_SETS_PER_EXERCISE)
@@ -311,13 +310,13 @@ const addedSets = (sets: SessionSet[]): RestedSet[] | null => {
 };
 
 /**
- * A replacement's sets: one per Workout Session set, logged values as targets
+ * A replacement's sets: one per Workout set, logged values as targets
  * (an unlogged set takes the last logged set's), each with the rest of the
  * Plan set at its position (past the Plan's sets, its last one). None logged,
  * `null`.
  */
 const replacementSets = (
-  sets: SessionSet[],
+  sets: PerformedSet[],
   planSets: RestedSet[]
 ): RestedSet[] | null => {
   const lastLogged = sets.findLast(isLogged);
@@ -341,9 +340,9 @@ const replacementSets = (
 
 const planChange = ({
   planExercise,
-  sessionExercise,
+  workoutExercise,
 }: Slot): PlannedChange | null => {
-  if (planExercise && !sessionExercise) {
+  if (planExercise && !workoutExercise) {
     return {
       exerciseSlug: planExercise.slug,
       kind: "remove_exercise",
@@ -351,28 +350,28 @@ const planChange = ({
     };
   }
 
-  if (sessionExercise && !planExercise) {
-    const sets = addedSets(sessionExercise.sets);
+  if (workoutExercise && !planExercise) {
+    const sets = addedSets(workoutExercise.sets);
 
     return (
       sets && {
-        exerciseSlug: sessionExercise.slug,
+        exerciseSlug: workoutExercise.slug,
         kind: "add_exercise",
         sets,
       }
     );
   }
 
-  if (!(planExercise && sessionExercise)) {
+  if (!(planExercise && workoutExercise)) {
     return null;
   }
 
-  if (sessionExercise.slug !== planExercise.slug) {
-    const sets = replacementSets(sessionExercise.sets, planExercise.sets);
+  if (workoutExercise.slug !== planExercise.slug) {
+    const sets = replacementSets(workoutExercise.sets, planExercise.sets);
 
     return (
       sets && {
-        exerciseSlug: sessionExercise.slug,
+        exerciseSlug: workoutExercise.slug,
         kind: "replace_exercise",
         replacedExerciseSlug: planExercise.slug,
         sets,
@@ -383,7 +382,7 @@ const planChange = ({
 
   // The same Exercise: its sets are never offered, but one whose every set
   // was removed goes as removed
-  return sessionExercise.sets.length === 0 && planExercise.sets.length > 0
+  return workoutExercise.sets.length === 0 && planExercise.sets.length > 0
     ? {
         exerciseSlug: planExercise.slug,
         kind: "remove_exercise",
@@ -411,11 +410,11 @@ const insertSets = (
 /**
  * Writes the changes in this order: replacements, then removals with the
  * remaining Exercises renumbered from 1, then added Exercises appended; then
- * stamps the Workout Session. A Routine Exercise that stays keeps its sets.
+ * stamps the Workout. A Routine Exercise that stays keeps its sets.
  */
 const applyChanges = async (
   tx: Transaction,
-  sessionId: string,
+  workoutId: string,
   routineId: string,
   changes: PlannedChange[]
 ) => {
@@ -486,7 +485,7 @@ const applyChanges = async (
   await tx
     .update(workouts)
     .set({ planChangesAppliedAt: sql`now()` })
-    .where(eq(workouts.id, sessionId));
+    .where(eq(workouts.id, workoutId));
 };
 
 const sets = (rested: RestedSet[]) =>
@@ -523,21 +522,21 @@ const toAnswer = (change: PlannedChange): PlanUpdateChange => {
 };
 
 /**
- * The Plan Update of one of the User's Workout Sessions, applied in `tx` when
- * `apply` is set, or `null` when the User has no such Workout Session.
+ * The Plan Update of one of the User's Workouts, applied in `tx` when `apply`
+ * is set, or `null` when the User has no such Workout.
  *
- * Locks, in preview too: ROW EXCLUSIVE on `workouts` and the Routine
- * tables in `deleteUserData`'s order (so a call queues behind
- * an account deletion before it holds any row the deletion's cascade needs),
- * then the Profile row (`lockProfileUnits`, for the unit), the Plan row, the
- * Routine row, its Routine Exercise rows and the Workout Session row
- * (`finishWorkoutSession`'s order). Two concurrent applies serialize on them,
- * and the second sees `plan_changes_applied_at` and answers no changes.
+ * Locks, in preview too: ROW EXCLUSIVE on `workouts` and the Routine tables in
+ * `deleteUserData`'s order (so a call queues behind an account deletion before
+ * it holds any row the deletion's cascade needs), then the Profile row
+ * (`lockProfileUnits`, for the unit), the Plan row, the Routine row, its
+ * Routine Exercise rows and the Workout row (`finishWorkout`'s order). Two
+ * concurrent applies serialize on them, and the second sees
+ * `plan_changes_applied_at` and answers no changes.
  */
 const planUpdate = async (
   tx: Transaction,
   userId: string,
-  sessionId: string,
+  workoutId: string,
   apply: boolean
 ): Promise<PlanUpdate | null> => {
   await tx.execute(sql`
@@ -548,14 +547,14 @@ const planUpdate = async (
   const units = await lockProfileUnits(tx, userId);
   const weightUnit = units?.weight ?? "kg";
 
-  const ofUser = and(eq(workouts.id, sessionId), eq(workouts.userId, userId));
+  const ofUser = and(eq(workouts.id, workoutId), eq(workouts.userId, userId));
 
-  const [sessionRoutine] = await tx
+  const [workoutRoutine] = await tx
     .select({ routineId: workouts.routineId })
     .from(workouts)
     .where(ofUser);
 
-  if (sessionRoutine === undefined) {
+  if (workoutRoutine === undefined) {
     return null;
   }
 
@@ -568,7 +567,7 @@ const planUpdate = async (
       }
     | undefined;
 
-  if (sessionRoutine.routineId !== null && sessionRoutine.routineId !== "") {
+  if (workoutRoutine.routineId !== null && workoutRoutine.routineId !== "") {
     await tx
       .select({ id: plans.id })
       .from(plans)
@@ -579,7 +578,7 @@ const planUpdate = async (
             tx
               .select({ planId: routines.planId })
               .from(routines)
-              .where(eq(routines.id, sessionRoutine.routineId))
+              .where(eq(routines.id, workoutRoutine.routineId))
           ),
           eq(plans.userId, userId)
         )
@@ -596,7 +595,7 @@ const planUpdate = async (
       .innerJoin(plans, eq(plans.id, routines.planId))
       .where(
         and(
-          eq(routines.id, sessionRoutine.routineId),
+          eq(routines.id, workoutRoutine.routineId),
           eq(plans.userId, userId),
           isNull(plans.deletedAt)
         )
@@ -613,7 +612,7 @@ const planUpdate = async (
     }
   }
 
-  const [session] = await tx
+  const [workout] = await tx
     .select({
       appliedAt: workouts.planChangesAppliedAt,
       finishedAt: workouts.finishedAt,
@@ -623,28 +622,28 @@ const planUpdate = async (
     .where(ofUser)
     .for("no key update");
 
-  if (session === undefined) {
+  if (workout === undefined) {
     return null;
   }
 
-  // No Routine (deleted, or its Plan soft-deleted), or the Workout Session
-  // moved off it while we waited for the lock
-  if (!routine || session.routineId !== routine.id) {
+  // No Routine (deleted, or its Plan soft-deleted), or the Workout moved off it
+  // while we waited for the lock
+  if (!routine || workout.routineId !== routine.id) {
     return { changes: [], plan: null, routine: null, weight_unit: weightUnit };
   }
 
   let changes: PlannedChange[] = [];
 
   if (
-    session.finishedAt !== null &&
-    session.appliedAt === null &&
-    !(await isUnmatchable(tx, sessionId, routine.id))
+    workout.finishedAt !== null &&
+    workout.appliedAt === null &&
+    !(await isUnmatchable(tx, workoutId, routine.id))
   ) {
-    const slots = await loadSlots(tx, sessionId, routine.id);
+    const slots = await loadSlots(tx, workoutId, routine.id);
     changes = slots.flatMap((slot) => planChange(slot) ?? []);
 
     if (apply) {
-      await applyChanges(tx, sessionId, routine.id, changes);
+      await applyChanges(tx, workoutId, routine.id, changes);
     }
   }
 
@@ -657,22 +656,22 @@ const planUpdate = async (
 };
 
 /**
- * The Plan Update of one of the User's Workout Sessions, without writing
- * anything; `null` when the User has no such Workout Session.
+ * The Plan Update of one of the User's Workouts, without writing anything;
+ * `null` when the User has no such Workout.
  */
 export const previewPlanUpdate = async (
   tx: Transaction,
   userId: string,
-  sessionId: string
-) => await planUpdate(tx, userId, sessionId, false);
+  workoutId: string
+) => await planUpdate(tx, userId, workoutId, false);
 
 /**
- * Applies the Plan Update of one of the User's Workout Sessions and answers
- * what it applied; `null` when the User has no such Workout Session. Once
- * applied, both modes answer no changes, so a repeat writes nothing.
+ * Applies the Plan Update of one of the User's Workouts and answers what it
+ * applied; `null` when the User has no such Workout. Once applied, both modes
+ * answer no changes, so a repeat writes nothing.
  */
 export const applyPlanUpdate = async (
   tx: Transaction,
   userId: string,
-  sessionId: string
-) => await planUpdate(tx, userId, sessionId, true);
+  workoutId: string
+) => await planUpdate(tx, userId, workoutId, true);

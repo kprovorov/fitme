@@ -11,7 +11,7 @@ import {
 } from "@fitme/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { listWorkoutHistory } from "../src/workout-sessions";
+import { listWorkoutHistory } from "../src/workouts";
 import { deleteTestUsers } from "./delete-test-users";
 
 /**
@@ -40,7 +40,7 @@ interface Seeded {
 }
 
 let seeded: Seeded;
-let intruderSessionId: string;
+let intruderWorkoutId: string;
 
 const seedOwner = async (): Promise<Seeded> =>
   await withService(async (tx) => {
@@ -146,7 +146,7 @@ const seedOwner = async (): Promise<Seeded> =>
 describe("workout history", () => {
   beforeAll(async () => {
     seeded = await seedOwner();
-    [{ id: intruderSessionId }] = await withService((tx) =>
+    [{ id: intruderWorkoutId }] = await withService((tx) =>
       tx
         .insert(workouts)
         .values({
@@ -162,13 +162,13 @@ describe("workout history", () => {
     await deleteTestUsers([owner, intruder]);
   });
 
-  it("returns finished sessions, last finished first, with exercises and sets in order", async () => {
+  it("returns finished workouts, last finished first, with exercises and sets in order", async () => {
     const history = await asUser(
       owner,
       async (tx) => await listWorkoutHistory(tx, { limit: 10 })
     );
 
-    expect(history.map((session) => session.id)).toStrictEqual([
+    expect(history.map((workout) => workout.id)).toStrictEqual([
       seeded.lateId,
       seeded.middleId,
       seeded.oldestId,
@@ -221,23 +221,23 @@ describe("workout history", () => {
       status: "finished",
       routine: { id: seeded.routineId, name: "Day A" },
     });
-    // a session with no exercises still shows up, with none
+    // a workout with no exercises still shows up, with none
     expect(history[2]).toMatchObject({ exercises: [], id: seeded.oldestId });
   });
 
-  it("returns at most `limit` sessions, the latest ones", async () => {
+  it("returns at most `limit` workouts, the latest ones", async () => {
     const history = await asUser(
       owner,
       async (tx) => await listWorkoutHistory(tx, { limit: 2 })
     );
 
-    expect(history.map((session) => session.id)).toStrictEqual([
+    expect(history.map((workout) => workout.id)).toStrictEqual([
       seeded.lateId,
       seeded.middleId,
     ]);
   });
 
-  it("never returns another User's sessions", async () => {
+  it("never returns another User's workouts", async () => {
     const ownHistory = await asUser(
       owner,
       async (tx) => await listWorkoutHistory(tx, { limit: 20 })
@@ -248,11 +248,11 @@ describe("workout history", () => {
       async (tx) => await listWorkoutHistory(tx, { limit: 20 })
     );
 
-    expect(ownHistory.map((session) => session.id)).not.toContain(
-      intruderSessionId
+    expect(ownHistory.map((workout) => workout.id)).not.toContain(
+      intruderWorkoutId
     );
-    expect(intruderHistory.map((session) => session.id)).toStrictEqual([
-      intruderSessionId,
+    expect(intruderHistory.map((workout) => workout.id)).toStrictEqual([
+      intruderWorkoutId,
     ]);
     expect(intruderHistory[0]).toMatchObject({
       exercises: [],
@@ -261,12 +261,12 @@ describe("workout history", () => {
     });
   });
 
-  it("leaves out sessions still in progress", async () => {
+  it("leaves out workouts still in progress", async () => {
     const history = await asUser(
       owner,
       async (tx) => await listWorkoutHistory(tx, { limit: 20 })
     );
 
-    expect(history.map((session) => session.id)).not.toContain(seeded.openId);
+    expect(history.map((workout) => workout.id)).not.toContain(seeded.openId);
   });
 });

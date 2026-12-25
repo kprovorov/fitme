@@ -23,29 +23,26 @@ import { getLifetimeTotals } from "../src/lifetime-totals";
 import { updateProfile } from "../src/profile";
 import { listWeeklyGoalChanges } from "../src/weekly-goals";
 import {
-  addExerciseToWorkoutSession,
-  closeForgottenWorkoutSession,
-  deleteWorkoutSession,
-  finishForgottenWorkoutSession,
-  finishWorkoutSession,
-  listForgottenWorkoutSessions,
-  listWorkoutSessions,
+  addExerciseToWorkout,
+  closeForgottenWorkout,
+  deleteWorkout,
+  finishForgottenWorkout,
+  finishWorkout,
+  listForgottenWorkouts,
+  listWorkouts,
   logSet,
-  removeExerciseFromWorkoutSession,
-  removeSetFromWorkoutSession,
-  replaceExerciseInWorkoutSession,
-  startWorkoutSession,
-} from "../src/workout-sessions";
-import type {
-  FinishWorkoutSessionResult,
-  LogSetResult,
-} from "../src/workout-sessions";
+  removeExerciseFromWorkout,
+  removeSetFromWorkout,
+  replaceExerciseInWorkout,
+  startWorkout,
+} from "../src/workouts";
+import type { FinishWorkoutResult, LogSetResult } from "../src/workouts";
 import { deleteTestUsers, withUserTablesLocked } from "./delete-test-users";
 
 /**
- * Finishing, listing and closing Forgotten Workout Sessions (ADR 0024) through withService, against
- * a local Supabase stack via the Supavisor pooler as the fitme login, with
- * service_role's real grants. Made-up Clerk-style User ids, unique per run.
+ * Finishing, listing and closing Forgotten Workouts (ADR 0024) through
+ * withService, against a local Supabase stack via the Supavisor pooler as the
+ * fitme login, with service_role's real grants. Made-up Clerk-style User ids, unique per run.
  */
 
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -108,7 +105,7 @@ const seedPlan = async (userId = owner) =>
     return { planId: plan.id, routineId: first.id };
   });
 
-interface SessionSeed {
+interface WorkoutSeed {
   finishedAt?: string | null;
   planId?: string | null;
   sets?: SeedSet[];
@@ -117,8 +114,8 @@ interface SessionSeed {
   routineId?: string | null;
 }
 
-/** A Workout Session with one Exercise; `sets` in order, 100 × 5 by default. */
-const seedSessionIn = async (
+/** A Workout with one Exercise; `sets` in order, 100 × 5 by default. */
+const seedWorkoutIn = async (
   tx: Transaction,
   {
     finishedAt = null,
@@ -127,20 +124,20 @@ const seedSessionIn = async (
     startedAt = STARTED_AT,
     userId = owner,
     routineId = null,
-  }: SessionSeed = {}
+  }: WorkoutSeed = {}
 ) => {
-  const [session] = await tx
+  const [workout] = await tx
     .insert(workouts)
     .values({ finishedAt, planId, startedAt, userId, routineId })
     .returning({ id: workouts.id });
 
   const [exercise] = await tx
     .insert(workoutExercises)
-    .values({ exerciseSlug: SQUAT, order: 1, workoutId: session.id })
+    .values({ exerciseSlug: SQUAT, order: 1, workoutId: workout.id })
     .returning({ id: workoutExercises.id });
 
   if (sets.length === 0) {
-    return { exerciseId: exercise.id, sessionId: session.id, setIds: [] };
+    return { exerciseId: exercise.id, workoutId: workout.id, setIds: [] };
   }
 
   const rows = await tx
@@ -158,17 +155,17 @@ const seedSessionIn = async (
 
   return {
     exerciseId: exercise.id,
-    sessionId: session.id,
+    workoutId: workout.id,
     setIds: rows.map(({ id }) => id),
   };
 };
 
-const seedSession = async (seed?: SessionSeed) =>
-  await withService(async (tx) => await seedSessionIn(tx, seed));
+const seedWorkout = async (seed?: WorkoutSeed) =>
+  await withService(async (tx) => await seedWorkoutIn(tx, seed));
 
-/** An hour's finished Workout Session, 90 × 5, for the next one to beat. */
-const seedEarlierSession = async (userId = owner) =>
-  await seedSession({
+/** An hour's finished Workout, 90 × 5, for the next one to beat. */
+const seedEarlierWorkout = async (userId = owner) =>
+  await seedWorkout({
     finishedAt: "2026-11-01T11:00:00Z",
     sets: [{ loggedAt: "2026-11-01T10:30:00Z", weight: "90" }],
     startedAt: "2026-11-01T10:00:00Z",
@@ -187,25 +184,19 @@ const seedProfile = async () =>
     })
   );
 
-const finishForgotten = async (sessionId: string) =>
-  await withService(
-    async (tx) => await finishForgottenWorkoutSession(tx, sessionId)
-  );
+const finishForgotten = async (workoutId: string) =>
+  await withService(async (tx) => await finishForgottenWorkout(tx, workoutId));
 
-const close = async (sessionId: string) =>
-  await withService(
-    async (tx) => await closeForgottenWorkoutSession(tx, sessionId)
-  );
+const close = async (workoutId: string) =>
+  await withService(async (tx) => await closeForgottenWorkout(tx, workoutId));
 
 const listOf = async (userIds: string[]) =>
-  await withService(
-    async (tx) => await listForgottenWorkoutSessions(tx, { userIds })
-  );
+  await withService(async (tx) => await listForgottenWorkouts(tx, { userIds }));
 
-const finishManually = async (sessionId: string, userId = owner) =>
-  await asUser(userId, async (tx) => await finishWorkoutSession(tx, sessionId));
+const finishManually = async (workoutId: string, userId = owner) =>
+  await asUser(userId, async (tx) => await finishWorkout(tx, workoutId));
 
-const finishedAtOf = async (sessionId: string) =>
+const finishedAtOf = async (workoutId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
       .select({
@@ -214,7 +205,7 @@ const finishedAtOf = async (sessionId: string) =>
         >`to_json(${workouts.finishedAt}) #>> '{}'`,
       })
       .from(workouts)
-      .where(eq(workouts.id, sessionId));
+      .where(eq(workouts.id, workoutId));
 
     return row?.finishedAt;
   });
@@ -230,14 +221,14 @@ const routineOrders = async (planId: string) =>
     return rows.map(({ name }) => name);
   });
 
-const recordsOf = async (sessionId: string, userId = owner) => {
+const recordsOf = async (workoutId: string, userId = owner) => {
   const page = await asUser(
     userId,
     async (tx) =>
-      await listWorkoutSessions(tx, { limit: 50, offset: 0, status: "all" })
+      await listWorkouts(tx, { limit: 50, offset: 0, status: "all" })
   );
 
-  return page.sessions.find(({ id }) => id === sessionId)?.personal_records;
+  return page.workouts.find(({ id }) => id === workoutId)?.personal_records;
 };
 
 const deferred = () => {
@@ -286,7 +277,7 @@ const overlap = async <T, U>(
 const PLANNED: SeedSet[] = [{ loggedAt: null }, { loggedAt: null }];
 const DISCARDED = { status: "discarded" };
 
-/** What of the User a close could have changed besides the Workout Session. */
+/** What of the User a close could have changed besides the Workout. */
 const traceOf = async (planId: string, userId = owner) => ({
   goals: await asUser(
     userId,
@@ -303,7 +294,7 @@ const traceOf = async (planId: string, userId = owner) => ({
   ),
 });
 
-describe("Forgotten Workout Sessions", () => {
+describe("Forgotten Workouts", () => {
   beforeEach(() => {
     owner = newUser();
   });
@@ -314,25 +305,25 @@ describe("Forgotten Workout Sessions", () => {
 
   describe("the rule", () => {
     it("finishes it at its last set's log time, microseconds included", async () => {
-      const { sessionId } = await seedSession({
+      const { workoutId } = await seedWorkout({
         sets: [...LOGGED.toReversed(), { loggedAt: null }],
       });
 
-      await expect(finishForgotten(sessionId)).resolves.toStrictEqual({
+      await expect(finishForgotten(workoutId)).resolves.toStrictEqual({
         rotated: false,
         status: "finished",
       });
-      await expect(finishedAtOf(sessionId)).resolves.toBe(LAST_LOGGED_AT);
+      await expect(finishedAtOf(workoutId)).resolves.toBe(LAST_LOGGED_AT);
     });
 
     it("finishes at exactly 3 hours and leaves it open a microsecond before", async () => {
       // One transaction, so one now()
       const results = await withService(async (tx) => {
-        const just = await seedSessionIn(tx, {
+        const just = await seedWorkoutIn(tx, {
           sets: [{ loggedAt: ago("3 hours") }],
         });
 
-        const under = await seedSessionIn(tx, {
+        const under = await seedWorkoutIn(tx, {
           sets: [
             { loggedAt: ago("3 days") },
             { loggedAt: ago("2 hours 59 minutes 59.999999 seconds") },
@@ -341,9 +332,9 @@ describe("Forgotten Workout Sessions", () => {
         });
 
         return {
-          just: await finishForgottenWorkoutSession(tx, just.sessionId),
-          under: await finishForgottenWorkoutSession(tx, under.sessionId),
-          underId: under.sessionId,
+          just: await finishForgottenWorkout(tx, just.workoutId),
+          under: await finishForgottenWorkout(tx, under.workoutId),
+          underId: under.workoutId,
         };
       });
 
@@ -353,7 +344,7 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("counts a set logged again from its new time", async () => {
-      const { sessionId, setIds } = await seedSession();
+      const { workoutId, setIds } = await seedWorkout();
       await asUser(
         owner,
         async (tx) =>
@@ -364,10 +355,10 @@ describe("Forgotten Workout Sessions", () => {
           })
       );
 
-      await expect(finishForgotten(sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(workoutId)).resolves.toStrictEqual(
         LEFT_ALONE
       );
-      await expect(finishedAtOf(sessionId)).resolves.toBeNull();
+      await expect(finishedAtOf(workoutId)).resolves.toBeNull();
 
       // ... 4 hours later
       await withService((tx) =>
@@ -376,75 +367,75 @@ describe("Forgotten Workout Sessions", () => {
           .set({ loggedAt: "2026-11-10T11:30:00.000001Z" })
           .where(eq(workoutExerciseSets.id, setIds[0]))
       );
-      await finishForgotten(sessionId);
-      await expect(finishedAtOf(sessionId)).resolves.toBe(
+      await finishForgotten(workoutId);
+      await expect(finishedAtOf(workoutId)).resolves.toBe(
         "2026-11-10T11:30:00.000001+00:00"
       );
     });
 
     it("doesn't count a removed set any more", async () => {
-      const { sessionId, setIds } = await seedSession({
+      const { workoutId, setIds } = await seedWorkout({
         sets: [{ loggedAt: LAST_LOGGED_AT }, { loggedAt: ago("1 hour") }],
       });
 
-      await expect(finishForgotten(sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(workoutId)).resolves.toStrictEqual(
         LEFT_ALONE
       );
       await asUser(
         owner,
-        async (tx) => await removeSetFromWorkoutSession(tx, owner, setIds[1])
+        async (tx) => await removeSetFromWorkout(tx, owner, setIds[1])
       );
 
-      await finishForgotten(sessionId);
-      await expect(finishedAtOf(sessionId)).resolves.toBe(LAST_LOGGED_AT);
+      await finishForgotten(workoutId);
+      await expect(finishedAtOf(workoutId)).resolves.toBe(LAST_LOGGED_AT);
     });
 
     it.each([
       ["a bodyweight set", { reps: 10, weight: null }],
       ["a 0-rep set", { reps: 0, weight: "100" }],
     ])("counts %s as logged", async (_name, set) => {
-      const { sessionId } = await seedSession({
+      const { workoutId } = await seedWorkout({
         sets: [{ loggedAt: LAST_LOGGED_AT, ...set }],
       });
 
-      await finishForgotten(sessionId);
-      await expect(finishedAtOf(sessionId)).resolves.toBe(LAST_LOGGED_AT);
+      await finishForgotten(workoutId);
+      await expect(finishedAtOf(workoutId)).resolves.toBe(LAST_LOGGED_AT);
     });
 
     it("leaves one with no logged set alone, with or without sets", async () => {
-      const planned = await seedSession({ sets: [{ loggedAt: null }] });
-      const empty = await seedSession({ sets: [], userId: newUser() });
+      const planned = await seedWorkout({ sets: [{ loggedAt: null }] });
+      const empty = await seedWorkout({ sets: [], userId: newUser() });
 
-      await expect(finishForgotten(planned.sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(planned.workoutId)).resolves.toStrictEqual(
         LEFT_ALONE
       );
-      await expect(finishForgotten(empty.sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(empty.workoutId)).resolves.toStrictEqual(
         LEFT_ALONE
       );
-      await expect(finishedAtOf(planned.sessionId)).resolves.toBeNull();
-      await expect(finishedAtOf(empty.sessionId)).resolves.toBeNull();
+      await expect(finishedAtOf(planned.workoutId)).resolves.toBeNull();
+      await expect(finishedAtOf(empty.workoutId)).resolves.toBeNull();
     });
 
     it("leaves finished and unknown ones alone", async () => {
       const { planId, routineId } = await seedPlan();
       const finishedAt = "2026-11-10T15:00:00+00:00";
 
-      const { sessionId } = await seedSession({
+      const { workoutId } = await seedWorkout({
         finishedAt,
         planId,
         routineId,
       });
 
-      await expect(finishForgotten(sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(workoutId)).resolves.toStrictEqual(
         LEFT_ALONE
       );
-      await expect(finishedAtOf(sessionId)).resolves.toBe(finishedAt);
+      await expect(finishedAtOf(workoutId)).resolves.toBe(finishedAt);
       await expect(routineOrders(planId)).resolves.toStrictEqual(["W1", "W2"]);
-      const deleted = await seedSession({ userId: newUser() });
+      const deleted = await seedWorkout({ userId: newUser() });
       await withService(
-        async (tx) => await deleteWorkoutSession(tx, deleted.sessionId)
+        async (tx) => await deleteWorkout(tx, deleted.workoutId)
       );
-      await expect(finishForgotten(deleted.sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(deleted.workoutId)).resolves.toStrictEqual(
         LEFT_ALONE
       );
       await expect(finishForgotten(randomUUID())).resolves.toStrictEqual(
@@ -453,12 +444,12 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("never backdates a manual finish, however late", async () => {
-      const { sessionId } = await seedSession();
+      const { workoutId } = await seedWorkout();
       const before = Date.now();
 
-      await finishManually(sessionId);
+      await finishManually(workoutId);
 
-      const finishedAt = await finishedAtOf(sessionId);
+      const finishedAt = await finishedAtOf(workoutId);
       // A minute of slack between this clock and Postgres's
       expect(Date.parse(finishedAt ?? "")).toBeGreaterThan(before - 60_000);
     });
@@ -468,18 +459,18 @@ describe("Forgotten Workout Sessions", () => {
     it("matches its Personal records, rotation, Weekly goal and Lifetime totals", async () => {
       const outcomeOf = async (
         userId: string,
-        finish: (sessionId: string) => Promise<unknown>
+        finish: (workoutId: string) => Promise<unknown>
       ) => {
         const { planId, routineId } = await seedPlan(userId);
-        await seedEarlierSession(userId);
+        await seedEarlierWorkout(userId);
 
-        const { sessionId } = await seedSession({
+        const { workoutId } = await seedWorkout({
           planId,
           userId,
           routineId,
         });
 
-        await finish(sessionId);
+        await finish(workoutId);
 
         const goals = await asUser(
           userId,
@@ -494,14 +485,14 @@ describe("Forgotten Workout Sessions", () => {
         return {
           goals: goals.map(({ target }) => target),
           orders: await routineOrders(planId),
-          records: await recordsOf(sessionId, userId),
+          records: await recordsOf(workoutId, userId),
           totals,
         };
       };
 
       const { totals: manualTotals, ...manual } = await outcomeOf(
         newUser(),
-        async (sessionId) => await finishManually(sessionId, users.at(-1) ?? "")
+        async (workoutId) => await finishManually(workoutId, users.at(-1) ?? "")
       );
 
       const { totals, ...forgotten } = await outcomeOf(owner, finishForgotten);
@@ -523,34 +514,34 @@ describe("Forgotten Workout Sessions", () => {
 
     it("finishes without a rotation when its Routine or Plan is gone", async () => {
       const noRoutine = await seedPlan();
-      const first = await seedSession(noRoutine);
+      const first = await seedWorkout(noRoutine);
       await withService((tx) =>
         tx.delete(routines).where(eq(routines.id, noRoutine.routineId))
       );
       const other = newUser();
       const noPlan = await seedPlan(other);
-      const second = await seedSession({ ...noPlan, userId: other });
+      const second = await seedWorkout({ ...noPlan, userId: other });
       await withService((tx) =>
         tx.delete(plans).where(eq(plans.id, noPlan.planId))
       );
 
       const unrotated = { rotated: false, status: "finished" };
-      await expect(finishForgotten(first.sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(first.workoutId)).resolves.toStrictEqual(
         unrotated
       );
-      await expect(finishForgotten(second.sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(second.workoutId)).resolves.toStrictEqual(
         unrotated
       );
-      await expect(finishedAtOf(second.sessionId)).resolves.toBe(
+      await expect(finishedAtOf(second.workoutId)).resolves.toBe(
         LAST_LOGGED_AT
       );
     });
 
     it("never rotates another User's Plan", async () => {
       const foreign = await seedPlan(newUser());
-      const { sessionId } = await seedSession(foreign);
+      const { workoutId } = await seedWorkout(foreign);
 
-      await expect(finishForgotten(sessionId)).resolves.toStrictEqual({
+      await expect(finishForgotten(workoutId)).resolves.toStrictEqual({
         rotated: false,
         status: "finished",
       });
@@ -564,7 +555,7 @@ describe("Forgotten Workout Sessions", () => {
   describe("races", () => {
     it("lets a set logged meanwhile win", async () => {
       const { planId, routineId } = await seedPlan();
-      const { sessionId, setIds } = await seedSession({ planId, routineId });
+      const { workoutId, setIds } = await seedWorkout({ planId, routineId });
 
       const [logged, result] = await overlap(
         async (fn: (tx: Transaction) => Promise<LogSetResult>) =>
@@ -575,63 +566,63 @@ describe("Forgotten Workout Sessions", () => {
             setId: setIds[0],
             weightCompleted: 100,
           }),
-        async () => await finishForgotten(sessionId)
+        async () => await finishForgotten(workoutId)
       );
 
       expect(logged.status).toBe("logged");
       expect(result).toStrictEqual(LEFT_ALONE);
-      await expect(finishedAtOf(sessionId)).resolves.toBeNull();
+      await expect(finishedAtOf(workoutId)).resolves.toBeNull();
       await expect(routineOrders(planId)).resolves.toStrictEqual(["W1", "W2"]);
     });
 
     it("finishes and awards once when repeated or overlapping", async () => {
       const { planId, routineId } = await seedPlan();
-      await seedEarlierSession();
-      const { sessionId } = await seedSession({ planId, routineId });
+      await seedEarlierWorkout();
+      const { workoutId } = await seedWorkout({ planId, routineId });
 
       const results = await overlap(
         withService,
-        async (tx) => await finishForgottenWorkoutSession(tx, sessionId),
-        async () => await finishForgotten(sessionId)
+        async (tx) => await finishForgottenWorkout(tx, workoutId),
+        async () => await finishForgotten(workoutId)
       );
 
       expect(results).toStrictEqual([
         { rotated: true, status: "finished" },
         LEFT_ALONE,
       ]);
-      await expect(finishForgotten(sessionId)).resolves.toStrictEqual(
+      await expect(finishForgotten(workoutId)).resolves.toStrictEqual(
         LEFT_ALONE
       );
-      await expect(recordsOf(sessionId)).resolves.toHaveLength(1);
+      await expect(recordsOf(workoutId)).resolves.toHaveLength(1);
       await expect(routineOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
     });
 
     it("leaves one a manual finish is claiming alone", async () => {
       const { planId, routineId } = await seedPlan();
-      const { sessionId } = await seedSession({ planId, routineId });
+      const { workoutId } = await seedWorkout({ planId, routineId });
 
       const [manual, result] = await overlap(
-        async (fn: (tx: Transaction) => Promise<FinishWorkoutSessionResult>) =>
+        async (fn: (tx: Transaction) => Promise<FinishWorkoutResult>) =>
           await asUser(owner, fn),
-        async (tx) => await finishWorkoutSession(tx, sessionId),
-        async () => await finishForgotten(sessionId)
+        async (tx) => await finishWorkout(tx, workoutId),
+        async () => await finishForgotten(workoutId)
       );
 
       expect(manual).toMatchObject({ alreadyFinished: false, rotated: true });
       expect(result).toStrictEqual(LEFT_ALONE);
-      await expect(finishedAtOf(sessionId)).resolves.not.toBe(LAST_LOGGED_AT);
+      await expect(finishedAtOf(workoutId)).resolves.not.toBe(LAST_LOGGED_AT);
       await expect(routineOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
     });
 
     it("queues behind an account deletion and writes nothing back", async () => {
       const { planId, routineId } = await seedPlan();
       await seedProfile();
-      await seedEarlierSession();
-      const { sessionId } = await seedSession({ planId, routineId });
+      await seedEarlierWorkout();
+      const { workoutId } = await seedWorkout({ planId, routineId });
 
       // deleteUserData's locks first, its deletes once the finish waits
       const finishing = withUserTablesLocked(async (tx) => {
-        const waiting = finishForgotten(sessionId);
+        const waiting = finishForgotten(workoutId);
         // Awaited below; a failed deletion must not leave its rejection unhandled
         waiting.catch(() => null);
         await Promise.race([waiting, delay(250)]);
@@ -643,7 +634,7 @@ describe("Forgotten Workout Sessions", () => {
 
       const { waiting } = await finishing;
       await expect(waiting).resolves.toStrictEqual(LEFT_ALONE);
-      await expect(finishedAtOf(sessionId)).resolves.toBeUndefined();
+      await expect(finishedAtOf(workoutId)).resolves.toBeUndefined();
 
       const left = await withService(async (tx) => [
         await tx.$count(personalRecords, eq(personalRecords.userId, owner)),
@@ -657,14 +648,14 @@ describe("Forgotten Workout Sessions", () => {
       "keeps records in the User's unit through a conversion (%s)",
       async (order) => {
         await seedProfile();
-        await seedEarlierSession();
-        const { sessionId } = await seedSession();
+        await seedEarlierWorkout();
+        const { workoutId } = await seedWorkout();
 
         const convert = async (tx: Transaction): Promise<unknown> =>
           await updateProfile(tx, owner, { measurement_system: "us" });
 
         const finish = async (tx: Transaction): Promise<unknown> =>
-          await finishForgottenWorkoutSession(tx, sessionId);
+          await finishForgottenWorkout(tx, workoutId);
 
         const asOwner = async <T>(fn: (tx: Transaction) => Promise<T>) =>
           await asUser(owner, fn);
@@ -673,23 +664,27 @@ describe("Forgotten Workout Sessions", () => {
           ? overlap(asOwner, convert, async () => await withService(finish))
           : overlap(withService, finish, async () => await asOwner(convert)));
 
-        await expect(finishedAtOf(sessionId)).resolves.toBe(LAST_LOGGED_AT);
+        await expect(finishedAtOf(workoutId)).resolves.toBe(LAST_LOGGED_AT);
         // 100 kg × 2.20462
-        await expect(recordsOf(sessionId)).resolves.toStrictEqual([
+        await expect(recordsOf(workoutId)).resolves.toStrictEqual([
           { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 220.46 },
         ]);
       }
     );
   });
 
-  describe("listing Forgotten Workout Sessions", () => {
+  describe("listing Forgotten Workouts", () => {
     it("has the open ones in scope at or past 3 hours, oldest first", async () => {
       const result = await withService(async (tx) => {
-        const seed = async (session: SessionSeed) => {
+        const seed = async (workoutSeed: WorkoutSeed) => {
           const userId = newUser();
-          const { sessionId } = await seedSessionIn(tx, { ...session, userId });
 
-          return { sessionId, userId };
+          const { workoutId } = await seedWorkoutIn(tx, {
+            ...workoutSeed,
+            userId,
+          });
+
+          return { workoutId, userId };
         };
 
         // One transaction, so one now()
@@ -717,18 +712,18 @@ describe("Forgotten Workout Sessions", () => {
 
         return {
           expected: [oldest, loggedAtLimit, emptyAtLimit].map(
-            ({ sessionId }) => sessionId
+            ({ workoutId }) => workoutId
           ),
-          listed: await listForgottenWorkoutSessions(tx, {
+          listed: await listForgottenWorkouts(tx, {
             userIds: [emptyAtLimit, loggedAtLimit, oldest, ...others].map(
               ({ userId }) => userId
             ),
           }),
-          nobody: await listForgottenWorkoutSessions(tx, { userIds: [] }),
-          outside: await listForgottenWorkoutSessions(tx, {
+          nobody: await listForgottenWorkouts(tx, { userIds: [] }),
+          outside: await listForgottenWorkouts(tx, {
             userIds: [outside.userId],
           }),
-          outsideId: outside.sessionId,
+          outsideId: outside.workoutId,
         };
       });
 
@@ -738,24 +733,24 @@ describe("Forgotten Workout Sessions", () => {
     });
   });
 
-  describe("closing a Forgotten Workout Session", () => {
+  describe("closing a Forgotten Workout", () => {
     it("finishes one with a logged set at its last set", async () => {
       const { planId, routineId } = await seedPlan();
-      const { sessionId } = await seedSession({ planId, routineId });
+      const { workoutId } = await seedWorkout({ planId, routineId });
 
-      await expect(close(sessionId)).resolves.toStrictEqual({
+      await expect(close(workoutId)).resolves.toStrictEqual({
         status: "finished",
       });
-      await expect(finishedAtOf(sessionId)).resolves.toBe(LAST_LOGGED_AT);
+      await expect(finishedAtOf(workoutId)).resolves.toBe(LAST_LOGGED_AT);
       await expect(routineOrders(planId)).resolves.toStrictEqual(["W2", "W1"]);
       await expect(listOf([owner])).resolves.toStrictEqual([]);
     });
 
     it("deletes an empty one with its Exercises and sets, and nothing else", async () => {
       const { planId, routineId } = await seedPlan();
-      await seedEarlierSession();
+      await seedEarlierWorkout();
 
-      const { exerciseId, sessionId, setIds } = await seedSession({
+      const { exerciseId, workoutId, setIds } = await seedWorkout({
         planId,
         sets: PLANNED,
         routineId,
@@ -763,9 +758,9 @@ describe("Forgotten Workout Sessions", () => {
 
       const before = await traceOf(planId);
 
-      await expect(close(sessionId)).resolves.toStrictEqual(DISCARDED);
+      await expect(close(workoutId)).resolves.toStrictEqual(DISCARDED);
 
-      await expect(finishedAtOf(sessionId)).resolves.toBeUndefined();
+      await expect(finishedAtOf(workoutId)).resolves.toBeUndefined();
 
       const left = await withService(async (tx) => [
         await tx.$count(workoutExercises, eq(workoutExercises.id, exerciseId)),
@@ -782,37 +777,36 @@ describe("Forgotten Workout Sessions", () => {
     it.each([
       [
         "added",
-        async (tx: Transaction, sessionId: string) =>
-          await addExerciseToWorkoutSession(tx, owner, {
+        async (tx: Transaction, workoutId: string) =>
+          await addExerciseToWorkout(tx, owner, {
             exerciseSlug: "deadlift",
-            sessionId,
+            workoutId,
           }),
       ],
       [
         "replaced",
         async (
           tx: Transaction,
-          _sessionId: string,
-          sessionExerciseId: string
+          _workoutId: string,
+          workoutExerciseId: string
         ) =>
-          await replaceExerciseInWorkoutSession(tx, owner, {
+          await replaceExerciseInWorkout(tx, owner, {
             exerciseSlug: "deadlift",
-            sessionExerciseId,
+            workoutExerciseId,
           }),
       ],
       [
         "removed",
         async (
           tx: Transaction,
-          _sessionId: string,
-          sessionExerciseId: string
-        ) =>
-          await removeExerciseFromWorkoutSession(tx, owner, sessionExerciseId),
+          _workoutId: string,
+          workoutExerciseId: string
+        ) => await removeExerciseFromWorkout(tx, owner, workoutExerciseId),
       ],
     ])("deletes an empty one with an Exercise %s", async (status, edit) => {
       const { planId, routineId } = await seedPlan();
 
-      const { exerciseId, sessionId } = await seedSession({
+      const { exerciseId, workoutId } = await seedWorkout({
         planId,
         sets: PLANNED,
         routineId,
@@ -820,33 +814,33 @@ describe("Forgotten Workout Sessions", () => {
 
       const edited = await asUser(
         owner,
-        async (tx) => await edit(tx, sessionId, exerciseId)
+        async (tx) => await edit(tx, workoutId, exerciseId)
       );
 
       expect(edited.status).toBe(status);
       const before = await traceOf(planId);
 
-      await expect(close(sessionId)).resolves.toStrictEqual(DISCARDED);
-      await expect(finishedAtOf(sessionId)).resolves.toBeUndefined();
+      await expect(close(workoutId)).resolves.toStrictEqual(DISCARDED);
+      await expect(finishedAtOf(workoutId)).resolves.toBeUndefined();
       await expect(traceOf(planId)).resolves.toStrictEqual(before);
     });
 
     it("counts an empty one's 3 hours from its start", async () => {
       const results = await withService(async (tx) => {
-        const just = await seedSessionIn(tx, {
+        const just = await seedWorkoutIn(tx, {
           sets: PLANNED,
           startedAt: ago("3 hours"),
         });
 
-        const under = await seedSessionIn(tx, {
+        const under = await seedWorkoutIn(tx, {
           sets: PLANNED,
           startedAt: ago("2 hours 59 minutes 59.999999 seconds"),
           userId: newUser(),
         });
 
         return [
-          await closeForgottenWorkoutSession(tx, just.sessionId),
-          await closeForgottenWorkoutSession(tx, under.sessionId),
+          await closeForgottenWorkout(tx, just.workoutId),
+          await closeForgottenWorkout(tx, under.workoutId),
         ];
       });
 
@@ -854,7 +848,7 @@ describe("Forgotten Workout Sessions", () => {
     });
 
     it("counts one whose only logged set was removed as empty", async () => {
-      const { sessionId, setIds } = await seedSession({
+      const { workoutId, setIds } = await seedWorkout({
         sets: [{ loggedAt: ago("1 hour") }, { loggedAt: null }],
       });
 
@@ -862,43 +856,40 @@ describe("Forgotten Workout Sessions", () => {
 
       await asUser(
         owner,
-        async (tx) => await removeSetFromWorkoutSession(tx, owner, setIds[0])
+        async (tx) => await removeSetFromWorkout(tx, owner, setIds[0])
       );
 
-      await expect(listOf([owner])).resolves.toStrictEqual([sessionId]);
-      await expect(close(sessionId)).resolves.toStrictEqual(DISCARDED);
+      await expect(listOf([owner])).resolves.toStrictEqual([workoutId]);
+      await expect(close(workoutId)).resolves.toStrictEqual(DISCARDED);
     });
 
-    it("keeps another User's Workout Session", async () => {
-      const other = await seedSession({ sets: PLANNED, userId: newUser() });
-      const { sessionId } = await seedSession({ sets: PLANNED });
+    it("keeps another User's Workout", async () => {
+      const other = await seedWorkout({ sets: PLANNED, userId: newUser() });
+      const { workoutId } = await seedWorkout({ sets: PLANNED });
 
-      await close(sessionId);
+      await close(workoutId);
 
-      await expect(finishedAtOf(other.sessionId)).resolves.toBeNull();
+      await expect(finishedAtOf(other.workoutId)).resolves.toBeNull();
     });
 
     it("leaves finished, discarded and deleted ones alone", async () => {
       const finisher = newUser();
       const deleter = newUser();
-      const { sessionId: discarded } = await seedSession({ sets: PLANNED });
+      const { workoutId: discarded } = await seedWorkout({ sets: PLANNED });
 
-      const { sessionId: finished } = await seedSession({
+      const { workoutId: finished } = await seedWorkout({
         sets: PLANNED,
         userId: finisher,
       });
 
-      const { sessionId: deleted } = await seedSession({
+      const { workoutId: deleted } = await seedWorkout({
         sets: PLANNED,
         userId: deleter,
       });
 
       await close(discarded);
       await finishManually(finished, finisher);
-      await asUser(
-        deleter,
-        async (tx) => await deleteWorkoutSession(tx, deleted)
-      );
+      await asUser(deleter, async (tx) => await deleteWorkout(tx, deleted));
       const finishedAt = await finishedAtOf(finished);
 
       for (const id of [discarded, finished, deleted]) {
@@ -923,18 +914,15 @@ describe("Forgotten Workout Sessions", () => {
           .orderBy(asc(routines.order))
       );
 
-      const { sessionId } = await seedSession({ planId, sets, routineId });
+      const { workoutId } = await seedWorkout({ planId, sets, routineId });
 
       const start = async () =>
-        await asUser(
-          owner,
-          async (tx) => await startWorkoutSession(tx, second.id)
-        );
+        await asUser(owner, async (tx) => await startWorkout(tx, second.id));
 
       await expect(start()).resolves.toMatchObject({
-        status: "session_in_progress",
+        status: "workout_in_progress",
       });
-      await close(sessionId);
+      await close(workoutId);
       await expect(start()).resolves.toMatchObject({
         resumed: false,
         status: "started",
@@ -943,7 +931,7 @@ describe("Forgotten Workout Sessions", () => {
 
     describe("races", () => {
       it("lets a set logged between listing and closing win", async () => {
-        const { sessionId, setIds } = await seedSession({ sets: PLANNED });
+        const { workoutId, setIds } = await seedWorkout({ sets: PLANNED });
 
         const log = {
           repsCompleted: 5,
@@ -951,16 +939,16 @@ describe("Forgotten Workout Sessions", () => {
           weightCompleted: 100,
         };
 
-        await expect(listOf([owner])).resolves.toStrictEqual([sessionId]);
+        await expect(listOf([owner])).resolves.toStrictEqual([workoutId]);
 
         await asUser(owner, async (tx) => await logSet(tx, log));
 
-        await expect(close(sessionId)).resolves.toStrictEqual(LEFT_ALONE);
-        await expect(finishedAtOf(sessionId)).resolves.toBeNull();
+        await expect(close(workoutId)).resolves.toStrictEqual(LEFT_ALONE);
+        await expect(finishedAtOf(workoutId)).resolves.toBeNull();
       });
 
       it("lets a set being logged win", async () => {
-        const { sessionId, setIds } = await seedSession({ sets: PLANNED });
+        const { workoutId, setIds } = await seedWorkout({ sets: PLANNED });
 
         const [logged, result] = await overlap(
           async (fn: (tx: Transaction) => Promise<LogSetResult>) =>
@@ -971,20 +959,20 @@ describe("Forgotten Workout Sessions", () => {
               setId: setIds[0],
               weightCompleted: 100,
             }),
-          async () => await close(sessionId)
+          async () => await close(workoutId)
         );
 
         expect(logged.status).toBe("logged");
         expect(result).toStrictEqual(LEFT_ALONE);
-        await expect(finishedAtOf(sessionId)).resolves.toBeNull();
+        await expect(finishedAtOf(workoutId)).resolves.toBeNull();
       });
 
       it("refuses a set logged while it's being discarded", async () => {
-        const { sessionId, setIds } = await seedSession({ sets: PLANNED });
+        const { workoutId, setIds } = await seedWorkout({ sets: PLANNED });
 
         const [closed, logged] = await overlap(
           withService,
-          async (tx) => await closeForgottenWorkoutSession(tx, sessionId),
+          async (tx) => await closeForgottenWorkout(tx, workoutId),
           async () =>
             await asUser(
               owner,
@@ -1008,12 +996,12 @@ describe("Forgotten Workout Sessions", () => {
         "closes %s once when overlapping",
         async (_name, sets, status, orders) => {
           const { planId, routineId } = await seedPlan();
-          const { sessionId } = await seedSession({ planId, sets, routineId });
+          const { workoutId } = await seedWorkout({ planId, sets, routineId });
 
           const results = await overlap(
             withService,
-            async (tx) => await closeForgottenWorkoutSession(tx, sessionId),
-            async () => await close(sessionId)
+            async (tx) => await closeForgottenWorkout(tx, workoutId),
+            async () => await close(workoutId)
           );
 
           expect(results).toStrictEqual([{ status }, LEFT_ALONE]);
@@ -1022,18 +1010,17 @@ describe("Forgotten Workout Sessions", () => {
       );
 
       it("leaves an empty one a manual finish is claiming alone", async () => {
-        const { sessionId } = await seedSession({ sets: PLANNED });
+        const { workoutId } = await seedWorkout({ sets: PLANNED });
 
         const [, result] = await overlap(
-          async (
-            fn: (tx: Transaction) => Promise<FinishWorkoutSessionResult>
-          ) => await asUser(owner, fn),
-          async (tx) => await finishWorkoutSession(tx, sessionId),
-          async () => await close(sessionId)
+          async (fn: (tx: Transaction) => Promise<FinishWorkoutResult>) =>
+            await asUser(owner, fn),
+          async (tx) => await finishWorkout(tx, workoutId),
+          async () => await close(workoutId)
         );
 
         expect(result).toStrictEqual(LEFT_ALONE);
-        await expect(finishedAtOf(sessionId)).resolves.toStrictEqual(
+        await expect(finishedAtOf(workoutId)).resolves.toStrictEqual(
           expect.any(String)
         );
       });
@@ -1042,13 +1029,13 @@ describe("Forgotten Workout Sessions", () => {
         "discards one through a conversion (%s)",
         async (order) => {
           await seedProfile();
-          const { sessionId } = await seedSession({ sets: PLANNED });
+          const { workoutId } = await seedWorkout({ sets: PLANNED });
 
           const convert = async (tx: Transaction): Promise<unknown> =>
             await updateProfile(tx, owner, { measurement_system: "us" });
 
           const discard = async (tx: Transaction): Promise<unknown> =>
-            await closeForgottenWorkoutSession(tx, sessionId);
+            await closeForgottenWorkout(tx, workoutId);
 
           const asOwner = async <T>(fn: (tx: Transaction) => Promise<T>) =>
             await asUser(owner, fn);
@@ -1062,7 +1049,7 @@ describe("Forgotten Workout Sessions", () => {
               ));
 
           expect(results).toContainEqual(DISCARDED);
-          await expect(finishedAtOf(sessionId)).resolves.toBeUndefined();
+          await expect(finishedAtOf(workoutId)).resolves.toBeUndefined();
         }
       );
 
@@ -1071,10 +1058,10 @@ describe("Forgotten Workout Sessions", () => {
         ["one with a logged set", LOGGED],
       ])("queues behind an account deletion (%s)", async (_name, sets) => {
         const { planId, routineId } = await seedPlan();
-        const { sessionId } = await seedSession({ planId, sets, routineId });
+        const { workoutId } = await seedWorkout({ planId, sets, routineId });
 
         const { waiting } = await withUserTablesLocked(async (tx) => {
-          const closing = close(sessionId);
+          const closing = close(workoutId);
           // Awaited below; a failed deletion must not leave its rejection unhandled
           closing.catch(() => null);
           await Promise.race([closing, delay(250)]);
@@ -1085,7 +1072,7 @@ describe("Forgotten Workout Sessions", () => {
         });
 
         await expect(waiting).resolves.toStrictEqual(LEFT_ALONE);
-        await expect(finishedAtOf(sessionId)).resolves.toBeUndefined();
+        await expect(finishedAtOf(workoutId)).resolves.toBeUndefined();
       });
     });
   });

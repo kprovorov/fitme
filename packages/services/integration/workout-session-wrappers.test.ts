@@ -5,6 +5,7 @@ import type { Transaction } from "@fitme/db";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+import { getExerciseHistory } from "../src/exercises";
 import { createPlan } from "../src/plans";
 import * as sessionServices from "../src/workout-sessions";
 import { deleteTestUsers } from "./delete-test-users";
@@ -258,6 +259,49 @@ describe("the Workout Session names", () => {
       },
       records: { ...session, personal_records: [] },
     });
+  });
+
+  it("answers an Exercise's history flat, by `session_id` and `session_exercise_id`", async () => {
+    const { exercises, id, plan, routine, started_at } = await start();
+    const [bench] = exercises;
+    await log(bench.sets[0].id);
+
+    const page = await as(
+      async (tx) =>
+        await getExerciseHistory(tx, owner, {
+          exerciseSlug: benchSlug,
+          limit: 5,
+          offset: 0,
+        })
+    );
+
+    const set = {
+      id: bench.sets[0].id,
+      logged_at: anyString,
+      note: null,
+      order: 1,
+      reps_completed: 8,
+      reps_recommended: 8,
+      weight_completed: 60,
+      weight_recommended: 60,
+    };
+
+    const entry = {
+      finished_at: null,
+      session_exercise_id: bench.id,
+      session_id: id,
+      started_at,
+      plan,
+      routine,
+      sets: [set],
+    };
+
+    expect(page).toStrictEqual({ entries: [entry], total: 1 });
+    // MCP serialises the entries as they are: the same keys, in the same order
+    expect(Object.keys(page.entries[0])).toStrictEqual(Object.keys(entry));
+    expect(Object.keys(page.entries[0].sets[0])).toStrictEqual(
+      Object.keys(set)
+    );
   });
 
   it("logs a set and sets its note", async () => {

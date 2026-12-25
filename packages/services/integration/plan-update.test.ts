@@ -21,7 +21,7 @@ import { deleteTestUsers } from "./delete-test-users";
 
 /**
  * The Plan Update service on a local Supabase stack via the Supavisor pooler
- * as the fitme login. Each case seeds a Workout Session, runs it through
+ * as the fitme login. Each case seeds a Workout, runs it through
  * preview, apply, then preview and apply again, and checks each answer and
  * the Routine's rows after it. The cases and expected values are those of the
  * dropped `workout_session_plan_changes` RPC's pgTAP suite, which the service
@@ -45,7 +45,7 @@ interface PlanSet {
   weight: number;
 }
 
-interface SessionSet {
+interface PerformedSet {
   /** Defaults to the position from 1. */
   order?: number;
   /** `reps_recommended`: a number when copied from the Plan (0 once replaced), absent when added. */
@@ -60,16 +60,16 @@ interface Fixture {
   planDeleted?: boolean;
   /** Routine Exercises; `order` defaults to the position from 1. */
   planExercises: { order?: number; sets: PlanSet[]; slug: string }[];
-  /** Workout Session Exercises; `order` defaults to the position from 1. */
-  sessionExercises: { order?: number; sets: SessionSet[]; slug: string }[];
+  /** Workout Exercises; `order` defaults to the position from 1. */
+  workoutExercises: { order?: number; sets: PerformedSet[]; slug: string }[];
   userId?: string;
-  /** The Workout Session's Routine was deleted. */
+  /** The Workout's Routine was deleted. */
   routineGone?: boolean;
 }
 
 interface Seeded {
   planId: string;
-  sessionId: string;
+  workoutId: string;
   routineId: string;
 }
 
@@ -144,7 +144,7 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
       }
     );
 
-    const [session] = await tx
+    const [workout] = await tx
       .insert(workouts)
       .values({
         finishedAt: (fixture.finished ?? true) ? "2026-10-20T11:00:00Z" : null,
@@ -158,14 +158,14 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
       .returning({ id: workouts.id });
 
     await inSequence(
-      fixture.sessionExercises.entries(),
+      fixture.workoutExercises.entries(),
       async ([index, exercise]) => {
         const [row] = await tx
           .insert(workoutExercises)
           .values({
             exerciseSlug: exercise.slug,
             order: exercise.order ?? index + 1,
-            workoutId: session.id,
+            workoutId: workout.id,
           })
           .returning({ id: workoutExercises.id });
 
@@ -184,14 +184,14 @@ const seed = async (fixture: Fixture): Promise<Seeded> =>
       }
     );
 
-    return { planId: plan.id, sessionId: session.id, routineId: routine.id };
+    return { planId: plan.id, workoutId: workout.id, routineId: routine.id };
   });
 
-const viaService = async (sessionId: string, apply: boolean, userId = owner) =>
+const viaService = async (workoutId: string, apply: boolean, userId = owner) =>
   await asUser(
     userId,
     async (tx) =>
-      await (apply ? applyPlanUpdate : previewPlanUpdate)(tx, userId, sessionId)
+      await (apply ? applyPlanUpdate : previewPlanUpdate)(tx, userId, workoutId)
   );
 
 /** A seeded Routine's Routine Exercise ids, by `order`. */
@@ -205,7 +205,7 @@ const exerciseIdsOf = async (seeded: Seeded) =>
     return new Map(rows.map(({ id, order }) => [order, id]));
   });
 
-/** A seeded Routine's rows and whether its Workout Session is stamped. */
+/** A seeded Routine's rows and whether its Workout is stamped. */
 const rowsOf = async (seeded: Seeded) =>
   await withService(async (tx) => {
     const exercises = await tx
@@ -239,13 +239,13 @@ const rowsOf = async (seeded: Seeded) =>
             )
             .orderBy(asc(routineExerciseSets.order));
 
-    const [session] = await tx
+    const [workout] = await tx
       .select({ appliedAt: workouts.planChangesAppliedAt })
       .from(workouts)
-      .where(eq(workouts.id, seeded.sessionId));
+      .where(eq(workouts.id, seeded.workoutId));
 
     return {
-      applied: session.appliedAt !== null,
+      applied: workout.appliedAt !== null,
       exercises: exercises.map((exercise) => ({
         order: exercise.order,
         sets: sets
@@ -269,7 +269,7 @@ const rowsOf = async (seeded: Seeded) =>
 const run = async (fixture: Fixture) =>
   await runSeeded(await seed(fixture), fixture.userId);
 
-/** `run` over a Workout Session already seeded. */
+/** `run` over a Workout already seeded. */
 const runSeeded = async (seeded: Seeded, userId?: string) => {
   const before = await rowsOf(seeded);
   const idsBefore = await exerciseIdsOf(seeded);
@@ -277,10 +277,10 @@ const runSeeded = async (seeded: Seeded, userId?: string) => {
   const rows: Awaited<ReturnType<typeof rowsOf>>[] = [];
 
   await inSequence([false, true, false, true], async (apply) => {
-    const answer = await viaService(seeded.sessionId, apply, userId);
+    const answer = await viaService(seeded.workoutId, apply, userId);
 
     if (answer === null) {
-      throw new Error("Expected a Plan Update for the seeded Workout Session");
+      throw new Error("Expected a Plan Update for the seeded Workout");
     }
 
     answers.push(answer);
@@ -303,7 +303,7 @@ const planSet = (
   weight,
 });
 
-const logged = (reps: number, weight?: number): SessionSet => ({
+const logged = (reps: number, weight?: number): PerformedSet => ({
   reps,
   weight,
 });
@@ -329,7 +329,7 @@ const main: Fixture = {
     { sets: [{ reps: 12, rest: 90, weight: 0 }], slug: "test-dips" },
     { sets: [{ reps: 10, rest: 60, weight: 40 }], slug: "test-bench-press" },
   ],
-  sessionExercises: [
+  workoutExercises: [
     // Slot 1 replaced: 3 copied sets (2 logged), 1 added unlogged
     {
       order: 1,
@@ -433,16 +433,16 @@ const squatSets: PlanSet[] = [
   { reps: 6, rest: 120, weight: 60 },
 ];
 
-/** A logged Workout Session set copied from the Plan set at `order`. */
-const copied = (order: number, recommended = 5): SessionSet => ({
+/** A logged Workout set copied from the Plan set at `order`. */
+const copied = (order: number, recommended = 5): PerformedSet => ({
   order,
   recommended,
   reps: 5,
   weight: 45,
 });
 
-/** A logged Workout Session set added at `order`. */
-const added = (order: number, reps: number): SessionSet => ({
+/** A logged Workout set added at `order`. */
+const added = (order: number, reps: number): PerformedSet => ({
   order,
   reps,
   weight: 70,
@@ -451,15 +451,15 @@ const added = (order: number, reps: number): SessionSet => ({
 interface SetCase {
   name: string;
   planSets?: PlanSet[];
-  sets: SessionSet[];
+  sets: PerformedSet[];
 }
 
-const squatSession = ({
+const squatWorkout = ({
   planSets = squatSets,
   sets,
 }: Pick<SetCase, "planSets" | "sets">): Fixture => ({
   planExercises: [{ sets: planSets, slug: "test-squat" }],
-  sessionExercises: [{ sets, slug: "test-squat" }],
+  workoutExercises: [{ sets, slug: "test-squat" }],
 });
 
 const twenty = times(20, () => ({ reps: 5, rest: 180, weight: 100 }));
@@ -503,7 +503,7 @@ const setCases: SetCase[] = [
     sets: [copied(1, 0), copied(2, 0), copied(3, 0), copied(4, 0)],
   },
   {
-    name: "a repeated set order in the Workout Session",
+    name: "a repeated set order in the Workout",
     sets: [copied(1), copied(1)],
   },
   {
@@ -602,7 +602,7 @@ describe("plan Update", () => {
           slug: "test-bench-press",
         },
       ],
-      sessionExercises: [
+      workoutExercises: [
         {
           sets: [
             ...times(19, () => ({ recommended: 5, reps: 5, weight: 100 })),
@@ -649,7 +649,7 @@ describe("plan Update", () => {
           slug: "test-dips",
         },
       ],
-      sessionExercises: [
+      workoutExercises: [
         {
           sets: [{ recommended: 5, reps: 5, weight: 100 }],
           slug: "test-squat",
@@ -684,7 +684,7 @@ describe("plan Update", () => {
         },
         { sets: [{ reps: 5, rest: 180, weight: 100 }], slug: "test-squat" },
       ],
-      sessionExercises: [
+      workoutExercises: [
         { sets: [{ recommended: 0 }], slug: "test-dumbbell-press" },
         {
           sets: [{ recommended: 5, reps: 3, weight: 90 }, {}],
@@ -707,7 +707,7 @@ describe("plan Update", () => {
       planExercises: [
         { sets: [{ reps: 5, rest: 180, weight: 100 }], slug: "test-squat" },
       ],
-      sessionExercises: [
+      workoutExercises: [
         {
           sets: [
             { recommended: 0, reps: 5, weight: 100 },
@@ -728,7 +728,7 @@ describe("plan Update", () => {
   });
 
   it.each([
-    ["an open Workout Session", { ...main, finished: false }],
+    ["an open Workout", { ...main, finished: false }],
     ["an already applied one", { ...main, applied: true }],
     ["a soft-deleted Plan", { ...main, planDeleted: true }],
     ["no Routine", { ...main, routineGone: true }],
@@ -739,7 +739,7 @@ describe("plan Update", () => {
           { sets: [], slug: "test-bench-press" },
           { order: 1, sets: [], slug: "test-squat" },
         ],
-        sessionExercises: [
+        workoutExercises: [
           {
             sets: [{ recommended: 0, reps: 8, weight: 30 }],
             slug: "test-dumbbell-press",
@@ -748,20 +748,20 @@ describe("plan Update", () => {
       },
     ],
     [
-      "a repeated order in the Workout Session",
+      "a repeated order in the Workout",
       {
         ...main,
-        sessionExercises: [
-          ...main.sessionExercises,
+        workoutExercises: [
+          ...main.workoutExercises,
           { order: 1, sets: [logged(8, 30)], slug: "test-cable-fly" },
         ],
       },
     ],
     [
-      "more than 50 Exercises in the Workout Session",
+      "more than 50 Exercises in the Workout",
       {
         planExercises: [],
-        sessionExercises: times(51, () => ({
+        workoutExercises: times(51, () => ({
           sets: [logged(12, 15)],
           slug: "test-cable-fly",
         })),
@@ -774,14 +774,14 @@ describe("plan Update", () => {
           sets: [{ reps: 8, rest: 90, weight: 20 }],
           slug: "test-cable-fly",
         })),
-        sessionExercises: [],
+        workoutExercises: [],
       },
     ],
     [
-      "more than 100 sets on a Workout Session Exercise",
+      "more than 100 sets on a Workout Exercise",
       {
         planExercises: [],
-        sessionExercises: [
+        workoutExercises: [
           { sets: times(101, () => logged(12, 15)), slug: "test-cable-fly" },
         ],
       },
@@ -795,7 +795,7 @@ describe("plan Update", () => {
             slug: "test-squat",
           },
         ],
-        sessionExercises: [],
+        workoutExercises: [],
       },
     ],
   ] satisfies [string, Fixture][])(
@@ -831,7 +831,7 @@ describe("plan Update", () => {
           slug: "test-squat",
         },
       ],
-      sessionExercises: [
+      workoutExercises: [
         ...times(49, () => ({
           sets: [logged(12, 15)],
           slug: "test-cable-fly",
@@ -854,7 +854,7 @@ describe("plan Update", () => {
   it.each(setCases)(
     "offers and applies nothing for set changes alone: $name",
     async (setCase) => {
-      const seeded = await seed(squatSession(setCase));
+      const seeded = await seed(squatWorkout(setCase));
       const setIdsBefore = await setIdsOf(seeded);
       const { answers, before, rows } = await runSeeded(seeded);
 
@@ -875,7 +875,7 @@ describe("plan Update", () => {
         { sets: [{ reps: 12, rest: 90, weight: 0 }], slug: "test-dips" },
         { sets: squatSets, slug: "test-leg-press" },
       ],
-      sessionExercises: [
+      workoutExercises: [
         // A set removed
         { order: 1, sets: [copied(1), copied(3)], slug: "test-squat" },
         // Two sets removed, one added
@@ -916,7 +916,7 @@ describe("plan Update", () => {
   });
 
   it("offers and applies the removal of an Exercise whose every set was removed", async () => {
-    const { answers, rows } = await run(squatSession({ sets: [] }));
+    const { answers, rows } = await run(squatWorkout({ sets: [] }));
 
     expect(answers.map((answer) => answer.changes)).toStrictEqual([
       [{ exercise_slug: "test-squat", kind: "remove_exercise" }],
@@ -930,7 +930,7 @@ describe("plan Update", () => {
   it("offers nothing for an Exercise replaced and emptied", async () => {
     const { answers, before, rows } = await run({
       planExercises: [{ sets: squatSets, slug: "test-squat" }],
-      sessionExercises: [{ sets: [], slug: "test-leg-press" }],
+      workoutExercises: [{ sets: [], slug: "test-leg-press" }],
     });
 
     expect(answers.map((answer) => answer.changes)).toStrictEqual(
@@ -948,21 +948,21 @@ describe("plan Update", () => {
     expect(rows[1]).toStrictEqual(mainAppliedRows);
   });
 
-  it("finds no other User's Workout Session, and changes nothing", async () => {
+  it("finds no other User's Workout, and changes nothing", async () => {
     const seeded = await seed(main);
     const before = await rowsOf(seeded);
 
     await expect(
-      viaService(seeded.sessionId, false, intruder)
+      viaService(seeded.workoutId, false, intruder)
     ).resolves.toBeNull();
     await expect(
-      viaService(seeded.sessionId, true, intruder)
+      viaService(seeded.workoutId, true, intruder)
     ).resolves.toBeNull();
 
     await expect(rowsOf(seeded)).resolves.toStrictEqual(before);
   });
 
-  it("finds no Workout Session that doesn't exist", async () => {
+  it("finds no Workout that doesn't exist", async () => {
     await expect(viaService(randomUUID(), false)).resolves.toBeNull();
     await expect(viaService(randomUUID(), true)).resolves.toBeNull();
   });
@@ -970,11 +970,11 @@ describe("plan Update", () => {
   it("writes once when two applies run at once", async () => {
     const copy = await seed(main);
     const expected = await seed(main);
-    await viaService(expected.sessionId, true);
+    await viaService(expected.workoutId, true);
 
     const answers = await Promise.all([
-      viaService(copy.sessionId, true),
-      viaService(copy.sessionId, true),
+      viaService(copy.workoutId, true),
+      viaService(copy.workoutId, true),
     ]);
 
     const changeCounts = answers.map((answer) => answer?.changes.length);
@@ -987,7 +987,7 @@ describe("plan Update", () => {
   it("writes nothing in preview", async () => {
     const copy = await seed(main);
     const before = await rowsOf(copy);
-    await viaService(copy.sessionId, false);
+    await viaService(copy.workoutId, false);
     await expect(rowsOf(copy)).resolves.toStrictEqual(before);
   });
 });

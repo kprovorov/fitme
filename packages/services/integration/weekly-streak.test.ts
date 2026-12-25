@@ -19,7 +19,7 @@ const users: string[] = [];
 
 const seed = async (
   changes: [string, number | null][],
-  sessions: { start: string; reps?: number; open?: boolean }[]
+  seeds: { start: string; reps?: number; open?: boolean }[]
 ) => {
   const userId = `user_streak${randomUUID().replaceAll("-", "")}`;
   users.push(userId);
@@ -58,12 +58,9 @@ const seed = async (
 
     let pending: Promise<unknown> = Promise.resolve();
 
-    for (const [
-      index,
-      { start, reps = 8, open = false },
-    ] of sessions.entries()) {
+    for (const [index, { start, reps = 8, open = false }] of seeds.entries()) {
       pending = pending.then(async () => {
-        const [session] = await tx
+        const [workout] = await tx
           .insert(workouts)
           .values({
             finishedAt: open
@@ -80,7 +77,7 @@ const seed = async (
           .values({
             exerciseSlug: "test-streak",
             order: 1,
-            workoutId: session.id,
+            workoutId: workout.id,
           })
           .returning();
 
@@ -132,7 +129,7 @@ describe("weekly streaks from retained goals and finished training", () => {
     await deleteTestUsers(users);
   });
 
-  it("caps each week's qualifying result at seven Sessions for the maximum valid goal", async () => {
+  it("caps each week's qualifying result at seven Workouts for the maximum valid goal", async () => {
     const user = await seed(
       [["2026-10-31T08:00:00Z", 7]],
       Array.from({ length: 20 }, () => ({ start: "2026-10-31T10:00:00Z" }))
@@ -167,7 +164,7 @@ describe("weekly streaks from retained goals and finished training", () => {
     expect(limits.every((node) => node["Actual Rows"] <= 7)).toBeTruthy();
   });
 
-  it("skips bulk childless, zero-rep and future-finished sessions through the qualification index", async () => {
+  it("skips bulk childless, zero-rep and future-finished workouts through the qualification index", async () => {
     const user = await seed(
       [["2026-10-31T08:00:00Z", 1]],
       [{ start: "2026-10-31T10:00:00Z" }]
@@ -175,7 +172,7 @@ describe("weekly streaks from retained goals and finished training", () => {
 
     await withService((tx) =>
       tx.execute(sql`
-      with sessions as (
+      with seeded as (
         insert into ${workouts} (user_id, started_at, finished_at)
         select ${user}, '2026-10-30T10:00:00Z'::timestamptz,
           case when i >= 2000 then '2030-01-01T00:00:00Z'::timestamptz
@@ -183,15 +180,15 @@ describe("weekly streaks from retained goals and finished training", () => {
         from generate_series(0, 2999) as i returning id, finished_at
       ), exercises as (
         insert into ${workoutExercises} (workout_id, exercise_slug, "order")
-        select id, 'empty-progress', 1 from sessions
+        select id, 'empty-progress', 1 from seeded
         where finished_at > '2029-01-01T00:00:00Z'::timestamptz
         union all
-        select id, 'empty-progress', 1 from (select id from sessions limit 1000) as empty_sessions
+        select id, 'empty-progress', 1 from (select id from seeded limit 1000) as empty_workouts
         returning id, workout_id
       )
       insert into ${workoutExerciseSets} (workout_exercise_id, "order", reps_completed)
-      select e.id, 1, case when ws.finished_at > '2029-01-01T00:00:00Z'::timestamptz then 8 else 0 end
-      from exercises e join sessions ws on ws.id = e.workout_id
+      select e.id, 1, case when w.finished_at > '2029-01-01T00:00:00Z'::timestamptz then 8 else 0 end
+      from exercises e join seeded w on w.id = e.workout_id
     `)
     );
 
@@ -304,14 +301,14 @@ describe("weekly streaks from retained goals and finished training", () => {
     const user = await seed([["1800-01-01T10:00:00Z", 1]], []);
     await withService((tx) =>
       tx.execute(sql`
-      with sessions as (
+      with trained as (
         insert into ${workouts} (user_id, started_at, finished_at)
         select ${user}, '1900-01-02T12:00:00Z'::timestamptz + i * interval '1 week',
           '1900-01-02T13:00:00Z'::timestamptz + i * interval '1 week'
         from generate_series(0, 999) as i returning id
       ), exercises as (
         insert into ${workoutExercises} (workout_id, exercise_slug, "order")
-        select id, 'test-streak', 1 from sessions returning id
+        select id, 'test-streak', 1 from trained returning id
       )
       insert into ${workoutExerciseSets} (workout_exercise_id, "order", reps_completed)
       select id, 1, 8 from exercises
@@ -339,13 +336,13 @@ describe("weekly streaks from retained goals and finished training", () => {
 
       const nodes = planNodes(explained.rows[0]["QUERY PLAN"][0].Plan);
 
-      const sessionReads = nodes.filter(
+      const workoutReads = nodes.filter(
         (node) => node["Relation Name"] === "workout_progress"
       );
 
-      expect(sessionReads.length).toBeGreaterThan(0);
+      expect(workoutReads.length).toBeGreaterThan(0);
 
-      return sessionReads.reduce(
+      return workoutReads.reduce(
         (total, node) =>
           total +
           (node["Actual Rows"] + (node["Rows Removed by Filter"] ?? 0)) *
@@ -467,7 +464,7 @@ describe("weekly streaks from retained goals and finished training", () => {
     expect(partialMiss.streak).toBe(1);
   });
 
-  it("uses local start weeks through DST, counts sessions once, and excludes open/empty sessions", async () => {
+  it("uses local start weeks through DST, counts workouts once, and excludes open/empty workouts", async () => {
     const user = await seed(
       [["2026-10-05T00:00:00+03:00", 1]],
       [

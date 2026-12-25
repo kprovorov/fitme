@@ -20,16 +20,16 @@ import { deleteUserData } from "../src/delete-user-data";
 import { initializePersonalRecords } from "../src/personal-records";
 import { updateProfile } from "../src/profile";
 import {
-  finishWorkoutSession,
-  getWorkoutSession,
-  listWorkoutSessions,
+  finishWorkout,
+  getWorkout,
+  listWorkouts,
   logSet,
   withPersonalRecords,
-} from "../src/workout-sessions";
+} from "../src/workouts";
 import { deleteTestUsers, withUserTablesLocked } from "./delete-test-users";
 
 /**
- * Personal records awarded by finishWorkoutSession (ADR 0015), through
+ * Personal records awarded by finishWorkout (ADR 0015), through
  * asUser, against a local Supabase stack via the Supavisor pooler as the
  * fitme login. Made-up Clerk-style User ids, unique per run.
  */
@@ -52,7 +52,7 @@ const PULL_UP = "pull-up";
 /** A set as logged: `[weight, reps]`, either one `null` when not entered. */
 type LoggedSet = [weight: number | null, reps: number | null];
 
-interface SessionSeed {
+interface WorkoutSeed {
   exercises: Record<string, LoggedSet[]>;
   /** Finished an hour after it started; open when `false`. */
   finished?: boolean;
@@ -61,18 +61,18 @@ interface SessionSeed {
   userId?: string;
 }
 
-/** A Workout Session of the User with its sets logged as given. */
-const seedSession = async ({
+/** A Workout of the User with its sets logged as given. */
+const seedWorkout = async ({
   exercises,
   finished = true,
   planId = null,
   startedAt = "2026-10-01T10:00:00Z",
   userId = owner,
-}: SessionSeed) =>
+}: WorkoutSeed) =>
   await withService(async (tx) => {
     const started = new Date(startedAt);
 
-    const [session] = await tx
+    const [workout] = await tx
       .insert(workouts)
       .values({
         finishedAt: finished
@@ -98,7 +98,7 @@ const seedSession = async ({
         .values({
           exerciseSlug,
           order: index + 1,
-          workoutId: session.id,
+          workoutId: workout.id,
         })
         .returning({ id: workoutExercises.id });
 
@@ -119,34 +119,34 @@ const seedSession = async ({
 
     await seedExercise(0);
 
-    return session.id;
+    return workout.id;
   });
 
-const finish = async (sessionId: string, userId = owner) =>
-  await asUser(userId, async (tx) => await finishWorkoutSession(tx, sessionId));
+const finish = async (workoutId: string, userId = owner) =>
+  await asUser(userId, async (tx) => await finishWorkout(tx, workoutId));
 
-/** The records History shows for a Workout Session of the User. */
-const recordsOf = async (sessionId: string, userId = owner) => {
+/** The records History shows for a Workout of the User. */
+const recordsOf = async (workoutId: string, userId = owner) => {
   const page = await asUser(
     userId,
     async (tx) =>
-      await listWorkoutSessions(tx, { limit: 50, offset: 0, status: "all" })
+      await listWorkouts(tx, { limit: 50, offset: 0, status: "all" })
   );
 
-  return page.sessions.find(({ id }) => id === sessionId)?.personal_records;
+  return page.workouts.find(({ id }) => id === workoutId)?.personal_records;
 };
 
-/** Seeds an open Workout Session, finishes it, and answers its records. */
-const finishWith = async (seed: SessionSeed) => {
-  const sessionId = await seedSession({
+/** Seeds an open Workout, finishes it, and answers its records. */
+const finishWith = async (seed: WorkoutSeed) => {
+  const workoutId = await seedWorkout({
     finished: false,
     startedAt: "2026-10-20T10:00:00Z",
     ...seed,
   });
 
-  await finish(sessionId, seed.userId);
+  await finish(workoutId, seed.userId);
 
-  return { records: await recordsOf(sessionId, seed.userId), sessionId };
+  return { records: await recordsOf(workoutId, seed.userId), workoutId };
 };
 
 const initialize = async (userId = owner) =>
@@ -166,21 +166,21 @@ const deferred = () => {
   };
 };
 
-const finishRecordsWith = async (seed: SessionSeed) => {
+const finishRecordsWith = async (seed: WorkoutSeed) => {
   const result = await finishWith(seed);
 
   return result.records;
 };
 
-const seedSessions = async (seeds: SessionSeed[]): Promise<void> => {
+const seedWorkouts = async (seeds: WorkoutSeed[]): Promise<void> => {
   if (seeds.length === 0) {
     return;
   }
 
   const [seed, ...remaining] = seeds;
 
-  await seedSession(seed);
-  await seedSessions(remaining);
+  await seedWorkout(seed);
+  await seedWorkouts(remaining);
 };
 
 const countRecords = async () =>
@@ -199,7 +199,7 @@ describe("personal records", () => {
 
   describe("the backend's writes", () => {
     const refused = { cause: { code: "42501" } };
-    const exercises: SessionSeed["exercises"] = { [SQUAT]: [[100, 5]] };
+    const exercises: WorkoutSeed["exercises"] = { [SQUAT]: [[100, 5]] };
 
     const award = async (workoutId: string, userId = owner) =>
       await asUser(owner, async (tx) => {
@@ -238,11 +238,11 @@ describe("personal records", () => {
           .returning({ reps: personalRecords.reps })
       );
 
-    it("only award the caller a record of their own finished Workout Session", async () => {
+    it("only award the caller a record of their own finished Workout", async () => {
       const other = newUser("Other");
-      const finished = await seedSession({ exercises });
-      const open = await seedSession({ exercises, finished: false });
-      const foreign = await seedSession({ exercises, userId: other });
+      const finished = await seedWorkout({ exercises });
+      const open = await seedWorkout({ exercises, finished: false });
+      const foreign = await seedWorkout({ exercises, userId: other });
 
       await expect(award(open)).rejects.toMatchObject(refused);
       await expect(award(foreign)).rejects.toMatchObject(refused);
@@ -254,7 +254,7 @@ describe("personal records", () => {
 
     it("only change or remove the caller's own records", async () => {
       const other = newUser("Other");
-      const finished = await seedSession({ exercises });
+      const finished = await seedWorkout({ exercises });
       await award(finished);
 
       await expect(rewrite(finished, other)).resolves.toStrictEqual([]);
@@ -269,13 +269,13 @@ describe("personal records", () => {
   });
 
   describe("historical Personal record initialization", () => {
-    it("initializes evidence older than a 50-session resource page", async () => {
-      await seedSession({
+    it("initializes evidence older than a 50-workout resource page", async () => {
+      await seedWorkout({
         exercises: { [SQUAT]: [[100, 5]] },
         startedAt: "2024-01-01T10:00:00Z",
       });
 
-      await seedSessions(
+      await seedWorkouts(
         Array.from({ length: 55 }, (_, index) => ({
           exercises: { [SQUAT]: [[110, 5]] },
           startedAt: new Date(Date.UTC(2024, 1, 1, 10, index)).toISOString(),
@@ -287,7 +287,7 @@ describe("personal records", () => {
       const olderPage = await asUser(
         owner,
         async (tx) =>
-          await listWorkoutSessions(tx, {
+          await listWorkouts(tx, {
             limit: 50,
             offset: 50,
             status: "finished",
@@ -296,7 +296,7 @@ describe("personal records", () => {
 
       expect(olderPage.total).toBe(56);
       expect(
-        olderPage.sessions.flatMap((session) => session.personal_records)
+        olderPage.workouts.flatMap((workout) => workout.personal_records)
       ).toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 110 },
       ]);
@@ -319,13 +319,13 @@ describe("personal records", () => {
       );
 
       // Seed out of order, all well outside the current month/chart window.
-      const heavier = await seedSession({
+      const heavier = await seedWorkout({
         exercises: { [SQUAT]: [[110, 3]] },
         planId: planB.id,
         startedAt: "2025-04-03T10:00:00Z",
       });
 
-      const baseline = await seedSession({
+      const baseline = await seedWorkout({
         exercises: {
           [SQUAT]: [
             [100, 5],
@@ -336,13 +336,13 @@ describe("personal records", () => {
         startedAt: "2025-01-01T10:00:00Z",
       });
 
-      const reps = await seedSession({
+      const reps = await seedWorkout({
         exercises: { [SQUAT]: [[100, 7]] },
         planId: planB.id,
         startedAt: "2025-03-02T10:00:00Z",
       });
 
-      const tie = await seedSession({
+      const tie = await seedWorkout({
         exercises: { [SQUAT]: [[110, 3]] },
         startedAt: "2025-05-04T10:00:00Z",
       });
@@ -361,8 +361,8 @@ describe("personal records", () => {
       });
     });
 
-    it("handles missing results, bodyweight reps and weighted transitions without using open sessions", async () => {
-      const missing = await seedSession({
+    it("handles missing results, bodyweight reps and weighted transitions without using open workouts", async () => {
+      const missing = await seedWorkout({
         exercises: {
           [PULL_UP]: [
             [null, 50],
@@ -372,7 +372,7 @@ describe("personal records", () => {
         },
       });
 
-      const baseline = await seedSession({
+      const baseline = await seedWorkout({
         exercises: {
           [PULL_UP]: [
             [0, 8],
@@ -382,22 +382,22 @@ describe("personal records", () => {
         startedAt: "2026-10-02T10:00:00Z",
       });
 
-      const reps = await seedSession({
+      const reps = await seedWorkout({
         exercises: { [PULL_UP]: [[0, 11]] },
         startedAt: "2026-10-03T10:00:00Z",
       });
 
-      const weighted = await seedSession({
+      const weighted = await seedWorkout({
         exercises: { [PULL_UP]: [[0.01, 1]] },
         startedAt: "2026-10-04T10:00:00Z",
       });
 
-      const bodyweight = await seedSession({
+      const bodyweight = await seedWorkout({
         exercises: { [PULL_UP]: [[0, 100]] },
         startedAt: "2026-10-05T10:00:00Z",
       });
 
-      const open = await seedSession({
+      const open = await seedWorkout({
         exercises: { [PULL_UP]: [[100, 10]] },
         finished: false,
       });
@@ -419,12 +419,12 @@ describe("personal records", () => {
     });
 
     it("uses finish chronology at database precision, rather than insertion or start order", async () => {
-      const baseline = await seedSession({
+      const baseline = await seedWorkout({
         exercises: { [SQUAT]: [[100, 5]] },
         startedAt: "2026-01-03T10:00:00Z",
       });
 
-      const later = await seedSession({
+      const later = await seedWorkout({
         exercises: { [SQUAT]: [[110, 3]] },
         startedAt: "2026-01-01T10:00:00Z",
       });
@@ -447,9 +447,9 @@ describe("personal records", () => {
     });
 
     it("rolls an interrupted transaction back and retries all History without partial awards", async () => {
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-      const improved = await seedSession({
+      const improved = await seedWorkout({
         exercises: { [SQUAT]: [[110, 5]] },
         startedAt: "2026-10-02T10:00:00Z",
       });
@@ -469,17 +469,17 @@ describe("personal records", () => {
       ]);
     });
 
-    it("preserves existing new awards and does not reinterpret baselines after a session is deleted", async () => {
-      const baseline = await seedSession({
+    it("preserves existing new awards and does not reinterpret baselines after a workout is deleted", async () => {
+      const baseline = await seedWorkout({
         exercises: { [SQUAT]: [[100, 5]] },
       });
 
-      const historical = await seedSession({
+      const historical = await seedWorkout({
         exercises: { [SQUAT]: [[110, 5]] },
         startedAt: "2026-10-02T10:00:00Z",
       });
 
-      const { sessionId } = await finishWith({
+      const { workoutId } = await finishWith({
         exercises: { [SQUAT]: [[120, 3]] },
       });
 
@@ -487,7 +487,7 @@ describe("personal records", () => {
         tx
           .select()
           .from(personalRecords)
-          .where(eq(personalRecords.workoutId, sessionId))
+          .where(eq(personalRecords.workoutId, workoutId))
       );
 
       const runs = await Promise.all([initialize(), initialize()]);
@@ -502,7 +502,7 @@ describe("personal records", () => {
           tx
             .select()
             .from(personalRecords)
-            .where(eq(personalRecords.workoutId, sessionId))
+            .where(eq(personalRecords.workoutId, workoutId))
         )
       ).resolves.toStrictEqual(retained);
       await asUser(owner, (tx) =>
@@ -512,7 +512,7 @@ describe("personal records", () => {
       await expect(recordsOf(historical)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 110 },
       ]);
-      // Even if every original session disappears, the completion stays.
+      // Even if every original workout disappears, the completion stays.
       await asUser(owner, (tx) => tx.delete(workouts));
       await expect(initialize()).resolves.toStrictEqual({
         alreadyInitialized: true,
@@ -524,10 +524,10 @@ describe("personal records", () => {
 
     it("isolates Users, removes completion with account data, and refuses a retired identity", async () => {
       const other = newUser("Other");
-      await seedSession({ exercises: { [SQUAT]: [[300, 10]] }, userId: other });
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[300, 10]] }, userId: other });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-      const improved = await seedSession({
+      const improved = await seedWorkout({
         exercises: { [SQUAT]: [[110, 5]] },
         startedAt: "2026-10-02T10:00:00Z",
       });
@@ -567,14 +567,14 @@ describe("personal records", () => {
           weight: "180",
         })
       );
-      await seedSession({ exercises: { [SQUAT]: [[185, 7]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[185, 7]] } });
 
-      const tie = await seedSession({
+      const tie = await seedWorkout({
         exercises: { [SQUAT]: [[185, 6]] },
         startedAt: "2026-10-02T10:00:00Z",
       });
 
-      const improved = await seedSession({
+      const improved = await seedWorkout({
         exercises: { [SQUAT]: [[185, 8]] },
         startedAt: "2026-10-03T10:00:00Z",
       });
@@ -618,14 +618,14 @@ describe("personal records", () => {
             weight: "80",
           })
         );
-        await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+        await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-        const historical = await seedSession({
+        const historical = await seedWorkout({
           exercises: { [SQUAT]: [[110, 5]] },
           startedAt: "2026-10-02T10:00:00Z",
         });
 
-        const open = await seedSession({
+        const open = await seedWorkout({
           exercises: { [SQUAT]: [[120, 3]] },
           finished: false,
           startedAt: "2026-10-20T10:00:00Z",
@@ -686,7 +686,7 @@ describe("personal records", () => {
     );
   });
 
-  describe("finishWorkoutSession's Personal records", () => {
+  describe("finishWorkout's Personal records", () => {
     it("sets a baseline with the first usable results, earning none even for competing sets", async () => {
       const { records } = await finishWith({
         exercises: {
@@ -718,12 +718,12 @@ describe("personal records", () => {
       );
 
       // A year ago, on another Plan: the record to beat
-      await seedSession({
+      await seedWorkout({
         exercises: { [SQUAT]: [[120, 3]] },
         planId: planA.id,
         startedAt: "2025-09-01T10:00:00Z",
       });
-      await seedSession({
+      await seedWorkout({
         exercises: { [SQUAT]: [[100, 5]] },
         planId: planB.id,
         startedAt: "2026-10-10T10:00:00Z",
@@ -752,7 +752,7 @@ describe("personal records", () => {
     });
 
     it("earns a reps record for more reps at the earlier highest weight, never for more reps at a lower one", async () => {
-      await seedSession({
+      await seedWorkout({
         exercises: {
           [SQUAT]: [
             [100, 5],
@@ -782,14 +782,14 @@ describe("personal records", () => {
     });
 
     it("earns nothing for an exact tie", async () => {
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
       await expect(
         finishRecordsWith({ exercises: { [SQUAT]: [[100, 5]] } })
       ).resolves.toStrictEqual([]);
     });
 
     it("awards one record per Exercise that beat its own results", async () => {
-      await seedSession({
+      await seedWorkout({
         exercises: { [PULL_UP]: [[0, 8]], [SQUAT]: [[100, 5]] },
       });
       await expect(
@@ -802,8 +802,8 @@ describe("personal records", () => {
     });
 
     it("lets an explicit zero weight earn rep records, but never a missing weight or zero reps", async () => {
-      // Missing weights are no evidence: the zero-weight session is the baseline
-      await seedSession({ exercises: { [PULL_UP]: [[null, 15]] } });
+      // Missing weights are no evidence: the zero-weight workout is the baseline
+      await seedWorkout({ exercises: { [PULL_UP]: [[null, 15]] } });
       await expect(
         finishRecordsWith({
           exercises: { [PULL_UP]: [[0, 8]] },
@@ -835,7 +835,7 @@ describe("personal records", () => {
     });
 
     it("never lets bodyweight reps beat a weighted result", async () => {
-      await seedSession({
+      await seedWorkout({
         exercises: {
           [PULL_UP]: [
             [0, 12],
@@ -848,64 +848,64 @@ describe("personal records", () => {
       ).resolves.toStrictEqual([]);
     });
 
-    it("compares only with finished Workout Sessions of the same User", async () => {
+    it("compares only with finished Workouts of the same User", async () => {
       const other = newUser("Other");
-      await seedSession({
+      await seedWorkout({
         exercises: { [SQUAT]: [[300, 10]] },
         userId: other,
       });
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-      const { records, sessionId } = await finishWith({
+      const { records, workoutId } = await finishWith({
         exercises: { [SQUAT]: [[105, 5]] },
       });
 
       expect(records).toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 105 },
       ]);
-      // Another User sees neither the session nor its records
-      await expect(recordsOf(sessionId, other)).resolves.toBeUndefined();
+      // Another User sees neither the workout nor its records
+      await expect(recordsOf(workoutId, other)).resolves.toBeUndefined();
       await expect(
         asUser(other, (tx) =>
           tx
             .select({ id: personalRecords.id })
             .from(personalRecords)
-            .where(eq(personalRecords.workoutId, sessionId))
+            .where(eq(personalRecords.workoutId, workoutId))
         )
       ).resolves.toStrictEqual([]);
     });
 
     it("awards once however often the finish is repeated, concurrently or not", async () => {
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-      const sessionId = await seedSession({
+      const workoutId = await seedWorkout({
         exercises: { [SQUAT]: [[110, 5]] },
         finished: false,
         startedAt: "2026-10-20T10:00:00Z",
       });
 
-      const results = await Promise.all([finish(sessionId), finish(sessionId)]);
+      const results = await Promise.all([finish(workoutId), finish(workoutId)]);
       expect(
         results.map((result) =>
           result.status === "finished" ? result.alreadyFinished : result.status
         )
       ).toStrictEqual(expect.arrayContaining([false, true]));
-      await finish(sessionId);
+      await finish(workoutId);
 
-      await expect(recordsOf(sessionId)).resolves.toStrictEqual([
+      await expect(recordsOf(workoutId)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 110 },
       ]);
     });
 
-    it("never compares a Workout Session with itself, so a repeated finish keeps the baseline", async () => {
-      const sessionId = await seedSession({
+    it("never compares a Workout with itself, so a repeated finish keeps the baseline", async () => {
+      const workoutId = await seedWorkout({
         exercises: { [SQUAT]: [[100, 5]] },
         finished: false,
       });
 
-      await finish(sessionId);
-      await finish(sessionId);
-      await expect(recordsOf(sessionId)).resolves.toStrictEqual([]);
+      await finish(workoutId);
+      await finish(workoutId);
+      await expect(recordsOf(workoutId)).resolves.toStrictEqual([]);
 
       // The baseline is still 100 × 5: a tie earns nothing, one more rep does
       await expect(
@@ -935,9 +935,9 @@ describe("personal records", () => {
           weight: "80",
         })
       );
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-      const { sessionId } = await finishWith({
+      const { workoutId } = await finishWith({
         exercises: { [SQUAT]: [[100.5, 5]] },
       });
 
@@ -947,7 +947,7 @@ describe("personal records", () => {
           await updateProfile(tx, owner, { measurement_system: "us" })
       );
       // 100.5 kg × 2.20462, rounded to 2 decimals
-      await expect(recordsOf(sessionId)).resolves.toStrictEqual([
+      await expect(recordsOf(workoutId)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 221.56 },
       ]);
 
@@ -956,7 +956,7 @@ describe("personal records", () => {
         async (tx) =>
           await updateProfile(tx, owner, { measurement_system: "metric" })
       );
-      await expect(recordsOf(sessionId)).resolves.toStrictEqual([
+      await expect(recordsOf(workoutId)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 100.5 },
       ]);
 
@@ -975,7 +975,7 @@ describe("personal records", () => {
     });
 
     it("is deleted with the User's data", async () => {
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
       await finishWith({ exercises: { [SQUAT]: [[105, 5]] } });
 
       await expect(countRecords()).resolves.toBe(1);
@@ -987,10 +987,10 @@ describe("personal records", () => {
       await expect(countRecords()).resolves.toBe(0);
     });
 
-    it("includes a log that is committing while the Workout Session finishes", async () => {
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+    it("includes a log that is committing while the Workout finishes", async () => {
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-      const sessionId = await seedSession({
+      const workoutId = await seedWorkout({
         exercises: { [SQUAT]: [[90, 5]] },
         finished: false,
       });
@@ -1003,7 +1003,7 @@ describe("personal records", () => {
             workoutExercises,
             eq(workoutExercises.id, workoutExerciseSets.workoutExerciseId)
           )
-          .where(eq(workoutExercises.workoutId, sessionId))
+          .where(eq(workoutExercises.workoutId, workoutId))
       );
 
       const gate = deferred();
@@ -1023,7 +1023,7 @@ describe("personal records", () => {
       });
 
       await ready.promise;
-      const finishing = finish(sessionId);
+      const finishing = finish(workoutId);
 
       try {
         // Give a finish that does not serialize with the log time to read the
@@ -1038,7 +1038,7 @@ describe("personal records", () => {
 
       const finishResult = await finishing;
       expect(finishResult.status).toBe("finished");
-      await expect(recordsOf(sessionId)).resolves.toStrictEqual([
+      await expect(recordsOf(workoutId)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 110 },
       ]);
     });
@@ -1054,7 +1054,7 @@ describe("personal records", () => {
           weight: "180",
         })
       );
-      await seedSession({ exercises: { [SQUAT]: [[185, 7]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[185, 7]] } });
       await asUser(
         owner,
         async (tx) =>
@@ -1082,65 +1082,65 @@ describe("personal records", () => {
     });
   });
 
-  describe("a Workout Session read with its records", () => {
-    /** Finishes the open session and reads it with its records, in one transaction. */
-    const finishAndRead = async (sessionId: string, userId = owner) =>
+  describe("a Workout read with its records", () => {
+    /** Finishes the open workout and reads it with its records, in one transaction. */
+    const finishAndRead = async (workoutId: string, userId = owner) =>
       await asUser(userId, async (tx) => {
-        const finished = await finishWorkoutSession(tx, sessionId);
+        const finished = await finishWorkout(tx, workoutId);
 
         if (finished.status !== "finished") {
-          throw new Error(`Workout Session ${sessionId} wasn't finished`);
+          throw new Error(`Workout ${workoutId} wasn't finished`);
         }
 
         return {
           finished,
-          read: await withPersonalRecords(tx, userId, finished.session),
+          read: await withPersonalRecords(tx, userId, finished.workout),
         };
       });
 
-    const readWithRecords = async (sessionId: string, userId = owner) =>
+    const readWithRecords = async (workoutId: string, userId = owner) =>
       await asUser(userId, async (tx) => {
-        const session = await getWorkoutSession(tx, sessionId);
+        const workout = await getWorkout(tx, workoutId);
 
-        return session === null
+        return workout === null
           ? null
-          : await withPersonalRecords(tx, userId, session);
+          : await withPersonalRecords(tx, userId, workout);
       });
 
     it("answers the records a finish awarded, read in the finish's own transaction", async () => {
-      await seedSession({
+      await seedWorkout({
         exercises: { [PULL_UP]: [[0, 8]], [SQUAT]: [[100, 5]] },
         startedAt: "2026-10-01T10:00:00Z",
       });
 
-      const sessionId = await seedSession({
+      const workoutId = await seedWorkout({
         exercises: { [SQUAT]: [[105, 5]], [PULL_UP]: [[0, 10]] },
         finished: false,
         startedAt: "2026-10-20T10:00:00Z",
       });
 
-      const { finished, read } = await finishAndRead(sessionId);
+      const { finished, read } = await finishAndRead(workoutId);
 
       expect(read.personal_records).toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 105 },
         { exercise_slug: PULL_UP, kind: "reps", reps: 10, weight: 0 },
       ]);
       expect(read).toStrictEqual({
-        ...finished.session,
+        ...finished.workout,
         personal_records: read.personal_records,
       });
-      // The services' own session read keeps its output.
-      expect(finished.session).not.toHaveProperty("personal_records");
-      await expect(readWithRecords(sessionId)).resolves.toStrictEqual(read);
-      await expect(recordsOf(sessionId)).resolves.toStrictEqual(
+      // The services' own workout read keeps its output.
+      expect(finished.workout).not.toHaveProperty("personal_records");
+      await expect(readWithRecords(workoutId)).resolves.toStrictEqual(read);
+      await expect(recordsOf(workoutId)).resolves.toStrictEqual(
         read.personal_records
       );
     });
 
     it("answers a bodyweight record with weight 0", async () => {
-      await seedSession({ exercises: { [PULL_UP]: [[0, 8]] } });
+      await seedWorkout({ exercises: { [PULL_UP]: [[0, 8]] } });
 
-      const sessionId = await seedSession({
+      const workoutId = await seedWorkout({
         exercises: {
           [PULL_UP]: [
             [null, 4],
@@ -1151,15 +1151,15 @@ describe("personal records", () => {
         startedAt: "2026-10-20T10:00:00Z",
       });
 
-      const { read } = await finishAndRead(sessionId);
+      const { read } = await finishAndRead(workoutId);
 
       expect(read.personal_records).toStrictEqual([
         { exercise_slug: PULL_UP, kind: "reps", reps: 12, weight: 0 },
       ]);
     });
 
-    it("answers an empty list for an open Workout Session and for a baseline", async () => {
-      const open = await seedSession({
+    it("answers an empty list for an open Workout and for a baseline", async () => {
+      const open = await seedWorkout({
         exercises: { [SQUAT]: [[100, 5]] },
         finished: false,
       });
@@ -1180,33 +1180,33 @@ describe("personal records", () => {
 
     it("never answers another User's records", async () => {
       const other = newUser("Other");
-      await seedSession({ exercises: { [SQUAT]: [[100, 5]] } });
+      await seedWorkout({ exercises: { [SQUAT]: [[100, 5]] } });
 
-      const sessionId = await seedSession({
+      const workoutId = await seedWorkout({
         exercises: { [SQUAT]: [[105, 5]] },
         finished: false,
         startedAt: "2026-10-20T10:00:00Z",
       });
 
-      const { finished, read } = await finishAndRead(sessionId);
+      const { finished, read } = await finishAndRead(workoutId);
 
       expect(read.personal_records).toHaveLength(1);
       // RLS hides them from the other User...
       await expect(
         asUser(
           other,
-          async (tx) => await withPersonalRecords(tx, other, finished.session)
+          async (tx) => await withPersonalRecords(tx, other, finished.workout)
         )
       ).resolves.toMatchObject({ personal_records: [] });
       // ...and the User id filter does too, where RLS doesn't apply.
       await expect(
         withService(
-          async (tx) => await withPersonalRecords(tx, other, finished.session)
+          async (tx) => await withPersonalRecords(tx, other, finished.workout)
         )
       ).resolves.toMatchObject({ personal_records: [] });
       await expect(
         withService(
-          async (tx) => await withPersonalRecords(tx, owner, finished.session)
+          async (tx) => await withPersonalRecords(tx, owner, finished.workout)
         )
       ).resolves.toStrictEqual(read);
     });
