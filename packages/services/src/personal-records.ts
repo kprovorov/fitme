@@ -34,8 +34,8 @@ export const lockPersonalRecordHistory = (tx: Transaction, userId: string) =>
     sql`select pg_advisory_xact_lock(hashtextextended(${`personal-records:${userId}`}, 0))`
   );
 
-/** A Personal record a Workout Session earned; its weight in the User's unit. */
-export interface WorkoutSessionPersonalRecord {
+/** A Personal record a Workout earned; its weight in the User's unit. */
+export interface WorkoutPersonalRecord {
   exercise_slug: string;
   kind: PersonalRecordKind;
   reps: number;
@@ -43,10 +43,10 @@ export interface WorkoutSessionPersonalRecord {
 }
 
 /**
- * The Personal records of the Workout Session `workouts.id` refers to
- * in the enclosing query, as a JSON array (empty for none), by Exercise slug.
+ * The Personal records of the Workout `workouts.id` refers to in the enclosing
+ * query, as a JSON array (empty for none), by Exercise slug.
  */
-export const personalRecordsOfSession = sql<WorkoutSessionPersonalRecord[]>`(
+export const personalRecordsOfWorkout = sql<WorkoutPersonalRecord[]>`(
   select coalesce(
     json_agg(
       json_build_object(

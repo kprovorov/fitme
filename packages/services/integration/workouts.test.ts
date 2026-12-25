@@ -15,17 +15,17 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
-  deleteWorkoutSession,
-  getWorkoutSession,
-  listWorkoutSessions,
+  deleteWorkout,
+  getWorkout,
+  listWorkouts,
   logSet,
-} from "../src/workout-sessions";
+} from "../src/workouts";
 import { deleteTestUsers } from "./delete-test-users";
 
 /**
- * The Workout Session services through asUser, against a local Supabase stack
- * via the Supavisor pooler as the fitme login. Made-up Clerk-style User ids,
- * unique per run.
+ * The Workout services through asUser, against a local Supabase stack via the
+ * Supavisor pooler as the fitme login. Made-up Clerk-style User ids, unique per
+ * run.
  */
 
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -45,10 +45,10 @@ const benchSlug = `test-sess-bench-${runId}`;
 const squatSlug = `test-sess-squat-${runId}`;
 
 interface Seeded {
-  finishedSessionId: string;
+  finishedWorkoutId: string;
   finishedSetId: string;
-  openSessionId: string;
-  /** The open session's sets: bench 1, bench 2, squat 1. */
+  openWorkoutId: string;
+  /** The open workout's sets: bench 1, bench 2, squat 1. */
   openSetIds: [string, string, string];
   planId: string;
   planSetId: string;
@@ -56,7 +56,7 @@ interface Seeded {
 }
 
 let seeded: Seeded;
-let intruderSessionId: string;
+let intruderWorkoutId: string;
 
 const seedOwner = async (): Promise<Seeded> =>
   await withService(async (tx) => {
@@ -65,7 +65,7 @@ const seedOwner = async (): Promise<Seeded> =>
       .values({
         frequency: 3,
         goal: "general",
-        name: "Sessions plan",
+        name: "Workouts plan",
         place: "gym",
         userId: owner,
       })
@@ -158,9 +158,9 @@ const seedOwner = async (): Promise<Seeded> =>
       .returning({ id: workoutExerciseSets.id });
 
     return {
-      finishedSessionId: finished.id,
+      finishedWorkoutId: finished.id,
       finishedSetId: finishedSet.id,
-      openSessionId: open.id,
+      openWorkoutId: open.id,
       openSetIds: [benchSet1.id, benchSet2.id, squatSet.id],
       planId: plan.id,
       planSetId: planSet.id,
@@ -178,20 +178,20 @@ const setRow = async (setId: string) =>
     return row;
   });
 
-const sessionExists = async (sessionId: string) =>
+const workoutExists = async (workoutId: string) =>
   await withService(async (tx) => {
     const rows = await tx
       .select({ id: workouts.id })
       .from(workouts)
-      .where(eq(workouts.id, sessionId));
+      .where(eq(workouts.id, workoutId));
 
     return rows.length > 0;
   });
 
-describe("workout sessions", () => {
+describe("Workout services", () => {
   beforeAll(async () => {
     seeded = await seedOwner();
-    [{ id: intruderSessionId }] = await withService((tx) =>
+    [{ id: intruderWorkoutId }] = await withService((tx) =>
       tx
         .insert(workouts)
         .values({ startedAt: "2026-10-03T10:00:00Z", userId: intruder })
@@ -203,24 +203,24 @@ describe("workout sessions", () => {
     await deleteTestUsers([owner, intruder, lifter, trainer]);
   });
 
-  describe("listing workout sessions", () => {
-    it("lists the User's sessions newest first with set counts", async () => {
+  describe("listing workouts", () => {
+    it("lists the User's workouts newest first with set counts", async () => {
       const page = await asUser(
         owner,
         async (tx) =>
-          await listWorkoutSessions(tx, { limit: 20, offset: 0, status: "all" })
+          await listWorkouts(tx, { limit: 20, offset: 0, status: "all" })
       );
 
       expect(page.total).toBe(2);
-      expect(page.sessions).toStrictEqual([
+      expect(page.workouts).toStrictEqual([
         {
           completed_rep_count: 0,
           exercise_count: 2,
           finished_at: null,
-          id: seeded.openSessionId,
+          id: seeded.openWorkoutId,
           logged_set_count: 0,
           personal_records: [],
-          plan: { id: seeded.planId, name: "Sessions plan" },
+          plan: { id: seeded.planId, name: "Workouts plan" },
           set_count: 3,
           started_at: timestampMatcher,
           status: "in_progress",
@@ -232,10 +232,10 @@ describe("workout sessions", () => {
           completed_rep_count: 8,
           exercise_count: 1,
           finished_at: "2026-10-01T11:00:00+00:00",
-          id: seeded.finishedSessionId,
+          id: seeded.finishedWorkoutId,
           logged_set_count: 1,
           personal_records: [],
-          plan: { id: seeded.planId, name: "Sessions plan" },
+          plan: { id: seeded.planId, name: "Workouts plan" },
           set_count: 1,
           started_at: "2026-10-01T10:00:00+00:00",
           status: "finished",
@@ -248,44 +248,44 @@ describe("workout sessions", () => {
 
     it("filters by status", async () => {
       const [open, finished] = await asUser(owner, async (tx) => [
-        await listWorkoutSessions(tx, {
+        await listWorkouts(tx, {
           limit: 20,
           offset: 0,
           status: "in_progress",
         }),
-        await listWorkoutSessions(tx, {
+        await listWorkouts(tx, {
           limit: 20,
           offset: 0,
           status: "finished",
         }),
       ]);
 
-      expect(open.sessions.map((session) => session.id)).toStrictEqual([
-        seeded.openSessionId,
+      expect(open.workouts.map((workout) => workout.id)).toStrictEqual([
+        seeded.openWorkoutId,
       ]);
       expect(open.total).toBe(1);
-      expect(finished.sessions.map((session) => session.id)).toStrictEqual([
-        seeded.finishedSessionId,
+      expect(finished.workouts.map((workout) => workout.id)).toStrictEqual([
+        seeded.finishedWorkoutId,
       ]);
       expect(finished.total).toBe(1);
     });
 
     it("pages, and returns an empty page past the end with the total", async () => {
       const [second, pastEnd] = await asUser(owner, async (tx) => [
-        await listWorkoutSessions(tx, { limit: 1, offset: 1, status: "all" }),
-        await listWorkoutSessions(tx, { limit: 10, offset: 5, status: "all" }),
+        await listWorkouts(tx, { limit: 1, offset: 1, status: "all" }),
+        await listWorkouts(tx, { limit: 10, offset: 5, status: "all" }),
       ]);
 
-      expect(second.sessions.map((session) => session.id)).toStrictEqual([
-        seeded.finishedSessionId,
+      expect(second.workouts.map((workout) => workout.id)).toStrictEqual([
+        seeded.finishedWorkoutId,
       ]);
       expect(second.total).toBe(2);
-      expect(pastEnd).toStrictEqual({ sessions: [], total: 2 });
+      expect(pastEnd).toStrictEqual({ workouts: [], total: 2 });
     });
 
-    it("totals each session's logged reps and weight × reps", async () => {
+    it("totals each workout's logged reps and weight × reps", async () => {
       const [lifted, empty] = await withService(async (tx) => {
-        const sessions = await tx
+        const inserted = await tx
           .insert(workouts)
           .values([
             {
@@ -304,7 +304,7 @@ describe("workout sessions", () => {
         const exercises = await tx
           .insert(workoutExercises)
           .values(
-            sessions.map(({ id }) => ({
+            inserted.map(({ id }) => ({
               exerciseSlug: benchSlug,
               order: 1,
               workoutId: id,
@@ -353,20 +353,20 @@ describe("workout sessions", () => {
           },
         ]);
 
-        return sessions;
+        return inserted;
       });
 
       const page = await asUser(
         lifter,
         async (tx) =>
-          await listWorkoutSessions(tx, {
+          await listWorkouts(tx, {
             limit: 20,
             offset: 0,
             status: "finished",
           })
       );
 
-      expect(page.sessions).toStrictEqual([
+      expect(page.workouts).toStrictEqual([
         expect.objectContaining({
           completed_rep_count: 15,
           id: lifted.id,
@@ -382,13 +382,13 @@ describe("workout sessions", () => {
       ]);
     });
 
-    it("lists each session's trained Exercises with their positive-rep set counts", async () => {
+    it("lists each workout's trained Exercises with their positive-rep set counts", async () => {
       const curlSlug = `test-sess-curl-${runId}`;
       const rowSlug = `test-sess-row-${runId}`;
       const logged = "2026-10-07T10:30:00Z";
 
       const [trained, untrained] = await withService(async (tx) => {
-        const sessions = await tx
+        const inserted = await tx
           .insert(workouts)
           .values([
             {
@@ -407,38 +407,38 @@ describe("workout sessions", () => {
         const [squatFirst, curl, squatAgain, row, bench, emptyBench] = await tx
           .insert(workoutExercises)
           .values([
-            // The same Exercise twice in one session: its sets add up.
+            // The same Exercise twice in one workout: its sets add up.
             {
               exerciseSlug: squatSlug,
               order: 1,
-              workoutId: sessions[0].id,
+              workoutId: inserted[0].id,
             },
             {
               exerciseSlug: curlSlug,
               order: 2,
-              workoutId: sessions[0].id,
+              workoutId: inserted[0].id,
             },
             {
               exerciseSlug: squatSlug,
               order: 3,
-              workoutId: sessions[0].id,
+              workoutId: inserted[0].id,
             },
             // Ties curl's count: ties go by slug.
             {
               exerciseSlug: rowSlug,
               order: 4,
-              workoutId: sessions[0].id,
+              workoutId: inserted[0].id,
             },
             // No positive-rep set: left out.
             {
               exerciseSlug: benchSlug,
               order: 5,
-              workoutId: sessions[0].id,
+              workoutId: inserted[0].id,
             },
             {
               exerciseSlug: benchSlug,
               order: 1,
-              workoutId: sessions[1].id,
+              workoutId: inserted[1].id,
             },
           ])
           .returning({ id: workoutExercises.id });
@@ -491,17 +491,17 @@ describe("workout sessions", () => {
           },
         ]);
 
-        return sessions;
+        return inserted;
       });
 
       const page = await asUser(
         trainer,
         async (tx) =>
-          await listWorkoutSessions(tx, { limit: 20, offset: 0, status: "all" })
+          await listWorkouts(tx, { limit: 20, offset: 0, status: "all" })
       );
 
       expect(
-        page.sessions.map(({ id, trained_exercises }) => ({
+        page.workouts.map(({ id, trained_exercises }) => ({
           id,
           trained_exercises,
         }))
@@ -518,17 +518,17 @@ describe("workout sessions", () => {
       ]);
     });
 
-    it("never lists another User's sessions", async () => {
+    it("never lists another User's workouts", async () => {
       const page = await asUser(
         intruder,
         async (tx) =>
-          await listWorkoutSessions(tx, { limit: 20, offset: 0, status: "all" })
+          await listWorkouts(tx, { limit: 20, offset: 0, status: "all" })
       );
 
       expect(page).toStrictEqual({
-        sessions: [
+        workouts: [
           expect.objectContaining({
-            id: intruderSessionId,
+            id: intruderWorkoutId,
             plan: null,
             trained_exercises: [],
             routine: null,
@@ -539,14 +539,14 @@ describe("workout sessions", () => {
     });
   });
 
-  describe("reading a workout session", () => {
-    it("returns the session with its exercises and sets in order", async () => {
-      const session = await asUser(
+  describe("reading a workout", () => {
+    it("returns the workout with its exercises and sets in order", async () => {
+      const workout = await asUser(
         owner,
-        async (tx) => await getWorkoutSession(tx, seeded.openSessionId)
+        async (tx) => await getWorkout(tx, seeded.openWorkoutId)
       );
 
-      expect(session).toStrictEqual({
+      expect(workout).toStrictEqual({
         exercises: [
           {
             exercise_slug: benchSlug,
@@ -580,25 +580,25 @@ describe("workout sessions", () => {
           },
         ],
         finished_at: null,
-        id: seeded.openSessionId,
-        plan: { id: seeded.planId, name: "Sessions plan" },
+        id: seeded.openWorkoutId,
+        plan: { id: seeded.planId, name: "Workouts plan" },
         started_at: "2026-10-02T10:00:00.123456+00:00",
         status: "in_progress",
         routine: { id: seeded.routineId, name: "Day A" },
       });
     });
 
-    it("returns a finished session with its logged sets", async () => {
-      const session = await asUser(
+    it("returns a finished workout with its logged sets", async () => {
+      const workout = await asUser(
         owner,
-        async (tx) => await getWorkoutSession(tx, seeded.finishedSessionId)
+        async (tx) => await getWorkout(tx, seeded.finishedWorkoutId)
       );
 
-      expect(session).toMatchObject({
+      expect(workout).toMatchObject({
         finished_at: "2026-10-01T11:00:00+00:00",
         status: "finished",
       });
-      expect(session?.exercises[0]?.sets).toStrictEqual([
+      expect(workout?.exercises[0]?.sets).toStrictEqual([
         expect.objectContaining({
           logged_at: "2026-10-01T10:30:00+00:00",
           note: null,
@@ -608,10 +608,10 @@ describe("workout sessions", () => {
       ]);
     });
 
-    it("returns null for another User's session or an unknown id", async () => {
+    it("returns null for another User's workout or an unknown id", async () => {
       const [foreign, unknown] = await asUser(intruder, async (tx) => [
-        await getWorkoutSession(tx, seeded.openSessionId),
-        await getWorkoutSession(tx, randomUUID()),
+        await getWorkout(tx, seeded.openWorkoutId),
+        await getWorkout(tx, randomUUID()),
       ]);
 
       expect(foreign).toBeNull();
@@ -620,7 +620,7 @@ describe("workout sessions", () => {
   });
 
   describe("logging a set", () => {
-    it("logs a set in the User's open session and overwrites it when logged again", async () => {
+    it("logs a set in the User's open workout and overwrites it when logged again", async () => {
       const [setId] = seeded.openSetIds;
       await asUser(
         owner,
@@ -654,7 +654,7 @@ describe("workout sessions", () => {
       });
     });
 
-    it("leaves a set of a finished session as it was", async () => {
+    it("leaves a set of a finished workout as it was", async () => {
       const result = await asUser(
         owner,
         async (tx) =>
@@ -667,8 +667,8 @@ describe("workout sessions", () => {
 
       expect(result).toStrictEqual({
         finishedAt: "2026-10-01T11:00:00+00:00",
-        sessionId: seeded.finishedSessionId,
-        status: "session_finished",
+        workoutId: seeded.finishedWorkoutId,
+        status: "workout_finished",
       });
       await expect(setRow(seeded.finishedSetId)).resolves.toMatchObject({
         repsCompleted: 8,
@@ -712,35 +712,35 @@ describe("workout sessions", () => {
     });
   });
 
-  describe("deleting a workout session", () => {
-    it("never deletes another User's session", async () => {
+  describe("deleting a workout", () => {
+    it("never deletes another User's workout", async () => {
       await expect(
         asUser(
           intruder,
-          async (tx) => await deleteWorkoutSession(tx, seeded.finishedSessionId)
+          async (tx) => await deleteWorkout(tx, seeded.finishedWorkoutId)
         )
       ).resolves.toBeFalsy();
       await expect(
-        sessionExists(seeded.finishedSessionId)
+        workoutExists(seeded.finishedWorkoutId)
       ).resolves.toBeTruthy();
     });
 
-    it("deletes the User's session with its sets, then finds nothing", async () => {
+    it("deletes the User's workout with its sets, then finds nothing", async () => {
       await expect(
         asUser(
           owner,
-          async (tx) => await deleteWorkoutSession(tx, seeded.finishedSessionId)
+          async (tx) => await deleteWorkout(tx, seeded.finishedWorkoutId)
         )
       ).resolves.toBeTruthy();
       await expect(
-        sessionExists(seeded.finishedSessionId)
+        workoutExists(seeded.finishedWorkoutId)
       ).resolves.toBeFalsy();
       await expect(setRow(seeded.finishedSetId)).resolves.toBeUndefined();
 
       await expect(
         asUser(
           owner,
-          async (tx) => await deleteWorkoutSession(tx, seeded.finishedSessionId)
+          async (tx) => await deleteWorkout(tx, seeded.finishedWorkoutId)
         )
       ).resolves.toBeFalsy();
     });

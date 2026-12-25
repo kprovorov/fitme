@@ -14,22 +14,20 @@ import {
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  finishWorkoutSession,
-  startWorkoutSession,
-} from "../src/workout-sessions";
+import { finishWorkout, startWorkout } from "../src/workouts";
 import { deleteTestUsers } from "./delete-test-users";
 
 /**
- * Starting and finishing Workout Sessions through asUser, against a local Supabase stack via
- * the Supavisor pooler as the fitme login. Made-up Clerk-style User ids, unique per run.
+ * Starting and finishing Workouts through asUser, against a local Supabase
+ * stack via the Supavisor pooler as the fitme login. Made-up Clerk-style User
+ * ids, unique per run.
  */
 
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
 
 /**
- * A fresh owner per test: a User has at most one open Workout Session, so a
- * test's leftover open session would refuse the next test's start.
+ * A fresh owner per test: a User has at most one open Workout, so a test's
+ * leftover open workout would refuse the next test's start.
  */
 const owners: string[] = [];
 let owner = "";
@@ -120,7 +118,7 @@ const seedTemplate = async (routineId: string) =>
     return { pressSlug, squatSlug };
   });
 
-const sessionsOf = async (routineId: string) =>
+const workoutsOf = async (routineId: string) =>
   await withService((tx) =>
     tx
       .select({
@@ -133,30 +131,30 @@ const sessionsOf = async (routineId: string) =>
   );
 
 const start = async (routineId: string, userId = owner) =>
-  await asUser(userId, async (tx) => await startWorkoutSession(tx, routineId));
+  await asUser(userId, async (tx) => await startWorkout(tx, routineId));
 
-const startedSessionId = async (routineId: string, userId = owner) => {
+const startedWorkoutId = async (routineId: string, userId = owner) => {
   const result = await start(routineId, userId);
 
   if (result.status !== "started") {
-    throw new Error(`Expected a session, got ${result.status}`);
+    throw new Error(`Expected a workout, got ${result.status}`);
   }
 
-  return result.session.id;
+  return result.workout.id;
 };
 
-const closeDirectly = async (sessionId: string) =>
+const closeDirectly = async (workoutId: string) =>
   await withService((tx) =>
     tx
       .update(workouts)
       .set({ finishedAt: "2026-10-01T12:00:00Z" })
-      .where(eq(workouts.id, sessionId))
+      .where(eq(workouts.id, workoutId))
   );
 
-/** An open session of the owner on `routineId` (or none), started an hour ago. */
-const seedOpenSession = async (planId: string, routineId: string | null) =>
+/** An open workout of the owner on `routineId` (or none), started an hour ago. */
+const seedOpenWorkout = async (planId: string, routineId: string | null) =>
   await withService(async (tx) => {
-    const [session] = await tx
+    const [workout] = await tx
       .insert(workouts)
       .values({
         createdAt: "2026-10-01T10:00:00Z",
@@ -168,10 +166,10 @@ const seedOpenSession = async (planId: string, routineId: string | null) =>
       })
       .returning({ id: workouts.id });
 
-    return session.id;
+    return workout.id;
   });
 
-const openSessionsOf = async (userId: string) =>
+const openWorkoutsOf = async (userId: string) =>
   await withService((tx) =>
     tx
       .select({ id: workouts.id, routineId: workouts.routineId })
@@ -179,8 +177,8 @@ const openSessionsOf = async (userId: string) =>
       .where(and(eq(workouts.userId, userId), isNull(workouts.finishedAt)))
   );
 
-const finish = async (sessionId: string, userId = owner) =>
-  await asUser(userId, async (tx) => await finishWorkoutSession(tx, sessionId));
+const finish = async (workoutId: string, userId = owner) =>
+  await asUser(userId, async (tx) => await finishWorkout(tx, workoutId));
 
 const routineOrders = async (planId: string) =>
   await withService(async (tx) => {
@@ -193,7 +191,7 @@ const routineOrders = async (planId: string) =>
     return rows.map(({ name, order }) => [name, order]);
   });
 
-const sessionTimes = async (sessionId: string) =>
+const workoutTimes = async (workoutId: string) =>
   await withService(async (tx) => {
     const [row] = await tx
       .select({
@@ -201,14 +199,14 @@ const sessionTimes = async (sessionId: string) =>
         updatedAt: workouts.updatedAt,
       })
       .from(workouts)
-      .where(eq(workouts.id, sessionId));
+      .where(eq(workouts.id, workoutId));
 
     return row;
   });
 
 const THREE_DAYS = { W1: 1, W2: 2, W3: 3 };
 
-describe("workout session lifecycle", () => {
+describe("workout lifecycle", () => {
   beforeEach(() => {
     owner = `user_svcLifeOwner${runId}${owners.length}`;
     owners.push(owner);
@@ -218,8 +216,8 @@ describe("workout session lifecycle", () => {
     await deleteTestUsers([...owners, intruder, elsewhere]);
   });
 
-  describe("starting Workout Sessions", () => {
-    it("copies the Routine's exercises and sets into a new open session", async () => {
+  describe("starting Workouts", () => {
+    it("copies the Routine's exercises and sets into a new open workout", async () => {
       const { planId, routineIds } = await seedPlan({ "Day A": 1 });
       const routineId = routineIds["Day A"];
       const { pressSlug, squatSlug } = await seedTemplate(routineId);
@@ -228,7 +226,7 @@ describe("workout session lifecycle", () => {
 
       expect(result).toMatchObject({
         resumed: false,
-        session: {
+        workout: {
           finished_at: null,
           plan: { id: planId, name: "Lifecycle plan" },
           status: "in_progress",
@@ -242,7 +240,7 @@ describe("workout session lifecycle", () => {
       }
 
       expect(
-        result.session.exercises.map(({ exercise_slug, order, sets }) => ({
+        result.workout.exercises.map(({ exercise_slug, order, sets }) => ({
           exerciseSlug: exercise_slug,
           order,
           sets: sets.map((set) => ({
@@ -285,12 +283,12 @@ describe("workout session lifecycle", () => {
           ],
         },
       ]);
-      await expect(sessionsOf(routineId)).resolves.toStrictEqual([
-        { finishedAt: null, id: result.session.id, userId: owner },
+      await expect(workoutsOf(routineId)).resolves.toStrictEqual([
+        { finishedAt: null, id: result.workout.id, userId: owner },
       ]);
     });
 
-    it("resumes the open session instead of starting another", async () => {
+    it("resumes the open workout instead of starting another", async () => {
       const { routineIds } = await seedPlan({ "Day A": 1 });
       const routineId = routineIds["Day A"];
       await seedTemplate(routineId);
@@ -300,9 +298,9 @@ describe("workout session lifecycle", () => {
 
       expect(first).toMatchObject({ resumed: false, status: "started" });
       expect(second).toStrictEqual({ ...first, resumed: true });
-      await expect(sessionsOf(routineId)).resolves.toHaveLength(1);
+      await expect(workoutsOf(routineId)).resolves.toHaveLength(1);
 
-      const sessionExercises = await withService((tx) =>
+      const copiedExercises = await withService((tx) =>
         tx
           .select({ id: workoutExercises.id })
           .from(workoutExercises)
@@ -310,24 +308,24 @@ describe("workout session lifecycle", () => {
           .where(eq(workouts.routineId, routineId))
       );
 
-      expect(sessionExercises).toHaveLength(2);
+      expect(copiedExercises).toHaveLength(2);
 
-      const sessionSets = await withService((tx) =>
+      const copiedSets = await withService((tx) =>
         tx
           .select({ id: workoutExerciseSets.id })
           .from(workoutExerciseSets)
           .where(
             inArray(
               workoutExerciseSets.workoutExerciseId,
-              sessionExercises.map(({ id }) => id)
+              copiedExercises.map(({ id }) => id)
             )
           )
       );
 
-      expect(sessionSets).toHaveLength(3);
+      expect(copiedSets).toHaveLength(3);
     });
 
-    it("never creates two open sessions for concurrent starts", async () => {
+    it("never creates two open workouts for concurrent starts", async () => {
       const { routineIds } = await seedPlan({ "Day A": 1 });
       const routineId = routineIds["Day A"];
       await seedTemplate(routineId);
@@ -340,7 +338,7 @@ describe("workout session lifecycle", () => {
 
       const ids = new Set(
         results.map((result) =>
-          result.status === "started" ? result.session.id : result.status
+          result.status === "started" ? result.workout.id : result.status
         )
       );
 
@@ -348,26 +346,26 @@ describe("workout session lifecycle", () => {
       expect(
         results.filter((result) => "resumed" in result && !result.resumed)
       ).toHaveLength(1);
-      const [only] = await sessionsOf(routineId);
+      const [only] = await workoutsOf(routineId);
       expect(ids.has(only.id)).toBeTruthy();
-      await expect(sessionsOf(routineId)).resolves.toHaveLength(1);
+      await expect(workoutsOf(routineId)).resolves.toHaveLength(1);
 
-      // every start returns the copied exercises, not a half-built session
+      // every start returns the copied exercises, not a half-built workout
       expect(
         results.map((result) =>
-          result.status === "started" ? result.session.exercises.length : null
+          result.status === "started" ? result.workout.exercises.length : null
         )
       ).toStrictEqual([2, 2, 2]);
     });
 
-    it("starts a fresh session once the open one is finished or closed directly", async () => {
+    it("starts a fresh workout once the open one is finished or closed directly", async () => {
       const { routineIds } = await seedPlan({ "Day A": 1 });
       const routineId = routineIds["Day A"];
       await seedTemplate(routineId);
 
-      const first = await startedSessionId(routineId);
+      const first = await startedWorkoutId(routineId);
       await closeDirectly(first);
-      const second = await startedSessionId(routineId);
+      const second = await startedWorkoutId(routineId);
       await closeDirectly(second);
       const third = await start(routineId);
 
@@ -378,8 +376,8 @@ describe("workout session lifecycle", () => {
         return;
       }
 
-      expect([first, second]).not.toContain(third.session.id);
-      expect(third.session.exercises).toHaveLength(2);
+      expect([first, second]).not.toContain(third.workout.id);
+      expect(third.workout.exercises).toHaveLength(2);
 
       const open = await withService((tx) =>
         tx
@@ -390,7 +388,7 @@ describe("workout session lifecycle", () => {
           )
       );
 
-      expect(open).toStrictEqual([{ id: third.session.id }]);
+      expect(open).toStrictEqual([{ id: third.workout.id }]);
     });
 
     it("refuses a Routine of a soft-deleted Plan", async () => {
@@ -400,7 +398,7 @@ describe("workout session lifecycle", () => {
       await expect(start(routineId)).resolves.toStrictEqual({
         status: "not_found",
       });
-      await expect(sessionsOf(routineId)).resolves.toStrictEqual([]);
+      await expect(workoutsOf(routineId)).resolves.toStrictEqual([]);
     });
 
     it("refuses another User's Routine", async () => {
@@ -410,7 +408,7 @@ describe("workout session lifecycle", () => {
       await expect(start(routineId, intruder)).resolves.toStrictEqual({
         status: "not_found",
       });
-      await expect(sessionsOf(routineId)).resolves.toStrictEqual([]);
+      await expect(workoutsOf(routineId)).resolves.toStrictEqual([]);
     });
 
     it("refuses an unknown Routine", async () => {
@@ -419,10 +417,10 @@ describe("workout session lifecycle", () => {
       });
     });
 
-    it("starts its own session next to an open session owned by another id", async () => {
+    it("starts its own workout next to an open workout owned by another id", async () => {
       const { planId, routineIds } = await seedPlan({ "Day A": 1 });
       const routineId = routineIds["Day A"];
-      const elsewhereSessionId: unknown = expect.any(String);
+      const elsewhereWorkoutId: unknown = expect.any(String);
       await withService((tx) =>
         tx.insert(workouts).values({
           planId,
@@ -435,12 +433,12 @@ describe("workout session lifecycle", () => {
       const result = await start(routineId);
 
       expect(result).toMatchObject({ resumed: false, status: "started" });
-      await expect(sessionsOf(routineId)).resolves.toStrictEqual(
+      await expect(workoutsOf(routineId)).resolves.toStrictEqual(
         expect.arrayContaining([
-          { finishedAt: null, id: elsewhereSessionId, userId: elsewhere },
+          { finishedAt: null, id: elsewhereWorkoutId, userId: elsewhere },
           {
             finishedAt: null,
-            id: result.status === "started" ? result.session.id : "",
+            id: result.status === "started" ? result.workout.id : "",
             userId: owner,
           },
         ])
@@ -448,61 +446,61 @@ describe("workout session lifecycle", () => {
     });
   });
 
-  describe("startWorkoutSession, one open Workout Session per User", () => {
+  describe("startWorkout, one open Workout per User", () => {
     it("refuses another Routine while one is open, naming it, with nothing written", async () => {
       const { routineIds } = await seedPlan({ "Day A": 1, "Day B": 2 });
       await seedTemplate(routineIds["Day B"]);
-      const openId = await startedSessionId(routineIds["Day A"]);
+      const openId = await startedWorkoutId(routineIds["Day A"]);
 
       await expect(start(routineIds["Day B"])).resolves.toStrictEqual({
-        sessionId: openId,
-        status: "session_in_progress",
+        workoutId: openId,
+        status: "workout_in_progress",
         routineName: "Day A",
       });
-      await expect(sessionsOf(routineIds["Day B"])).resolves.toStrictEqual([]);
-      await expect(openSessionsOf(owner)).resolves.toStrictEqual([
+      await expect(workoutsOf(routineIds["Day B"])).resolves.toStrictEqual([]);
+      await expect(openWorkoutsOf(owner)).resolves.toStrictEqual([
         { id: openId, routineId: routineIds["Day A"] },
       ]);
     });
 
-    it("still resumes the open Routine's own session", async () => {
+    it("still resumes the open Routine's own workout", async () => {
       const { routineIds } = await seedPlan({ "Day A": 1, "Day B": 2 });
-      const openId = await startedSessionId(routineIds["Day A"]);
+      const openId = await startedWorkoutId(routineIds["Day A"]);
       await start(routineIds["Day B"]);
 
       await expect(start(routineIds["Day A"])).resolves.toMatchObject({
         resumed: true,
-        session: { id: openId },
+        workout: { id: openId },
         status: "started",
       });
     });
 
-    it("starts another Routine once the open session is finished", async () => {
+    it("starts another Routine once the open workout is finished", async () => {
       const { routineIds } = await seedPlan({ "Day A": 1, "Day B": 2 });
-      const first = await startedSessionId(routineIds["Day A"]);
-      await asUser(owner, async (tx) => await finishWorkoutSession(tx, first));
+      const first = await startedWorkoutId(routineIds["Day A"]);
+      await asUser(owner, async (tx) => await finishWorkout(tx, first));
 
       const result = await start(routineIds["Day B"]);
 
       expect(result).toMatchObject({
         resumed: false,
-        session: { routine: { id: routineIds["Day B"] } },
+        workout: { routine: { id: routineIds["Day B"] } },
         status: "started",
       });
     });
 
-    it("refuses with no Routine name when the open session's Routine is gone", async () => {
+    it("refuses with no Routine name when the open workout's Routine is gone", async () => {
       const { planId, routineIds } = await seedPlan({ "Day A": 1 });
-      const orphanId = await seedOpenSession(planId, null);
+      const orphanId = await seedOpenWorkout(planId, null);
 
       await expect(start(routineIds["Day A"])).resolves.toStrictEqual({
-        sessionId: orphanId,
-        status: "session_in_progress",
+        workoutId: orphanId,
+        status: "workout_in_progress",
         routineName: null,
       });
     });
 
-    it("leaves exactly one open session for concurrent starts of different Routines", async () => {
+    it("leaves exactly one open workout for concurrent starts of different Routines", async () => {
       const names = ["Day A", "Day B", "Day C"];
 
       const { routineIds } = await seedPlan({
@@ -523,14 +521,14 @@ describe("workout session lifecycle", () => {
         names.map(async (name) => await start(routineIds[name]))
       );
 
-      const open = await openSessionsOf(owner);
+      const open = await openWorkoutsOf(owner);
       expect(open).toHaveLength(1);
       const [winner] = open;
       const started = results.filter((result) => result.status === "started");
       expect(started).toHaveLength(1);
       expect(started[0]).toMatchObject({
         resumed: false,
-        session: { id: winner.id },
+        workout: { id: winner.id },
       });
 
       const winnerName = names.find(
@@ -541,18 +539,18 @@ describe("workout session lifecycle", () => {
         (each) => each.status !== "started"
       )) {
         expect(result).toStrictEqual({
-          sessionId: winner.id,
-          status: "session_in_progress",
+          workoutId: winner.id,
+          status: "workout_in_progress",
           routineName: winnerName,
         });
       }
 
       // the winner's copy is complete, and the losers wrote nothing
       expect(
-        started[0].status === "started" && started[0].session.exercises
+        started[0].status === "started" && started[0].workout.exercises
       ).toHaveLength(2);
 
-      const sessionExercises = await withService((tx) =>
+      const copiedExercises = await withService((tx) =>
         tx
           .select({ id: workoutExercises.id })
           .from(workoutExercises)
@@ -560,16 +558,16 @@ describe("workout session lifecycle", () => {
           .where(eq(workouts.userId, owner))
       );
 
-      expect(sessionExercises).toHaveLength(2);
+      expect(copiedExercises).toHaveLength(2);
     });
 
-    it("is never blocked by another User's open session", async () => {
+    it("is never blocked by another User's open workout", async () => {
       const { routineIds: theirs } = await seedPlan(
         { "Day A": 1 },
         { userId: intruder }
       );
 
-      await startedSessionId(theirs["Day A"], intruder);
+      await startedWorkoutId(theirs["Day A"], intruder);
       const { routineIds } = await seedPlan({ "Day A": 1 });
 
       await expect(start(routineIds["Day A"])).resolves.toMatchObject({
@@ -579,20 +577,20 @@ describe("workout session lifecycle", () => {
     });
   });
 
-  describe("finishing Workout Sessions", () => {
-    it("finishes an open session and moves its Routine to the end of the Plan", async () => {
+  describe("finishing Workouts", () => {
+    it("finishes an open workout and moves its Routine to the end of the Plan", async () => {
       const { planId, routineIds } = await seedPlan(THREE_DAYS);
-      const sessionId = await seedOpenSession(planId, routineIds.W1);
+      const workoutId = await seedOpenWorkout(planId, routineIds.W1);
 
-      const result = await finish(sessionId);
+      const result = await finish(workoutId);
 
       expect(result).toMatchObject({
         alreadyFinished: false,
         rotated: true,
-        session: { id: sessionId, status: "finished" },
+        workout: { id: workoutId, status: "finished" },
         status: "finished",
       });
-      const times = await sessionTimes(sessionId);
+      const times = await workoutTimes(workoutId);
       expect(times.finishedAt).not.toBeNull();
       expect(times.updatedAt).toBe(times.finishedAt);
       await expect(routineOrders(planId)).resolves.toStrictEqual([
@@ -604,8 +602,8 @@ describe("workout session lifecycle", () => {
 
     it("changes nothing when called again", async () => {
       const { planId, routineIds } = await seedPlan(THREE_DAYS);
-      const sessionId = await seedOpenSession(planId, routineIds.W1);
-      await finish(sessionId);
+      const workoutId = await seedOpenWorkout(planId, routineIds.W1);
+      await finish(workoutId);
       // Put W1 back first so a second rotation would be visible.
       await withService(async (tx) => {
         let reordered: Promise<unknown> = Promise.resolve();
@@ -622,17 +620,17 @@ describe("workout session lifecycle", () => {
 
         await reordered;
       });
-      const before = await sessionTimes(sessionId);
+      const before = await workoutTimes(workoutId);
 
-      const result = await finish(sessionId);
+      const result = await finish(workoutId);
 
       expect(result).toMatchObject({
         alreadyFinished: true,
         rotated: false,
-        session: { id: sessionId, status: "finished" },
+        workout: { id: workoutId, status: "finished" },
         status: "finished",
       });
-      await expect(sessionTimes(sessionId)).resolves.toStrictEqual(before);
+      await expect(workoutTimes(workoutId)).resolves.toStrictEqual(before);
       await expect(routineOrders(planId)).resolves.toStrictEqual([
         ["W1", 1],
         ["W2", 2],
@@ -640,20 +638,20 @@ describe("workout session lifecycle", () => {
       ]);
     });
 
-    it("finishes without rotating when the session's Routine was removed", async () => {
+    it("finishes without rotating when the workout's Routine was removed", async () => {
       const { planId, routineIds } = await seedPlan(THREE_DAYS);
-      const sessionId = await seedOpenSession(planId, routineIds.W1);
+      const workoutId = await seedOpenWorkout(planId, routineIds.W1);
       // As update_plan does when it replaces the Routines
       await withService((tx) =>
         tx.delete(routines).where(eq(routines.id, routineIds.W1))
       );
 
-      const result = await finish(sessionId);
+      const result = await finish(workoutId);
 
       expect(result).toMatchObject({
         alreadyFinished: false,
         rotated: false,
-        session: { id: sessionId, status: "finished", routine: null },
+        workout: { id: workoutId, status: "finished", routine: null },
         status: "finished",
       });
       await expect(routineOrders(planId)).resolves.toStrictEqual([
@@ -662,16 +660,16 @@ describe("workout session lifecycle", () => {
       ]);
     });
 
-    it("finishes a session that never had a Routine without rotating", async () => {
+    it("finishes a workout that never had a Routine without rotating", async () => {
       const { planId } = await seedPlan(THREE_DAYS);
-      const sessionId = await seedOpenSession(planId, null);
+      const workoutId = await seedOpenWorkout(planId, null);
 
-      await expect(finish(sessionId)).resolves.toMatchObject({
+      await expect(finish(workoutId)).resolves.toMatchObject({
         alreadyFinished: false,
         rotated: false,
         status: "finished",
       });
-      const times = await sessionTimes(sessionId);
+      const times = await workoutTimes(workoutId);
       expect(times.finishedAt).not.toBeNull();
       await expect(routineOrders(planId)).resolves.toStrictEqual([
         ["W1", 1],
@@ -680,14 +678,14 @@ describe("workout session lifecycle", () => {
       ]);
     });
 
-    it("refuses another User's session", async () => {
+    it("refuses another User's workout", async () => {
       const { planId, routineIds } = await seedPlan(THREE_DAYS);
-      const sessionId = await seedOpenSession(planId, routineIds.W2);
+      const workoutId = await seedOpenWorkout(planId, routineIds.W2);
 
-      await expect(finish(sessionId, intruder)).resolves.toStrictEqual({
+      await expect(finish(workoutId, intruder)).resolves.toStrictEqual({
         status: "not_found",
       });
-      const times = await sessionTimes(sessionId);
+      const times = await workoutTimes(workoutId);
       expect(times.finishedAt).toBeNull();
       await expect(routineOrders(planId)).resolves.toStrictEqual([
         ["W1", 1],
@@ -696,7 +694,7 @@ describe("workout session lifecycle", () => {
       ]);
     });
 
-    it("refuses an unknown session", async () => {
+    it("refuses an unknown workout", async () => {
       await expect(finish(randomUUID())).resolves.toStrictEqual({
         status: "not_found",
       });
@@ -704,9 +702,9 @@ describe("workout session lifecycle", () => {
 
     it("renumbers a Plan with gaps in its Routine order from 1", async () => {
       const { planId, routineIds } = await seedPlan({ X1: 1, X2: 5, X3: 9 });
-      const sessionId = await seedOpenSession(planId, routineIds.X2);
+      const workoutId = await seedOpenWorkout(planId, routineIds.X2);
 
-      await expect(finish(sessionId)).resolves.toMatchObject({ rotated: true });
+      await expect(finish(workoutId)).resolves.toMatchObject({ rotated: true });
       await expect(routineOrders(planId)).resolves.toStrictEqual([
         ["X1", 1],
         ["X3", 2],
@@ -714,24 +712,24 @@ describe("workout session lifecycle", () => {
       ]);
     });
 
-    it("lets a started session be finished and a fresh one started", async () => {
+    it("lets a started workout be finished and a fresh one started", async () => {
       const { routineIds } = await seedPlan({ "Day A": 1 });
       const routineId = routineIds["Day A"];
       await seedTemplate(routineId);
-      const first = await startedSessionId(routineId);
+      const first = await startedWorkoutId(routineId);
 
       await expect(finish(first)).resolves.toMatchObject({ rotated: true });
       const second = await start(routineId);
 
       expect(second).toMatchObject({ resumed: false, status: "started" });
-      expect(second.status === "started" && second.session.id).not.toBe(first);
+      expect(second.status === "started" && second.workout.id).not.toBe(first);
     });
 
-    it("serializes concurrent finishes of one session, rotating once", async () => {
+    it("serializes concurrent finishes of one workout, rotating once", async () => {
       const { planId, routineIds } = await seedPlan(THREE_DAYS);
-      const sessionId = await seedOpenSession(planId, routineIds.W1);
+      const workoutId = await seedOpenWorkout(planId, routineIds.W1);
 
-      const results = await Promise.all([finish(sessionId), finish(sessionId)]);
+      const results = await Promise.all([finish(workoutId), finish(workoutId)]);
 
       expect(
         results

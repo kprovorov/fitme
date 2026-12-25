@@ -17,7 +17,8 @@
     "./plans": "./src/plans.ts",
     "./profile": "./src/profile.ts",
     "./weekly-goals": "./src/weekly-goals.ts",
-    "./workout-sessions": "./src/workout-sessions.ts"
+    "./workout-sessions": "./src/workout-sessions.ts",
+    "./workouts": "./src/workouts.ts"
   },
   "scripts": {
     "test:integration": "vitest run --config vitest.integration.config.ts",
