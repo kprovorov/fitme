@@ -67,15 +67,14 @@ const toNumber = (value: string | null) =>
   value === null ? null : Number(value);
 
 /**
- * Awards the Personal records Workout `workoutId` of `userId` earned,
- * in `tx` (from `asUser`, or `withService` for a Forgotten Workout,
- * after finish has claimed it, or during historical
- * initialization): per Exercise, its best usable set against the best usable
- * result of that Exercise in the User's other finished Workouts,
- * restricted to earlier finish order for chronological replay, whatever the
- * Plan (`personalRecordFor`, ADR 0015). Weights compare as
- * stored, all in the User's unit, which the caller has share-locked.
- * A repeat writes nothing: one record per Exercise per Workout.
+ * Awards the Personal records the Workout `workoutId` of `userId` earned, in
+ * `tx` (from `asUser`, or `withService` for a Forgotten Workout, after finish
+ * has claimed it, or during historical initialization): per Exercise, its best
+ * usable set against the best usable result of that Exercise in the User's
+ * other finished Workouts, restricted to earlier finish order for chronological
+ * replay, whatever the Plan (`personalRecordFor`, ADR 0015). Weights compare as
+ * stored, all in the User's unit, which the caller has share-locked. A repeat
+ * writes nothing: one record per Exercise per Workout.
  */
 export const awardPersonalRecords = async (
   tx: Transaction,

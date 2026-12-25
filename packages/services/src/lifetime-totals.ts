@@ -10,10 +10,9 @@ import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
 
 /**
- * A User's Lifetime totals (GLOSSARY.md): what their qualifying Workouts
- * add up to, the same ones `@fitme/core`'s
- * `qualifiesForProgress` / `monthlyTotals` count for History's month
- * overview and the Weekly goal.
+ * A User's Lifetime totals (GLOSSARY.md): what their qualifying Workouts add up
+ * to, the same ones `@fitme/core`'s `qualifiesForProgress` / `monthlyTotals`
+ * count for History's month overview and the Weekly goal.
  */
 export interface LifetimeTotals {
   /** `finished_at − started_at` summed over them, in whole seconds. */

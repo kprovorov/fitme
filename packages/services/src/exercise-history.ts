@@ -73,12 +73,12 @@ const countEntries = async (tx: Transaction, where: SQL | undefined) => {
 };
 
 /**
- * A page of the User's logged sets for one Exercise, newest Workout
- * first, in `tx` (from `asUser`). A set counts once its reps are logged, a
- * bodyweight set (no weight) included; an entry with no counted set is left
- * out, of the page and of `total` alike. Only the User's own Workouts
- * count; RLS hides everyone else's too. An unknown slug, and an offset past
- * the end, answer an empty page.
+ * A page of the User's logged sets for one Exercise, newest Workout first, in
+ * `tx` (from `asUser`). A set counts once its reps are logged, a bodyweight set
+ * (no weight) included; an entry with no counted set is left out, of the page
+ * and of `total` alike. Only the User's own Workouts count; RLS hides everyone
+ * else's too. An unknown slug, and an offset past the end, answer an empty
+ * page.
  */
 export const getExerciseHistory = async (
   tx: Transaction,

@@ -172,7 +172,7 @@ describe("weekly streaks from retained goals and finished training", () => {
 
     await withService((tx) =>
       tx.execute(sql`
-      with trained as (
+      with seeded as (
         insert into ${workouts} (user_id, started_at, finished_at)
         select ${user}, '2026-10-30T10:00:00Z'::timestamptz,
           case when i >= 2000 then '2030-01-01T00:00:00Z'::timestamptz
@@ -180,15 +180,15 @@ describe("weekly streaks from retained goals and finished training", () => {
         from generate_series(0, 2999) as i returning id, finished_at
       ), exercises as (
         insert into ${workoutExercises} (workout_id, exercise_slug, "order")
-        select id, 'empty-progress', 1 from trained
+        select id, 'empty-progress', 1 from seeded
         where finished_at > '2029-01-01T00:00:00Z'::timestamptz
         union all
-        select id, 'empty-progress', 1 from (select id from trained limit 1000) as empty_workouts
+        select id, 'empty-progress', 1 from (select id from seeded limit 1000) as empty_workouts
         returning id, workout_id
       )
       insert into ${workoutExerciseSets} (workout_exercise_id, "order", reps_completed)
       select e.id, 1, case when w.finished_at > '2029-01-01T00:00:00Z'::timestamptz then 8 else 0 end
-      from exercises e join trained w on w.id = e.workout_id
+      from exercises e join seeded w on w.id = e.workout_id
     `)
     );
 

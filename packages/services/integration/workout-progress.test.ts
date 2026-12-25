@@ -20,7 +20,7 @@ const seed = async () => {
   users.push(user);
 
   return await withService(async (tx) => {
-    const seeded = await tx
+    const seededWorkouts = await tx
       .insert(workouts)
       .values(
         [0, 1].map(() => ({
@@ -34,7 +34,7 @@ const seed = async () => {
     const exercises = await tx
       .insert(workoutExercises)
       .values(
-        seeded.map((workout) => ({
+        seededWorkouts.map((workout) => ({
           exerciseSlug: "progress-fixture",
           order: 1,
           workoutId: workout.id,
@@ -42,7 +42,7 @@ const seed = async () => {
       )
       .returning();
 
-    return { exercises, seeded, user };
+    return { exercises, seededWorkouts, user };
   });
 };
 
@@ -77,8 +77,8 @@ describe("server-maintained Workout qualification", () => {
   });
 
   it("tracks positive Set transitions, repeated edits, moves and deletes exactly once", async () => {
-    const { user, seeded, exercises } = await seed();
-    const [first, second] = seeded;
+    const { user, seededWorkouts, exercises } = await seed();
+    const [first, second] = seededWorkouts;
     const [exercise, destination] = exercises;
     await expect(counts(user)).resolves.toStrictEqual({
       [first.id]: 0,
@@ -135,8 +135,8 @@ describe("server-maintained Workout qualification", () => {
   });
 
   it("moves an Exercise's cached count and handles both cascade levels", async () => {
-    const { user, seeded, exercises } = await seed();
-    const [first, second] = seeded;
+    const { user, seededWorkouts, exercises } = await seed();
+    const [first, second] = seededWorkouts;
     const [exercise] = exercises;
     await addSet(user, exercise.id, 8);
     await addSet(user, exercise.id, 5);
@@ -167,7 +167,7 @@ describe("server-maintained Workout qualification", () => {
   });
 
   it("follows Workout metadata and keeps qualification User-owned", async () => {
-    const { user, seeded, exercises } = await seed();
+    const { user, seededWorkouts, exercises } = await seed();
     const intruder = `user_progress${randomUUID().replaceAll("-", "")}`;
     users.push(intruder);
     await addSet(user, exercises[0].id, 8);
@@ -175,11 +175,11 @@ describe("server-maintained Workout qualification", () => {
       tx
         .update(workouts)
         .set({ finishedAt: null, startedAt: "2026-10-30T10:00:00Z" })
-        .where(eq(workouts.id, seeded[0].id))
+        .where(eq(workouts.id, seededWorkouts[0].id))
     );
     const userProgress = await progress(user);
     expect(
-      userProgress.find((row) => row.workoutId === seeded[0].id)
+      userProgress.find((row) => row.workoutId === seededWorkouts[0].id)
     ).toMatchObject({
       completedSetCount: 1,
       finishedAt: null,
@@ -190,7 +190,7 @@ describe("server-maintained Workout qualification", () => {
       tx
         .update(workouts)
         .set({ userId: intruder })
-        .where(eq(workouts.id, seeded[0].id))
+        .where(eq(workouts.id, seededWorkouts[0].id))
     );
     const intruderProgress = await progress(intruder);
     expect(intruderProgress.map((row) => row.completedSetCount)).toStrictEqual([
@@ -198,12 +198,12 @@ describe("server-maintained Workout qualification", () => {
     ]);
     const remainingProgress = await progress(user);
     expect(remainingProgress.map((row) => row.workoutId)).toStrictEqual([
-      seeded[1].id,
+      seededWorkouts[1].id,
     ]);
   });
 
   it("rolls counters back with a rejected source transaction", async () => {
-    const { user, seeded, exercises } = await seed();
+    const { user, seededWorkouts, exercises } = await seed();
     await expect(
       asUser(user, async (tx) => {
         await tx.insert(workoutExerciseSets).values({
@@ -215,13 +215,13 @@ describe("server-maintained Workout qualification", () => {
       })
     ).rejects.toThrow("roll back fixture");
     await expect(counts(user)).resolves.toStrictEqual({
-      [seeded[0].id]: 0,
-      [seeded[1].id]: 0,
+      [seededWorkouts[0].id]: 0,
+      [seededWorkouts[1].id]: 0,
     });
   });
 
   it("serializes concurrent Set increments and an Exercise move without losing counts", async () => {
-    const { user, seeded, exercises } = await seed();
+    const { user, seededWorkouts, exercises } = await seed();
     await Promise.all(
       Array.from(
         { length: 8 },
@@ -229,39 +229,39 @@ describe("server-maintained Workout qualification", () => {
       )
     );
     await expect(counts(user)).resolves.toStrictEqual({
-      [seeded[0].id]: 8,
-      [seeded[1].id]: 0,
+      [seededWorkouts[0].id]: 8,
+      [seededWorkouts[1].id]: 0,
     });
     await Promise.all([
       addSet(user, exercises[0].id, 8),
       asUser(user, (tx) =>
         tx
           .update(workoutExercises)
-          .set({ workoutId: seeded[1].id })
+          .set({ workoutId: seededWorkouts[1].id })
           .where(eq(workoutExercises.id, exercises[0].id))
       ),
     ]);
     await expect(counts(user)).resolves.toStrictEqual({
-      [seeded[0].id]: 0,
-      [seeded[1].id]: 9,
+      [seededWorkouts[0].id]: 0,
+      [seededWorkouts[1].id]: 9,
     });
   });
 
   it("exposes no counter write or trigger-call permission to authenticated callers", async () => {
-    const { user, seeded } = await seed();
+    const { user, seededWorkouts } = await seed();
     await expect(
       asUser(user, (tx) =>
         tx
           .update(workoutProgress)
           .set({ completedSetCount: 999 })
-          .where(eq(workoutProgress.workoutId, seeded[0].id))
+          .where(eq(workoutProgress.workoutId, seededWorkouts[0].id))
       )
     ).rejects.toMatchObject({ cause: { code: "42501" } });
     await expect(
       asUser(user, (tx) =>
         tx
           .delete(workoutProgress)
-          .where(eq(workoutProgress.workoutId, seeded[0].id))
+          .where(eq(workoutProgress.workoutId, seededWorkouts[0].id))
       )
     ).rejects.toMatchObject({ cause: { code: "42501" } });
 

@@ -15,18 +15,17 @@ import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
 
 /**
- * The Plan Update: the structural changes a finished Workout made to
- * its Routine, which the User can save to the Plan ("Update your plan?").
- * Preview and apply, run inside `asUser`.
+ * The Plan Update: the structural changes a finished Workout made to its
+ * Routine, which the User can save to the Plan ("Update your plan?"). Preview
+ * and apply, run inside `asUser`.
  *
- * Workout Exercises are matched to Routine Exercises by `order`:
- * a slot with only a Routine Exercise was removed, one with only a Workout
- * Exercise was added, and one whose slugs differ was replaced. Those
- * Exercise changes are the whole Plan Update: sets added to or removed from
- * an Exercise that stays are never offered or saved, and the one exception is
- * an Exercise whose every set the User removed, which goes as removed. A
- * replaced or added Exercise takes its targets from the logged sets; nothing
- * never logged is offered.
+ * Workout Exercises are matched to Routine Exercises by `order`: a slot with
+ * only a Routine Exercise was removed, one with only a Workout Exercise was
+ * added, and one whose slugs differ was replaced. Those Exercise changes are
+ * the whole Plan Update: sets added to or removed from an Exercise that stays
+ * are never offered or saved, and the one exception is an Exercise whose every
+ * set the User removed, which goes as removed. A replaced or added Exercise
+ * takes its targets from the logged sets; nothing never logged is offered.
  */
 
 /** No Plan Update past this many Exercises on either side. */
@@ -64,10 +63,10 @@ export type PlanUpdateChange =
   | { exercise_slug: string; kind: "remove_exercise" };
 
 /**
- * The Plan Update of a Workout, in both modes: the Plan and Routine
- * it updates (`null` when the Routine is gone or its Plan soft-deleted), the
- * changes in Routine order (none for an open, unmatchable or already applied
- * Workout), and the unit its weights are stored in.
+ * The Plan Update of a Workout, in both modes: the Plan and Routine it updates
+ * (`null` when the Routine is gone or its Plan soft-deleted), the changes in
+ * Routine order (none for an open, unmatchable or already applied Workout), and
+ * the unit its weights are stored in.
  */
 export interface PlanUpdate {
   changes: PlanUpdateChange[];
@@ -98,14 +97,14 @@ type PlannedChange =
       routineExerciseId: string;
     };
 
-interface WorkoutSet {
+interface PerformedSet {
   repsCompleted: number | null;
   weightCompleted: string | null;
 }
 
 interface Slot {
   planExercise?: { id: string; sets: RestedSet[]; slug: string };
-  workoutExercise?: { sets: WorkoutSet[]; slug: string };
+  workoutExercise?: { sets: PerformedSet[]; slug: string };
 }
 
 /** A transaction has one connection; each operation must finish before the next. */
@@ -289,15 +288,15 @@ const loadSlots = async (
     .map(([, slot]) => slot);
 };
 
-type LoggedSet = WorkoutSet & { repsCompleted: number };
+type LoggedSet = PerformedSet & { repsCompleted: number };
 
-const isLogged = (set: WorkoutSet): set is LoggedSet =>
+const isLogged = (set: PerformedSet): set is LoggedSet =>
   set.repsCompleted !== null;
 
-const weightOf = (set: WorkoutSet) => Number(set.weightCompleted ?? 0);
+const weightOf = (set: PerformedSet) => Number(set.weightCompleted ?? 0);
 
 /** The logged sets of an added Exercise, rest 90 s; none logged, `null`. */
-const addedSets = (sets: WorkoutSet[]): RestedSet[] | null => {
+const addedSets = (sets: PerformedSet[]): RestedSet[] | null => {
   const logged = sets
     .filter(isLogged)
     .slice(0, MAX_SETS_PER_EXERCISE)
@@ -317,7 +316,7 @@ const addedSets = (sets: WorkoutSet[]): RestedSet[] | null => {
  * `null`.
  */
 const replacementSets = (
-  sets: WorkoutSet[],
+  sets: PerformedSet[],
   planSets: RestedSet[]
 ): RestedSet[] | null => {
   const lastLogged = sets.findLast(isLogged);
@@ -523,16 +522,16 @@ const toAnswer = (change: PlannedChange): PlanUpdateChange => {
 };
 
 /**
- * The Plan Update of one of the User's Workouts, applied in `tx` when
- * `apply` is set, or `null` when the User has no such Workout.
+ * The Plan Update of one of the User's Workouts, applied in `tx` when `apply`
+ * is set, or `null` when the User has no such Workout.
  *
- * Locks, in preview too: ROW EXCLUSIVE on `workouts` and the Routine
- * tables in `deleteUserData`'s order (so a call queues behind
- * an account deletion before it holds any row the deletion's cascade needs),
- * then the Profile row (`lockProfileUnits`, for the unit), the Plan row, the
- * Routine row, its Routine Exercise rows and the Workout row
- * (`finishWorkout`'s order). Two concurrent applies serialize on them,
- * and the second sees `plan_changes_applied_at` and answers no changes.
+ * Locks, in preview too: ROW EXCLUSIVE on `workouts` and the Routine tables in
+ * `deleteUserData`'s order (so a call queues behind an account deletion before
+ * it holds any row the deletion's cascade needs), then the Profile row
+ * (`lockProfileUnits`, for the unit), the Plan row, the Routine row, its
+ * Routine Exercise rows and the Workout row (`finishWorkout`'s order). Two
+ * concurrent applies serialize on them, and the second sees
+ * `plan_changes_applied_at` and answers no changes.
  */
 const planUpdate = async (
   tx: Transaction,
@@ -627,8 +626,8 @@ const planUpdate = async (
     return null;
   }
 
-  // No Routine (deleted, or its Plan soft-deleted), or the Workout
-  // moved off it while we waited for the lock
+  // No Routine (deleted, or its Plan soft-deleted), or the Workout moved off it
+  // while we waited for the lock
   if (!routine || workout.routineId !== routine.id) {
     return { changes: [], plan: null, routine: null, weight_unit: weightUnit };
   }
@@ -657,8 +656,8 @@ const planUpdate = async (
 };
 
 /**
- * The Plan Update of one of the User's Workouts, without writing
- * anything; `null` when the User has no such Workout.
+ * The Plan Update of one of the User's Workouts, without writing anything;
+ * `null` when the User has no such Workout.
  */
 export const previewPlanUpdate = async (
   tx: Transaction,
@@ -667,9 +666,9 @@ export const previewPlanUpdate = async (
 ) => await planUpdate(tx, userId, workoutId, false);
 
 /**
- * Applies the Plan Update of one of the User's Workouts and answers
- * what it applied; `null` when the User has no such Workout. Once
- * applied, both modes answer no changes, so a repeat writes nothing.
+ * Applies the Plan Update of one of the User's Workouts and answers what it
+ * applied; `null` when the User has no such Workout. Once applied, both modes
+ * answer no changes, so a repeat writes nothing.
  */
 export const applyPlanUpdate = async (
   tx: Transaction,

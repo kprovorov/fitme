@@ -40,9 +40,9 @@ import type { FinishWorkoutResult, LogSetResult } from "../src/workouts";
 import { deleteTestUsers, withUserTablesLocked } from "./delete-test-users";
 
 /**
- * Finishing, listing and closing Forgotten Workouts (ADR 0024) through withService, against
- * a local Supabase stack via the Supavisor pooler as the fitme login, with
- * service_role's real grants. Made-up Clerk-style User ids, unique per run.
+ * Finishing, listing and closing Forgotten Workouts (ADR 0024) through
+ * withService, against a local Supabase stack via the Supavisor pooler as the
+ * fitme login, with service_role's real grants. Made-up Clerk-style User ids, unique per run.
  */
 
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -676,9 +676,13 @@ describe("Forgotten Workouts", () => {
   describe("listing Forgotten Workouts", () => {
     it("has the open ones in scope at or past 3 hours, oldest first", async () => {
       const result = await withService(async (tx) => {
-        const seed = async (workout: WorkoutSeed) => {
+        const seed = async (workoutSeed: WorkoutSeed) => {
           const userId = newUser();
-          const { workoutId } = await seedWorkoutIn(tx, { ...workout, userId });
+
+          const { workoutId } = await seedWorkoutIn(tx, {
+            ...workoutSeed,
+            userId,
+          });
 
           return { workoutId, userId };
         };

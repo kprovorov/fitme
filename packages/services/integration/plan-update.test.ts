@@ -45,7 +45,7 @@ interface PlanSet {
   weight: number;
 }
 
-interface WorkoutSet {
+interface PerformedSet {
   /** Defaults to the position from 1. */
   order?: number;
   /** `reps_recommended`: a number when copied from the Plan (0 once replaced), absent when added. */
@@ -61,7 +61,7 @@ interface Fixture {
   /** Routine Exercises; `order` defaults to the position from 1. */
   planExercises: { order?: number; sets: PlanSet[]; slug: string }[];
   /** Workout Exercises; `order` defaults to the position from 1. */
-  workoutExercises: { order?: number; sets: WorkoutSet[]; slug: string }[];
+  workoutExercises: { order?: number; sets: PerformedSet[]; slug: string }[];
   userId?: string;
   /** The Workout's Routine was deleted. */
   routineGone?: boolean;
@@ -303,7 +303,7 @@ const planSet = (
   weight,
 });
 
-const logged = (reps: number, weight?: number): WorkoutSet => ({
+const logged = (reps: number, weight?: number): PerformedSet => ({
   reps,
   weight,
 });
@@ -434,7 +434,7 @@ const squatSets: PlanSet[] = [
 ];
 
 /** A logged Workout set copied from the Plan set at `order`. */
-const copied = (order: number, recommended = 5): WorkoutSet => ({
+const copied = (order: number, recommended = 5): PerformedSet => ({
   order,
   recommended,
   reps: 5,
@@ -442,7 +442,7 @@ const copied = (order: number, recommended = 5): WorkoutSet => ({
 });
 
 /** A logged Workout set added at `order`. */
-const added = (order: number, reps: number): WorkoutSet => ({
+const added = (order: number, reps: number): PerformedSet => ({
   order,
   reps,
   weight: 70,
@@ -451,7 +451,7 @@ const added = (order: number, reps: number): WorkoutSet => ({
 interface SetCase {
   name: string;
   planSets?: PlanSet[];
-  sets: WorkoutSet[];
+  sets: PerformedSet[];
 }
 
 const squatWorkout = ({

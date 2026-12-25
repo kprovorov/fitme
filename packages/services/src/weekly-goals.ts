@@ -48,14 +48,14 @@ const latestTarget = (userId: string) => sql`(
 
 /**
  * Records the User's Weekly goal as it is now, in `tx` (from `asUser`, or
- * `withService` for a Forgotten Workout's finish), when
- * it differs from the last one recorded: every write that can change the
- * active Plan or its frequency calls it last, in its own transaction, so
- * the log follows them whoever the caller is (the Public API, MCP, Arnold).
- * Finishing a Workout calls it too, which starts tracking for a User
- * whose Plan was activated by a writer that bypassed the services. Safe to
- * repeat: an unchanged goal adds nothing, and so does "no Plan" before
- * tracking has started (the first change is the first goal).
+ * `withService` for a Forgotten Workout's finish), when it differs from the
+ * last one recorded: every write that can change the active Plan or its
+ * frequency calls it last, in its own transaction, so the log follows them
+ * whoever the caller is (the Public API, MCP, Arnold). Finishing a Workout
+ * calls it too, which starts tracking for a User whose Plan was activated by a
+ * writer that bypassed the services. Safe to repeat: an unchanged goal adds
+ * nothing, and so does "no Plan" before tracking has started (the first change
+ * is the first goal).
  *
  * The log is append-only, so a recorded goal is never rewritten. Takes no
  * lock of its own: the Plan writes calling it already hold the User's Plan
