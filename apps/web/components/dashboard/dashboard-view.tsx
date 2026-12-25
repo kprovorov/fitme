@@ -19,7 +19,7 @@ import {
 import type {
   DashboardData,
   DashboardPlan,
-  DashboardSession,
+  DashboardWorkout,
 } from "~/lib/dashboard";
 
 /**
@@ -94,22 +94,22 @@ const PlanCard = ({ plan }: { plan: DashboardPlan }) => (
   </Card>
 );
 
-const SessionRow = ({ session }: { session: DashboardSession }) => (
+const WorkoutRow = ({ workout }: { workout: DashboardWorkout }) => (
   <li className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
     <div className="flex flex-col">
       <span className="text-body-emphasized">
-        {session.routine?.name ?? "Deleted workout"}
+        {workout.routine?.name ?? "Deleted workout"}
       </span>
-      {session.plan?.name ? (
+      {workout.plan?.name ? (
         <span className="text-caption-1 text-muted-foreground">
-          {session.plan.name}
+          {workout.plan.name}
         </span>
       ) : null}
     </div>
     <div className="text-subhead flex flex-col items-end">
-      <LocalDate value={session.started_at} />
+      <LocalDate value={workout.started_at} />
       <span className="text-caption-1 text-muted-foreground">
-        {session.finished_at ? "Finished" : "In progress"}
+        {workout.finished_at ? "Finished" : "In progress"}
       </span>
     </div>
   </li>
@@ -146,7 +146,7 @@ export interface DashboardViewProps {
 }
 
 /**
- * The dashboard: the User's Plans and their latest Workout Sessions as `/v1`
+ * The dashboard: the User's Plans and their latest Workouts as `/v1`
  * answered them, or the error state when the read failed.
  */
 export const DashboardView = ({ data, error }: DashboardViewProps) => (
@@ -186,14 +186,14 @@ export const DashboardView = ({ data, error }: DashboardViewProps) => (
         </h2>
         <Card>
           <CardContent>
-            {data.sessions.length === 0 ? (
+            {data.workouts.length === 0 ? (
               <p className="text-muted-foreground text-subhead">
                 Workouts you log in the Fitme app show up here.
               </p>
             ) : (
               <ul className="divide-y">
-                {data.sessions.map((session) => (
-                  <SessionRow key={session.id} session={session} />
+                {data.workouts.map((workout) => (
+                  <WorkoutRow key={workout.id} workout={workout} />
                 ))}
               </ul>
             )}
