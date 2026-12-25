@@ -9,7 +9,8 @@
  * tab, from the first one, with no intro and no account step after the last,
  * once per launch, and never for someone who skipped today's onboarding. Its
  * summary's promo code sheet (FIT-1333) then closes the questions under it
- * too. In English and Ukrainian.
+ * too. A session ending on the summary leaves only Welcome, whichever way they
+ * got there (FIT-1397). In English and Ukrainian.
  */
 import {
   afterEach,
@@ -41,8 +42,11 @@ import WelcomeScreen from "~/app/start/index";
 import LengthQuestionScreen from "~/app/start/length";
 import PlaceQuestionScreen from "~/app/start/place";
 import SignedInScreen from "~/app/start/signed-in";
+import SummaryAgeScreen from "~/app/start/summary/age";
+import SummaryHeightScreen from "~/app/start/summary/height";
 import SummaryScreen from "~/app/start/summary/index";
 import PromoCodeSheet from "~/app/start/summary/promo-code";
+import SummaryWeightScreen from "~/app/start/summary/weight";
 import WeightQuestionScreen from "~/app/start/weight";
 import AuthSync from "~/components/auth-sync";
 import Authenticated from "~/components/authenticated";
@@ -67,7 +71,11 @@ import { serveCreators } from "~/test-utils/fake-creator-codes";
 import { FAKE_USER_ID } from "~/test-utils/fake-identity";
 import { backend, fakePublicApi } from "~/test-utils/fake-public-api";
 import { InAppLanguage } from "~/test-utils/in-app-language";
-import { createTestQueryClient, settle } from "~/test-utils/query-client";
+import {
+  createTestQueryClient,
+  settle,
+  until,
+} from "~/test-utils/query-client";
 import { renderRouter } from "~/test-utils/render-router";
 import { signInAs } from "~/test-utils/signed-in-user";
 
@@ -332,8 +340,11 @@ const launch = async () => {
       "start/length": LengthQuestionScreen,
       "start/place": PlaceQuestionScreen,
       "start/signed-in": SignedInScreen,
+      "start/summary/age": SummaryAgeScreen,
+      "start/summary/height": SummaryHeightScreen,
       "start/summary/index": SummaryScreen,
       "start/summary/promo-code": PromoCodeSheet,
+      "start/summary/weight": SummaryWeightScreen,
       "start/weight": WeightQuestionScreen,
     },
     "/"
@@ -919,19 +930,158 @@ describe("a User with no Profile", () => {
       await goBack();
       expect(openScreens()).toEqual([HOME, ...QUESTIONS, SUMMARY]);
     });
+  });
 
-    it("closes for Welcome when the session ends", async () => {
-      await act(async () => {
-        signInAs(null);
-        await Promise.resolve();
-      });
-      await settle(queryClient);
-
-      const open = openScreens();
-      expect(open.at(-1)).toBe(WELCOME);
-      expect(open).not.toContain(PROMO_SHEET);
-      expect(open).not.toContain(SUMMARY);
+  describe("whose session ends on the summary", () => {
+    beforeEach(() => {
+      serveCreators({ TESTMIKE: "Mike" });
     });
+
+    /** Every way to the summary, with what's under it. */
+    const ways = [
+      {
+        name: "questions Home opened",
+        toSummary: async () => {
+          signInAs(FAKE_USER_ID);
+          answerUpToHeight();
+          await launch();
+          await press("Continue");
+        },
+        under: [HOME, ...QUESTIONS],
+        welcome: [HOME, WELCOME],
+      },
+      {
+        name: "questions Home opened, the last one answered from there",
+        toSummary: async () => {
+          signInAs(FAKE_USER_ID);
+          answerUpToHeight();
+          updateOnboardingDraft(FAKE_USER_ID, (current) => {
+            const { height: _unanswered, ...answers } = current.answers;
+
+            return { ...current, answers };
+          });
+          await launch();
+          expect(openScreens()).toEqual([HOME, ...QUESTIONS.slice(0, -1)]);
+          await press("Continue");
+          await press("Continue");
+        },
+        under: [HOME, ...QUESTIONS],
+        welcome: [HOME, WELCOME],
+      },
+      {
+        name: "Already registered, with every answer given before",
+        toSummary: async () => {
+          await answerToAccount();
+          await relaunch();
+          await logInFromWelcome("apple");
+        },
+        under: [HOME],
+        welcome: [HOME, WELCOME],
+      },
+      {
+        name: "the account step",
+        toSummary: async () => {
+          await answerToAccount();
+          await signInWith("apple", ENGLISH);
+        },
+        under: [WELCOME, ...QUESTIONS],
+        welcome: [WELCOME],
+      },
+      {
+        name: "the account step, over the tabs a log-out left",
+        toSummary: async () => {
+          signInAs(FAKE_USER_ID);
+          markOnboardingSeen(FAKE_USER_ID);
+          await launch();
+          await logOutFromProfile();
+          answerUpToHeight();
+          await press("Get started");
+          await press("Continue");
+          await signInWith("apple", ENGLISH);
+        },
+        under: [HOME, WELCOME, ...QUESTIONS],
+        welcome: [HOME, WELCOME],
+      },
+    ];
+
+    /** What can be open over the summary by then. */
+    const overlays = [
+      { name: "nothing", over: [], show: () => Promise.resolve() },
+      ...(["age", "height", "weight"] as const).map((wheel) => ({
+        name: `the ${wheel} wheel`,
+        over: [`start/summary/${wheel}`],
+        show: async () => {
+          await fireEvent.press(screen.getByTestId(`summary-${wheel}`));
+          await settle(queryClient);
+        },
+      })),
+      {
+        name: "the promo code sheet",
+        over: [PROMO_SHEET],
+        show: () => press("Get my plan"),
+      },
+      {
+        name: "the promo code sheet checking a code",
+        over: [PROMO_SHEET],
+        show: async () => {
+          await press("Get my plan");
+          await type("Promo code", "TESTMIKE");
+          fakePublicApi.pause("PUT /v1/creator-code");
+          await fireEvent.press(screen.getByRole("button", { name: "Apply" }));
+        },
+      },
+    ];
+
+    it.each(
+      ways.flatMap((way) =>
+        overlays.map((overlay) => ({
+          ...way,
+          ...overlay,
+          overlay: overlay.name,
+          way: way.name,
+        }))
+      )
+    )(
+      "leaves only Welcome after $way, with $overlay open",
+      async ({ over, show, toSummary, under, welcome }) => {
+        await toSummary();
+        await show();
+        expect(openScreens()).toEqual([...under, SUMMARY, ...over]);
+
+        // Signed out elsewhere, or the account deleted.
+        await act(async () => {
+          signInAs(null);
+          await Promise.resolve();
+        });
+        await until(() => openScreens().at(-1) === WELCOME);
+
+        expect(openScreens()).toEqual(welcome);
+
+        // Going back finds the signed-out tabs at most, which are Welcome.
+        await act(async () => {
+          router.back();
+          await Promise.resolve();
+        });
+        await until(() => openScreens().at(-1) === WELCOME);
+
+        expect(openScreens()).toEqual([WELCOME]);
+      }
+    );
+
+    it.each(ways)(
+      "opens the one set of tabs when they log in again after $name",
+      async ({ toSummary }) => {
+        await toSummary();
+        await act(async () => {
+          signInAs(null);
+          await Promise.resolve();
+        });
+        await settle(queryClient);
+        await logInFromWelcome("apple");
+
+        expect(openScreens()).toEqual([HOME]);
+      }
+    );
   });
 
   it("never sees the questions after skipping today's onboarding", async () => {
