@@ -282,7 +282,7 @@ describe("managing Plans against the local stack", () => {
       const session = await send(
         owner,
         "GET",
-        `/v1/workout-sessions/${started.workout.id}`
+        `/v1/workouts/${started.workout.id}`
       );
 
       expect(session).toMatchObject({

@@ -11,8 +11,8 @@ import { muscleGroups } from "./muscle-groups.js";
 import { plans } from "./plans.js";
 import { profile } from "./profile.js";
 import { weeklyGoals } from "./weekly-goals.js";
-import { workoutSessionExercises } from "./workout-session-exercises.js";
-import { workoutSessionSets } from "./workout-session-sets.js";
+import { workoutExerciseRoutes } from "./workout-exercises.js";
+import { workoutSetRoutes } from "./workout-sets.js";
 import { workoutRoutes } from "./workouts.js";
 
 /** The global routes, served without a caller. */
@@ -37,10 +37,17 @@ userV1.route("/profile", profile);
 
 userV1.route("/weekly-goals", weeklyGoals);
 
-userV1.route("/workout-session-exercises", workoutSessionExercises);
+userV1.route("/workout-exercises", workoutExerciseRoutes(WORKOUT_FAMILY));
 
-userV1.route("/workout-session-sets", workoutSessionSets);
+userV1.route(
+  "/workout-session-exercises",
+  workoutExerciseRoutes(WORKOUT_SESSION_FAMILY)
+);
+
+userV1.route("/workout-session-sets", workoutSetRoutes(WORKOUT_SESSION_FAMILY));
 
 userV1.route("/workout-sessions", workoutRoutes(WORKOUT_SESSION_FAMILY));
+
+userV1.route("/workout-sets", workoutSetRoutes(WORKOUT_FAMILY));
 
 userV1.route("/workouts", workoutRoutes(WORKOUT_FAMILY));

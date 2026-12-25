@@ -8,9 +8,10 @@ import type {
   Weighed,
 } from "../services.js";
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
+import { workoutPaths } from "../test/workout-paths.js";
 
-const SESSION_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
-const SESSION_EXERCISE_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+const WORKOUT_ID = "6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11";
+const WORKOUT_EXERCISE_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const SET_ID = "3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6a7b";
 const BODYWEIGHT_SET_ID = "4f5a6b7c-8d9e-4f0a-9b2c-3d4e5f6a7b8c";
 
@@ -18,7 +19,7 @@ const SLUG = "barbell-back-squat";
 
 /** An entry as the facade answers it: with its Plan and Routine, which the route drops. */
 const entry: ExerciseHistoryAnswer["entries"][number] = {
-  id: SESSION_EXERCISE_ID,
+  id: WORKOUT_EXERCISE_ID,
   plan: { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" },
   routine: { id: "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a", name: "Legs" },
   sets: [
@@ -46,22 +47,24 @@ const entry: ExerciseHistoryAnswer["entries"][number] = {
   ],
   workout: {
     finished_at: "2026-10-01T11:00:00+00:00",
-    id: SESSION_ID,
+    id: WORKOUT_ID,
     started_at: "2026-10-01T10:00:00+00:00",
   },
 };
 
+/** The entry's Workout, as both families answer it under their own field. */
+const answeredWorkout = {
+  finished_at: "2026-10-01T11:00:00+00:00",
+  id: WORKOUT_ID,
+  started_at: "2026-10-01T10:00:00+00:00",
+};
+
 /**
- * The same entry as the route answers it: no Plan, no Routine, no
+ * The rest of the same entry as the route answers it: no Plan, no Routine, no
  * `logged_at`, each set with its note.
  */
-const answered = {
-  id: SESSION_EXERCISE_ID,
-  session: {
-    finished_at: "2026-10-01T11:00:00+00:00",
-    id: SESSION_ID,
-    started_at: "2026-10-01T10:00:00+00:00",
-  },
+const answeredEntry = {
+  id: WORKOUT_EXERCISE_ID,
   sets: [
     {
       id: SET_ID,
@@ -107,12 +110,14 @@ const listing = (
   return { calls, services };
 };
 
-const get = (app: ReturnType<typeof testApp>["app"], query: string) =>
-  app.request(`/v1/workout-session-exercises?${query}`, {
-    headers: signedInAs("user_alice"),
-  });
+describe.each(workoutPaths)("gET $exercises", ({ exercises, historyField }) => {
+  const answered = { ...answeredEntry, [historyField]: answeredWorkout };
 
-describe("gET /v1/workout-session-exercises", () => {
+  const get = (app: ReturnType<typeof testApp>["app"], query: string) =>
+    app.request(`${exercises}?${query}`, {
+      headers: signedInAs("user_alice"),
+    });
+
   it("answers a page of the User's entries for the Exercise, with its bodyweight set", async () => {
     const { calls, services } = listing({ entries: [entry], total: 1 });
     const { app, servicesFor } = testApp({ services });
@@ -202,7 +207,7 @@ describe("gET /v1/workout-session-exercises", () => {
     const response = await get(app, `exercise_slug=${SLUG}`);
 
     await expect(response.json()).resolves.toStrictEqual({
-      data: [{ ...answered, sets: [answered.sets[0]] }],
+      data: [{ ...answered, sets: [answeredEntry.sets[0]] }],
       hasMore: false,
       total: 1,
       weight_unit: "kg",
@@ -233,9 +238,7 @@ describe("gET /v1/workout-session-exercises", () => {
   it("answers 401 without a token", async () => {
     const { app } = testApp();
 
-    const response = await app.request(
-      `/v1/workout-session-exercises?exercise_slug=${SLUG}`
-    );
+    const response = await app.request(`${exercises}?exercise_slug=${SLUG}`);
 
     expect(response.status).toBe(401);
   });

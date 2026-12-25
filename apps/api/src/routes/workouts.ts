@@ -370,13 +370,15 @@ const componentsOf = ({ component, noun, WorkoutExercise }: WorkoutFamily) => {
 export const workoutRoutes = (family: WorkoutFamily) => {
   const {
     component,
-    described,
+    describing,
     finishedError,
     finishedResponse,
     inProgress,
     noun,
     WorkoutExerciseResponse,
   } = family;
+
+  const described = describing("workouts");
 
   const { FinishedWorkoutResponse, WorkoutPage, WorkoutResponse } =
     componentsOf(family);
@@ -393,7 +395,7 @@ export const workoutRoutes = (family: WorkoutFamily) => {
     ...described(
       "POST /{id}/exercises",
       `Appends an Exercise, with no sets, after the last Exercise of an open ${noun}. The Exercise slug is checked against the Library first. A finished ${noun} can't change. Not idempotent: a retried request can add the Exercise twice.`,
-      { refusal: "finished" }
+      { differs: "finished" }
     ),
     method: "post",
     middleware: [requires("write")] as const,
@@ -446,7 +448,7 @@ export const workoutRoutes = (family: WorkoutFamily) => {
     ...described(
       "POST",
       `Starts a ${noun} for one of the User's Routines, copying its Exercises and sets in order. A User has at most one open ${noun}: when this Routine's is already open, it's resumed (200) instead of a new one being created (201), so a retried start never duplicates it; when another Routine's is open (or one whose Routine is gone), the start is refused with 409 \`${inProgress}\`, the message naming that Routine, and nothing is written. Finish it first.`,
-      { refusal: "inProgress" }
+      { differs: "inProgress" }
     ),
     method: "post",
     middleware: [requires("write")] as const,

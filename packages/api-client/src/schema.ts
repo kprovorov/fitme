@@ -1796,6 +1796,361 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/workout-exercises": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the User's history for one Exercise
+     * @description A page of the User's history for one Exercise: every time it appeared in one of their Workouts, newest Workout first (by the Workout's `started_at`; an Exercise added to the same Workout twice keeps its place in it). A set counts once its reps are logged, and a bodyweight set, which logs no weight (`weight_completed` is `null`), counts too; a set that was never logged is left out, and an entry left with no set is left out of the page and of `total`. Weights are as stored, in `weight_unit`. An Exercise the User never did, an Exercise slug the Library doesn't have, and an offset past the end each answer an empty page.
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description The Exercise, by its Exercise slug from the Library (`/v1/exercises`); one the Library doesn't have answers an empty page */
+          exercise_slug: string;
+          /** @description Page size */
+          limit?: number;
+          /** @description How many entries to skip */
+          offset?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description A page of the User's history for the Exercise; an offset past the end is an empty page */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["WorkoutExerciseHistoryPage"];
+          };
+        };
+        /** @description `invalid_request`: the input fails its schema */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/workout-exercises/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace an Exercise in a Workout
+     * @description Replaces the Exercise of a Workout Exercise of an open Workout, in one transaction: it keeps its id, its place and its sets with their logged results, and every set's targets (`reps_recommended`, `weight_recommended`) become 0. The Exercise slug is checked against the Library first. A finished Workout can't change.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ReplaceWorkoutExercise"];
+        };
+      };
+      responses: {
+        /** @description The replaced Workout Exercise, with its sets */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: components["schemas"]["WorkoutExercise"] & {
+                weight_unit: components["schemas"]["WeightUnit"];
+              };
+            };
+          };
+        };
+        /** @description `invalid_request`: the id isn't a uuid or the body isn't valid; `unknown_exercises`: the Library has no Exercise for the slug the message names. Nothing was changed */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `not_found`: the User has no Workout Exercise with this id */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `workout_finished`: the Workout is finished; nothing was written */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description The body isn't `application/json` */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `library_unavailable`: the Exercise slug couldn't be checked; nothing was changed, try again */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    post?: never;
+    /**
+     * Remove an Exercise from a Workout
+     * @description Removes an Exercise, with its sets, from an open Workout. The remaining Exercises keep their `order`: the gap records which Exercise was removed. Idempotent: an id the User has no Workout Exercise with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout can't change.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The User has no Workout Exercise with this id now */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description `invalid_request`: the input fails its schema */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `workout_finished`: the Workout is finished; nothing was written */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/workout-exercises/{id}/sets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a set to a Workout Exercise
+     * @description Adds a set after the last one of a Workout Exercise of an open Workout, logged with the reps and weight done and when (`logged_at`, now). The set has no targets (`reps_recommended`, `weight_recommended` and `rest_recommended` are `null`). A finished Workout can't change. Not idempotent: a retry adds another set.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["LogWorkoutSet"];
+        };
+      };
+      responses: {
+        /** @description The added set */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: components["schemas"]["WorkoutSet"] & {
+                weight_unit: components["schemas"]["WeightUnit"];
+              };
+            };
+          };
+        };
+        /** @description `invalid_request`: the input fails its schema */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `not_found`: the User has no Workout Exercise with this id */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `workout_finished`: the Workout is finished; nothing was written */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description The body isn't `application/json` */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/workout-session-exercises": {
     parameters: {
       query?: never;
@@ -1805,7 +2160,7 @@ export interface paths {
     };
     /**
      * List the User's history for one Exercise
-     * @description A page of the User's history for one Exercise: every time it appeared in one of their Workout Sessions, newest Workout Session first (by the Workout Session's `started_at`; an Exercise added to the same Workout Session twice keeps its place in it). A set counts once its reps are logged, and a bodyweight set, which logs no weight (`weight_completed` is `null`), counts too; a set that was never logged is left out, and an entry left with no set is left out of the page and of `total`. Weights are as stored, in `weight_unit`. An Exercise the User never did, an Exercise slug the Library doesn't have, and an offset past the end each answer an empty page.
+     * @description A page of the User's history for one Exercise: every time it appeared in one of their Workout Sessions, newest Workout Session first (by the Workout Session's `started_at`; an Exercise added to the same Workout Session twice keeps its place in it). A set counts once its reps are logged, and a bodyweight set, which logs no weight (`weight_completed` is `null`), counts too; a set that was never logged is left out, and an entry left with no set is left out of the page and of `total`. Weights are as stored, in `weight_unit`. An Exercise the User never did, an Exercise slug the Library doesn't have, and an offset past the end each answer an empty page. Replaced by `GET /v1/workout-exercises`, which does the same, but carries each entry's Workout under `workout` instead of `session`. This path will be removed.
      */
     get: {
       parameters: {
@@ -1881,7 +2236,7 @@ export interface paths {
     get?: never;
     /**
      * Replace an Exercise in a Workout Session
-     * @description Replaces the Exercise of a Workout Session Exercise of an open Workout Session, in one transaction: it keeps its id, its place and its sets with their logged results, and every set's targets (`reps_recommended`, `weight_recommended`) become 0. The Exercise slug is checked against the Library first. A finished Workout Session can't change.
+     * @description Replaces the Exercise of a Workout Session Exercise of an open Workout Session, in one transaction: it keeps its id, its place and its sets with their logged results, and every set's targets (`reps_recommended`, `weight_recommended`) become 0. The Exercise slug is checked against the Library first. A finished Workout Session can't change. Replaced by `PUT /v1/workout-exercises/{id}`, which does the same, but refuses with `workout_finished` instead of `session_finished`. This path will be removed.
      */
     put: {
       parameters: {
@@ -1981,7 +2336,7 @@ export interface paths {
     post?: never;
     /**
      * Remove an Exercise from a Workout Session
-     * @description Removes an Exercise, with its sets, from an open Workout Session. The remaining Exercises keep their `order`: the gap records which Exercise was removed. Idempotent: an id the User has no Workout Session Exercise with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change.
+     * @description Removes an Exercise, with its sets, from an open Workout Session. The remaining Exercises keep their `order`: the gap records which Exercise was removed. Idempotent: an id the User has no Workout Session Exercise with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change. Replaced by `DELETE /v1/workout-exercises/{id}`, which does the same, but refuses with `workout_finished` instead of `session_finished`. This path will be removed.
      */
     delete: {
       parameters: {
@@ -2057,7 +2412,7 @@ export interface paths {
     put?: never;
     /**
      * Add a set to a Workout Session Exercise
-     * @description Adds a set after the last one of a Workout Session Exercise of an open Workout Session, logged with the reps and weight done and when (`logged_at`, now). The set has no targets (`reps_recommended`, `weight_recommended` and `rest_recommended` are `null`). A finished Workout Session can't change. Not idempotent: a retry adds another set.
+     * @description Adds a set after the last one of a Workout Session Exercise of an open Workout Session, logged with the reps and weight done and when (`logged_at`, now). The set has no targets (`reps_recommended`, `weight_recommended` and `rest_recommended` are `null`). A finished Workout Session can't change. Not idempotent: a retry adds another set. Replaced by `POST /v1/workout-exercises/{id}/sets`, which does the same, but refuses with `workout_finished` instead of `session_finished`. This path will be removed.
      */
     post: {
       parameters: {
@@ -2163,7 +2518,7 @@ export interface paths {
     post?: never;
     /**
      * Remove a set from a Workout Session
-     * @description Removes a set, logged or not, from an open Workout Session. The remaining sets keep their `order`, and the Plan is untouched: the Plan Update never removes a set from an Exercise that stays. An Exercise whose last set is removed stays, with no sets. Idempotent: an id the User has no Workout Session set with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change.
+     * @description Removes a set, logged or not, from an open Workout Session. The remaining sets keep their `order`, and the Plan is untouched: the Plan Update never removes a set from an Exercise that stays. An Exercise whose last set is removed stays, with no sets. Idempotent: an id the User has no Workout Session set with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout Session can't change. Replaced by `DELETE /v1/workout-sets/{id}`, which does the same, but refuses with `workout_finished` instead of `session_finished`. This path will be removed.
      */
     delete: {
       parameters: {
@@ -2227,7 +2582,7 @@ export interface paths {
     head?: never;
     /**
      * Log a Workout Session set
-     * @description Records the reps and weight done for one set of an open Workout Session, and when (`logged_at`, now). Logging the same set again overwrites the earlier result. A finished Workout Session's sets can't change.
+     * @description Records the reps and weight done for one set of an open Workout Session, and when (`logged_at`, now). Logging the same set again overwrites the earlier result. A finished Workout Session's sets can't change. Replaced by `PATCH /v1/workout-sets/{id}`, which does the same, but refuses with `workout_finished` instead of `session_finished`. This path will be removed.
      */
     patch: {
       parameters: {
@@ -2327,7 +2682,7 @@ export interface paths {
     get?: never;
     /**
      * Set a Workout Session set's note
-     * @description Sets the User's note on one logged set (one with `reps_completed`, a bodyweight set included) to `note`, trimmed; empty or whitespace-only text clears it. Unlike the other set writes it works on a finished Workout Session too, and it changes nothing but the note: not the result, `logged_at` or `order`. The last save wins, and a repeat answers the same.
+     * @description Sets the User's note on one logged set (one with `reps_completed`, a bodyweight set included) to `note`, trimmed; empty or whitespace-only text clears it. Unlike the other set writes it works on a finished Workout Session too, and it changes nothing but the note: not the result, `logged_at` or `order`. The last save wins, and a repeat answers the same. Replaced by `PUT /v1/workout-sets/{id}/note`, which does the same. This path will be removed.
      */
     put: {
       parameters: {
@@ -3134,6 +3489,283 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/workout-sets/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a set from a Workout
+     * @description Removes a set, logged or not, from an open Workout. The remaining sets keep their `order`, and the Plan is untouched: the Plan Update never removes a set from an Exercise that stays. An Exercise whose last set is removed stays, with no sets. Idempotent: an id the User has no Workout set with (already removed, never existed, or another User's, which is left untouched) answers 204 too. A finished Workout can't change.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The User has no Workout set with this id now */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description `invalid_request`: the input fails its schema */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `workout_finished`: the Workout is finished; nothing was written */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Log a Workout set
+     * @description Records the reps and weight done for one set of an open Workout, and when (`logged_at`, now). Logging the same set again overwrites the earlier result. A finished Workout's sets can't change.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["LogWorkoutSet"];
+        };
+      };
+      responses: {
+        /** @description The logged set */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: components["schemas"]["WorkoutSet"] & {
+                weight_unit: components["schemas"]["WeightUnit"];
+              };
+            };
+          };
+        };
+        /** @description `invalid_request`: the input fails its schema */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `not_found`: no set of the User's Workouts has this id */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `workout_finished`: the set's Workout is finished; nothing was written */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description The body isn't `application/json` */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/v1/workout-sets/{id}/note": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set a Workout set's note
+     * @description Sets the User's note on one logged set (one with `reps_completed`, a bodyweight set included) to `note`, trimmed; empty or whitespace-only text clears it. Unlike the other set writes it works on a finished Workout too, and it changes nothing but the note: not the result, `logged_at` or `order`. The last save wins, and a repeat answers the same.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * @description The note's text, trimmed at both ends (line breaks inside kept), at most 500 characters once trimmed and no NUL character. Empty or whitespace-only text clears the note
+             * @example Seat on hole 4, feet high
+             */
+            note: string;
+          };
+        };
+      };
+      responses: {
+        /** @description The set with its note as saved (`null` once cleared) */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              data: components["schemas"]["WorkoutSet"] & {
+                weight_unit: components["schemas"]["WeightUnit"];
+              };
+            };
+          };
+        };
+        /** @description `invalid_request`: the input fails its schema */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description No valid Clerk session token */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `not_found`: no set of the User's Workouts has this id; nothing was written */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description `set_not_logged`: the set has no reps logged, so it can't carry a note; nothing was written */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description The body isn't `application/json` */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        /** @description Too many requests from this User; retry after `Retry-After` */
+        429: {
+          headers: {
+            /** @description Seconds until the limit resets */
+            "Retry-After": string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+      };
+    };
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -4683,6 +5315,153 @@ export interface components {
        */
       target: number | null;
     };
+    WorkoutExerciseHistoryPage: {
+      /** @description The page, newest Workout first */
+      data: components["schemas"]["WorkoutExerciseHistoryEntry"][];
+      /** @description Whether more entries follow */
+      hasMore: boolean;
+      /** @description How many entries match, across every page */
+      total: number;
+      weight_unit: components["schemas"]["WeightUnit"];
+    };
+    /** @description One time the Exercise appeared in one of the User's Workouts (normally once per Workout; twice when it was added to the same one again) */
+    WorkoutExerciseHistoryEntry: {
+      /**
+       * Format: uuid
+       * @description The Workout Exercise's id
+       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+       */
+      id: string;
+      workout: {
+        /**
+         * Format: date-time
+         * @description When the Workout was finished (ISO 8601)
+         * @example 2026-10-01T10:00:00.123456+00:00
+         */
+        finished_at: string | null;
+        /**
+         * Format: uuid
+         * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+         */
+        id: string;
+        /**
+         * Format: date-time
+         * @description When the Workout was started (ISO 8601)
+         * @example 2026-10-01T10:00:00.123456+00:00
+         */
+        started_at: string;
+      };
+      /** @description Its logged sets, in order */
+      sets: components["schemas"]["ExerciseHistorySet"][];
+    };
+    ExerciseHistorySet: {
+      /**
+       * Format: uuid
+       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+       */
+      id: string;
+      /**
+       * @description The User's note on the set (a Note): trimmed, line breaks kept; `null` for none. Only a logged set carries one
+       * @example Left shoulder clicked on rep 6
+       */
+      note: string | null;
+      /** @example 1 */
+      order: number;
+      /**
+       * @description Repetitions done; every set here has them logged
+       * @example 8
+       */
+      reps_completed: number;
+      /**
+       * @description The target, `null` for a set added during the Workout
+       * @example 8
+       */
+      reps_recommended: number | null;
+      /**
+       * @description In `weight_unit`, `null` for a bodyweight set, which logs no weight
+       * @example 80.5
+       */
+      weight_completed: number | null;
+      /**
+       * @description The target, in `weight_unit`
+       * @example 80
+       */
+      weight_recommended: number | null;
+    };
+    WorkoutSet: {
+      /**
+       * Format: uuid
+       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+       */
+      id: string;
+      /**
+       * Format: date-time
+       * @description When its result was logged (ISO 8601)
+       * @example 2026-10-01T10:00:00.123456+00:00
+       */
+      logged_at: string | null;
+      /**
+       * @description The User's note on the set (a Note): trimmed, line breaks kept; `null` for none. Only a logged set carries one
+       * @example Left shoulder clicked on rep 6
+       */
+      note: string | null;
+      /** @example 1 */
+      order: number;
+      /** @example 8 */
+      reps_completed: number | null;
+      /** @example 8 */
+      reps_recommended: number | null;
+      /**
+       * @description Rest after the set, in seconds
+       * @example 90
+       */
+      rest_recommended: number | null;
+      /**
+       * @description In `weight_unit`
+       * @example 80.5
+       */
+      weight_completed: number | null;
+      /**
+       * @description In `weight_unit`
+       * @example 80
+       */
+      weight_recommended: number | null;
+    };
+    WorkoutExercise: {
+      /**
+       * @description The Library's key for the Exercise
+       * @example barbell-bench-press
+       */
+      exercise_slug: string;
+      /**
+       * Format: uuid
+       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
+       */
+      id: string;
+      /** @example 1 */
+      order: number;
+      /** @description In order */
+      sets: components["schemas"]["WorkoutSet"][];
+    };
+    ReplaceWorkoutExercise: {
+      /**
+       * @description An Exercise slug from the Library (`/v1/exercises`); every one is checked before anything is written
+       * @example barbell-back-squat
+       */
+      exercise_slug: string;
+    };
+    LogWorkoutSet: {
+      /**
+       * @description Repetitions done
+       * @example 8
+       */
+      reps_completed: number;
+      /**
+       * @description In the User's weight unit (`kg` for metric, `lbs` for us and uk), as stored; at most 2 decimals. 0 for bodyweight
+       * @example 80.5
+       */
+      weight_completed: number;
+    };
     ExerciseHistoryPage: {
       /** @description The page, newest Workout Session first */
       data: components["schemas"]["ExerciseHistoryEntry"][];
@@ -4721,40 +5500,6 @@ export interface components {
       };
       /** @description Its logged sets, in order */
       sets: components["schemas"]["ExerciseHistorySet"][];
-    };
-    ExerciseHistorySet: {
-      /**
-       * Format: uuid
-       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-       */
-      id: string;
-      /**
-       * @description The User's note on the set (a Note): trimmed, line breaks kept; `null` for none. Only a logged set carries one
-       * @example Left shoulder clicked on rep 6
-       */
-      note: string | null;
-      /** @example 1 */
-      order: number;
-      /**
-       * @description Repetitions done; every set here has them logged
-       * @example 8
-       */
-      reps_completed: number;
-      /**
-       * @description The target, `null` for a set added during the session
-       * @example 8
-       */
-      reps_recommended: number | null;
-      /**
-       * @description In `weight_unit`, `null` for a bodyweight set, which logs no weight
-       * @example 80.5
-       */
-      weight_completed: number | null;
-      /**
-       * @description The target, in `weight_unit`
-       * @example 80
-       */
-      weight_recommended: number | null;
     };
     WorkoutSessionSet: {
       /**
@@ -5228,45 +5973,6 @@ export interface components {
       /** @description The Previous sets: the sets with positive reps, in order, of the first Workout Exercise (by `order`) with this exact `exercise_slug` in the User's most recent Workout that started before this one (ties by id) and has one with a set with positive reps. Plans and Routines don't matter, and this Workout never counts itself. Only the first 100 sets by position count. Empty when there's no such earlier Workout */
       previous_sets: components["schemas"]["PreviousSet"][];
     };
-    WorkoutSet: {
-      /**
-       * Format: uuid
-       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-       */
-      id: string;
-      /**
-       * Format: date-time
-       * @description When its result was logged (ISO 8601)
-       * @example 2026-10-01T10:00:00.123456+00:00
-       */
-      logged_at: string | null;
-      /**
-       * @description The User's note on the set (a Note): trimmed, line breaks kept; `null` for none. Only a logged set carries one
-       * @example Left shoulder clicked on rep 6
-       */
-      note: string | null;
-      /** @example 1 */
-      order: number;
-      /** @example 8 */
-      reps_completed: number | null;
-      /** @example 8 */
-      reps_recommended: number | null;
-      /**
-       * @description Rest after the set, in seconds
-       * @example 90
-       */
-      rest_recommended: number | null;
-      /**
-       * @description In `weight_unit`
-       * @example 80.5
-       */
-      weight_completed: number | null;
-      /**
-       * @description In `weight_unit`
-       * @example 80
-       */
-      weight_recommended: number | null;
-    };
     StartWorkout: {
       /**
        * Format: uuid
@@ -5274,22 +5980,6 @@ export interface components {
        * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
        */
       routine_id: string;
-    };
-    WorkoutExercise: {
-      /**
-       * @description The Library's key for the Exercise
-       * @example barbell-bench-press
-       */
-      exercise_slug: string;
-      /**
-       * Format: uuid
-       * @example 6f1c0c9e-2b7a-4c1e-9a55-3c2d1e0f4a11
-       */
-      id: string;
-      /** @example 1 */
-      order: number;
-      /** @description In order */
-      sets: components["schemas"]["WorkoutSet"][];
     };
     AddWorkoutExercise: {
       /**
