@@ -2,7 +2,7 @@
  * The fake Public API's Plan Update routes, through the real client, on the
  * cases and expected values of the services' Plan Update suite
  * (`packages/services/integration/plan-update.test.ts`): a case changed there
- * changes here. Each seeds a Workout Session, runs it through preview, apply,
+ * changes here. Each seeds a Workout, runs it through preview, apply,
  * then preview and apply again, and checks each answer and the seeded Plan.
  */
 import type { components } from "@fitme/api-client";
@@ -22,7 +22,7 @@ interface PlanSet {
   weight: number;
 }
 
-interface SessionSet {
+interface WorkoutSet {
   /** Defaults to the position from 1. */
   order?: number;
   /** `reps_recommended`: a number when copied from the Plan (0 once replaced), absent when added. */
@@ -37,10 +37,10 @@ interface Fixture {
   planDeleted?: boolean;
   /** Routine Exercises; `order` defaults to the position from 1. */
   planExercises: { order?: number; sets: PlanSet[]; slug: string }[];
-  /** Workout Session Exercises; `order` defaults to the position from 1. */
-  sessionExercises: { order?: number; sets: SessionSet[]; slug: string }[];
+  /** Workout Exercises; `order` defaults to the position from 1. */
+  workoutExercises: { order?: number; sets: WorkoutSet[]; slug: string }[];
   userId?: string;
-  /** The Workout Session's Routine was deleted. */
+  /** The Workout's Routine was deleted. */
   routineGone?: boolean;
 }
 
@@ -73,18 +73,18 @@ const seed = async (fixture: Fixture) => {
   backend.seed({
     exercises: [],
     finished: true,
-    id: "session-1",
+    id: "workout-1",
     userId: fixture.userId,
     routineId: fixture.routineGone === true ? null : "routine-1",
   });
 
-  for (const [index, exercise] of fixture.sessionExercises.entries()) {
-    const exerciseId = `session-1-e${index + 1}`;
+  for (const [index, exercise] of fixture.workoutExercises.entries()) {
+    const exerciseId = `workout-1-e${index + 1}`;
     backend.exercises.push({
       exercise_slug: exercise.slug,
       id: exerciseId,
       order: exercise.order ?? index + 1,
-      workout_session_id: "session-1",
+      workout_id: "workout-1",
     });
 
     for (const [setIndex, set] of exercise.sets.entries()) {
@@ -97,13 +97,13 @@ const seed = async (fixture: Fixture) => {
         rest_recommended: null,
         weight_completed: set.weight ?? null,
         weight_recommended: null,
-        workout_session_exercise_id: exerciseId,
+        workout_exercise_id: exerciseId,
       });
     }
   }
 
   if (fixture.applied === true) {
-    // Applied while the Workout Session had nothing to change
+    // Applied while the Workout had nothing to change
     const { exercises, sets } = backend;
     const [routine] = backend.plans[0].routines;
     const planned = routine.exercises;
@@ -115,15 +115,15 @@ const seed = async (fixture: Fixture) => {
   }
 
   if (fixture.finished === false) {
-    const session = backend.session("session-1");
-    Object.assign(session ?? {}, { finished_at: null });
+    const workout = backend.workout("workout-1");
+    Object.assign(workout ?? {}, { finished_at: null });
   }
 };
 
 const planUpdate = async (
   apply: boolean,
   query?: { include_set_removals?: boolean },
-  id = "session-1"
+  id = "workout-1"
 ) => {
   const params = { path: { id }, query };
 
@@ -136,7 +136,7 @@ const planUpdate = async (
       });
 
   if (!data) {
-    throw new Error("Expected a Plan Update for the seeded Workout Session");
+    throw new Error("Expected a Plan Update for the seeded Workout");
   }
 
   return data.data;
@@ -160,7 +160,7 @@ const rowsOf = () =>
     slug: exercise.exercise_slug,
   }));
 
-/** Runs the seeded Workout Session through preview, apply, preview and apply. */
+/** Runs the seeded Workout through preview, apply, preview and apply. */
 const runSeeded = async (query?: { include_set_removals?: boolean }) => {
   const before = rowsOf();
   const idsBefore = plannedExercises().map(({ id }) => id);
@@ -200,7 +200,7 @@ const planSet = (
   weight,
 });
 
-const logged = (reps: number, weight?: number): SessionSet => ({
+const logged = (reps: number, weight?: number): WorkoutSet => ({
   reps,
   weight,
 });
@@ -226,7 +226,7 @@ const main: Fixture = {
     { sets: [{ reps: 12, rest: 90, weight: 0 }], slug: "test-dips" },
     { sets: [{ reps: 10, rest: 60, weight: 40 }], slug: "test-bench-press" },
   ],
-  sessionExercises: [
+  workoutExercises: [
     // Slot 1 replaced: 3 copied sets (2 logged), 1 added unlogged
     {
       order: 1,
@@ -327,16 +327,16 @@ const squatSets: PlanSet[] = [
   { reps: 6, rest: 120, weight: 60 },
 ];
 
-/** A logged Workout Session set copied from the Plan set at `order`. */
-const copied = (order: number, recommended = 5): SessionSet => ({
+/** A logged Workout set copied from the Plan set at `order`. */
+const copied = (order: number, recommended = 5): WorkoutSet => ({
   order,
   recommended,
   reps: 5,
   weight: 45,
 });
 
-/** A logged Workout Session set added at `order`. */
-const added = (order: number, reps: number): SessionSet => ({
+/** A logged Workout set added at `order`. */
+const added = (order: number, reps: number): WorkoutSet => ({
   order,
   reps,
   weight: 70,
@@ -345,15 +345,15 @@ const added = (order: number, reps: number): SessionSet => ({
 interface SetCase {
   name: string;
   planSets?: PlanSet[];
-  sets: SessionSet[];
+  sets: WorkoutSet[];
 }
 
-const squatSession = ({
+const squatWorkout = ({
   planSets = squatSets,
   sets,
 }: Pick<SetCase, "planSets" | "sets">): Fixture => ({
   planExercises: [{ sets: planSets, slug: "test-squat" }],
-  sessionExercises: [{ sets, slug: "test-squat" }],
+  workoutExercises: [{ sets, slug: "test-squat" }],
 });
 
 const twenty = times(20, () => ({ reps: 5, rest: 180, weight: 100 }));
@@ -397,7 +397,7 @@ const setCases: SetCase[] = [
     sets: [copied(1, 0), copied(2, 0), copied(3, 0), copied(4, 0)],
   },
   {
-    name: "a repeated set order in the Workout Session",
+    name: "a repeated set order in the Workout",
     sets: [copied(1), copied(1)],
   },
   {
@@ -477,7 +477,7 @@ describe("the fake's Plan Update", () => {
           slug: "test-bench-press",
         },
       ],
-      sessionExercises: [
+      workoutExercises: [
         {
           sets: [
             ...times(19, () => ({ recommended: 5, reps: 5, weight: 100 })),
@@ -524,7 +524,7 @@ describe("the fake's Plan Update", () => {
           slug: "test-dips",
         },
       ],
-      sessionExercises: [
+      workoutExercises: [
         {
           sets: [{ recommended: 5, reps: 5, weight: 100 }],
           slug: "test-squat",
@@ -558,7 +558,7 @@ describe("the fake's Plan Update", () => {
         },
         { sets: [{ reps: 5, rest: 180, weight: 100 }], slug: "test-squat" },
       ],
-      sessionExercises: [
+      workoutExercises: [
         { sets: [{ recommended: 0 }], slug: "test-dumbbell-press" },
         {
           sets: [{ recommended: 5, reps: 3, weight: 90 }, {}],
@@ -579,7 +579,7 @@ describe("the fake's Plan Update", () => {
       planExercises: [
         { sets: [{ reps: 5, rest: 180, weight: 100 }], slug: "test-squat" },
       ],
-      sessionExercises: [
+      workoutExercises: [
         {
           sets: [
             { recommended: 0, reps: 5, weight: 100 },
@@ -598,7 +598,7 @@ describe("the fake's Plan Update", () => {
   });
 
   it.each([
-    ["an open Workout Session", { ...main, finished: false }],
+    ["an open Workout", { ...main, finished: false }],
     ["an already applied one", { ...main, applied: true }],
     ["a soft-deleted Plan", { ...main, planDeleted: true }],
     ["no Routine", { ...main, routineGone: true }],
@@ -609,7 +609,7 @@ describe("the fake's Plan Update", () => {
           { sets: [], slug: "test-bench-press" },
           { order: 1, sets: [], slug: "test-squat" },
         ],
-        sessionExercises: [
+        workoutExercises: [
           {
             sets: [{ recommended: 0, reps: 8, weight: 30 }],
             slug: "test-dumbbell-press",
@@ -618,20 +618,20 @@ describe("the fake's Plan Update", () => {
       },
     ],
     [
-      "a repeated order in the Workout Session",
+      "a repeated order in the Workout",
       {
         ...main,
-        sessionExercises: [
-          ...main.sessionExercises,
+        workoutExercises: [
+          ...main.workoutExercises,
           { order: 1, sets: [logged(8, 30)], slug: "test-cable-fly" },
         ],
       },
     ],
     [
-      "more than 50 Exercises in the Workout Session",
+      "more than 50 Exercises in the Workout",
       {
         planExercises: [],
-        sessionExercises: times(51, () => ({
+        workoutExercises: times(51, () => ({
           sets: [logged(12, 15)],
           slug: "test-cable-fly",
         })),
@@ -644,14 +644,14 @@ describe("the fake's Plan Update", () => {
           sets: [{ reps: 8, rest: 90, weight: 20 }],
           slug: "test-cable-fly",
         })),
-        sessionExercises: [],
+        workoutExercises: [],
       },
     ],
     [
-      "more than 100 sets on a Workout Session Exercise",
+      "more than 100 sets on a Workout Exercise",
       {
         planExercises: [],
-        sessionExercises: [
+        workoutExercises: [
           { sets: times(101, () => logged(12, 15)), slug: "test-cable-fly" },
         ],
       },
@@ -665,7 +665,7 @@ describe("the fake's Plan Update", () => {
             slug: "test-squat",
           },
         ],
-        sessionExercises: [],
+        workoutExercises: [],
       },
     ],
   ] satisfies [string, Fixture][])(
@@ -703,7 +703,7 @@ describe("the fake's Plan Update", () => {
           slug: "test-squat",
         },
       ],
-      sessionExercises: [
+      workoutExercises: [
         ...times(49, () => ({
           sets: [logged(12, 15)],
           slug: "test-cable-fly",
@@ -726,7 +726,7 @@ describe("the fake's Plan Update", () => {
   it.each(setCases)(
     "offers and applies nothing for set changes alone: $name",
     async (setCase) => {
-      await seed(squatSession(setCase));
+      await seed(squatWorkout(setCase));
       const setIdsBefore = setIdsOf();
       const { answers, before, rows } = await runSeeded(optIn);
 
@@ -750,7 +750,7 @@ describe("the fake's Plan Update", () => {
           { sets: [{ reps: 12, rest: 90, weight: 0 }], slug: "test-dips" },
           { sets: squatSets, slug: "test-leg-press" },
         ],
-        sessionExercises: [
+        workoutExercises: [
           // A set removed
           { order: 1, sets: [copied(1), copied(3)], slug: "test-squat" },
           // Two sets removed, one added
@@ -788,7 +788,7 @@ describe("the fake's Plan Update", () => {
   );
 
   it("offers and applies the removal of an Exercise whose every set was removed", async () => {
-    const { answers, rows } = await run(squatSession({ sets: [] }));
+    const { answers, rows } = await run(squatWorkout({ sets: [] }));
 
     expect(answers.map((answer) => answer.changes)).toStrictEqual([
       [{ exercise_slug: "test-squat", kind: "remove_exercise" }],
@@ -802,7 +802,7 @@ describe("the fake's Plan Update", () => {
   it("offers nothing for an Exercise replaced and emptied", async () => {
     const { answers, before, rows } = await run({
       planExercises: [{ sets: squatSets, slug: "test-squat" }],
-      sessionExercises: [{ sets: [], slug: "test-leg-press" }],
+      workoutExercises: [{ sets: [], slug: "test-leg-press" }],
     });
 
     expect(answers.map((answer) => answer.changes)).toStrictEqual(
@@ -823,7 +823,7 @@ describe("the fake's Plan Update", () => {
   });
 
   it("answers the same with the option true or false, and refuses any other value", async () => {
-    await seed(squatSession({ sets: [copied(2), copied(3)] }));
+    await seed(squatWorkout({ sets: [copied(2), copied(3)] }));
 
     const answers = await Promise.all([
       planUpdate(false),
@@ -851,15 +851,15 @@ describe("the fake's Plan Update", () => {
 
   it("offers nothing for a set the User removed through the API", async () => {
     await seed({
-      ...squatSession({ sets: [copied(1), copied(2), copied(3)] }),
+      ...squatWorkout({ sets: [copied(1), copied(2), copied(3)] }),
       finished: false,
     });
 
     await publicApi().DELETE("/v1/workout-sets/{id}", {
-      params: { path: { id: "session-1-e1-s2" } },
+      params: { path: { id: "workout-1-e1-s2" } },
     });
     await publicApi().POST("/v1/workouts/{id}/finish", {
-      params: { path: { id: "session-1" } },
+      params: { path: { id: "workout-1" } },
     });
 
     await expect(planUpdate(true, optIn)).resolves.toMatchObject({
@@ -869,7 +869,7 @@ describe("the fake's Plan Update", () => {
     expect(rowsOf()[0].sets).toStrictEqual(squatRows);
   });
 
-  it("finds no other User's or missing Workout Session, and changes nothing", async () => {
+  it("finds no other User's or missing Workout, and changes nothing", async () => {
     await seed({ ...main, userId: "user_other" });
     const before = rowsOf();
     const missing = { code: "not_found", status: 404 };

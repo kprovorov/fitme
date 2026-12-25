@@ -88,8 +88,8 @@ const ELAPSED_TIME = /\d+:\d\d/u;
 // A card's own testID, `routine-card-<Routine id>`.
 const CARD_ID = /^routine-card-routine-/u;
 
-// A Workout Session screen of `routine-legs`.
-const LEGS_SESSION_PATH =
+// A Workout screen of `routine-legs`.
+const LEGS_WORKOUT_PATH =
   /^\/plans\/plan-1\/routines\/routine-legs\/workouts\/.+/u;
 
 /** Eight Exercises the Library serves, for the "+N" slot. */
@@ -138,20 +138,20 @@ const cardIds = () =>
 const cardButtonOf = (routineId: string) =>
   screen.getByTestId(`routine-card-open-${routineId}`);
 
-/** Opens Workout Session `s1` of the Plan's Routine `routineId`. */
-const openSessionOf = (routineId: string, routineName: string) => {
+/** Opens Workout `s1` of the Plan's Routine `routineId`. */
+const openWorkoutOf = (routineId: string, routineName: string) => {
   backend.seed({ exercises: [], id: "s1" });
-  const session = backend.sessions.find(({ id }) => id === "s1");
+  const workout = backend.workouts.find(({ id }) => id === "s1");
 
-  if (session) {
-    session.routine_id = routineId;
-    session.routineName = routineName;
+  if (workout) {
+    workout.routine_id = routineId;
+    workout.routineName = routineName;
   }
 };
 
-/** Opens a Workout Session whose Routine is gone (or of another Plan). */
-const openOrphanSession = () => {
-  backend.sessions.push({
+/** Opens a Workout whose Routine is gone (or of another Plan). */
+const openOrphanWorkout = () => {
+  backend.workouts.push({
     finished_at: null,
     id: "orphan",
     plan_id: null,
@@ -337,7 +337,7 @@ describe("the Workout tab's carousel", () => {
     }
   });
 
-  it("starts any card's Routine and opens its session", async () => {
+  it("starts any card's Routine and opens its workout", async () => {
     await mount();
 
     await fireEvent.press(screen.getByRole("button", { name: "Start Legs" }));
@@ -350,7 +350,7 @@ describe("the Workout tab's carousel", () => {
       routine_id: "routine-legs",
     });
     expect(mockPush).toHaveBeenCalledWith(
-      expect.stringMatching(LEGS_SESSION_PATH)
+      expect.stringMatching(LEGS_WORKOUT_PATH)
     );
     expect(Alert.alert).not.toHaveBeenCalled();
   });
@@ -369,8 +369,8 @@ describe("the Workout tab's carousel", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("puts the open session's Routine first, reading Continue in lime", async () => {
-    openSessionOf("routine-legs", "Legs");
+  it("puts the open workout's Routine first, reading Continue in lime", async () => {
+    openWorkoutOf("routine-legs", "Legs");
     await mount();
 
     expect(cardIds()).toEqual(["legs", "push", "pull", "full"]);
@@ -411,7 +411,7 @@ describe("the Workout tab's carousel", () => {
   });
 
   it("asks the API on another card's Start and alerts its 409", async () => {
-    openSessionOf("routine-legs", "Legs");
+    openWorkoutOf("routine-legs", "Legs");
     await mount();
 
     await fireEvent.press(screen.getByRole("button", { name: "Start Push" }));
@@ -423,7 +423,7 @@ describe("the Workout tab's carousel", () => {
       "Finish or discard Legs first",
       expect.anything()
     );
-    expect(backend.sessions.map(({ id }) => id)).toEqual(["s1"]);
+    expect(backend.workouts.map(({ id }) => id)).toEqual(["s1"]);
     expect(mockPush).not.toHaveBeenCalled();
     await pressAlertButton("Continue Legs");
     expect(mockPush).toHaveBeenCalledWith(
@@ -431,10 +431,10 @@ describe("the Workout tab's carousel", () => {
     );
   });
 
-  it("alerts the same when Start finds a session opened elsewhere", async () => {
+  it("alerts the same when Start finds a workout opened elsewhere", async () => {
     await mount();
     // Opened elsewhere (MCP, another device) after the tab was read.
-    openSessionOf("routine-legs", "Legs");
+    openWorkoutOf("routine-legs", "Legs");
 
     await fireEvent.press(screen.getByRole("button", { name: "Start Push" }));
     await settle(queryClient);
@@ -449,7 +449,7 @@ describe("the Workout tab's carousel", () => {
   });
 
   it("blocks the first card's Start while a Routine outside the Plan is in progress", async () => {
-    openOrphanSession();
+    openOrphanWorkout();
     await mount();
 
     const push = within(cardOf("routine-push"));
@@ -473,7 +473,7 @@ describe("the Workout tab's carousel", () => {
     ).toBe("secondary");
   });
 
-  it("names the Routine on the blocked card when the session is another Plan's", async () => {
+  it("names the Routine on the blocked card when the workout is another Plan's", async () => {
     backend.seedPlan({
       id: "plan-2",
       name: "Old",
@@ -485,7 +485,7 @@ describe("the Workout tab's carousel", () => {
         },
       ],
     });
-    openSessionOf("routine-old", "Old Legs");
+    openWorkoutOf("routine-old", "Old Legs");
     await mount();
 
     const push = within(cardOf("routine-push"));
@@ -495,8 +495,8 @@ describe("the Workout tab's carousel", () => {
     ).toBeTruthy();
   });
 
-  it("alerts without a name when another card's Start finds the session's Routine gone", async () => {
-    openOrphanSession();
+  it("alerts without a name when another card's Start finds the workout's Routine gone", async () => {
+    openOrphanWorkout();
     await mount();
 
     await fireEvent.press(screen.getByRole("button", { name: "Start Pull" }));
@@ -526,7 +526,7 @@ describe("the Workout tab's carousel", () => {
   });
 
   it("has no Finish button or timer", async () => {
-    openSessionOf("routine-legs", "Legs");
+    openWorkoutOf("routine-legs", "Legs");
     await mount();
 
     expect(screen.queryByRole("button", { name: FINISH })).toBeNull();

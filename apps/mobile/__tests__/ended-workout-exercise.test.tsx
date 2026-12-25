@@ -1,9 +1,9 @@
 /**
- * The Workout Session Exercise screen and the Exercise picker moving on when
- * their Workout Session ends elsewhere (FIT-816), as the session screen does
- * (FIT-813): finished shows the Summary, gone closes the session's screens,
+ * The Workout Exercise screen and the Exercise picker moving on when
+ * their Workout ends elsewhere (FIT-816), as the Workout screen does
+ * (FIT-813): finished shows the Summary, gone closes the Workout's screens,
  * whichever of them is open and however the User got there, the stack ending
- * as if it had happened on the session screen. Mounts the real screens on
+ * as if it had happened on the Workout screen. Mounts the real screens on
  * the real expo-router over the fake Public API; the SwiftUI-backed
  * primitives are swapped for plain stand-ins and the native header for its
  * items as buttons.
@@ -119,14 +119,14 @@ const READ = "GET /v1/workouts/{id}";
 const PLAN_UPDATE = "GET /v1/workouts/{id}/plan-update";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const EXERCISE = `${WORKOUT}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
-const BARE_SESSION = "/workouts/s1";
-const SUMMARY = `${BARE_SESSION}/summary`;
-const PICKER = `${BARE_SESSION}/exercise-picker` as const;
+const BARE_WORKOUT = "/workouts/s1";
+const SUMMARY = `${BARE_WORKOUT}/summary`;
+const PICKER = `${BARE_WORKOUT}/exercise-picker` as const;
 
-const SESSION_KEY = ["workout", { workoutId: "s1" }];
+const WORKOUT_KEY = ["workout", { workoutId: "s1" }];
 
 /** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";
@@ -147,7 +147,7 @@ const longTimers = new Map<unknown, { run: () => void; wait: number }>();
 const realSetTimeout = globalThis.setTimeout;
 const realClearTimeout = globalThis.clearTimeout;
 
-/** Home: which Workout Session is open, and one of its Exercises' added sets. */
+/** Home: which Workout is open, and one of its Exercises' added sets. */
 const HomeStub = () => {
   const { data } = useOpenWorkoutQuery();
   const added = useAddedSets("s1-e1");
@@ -257,13 +257,13 @@ const returnToForeground = async () => {
 };
 
 const finishElsewhere = () => {
-  Object.assign(backend.sessions[0], {
+  Object.assign(backend.workouts[0], {
     finished_at: "2026-10-08T11:00:00.000Z",
   });
 };
 
 const deleteElsewhere = () => {
-  backend.sessions = [];
+  backend.workouts = [];
 };
 
 const alerts = () =>
@@ -353,13 +353,13 @@ const addUnplannedSet = () => {
   });
 };
 
-/** An Exercise added to the session, logged, so finishing has a Plan Update. */
+/** An Exercise added to the Workout, logged, so finishing has a Plan Update. */
 const addLoggedExercise = () => {
   backend.exercises.push({
     exercise_slug: "lunge",
     id: "s1-e2",
     order: 2,
-    workout_session_id: "s1",
+    workout_id: "s1",
   });
   backend.sets.push({
     ...backend.sets[0],
@@ -367,13 +367,13 @@ const addLoggedExercise = () => {
     order: 1,
     reps_recommended: null,
     weight_recommended: null,
-    workout_session_exercise_id: "s1-e2",
+    workout_exercise_id: "s1-e2",
   });
 };
 
 describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
-  it("replaces the Exercise screen and the session screen with the Summary", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE);
+  it("replaces the Exercise screen and the workout screen with the Summary", async () => {
+    await open("/", ROUTINE, WORKOUT, EXERCISE);
     finishElsewhere();
     await notice();
 
@@ -387,8 +387,8 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   });
 
   it.each([
-    ["the Exercise screen", [ROUTINE, SESSION, EXERCISE, PICKER]],
-    ["the session screen", [ROUTINE, SESSION, PICKER]],
+    ["the Exercise screen", [ROUTINE, WORKOUT, EXERCISE, PICKER]],
+    ["the workout screen", [ROUTINE, WORKOUT, PICKER]],
   ] as const)("closes the picker open over %s", async (__, pushed) => {
     await open("/", ...pushed);
     finishElsewhere();
@@ -416,7 +416,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   );
 
   it("leaves another screen above it alone", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE, GUIDE);
+    await open("/", ROUTINE, WORKOUT, EXERCISE, GUIDE);
     finishElsewhere();
     await notice();
 
@@ -428,7 +428,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   it("stops the rest timer", async () => {
     addUnplannedSet();
     Object.assign(backend.sets[1], { rest_recommended: 60 });
-    await open("/", ROUTINE, SESSION, EXERCISE);
+    await open("/", ROUTINE, WORKOUT, EXERCISE);
     await logSet(2);
     expect(screen.getByText("Resting")).toBeTruthy();
 
@@ -441,8 +441,8 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
 });
 
 describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
-  it("closes the Exercise screen and the session screen", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE);
+  it("closes the Exercise screen and the workout screen", async () => {
+    await open("/", ROUTINE, WORKOUT, EXERCISE);
     deleteElsewhere();
     await notice();
 
@@ -452,8 +452,8 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
   });
 
   it.each([
-    ["the Exercise screen", [ROUTINE, SESSION, EXERCISE, PICKER]],
-    ["the session screen", [ROUTINE, SESSION, PICKER]],
+    ["the Exercise screen", [ROUTINE, WORKOUT, EXERCISE, PICKER]],
+    ["the workout screen", [ROUTINE, WORKOUT, PICKER]],
   ] as const)("closes the picker open over %s", async (__, pushed) => {
     await open("/", ...pushed);
     deleteElsewhere();
@@ -484,12 +484,12 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
     await notice();
 
     expect(screen.getByText("Added sets: 0")).toBeTruthy();
-    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+    expect(queryClient.getQueryData(WORKOUT_KEY)).toBeUndefined();
   });
 });
 
-describe("several screens of one Workout Session", () => {
-  const openAll = () => open("/", ROUTINE, SESSION, EXERCISE, PICKER);
+describe("several screens of one Workout", () => {
+  const openAll = () => open("/", ROUTINE, WORKOUT, EXERCISE, PICKER);
 
   it("read it once per poll and once per return to the foreground", async () => {
     await openAll();
@@ -534,7 +534,7 @@ describe.each([
   "%s elsewhere, under the picker's Muscles sheet",
   (_, end, shown) => {
     it("closes the sheet with the picker", async () => {
-      await open("/", ROUTINE, SESSION, PICKER);
+      await open("/", ROUTINE, WORKOUT, PICKER);
       await go(() => fireEvent.press(screen.getByText("Muscles")));
       expect(pathname).toBe("/muscles");
 
@@ -546,9 +546,9 @@ describe.each([
   }
 );
 
-describe("an Exercise removed elsewhere, its session still open", () => {
+describe("an Exercise removed elsewhere, its workout still open", () => {
   it("shows its load error and stays", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE);
+    await open("/", ROUTINE, WORKOUT, EXERCISE);
     backend.exercises = [];
     backend.sets = [];
     await poll();
@@ -559,7 +559,7 @@ describe("an Exercise removed elsewhere, its session still open", () => {
   });
 });
 
-describe("an Exercise of an already finished Workout Session", () => {
+describe("an Exercise of an already finished Workout", () => {
   it("opens read only, and reads nothing again", async () => {
     finishElsewhere();
     await open(EXERCISE);
@@ -577,7 +577,7 @@ describe("an Exercise of an already finished Workout Session", () => {
 describe("the app's own Finish from the Exercise screen", () => {
   it("still asks Update your plan?, then shows the Summary", async () => {
     addLoggedExercise();
-    await open("/", ROUTINE, SESSION, EXERCISE);
+    await open("/", ROUTINE, WORKOUT, EXERCISE);
     await logSet(2);
 
     const resumePreview = fakePublicApi.pause(PLAN_UPDATE);
@@ -613,7 +613,7 @@ describe("in Ukrainian", () => {
   });
 
   it("shows the Summary from the picker over the Exercise screen", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE, PICKER);
+    await open("/", ROUTINE, WORKOUT, EXERCISE, PICKER);
     finishElsewhere();
     await poll();
 
@@ -624,7 +624,7 @@ describe("in Ukrainian", () => {
   });
 
   it("closes the Exercise screen of one deleted elsewhere", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE);
+    await open("/", ROUTINE, WORKOUT, EXERCISE);
     deleteElsewhere();
     await poll();
 

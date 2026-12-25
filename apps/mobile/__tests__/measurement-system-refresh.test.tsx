@@ -229,13 +229,13 @@ const PLAN: SeedPlan = {
   ],
 };
 
-/** A finished Workout Session of this month: 30 min, one 4 × 50 kg set. */
-const seedFinishedSession = () => {
+/** A finished Workout of this month: 30 min, one 4 × 50 kg set. */
+const seedFinishedWorkout = () => {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), 2, 9, 0);
-  backend.sessions.push({
+  backend.workouts.push({
     finished_at: new Date(start.getTime() + 30 * MINUTE_MS).toISOString(),
-    id: "session-1",
+    id: "workout-1",
     plan_id: "plan-1",
     started_at: start.toISOString(),
     routine_id: "routine-1",
@@ -243,12 +243,12 @@ const seedFinishedSession = () => {
   });
   backend.exercises.push({
     exercise_slug: "barbell-back-squat",
-    id: "session-1-e1",
+    id: "workout-1-e1",
     order: 1,
-    workout_session_id: "session-1",
+    workout_id: "workout-1",
   });
   backend.sets.push({
-    id: "session-1-e1-s1",
+    id: "workout-1-e1-s1",
     logged_at: start.toISOString(),
     order: 1,
     reps_completed: 4,
@@ -256,7 +256,7 @@ const seedFinishedSession = () => {
     rest_recommended: null,
     weight_completed: 50,
     weight_recommended: 50,
-    workout_session_exercise_id: "session-1-e1",
+    workout_exercise_id: "workout-1-e1",
   });
 };
 
@@ -301,7 +301,7 @@ beforeEach(() => {
   backend.reset();
   backend.seedProfile(FAKE_USER_ID, { height: 180, weight: 80 });
   backend.seedPlan(structuredClone(PLAN));
-  seedFinishedSession();
+  seedFinishedWorkout();
 });
 
 describe("switching the measurement system", () => {

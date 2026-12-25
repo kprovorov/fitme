@@ -1,6 +1,6 @@
 /**
  * Exercises in the App language (FIT-406): in Ukrainian, Plans, Workout
- * Sessions, the Exercise detail screen and its guide show each Exercise's
+ * Workouts, the Exercise detail screen and its guide show each Exercise's
  * Ukrainian name, short description and steps; one without a translation is
  * wholly English, and a new App language refetches them. A Library search
  * (FIT-408) finds one by its Ukrainian name and seeds that name.
@@ -26,7 +26,7 @@ import LibraryScreen from "~/app/(tabs)/library/index";
 import ExerciseGuideScreen from "~/app/exercises/[exerciseSlug]/guide";
 import ExerciseScreen from "~/app/exercises/[exerciseSlug]/index";
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import HistoryWorkoutScreen from "~/app/workouts/[workoutId]";
 import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import { i18n, useAppLanguageSync } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
@@ -46,7 +46,7 @@ import {
 
 const mockParams: { current: Record<string, string> } = { current: {} };
 
-// The real Clerk SDK (reached through the Workout Session's writes) opens a
+// The real Clerk SDK (reached through the Workout's writes) opens a
 // MessagePort at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: jest.requireActual<
@@ -270,7 +270,7 @@ describe("a Plan's Routine", () => {
   });
 });
 
-describe("a Workout Session", () => {
+describe("a Workout", () => {
   it("names its Exercises in Ukrainian, an untranslated one in English", async () => {
     backend.seed({
       exercises: [
@@ -279,7 +279,7 @@ describe("a Workout Session", () => {
       ],
       id: "s1",
     });
-    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
+    await renderScreen(HistoryWorkoutScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Присідання")).resolves.toBeTruthy();
     expect(screen.getByText("Lunge")).toBeTruthy();
@@ -354,7 +354,7 @@ const search = async (term: string) => {
 const ADD_ROW = /^Додати вправу «/u;
 
 describe("searching the Library", () => {
-  it("adds the Exercise found by its Ukrainian name to a Workout Session by slug", async () => {
+  it("adds the Exercise found by its Ukrainian name to a Workout by slug", async () => {
     backend.seed({ exercises: [{ name: "Lunge", sets: [12] }], id: "s1" });
     await renderScreen(ExercisePickerScreen, { workoutId: "s1" });
     expect(screen.getByTestId("title")).toHaveTextContent("Додати вправу");
@@ -373,7 +373,7 @@ describe("searching the Library", () => {
 
     expect(backend.exercises.at(-1)).toMatchObject({
       exercise_slug: "squat",
-      workout_session_id: "s1",
+      workout_id: "s1",
     });
   });
 

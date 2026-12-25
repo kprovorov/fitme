@@ -1,11 +1,11 @@
 /**
- * The Equipment filter in the Workout Session's Exercise picker (FIT-607):
+ * The Equipment filter in the Workout's Exercise picker (FIT-607):
  * the picker gets the same Equipment pill, sheet and chips as the Library tab
  * (FIT-604, FIT-605), and its choice is its own — a fresh, empty one every
  * opening, Replace included, never the Library tab's.
  *
- * Mounts the real picker Screen with the route params the Workout Session
- * Screen pushes (`workout-session-exercises.test.tsx` covers that push) on
+ * Mounts the real picker Screen with the route params the Workout
+ * Screen pushes (`workout-exercises.test.tsx` covers that push) on
  * the fake Public API's Exercise routes, with both choice sheets mounted over it once pushed
  * (`test-utils/router-stub.tsx`); the SwiftUI-backed primitives are swapped
  * for plain stand-ins. Closing the picker is unmounting it, as popping its
@@ -57,8 +57,8 @@ jest.mock("expo-router", () => {
   };
 });
 
-// Moving on when the session ends elsewhere needs the real navigator, which
-// `__tests__/ended-workout-session-exercise.test.tsx` mounts.
+// Moving on when the Workout ends elsewhere needs the real navigator, which
+// `__tests__/ended-workout-exercise.test.tsx` mounts.
 jest.mock("~/hooks/ended-workout", () => ({
   useEndedWorkout: () => undefined,
 }));
@@ -85,7 +85,7 @@ const listQueries = () =>
     )
     .map((request) => request.query);
 
-const SESSION_ID = "s1";
+const WORKOUT_ID = "s1";
 
 /**
  * Opens the picker: adding an Exercise, or, given `replaceExerciseId` and the
@@ -95,7 +95,7 @@ const SESSION_ID = "s1";
 const openPicker = async (
   params: { muscleGroup?: string; replaceExerciseId?: string } = {}
 ) => {
-  mockParams.current = { ...params, workoutId: SESSION_ID };
+  mockParams.current = { ...params, workoutId: WORKOUT_ID };
   client = createTestQueryClient();
 
   const { unmount } = await render(

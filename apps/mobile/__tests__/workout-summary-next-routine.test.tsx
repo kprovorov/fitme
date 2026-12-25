@@ -105,7 +105,7 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 }));
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
 const SUMMARY = "/workouts/s1/summary";
 
 const FINISH_BUTTON = "finish-workout-button";
@@ -181,14 +181,14 @@ const open = async (path: string, ...pushed: Href[]) => {
   }
 };
 
-/** Presses Finish on the session screen shown. */
+/** Presses Finish on the Workout screen shown. */
 const pressFinish = async () => {
   await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
 };
 
-/** Opens the open session from Home and finishes it, as the User does. */
+/** Opens the open Workout from Home and finishes it, as the User does. */
 const finishInApp = async () => {
-  await open("/", ROUTINE, SESSION);
+  await open("/", ROUTINE, WORKOUT);
   await pressFinish();
   await settle(queryClient);
   expect(pathname).toBe(SUMMARY);
@@ -231,7 +231,7 @@ beforeEach(() => {
   serveExercises([
     fakeExercise("squat", { muscle_groups: ["quadriceps"], name: "Squat" }),
   ]);
-  // The session being finished, its Squat logged as planned.
+  // The Workout being finished, its Squat logged as planned.
   backend.seed({
     exercises: [{ name: "Squat", sets: [8] }],
     id: "s1",
@@ -309,7 +309,7 @@ describe("waiting for the active Plan after the finish", () => {
     expect(screen.getByText("Home next: Day A")).toBeTruthy();
     // Home closes, its read kept: the finish only marks it stale.
     await go(() => router.replace(ROUTINE));
-    await go(() => router.push(SESSION));
+    await go(() => router.push(WORKOUT));
 
     const release = fakePublicApi.pause("GET /v1/plans/active");
     await pressFinish();
@@ -336,7 +336,7 @@ describe("waiting for the active Plan after the finish", () => {
     // and the Summary's own read after the finish fails.
     await open("/");
     await go(() => router.replace(ROUTINE));
-    await go(() => router.push(SESSION));
+    await go(() => router.push(WORKOUT));
     fakePublicApi.failNext("GET /v1/plans/active", { status: 500 });
     await pressFinish();
     await settle(queryClient);
@@ -361,7 +361,7 @@ describe("waiting for the active Plan after the finish", () => {
       HISTORY_READ
     );
 
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await pressFinish();
     await until(
       () => pathname === SUMMARY && screen.queryByText("Next: Day B") !== null

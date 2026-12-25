@@ -22,7 +22,7 @@ import {
   benchPressContent,
   benchPressExercises,
   benchPressSnapshot,
-  OPEN_SESSION_ID,
+  OPEN_WORKOUT_ID,
 } from "~/test-utils/bench-press-content";
 import { FAKE_SESSION_TOKEN } from "~/test-utils/fake-identity";
 
@@ -92,15 +92,15 @@ afterEach(async () => {
   server = undefined;
 });
 
-/** The open session's bench press, as `GET /v1/workouts/{id}` reads it. */
+/** The open Workout's bench press, as `GET /v1/workouts/{id}` reads it. */
 const benchEntry = async (fixture: FixtureServer) => {
   const { body } = await request(
     fixture,
     "GET",
-    `/v1/workouts/${OPEN_SESSION_ID}`
+    `/v1/workouts/${OPEN_WORKOUT_ID}`
   );
 
-  // SAFETY: the fake Public API's answer for a seeded session.
+  // SAFETY: the fake Public API's answer for a seeded Workout.
   const { data } = body as {
     data: {
       exercises: {
@@ -115,12 +115,12 @@ const benchEntry = async (fixture: FixtureServer) => {
 };
 
 describe("the bench press Scene", () => {
-  it("opens the open session's bench press, its first set logged", async () => {
+  it("opens the open workout's bench press, its first set logged", async () => {
     const fixture = await start();
     const { expect: expectation, startup } = pick(fixture);
 
     expect(startup.route).toBe(
-      `/plans/plan-upper-lower/routines/routine-upper-a/workouts/${OPEN_SESSION_ID}/exercises/${BENCH_ENTRY_ID}`
+      `/plans/plan-upper-lower/routines/routine-upper-a/workouts/${OPEN_WORKOUT_ID}/exercises/${BENCH_ENTRY_ID}`
     );
     expect(startup.now).toBe("2026-12-14T09:41:00.000Z");
     expect(startup.media.videoSeconds).toBe(BENCH_PRESS_FRAME);
@@ -131,14 +131,12 @@ describe("the bench press Scene", () => {
     });
 
     // The rows the app reads back: four targets of 82.5 × 8, the first
-    // logged, and last session's sets as the Previous ones, worked out by
+    // logged, and last Workout's sets as the Previous ones, worked out by
     // the fake Public API from the rows as the real one does.
     const entry = await benchEntry(fixture);
     const content = benchPressContent();
 
-    const open = content.workoutSessions.find(
-      ({ id }) => id === OPEN_SESSION_ID
-    );
+    const open = content.workouts.find(({ id }) => id === OPEN_WORKOUT_ID);
 
     expect(entry?.previous_sets).toEqual(open?.exercises[0]?.previous_sets);
     expect(entry?.sets.map((set) => set.reps_completed)).toEqual([
@@ -191,7 +189,7 @@ describe("the bench press Scene", () => {
     const { expect: expectation } = pick(fixture);
 
     expect(expectation?.visible).toEqual([
-      // One tab per Exercise of the open session, its thumbnail displayed:
+      // One tab per Exercise of the open Workout, its thumbnail displayed:
       // the bench press's with the flow's set logged, the row's untouched.
       {
         id: "tab-1",
@@ -308,17 +306,15 @@ describe("the bench press Scene", () => {
     expect(() => pick(withoutRow)).toThrow("example-row");
   });
 
-  it("refuses to start without an Exercise of the open session in the snapshot", async () => {
-    // An Exercise added to the session, outside the Plan: its tab shows it.
+  it("refuses to start without an Exercise of the open workout in the snapshot", async () => {
+    // An Exercise added to the Workout, outside the Plan: its tab shows it.
     const content = benchPressContent();
 
-    const open = content.workoutSessions.find(
-      ({ id }) => id === OPEN_SESSION_ID
-    );
+    const open = content.workouts.find(({ id }) => id === OPEN_WORKOUT_ID);
 
     open?.exercises.push({
       exercise_slug: "example-added",
-      id: "session-open-added",
+      id: "workout-open-added",
       order: 3,
       previous_sets: [],
       sets: [],
@@ -329,12 +325,10 @@ describe("the bench press Scene", () => {
     expect(() => pick(fixture)).toThrow("example-added");
   });
 
-  it("refuses an open session with more Exercises than its tabs show across the screen", async () => {
+  it("refuses an open workout with more Exercises than its tabs show across the screen", async () => {
     const content = benchPressContent();
 
-    const open = content.workoutSessions.find(
-      ({ id }) => id === OPEN_SESSION_ID
-    );
+    const open = content.workouts.find(({ id }) => id === OPEN_WORKOUT_ID);
 
     const row = open?.exercises[1];
 
@@ -342,7 +336,7 @@ describe("the bench press Scene", () => {
       if (row) {
         open?.exercises.push({
           ...row,
-          id: `session-open-row-${order}`,
+          id: `workout-open-row-${order}`,
           order,
         });
       }
@@ -355,9 +349,7 @@ describe("the bench press Scene", () => {
 
   it("refuses content its flow can't play: another set to log", async () => {
     const content = benchPressContent();
-    content.workoutSessionExercise.logs = [
-      { number: 3, reps: 8, weight: 82.5 },
-    ];
+    content.workoutExercise.logs = [{ number: 3, reps: 8, weight: 82.5 }];
     const fixture = await start({ content });
 
     expect(() => pick(fixture)).toThrow(`logs set ${LOGGED_BY_FLOW}`);
@@ -367,22 +359,20 @@ describe("the bench press Scene", () => {
     {
       change: (content: BenchPressContent) => {
         // The flow's untouched Log button logs the set's targets, not these.
-        content.workoutSessionExercise.logs = [
-          { number: 2, reps: 6, weight: 85 },
-        ];
+        content.workoutExercise.logs = [{ number: 2, reps: 6, weight: 85 }];
       },
       name: "a set logged at other values than its targets",
     },
     {
       change: (content: BenchPressContent) => {
-        content.workoutSessionExercise.starting.loggedSets = [];
+        content.workoutExercise.starting.loggedSets = [];
       },
       name: "starting sets other than the seeded ones",
     },
     {
       change: (content: BenchPressContent) => {
-        content.workoutSessionExercise.expected.currentSet = 2;
-        content.workoutSessionExercise.expected.inactiveSets = [3, 4];
+        content.workoutExercise.expected.currentSet = 2;
+        content.workoutExercise.expected.inactiveSets = [3, 4];
       },
       name: "rows the flow can't leave",
     },
@@ -390,7 +380,7 @@ describe("the bench press Scene", () => {
       change: (content: BenchPressContent) => {
         content.profile.measurement_system = "us";
       },
-      name: "a session in another unit than the Profile's",
+      name: "a workout in another unit than the Profile's",
     },
   ])(
     "refuses content the app wouldn't show as it says: $name",

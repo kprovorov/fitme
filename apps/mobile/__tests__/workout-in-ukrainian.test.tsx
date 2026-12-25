@@ -1,5 +1,5 @@
 /**
- * An open Workout Session's screen in the App language (FIT-399): in
+ * An open Workout's screen in the App language (FIT-399): in
  * Ukrainian, its header, stats and Exercise cards read in Ukrainian, and so do
  * adding, replacing and removing an Exercise and each of their failure
  * alerts.
@@ -20,7 +20,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
 
-import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import HistoryWorkoutScreen from "~/app/workouts/[workoutId]";
 import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import { i18n } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
@@ -35,7 +35,7 @@ import {
 } from "~/test-utils/query-client";
 import { PushedRoutes, resetStubRouter } from "~/test-utils/router-stub";
 
-// The real Clerk SDK (reached through the Workout Session's writes) opens a
+// The real Clerk SDK (reached through the Workout's writes) opens a
 // MessagePort at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: jest.requireActual<
@@ -138,12 +138,12 @@ let queryClient: QueryClient;
 const settle = () =>
   settleQueries(queryClient, () => fakePublicApi.inFlight === 0);
 
-const renderSession = async () => {
+const renderWorkout = async () => {
   queryClient = createTestQueryClient();
   await render(
     <QueryClientProvider client={queryClient}>
       <InAppLanguage>
-        <HistorySessionScreen />
+        <HistoryWorkoutScreen />
         <PushedRoutes
           screens={{
             "/workouts/[workoutId]/exercise-picker": ExercisePickerScreen,
@@ -206,9 +206,9 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-describe("an open Workout Session in Ukrainian", () => {
+describe("an open Workout in Ukrainian", () => {
   it("reads its header, stats and Exercise cards in Ukrainian", async () => {
-    await renderSession();
+    await renderWorkout();
 
     expect(screen.getByText("Workout s1")).toBeTruthy();
     expect(screen.getByText("Завершити")).toBeTruthy();
@@ -240,7 +240,7 @@ describe("an open Workout Session in Ukrainian", () => {
     Object.assign(backend.sets.find(({ id }) => id === "last-e1-s1") ?? {}, {
       weight_completed: 60,
     });
-    await renderSession();
+    await renderWorkout();
 
     // The column headers are hidden from VoiceOver.
     const hidden = { includeHiddenElements: true };
@@ -264,7 +264,7 @@ describe("an open Workout Session in Ukrainian", () => {
     Object.assign(backend.sets.find(({ id }) => id === "s1-e2-s1") ?? {}, {
       reps_recommended: null,
     });
-    await renderSession();
+    await renderWorkout();
 
     expect(
       screen.getByLabelText("Попередній: 12 повторень по 60 кг")
@@ -274,7 +274,7 @@ describe("an open Workout Session in Ukrainian", () => {
   });
 
   it("says a set's target to VoiceOver in Ukrainian", async () => {
-    await renderSession();
+    await renderWorkout();
 
     expect(screen.getAllByLabelText("Ціль: 10 повторень")).toHaveLength(3);
   });
@@ -282,7 +282,7 @@ describe("an open Workout Session in Ukrainian", () => {
   it.each(failures)(
     "says why removing, replacing or adding an Exercise failed (%j)",
     async (failure, message) => {
-      await renderSession();
+      await renderWorkout();
 
       fakePublicApi.failNext(REMOVE_EXERCISE, failure);
       await pressAndSettle(

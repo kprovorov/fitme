@@ -1,7 +1,7 @@
 /**
  * Logging or editing a set that's gone (removed by an MCP client, Arnold or
- * another device) reads the Workout Session again, so its row goes away
- * (FIT-802), on the Workout Session screen and the Workout Session Exercise
+ * another device) reads the Workout again, so its row goes away
+ * (FIT-802), on the Workout screen and the Workout Exercise
  * screen. Any other failure only shows the row's error.
  *
  * Mounts the real screens on the fake Public API.
@@ -118,7 +118,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 
 const LOG_SET_ROUTE = "PATCH /v1/workout-sets/{id}";
 const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
-const SESSION_ROUTE = "GET /v1/workouts/{id}";
+const WORKOUT_ROUTE = "GET /v1/workouts/{id}";
 
 // Each test mounts a whole screen and steps through many requests.
 jest.setTimeout(30_000);
@@ -135,7 +135,7 @@ const mount = async (children: ReactNode) => {
   await settle(queryClient);
 };
 
-const mountSession = () => mount(<WorkoutScreen workoutId="s1" />);
+const mountWorkout = () => mount(<WorkoutScreen workoutId="s1" />);
 
 const mountExercise = () => {
   mockParams.current = {
@@ -186,16 +186,16 @@ beforeEach(() => {
 });
 
 describe.each([
-  { mountScreen: mountSession, name: "the Workout Session screen" },
-  { mountScreen: mountExercise, name: "the Workout Session Exercise screen" },
+  { mountScreen: mountWorkout, name: "the Workout screen" },
+  { mountScreen: mountExercise, name: "the Workout Exercise screen" },
 ])("a set removed elsewhere, on $name", ({ mountScreen }) => {
   it("goes away once logging it answers 404, with its error until then", async () => {
     await mountScreen();
     removeElsewhere("s1-e1-s2");
-    const reads = fakePublicApi.count(SESSION_ROUTE);
-    const resume = fakePublicApi.pause(SESSION_ROUTE);
+    const reads = fakePublicApi.count(WORKOUT_ROUTE);
+    const resume = fakePublicApi.pause(WORKOUT_ROUTE);
     await press("Log set 2");
-    await until(() => fakePublicApi.count(SESSION_ROUTE) > reads);
+    await until(() => fakePublicApi.count(WORKOUT_ROUTE) > reads);
 
     expect(screen.getByText(SAVE_ERROR)).toBeTruthy();
     expect(screen.getByLabelText("Set 3 reps")).toBeTruthy();
@@ -206,7 +206,7 @@ describe.each([
     expect(screen.queryByText(SAVE_ERROR)).toBeNull();
     expect(screen.queryByLabelText("Set 3 reps")).toBeNull();
     expect(screen.getByRole("button", { name: "Log set 2" })).toBeTruthy();
-    expect(fakePublicApi.count(SESSION_ROUTE)).toBe(reads + 1);
+    expect(fakePublicApi.count(WORKOUT_ROUTE)).toBe(reads + 1);
   });
 
   it("goes away once editing it answers 404", async () => {
@@ -223,7 +223,7 @@ describe.each([
   it("keeps its row and error when the read fails, until one lands", async () => {
     await mountScreen();
     removeElsewhere("s1-e1-s2");
-    fakePublicApi.failNext(SESSION_ROUTE, "network");
+    fakePublicApi.failNext(WORKOUT_ROUTE, "network");
     await log("Log set 2");
 
     expect(screen.getByText(SAVE_ERROR)).toBeTruthy();
@@ -239,11 +239,11 @@ describe.each([
     backend.sets = backend.sets.filter(({ id }) => id === "s1-e1-s1");
     await mountScreen();
     await press("Add Set");
-    fakePublicApi.failNext(SESSION_ROUTE, "network");
+    fakePublicApi.failNext(WORKOUT_ROUTE, "network");
     await log("Log set 2");
     backend.sets = backend.sets.filter(({ id }) => id === "s1-e1-s1");
     await editSet(2);
-    fakePublicApi.failNext(SESSION_ROUTE, "network");
+    fakePublicApi.failNext(WORKOUT_ROUTE, "network");
     await log("Log set 2");
 
     expect(screen.getByText(SAVE_ERROR)).toBeTruthy();
@@ -257,16 +257,16 @@ describe.each([
     ).toBeNull();
   });
 
-  it("reads the Workout Session again when an added set's Exercise is gone", async () => {
+  it("reads the Workout again when an added set's Exercise is gone", async () => {
     backend.sets = [];
     await mountScreen();
     await press("Add Set");
-    const reads = fakePublicApi.count(SESSION_ROUTE);
+    const reads = fakePublicApi.count(WORKOUT_ROUTE);
     backend.exercises = [];
     await log("Log set 1");
 
     expect(fakePublicApi.count(ADD_SET_ROUTE)).toBe(1);
-    expect(fakePublicApi.count(SESSION_ROUTE)).toBe(reads + 1);
+    expect(fakePublicApi.count(WORKOUT_ROUTE)).toBe(reads + 1);
     expect(screen.queryByRole("button", { name: "Log set 1" })).toBeNull();
   });
 
@@ -284,19 +284,19 @@ describe.each([
     "reads nothing again on any other failure ($message)",
     async ({ failure, message }) => {
       await mountScreen();
-      const reads = fakePublicApi.count(SESSION_ROUTE);
+      const reads = fakePublicApi.count(WORKOUT_ROUTE);
       fakePublicApi.failNext(LOG_SET_ROUTE, failure);
       await log("Log set 2");
 
       expect(screen.getByText(message)).toBeTruthy();
       expect(screen.getByLabelText("Set 3 reps")).toBeTruthy();
-      expect(fakePublicApi.count(SESSION_ROUTE)).toBe(reads);
+      expect(fakePublicApi.count(WORKOUT_ROUTE)).toBe(reads);
     }
   );
 
-  it("reads the Workout Session again once it answers finished (FIT-818)", async () => {
+  it("reads the Workout again once it answers finished (FIT-818)", async () => {
     await mountScreen();
-    const reads = fakePublicApi.count(SESSION_ROUTE);
+    const reads = fakePublicApi.count(WORKOUT_ROUTE);
     fakePublicApi.failNext(LOG_SET_ROUTE, {
       code: "workout_finished",
       status: 409,
@@ -304,7 +304,7 @@ describe.each([
     await log("Log set 2");
 
     expect(screen.getByText(SAVE_ERROR)).toBeTruthy();
-    expect(fakePublicApi.count(SESSION_ROUTE)).toBe(reads + 1);
+    expect(fakePublicApi.count(WORKOUT_ROUTE)).toBe(reads + 1);
   });
 
   it("goes away in Ukrainian too", async () => {

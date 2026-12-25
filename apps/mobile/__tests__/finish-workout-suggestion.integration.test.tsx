@@ -1,10 +1,10 @@
 /**
  * End-to-end regression coverage for the finish workout suggestion (FIT-55).
  *
- * Mounts the real workout session screens, exercise screen, set rows, finish
- * suggestion controller and finish flow, for both workout session routes
+ * Mounts the real Workout screens, exercise screen, set rows, finish
+ * suggestion controller and finish flow, for both Workout routes
  * (opened from a plan and from `/workouts/:id`), the Routine card
- * that starts and finishes a session, and the "Update your plan?" sheet. Only
+ * that starts and finishes a Workout, and the "Update your plan?" sheet. Only
  * the edges are swapped out: the Public API for a fake over in-memory rows
  * (every read, starting, logging a set, finishing and the Plan Update go
  * through it), expo-router for a small
@@ -41,9 +41,9 @@ import {
 } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import PlanSessionScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import PlanWorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import HistoryWorkoutScreen from "~/app/workouts/[workoutId]";
 import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import HomeView from "~/components/views/home-view";
 import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
@@ -60,7 +60,7 @@ import {
   fakePublicApi,
   fakeExerciseNamed,
 } from "~/test-utils/fake-public-api";
-import type { SeedSession } from "~/test-utils/fake-public-api";
+import type { SeedWorkout } from "~/test-utils/fake-public-api";
 import { InAppLanguage } from "~/test-utils/in-app-language";
 import {
   createTestQueryClient,
@@ -75,9 +75,9 @@ import {
 type RouteName =
   | "exercise"
   | "exercise-picker"
-  | "history-session"
+  | "history-workout"
   | "home"
-  | "plan-session"
+  | "plan-workout"
   | "summary"
   | "routine";
 
@@ -94,13 +94,13 @@ const PATHS: [RouteName, RegExp][] = [
     /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/workouts\/(?<workoutId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u,
   ],
   [
-    "plan-session",
+    "plan-workout",
     /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/workouts\/(?<workoutId>[^/]+)$/u,
   ],
   ["routine", /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)$/u],
   ["exercise-picker", /^\/workouts\/(?<workoutId>[^/]+)\/exercise-picker$/u],
   ["summary", /^\/workouts\/(?<workoutId>[^/]+)\/summary$/u],
-  ["history-session", /^\/workouts\/(?<workoutId>[^/]+)$/u],
+  ["history-workout", /^\/workouts\/(?<workoutId>[^/]+)$/u],
   ["home", /^\/$/u],
 ];
 
@@ -375,7 +375,7 @@ jest.mock("~/components/ui/dialog", () => {
 
 /**
  * Home's Plan, its Next Routine's card first, as the Home tab shows it, with
- * the open Workout Session read alongside.
+ * the open Workout read alongside.
  */
 function HomeScreen() {
   const { data: plan } = useActivePlanQuery();
@@ -388,11 +388,11 @@ function HomeScreen() {
 }
 
 const SCREENS: Record<RouteName, () => ReactNode> = {
-  exercise: PlanSessionExerciseScreen,
+  exercise: PlanWorkoutExerciseScreen,
   "exercise-picker": ExercisePickerScreen,
-  "history-session": HistorySessionScreen,
+  "history-workout": HistoryWorkoutScreen,
   home: HomeScreen,
-  "plan-session": PlanSessionScreen,
+  "plan-workout": PlanWorkoutScreen,
   summary: () => <View testID="summary-screen" />,
   routine: RoutineScreen,
 };
@@ -446,23 +446,23 @@ const focused = () => within(screen.getByTestId("focused-screen"));
 
 interface EntryRoute {
   name: string;
-  /** Path of a session's screen, as the app navigates to it. */
-  sessionPath: (sessionId: string) => string;
-  /** The session screen's route. */
-  sessionRoute: RouteName;
+  /** Path of a Workout's screen, as the app navigates to it. */
+  workoutPath: (workoutId: string) => string;
+  /** The Workout screen's route. */
+  workoutRoute: RouteName;
 }
 
 const ENTRY_ROUTES: EntryRoute[] = [
   {
-    name: "plan session route",
-    sessionPath: (sessionId) =>
-      `/plans/plan-1/routines/routine-of-${sessionId}/workouts/${sessionId}`,
-    sessionRoute: "plan-session",
+    name: "plan workout route",
+    workoutPath: (workoutId) =>
+      `/plans/plan-1/routines/routine-of-${workoutId}/workouts/${workoutId}`,
+    workoutRoute: "plan-workout",
   },
   {
     name: "/workouts route",
-    sessionPath: (sessionId) => `/workouts/${sessionId}`,
-    sessionRoute: "history-session",
+    workoutPath: (workoutId) => `/workouts/${workoutId}`,
+    workoutRoute: "history-workout",
   },
 ];
 
@@ -470,7 +470,7 @@ const START = "POST /v1/workouts";
 const LOG_SET = "PATCH /v1/workout-sets/{id}";
 const ADD_SET = "POST /v1/workout-exercises/{id}/sets";
 const FINISH = "POST /v1/workouts/{id}/finish";
-const READ_SESSION = "GET /v1/workouts/{id}";
+const READ_WORKOUT = "GET /v1/workouts/{id}";
 
 /** What a set row shows when its save fails. */
 const SET_SAVE_ERROR = "Couldn't save this set. Try again.";
@@ -503,23 +503,23 @@ beforeEach(() => {
 
 describe.each(ENTRY_ROUTES)(
   "finish workout suggestion via the $name",
-  ({ sessionPath, sessionRoute }) => {
-    /** Opens the session's screen, as a fresh start of the app would. */
-    const openSession = async (sessionId: string) => {
-      await act(() => mockNavigator.set([toRoute(sessionPath(sessionId))]));
+  ({ workoutPath, workoutRoute }) => {
+    /** Opens the Workout's screen, as a fresh start of the app would. */
+    const openWorkout = async (workoutId: string) => {
+      await act(() => mockNavigator.set([toRoute(workoutPath(workoutId))]));
       await settle();
     };
 
-    const startApp = async (...sessions: SeedSession[]) => {
-      for (const session of sessions) {
-        backend.seed(session);
+    const startApp = async (...workouts: SeedWorkout[]) => {
+      for (const workout of workouts) {
+        backend.seed(workout);
       }
 
       await renderApp();
-      await openSession(sessions[0]?.id ?? "");
+      await openWorkout(workouts[0]?.id ?? "");
     };
 
-    /** Taps an exercise of the focused session screen, once it's named. */
+    /** Taps an exercise of the focused Workout screen, once it's named. */
     const openExercise = async (name: string) => {
       await fireEvent.press(await focused().findByText(name));
       await settle();
@@ -560,10 +560,10 @@ describe.each(ENTRY_ROUTES)(
       await trackSet(order, reps);
     };
 
-    /** Adds the picker's exercise from the focused session screen. */
+    /** Adds the picker's exercise from the focused Workout screen. */
     const addExercise = async () => {
       await fireEvent.press(focused().getByText("Add Exercise"));
-      // The picker opens over the session; picking an exercise awaits its
+      // The picker opens over the Workout; picking an exercise awaits its
       // save and then closes it. Keep that whole update inside `act`.
       const add = focused().getByRole("button", { name: "Add Lunge" });
       await act(async () => {
@@ -610,7 +610,7 @@ describe.each(ENTRY_ROUTES)(
       expect(mockPresentations.count).toBe(1);
     });
 
-    it("suggests once when the last set is logged on the session screen", async () => {
+    it("suggests once when the last set is logged on the workout screen", async () => {
       await startApp({
         exercises: [{ name: "Squat", sets: [10, null] }],
         id: "s1",
@@ -618,12 +618,12 @@ describe.each(ENTRY_ROUTES)(
 
       await trackSet(2);
 
-      expect(mockNavigator.routes.at(-1)?.name).toBe(sessionRoute);
+      expect(mockNavigator.routes.at(-1)?.name).toBe(workoutRoute);
       expect(isSuggestionShown()).toBe(true);
       expect(mockPresentations.count).toBe(1);
     });
 
-    it("never suggests while the session is only partly tracked", async () => {
+    it("never suggests while the workout is only partly tracked", async () => {
       await startApp({
         exercises: [
           { name: "Squat", sets: [null, null] },
@@ -726,9 +726,7 @@ describe.each(ENTRY_ROUTES)(
       expect(focused().getByTestId("log-set-button-2")).toBeTruthy();
 
       const squatSets = () =>
-        backend.sets.filter(
-          (set) => set.workout_session_exercise_id === "s1-e1"
-        );
+        backend.sets.filter((set) => set.workout_exercise_id === "s1-e1");
 
       expect(squatSets()).toHaveLength(1);
 
@@ -761,9 +759,7 @@ describe.each(ENTRY_ROUTES)(
         path: "/v1/workout-exercises/s1-e1/sets",
       });
       expect(
-        backend.sets.filter(
-          (set) => set.workout_session_exercise_id === "s1-e1"
-        )[1]
+        backend.sets.filter((set) => set.workout_exercise_id === "s1-e1")[1]
       ).toMatchObject({
         logged_at: expect.any(String),
         order: 2,
@@ -776,8 +772,8 @@ describe.each(ENTRY_ROUTES)(
       expect(focused().queryByText(SET_SAVE_ERROR)).toBeNull();
     });
 
-    // A set added after the Workout Session finished elsewhere moves on to
-    // its Summary: `refused-workout-session-write.test.tsx` (FIT-818), on
+    // A set added after the Workout finished elsewhere moves on to
+    // its Summary: `refused-workout-write.test.tsx` (FIT-818), on
     // the real router this file's stand-in can't follow.
 
     it("says how long to wait when adding a set is rate limited", async () => {
@@ -797,15 +793,15 @@ describe.each(ENTRY_ROUTES)(
       expect(focused().getByTestId("log-set-button-2")).toBeTruthy();
     });
 
-    it("never suggests when the completion check cannot read the session", async () => {
+    it("never suggests when the completion check cannot read the workout", async () => {
       await startApp({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "s1",
       });
       await openExercise("Squat");
 
-      // The check reads the session before the screens re-read it.
-      fakePublicApi.failNext(READ_SESSION, { status: 500 });
+      // The check reads the Workout before the screens re-read it.
+      fakePublicApi.failNext(READ_WORKOUT, { status: 500 });
       await trackSet(1);
 
       expect(isSuggestionShown()).toBe(false);
@@ -873,7 +869,7 @@ describe.each(ENTRY_ROUTES)(
           ),
       ],
     ])(
-      "keeps the session going and never suggests again after %s",
+      "keeps the workout going and never suggests again after %s",
       async (_, closeSuggestion) => {
         await startApp({
           exercises: [{ name: "Squat", sets: [null] }],
@@ -886,13 +882,13 @@ describe.each(ENTRY_ROUTES)(
         await settle();
 
         expect(isSuggestionShown()).toBe(false);
-        expect(backend.session("s1")?.finished_at).toBeNull();
+        expect(backend.workout("s1")?.finished_at).toBeNull();
         expect(fakePublicApi.count(FINISH)).toBe(0);
         expect(mockNavigator.routes.map(({ name }) => name).at(-1)).toBe(
           "exercise"
         );
 
-        // Neither on the session screen, nor after more tracking.
+        // Neither on the Workout screen, nor after more tracking.
         await back();
         expect(isSuggestionShown()).toBe(false);
         await openExercise("Squat");
@@ -961,7 +957,7 @@ describe.each(ENTRY_ROUTES)(
       expect(isSuggestionShown()).toBe(false);
     });
 
-    it("never suggests when removing the last untracked exercise completes the session", async () => {
+    it("never suggests when removing the last untracked exercise completes the workout", async () => {
       await startApp({
         exercises: [
           { name: "Squat", sets: [10] },
@@ -1010,18 +1006,18 @@ describe.each(ENTRY_ROUTES)(
       expect(
         fakePublicApi.requests.find(({ route }) => route === FINISH)?.path
       ).toBe("/v1/workouts/s1/finish");
-      expect(backend.session("s1")?.finished_at).not.toBeNull();
+      expect(backend.workout("s1")?.finished_at).not.toBeNull();
       expect(isSuggestionShown()).toBe(false);
     });
 
-    it("suggests on the session screen when the last save lands after going back", async () => {
+    it("suggests on the workout screen when the last save lands after going back", async () => {
       await startApp({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "s1",
       });
       await openExercise("Squat");
 
-      // A slow save: the user goes back to the session before it lands.
+      // A slow save: the user goes back to the Workout before it lands.
       const resume = fakePublicApi.pause(LOG_SET);
       await fireEvent.press(focused().getByTestId("log-set-button-1"));
       await until(() => fakePublicApi.count(LOG_SET) === 1);
@@ -1030,7 +1026,7 @@ describe.each(ENTRY_ROUTES)(
       await settle();
 
       expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
-        sessionRoute,
+        workoutRoute,
       ]);
       expect(
         focused().getByTestId("finish-workout-suggestion-finish")
@@ -1042,7 +1038,7 @@ describe.each(ENTRY_ROUTES)(
       );
       await settle();
       expect(mockNavigator.routes.map(({ name }) => name)).toEqual(["summary"]);
-      expect(backend.session("s1")?.finished_at).not.toBeNull();
+      expect(backend.workout("s1")?.finished_at).not.toBeNull();
     });
 
     it("finishes only once on repeated taps of Finish", async () => {
@@ -1062,7 +1058,7 @@ describe.each(ENTRY_ROUTES)(
       expect(fakePublicApi.count(FINISH)).toBe(1);
     });
 
-    it("opens the Summary when a retried finish lands on a finished session", async () => {
+    it("opens the Summary when a retried finish lands on a finished workout", async () => {
       await startApp({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "s1",
@@ -1077,7 +1073,7 @@ describe.each(ENTRY_ROUTES)(
       );
       await settle();
       expect(Alert.alert).toHaveBeenCalledTimes(1);
-      expect(backend.session("s1")?.finished_at).not.toBeNull();
+      expect(backend.workout("s1")?.finished_at).not.toBeNull();
 
       // The retry answers `already_finished`, a success.
       await fireEvent.press(
@@ -1090,7 +1086,7 @@ describe.each(ENTRY_ROUTES)(
       expect(Alert.alert).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps the session active and lets the user retry when finishing fails", async () => {
+    it("keeps the workout active and lets the user retry when finishing fails", async () => {
       await startApp({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "s1",
@@ -1105,7 +1101,7 @@ describe.each(ENTRY_ROUTES)(
       await settle();
 
       expect(Alert.alert).toHaveBeenCalledTimes(1);
-      expect(backend.session("s1")?.finished_at).toBeNull();
+      expect(backend.workout("s1")?.finished_at).toBeNull();
       expect(mockNavigator.routes.map(({ name }) => name).at(-1)).toBe(
         "exercise"
       );
@@ -1118,7 +1114,7 @@ describe.each(ENTRY_ROUTES)(
       expect(mockNavigator.routes.map(({ name }) => name)).toEqual(["summary"]);
     });
 
-    it("never suggests for a session without exercises", async () => {
+    it("never suggests for a workout without exercises", async () => {
       await startApp({ exercises: [], id: "s1" });
 
       await addExercise();
@@ -1127,7 +1123,7 @@ describe.each(ENTRY_ROUTES)(
       expect(isSuggestionShown()).toBe(false);
 
       // Tracking the blank set the added exercise starts with (FIT-1292)
-      // completes the session.
+      // completes the Workout.
       await openExercise("Lunge");
       await trackSet(1);
 
@@ -1149,7 +1145,7 @@ describe.each(ENTRY_ROUTES)(
 
       expect(isSuggestionShown()).toBe(false);
 
-      // Tracking a set of the empty exercise completes the session.
+      // Tracking a set of the empty exercise completes the Workout.
       await back();
       await openExercise("Bench Press");
       await fireEvent.press(focused().getByText("Add Set"));
@@ -1181,24 +1177,24 @@ describe.each(ENTRY_ROUTES)(
       expect(screen.getAllByTestId("finish-suggestion")).toHaveLength(1);
     });
 
-    it("never suggests when reopening an incomplete or fully tracked session", async () => {
+    it("never suggests when reopening an incomplete or fully tracked workout", async () => {
       await startApp(
         { exercises: [{ name: "Squat", sets: [10, null] }], id: "s1" },
         { exercises: [{ name: "Squat", sets: [10, 10] }], id: "s2" }
       );
       await openExercise("Squat");
       await back();
-      await openSession("s1");
+      await openWorkout("s1");
       expect(isSuggestionShown()).toBe(false);
 
-      await openSession("s2");
+      await openWorkout("s2");
       await openExercise("Squat");
 
       expect(isSuggestionShown()).toBe(false);
       expect(mockPresentations.count).toBe(0);
     });
 
-    it("does not suggest again after reopening the suggested session", async () => {
+    it("does not suggest again after reopening the suggested workout", async () => {
       await startApp({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "s1",
@@ -1207,9 +1203,9 @@ describe.each(ENTRY_ROUTES)(
       await trackSet(1);
       expect(isSuggestionShown()).toBe(true);
 
-      // Leaves the session without answering, then comes back to it.
+      // Leaves the Workout without answering, then comes back to it.
       await act(() => mockNavigator.set([]));
-      await openSession("s1");
+      await openWorkout("s1");
       expect(isSuggestionShown()).toBe(false);
 
       await openExercise("Squat");
@@ -1220,7 +1216,7 @@ describe.each(ENTRY_ROUTES)(
       expect(mockPresentations.count).toBe(1);
     });
 
-    it("never suggests for a session that is already finished", async () => {
+    it("never suggests for a workout that is already finished", async () => {
       await startApp({
         exercises: [{ name: "Squat", sets: [10, null] }],
         finished: true,
@@ -1240,7 +1236,7 @@ describe.each(ENTRY_ROUTES)(
       expect(mockPresentations.count).toBe(0);
     });
 
-    it("suggests separately for another workout session", async () => {
+    it("suggests separately for another workout", async () => {
       await startApp(
         { exercises: [{ name: "Squat", sets: [null] }], id: "s1" },
         { exercises: [{ name: "Deadlift", sets: [null] }], id: "s2" }
@@ -1249,7 +1245,7 @@ describe.each(ENTRY_ROUTES)(
       await trackSet(1);
       await keepTraining();
 
-      await openSession("s2");
+      await openWorkout("s2");
       await openExercise("Deadlift");
       await trackSet(1);
 
@@ -1258,7 +1254,7 @@ describe.each(ENTRY_ROUTES)(
     });
 
     // A set added with Add Set lives on the phone until it's logged, yet the
-    // Workout Session's progress, Finish and the suggestion count it (FIT-1290).
+    // Workout's progress, Finish and the suggestion count it (FIT-1290).
     describe.each([
       {
         addSet: "Add Set",
@@ -1317,7 +1313,7 @@ describe.each(ENTRY_ROUTES)(
           setDeviceLanguages(locales);
         });
 
-        it("counts it in the session's sets and Exercises done", async () => {
+        it("counts it in the workout's sets and Exercises done", async () => {
           await startApp({
             exercises: [{ name: "Squat", sets: [10] }],
             id: "s1",
@@ -1392,7 +1388,7 @@ describe.each(ENTRY_ROUTES)(
           expect(mockPresentations.count).toBe(1);
         });
 
-        it("counts it once when logged, also while the session's read is held", async () => {
+        it("counts it once when logged, also while the workout's read is held", async () => {
           await startApp({
             exercises: [{ name: "Squat", sets: [10] }],
             id: "s1",
@@ -1400,7 +1396,7 @@ describe.each(ENTRY_ROUTES)(
           await addBlankSet();
           expect(focused().getByText(blankOpen)).toBeTruthy();
 
-          const resume = fakePublicApi.pause(READ_SESSION);
+          const resume = fakePublicApi.pause(READ_WORKOUT);
           await fireEvent.press(focused().getByTestId("log-set-button-2"));
           await until(() => fakePublicApi.count(ADD_SET) === 1);
           await until(() => focused().queryByText(twoLogged) !== null);
@@ -1430,7 +1426,7 @@ describe.each(ENTRY_ROUTES)(
           await fireEvent.press(focused().getAllByText(addSet)[0]);
           await settle();
 
-          const resume = fakePublicApi.pause(READ_SESSION);
+          const resume = fakePublicApi.pause(READ_WORKOUT);
           await fireEvent.press(focused().getByTestId("log-set-button-2"));
           await until(() => fakePublicApi.count(ADD_SET) === 1);
           await until(() => focused().queryByText("2/3") !== null);
@@ -1484,10 +1480,10 @@ describe("starting a workout from Home", () => {
     await settle();
   };
 
-  const sessionsOf = (routineId: string) =>
-    backend.sessions.filter((session) => session.routine_id === routineId);
+  const workoutsOf = (routineId: string) =>
+    backend.workouts.filter((workout) => workout.routine_id === routineId);
 
-  it("starts the Next Routine and opens its session with the Plan's sets", async () => {
+  it("starts the Next Routine and opens its workout with the Plan's sets", async () => {
     await startApp();
 
     await startWorkout();
@@ -1498,18 +1494,18 @@ describe("starting a workout from Home", () => {
       body: { routine_id: "w1" },
       route: START,
     });
-    const [started] = sessionsOf("w1");
+    const [started] = workoutsOf("w1");
     expect(mockNavigator.routes.at(-1)).toMatchObject({
-      name: "plan-session",
+      name: "plan-workout",
       params: { workoutId: started?.id, routineId: "w1" },
     });
     await expect(focused().findByText("Squat")).resolves.toBeTruthy();
   });
 
-  it("resumes the Routine's open session instead of starting another", async () => {
+  it("resumes the Routine's open workout instead of starting another", async () => {
     await startApp();
     // Started elsewhere (Arnold, another device) after Home was read.
-    backend.sessions.push({
+    backend.workouts.push({
       finished_at: null,
       id: "open-1",
       plan_id: "plan-1",
@@ -1520,20 +1516,20 @@ describe("starting a workout from Home", () => {
 
     await startWorkout();
 
-    expect(sessionsOf("w1").map(({ id }) => id)).toEqual(["open-1"]);
+    expect(workoutsOf("w1").map(({ id }) => id)).toEqual(["open-1"]);
     expect(mockNavigator.routes.at(-1)).toMatchObject({
-      name: "plan-session",
+      name: "plan-workout",
       params: { workoutId: "open-1" },
     });
   });
 
-  /** Push Day's open Workout Session, one Bench Press set to log. */
+  /** Push Day's open Workout, one Bench Press set to log. */
   const seedPushDayOpen = () => {
     backend.seed({
       exercises: [{ name: "Bench Press", sets: [null] }],
       id: "open-2",
     });
-    Object.assign(backend.session("open-2") ?? {}, {
+    Object.assign(backend.workout("open-2") ?? {}, {
       routine_id: "w2",
       routineName: "Push Day",
     });
@@ -1556,7 +1552,7 @@ describe("starting a workout from Home", () => {
       "Finish or discard Push Day first",
       expect.anything()
     );
-    expect(sessionsOf("w1")).toEqual([]);
+    expect(workoutsOf("w1")).toEqual([]);
 
     await fireEvent.press(
       focused().getByRole("button", { name: "Continue Push Day" })
@@ -1564,7 +1560,7 @@ describe("starting a workout from Home", () => {
     await settle();
 
     expect(mockNavigator.routes.at(-1)).toMatchObject({
-      name: "plan-session",
+      name: "plan-workout",
       params: { workoutId: "open-2", routineId: "w2" },
     });
   });
@@ -1582,7 +1578,7 @@ describe("starting a workout from Home", () => {
       "Finish or discard Push Day first",
       expect.anything()
     );
-    expect(sessionsOf("w1")).toEqual([]);
+    expect(workoutsOf("w1")).toEqual([]);
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual(["home"]);
   });
 
@@ -1599,14 +1595,14 @@ describe("starting a workout from Home", () => {
     expect(mockNavigator.routes.at(-1)?.name).toBe("routine");
     expect(isStartBlocked()).toBe(true);
 
-    // Continue Push Day replaces the Routine screen with its session.
+    // Continue Push Day replaces the Routine screen with its Workout.
     await fireEvent.press(
       focused().getByRole("button", { name: "Continue Push Day" })
     );
     await settle();
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
       "home",
-      "plan-session",
+      "plan-workout",
     ]);
     await fireEvent.press(await focused().findByText("Bench Press"));
     await settle();
@@ -1616,7 +1612,7 @@ describe("starting a workout from Home", () => {
       screen.getByTestId("finish-workout-suggestion-finish")
     );
     await settle();
-    expect(backend.session("open-2")?.finished_at).not.toBeNull();
+    expect(backend.workout("open-2")?.finished_at).not.toBeNull();
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
       "home",
       "summary",
@@ -1638,14 +1634,14 @@ describe("starting a workout from Home", () => {
       focused().getByRole("button", { name: "Start Workout" })
     );
     await settle();
-    expect(sessionsOf("w1")).toHaveLength(1);
+    expect(workoutsOf("w1")).toHaveLength(1);
     expect(mockNavigator.routes.at(-1)).toMatchObject({
-      name: "plan-session",
+      name: "plan-workout",
       params: { routineId: "w1" },
     });
   });
 
-  it("logs the started session's sets and finishes it, rotating the Routine to the end of the Plan", async () => {
+  it("logs the started workout's sets and finishes it, rotating the Routine to the end of the Plan", async () => {
     await startApp();
     await startWorkout();
 
@@ -1663,7 +1659,7 @@ describe("starting a workout from Home", () => {
 
     await logFive(1);
     await logFive(2);
-    const [started] = sessionsOf("w1");
+    const [started] = workoutsOf("w1");
     expect(
       backend.sets
         .filter(({ logged_at }) => logged_at !== null)
@@ -1714,7 +1710,7 @@ describe("starting a workout from Home", () => {
       "Too many requests: please try again in 9 s."
     );
     expect(captureException).not.toHaveBeenCalled();
-    expect(sessionsOf("w1")[0]?.finished_at).toBeNull();
+    expect(workoutsOf("w1")[0]?.finished_at).toBeNull();
   });
 
   it("shows an error and stays on Home when starting fails", async () => {
@@ -1727,7 +1723,7 @@ describe("starting a workout from Home", () => {
       "Couldn't start workout",
       "Check your connection and try again."
     );
-    expect(backend.sessions).toEqual([]);
+    expect(backend.workouts).toEqual([]);
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual(["home"]);
   });
 
@@ -1741,11 +1737,11 @@ describe("starting a workout from Home", () => {
       "Couldn't start workout",
       "Too many requests: please try again in 12 s."
     );
-    expect(backend.sessions).toEqual([]);
+    expect(backend.workouts).toEqual([]);
   });
 });
 
-describe("the Plan Update after finishing a Workout Session opened from Home", () => {
+describe("the Plan Update after finishing a Workout opened from Home", () => {
   const PLAN = {
     id: "plan-1",
     is_active: true,
@@ -1766,7 +1762,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
   const PREVIEW = "GET /v1/workouts/{id}/plan-update";
   const APPLY = "POST /v1/workouts/{id}/plan-update";
-  const SESSION = "played-1";
+  const WORKOUT = "played-1";
 
   const UPDATE = { name: "Update plan" } as const;
   const RETRY = { name: "Retry" } as const;
@@ -1784,7 +1780,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   const eventProperties = {
     plan_id: "plan-1",
     routine_id: "w1",
-    workout_id: SESSION,
+    workout_id: WORKOUT,
   };
 
   let nextSet = 0;
@@ -1807,19 +1803,19 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       rest_recommended: planned ? 90 : null,
       weight_completed: weight,
       weight_recommended: planned ? 0 : null,
-      workout_session_exercise_id: exerciseId,
+      workout_exercise_id: exerciseId,
     });
   };
 
   /**
-   * An open Workout Session of Leg Day with both planned Squat sets logged
+   * An open Workout of Leg Day with both planned Squat sets logged
    * and, with `changed`, a third Squat set, a Walking Lunge and a Farmer
-   * carry added (as the session screen adds them), each logged.
+   * carry added (as the Workout screen adds them), each logged.
    */
-  const seedPlayedSession = ({ changed }: { changed: boolean }) => {
-    backend.sessions.push({
+  const seedPlayedWorkout = ({ changed }: { changed: boolean }) => {
+    backend.workouts.push({
       finished_at: null,
-      id: SESSION,
+      id: WORKOUT,
       plan_id: "plan-1",
       started_at: "2026-10-08T10:00:00.000Z",
       routine_id: "w1",
@@ -1831,7 +1827,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
         exercise_slug: slug,
         id,
         order,
-        workout_session_id: SESSION,
+        workout_id: WORKOUT,
       });
 
     exercise("played-squat", "squat", 1);
@@ -1854,16 +1850,16 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
       fakeExercise("lunge", { name: "Walking Lunge" }),
     ]);
     backend.seedPlan(structuredClone(PLAN));
-    seedPlayedSession({ changed });
+    seedPlayedWorkout({ changed });
     await renderApp();
     await act(() => mockNavigator.set([toRoute("/")]));
     await settle();
   };
 
-  /** Opens the Workout Session over Home (the tab has no Finish) and finishes it. */
-  const finishFromSession = async () => {
+  /** Opens the Workout over Home (the tab has no Finish) and finishes it. */
+  const finishFromWorkout = async () => {
     await act(() =>
-      mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${SESSION}`)
+      mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${WORKOUT}`)
     );
     await settle();
     await fireEvent.press(
@@ -1883,13 +1879,13 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   const isSheetShown = () => screen.queryByText("Update your plan?") !== null;
 
   afterEach(async () => {
-    await act(() => closePlanUpdatePrompt(SESSION));
+    await act(() => closePlanUpdatePrompt(WORKOUT));
   });
 
-  it("goes straight to the Summary when the Workout Session changed nothing", async () => {
+  it("goes straight to the Summary when the Workout changed nothing", async () => {
     await startApp({ changed: false });
 
-    await finishFromSession();
+    await finishFromWorkout();
 
     expect(fakePublicApi.count(PREVIEW)).toBe(1);
     expect(isSheetShown()).toBe(false);
@@ -1909,9 +1905,9 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
   it("asks with the Exercise changes only, by their Library names, after the finish", async () => {
     await startApp();
 
-    await finishFromSession();
+    await finishFromWorkout();
 
-    expect(backend.session(SESSION)?.finished_at).not.toBeNull();
+    expect(backend.workout(WORKOUT)?.finished_at).not.toBeNull();
     expect(
       screen.getByText("Save today's changes to Leg Day in Strength.")
     ).toBeTruthy();
@@ -1923,10 +1919,10 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     // The Squat's added set isn't offered next to them.
     expect(screen.queryByText(ADDED_SET_LINE)).toBeNull();
 
-    // Asked, not answered: still on the session under the sheet.
+    // Asked, not answered: still on the Workout under the sheet.
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
       "home",
-      "plan-session",
+      "plan-workout",
     ]);
     expect(sentAnalytics.events()).toContainEqual({
       name: "Plan Update Suggested",
@@ -1944,7 +1940,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     const squatBefore = structuredClone(squatPlanSets());
     await act(() =>
       mockNavigator.push(
-        `/plans/plan-1/routines/w1/workouts/${SESSION}/exercises/played-squat`
+        `/plans/plan-1/routines/w1/workouts/${WORKOUT}/exercises/played-squat`
       )
     );
     await settle();
@@ -1960,7 +1956,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     await act(() => mockNavigator.dismiss());
     await settle();
 
-    await finishFromSession();
+    await finishFromWorkout();
 
     expect(fakePublicApi.count(PREVIEW)).toBe(1);
     expect(isSheetShown()).toBe(false);
@@ -1983,7 +1979,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     loggedSet("played-squat", 3, 5, 100, false);
 
     await act(() =>
-      mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${SESSION}`)
+      mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${WORKOUT}`)
     );
     await settle();
     await fireEvent.press(
@@ -2002,14 +1998,14 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
     await startApp();
 
-    await finishFromSession();
+    await finishFromWorkout();
 
     expect(screen.getByText("Add Walking Lunge · 12×20\u00A0lbs")).toBeTruthy();
   });
 
   it("applies the Exercise changes, leaving the Squat's Plan sets alone, and opens the Summary on Update plan", async () => {
     await startApp();
-    await finishFromSession();
+    await finishFromWorkout();
     const squatBefore = structuredClone(squatPlanSets());
 
     await fireEvent.press(screen.getByRole("button", UPDATE));
@@ -2062,7 +2058,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
   it("leaves the Plan as it was on Keep plan as is", async () => {
     await startApp();
-    await finishFromSession();
+    await finishFromWorkout();
     const before = structuredClone(legDay());
 
     await fireEvent.press(screen.getByRole("button", KEEP));
@@ -2085,7 +2081,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
   it("keeps the sheet with Retry when the apply fails, and applies once on Retry", async () => {
     await startApp();
-    await finishFromSession();
+    await finishFromWorkout();
     const before = structuredClone(legDay());
 
     fakePublicApi.failNext(APPLY, { status: 500 });
@@ -2096,7 +2092,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     expect(legDay()).toEqual(before);
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
       "home",
-      "plan-session",
+      "plan-workout",
     ]);
     expect(sentAnalytics.events()).not.toContainEqual(
       expect.objectContaining({ name: "Plan Update Accepted" })
@@ -2123,7 +2119,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
   it("says how long to wait when the apply is rate limited, unreported", async () => {
     await startApp();
-    await finishFromSession();
+    await finishFromWorkout();
 
     fakePublicApi.failNext(APPLY, { retryAfterSeconds: 8, status: 429 });
     await fireEvent.press(screen.getByRole("button", UPDATE));
@@ -2137,13 +2133,13 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     expect(screen.getByRole("button", RETRY)).toBeTruthy();
     expect(mockNavigator.routes.map(({ name }) => name)).toEqual([
       "home",
-      "plan-session",
+      "plan-workout",
     ]);
   });
 
   it("applies once when the first apply's answer was lost", async () => {
     await startApp();
-    await finishFromSession();
+    await finishFromWorkout();
 
     fakePublicApi.failNext(APPLY, "lost");
     await fireEvent.press(screen.getByRole("button", UPDATE));
@@ -2164,7 +2160,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     await startApp();
 
     fakePublicApi.failNext(PREVIEW, "network");
-    await finishFromSession();
+    await finishFromWorkout();
 
     expect(isSheetShown()).toBe(false);
     expect(captureException).toHaveBeenCalled();
@@ -2236,7 +2232,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
           },
         ],
       });
-      seedPlayedSession({ changed: false });
+      seedPlayedWorkout({ changed: false });
       // The second logged set is the Plan's third: the one between is gone.
       backend.sets[1].order = 3;
 
@@ -2245,7 +2241,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
           exercise_slug: "lunge",
           id: "played-lunge",
           order: 2,
-          workout_session_id: SESSION,
+          workout_id: WORKOUT,
         });
         loggedSet("played-lunge", 1, 12, 20, false);
       }
@@ -2272,7 +2268,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     it("goes straight to the Summary, the Plan's sets left alone", async () => {
       await startWithRemovedSet();
 
-      await finishFromSession();
+      await finishFromWorkout();
 
       expect(fakePublicApi.count(PREVIEW)).toBe(1);
       expect(isSheetShown()).toBe(false);
@@ -2293,7 +2289,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     it("asks with the added Exercise only, and leaves the Squat's Plan sets alone on Update plan", async () => {
       await startWithRemovedSet({ lunge: true });
 
-      await finishFromSession();
+      await finishFromWorkout();
 
       expect(screen.getByText(LUNGE_LINE)).toBeTruthy();
       expect(screen.queryByText(REMOVED_SET_LINE)).toBeNull();
@@ -2323,7 +2319,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
 
       const finishInUkrainian = async () => {
         await act(() =>
-          mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${SESSION}`)
+          mockNavigator.push(`/plans/plan-1/routines/w1/workouts/${WORKOUT}`)
         );
         await settle();
         await fireEvent.press(

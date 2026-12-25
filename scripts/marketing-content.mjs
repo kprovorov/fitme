@@ -62,10 +62,10 @@ import {
  * @typedef {{age: number, firstName: string, gender: string, heightCm: number, lastName: string, weightKg: number}} Athlete
  * @typedef {{default: string, loads: Map<string, Load>, regions: Map<string, string>}} Units
  * @typedef {{experienceLevel: string, frequency: number, goal: string, place: string, routines: PlannedRoutine[], workoutDuration: number}} TrainingPlan
- * @typedef {{durationMinutes: number, minutesBeforeCapture: number, results: Map<string, Result[]>, routine: string}} FinishedSession
+ * @typedef {{durationMinutes: number, minutesBeforeCapture: number, results: Map<string, Result[]>, routine: string}} FinishedWorkout
  * @typedef {{exerciseSlug: string, expectedLoggedSets: number, restRemainingSeconds: number, routine: string, startedMinutesBeforeCapture: number, startingLoggedSets: number}} BenchPress
- * @typedef {{capturedAt: string, history: FinishedSession[], weeklyStreak: number}} WorkoutTab
- * @typedef {{athlete: Athlete, benchPress: BenchPress, capturedAt: string, history: FinishedSession[], plan: TrainingPlan, units: Units, warmupSlugs: string[], workoutTab: WorkoutTab}} Training
+ * @typedef {{capturedAt: string, history: FinishedWorkout[], weeklyStreak: number}} WorkoutTab
+ * @typedef {{athlete: Athlete, benchPress: BenchPress, capturedAt: string, history: FinishedWorkout[], plan: TrainingPlan, units: Units, warmupSlugs: string[], workoutTab: WorkoutTab}} Training
  * @typedef {{message: string, reply: string}} ConversationText
  * @typedef {{planName: string, planProposal: ConversationText, routineNames: Map<string, string>, warmup: ConversationText}} LanguageText
  * @typedef {{languages: Map<string, LanguageText>, training: Training}} Content
@@ -73,10 +73,10 @@ import {
  * @typedef {{exercise_slug: string, id: string, order: number, sets: PlanSet[]}} PlanExercise
  * @typedef {{description: string, exercises: PlanExercise[], id: string, name: string, order: number}} PlanRoutine
  * @typedef {{created_at: string, description: null, experience_level: string, frequency: number, goal: string, id: string, is_active: boolean, name: string, note: null, place: string, routines: PlanRoutine[], updated_at: string, weight_unit: string, workout_duration: number}} SavedPlan
- * @typedef {{id: string, logged_at: string | null, note: null, order: number, reps_completed: number | null, reps_recommended: number, rest_recommended: number, weight_completed: number | null, weight_recommended: number}} SessionSet
+ * @typedef {{id: string, logged_at: string | null, note: null, order: number, reps_completed: number | null, reps_recommended: number, rest_recommended: number, weight_completed: number | null, weight_recommended: number}} WorkoutSet
  * @typedef {{number: number, reps_completed: number, weight_completed: number | null}} PreviousSet
- * @typedef {{exercise_slug: string, id: string, order: number, previous_sets: PreviousSet[], sets: SessionSet[]}} SessionExercise
- * @typedef {{exercises: SessionExercise[], finished_at: string | null, id: string, personal_records: never[], plan: {id: string, name: string}, routine: {id: string, name: string}, started_at: string, status: string, weight_unit: string}} WorkoutSession
+ * @typedef {{exercise_slug: string, id: string, order: number, previous_sets: PreviousSet[], sets: WorkoutSet[]}} WorkoutExercise
+ * @typedef {{exercises: WorkoutExercise[], finished_at: string | null, id: string, personal_records: never[], plan: {id: string, name: string}, routine: {id: string, name: string}, started_at: string, status: string, weight_unit: string}} Workout
  * @typedef {{height: string, measurement_system: string, weight: string}} SnapshotUnits
  * @typedef {{number: number, reps: number, weight: number}} LoggedSet
  * @typedef {{
@@ -86,8 +86,8 @@ import {
  *   logs: LoggedSet[],
  *   routineId: string,
  *   starting: {loggedSets: LoggedSet[]},
- *   workoutSessionId: string
- * }} WorkoutSessionExerciseState
+ *   workoutId: string
+ * }} WorkoutExerciseState
  * @typedef {{input: Record<string, unknown>, output?: Record<string, unknown>, toolCallId: string, toolName: string}} ToolCall
  * @typedef {{reply: string, toolCalls: ToolCall[], userMessage: string}} Conversation
  * @typedef {{
@@ -103,8 +103,8 @@ import {
  *   scene: string,
  *   units: SnapshotUnits,
  *   weeklyStreak?: number,
- *   workoutSessionExercise?: WorkoutSessionExerciseState,
- *   workoutSessions: WorkoutSession[]
+ *   workoutExercise?: WorkoutExerciseState,
+ *   workouts: Workout[]
  * }} Snapshot
  */
 
@@ -146,7 +146,7 @@ const DAYS_PER_WEEK = 7;
 // When the Plan was made, before the capture.
 const PLAN_AGE_DAYS = 28;
 
-// The time between two sets logged in the open session.
+// The time between two sets logged in the open Workout.
 const MINUTES_PER_OPEN_SET = 3;
 
 // A load's increment, in either unit, is at most this.
@@ -690,15 +690,15 @@ const readPlan = (value, loads, problems) => {
 };
 
 /**
- * One finished session of the history: a Routine of the Plan, before the
+ * One finished Workout of the history: a Routine of the Plan, before the
  * capture. An Exercise it lists results for logged those; every other one of
  * its Routine logged its targets.
  * @param {unknown} value One entry of the training file's `history`.
  * @param {{loads: Map<string, Load>, plan: TrainingPlan, where: string}} context What it's checked against.
  * @param {string[]} problems Collects what's wrong.
- * @returns {FinishedSession} The session.
+ * @returns {FinishedWorkout} The Workout.
  */
-const readSession = (value, { loads, plan, where }, problems) => {
+const readWorkout = (value, { loads, plan, where }, problems) => {
   const fields = fieldsOf(
     value,
     ["durationMinutes", "minutesBeforeCapture", "results", "routine"],
@@ -782,26 +782,26 @@ const readSession = (value, { loads, plan, where }, problems) => {
 };
 
 /**
- * A rotation: one finished session per Routine, in the Plan's order, each
+ * A rotation: one finished Workout per Routine, in the Plan's order, each
  * after the one before it, so the rotation is back at the Plan's first
  * Routine (a finish moves its Routine to the end) and the Plan shows its
  * Routines in their own order. All of it after the Plan was made.
  * @param {unknown} value The training file's `history`, or the Workout tab's.
  * @param {{loads: Map<string, Load>, plan: TrainingPlan, where: string}} context What it's checked against.
  * @param {string[]} problems Collects what's wrong.
- * @returns {FinishedSession[]} The sessions, oldest first.
+ * @returns {FinishedWorkout[]} The Workouts, oldest first.
  */
 const readHistory = (value, { loads, plan, where }, problems) => {
   const items = itemsOf(value);
 
   if (items === null) {
-    problems.push(`${where}: not a list of sessions`);
+    problems.push(`${where}: not a list of workouts`);
 
     return [];
   }
 
   const history = items.map((item, index) =>
-    readSession(item, { loads, plan, where: `${where}[${index}]` }, problems)
+    readWorkout(item, { loads, plan, where: `${where}[${index}]` }, problems)
   );
 
   const routines = history.map(({ routine }) => routine).join(", ");
@@ -809,20 +809,20 @@ const readHistory = (value, { loads, plan, where }, problems) => {
 
   if (routines !== rotation) {
     problems.push(
-      `${where}: the sessions' Routines are ${routines || "none"}, not one per Routine in the Plan's order (${rotation})`
+      `${where}: the workouts' Routines are ${routines || "none"}, not one per Routine in the Plan's order (${rotation})`
     );
   }
 
-  for (const [index, session] of history.entries()) {
+  for (const [index, workout] of history.entries()) {
     const next = history[index + 1];
 
     if (
       next &&
-      session.minutesBeforeCapture - session.durationMinutes <=
+      workout.minutesBeforeCapture - workout.durationMinutes <=
         next.minutesBeforeCapture
     ) {
       problems.push(
-        `${where}[${index + 1}]: starts before the session before it finishes`
+        `${where}[${index + 1}]: starts before the workout before it finishes`
       );
     }
   }
@@ -886,10 +886,10 @@ const readBenchSets = (fields, { exercise, where }, problems) => {
 /**
  * The bench press Scene: an Exercise of a Routine, with the sets logged when
  * the Scene starts and the one set the Scene logs through the app, after which
- * the rest timer shows `restRemainingSeconds`. Its session started after the
+ * the rest timer shows `restRemainingSeconds`. Its Workout started after the
  * history's last one finished.
  * @param {unknown} value The training file's `benchPress`.
- * @param {{history: FinishedSession[], plan: TrainingPlan}} context What it's checked against.
+ * @param {{history: FinishedWorkout[], plan: TrainingPlan}} context What it's checked against.
  * @param {string[]} problems Collects what's wrong.
  * @returns {BenchPress} The Scene's state.
  */
@@ -999,9 +999,9 @@ const minutesIntoWeek = (instant) => {
  * week's. The Weekly streak can't be longer than the whole weeks since the
  * Plan was made.
  * @param {unknown} value The training file's `workoutTab`.
- * @param {{capturedAt: string, history: FinishedSession[], loads: Map<string, Load>, plan: TrainingPlan}} context What it's checked against.
+ * @param {{capturedAt: string, history: FinishedWorkout[], loads: Map<string, Load>, plan: TrainingPlan}} context What it's checked against.
  * @param {string[]} problems Collects what's wrong.
- * @returns {WorkoutTab} The Scene's day, sessions and streak.
+ * @returns {WorkoutTab} The Scene's day, Workouts and streak.
  */
 const readWorkoutTab = (
   value,
@@ -1053,7 +1053,7 @@ const readWorkoutTab = (
       last.durationMinutes - last.minutesBeforeCapture
   ) {
     problems.push(
-      `${where}.history[0]: starts before the last session of training.history finishes`
+      `${where}.history[0]: starts before the last workout of training.history finishes`
     );
   }
 
@@ -1092,8 +1092,8 @@ const checkConversions = (training, problems) => {
       const kgs = new Set([
         exercise.weightKg,
         ...[...training.history, ...training.workoutTab.history].flatMap(
-          (session) =>
-            (session.results.get(exercise.slug) ?? []).map(
+          (workout) =>
+            (workout.results.get(exercise.slug) ?? []).map(
               ({ weightKg }) => weightKg
             )
         ),
@@ -1620,16 +1620,16 @@ export const proposalOf = (plan) => ({
  * An Exercise's Previous sets (ADR 0025): the positive-rep sets, numbered by
  * position, of the same slug in the latest of `earlier` that has one, a
  * bodyweight set's weight `null`.
- * @param {WorkoutSession[]} earlier The sessions before, oldest first.
+ * @param {Workout[]} earlier The Workouts before, oldest first.
  * @param {string} slug The Exercise slug.
  * @returns {PreviousSet[]} Its Previous sets.
  */
 const previousSetsOf = (earlier, slug) => {
   for (let index = earlier.length - 1; index >= 0; index -= 1) {
-    const session = earlier[index];
+    const workout = earlier[index];
 
     const sets = (
-      session?.exercises.find((exercise) => exercise.exercise_slug === slug)
+      workout?.exercises.find((exercise) => exercise.exercise_slug === slug)
         ?.sets ?? []
     ).filter((set) => (set.reps_completed ?? 0) > 0);
 
@@ -1646,14 +1646,14 @@ const previousSetsOf = (earlier, slug) => {
 };
 
 /**
- * A history's finished sessions, oldest first, as
- * `GET /v1/workout-sessions/{id}` answers them, each one's sets logged evenly
- * through it and its Exercises with the Previous sets the sessions before it
+ * A history's finished Workouts, oldest first, as
+ * `GET /v1/workouts/{id}` answers them, each one's sets logged evenly
+ * through it and its Exercises with the Previous sets the Workouts before it
  * give.
- * @param {{capturedAt: string, earlier?: WorkoutSession[], history: FinishedSession[], idScope: string, plan: SavedPlan, toUnit: (kg: number, loadName: string) => number, training: Training}} context What it's built from: the history with the instant it counts back from, the sessions before it and what its ids start with.
- * @returns {WorkoutSession[]} The history's sessions, without the earlier ones.
+ * @param {{capturedAt: string, earlier?: Workout[], history: FinishedWorkout[], idScope: string, plan: SavedPlan, toUnit: (kg: number, loadName: string) => number, training: Training}} context What it's built from: the history with the instant it counts back from, the Workouts before it and what its ids start with.
+ * @returns {Workout[]} The history's Workouts, without the earlier ones.
  */
-const finishedSessionsOf = ({
+const finishedWorkoutsOf = ({
   capturedAt,
   earlier = [],
   history,
@@ -1662,23 +1662,23 @@ const finishedSessionsOf = ({
   toUnit,
   training,
 }) => {
-  /** @type {WorkoutSession[]} */
-  const sessions = [];
+  /** @type {Workout[]} */
+  const workouts = [];
 
-  for (const [index, session] of history.entries()) {
+  for (const [index, workout] of history.entries()) {
     const routineIndex = training.plan.routines.findIndex(
-      ({ key }) => key === session.routine
+      ({ key }) => key === workout.routine
     );
 
     const exercises = training.plan.routines[routineIndex]?.exercises ?? [];
     const setCount = exercises.reduce((sum, { sets }) => sum + sets, 0);
-    const minutesPerSet = session.durationMinutes / (setCount + 1);
+    const minutesPerSet = workout.durationMinutes / (setCount + 1);
     let logged = 0;
 
-    sessions.push({
+    workouts.push({
       exercises: exercises.map((exercise, exerciseIndex) => {
         const results =
-          session.results.get(exercise.slug) ??
+          workout.results.get(exercise.slug) ??
           Array.from({ length: exercise.sets }, () => ({
             reps: exercise.reps,
             weightKg: exercise.weightKg,
@@ -1689,7 +1689,7 @@ const finishedSessionsOf = ({
           id: idFor(idScope, String(index), "exercise", exercise.slug),
           order: exerciseIndex + 1,
           previous_sets: previousSetsOf(
-            [...earlier, ...sessions],
+            [...earlier, ...workouts],
             exercise.slug
           ),
           sets: results.map((result, setIndex) => {
@@ -1705,7 +1705,7 @@ const finishedSessionsOf = ({
               ),
               logged_at: minutesBefore(
                 capturedAt,
-                session.minutesBeforeCapture -
+                workout.minutesBeforeCapture -
                   Math.round(logged * minutesPerSet)
               ),
               note: null,
@@ -1721,31 +1721,31 @@ const finishedSessionsOf = ({
       }),
       finished_at: minutesBefore(
         capturedAt,
-        session.minutesBeforeCapture - session.durationMinutes
+        workout.minutesBeforeCapture - workout.durationMinutes
       ),
-      id: idFor(idScope, String(index), "session"),
+      id: idFor(idScope, String(index), "workout"),
       personal_records: [],
       plan: { id: plan.id, name: plan.name },
       routine: {
         id: plan.routines[routineIndex]?.id ?? "",
         name: plan.routines[routineIndex]?.name ?? "",
       },
-      started_at: minutesBefore(capturedAt, session.minutesBeforeCapture),
+      started_at: minutesBefore(capturedAt, workout.minutesBeforeCapture),
       status: "finished",
       weight_unit: plan.weight_unit,
     });
   }
 
-  return sessions;
+  return workouts;
 };
 
 /**
- * The bench press Scene's open Workout Session at its starting state, and
+ * The bench press Scene's open Workout at its starting state, and
  * the state the Scene expects once it has logged the next set through the
  * app: the sets logged, the current one, the locked ones after it and the
  * rest timer.
- * @param {{history: WorkoutSession[], plan: SavedPlan, training: Training}} context What it's built from.
- * @returns {{openSession: WorkoutSession, state: WorkoutSessionExerciseState}} The open session and the Scene's states.
+ * @param {{history: Workout[], plan: SavedPlan, training: Training}} context What it's built from.
+ * @returns {{openWorkout: Workout, state: WorkoutExerciseState}} The open Workout and the Scene's states.
  */
 const benchPressOf = ({ history, plan, training }) => {
   const bench = training.benchPress;
@@ -1756,7 +1756,7 @@ const benchPressOf = ({ history, plan, training }) => {
 
   const planned = training.plan.routines[routineIndex]?.exercises ?? [];
   const planRoutine = plan.routines[routineIndex];
-  const sessionId = idFor("open", "session", bench.routine);
+  const workoutId = idFor("open", "workout", bench.routine);
 
   const exercises = (planRoutine?.exercises ?? []).map(
     (exercise, exerciseIndex) => {
@@ -1816,10 +1816,10 @@ const benchPressOf = ({ history, plan, training }) => {
     }));
 
   return {
-    openSession: {
+    openWorkout: {
       exercises,
       finished_at: null,
-      id: sessionId,
+      id: workoutId,
       personal_records: [],
       plan: { id: plan.id, name: plan.name },
       routine: { id: planRoutine?.id ?? "", name: planRoutine?.name ?? "" },
@@ -1851,7 +1851,7 @@ const benchPressOf = ({ history, plan, training }) => {
       ),
       routineId: planRoutine?.id ?? "",
       starting: { loggedSets: loggedSets(bench.startingLoggedSets) },
-      workoutSessionId: sessionId,
+      workoutId,
     },
   };
 };
@@ -1885,7 +1885,7 @@ export const sceneSnapshot = (content, capture) => {
   const metric = units.weight === "kg";
   const plan = savedPlan({ text, toUnit, training, weightUnit: units.weight });
 
-  const history = finishedSessionsOf({
+  const history = finishedWorkoutsOf({
     capturedAt: training.capturedAt,
     history: training.history,
     idScope: "history",
@@ -1920,13 +1920,13 @@ export const sceneSnapshot = (content, capture) => {
     region,
     scene: capture.scene,
     units,
-    workoutSessions: history,
+    workouts: history,
   };
 
   if (capture.scene === BENCH_PRESS_SCENE) {
-    const { openSession, state } = benchPressOf({ history, plan, training });
-    snapshot.workoutSessions.push(openSession);
-    snapshot.workoutSessionExercise = state;
+    const { openWorkout, state } = benchPressOf({ history, plan, training });
+    snapshot.workouts.push(openWorkout);
+    snapshot.workoutExercise = state;
   } else if (capture.scene === PLAN_PROPOSAL_SCENE) {
     snapshot.conversation = {
       reply: text.planProposal.reply,
@@ -1963,8 +1963,8 @@ export const sceneSnapshot = (content, capture) => {
     const { workoutTab } = training;
     snapshot.capturedAt = workoutTab.capturedAt;
     snapshot.weeklyStreak = workoutTab.weeklyStreak;
-    snapshot.workoutSessions.push(
-      ...finishedSessionsOf({
+    snapshot.workouts.push(
+      ...finishedWorkoutsOf({
         capturedAt: workoutTab.capturedAt,
         earlier: [...history],
         history: workoutTab.history,

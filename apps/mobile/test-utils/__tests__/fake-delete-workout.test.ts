@@ -1,7 +1,7 @@
 import { ApiError } from "@fitme/api-client";
 /**
  * The fake Public API's `DELETE /v1/workouts/{id}`, through the real
- * client, as discarding a Workout Session will reach it: a hard delete
+ * client, as discarding a Workout will reach it: a hard delete
  * answering 204 whether or not anything matched.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
@@ -39,7 +39,7 @@ beforeEach(() => {
     kind: "reps",
     reps: 8,
     weight: 0,
-    workout_session_id: "finished",
+    workout_id: "finished",
   });
 });
 
@@ -80,7 +80,7 @@ const failure = async (pending: Promise<unknown>) => {
 };
 
 describe("the fake's DELETE /v1/workouts/{id}", () => {
-  it("deletes an open Workout Session, so its reads leave it out and another Routine starts", async () => {
+  it("deletes an open Workout, so its reads leave it out and another Routine starts", async () => {
     await expect(status("open")).resolves.toBe(204);
 
     await expect(failure(read("open"))).resolves.toMatchObject({ status: 404 });
@@ -97,7 +97,7 @@ describe("the fake's DELETE /v1/workouts/{id}", () => {
     expect(started.response.status).toBe(201);
   });
 
-  it("deletes a finished Workout Session with its Personal records", async () => {
+  it("deletes a finished Workout with its Personal records", async () => {
     await expect(status("finished")).resolves.toBe(204);
 
     await expect(failure(read("finished"))).resolves.toMatchObject({
@@ -117,7 +117,7 @@ describe("the fake's DELETE /v1/workouts/{id}", () => {
     expect(backend.sets).toHaveLength(1);
   });
 
-  it("answers 204 for another User's Workout Session and leaves it untouched", async () => {
+  it("answers 204 for another User's Workout and leaves it untouched", async () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [5] }],
       finished: true,
@@ -129,16 +129,16 @@ describe("the fake's DELETE /v1/workouts/{id}", () => {
       kind: "reps",
       reps: 5,
       weight: 0,
-      workout_session_id: "theirs",
+      workout_id: "theirs",
     });
 
     await expect(status("theirs")).resolves.toBe(204);
 
-    expect(backend.session("theirs")).toBeDefined();
+    expect(backend.workout("theirs")).toBeDefined();
     expect(backend.exercises.map(({ id }) => id)).toContain("theirs-e1");
     expect(backend.sets.map(({ id }) => id)).toContain("theirs-e1-s1");
     expect(
-      backend.personalRecords.map((record) => record.workout_session_id)
+      backend.personalRecords.map((record) => record.workout_id)
     ).toContain("theirs");
   });
 
@@ -158,17 +158,17 @@ describe("the fake's DELETE /v1/workouts/{id}", () => {
       status: null,
     });
 
-    expect(backend.session("open")).toBeDefined();
+    expect(backend.workout("open")).toBeDefined();
     expect(fakePublicApi.count(ROUTE)).toBe(3);
   });
 
-  it("deletes the Workout Session when the answer is lost", async () => {
+  it("deletes the Workout when the answer is lost", async () => {
     fakePublicApi.failNext(ROUTE, "lost");
 
     await expect(failure(remove("open"))).resolves.toMatchObject({
       status: null,
     });
-    expect(backend.session("open")).toBeUndefined();
+    expect(backend.workout("open")).toBeUndefined();
   });
 
   it("is held while paused", async () => {
@@ -177,10 +177,10 @@ describe("the fake's DELETE /v1/workouts/{id}", () => {
 
     // A read sent later is answered while the delete is still held.
     await read("open");
-    expect(backend.session("open")).toBeDefined();
+    expect(backend.workout("open")).toBeDefined();
 
     resume();
     await expect(pending).resolves.toBe(204);
-    expect(backend.session("open")).toBeUndefined();
+    expect(backend.workout("open")).toBeUndefined();
   });
 });

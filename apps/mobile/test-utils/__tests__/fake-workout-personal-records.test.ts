@@ -1,15 +1,15 @@
 /**
- * The fake Public API's Personal records (ADR 0015) on the Workout Session in
+ * The fake Public API's Personal records (ADR 0015) on the Workout in
  * full (`GET /v1/workouts/{id}`, `POST /v1/workouts` and
  * `POST /v1/workouts/{id}/finish`), through the real client: the
- * records the session earned when it was finished, by Exercise slug, weights
+ * records the Workout earned when it was finished, by Exercise slug, weights
  * as the rows hold them; none while it's open.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
 import { publicApi } from "~/lib/public-api";
 import { backend } from "~/test-utils/fake-public-api";
-import type { SeedSession } from "~/test-utils/fake-public-api";
+import type { SeedWorkout } from "~/test-utils/fake-public-api";
 
 const DAY_1 = "2026-10-01T10:00:00.000Z";
 const DAY_2 = "2026-10-02T10:00:00.000Z";
@@ -18,8 +18,8 @@ beforeEach(() => {
   backend.reset();
 });
 
-const seed = (session: SeedSession) =>
-  backend.seed({ finished: true, ...session });
+const seed = (workout: SeedWorkout) =>
+  backend.seed({ finished: true, ...workout });
 
 /** Gives each set of a seeded Exercise its logged weight, by position. */
 const weigh = (exerciseId: string, weights: (number | null)[]) => {
@@ -34,23 +34,23 @@ const weigh = (exerciseId: string, weights: (number | null)[]) => {
   }
 };
 
-const read = (sessionId: string) =>
+const read = (workoutId: string) =>
   publicApi().GET("/v1/workouts/{id}", {
-    params: { path: { id: sessionId } },
+    params: { path: { id: workoutId } },
   });
 
-const recordsOf = async (sessionId: string) => {
-  const { data } = await read(sessionId);
+const recordsOf = async (workoutId: string) => {
+  const { data } = await read(workoutId);
 
   return data?.data.personal_records;
 };
 
-const finish = (sessionId: string) =>
+const finish = (workoutId: string) =>
   publicApi().POST("/v1/workouts/{id}/finish", {
-    params: { path: { id: sessionId } },
+    params: { path: { id: workoutId } },
   });
 
-describe("the fake's Personal records on a Workout Session in full", () => {
+describe("the fake's Personal records on a Workout in full", () => {
   it("answers the records a finish awarded, then on a read and a repeated finish", async () => {
     seed({
       exercises: [
@@ -97,7 +97,7 @@ describe("the fake's Personal records on a Workout Session in full", () => {
       kind: "weight",
       reps: 3,
       weight: 265.5,
-      workout_session_id: "done",
+      workout_id: "done",
     });
 
     await expect(recordsOf("done")).resolves.toEqual([
@@ -136,7 +136,7 @@ describe("the fake's Personal records on a Workout Session in full", () => {
     await expect(recordsOf("first")).resolves.toEqual([]);
   });
 
-  it("answers none for an open session, on a start and a read", async () => {
+  it("answers none for an open workout, on a start and a read", async () => {
     backend.seedPlan({
       id: "plan-1",
       name: "Strength",
@@ -165,7 +165,7 @@ describe("the fake's Personal records on a Workout Session in full", () => {
       kind: "weight",
       reps: 5,
       weight: 200,
-      workout_session_id: "theirs",
+      workout_id: "theirs",
     });
 
     await expect(read("theirs")).rejects.toMatchObject({ status: 404 });

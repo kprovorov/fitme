@@ -2,7 +2,7 @@
  * The fake Public API's `GET /v1/workouts`, through the real client:
  * each summary's `trained_exercises`, by the services' rule (positive-rep
  * sets only, a slug once with its sets added up, most sets first, ties by
- * slug, `[]` for none), and never another User's Workout Session.
+ * slug, `[]` for none), and never another User's Workout.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
@@ -32,11 +32,11 @@ describe("GET /v1/workouts trained_exercises", () => {
         { name: "Bench Press", sets: [0, null] },
       ],
       finished: true,
-      id: "session",
+      id: "workout",
     });
 
     await expect(trained()).resolves.toEqual({
-      session: [{ exercise_slug: "squat", set_count: 2 }],
+      workout: [{ exercise_slug: "squat", set_count: 2 }],
     });
   });
 
@@ -48,11 +48,11 @@ describe("GET /v1/workouts trained_exercises", () => {
         { name: "Bench Press", sets: [8] },
         { name: "Squat", sets: [6] },
       ],
-      id: "session",
+      id: "workout",
     });
 
     await expect(trained()).resolves.toEqual({
-      session: [
+      workout: [
         { exercise_slug: "squat", set_count: 3 },
         { exercise_slug: "bench-press", set_count: 1 },
         { exercise_slug: "deadlift", set_count: 1 },
@@ -60,7 +60,7 @@ describe("GET /v1/workouts trained_exercises", () => {
     });
   });
 
-  it("answers an empty list for a session with nothing trained", async () => {
+  it("answers an empty list for a workout with nothing trained", async () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [null, 0] }],
       id: "empty",
@@ -70,7 +70,7 @@ describe("GET /v1/workouts trained_exercises", () => {
     await expect(trained()).resolves.toEqual({ bare: [], empty: [] });
   });
 
-  it("never lists another User's Workout Sessions", async () => {
+  it("never lists another User's Workouts", async () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [10] }],
       id: "mine",

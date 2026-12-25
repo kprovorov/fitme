@@ -1,8 +1,8 @@
 /**
- * A Workout Session's set rows are numbered by position, never by their
+ * A Workout's set rows are numbered by position, never by their
  * stored `order`, which keeps a gap where a set was removed (ADR 0023): the
  * number shown, what VoiceOver reads and the rest timer's next set, on the
- * Workout Session screen and the Workout Session Exercise screen.
+ * Workout screen and the Workout Exercise screen.
  *
  * Mounts the real screens and rest timer on the fake Public API.
  */
@@ -117,7 +117,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 );
 
 const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
-const SESSION_ROUTE = "GET /v1/workouts/{id}";
+const WORKOUT_ROUTE = "GET /v1/workouts/{id}";
 
 // Each test mounts a whole screen and steps through many requests.
 jest.setTimeout(30_000);
@@ -134,7 +134,7 @@ const mount = async (children: ReactNode) => {
   await settle(queryClient);
 };
 
-const mountSession = () => mount(<WorkoutScreen workoutId="s1" />);
+const mountWorkout = () => mount(<WorkoutScreen workoutId="s1" />);
 
 const mountExercise = () => {
   mockParams.current = {
@@ -191,8 +191,8 @@ beforeEach(() => {
 });
 
 describe.each([
-  { mountScreen: mountSession, name: "the Workout Session screen" },
-  { mountScreen: mountExercise, name: "the Workout Session Exercise screen" },
+  { mountScreen: mountWorkout, name: "the Workout screen" },
+  { mountScreen: mountExercise, name: "the Workout Exercise screen" },
 ])("set rows on $name", ({ mountScreen }) => {
   it("are numbered by position over a gap, an added set included", async () => {
     seedGap([null, null, null]);
@@ -238,13 +238,13 @@ describe.each([
     await mountScreen();
     await press("Add Set");
     await press("Add Set");
-    const reads = fakePublicApi.count(SESSION_ROUTE);
-    const resume = fakePublicApi.pause(SESSION_ROUTE);
+    const reads = fakePublicApi.count(WORKOUT_ROUTE);
+    const resume = fakePublicApi.pause(WORKOUT_ROUTE);
     await press("Log set 4");
     await until(
       () =>
         fakePublicApi.count(ADD_SET_ROUTE) === 1 &&
-        fakePublicApi.count(SESSION_ROUTE) > reads
+        fakePublicApi.count(WORKOUT_ROUTE) > reads
     );
 
     expect(screen.getByLabelText("Set 4, logged")).toBeTruthy();
@@ -266,7 +266,7 @@ describe.each([
     await mountScreen();
     await press("Add Set");
     await press("Add Set");
-    fakePublicApi.failNext(SESSION_ROUTE, "network");
+    fakePublicApi.failNext(WORKOUT_ROUTE, "network");
     await log("Log set 4");
 
     expect(screen.getByLabelText("Set 4, logged")).toBeTruthy();
@@ -284,7 +284,7 @@ describe.each([
     expect(numbers()).toEqual(["#4"]);
   });
 
-  it("are numbered the same in a finished Workout Session", async () => {
+  it("are numbered the same in a finished Workout", async () => {
     seedGap([8, null, 8], { finished: true });
     await mountScreen();
 

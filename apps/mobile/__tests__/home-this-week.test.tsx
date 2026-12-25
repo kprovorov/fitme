@@ -1,6 +1,6 @@
 /**
  * This Week on the Workout tab: the real tab screen over the fake Public API
- * (from `test-utils/`), its Workout Sessions seeded around a clock pinned to
+ * (from `test-utils/`), its Workouts seeded around a clock pinned to
  * Friday 27 November 2026, 18:00 in Kyiv, in English and Ukrainian.
  */
 import {
@@ -134,7 +134,7 @@ const originalTimeZone = process.env.TZ;
 let seeded = 0;
 
 /**
- * A finished Workout Session started at `local`, `minutes` long, its one
+ * A finished Workout started at `local`, `minutes` long, its one
  * Exercise holding `sets` of `[reps, weight]`.
  */
 const workoutAt = (
@@ -143,10 +143,10 @@ const workoutAt = (
   sets: [number, number][] = [[10, 50]]
 ) => {
   seeded += 1;
-  const id = `session-${seeded}`;
+  const id = `workout-${seeded}`;
   const start = kyiv(local);
 
-  backend.sessions.push({
+  backend.workouts.push({
     finished_at: new Date(start.getTime() + minutes * MINUTE_MS).toISOString(),
     id,
     plan_id: "plan-1",
@@ -158,7 +158,7 @@ const workoutAt = (
     exercise_slug: "squat",
     id: `${id}-e1`,
     order: 1,
-    workout_session_id: id,
+    workout_id: id,
   });
 
   for (const [index, [reps, weight]] of sets.entries()) {
@@ -171,21 +171,24 @@ const workoutAt = (
       rest_recommended: null,
       weight_completed: weight,
       weight_recommended: weight,
-      workout_session_exercise_id: `${id}-e1`,
+      workout_exercise_id: `${id}-e1`,
     });
   }
 };
 
 /**
- * A finished 45-minute Workout Session started at `local`, each of its
+ * A finished 45-minute Workout started at `local`, each of its
  * Exercises holding `sets` logged sets of 10 × 50.
  */
-const sessionAt = (local: string, exercises: [string, number][]) => {
+const workoutWithExercisesAt = (
+  local: string,
+  exercises: [string, number][]
+) => {
   seeded += 1;
-  const id = `session-${seeded}`;
+  const id = `workout-${seeded}`;
   const start = kyiv(local);
 
-  backend.sessions.push({
+  backend.workouts.push({
     finished_at: new Date(start.getTime() + 45 * MINUTE_MS).toISOString(),
     id,
     plan_id: "plan-1",
@@ -201,7 +204,7 @@ const sessionAt = (local: string, exercises: [string, number][]) => {
       exercise_slug: slug,
       id: exerciseId,
       order: exerciseIndex + 1,
-      workout_session_id: id,
+      workout_id: id,
     });
 
     for (let index = 0; index < sets; index += 1) {
@@ -214,7 +217,7 @@ const sessionAt = (local: string, exercises: [string, number][]) => {
         rest_recommended: null,
         weight_completed: 50,
         weight_recommended: 50,
-        workout_session_exercise_id: exerciseId,
+        workout_exercise_id: exerciseId,
       });
     }
   }
@@ -253,17 +256,17 @@ const serveTestExercises = () =>
  * a deadlift, which doesn't count.
  */
 const seedMuscles = () => {
-  sessionAt("2026-11-23T08:00", [["squat", 3]]);
-  sessionAt("2026-11-24T19:00", [
+  workoutWithExercisesAt("2026-11-23T08:00", [["squat", 3]]);
+  workoutWithExercisesAt("2026-11-24T19:00", [
     ["bench-press", 2],
     ["barbell-bench-press", 4],
     ["mystery-move", 5],
   ]);
-  sessionAt("2026-11-26T07:30", [
+  workoutWithExercisesAt("2026-11-26T07:30", [
     ["barbell-row", 3],
     ["calf-raise", 2],
   ]);
-  sessionAt("2026-11-18T08:00", [["deadlift", 6]]);
+  workoutWithExercisesAt("2026-11-18T08:00", [["deadlift", 6]]);
 };
 
 /** How many of the Muscle Map's regions are lit, front and back. */
@@ -659,7 +662,7 @@ describe("Muscles Trained on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [
+    workoutWithExercisesAt("2026-11-24T19:00", [
       ["bench-press", 3],
       ["calf-raise", 2],
     ]);
@@ -673,7 +676,7 @@ describe("Muscles Trained on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [
+    workoutWithExercisesAt("2026-11-24T19:00", [
       ["mystery-move", 8],
       ["calf-raise", 2],
     ]);
@@ -687,7 +690,7 @@ describe("Muscles Trained on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [["calf-raise", 2]]);
+    workoutWithExercisesAt("2026-11-24T19:00", [["calf-raise", 2]]);
     await mount();
 
     // Calves: four regions on the front, four on the back
@@ -698,7 +701,7 @@ describe("Muscles Trained on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [["hip-adduction", 3]]);
+    workoutWithExercisesAt("2026-11-24T19:00", [["hip-adduction", 3]]);
     await mount();
 
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("1 muscle group");
@@ -713,7 +716,7 @@ describe("Muscles Trained on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-18T08:00", [["deadlift", 6]]);
+    workoutWithExercisesAt("2026-11-18T08:00", [["deadlift", 6]]);
     await mount();
 
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("No muscles trained yet");
@@ -733,7 +736,7 @@ describe("Muscles Trained on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [["seated-calf-raise", 2]]);
+    workoutWithExercisesAt("2026-11-24T19:00", [["seated-calf-raise", 2]]);
     const release = fakePublicApi.pause("GET /v1/exercises");
     queryClient = createTestQueryClient();
     await render(
@@ -759,12 +762,12 @@ describe("Muscles Trained on the Workout tab", () => {
     goalOf(4);
     serveTestExercises();
     // The squat is read (and kept) first; the row's first read then fails
-    sessionAt("2026-11-23T08:00", [["squat", 3]]);
+    workoutWithExercisesAt("2026-11-23T08:00", [["squat", 3]]);
     await mount();
 
     expect(textOf(THIS_WEEK_MUSCLES_COUNT)).toBe("2 muscle groups");
 
-    sessionAt("2026-11-24T19:00", [["cable-row", 3]]);
+    workoutWithExercisesAt("2026-11-24T19:00", [["cable-row", 3]]);
     failExercises(EXERCISES_UNAVAILABLE);
     await mount();
 
@@ -777,7 +780,7 @@ describe("Muscles Trained on the Workout tab", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [["donkey-calf-raise", 2]]);
+    workoutWithExercisesAt("2026-11-24T19:00", [["donkey-calf-raise", 2]]);
     failExercises(EXERCISES_UNAVAILABLE);
     await mount();
 
@@ -966,7 +969,7 @@ describe("This Week in Ukrainian", () => {
     seedActivePlan();
     goalOf(4);
     serveTestExercises();
-    sessionAt("2026-11-24T19:00", [
+    workoutWithExercisesAt("2026-11-24T19:00", [
       ["bench-press", 3],
       ["barbell-bench-press", 3],
       ["hip-adduction", 2],

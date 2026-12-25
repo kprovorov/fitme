@@ -2,7 +2,7 @@
   "scenes": [
     {
       "id": "bench-press",
-      "description": "Workout Session Exercise: Barbell Bench Press, two sets logged, the third current, the rest timer running",
+      "description": "Workout Exercise: Barbell Bench Press, two sets logged, the third current, the rest timer running",
       "exerciseSlug": "barbell-bench-press"
     },
     {

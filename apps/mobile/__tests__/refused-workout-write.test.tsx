@@ -1,6 +1,6 @@
 /**
- * A write refused because its Workout Session has ended elsewhere (FIT-818):
- * finished (409 `workout_finished`) or gone (404). The session is read again
+ * A write refused because its Workout has ended elsewhere (FIT-818):
+ * finished (409 `workout_finished`) or gone (404). The Workout is read again
  * at once rather than at the next poll, and its screens move on as they do
  * for a poll (FIT-813, FIT-816): the Summary, or closed as after a discard,
  * with no alert left over. A read that fails, and any other refusal, keep
@@ -139,12 +139,12 @@ const REPLACE_EXERCISE = "PUT /v1/workout-exercises/{id}";
 const REMOVE_EXERCISE = "DELETE /v1/workout-exercises/{id}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const EXERCISE = `${WORKOUT}/exercises/s1-e1` as const;
 const SUMMARY = "/workouts/s1/summary";
 const PICKER = "/workouts/s1/exercise-picker" as const;
 
-const SESSION_KEY = ["workout", { workoutId: "s1" }];
+const WORKOUT_KEY = ["workout", { workoutId: "s1" }];
 
 /** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";
@@ -223,13 +223,13 @@ const press = async (element: Parameters<typeof fireEvent.press>[0]) => {
 };
 
 const finishElsewhere = () => {
-  Object.assign(backend.sessions[0], {
+  Object.assign(backend.workouts[0], {
     finished_at: "2026-10-08T11:00:00.000Z",
   });
 };
 
 const deleteElsewhere = () => {
-  backend.sessions = [];
+  backend.workouts = [];
 };
 
 const alerts = () =>
@@ -239,7 +239,7 @@ type Route = Parameters<typeof fakePublicApi.count>[0];
 
 /** A write, the screens it's made from, and the route it goes to. */
 interface Write {
-  /** What's done first, while the session is still open. */
+  /** What's done first, while the Workout is still open. */
   before?: () => Promise<void>;
   name: string;
   route: Route;
@@ -250,7 +250,7 @@ interface Write {
 const logSet: Write = {
   name: "logging a set",
   route: LOG_SET,
-  screens: [ROUTINE, SESSION, EXERCISE],
+  screens: [ROUTINE, WORKOUT, EXERCISE],
   write: () => press(screen.getByTestId("log-set-button-2")),
 };
 
@@ -264,7 +264,7 @@ const editSet: Write = {
   },
   name: "editing a logged set",
   route: LOG_SET,
-  screens: [ROUTINE, SESSION, EXERCISE],
+  screens: [ROUTINE, WORKOUT, EXERCISE],
   write: () => press(screen.getByTestId("log-set-button-1")),
 };
 
@@ -275,21 +275,21 @@ const addSet: Write = {
   },
   name: "adding a set",
   route: ADD_SET,
-  screens: [ROUTINE, SESSION, EXERCISE],
+  screens: [ROUTINE, WORKOUT, EXERCISE],
   write: () => press(screen.getByTestId("log-set-button-3")),
 };
 
 const removeSet: Write = {
   name: "removing a set",
   route: REMOVE_SET,
-  screens: [ROUTINE, SESSION, EXERCISE],
+  screens: [ROUTINE, WORKOUT, EXERCISE],
   write: () => press(screen.getByTestId("set-row-2-full-swipe")),
 };
 
 const addExercise: Write = {
   name: "adding an Exercise",
   route: ADD_EXERCISE,
-  screens: [ROUTINE, SESSION, PICKER],
+  screens: [ROUTINE, WORKOUT, PICKER],
   write: async () =>
     await press(await screen.findByRole("button", { name: "Add Lunge" })),
 };
@@ -297,7 +297,7 @@ const addExercise: Write = {
 const replaceExercise: Write = {
   name: "replacing an Exercise",
   route: REPLACE_EXERCISE,
-  screens: [ROUTINE, SESSION],
+  screens: [ROUTINE, WORKOUT],
   before: () => press(screen.getByLabelText("Replace")),
   write: async () => {
     await press(
@@ -309,7 +309,7 @@ const replaceExercise: Write = {
 const removeExercise: Write = {
   name: "removing an Exercise",
   route: REMOVE_EXERCISE,
-  screens: [ROUTINE, SESSION],
+  screens: [ROUTINE, WORKOUT],
   write: () => press(screen.getByLabelText("Remove")),
 };
 
@@ -323,7 +323,7 @@ const WRITES = [
   removeExercise,
 ];
 
-/** The writes a 404 answers once the session is gone (a delete answers 204). */
+/** The writes a 404 answers once the Workout is gone (a delete answers 204). */
 const WRITES_REFUSED_WHEN_GONE = [
   logSet,
   editSet,
@@ -332,7 +332,7 @@ const WRITES_REFUSED_WHEN_GONE = [
   replaceExercise,
 ];
 
-/** Opens the write's screens, then ends the session just before it's made. */
+/** Opens the write's screens, then ends the Workout just before it's made. */
 const writeAfter = async (write: Write, end: () => void) => {
   await open("/", ...write.screens);
   await write.before?.();
@@ -389,7 +389,7 @@ describe.each(WRITES)("$name refused because it's finished", (write) => {
 describe.each(WRITES_REFUSED_WHEN_GONE)(
   "$name refused because it's gone",
   (write) => {
-    it("closes the session's screens, with no alert", async () => {
+    it("closes the workout's screens, with no alert", async () => {
       await writeAfter(write, deleteElsewhere);
 
       expect(pathname).toBe(ROUTINE);
@@ -428,7 +428,7 @@ describe("a read noticing the finish while the write is on its way", () => {
       await fireEvent.press(button);
     });
     await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+      await queryClient.invalidateQueries({ queryKey: WORKOUT_KEY });
     });
     await until(() => pathname === SUMMARY);
 
@@ -444,7 +444,7 @@ describe("a read noticing the finish while the write is on its way", () => {
 });
 
 describe("a set removal refused because it's finished", () => {
-  it("shows the set again once the session is read only", async () => {
+  it("shows the set again once the workout is read only", async () => {
     await writeAfter(removeSet, finishElsewhere);
     expect(pathname).toBe(SUMMARY);
 
@@ -502,15 +502,15 @@ describe("any other refusal", () => {
       await removeExercise.write();
 
       expect(alerts()).toEqual(["Couldn't remove exercise"]);
-      expect(pathname).toBe(SESSION);
+      expect(pathname).toBe(WORKOUT);
       // Only the read every failed edit asks for, as before.
       expect(fakePublicApi.count(READ) - reads).toBeLessThanOrEqual(1);
     }
   );
 });
 
-describe("a set removed elsewhere, its session still open", () => {
-  it("keeps the row's error and the session screens", async () => {
+describe("a set removed elsewhere, its workout still open", () => {
+  it("keeps the row's error and the workout screens", async () => {
     await open("/", ...logSet.screens);
     backend.sets = backend.sets.filter(({ order }) => order !== 2);
 
@@ -537,7 +537,7 @@ describe.each([null, "user_other"])("after signing in as %s", (userId) => {
     });
     await settle(queryClient);
 
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
     expect(alerts()).toEqual([]);
   });
 });

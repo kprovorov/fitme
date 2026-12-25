@@ -138,7 +138,7 @@ const seedActivePlan = () =>
     is_active: true,
     name: "Сила",
     routines: [
-      // `backend.seed({ id: "s1" })` opens a session of this Routine.
+      // `backend.seed({ id: "s1" })` opens a Workout of this Routine.
       { exercises: exercises("legs", 1), id: "routine-of-s1", name: "Ноги" },
       { exercises: exercises("push", 3), id: "routine-2", name: "Груди" },
       { exercises: exercises("pull", 5), id: "routine-3", name: "Спина" },
@@ -242,7 +242,7 @@ describe("home in Ukrainian", () => {
     expect(screen.getByText("+6")).toBeTruthy();
   });
 
-  it("puts the open Workout Session's card first, reading Continue in lime", async () => {
+  it("puts the open Workout's card first, reading Continue in lime", async () => {
     seedActivePlan();
     backend.seed({ exercises: [], id: "s1", routineId: "routine-3" });
     await mount();
@@ -263,7 +263,7 @@ describe("home in Ukrainian", () => {
 
   it("blocks the first card's Start while a Routine outside the Plan is in progress", async () => {
     seedActivePlan();
-    backend.sessions.push({
+    backend.workouts.push({
       finished_at: null,
       id: "orphan",
       plan_id: null,

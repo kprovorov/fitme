@@ -3,14 +3,14 @@
  * `GET /v1/workouts/{id}`, `POST /v1/workouts` and
  * `POST /v1/workouts/{id}/finish`, through the real client: each
  * Exercise's positive-rep sets, numbered by position, of its first appearance
- * in the User's most recent earlier-started Workout Session that has one with
- * a positive-rep set, in any Plan or Routine, never the session itself.
+ * in the User's most recent earlier-started Workout that has one with
+ * a positive-rep set, in any Plan or Routine, never the Workout itself.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
 import { publicApi } from "~/lib/public-api";
 import { backend } from "~/test-utils/fake-public-api";
-import type { SeedSession } from "~/test-utils/fake-public-api";
+import type { SeedWorkout } from "~/test-utils/fake-public-api";
 
 const DAY_1 = "2026-10-01T10:00:00.000Z";
 const DAY_2 = "2026-10-02T10:00:00.000Z";
@@ -20,8 +20,8 @@ beforeEach(() => {
   backend.reset();
 });
 
-const seed = (session: SeedSession) =>
-  backend.seed({ finished: true, ...session });
+const seed = (workout: SeedWorkout) =>
+  backend.seed({ finished: true, ...workout });
 
 /** Gives each set of a seeded Exercise its logged weight, by position. */
 const weigh = (exerciseId: string, weights: (number | null)[]) => {
@@ -36,10 +36,10 @@ const weigh = (exerciseId: string, weights: (number | null)[]) => {
   }
 };
 
-/** Each Exercise's Previous sets, as the Workout Session's read answers them. */
-const previousOf = async (sessionId: string) => {
+/** Each Exercise's Previous sets, as the Workout's read answers them. */
+const previousOf = async (workoutId: string) => {
   const { data } = await publicApi().GET("/v1/workouts/{id}", {
-    params: { path: { id: sessionId } },
+    params: { path: { id: workoutId } },
   });
 
   return data?.data.exercises.map(({ exercise_slug, previous_sets }) => [
@@ -75,7 +75,7 @@ describe("the fake's Previous sets", () => {
     ]);
   });
 
-  it("takes the most recent earlier session, in any Plan or Routine", async () => {
+  it("takes the most recent earlier workout, in any Plan or Routine", async () => {
     seed({
       exercises: [{ name: "Squat", sets: [5] }],
       id: "older",
@@ -95,7 +95,7 @@ describe("the fake's Previous sets", () => {
     ]);
   });
 
-  it("skips a session whose sets of the Exercise all have 0 reps", async () => {
+  it("skips a workout whose sets of the Exercise all have 0 reps", async () => {
     seed({
       exercises: [{ name: "Squat", sets: [5] }],
       id: "real",
@@ -116,7 +116,7 @@ describe("the fake's Previous sets", () => {
     ]);
   });
 
-  it("takes an earlier session's first appearance, and today's never counts itself", async () => {
+  it("takes an earlier workout's first appearance, and today's never counts itself", async () => {
     seed({
       exercises: [
         { name: "Squat", sets: [5] },
@@ -159,7 +159,7 @@ describe("the fake's Previous sets", () => {
     await expect(previousOf("a")).resolves.toEqual([["squat", []]]);
   });
 
-  it("looks only at sessions that started before a finished one", async () => {
+  it("looks only at workouts that started before a finished one", async () => {
     seed({
       exercises: [{ name: "Squat", sets: [5] }],
       id: "before",
@@ -242,10 +242,10 @@ describe("the fake's Previous sets", () => {
     expect(started.response.status).toBe(201);
     expect(started.data?.data.exercises[0]?.previous_sets).toEqual(previous);
 
-    const sessionId = started.data?.data.id ?? "";
+    const workoutId = started.data?.data.id ?? "";
 
     const finished = await publicApi().POST("/v1/workouts/{id}/finish", {
-      params: { path: { id: sessionId } },
+      params: { path: { id: workoutId } },
     });
 
     expect(finished.data?.data.exercises[0]?.previous_sets).toEqual(previous);

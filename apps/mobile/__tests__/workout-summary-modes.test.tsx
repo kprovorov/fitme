@@ -1,11 +1,11 @@
 /**
  * The Workout Summary's two modes (FIT-968): the celebration, which only the
  * app's own Finish opens, and the History entry, every other way in (a
- * History row, Arnold's Workout Session card, the route opened directly).
+ * History row, Arnold's Workout card, the route opened directly).
  * Mounts the real screens on the real expo-router over the fake Public API;
  * the SwiftUI-backed primitives are swapped for plain stand-ins and the
- * native header for its items as buttons. A session finished elsewhere
- * landing on the History entry is `ended-workout-session.test.tsx`'s.
+ * native header for its items as buttons. A Workout finished elsewhere
+ * landing on the History entry is `ended-workout.test.tsx`'s.
  */
 import {
   afterEach,
@@ -110,14 +110,14 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 }));
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
 const SUMMARY = "/workouts/s1/summary";
 const HISTORY = "/history";
 const ARNOLD = "/arnold";
 
 const FINISH_BUTTON = "finish-workout-button";
 
-/** Wednesday 7 October 2026, the seeded session's start, in the hero. */
+/** Wednesday 7 October 2026, the seeded Workout's start, in the hero. */
 const DATE = "Wed, Oct 7, 2026";
 
 // Each test mounts whole screens and steps through many requests.
@@ -154,11 +154,11 @@ const HistoryStub = () => {
   );
 };
 
-/** Arnold's Workout Session card for the seeded session. */
+/** Arnold's Workout card for the seeded Workout. */
 const ArnoldStub = () => (
   <WorkoutCard
-    input={{ workout_session_id: "s1" }}
-    result={{ workout_session_id: "s1" }}
+    input={{ workout_id: "s1" }}
+    result={{ workout_id: "s1" }}
     toolCallId="call-1"
   />
 );
@@ -242,12 +242,12 @@ const clearEverySet = () => {
 };
 
 const finishSeeded = () => {
-  Object.assign(backend.sessions[0], {
+  Object.assign(backend.workouts[0], {
     finished_at: "2026-10-07T11:00:00.000Z",
   });
 };
 
-/** Finishes the open session through the app's own Finish button. */
+/** Finishes the open Workout through the app's own Finish button. */
 const finishInApp = async () => {
   await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
   await settle(queryClient);
@@ -307,7 +307,7 @@ beforeEach(() => {
 describe("the celebration", () => {
   it("opens on the app's own Finish, with no back item and a pinned Continue", async () => {
     logEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await finishInApp();
 
     expect(pathname).toBe(SUMMARY);
@@ -330,7 +330,7 @@ describe("the celebration", () => {
       exercise_slug: "lunge",
       id: "s1-e2",
       order: 2,
-      workout_session_id: "s1",
+      workout_id: "s1",
     });
     backend.sets.push({
       ...backend.sets[0],
@@ -338,14 +338,14 @@ describe("the celebration", () => {
       order: 1,
       reps_recommended: null,
       weight_recommended: null,
-      workout_session_exercise_id: "s1-e2",
+      workout_exercise_id: "s1-e2",
     });
     logEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await finishInApp();
 
     expect(screen.getByText("Update your plan?")).toBeTruthy();
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
 
     await fireEvent.press(screen.getByText("Keep plan as is"));
     await settle(queryClient);
@@ -357,7 +357,7 @@ describe("the celebration", () => {
 
   it("goes to the Workout tab on Continue", async () => {
     logEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await finishInApp();
 
     await pressContinue();
@@ -368,7 +368,7 @@ describe("the celebration", () => {
 
   it("leaves one set of tabs on Continue, however many workouts were finished", async () => {
     logEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await finishInApp();
     await pressContinue();
     expect(openScreens()).toEqual(["(tabs)"]);
@@ -392,7 +392,7 @@ describe("the celebration", () => {
     logEverySet();
     await open("/");
     await go(() => router.navigate(ARNOLD));
-    await go(() => router.push(SESSION));
+    await go(() => router.push(WORKOUT));
     await finishInApp();
     await pressContinue();
 
@@ -414,7 +414,7 @@ describe("the celebration", () => {
 
   it("is muted and says nothing was logged when no set was", async () => {
     clearEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
 
     // Nothing logged: Finish asks first, offering Discard too.
@@ -439,7 +439,7 @@ describe("the celebration", () => {
     expect(screen.getByText("Continue")).toBeTruthy();
   });
 
-  it("keeps a back item while its session can't be read, so it's never a dead end", async () => {
+  it("keeps a back item while its workout can't be read, so it's never a dead end", async () => {
     logEverySet();
     finishSeeded();
     fakePublicApi.failNext("GET /v1/workouts/{id}", { status: 500 });
@@ -473,7 +473,7 @@ describe("the History entry", () => {
     expect(pathname).toBe(HISTORY);
   });
 
-  it("opens from Arnold's Workout Session card", async () => {
+  it("opens from Arnold's Workout card", async () => {
     await open("/", ARNOLD);
     await fireEvent.press(screen.getByText("Workout s1"));
     await settle(queryClient);
@@ -505,8 +505,8 @@ describe("the History entry", () => {
     expect(screen.queryByLabelText(/^Sets:/u)).toBeNull();
   });
 
-  it("names a session whose Routine is gone as History does", async () => {
-    backend.sessions[0].routine_id = null;
+  it("names a workout whose Routine is gone as History does", async () => {
+    backend.workouts[0].routine_id = null;
     await open(SUMMARY);
 
     expect(screen.getByRole("header", { name: "Workout" })).toBeTruthy();
@@ -536,7 +536,7 @@ describe("on Android", () => {
 
   it("gives the celebration no back button once it shows", async () => {
     logEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await finishInApp();
 
     expect(screen.getByText("Workout Complete!")).toBeTruthy();
@@ -551,7 +551,7 @@ describe("in Ukrainian", () => {
 
   it("celebrates the app's own Finish", async () => {
     logEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await finishInApp();
 
     expect(screen.getByText("Тренування завершено!")).toBeTruthy();
@@ -576,7 +576,7 @@ describe("in Ukrainian", () => {
 
   it("says nothing was logged, in both modes", async () => {
     clearEverySet();
-    await open("/", ROUTINE, SESSION);
+    await open("/", ROUTINE, WORKOUT);
     await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
 
     const finish = jest
@@ -602,10 +602,10 @@ describe("in Ukrainian", () => {
     ).toBeTruthy();
   });
 
-  it("names a session whose Routine is gone as History does", async () => {
+  it("names a workout whose Routine is gone as History does", async () => {
     logEverySet();
     finishSeeded();
-    backend.sessions[0].routine_id = null;
+    backend.workouts[0].routine_id = null;
     await open(SUMMARY);
 
     expect(screen.getByRole("header", { name: "Тренування" })).toBeTruthy();

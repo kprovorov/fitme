@@ -1,10 +1,10 @@
 /**
  * The Workout Summary's This Week (FIT-972): in the celebration only, this
- * week against the Weekly goal counting the Workout Session just finished,
+ * week against the Weekly goal counting the Workout just finished,
  * with the Weekly streak, the reached look at or past the goal, shown only
  * once History's read and the Weekly goals have landed since the finish.
  * Mounts the real screens on the real expo-router over the fake Public API,
- * on a pinned clock with sessions seeded relative to it, in English and
+ * on a pinned clock with Workouts seeded relative to it, in English and
  * Ukrainian; the SwiftUI-backed primitives are swapped for plain stand-ins.
  */
 import {
@@ -112,7 +112,7 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 }));
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
 const SUMMARY = "/workouts/s1/summary";
 const HISTORY = "/history";
 
@@ -145,7 +145,7 @@ const HomeStub = () => <Text>Workout tab</Text>;
 
 const TabsStub = () => <Slot />;
 
-/** History, reading what the real tab reads: its sessions and the goals. */
+/** History, reading what the real tab reads: its Workouts and the goals. */
 const HistoryStub = () => {
   const { data } = useWorkoutHistoryQuery();
   useWeeklyGoalsQuery({ variables: { timeZone: "UTC" } });
@@ -210,7 +210,7 @@ const open = async (path: string, ...pushed: Href[]) => {
   }
 };
 
-/** A finished Workout Session started `days` days ago, `reps` logged. */
+/** A finished Workout started `days` days ago, `reps` logged. */
 const finishedDaysAgo = (id: string, days: number, reps: number | null = 8) =>
   backend.seed({
     exercises: [{ name: "Squat", sets: [reps] }],
@@ -220,8 +220,8 @@ const finishedDaysAgo = (id: string, days: number, reps: number | null = 8) =>
     routineId: "routine-1",
   });
 
-/** Every set of the open session `s1` logged with `reps` (0 counts nothing). */
-const logOpenSession = (reps: number | null) => {
+/** Every set of the open Workout `s1` logged with `reps` (0 counts nothing). */
+const logOpenWorkout = (reps: number | null) => {
   for (const set of backend.sets.filter(({ id }) => id.startsWith("s1-"))) {
     Object.assign(set, {
       logged_at: reps === null ? null : daysAgo(0),
@@ -231,9 +231,9 @@ const logOpenSession = (reps: number | null) => {
   }
 };
 
-/** Opens the open session and finishes it in the app, as the User does. */
+/** Opens the open Workout and finishes it in the app, as the User does. */
 const finishInApp = async (...before: Href[]) => {
-  await open("/", ...before, ROUTINE, SESSION);
+  await open("/", ...before, ROUTINE, WORKOUT);
   await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
 
   // With nothing logged, Finish asks first: the User finishes anyway.
@@ -355,14 +355,14 @@ beforeEach(() => {
     target: 3,
   });
   backend.weeklyStreak = 4;
-  // The session being finished: started this morning, its Squat logged.
+  // The Workout being finished: started this morning, its Squat logged.
   backend.seed({
     exercises: [{ name: "Squat", sets: [8] }],
     id: "s1",
     startedAt: new Date(NOW.getTime() - 2 * 60 * 60 * 1000).toISOString(),
     routineId: "routine-1",
   });
-  logOpenSession(8);
+  logOpenWorkout(8);
   // Last Wednesday's never counts toward this week.
   finishedDaysAgo("last-week", 7);
 });
@@ -383,7 +383,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     setDeviceLanguages(deviceLanguages);
   });
 
-  it("counts the session just finished, under the goal", async () => {
+  it("counts the workout just finished, under the goal", async () => {
     // Monday's.
     finishedDaysAgo("monday", 2);
     await finishInApp();
@@ -412,7 +412,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     );
   });
 
-  it("takes the reached look once this session reaches the goal", async () => {
+  it("takes the reached look once this workout reaches the goal", async () => {
     finishedDaysAgo("monday", 2);
     finishedDaysAgo("tuesday", 1);
     await finishInApp();
@@ -449,11 +449,11 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     );
   });
 
-  it("keeps the reached look for a goal reached before this session, which logged nothing", async () => {
+  it("keeps the reached look for a goal reached before this workout, which logged nothing", async () => {
     finishedDaysAgo("monday-1", 2);
     finishedDaysAgo("monday-2", 2);
     finishedDaysAgo("tuesday", 1);
-    logOpenSession(null);
+    logOpenWorkout(null);
     await finishInApp();
 
     expect(screen.getByText(expected.nothingLogged)).toBeTruthy();
@@ -463,9 +463,9 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     expect(screen.getByTestId(SUMMARY_THIS_WEEK_REACHED)).toBeTruthy();
   });
 
-  it("doesn't count a session with nothing logged", async () => {
+  it("doesn't count a workout with nothing logged", async () => {
     finishedDaysAgo("monday", 2);
-    logOpenSession(null);
+    logOpenWorkout(null);
     await finishInApp();
 
     expect(screen.getByTestId(SUMMARY_THIS_WEEK_PROGRESS).props.children).toBe(
@@ -476,7 +476,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
 
   it("doesn't count one whose sets were logged with no reps", async () => {
     finishedDaysAgo("monday", 2);
-    logOpenSession(0);
+    logOpenWorkout(0);
     await finishInApp();
 
     expect(screen.getByTestId(SUMMARY_THIS_WEEK_PROGRESS).props.children).toBe(
@@ -521,7 +521,7 @@ describe("waiting for the reads after the finish", () => {
 
     // History closes, its reads kept: the finish only marks them stale.
     await go(() => router.replace(ROUTINE));
-    await go(() => router.push(SESSION));
+    await go(() => router.push(WORKOUT));
 
     const release = fakePublicApi.pause("GET /v1/workouts", HISTORY_READ);
 
@@ -549,7 +549,7 @@ describe("waiting for the reads after the finish", () => {
     await open("/", HISTORY);
     // History closes, its reads kept: the finish only marks them stale.
     await go(() => router.replace(ROUTINE));
-    await go(() => router.push(SESSION));
+    await go(() => router.push(WORKOUT));
     const release = fakePublicApi.pause("GET /v1/weekly-goals");
     await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
     await until(

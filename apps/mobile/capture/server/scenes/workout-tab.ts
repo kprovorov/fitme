@@ -32,14 +32,14 @@ const contentSchema = athleteContentSchema
 
 type WorkoutTabContent = z.output<typeof contentSchema>;
 
-type ContentSession = WorkoutTabContent["workoutSessions"][number];
+type ContentWorkout = WorkoutTabContent["workouts"][number];
 
 const refuse = (why: string): never => {
   throw new SceneUnavailableError(`the Scene "${SCENE_ID}" ${why}`);
 };
 
-/** A session as This Week counts it, from the sets its Exercises hold. */
-const progressOf = ({ exercises, finished_at, started_at }: ContentSession) => {
+/** A Workout as This Week counts it, from the sets its Exercises hold. */
+const progressOf = ({ exercises, finished_at, started_at }: ContentWorkout) => {
   const trained = exercises.map(({ exercise_slug, sets }) => ({
     exercise_slug,
     logged: sets.filter(({ reps_completed }) => (reps_completed ?? 0) > 0),
@@ -115,7 +115,7 @@ const musclesLabel = (i18n: Translator, names: readonly string[]) => {
 /**
  * The Workout tab, where the app opens: a trained week at its top, later the
  * same week than the other Scenes (the content's own `capturedAt`), with the
- * athlete's active Plan and no Workout Session open. It shows the month with
+ * athlete's active Plan and no Workout open. It shows the month with
  * the Weekly streak and the days trained, the Next Routine's card with Start,
  * and This Week's Muscles Trained; Volume and Time run on under the tab bar.
  * Every value on this tab falls back quietly when its read is missing (no
@@ -142,18 +142,18 @@ export const scene: CaptureScene = {
     }
 
     const { data } = parsed;
-    const { plan, weeklyStreak, workoutSessions } = data;
+    const { plan, weeklyStreak, workouts } = data;
     const now = new Date(data.capturedAt);
 
-    if (workoutSessions.some(({ finished_at }) => finished_at === null)) {
-      return refuse("shows Start, so it can't have an open session");
+    if (workouts.some(({ finished_at }) => finished_at === null)) {
+      return refuse("shows Start, so it can't have an open workout");
     }
 
-    const week = thisWeek(workoutSessions.map(progressOf), now);
+    const week = thisWeek(workouts.map(progressOf), now);
     const [next] = plan.routines.toSorted((a, b) => a.order - b.order);
 
     if (next === undefined || week.totals.count === 0) {
-      return refuse("needs a Routine and a session this week");
+      return refuse("needs a Routine and a workout this week");
     }
 
     const snapshot = library();

@@ -84,7 +84,7 @@ afterEach(() => {
   resetPlanDrafts();
 });
 
-// Every test starts with no set added to a Workout Session, as the app does:
+// Every test starts with no set added to a Workout, as the app does:
 // an added set lives in memory until it's logged, outliving its screen.
 afterEach(() => {
   clearAddedSets();
@@ -122,7 +122,7 @@ afterEach(() => {
 
 // Every test starts with the fake Clerk User as configured by default: its
 // name, email addresses, providers and password, no call recorded, no
-// failure queued and a fresh session. Before the signed-in User is reset,
+// failure queued and a fresh Workout. Before the signed-in User is reset,
 // which signs that User back in.
 afterEach(() => {
   fakeClerk.reset();

@@ -1,6 +1,6 @@
 /**
- * Swiping a set's row left removes it from an open Workout Session (FIT-808,
- * FIT-809), on the Workout Session screen and the Workout Session Exercise
+ * Swiping a set's row left removes it from an open Workout (FIT-808,
+ * FIT-809), on the Workout screen and the Workout Exercise
  * screen: a saved set through `DELETE /v1/workout-sets/{id}`, shown
  * gone at once and back with an alert when that fails, and an added set not
  * logged yet on the phone only. A logged set asks first.
@@ -146,7 +146,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 const REMOVE_ROUTE = "DELETE /v1/workout-sets/{id}";
 const LOG_SET_ROUTE = "PATCH /v1/workout-sets/{id}";
 const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
-const SESSION_ROUTE = "GET /v1/workouts/{id}";
+const WORKOUT_ROUTE = "GET /v1/workouts/{id}";
 const FINISH_ROUTE = "POST /v1/workouts/{id}/finish";
 
 const REMOVE_FAILED = "Couldn't remove set";
@@ -166,7 +166,7 @@ const mount = async (children: ReactNode) => {
   await settle(queryClient);
 };
 
-const mountSession = () => mount(<WorkoutScreen workoutId="s1" />);
+const mountWorkout = () => mount(<WorkoutScreen workoutId="s1" />);
 
 const mountExercise = () => {
   mockParams.current = {
@@ -239,8 +239,8 @@ afterEach(() => {
 });
 
 describe.each([
-  { mountScreen: mountSession, name: "the Workout Session screen" },
-  { mountScreen: mountExercise, name: "the Workout Session Exercise screen" },
+  { mountScreen: mountWorkout, name: "the Workout screen" },
+  { mountScreen: mountExercise, name: "the Workout Exercise screen" },
 ])("removing an unlogged set, on $name", ({ mountScreen }) => {
   it("removes a planned set with a full swipe, at once and with no alert", async () => {
     await mountScreen();
@@ -372,7 +372,7 @@ describe.each([
     await mountScreen();
     const resume = fakePublicApi.pause(REMOVE_ROUTE);
     await swipeFully(2);
-    // Logging another set reads the Workout Session again meanwhile.
+    // Logging another set reads the Workout again meanwhile.
     await press("Log set 2");
     await until(() => fakePublicApi.count(LOG_SET_ROUTE) === 1);
     await act(async () => {
@@ -405,7 +405,7 @@ describe.each([
     "brings the row back at its place when removing fails ($message)",
     async ({ failure, message }) => {
       await mountScreen();
-      const reads = fakePublicApi.count(SESSION_ROUTE);
+      const reads = fakePublicApi.count(WORKOUT_ROUTE);
       fakePublicApi.failNext(REMOVE_ROUTE, failure);
       await swipeFully(2);
       await settle(queryClient);
@@ -414,20 +414,20 @@ describe.each([
       expect(setIds()).toHaveLength(3);
       expect(screen.getByRole("button", { name: "Log set 2" })).toBeTruthy();
       expect(screen.getByLabelText("Set 3 reps")).toBeTruthy();
-      expect(fakePublicApi.count(SESSION_ROUTE)).toBe(reads + 1);
+      expect(fakePublicApi.count(WORKOUT_ROUTE)).toBe(reads + 1);
       expect(sentAnalytics.events()).not.toContainEqual(
         expect.objectContaining({ name: "Set Removed" })
       );
     }
   );
 
-  it("reads the Workout Session again after a removal", async () => {
+  it("reads the Workout again after a removal", async () => {
     await mountScreen();
-    const reads = fakePublicApi.count(SESSION_ROUTE);
+    const reads = fakePublicApi.count(WORKOUT_ROUTE);
     await swipeFully(3);
     await settle(queryClient);
 
-    expect(fakePublicApi.count(SESSION_ROUTE)).toBe(reads + 1);
+    expect(fakePublicApi.count(WORKOUT_ROUTE)).toBe(reads + 1);
   });
 
   it("shows and alerts nothing once the User has signed out", async () => {
@@ -435,13 +435,13 @@ describe.each([
     const resume = fakePublicApi.pause(REMOVE_ROUTE);
     fakePublicApi.failNext(REMOVE_ROUTE, "network");
     await swipeFully(2);
-    const reads = fakePublicApi.count(SESSION_ROUTE);
+    const reads = fakePublicApi.count(WORKOUT_ROUTE);
     signInAs("user_other");
     resume();
     await settle(queryClient);
 
     expect(Alert.alert).not.toHaveBeenCalled();
-    expect(fakePublicApi.count(SESSION_ROUTE)).toBe(reads);
+    expect(fakePublicApi.count(WORKOUT_ROUTE)).toBe(reads);
   });
 
   it("sends no event once another User has signed in", async () => {
@@ -629,10 +629,10 @@ describe("a set saved from the other screen", () => {
   });
 });
 
-describe("removing a set in a finished Workout Session", () => {
+describe("removing a set in a finished Workout", () => {
   it.each([
-    { mountScreen: mountSession, name: "the Workout Session screen" },
-    { mountScreen: mountExercise, name: "the Workout Session Exercise screen" },
+    { mountScreen: mountWorkout, name: "the Workout screen" },
+    { mountScreen: mountExercise, name: "the Workout Exercise screen" },
   ])("doesn't swipe on $name", async ({ mountScreen }) => {
     backend.reset();
     backend.seedProfile(FAKE_USER_ID);
@@ -693,7 +693,7 @@ describe("finishing after a removal", () => {
 
   it("finishes without asking about a set removed while its removal runs", async () => {
     backend.sets = backend.sets.filter(({ id }) => id !== "s1-e1-s3");
-    await mountSession();
+    await mountWorkout();
     const resume = fakePublicApi.pause(REMOVE_ROUTE);
     await swipeFully(2);
 
@@ -717,7 +717,7 @@ describe("finishing after a removal", () => {
     await settle(queryClient);
   });
 
-  it("doesn't suggest finishing while an emptied Exercise is in the Workout Session", async () => {
+  it("doesn't suggest finishing while an emptied Exercise is in the Workout", async () => {
     backend.reset();
     backend.seedProfile(FAKE_USER_ID);
     backend.seed({
@@ -728,7 +728,7 @@ describe("finishing after a removal", () => {
       id: "s1",
       routineId: "routine-1",
     });
-    await mountSession();
+    await mountWorkout();
     await swipeFully(1);
     await settle(queryClient);
     await press("Log set 1");
@@ -787,8 +787,8 @@ const expectAsked = (title: string) => {
 };
 
 describe.each([
-  { mountScreen: mountSession, name: "the Workout Session screen" },
-  { mountScreen: mountExercise, name: "the Workout Session Exercise screen" },
+  { mountScreen: mountWorkout, name: "the Workout screen" },
+  { mountScreen: mountExercise, name: "the Workout Exercise screen" },
 ])("removing a logged set, on $name", ({ mountScreen }) => {
   it("swipes, and asks before a full swipe removes it", async () => {
     await mountScreen();
@@ -939,11 +939,11 @@ describe.each([
     expect(setIds()).toEqual(["s1-e1-s2", "s1-e1-s3"]);
   });
 
-  it("does nothing on Remove once the Workout Session has finished elsewhere", async () => {
+  it("does nothing on Remove once the Workout has finished elsewhere", async () => {
     await mountScreen();
     await swipeFully(1);
-    backend.sessions = backend.sessions.map((session) => ({
-      ...session,
+    backend.workouts = backend.workouts.map((workout) => ({
+      ...workout,
       finished_at: new Date().toISOString(),
     }));
     await act(async () => {
@@ -963,7 +963,7 @@ describe.each([
   it("brings a set it just logged back logged when removing it fails", async () => {
     await mountScreen();
     // The read after logging it waits, so only the save knows it's logged.
-    const resumeRead = fakePublicApi.pause(SESSION_ROUTE);
+    const resumeRead = fakePublicApi.pause(WORKOUT_ROUTE);
     await press("Log set 2");
     await until(() => fakePublicApi.count(LOG_SET_ROUTE) === 1);
     await until(() => screen.queryByLabelText("Set 2, logged") !== null);
@@ -994,7 +994,7 @@ describe.each([
     await mountScreen();
     await press("Add Set");
     // The read after logging it waits, so only the phone has the new set.
-    const resumeRead = fakePublicApi.pause(SESSION_ROUTE);
+    const resumeRead = fakePublicApi.pause(WORKOUT_ROUTE);
     await press("Log set 2");
     await until(() => screen.queryByLabelText("Set 2, logged") !== null);
     await swipeFully(2);
@@ -1020,7 +1020,7 @@ describe.each([
     });
     await settle(queryClient);
     // The read after the failure waits, so only the rollback shows the set.
-    const resumeRead = fakePublicApi.pause(SESSION_ROUTE);
+    const resumeRead = fakePublicApi.pause(WORKOUT_ROUTE);
     fakePublicApi.failNext(REMOVE_ROUTE, "network");
     await answerAlert("Remove", { wait: false });
     await until(() => screen.queryByLabelText("Set 1, logged") !== null);
@@ -1035,7 +1035,7 @@ describe.each([
   it("brings back an edit it just saved when removing fails", async () => {
     await mountScreen();
     // The read after the edit waits, so only the save knows the new reps.
-    const resumeRead = fakePublicApi.pause(SESSION_ROUTE);
+    const resumeRead = fakePublicApi.pause(WORKOUT_ROUTE);
     await editSet(1);
     await fireEvent.changeText(screen.getByLabelText("Set 1 reps"), "12");
     await press("Log set 1");
@@ -1080,8 +1080,8 @@ describe.each([
 });
 
 describe("what follows a logged set's removal", () => {
-  it("updates the Workout Session's stats", async () => {
-    await mountSession();
+  it("updates the Workout's stats", async () => {
+    await mountWorkout();
 
     expect(screen.getByText("1/3")).toBeTruthy();
 
@@ -1102,7 +1102,7 @@ describe("what follows a logged set's removal", () => {
 
   it("leaves nothing logged once the last logged set goes: Finish offers Discard", async () => {
     backend.sets = backend.sets.filter(({ id }) => id === "s1-e1-s1");
-    await mountSession();
+    await mountWorkout();
     await swipeFully(1);
     await answerAlert("Remove");
 

@@ -1,5 +1,5 @@
 /**
- * The Exercise history card on the Workout Session Exercise screen reads
+ * The Exercise history card on the Workout Exercise screen reads
  * `GET /v1/workout-exercises` through the Public API (FIT-546): the
  * entries and their sets (a bodyweight set and a set's target
  * among them), the next page read as the screen scrolls near its end, and a
@@ -85,9 +85,9 @@ const HISTORY_LOAD_ERROR =
 
 const RATE_LIMITED = "Too many requests: please try again in 12 s.";
 
-// A session's date in the card, this year, so without it; an American device
+// A Workout's date in the card, this year, so without it; an American device
 // puts the month first.
-const SESSION_DATE = /^(January|February) \d+$/u;
+const WORKOUT_DATE = /^(January|February) \d+$/u;
 
 const SCROLL_VIEW = "workout-exercise-scroll";
 
@@ -106,7 +106,7 @@ const mount = async (children: ReactNode) => {
   await settle(queryClient);
 };
 
-/** The screen of the Squat the open Workout Session `now` is logging. */
+/** The screen of the Squat the open Workout `now` is logging. */
 const mountExerciseScreen = () => {
   mockParams.current = {
     exerciseId: "now-e1",
@@ -138,7 +138,7 @@ const setSet = (
   Object.assign(set, values);
 };
 
-/** A past Workout Session of one Squat with `sets` logged reps. */
+/** A past Workout of one Squat with `sets` logged reps. */
 const seedPast = (id: string, startedAt: string, sets: (number | null)[]) =>
   backend.seed({
     exercises: [{ name: "Squat", sets }],
@@ -179,7 +179,7 @@ beforeEach(() => {
   serveExercises([
     fakeExercise("squat", { muscle_groups: ["quadriceps"], name: "Squat" }),
   ]);
-  // The session being logged, left out of its own history.
+  // The Workout being logged, left out of its own history.
   backend.seed({
     exercises: [{ name: "Squat", sets: [null] }],
     id: "now",
@@ -190,7 +190,7 @@ beforeEach(() => {
 
 describe("the Exercise history card", () => {
   beforeEach(() => {
-    // Two past sessions: one with a weight and a target, one bodyweight.
+    // Two past Workouts: one with a weight and a target, one bodyweight.
     seedPast("past-1", "2026-02-03T10:00:00.000Z", [8, 10]);
     setSet("past-1-e1-s1", {
       reps_recommended: 10,
@@ -206,15 +206,15 @@ describe("the Exercise history card", () => {
     });
   });
 
-  it("shows each past session and its sets, read through the Public API", async () => {
+  it("shows each past workout and its sets, read through the Public API", async () => {
     await mountExerciseScreen();
 
     expect(screen.getByRole("heading", { name: "Progress" })).toBeTruthy();
-    // Newest Workout Session first, by its `started_at`.
+    // Newest Workout first, by its `started_at`.
     expect(
-      screen.getAllByText(SESSION_DATE).map((date) => date.children)
+      screen.getAllByText(WORKOUT_DATE).map((date) => date.children)
     ).toEqual([["February 3"], ["January 27"]]);
-    // The sets of the newer session: 8 × 100 kg, then 10 × 105 kg.
+    // The sets of the newer Workout: 8 × 100 kg, then 10 × 105 kg.
     expect(screen.getByText("8")).toBeTruthy();
     expect(screen.getByText("100")).toBeTruthy();
     expect(screen.getByText("105")).toBeTruthy();
@@ -242,18 +242,18 @@ describe("the Exercise history card", () => {
     ).toBeTruthy();
   });
 
-  it("leaves out the session being logged", async () => {
+  it("leaves out the workout being logged", async () => {
     setSet("now-e1-s1", { reps_completed: 6 });
     await mountExerciseScreen();
 
     expect(screen.queryByText("February 10")).toBeNull();
-    expect(screen.getAllByText(SESSION_DATE)).toHaveLength(2);
+    expect(screen.getAllByText(WORKOUT_DATE)).toHaveLength(2);
   });
 });
 
 describe("the Exercise history card's pages", () => {
   beforeEach(() => {
-    // 21 past sessions: a first page of 20, then one more. Each set carries a
+    // 21 past Workouts: a first page of 20, then one more. Each set carries a
     // weight target, so its own entry's unit shows inline (`10×95kg`).
     for (let index = 0; index < 21; index += 1) {
       seedPast(
@@ -268,12 +268,12 @@ describe("the Exercise history card's pages", () => {
   it("reads 20 entries first, then the next page as the screen scrolls near its end", async () => {
     await mountExerciseScreen();
 
-    expect(screen.getAllByText(SESSION_DATE)).toHaveLength(20);
+    expect(screen.getAllByText(WORKOUT_DATE)).toHaveLength(20);
     expect(fakePublicApi.count(HISTORY)).toBe(1);
 
     await scrollTo(9000);
 
-    expect(screen.getAllByText(SESSION_DATE)).toHaveLength(21);
+    expect(screen.getAllByText(WORKOUT_DATE)).toHaveLength(21);
     expect(fakePublicApi.count(HISTORY)).toBe(2);
     expect(
       fakePublicApi.requests.findLast(({ route }) => route === HISTORY)?.query
@@ -301,7 +301,7 @@ describe("the Exercise history card's pages", () => {
     await scrollTo(9000);
 
     // The failed page left the first one's entries on screen.
-    expect(screen.getAllByText(SESSION_DATE)).toHaveLength(20);
+    expect(screen.getAllByText(WORKOUT_DATE)).toHaveLength(20);
     expect(fakePublicApi.count(HISTORY)).toBe(2);
 
     // Scrolling on, however much, never asks again: it would hammer the API.
@@ -313,7 +313,7 @@ describe("the Exercise history card's pages", () => {
     await dragEndAt(9200);
 
     expect(fakePublicApi.count(HISTORY)).toBe(3);
-    expect(screen.getAllByText(SESSION_DATE)).toHaveLength(21);
+    expect(screen.getAllByText(WORKOUT_DATE)).toHaveLength(21);
   });
 
   it("waits out a rate-limited page before even a drag asks again", async () => {
@@ -358,7 +358,7 @@ describe("the Exercise history card's failures", () => {
     await mountExerciseScreen();
 
     expect(screen.getByText(HISTORY_LOAD_ERROR)).toBeTruthy();
-    expect(screen.queryByText(SESSION_DATE)).toBeNull();
+    expect(screen.queryByText(WORKOUT_DATE)).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "Try Again" }));
     await settle(queryClient);
@@ -395,7 +395,7 @@ describe("the Exercise history card's set notes", () => {
     "Lower back arched on rep 8, stopped one rep early.\nLighter warm-up next time.";
 
   beforeEach(() => {
-    // A past session of three sets: a note on the first and the last.
+    // A past Workout of three sets: a note on the first and the last.
     seedPast("past-1", "2026-02-03T10:00:00.000Z", [12, 12, 10]);
     setSet("past-1-e1-s1", {
       note: SHORT_NOTE,
@@ -436,7 +436,7 @@ describe("the Exercise history card's set notes", () => {
   });
 
   it("numbers the sets by position, never by a removed set's gap", async () => {
-    // Set 2 was removed from that session, leaving an `order` gap.
+    // Set 2 was removed from that Workout, leaving an `order` gap.
     backend.sets = backend.sets.filter(({ id }) => id !== "past-1-e1-s2");
     await mountExerciseScreen();
 

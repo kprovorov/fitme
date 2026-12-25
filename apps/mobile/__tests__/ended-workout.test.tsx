@@ -1,5 +1,5 @@
 /**
- * The session screen moving on when its Workout Session ends elsewhere
+ * The Workout screen moving on when its Workout ends elsewhere
  * (FIT-813): the job that closes a forgotten one, an MCP client or another
  * phone finishing or deleting it, noticed by a poll or a return to the
  * foreground, without overtaking the app's own Finish and Discard. Mounts the
@@ -114,18 +114,18 @@ const FINISH = "POST /v1/workouts/{id}/finish";
 const PLAN_UPDATE = "GET /v1/workouts/{id}/plan-update";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const EXERCISE = `${WORKOUT}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
-const BARE_SESSION = "/workouts/s1";
-const SUMMARY = `${BARE_SESSION}/summary`;
+const BARE_WORKOUT = "/workouts/s1";
+const SUMMARY = `${BARE_WORKOUT}/summary`;
 
-const SESSION_KEY = ["workout", { workoutId: "s1" }];
+const WORKOUT_KEY = ["workout", { workoutId: "s1" }];
 
 const DONE = "Workout Complete!";
 const CONTINUE = "Continue";
 
-/** The History entry's title: the session's Routine. */
+/** The History entry's title: the Workout's Routine. */
 const HISTORY_TITLE = "Workout s1";
 
 const FINISH_BUTTON = "finish-workout-button";
@@ -156,7 +156,7 @@ const longTimers = new Map<unknown, { run: () => void; wait: number }>();
 const realSetTimeout = globalThis.setTimeout;
 const realClearTimeout = globalThis.clearTimeout;
 
-/** Home: which Workout Session is open, and one of its Exercises' added sets. */
+/** Home: which Workout is open, and one of its Exercises' added sets. */
 const HomeStub = () => {
   const { data } = useOpenWorkoutQuery();
   const added = useAddedSets("s1-e1");
@@ -228,7 +228,7 @@ const open = async (path: string, ...pushed: Href[]) => {
   }
 };
 
-const openSession = () => open("/", ROUTINE, SESSION);
+const openWorkout = () => open("/", ROUTINE, WORKOUT);
 
 /** Lets 30 seconds pass: every timer that would have run by then, runs. */
 const startPoll = () =>
@@ -266,13 +266,13 @@ const returnToForeground = async () => {
 };
 
 const finishElsewhere = () => {
-  Object.assign(backend.sessions[0], {
+  Object.assign(backend.workouts[0], {
     finished_at: "2026-10-08T11:00:00.000Z",
   });
 };
 
 const deleteElsewhere = () => {
-  backend.sessions = [];
+  backend.workouts = [];
 };
 
 const logEverySet = () => {
@@ -285,7 +285,7 @@ const logEverySet = () => {
   }
 };
 
-const isSessionShown = () => screen.queryByText("Workout s1") !== null;
+const isWorkoutShown = () => screen.queryByText("Workout s1") !== null;
 
 const alerts = () =>
   jest.mocked(Alert.alert).mock.calls.map(([title]) => title);
@@ -373,7 +373,7 @@ const NOTICES = [
 
 describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   it("shows the Summary instead, saying and asking nothing", async () => {
-    await openSession();
+    await openWorkout();
     finishElsewhere();
     await notice();
 
@@ -390,8 +390,8 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
     expect(pathname).toBe(ROUTINE);
   });
 
-  it("closes the session's screens above it", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE);
+  it("closes the workout's screens above it", async () => {
+    await open("/", ROUTINE, WORKOUT, EXERCISE);
     finishElsewhere();
     await notice();
 
@@ -401,7 +401,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   });
 
   it("leaves another screen above it alone", async () => {
-    await open("/", BARE_SESSION, GUIDE);
+    await open("/", BARE_WORKOUT, GUIDE);
     finishElsewhere();
     await notice();
 
@@ -413,7 +413,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
   });
 
   it("reads what a finish changes again", async () => {
-    await open("/", SESSION);
+    await open("/", WORKOUT);
 
     for (const key of CHANGED_BY_FINISH) {
       queryClient.setQueryData(key, SEEDED);
@@ -436,7 +436,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
 
 describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
   it("shows what the User came from, saying nothing", async () => {
-    await openSession();
+    await openWorkout();
     deleteElsewhere();
     await notice();
 
@@ -446,7 +446,7 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
   });
 
   it("goes Home when nothing is behind", async () => {
-    await open(BARE_SESSION);
+    await open(BARE_WORKOUT);
     deleteElsewhere();
     await notice();
 
@@ -454,8 +454,8 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
     expect(screen.getByText("Open: none")).toBeTruthy();
   });
 
-  it("closes only the session's own screens", async () => {
-    await open("/", ROUTINE, SESSION, EXERCISE, GUIDE);
+  it("closes only the workout's own screens", async () => {
+    await open("/", ROUTINE, WORKOUT, EXERCISE, GUIDE);
     deleteElsewhere();
     await notice();
 
@@ -465,7 +465,7 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
   });
 
   it("drops its read and its added sets, and reads what a discard changes again", async () => {
-    await open("/", SESSION);
+    await open("/", WORKOUT);
     await fireEvent.press(screen.getByText("Add Set"));
     queryClient.setQueryData(["exercise-history", "x"], 1);
     deleteElsewhere();
@@ -473,7 +473,7 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
 
     expect(pathname).toBe("/");
     expect(screen.getByText("Added sets: 0")).toBeTruthy();
-    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+    expect(queryClient.getQueryData(WORKOUT_KEY)).toBeUndefined();
     expect(
       queryClient.getQueryState(["exercise-history", "x"])?.isInvalidated
     ).toBe(true);
@@ -481,26 +481,26 @@ describe.each(NOTICES)("deleted elsewhere, after %s", (_, notice) => {
   });
 });
 
-describe("opened on an already finished Workout Session", () => {
+describe("opened on an already finished Workout", () => {
   it("stays, read only, and reads nothing again", async () => {
     finishElsewhere();
-    await open("/", BARE_SESSION);
+    await open("/", BARE_WORKOUT);
     const reads = fakePublicApi.count(READ);
     await poll();
     await returnToForeground();
 
     expect(fakePublicApi.count(READ)).toBe(reads);
-    expect(pathname).toBe(BARE_SESSION);
-    expect(isSessionShown()).toBe(true);
+    expect(pathname).toBe(BARE_WORKOUT);
+    expect(isWorkoutShown()).toBe(true);
     expect(screen.queryByTestId(FINISH_BUTTON)).toBeNull();
   });
 
   it("stays on its load error when it's gone from the start", async () => {
     deleteElsewhere();
-    await open("/", BARE_SESSION);
+    await open("/", BARE_WORKOUT);
     await poll();
 
-    expect(pathname).toBe(BARE_SESSION);
+    expect(pathname).toBe(BARE_WORKOUT);
     expect(fakePublicApi.count(READ)).toBe(1);
   });
 });
@@ -513,14 +513,14 @@ describe("a failed refresh", () => {
   ] as const)(
     "%s keeps the screen, and the next poll moves on",
     async (_, failure) => {
-      await openSession();
+      await openWorkout();
       const reads = fakePublicApi.count(READ);
       fakePublicApi.failNext(READ, failure);
       finishElsewhere();
       await poll();
 
       expect(fakePublicApi.count(READ)).toBe(reads + 1);
-      expect(pathname).toBe(SESSION);
+      expect(pathname).toBe(WORKOUT);
       expect(screen.getByTestId(FINISH_BUTTON)).toBeTruthy();
 
       await poll();
@@ -529,7 +529,7 @@ describe("a failed refresh", () => {
   );
 
   it("waits out a 429 longer than a poll", async () => {
-    await openSession();
+    await openWorkout();
     const reads = fakePublicApi.count(READ);
     fakePublicApi.failNext(READ, { retryAfterSeconds: 50, status: 429 });
     await poll();
@@ -541,18 +541,18 @@ describe("a failed refresh", () => {
 });
 
 describe("the polling", () => {
-  it("reads an open session every 30 seconds", async () => {
-    await openSession();
+  it("reads an open workout every 30 seconds", async () => {
+    await openWorkout();
     const reads = fakePublicApi.count(READ);
     await poll();
     await poll();
 
     expect(fakePublicApi.count(READ)).toBe(reads + 2);
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
   });
 
   it("stops in the background", async () => {
-    await openSession();
+    await openWorkout();
     const reads = fakePublicApi.count(READ);
     await setAppState("background");
     await poll();
@@ -564,7 +564,7 @@ describe("the polling", () => {
   });
 
   it("reads nothing more after Control Center was opened", async () => {
-    await openSession();
+    await openWorkout();
     const reads = fakePublicApi.count(READ);
     await setAppState("inactive");
     await setAppState("active");
@@ -574,7 +574,7 @@ describe("the polling", () => {
   });
 
   it("stops once the screen has closed", async () => {
-    await openSession();
+    await openWorkout();
     const reads = fakePublicApi.count(READ);
     await go(() => router.back());
     await poll();
@@ -587,7 +587,7 @@ describe("the app's own Finish", () => {
   /** A read answering the finish, landing while the app's own is pending. */
   const readFinishedMeanwhile = () =>
     act(async () => {
-      await queryClient.refetchQueries({ queryKey: SESSION_KEY });
+      await queryClient.refetchQueries({ queryKey: WORKOUT_KEY });
     });
 
   it("still asks Update your plan?, then shows the Summary", async () => {
@@ -596,7 +596,7 @@ describe("the app's own Finish", () => {
       exercise_slug: "lunge",
       id: "s1-e2",
       order: 2,
-      workout_session_id: "s1",
+      workout_id: "s1",
     });
     backend.sets.push({
       ...backend.sets[0],
@@ -604,28 +604,28 @@ describe("the app's own Finish", () => {
       order: 1,
       reps_recommended: null,
       weight_recommended: null,
-      workout_session_exercise_id: "s1-e2",
+      workout_exercise_id: "s1-e2",
     });
     logEverySet();
-    await openSession();
+    await openWorkout();
     const resume = fakePublicApi.pause(FINISH);
     await pressFinish();
     await until(() => fakePublicApi.count(FINISH) === 1);
     finishElsewhere();
     await readFinishedMeanwhile();
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
 
     const resumePreview = fakePublicApi.pause(PLAN_UPDATE);
     resume();
     await until(() => fakePublicApi.count(PLAN_UPDATE) === 1);
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
     resumePreview();
     await settle(queryClient);
 
     expect(screen.getByText("Update your plan?")).toBeTruthy();
     await poll();
     await returnToForeground();
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
 
     await fireEvent.press(screen.getByText("Keep plan as is"));
     await settle(queryClient);
@@ -638,7 +638,7 @@ describe("the app's own Finish", () => {
 
   it("moves on when its answer is lost but the read says finished", async () => {
     logEverySet();
-    await openSession();
+    await openWorkout();
     const resume = fakePublicApi.pause(FINISH);
     fakePublicApi.failNext(FINISH, { status: 500 });
     await pressFinish();
@@ -658,7 +658,7 @@ describe("the app's own Finish", () => {
   ] as const)(
     "answering its question does nothing once %s elsewhere",
     async (_, end, shown) => {
-      await openSession();
+      await openWorkout();
       await pressFinish();
       expect(alerts()).toEqual(["Finish workout?"]);
       end();
@@ -678,7 +678,7 @@ describe("the app's own Finish", () => {
 
 describe("the app's own Discard", () => {
   it("still says it was already finished, and stays", async () => {
-    await openSession();
+    await openWorkout();
     await askDiscard();
     const resume = fakePublicApi.pause(READ);
     const reads = fakePublicApi.count(READ);
@@ -693,21 +693,21 @@ describe("the app's own Discard", () => {
     await returnToForeground();
 
     expect(alerts()).toEqual(["Discard workout?", "Workout already finished"]);
-    expect(pathname).toBe(SESSION);
-    expect(isSessionShown()).toBe(true);
+    expect(pathname).toBe(WORKOUT);
+    expect(isWorkoutShown()).toBe(true);
   });
 
   it("closes as before when a read finds it gone meanwhile", async () => {
-    await openSession();
+    await openWorkout();
     await askDiscard();
     const resume = fakePublicApi.pause(DELETE);
     await answer("Discard");
     await until(() => fakePublicApi.count(DELETE) === 1);
     deleteElsewhere();
     await act(async () => {
-      await queryClient.refetchQueries({ queryKey: SESSION_KEY });
+      await queryClient.refetchQueries({ queryKey: WORKOUT_KEY });
     });
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
     resume();
     await settle(queryClient);
 
@@ -717,7 +717,7 @@ describe("the app's own Discard", () => {
   });
 
   it("answering its question does nothing once finished elsewhere", async () => {
-    await openSession();
+    await openWorkout();
     await askDiscard();
     finishElsewhere();
     await poll();
@@ -734,14 +734,14 @@ describe("the app's own Discard", () => {
 
 describe.each([null, "user_other"])("after signing in as %s", (userId) => {
   it("reads nothing", async () => {
-    await openSession();
+    await openWorkout();
     const reads = fakePublicApi.count(READ);
     signInAs(userId);
     await poll();
     await returnToForeground();
 
     expect(fakePublicApi.count(READ)).toBe(reads);
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
   });
 
   it.each([
@@ -750,7 +750,7 @@ describe.each([null, "user_other"])("after signing in as %s", (userId) => {
   ] as const)(
     "moves nothing when a read asked before says %s",
     async (_, end) => {
-      await openSession();
+      await openWorkout();
       end();
       const resume = fakePublicApi.pause(READ);
       const reads = fakePublicApi.count(READ);
@@ -760,7 +760,7 @@ describe.each([null, "user_other"])("after signing in as %s", (userId) => {
       resume();
       await settle(queryClient);
 
-      expect(pathname).toBe(SESSION);
+      expect(pathname).toBe(WORKOUT);
     }
   );
 });
@@ -771,7 +771,7 @@ describe("in Ukrainian", () => {
   });
 
   it("shows the Summary of one finished elsewhere", async () => {
-    await openSession();
+    await openWorkout();
     finishElsewhere();
     await poll();
 
@@ -783,7 +783,7 @@ describe("in Ukrainian", () => {
   });
 
   it("answers the open question harmlessly, and closes one deleted elsewhere", async () => {
-    await openSession();
+    await openWorkout();
     await pressFinish();
     expect(alerts()).toEqual(["Завершити тренування?"]);
     deleteElsewhere();

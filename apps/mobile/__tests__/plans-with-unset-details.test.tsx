@@ -6,7 +6,7 @@
  * the Library for its fake (both from `test-utils/`). An unset detail isn't
  * shown at all: no badge, no "Not set", no `null`, and nothing reported.
  * So is a Plan without a name (`plans.name` is nullable), with a Workout
- * Session of it still open (no `finished_at`).
+ * Workout of it still open (no `finished_at`).
  */
 import {
   afterEach,
@@ -279,16 +279,16 @@ describe("a Plan without a name", () => {
   beforeEach(() => {
     backend.plans[0].name = null;
     backend.plans[0].description = null;
-    // A Workout Session of it still open: it has no `finished_at` yet.
+    // A Workout of it still open: it has no `finished_at` yet.
     backend.seed({
       exercises: [{ name: "Squat", sets: [null] }],
-      id: "open-session",
+      id: "open-workout",
       planId: "plan-bare",
       routineId: "routine-bare",
     });
   });
 
-  it("renders on the Workout tab with its open Workout Session", async () => {
+  it("renders on the Workout tab with its open Workout", async () => {
     await mount(<HomeScreen />);
 
     const card = within(screen.getByTestId("routine-card-routine-bare"));

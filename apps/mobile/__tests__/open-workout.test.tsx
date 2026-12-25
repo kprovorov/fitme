@@ -1,7 +1,7 @@
 /**
- * The Open Workout Session across the screens asking "is it open?": the
+ * The Open Workout across the screens asking "is it open?": the
  * Workout tab, the Routine screen and the empty History, mounted together
- * over one QueryClient, with the open Workout Session and the Plans read
+ * over one QueryClient, with the open Workout and the Plans read
  * through the fake Public API. One query answers for all three, so they never disagree.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
@@ -107,7 +107,7 @@ jest.mock("~/components/ui/button", () =>
 
 const LIST = "GET /v1/workouts";
 
-/** The open Workout Session's read of the list. */
+/** The open Workout's read of the list. */
 const IN_PROGRESS = { limit: "1", status: "in_progress" };
 
 let queryClient = createTestQueryClient();
@@ -158,9 +158,9 @@ beforeEach(() => {
       },
     ],
   });
-  backend.sessions.push({
+  backend.workouts.push({
     finished_at: null,
-    id: "open-session",
+    id: "open-workout",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
     routine_id: "routine-legs",
@@ -168,7 +168,7 @@ beforeEach(() => {
   });
 });
 
-describe("the Open Workout Session", () => {
+describe("the Open Workout", () => {
   it("is the same on the Workout tab, the Routine screen and History, from one read", async () => {
     await mountAll();
 
@@ -200,7 +200,7 @@ describe("the Open Workout Session", () => {
   it("changes on all of them at once when it's finished elsewhere", async () => {
     await mountAll();
 
-    const open = backend.session("open-session");
+    const open = backend.workout("open-workout");
 
     if (open) {
       open.finished_at = "2026-10-29T10:00:00.000Z";
@@ -228,7 +228,7 @@ describe("the Open Workout Session", () => {
   });
 });
 
-describe("the Open Workout Session's failed reads", () => {
+describe("the Open Workout's failed reads", () => {
   it("keep the last answer on every screen when a refresh fails", async () => {
     await mountAll();
     fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS);
@@ -257,7 +257,7 @@ describe("the Open Workout Session's failed reads", () => {
     ).toBeTruthy();
   });
 
-  it("leave the Workout tab's Start, which resumes the open session through the API, when the first one fails", async () => {
+  it("leave the Workout tab's Start, which resumes the open workout through the API, when the first one fails", async () => {
     // Each screen mounting after a failure reads again: fail them all.
     for (const _screen of ["Workout tab", "Routine screen", "History"]) {
       fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS);
@@ -276,10 +276,10 @@ describe("the Open Workout Session's failed reads", () => {
     );
     await settle(queryClient);
 
-    // The API resumed Legs' open session instead of starting another.
+    // The API resumed Legs' open Workout instead of starting another.
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-legs/workouts/open-session"
+      "/plans/plan-1/routines/routine-legs/workouts/open-workout"
     );
-    expect(backend.sessions).toHaveLength(1);
+    expect(backend.workouts).toHaveLength(1);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Logging a set in the App language (FIT-400): in Ukrainian, the Workout
- * Session Exercise screen's sets table (headings, targets with their unit),
+ * Workout Exercise screen's sets table (headings, targets with their unit),
  * the set form's bounds messages, a failed set save and the rest timer read
  * in Ukrainian.
  *
@@ -21,7 +21,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Alert } from "react-native";
 
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
 import { i18n, useAppLanguageSync } from "~/lib/i18n";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -36,7 +36,7 @@ import {
   settle as settleQueries,
 } from "~/test-utils/query-client";
 
-// The real Clerk SDK (reached through the Workout Session's writes) opens a
+// The real Clerk SDK (reached through the Workout's writes) opens a
 // MessagePort at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: jest.requireActual<
@@ -137,7 +137,7 @@ const settle = () =>
   settleQueries(queryClient, () => fakePublicApi.inFlight === 0);
 
 /**
- * Opens the Squat of Workout Session `s1`: set 1 of 12×45 kg with 90 s of
+ * Opens the Squat of Workout `s1`: set 1 of 12×45 kg with 90 s of
  * rest, set 2 of 10 reps with no target weight.
  */
 const openExercise = async (weightRecommended = 45) => {
@@ -154,7 +154,7 @@ const openExercise = async (weightRecommended = 45) => {
   await render(
     <QueryClientProvider client={queryClient}>
       <InAppLanguage>
-        <PlanSessionExerciseScreen />
+        <PlanWorkoutExerciseScreen />
       </InAppLanguage>
     </QueryClientProvider>
   );

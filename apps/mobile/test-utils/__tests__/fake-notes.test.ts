@@ -3,7 +3,7 @@ import { MAX_NOTE_LENGTH } from "@fitme/core";
 /**
  * The fake Public API's note routes, through the real client:
  * `GET` / `PUT /v1/exercise-notes`, `PUT /v1/workout-sets/{id}/note`,
- * and the `note` every set carries in a Workout Session and Exercise history.
+ * and the `note` every set carries in a Workout and Exercise history.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
@@ -74,8 +74,8 @@ const saveSetNote = async (id: string, note: string) => {
   return data?.data;
 };
 
-/** Each set's note in a Workout Session, as its read answers them. */
-const sessionNotes = async (id: string) => {
+/** Each set's note in a Workout, as its read answers them. */
+const workoutNotes = async (id: string) => {
   const { data } = await publicApi().GET("/v1/workouts/{id}", {
     params: { path: { id } },
   });
@@ -230,8 +230,8 @@ describe("the fake's Exercise notes", () => {
 });
 
 describe("the fake's set notes", () => {
-  it("answers note on every set of a Workout Session", async () => {
-    await expect(sessionNotes("open")).resolves.toEqual([
+  it("answers note on every set of a Workout", async () => {
+    await expect(workoutNotes("open")).resolves.toEqual([
       [
         ["open-e1-s1", "Knees out"],
         ["open-e1-s2", null],
@@ -253,7 +253,7 @@ describe("the fake's set notes", () => {
       reps_completed: reps,
       weight_unit: "kg",
     });
-    await expect(sessionNotes("open")).resolves.toEqual([
+    await expect(workoutNotes("open")).resolves.toEqual([
       [
         ["open-e1-s1", "Knees out"],
         ["open-e1-s2", null],
@@ -269,11 +269,11 @@ describe("the fake's set notes", () => {
     expect(backend.sets.find(({ id }) => id === "open-e1-s1")?.note).toBeNull();
   });
 
-  it("takes a note on a finished Workout Session's set", async () => {
+  it("takes a note on a finished Workout's set", async () => {
     await expect(saveSetNote("finished-e1-s1", "PR?")).resolves.toMatchObject({
       note: "PR?",
     });
-    await expect(sessionNotes("finished")).resolves.toEqual([
+    await expect(workoutNotes("finished")).resolves.toEqual([
       [["finished-e1-s1", "PR?"]],
     ]);
   });
@@ -329,7 +329,7 @@ describe("the fake's set notes", () => {
       params: { path: { id: "open-e1-s1" } },
     });
 
-    await expect(sessionNotes("open")).resolves.toEqual([
+    await expect(workoutNotes("open")).resolves.toEqual([
       [
         ["open-e1-s2", null],
         ["open-e1-s3", null],
@@ -369,7 +369,7 @@ describe("the fake's set notes", () => {
     const resume = fakePublicApi.pause(SET_NOTE_ROUTE);
     const pending = saveSetNote("open-e1-s1", "New");
 
-    await expect(sessionNotes("open")).resolves.toEqual([
+    await expect(workoutNotes("open")).resolves.toEqual([
       [
         ["open-e1-s1", "Knees out"],
         ["open-e1-s2", null],

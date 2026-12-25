@@ -1,6 +1,6 @@
 /**
  * A set added with Add Set and not logged yet (FIT-638) shows on both the
- * Workout Session screen and the Workout Session Exercise screen, whichever
+ * Workout screen and the Workout Exercise screen, whichever
  * one added it: the Public API has no route creating an unlogged set, so it
  * lives in memory on the phone, shared by the two, until the User logs it.
  *
@@ -96,7 +96,7 @@ const mount = async (children: ReactNode) => {
   await settle(queryClient);
 };
 
-const mountSession = () => mount(<WorkoutScreen workoutId="s1" />);
+const mountWorkout = () => mount(<WorkoutScreen workoutId="s1" />);
 
 const mountExercise = () => {
   mockParams.current = {
@@ -129,8 +129,8 @@ beforeEach(() => {
 });
 
 describe("a set added with Add Set and not logged yet", () => {
-  it("shows on the Workout Session Exercise screen once added on the session screen", async () => {
-    await mountSession();
+  it("shows on the Workout Exercise screen once added on the workout screen", async () => {
+    await mountWorkout();
     await addSet();
     expect(screen.getByLabelText("Set 3 reps")).toBeTruthy();
     await screen.unmount();
@@ -143,13 +143,13 @@ describe("a set added with Add Set and not logged yet", () => {
     expect(fakePublicApi.count(ADD_SET_ROUTE)).toBe(0);
   });
 
-  it("shows on the session screen once added on the Workout Session Exercise screen", async () => {
+  it("shows on the workout screen once added on the Workout Exercise screen", async () => {
     await mountExercise();
     await addSet();
     await addSet();
     await screen.unmount();
 
-    await mountSession();
+    await mountWorkout();
 
     expect(screen.getByLabelText("Set 3 reps")).toBeTruthy();
     expect(screen.getByLabelText("Set 4 reps")).toBeTruthy();
@@ -157,7 +157,7 @@ describe("a set added with Add Set and not logged yet", () => {
   });
 
   it("is the saved set on both screens once logged on either", async () => {
-    await mountSession();
+    await mountWorkout();
     await addSet();
     await screen.unmount();
 
@@ -167,7 +167,7 @@ describe("a set added with Add Set and not logged yet", () => {
     expect(fakePublicApi.count(ADD_SET_ROUTE)).toBe(1);
     await screen.unmount();
 
-    await mountSession();
+    await mountWorkout();
 
     // The logged set, read back, and no unlogged row left in its place.
     expect(
@@ -188,7 +188,7 @@ describe("a set added with Add Set and not logged yet", () => {
     const third = backend.sets.find(({ id }) => id === "last-e1-s3");
     Object.assign(third ?? {}, { weight_completed: 60 });
 
-    await mountSession();
+    await mountWorkout();
     expect(screen.queryByText("12×60kg")).toBeNull();
 
     await addSet();

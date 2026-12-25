@@ -66,7 +66,7 @@ begin
   insert into plans (user_id, name, description, goal, place, frequency, is_active,
                      experience_level, workout_duration, note, created_at)
   values (uid, 'Upper / Lower — 4 days',
-          'Four sessions a week alternating upper and lower body. Compound lifts first in lower rep ranges, accessories after for volume.',
+          'Four workouts a week alternating upper and lower body. Compound lifts first in lower rep ranges, accessories after for volume.',
           'muscle-gain', 'gym', 4, true, 'intermediate', 60, null,
           now() - interval '50 days')
   returning id into v_plan_id;

@@ -1,5 +1,5 @@
 /**
- * Discarding an open Workout Session from its screen's menu (FIT-783) and from
+ * Discarding an open Workout from its screen's menu (FIT-783) and from
  * the Finish alert with nothing logged (FIT-784): the question, the re-read and the DELETE, what closes after it, and every way
  * it can fail. Mounts the real screens on the real expo-router over the fake
  * Public API; the SwiftUI-backed primitives are swapped for plain stand-ins
@@ -99,12 +99,12 @@ const LIST = "GET /v1/workouts";
 const IN_PROGRESS = { status: "in_progress" };
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const EXERCISE = `${WORKOUT}/exercises/s1-e1` as const;
 const GUIDE = "/exercises/squat/guide";
-const BARE_SESSION = "/workouts/s1";
+const BARE_WORKOUT = "/workouts/s1";
 
-const SESSION_KEY = ["workout", { workoutId: "s1" }];
+const WORKOUT_KEY = ["workout", { workoutId: "s1" }];
 
 const OPTIONS = "Workout options";
 const DISCARD = "Discard Workout";
@@ -114,25 +114,25 @@ const FAILED = [
   "Check your connection and try again.",
 ];
 
-const SESSION_LOAD_ERROR = "Couldn't Load Workout";
+const WORKOUT_LOAD_ERROR = "Couldn't Load Workout";
 
 // Each test mounts whole screens and steps through many requests.
 jest.setTimeout(30_000);
 
 let queryClient: QueryClient;
 let pathname: string;
-let watchesSession = false;
+let watchesWorkout = false;
 
-/** Still reads the session once its own screens have closed. */
-const SessionWatcher = () => {
+/** Still reads the Workout once its own screens have closed. */
+const WorkoutWatcher = () => {
   useWorkoutQuery({ variables: { workoutId: "s1" } });
-  // Renders on every change of the open session too, as a screen would.
+  // Renders on every change of the open Workout too, as a screen would.
   useOpenWorkoutQuery();
 
   return null;
 };
 
-/** Home: which Workout Session is open, and one of its Exercises' added sets. */
+/** Home: which Workout is open, and one of its Exercises' added sets. */
 const HomeStub = () => {
   const { data } = useOpenWorkoutQuery();
   const added = useAddedSets("s1-e1");
@@ -141,7 +141,7 @@ const HomeStub = () => {
     <>
       <Text>{`Open: ${data === undefined ? "?" : (data?.id ?? "none")}`}</Text>
       <Text>{`Added sets: ${added.length}`}</Text>
-      {watchesSession ? <SessionWatcher /> : null}
+      {watchesWorkout ? <WorkoutWatcher /> : null}
     </>
   );
 };
@@ -244,9 +244,9 @@ const discard = async () => {
   await settle(queryClient);
 };
 
-const isSessionShown = () => screen.queryByText("Workout s1") !== null;
+const isWorkoutShown = () => screen.queryByText("Workout s1") !== null;
 
-const openSession = () => open("/", ROUTINE, SESSION);
+const openWorkout = () => open("/", ROUTINE, WORKOUT);
 
 const setLogged = (id: string, reps: number) => {
   const set = backend.sets.find((candidate) => candidate.id === id);
@@ -262,7 +262,7 @@ const setLogged = (id: string, reps: number) => {
 };
 
 const finishElsewhere = () => {
-  Object.assign(backend.sessions[0], {
+  Object.assign(backend.workouts[0], {
     finished_at: "2026-10-08T11:00:00.000Z",
   });
 };
@@ -273,7 +273,7 @@ const requestsSince = (from: number) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  watchesSession = false;
+  watchesWorkout = false;
   jest.spyOn(Alert, "alert").mockReturnValue(undefined);
   backend.reset();
   storage.clearAll();
@@ -305,21 +305,21 @@ beforeEach(() => {
 });
 
 describe("the menu", () => {
-  it("has Discard Workout for an open Workout Session, on both routes", async () => {
-    await openSession();
+  it("has Discard Workout for an open Workout, on both routes", async () => {
+    await openWorkout();
     expect(screen.getByRole("button", { name: OPTIONS })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: DISCARD })).toBeTruthy();
 
-    await go(() => router.replace(BARE_SESSION));
+    await go(() => router.replace(BARE_WORKOUT));
     expect(screen.getByRole("menuitem", { name: DISCARD })).toBeTruthy();
   });
 
-  it("discards an open Workout Session whose Routine is gone", async () => {
-    Object.assign(backend.sessions[0], { plan_id: null, routine_id: null });
-    await open("/", BARE_SESSION);
+  it("discards an open Workout whose Routine is gone", async () => {
+    Object.assign(backend.workouts[0], { plan_id: null, routine_id: null });
+    await open("/", BARE_WORKOUT);
     await discard();
 
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
     expect(screen.getByText("Open: none")).toBeTruthy();
   });
 
@@ -327,7 +327,7 @@ describe("the menu", () => {
     const resume = fakePublicApi.pause(READ);
     await open("/");
     await act(async () => {
-      router.push(BARE_SESSION);
+      router.push(BARE_WORKOUT);
       await Promise.resolve();
     });
     await until(() => fakePublicApi.count(READ) === 1);
@@ -340,19 +340,19 @@ describe("the menu", () => {
 
   it("isn't there after a failed first read", async () => {
     fakePublicApi.failNext(READ, { status: 500 });
-    await open("/", BARE_SESSION);
+    await open("/", BARE_WORKOUT);
 
-    expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
+    expect(screen.getByText(WORKOUT_LOAD_ERROR)).toBeTruthy();
     expect(screen.queryByLabelText(OPTIONS)).toBeNull();
   });
 
-  it("isn't there once finished, nor on the Workout Session Exercise screen", async () => {
+  it("isn't there once finished, nor on the Workout Exercise screen", async () => {
     finishElsewhere();
-    await open("/", BARE_SESSION);
-    expect(isSessionShown()).toBe(true);
+    await open("/", BARE_WORKOUT);
+    expect(isWorkoutShown()).toBe(true);
     expect(screen.queryByLabelText(OPTIONS)).toBeNull();
 
-    Object.assign(backend.sessions[0], { finished_at: null });
+    Object.assign(backend.workouts[0], { finished_at: null });
     await open(EXERCISE);
     expect(screen.queryByLabelText(OPTIONS)).toBeNull();
   });
@@ -360,7 +360,7 @@ describe("the menu", () => {
 
 describe("the question", () => {
   it("says how many logged sets will be deleted, and Keep Training changes nothing", async () => {
-    await openSession();
+    await openWorkout();
     await ask();
 
     expect(alerts()).toEqual([
@@ -379,11 +379,11 @@ describe("the question", () => {
     await settle(queryClient);
 
     expect(requestsSince(sent)).toEqual([]);
-    expect(isSessionShown()).toBe(true);
+    expect(isWorkoutShown()).toBe(true);
   });
 
   it("is asked once while it's open, and again once dismissed", async () => {
-    await openSession();
+    await openWorkout();
     await ask();
     await ask();
     expect(alerts()).toHaveLength(1);
@@ -395,7 +395,7 @@ describe("the question", () => {
 
   it("counts a set logged with 0 reps", async () => {
     setLogged("s1-e1-s2", 0);
-    await openSession();
+    await openWorkout();
     await ask();
 
     expect(alerts()).toEqual([
@@ -408,7 +408,7 @@ describe("the question", () => {
 
   it("says when nothing has been logged", async () => {
     Object.assign(backend.sets[0], { logged_at: null, reps_completed: null });
-    await openSession();
+    await openWorkout();
     await ask();
 
     expect(alerts()).toEqual([
@@ -418,15 +418,15 @@ describe("the question", () => {
 });
 
 describe("a discard", () => {
-  it("reads the session again, deletes it and goes back, where Start is free", async () => {
-    await openSession();
+  it("reads the workout again, deletes it and goes back, where Start is free", async () => {
+    await openWorkout();
     const sent = fakePublicApi.requests.length;
     await discard();
 
     expect(requestsSince(sent).slice(0, 2)).toEqual([READ, DELETE]);
     // Nothing else it may have changed is read again.
     expect(new Set(requestsSince(sent).slice(2))).toEqual(new Set([LIST]));
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
     expect(backend.sets).toEqual([]);
     expect(pathname).toBe(ROUTINE);
     expect(alerts()).toEqual([]);
@@ -440,20 +440,20 @@ describe("a discard", () => {
     await settle(queryClient);
 
     expect(fakePublicApi.count(START)).toBe(1);
-    expect(backend.sessions).toHaveLength(1);
-    expect(backend.sessions[0].id).not.toBe("s1");
+    expect(backend.workouts).toHaveLength(1);
+    expect(backend.workouts[0].id).not.toBe("s1");
   });
 
   it("goes Home when nothing is behind", async () => {
-    await open(BARE_SESSION);
+    await open(BARE_WORKOUT);
     await discard();
 
     expect(pathname).toBe("/");
     expect(screen.getByText("Open: none")).toBeTruthy();
   });
 
-  it("closes only the session's own screens, whatever was opened meanwhile", async () => {
-    await openSession();
+  it("closes only the workout's own screens, whatever was opened meanwhile", async () => {
+    await openWorkout();
     const resume = fakePublicApi.pause(DELETE);
     await startDiscard();
     await until(() => fakePublicApi.count(DELETE) === 1);
@@ -472,8 +472,8 @@ describe("a discard", () => {
     expect(pathname).toBe(ROUTINE);
   });
 
-  it("closes nothing once the User has left the session", async () => {
-    await openSession();
+  it("closes nothing once the User has left the workout", async () => {
+    await openWorkout();
     const resume = fakePublicApi.pause(DELETE);
     await startDiscard();
     await until(() => fakePublicApi.count(DELETE) === 1);
@@ -485,45 +485,45 @@ describe("a discard", () => {
     await settle(queryClient);
 
     expect(pathname).toBe(ROUTINE);
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
   });
 
-  it("never reads the deleted session or shows a load error", async () => {
-    await openSession();
+  it("never reads the deleted workout or shows a load error", async () => {
+    await openWorkout();
     const reads = fakePublicApi.count(READ);
     await discard();
 
     expect(fakePublicApi.count(READ)).toBe(reads + 1);
-    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+    expect(queryClient.getQueryData(WORKOUT_KEY)).toBeUndefined();
 
     // Its old link reads it, and finds it gone.
-    await go(() => router.push(BARE_SESSION));
-    expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
+    await go(() => router.push(BARE_WORKOUT));
+    expect(screen.getByText(WORKOUT_LOAD_ERROR)).toBeTruthy();
   });
 
-  it("keeps the session's read while something still shows it", async () => {
-    watchesSession = true;
-    await open("/", SESSION);
+  it("keeps the workout's read while something still shows it", async () => {
+    watchesWorkout = true;
+    await open("/", WORKOUT);
     const reads = fakePublicApi.count(READ);
     await discard();
 
     expect(fakePublicApi.count(READ)).toBe(reads + 1);
   });
 
-  it("forgets the session's added sets", async () => {
-    await open("/", SESSION);
+  it("forgets the workout's added sets", async () => {
+    await open("/", WORKOUT);
     await fireEvent.press(screen.getByText("Add Set"));
     await go(() => router.back());
     expect(screen.getByText("Added sets: 1")).toBeTruthy();
 
-    await go(() => router.push(SESSION));
+    await go(() => router.push(WORKOUT));
     await discard();
 
     expect(screen.getByText("Added sets: 0")).toBeTruthy();
   });
 
   it("reads Exercise history again", async () => {
-    await open("/", SESSION);
+    await open("/", WORKOUT);
     queryClient.setQueryData(["exercise-history", "x"], 1);
     await discard();
 
@@ -532,8 +532,8 @@ describe("a discard", () => {
     ).toBe(true);
   });
 
-  it("frees Start even when the open Workout Session can't be read again", async () => {
-    await open("/", SESSION);
+  it("frees Start even when the open Workout can't be read again", async () => {
+    await open("/", WORKOUT);
     fakePublicApi.failNext(LIST, "network", IN_PROGRESS);
     await discard();
 
@@ -542,7 +542,7 @@ describe("a discard", () => {
 
   it("sends the event once it succeeded", async () => {
     setLogged("s1-e1-s2", 0);
-    await openSession();
+    await openWorkout();
     fakePublicApi.failNext(DELETE, { status: 500 });
     await discard();
     expect(sentAnalytics.events()).toEqual([]);
@@ -557,66 +557,66 @@ describe("a discard", () => {
   });
 });
 
-describe("when the session isn't open any more", () => {
+describe("when the workout isn't open any more", () => {
   it("deletes nothing finished elsewhere, and shows it finished", async () => {
-    await openSession();
+    await openWorkout();
     finishElsewhere();
     await discard();
 
     expect(fakePublicApi.count(DELETE)).toBe(0);
-    expect(backend.session("s1")).toBeDefined();
+    expect(backend.workout("s1")).toBeDefined();
     expect(alerts()).toEqual([["Workout already finished"]]);
-    expect(isSessionShown()).toBe(true);
+    expect(isWorkoutShown()).toBe(true);
     expect(screen.queryByTestId("finish-workout-button")).toBeNull();
     expect(screen.queryByLabelText(OPTIONS)).toBeNull();
     expect(sentAnalytics.events()).toEqual([]);
   });
 
-  it("keeps a newer read of the finished session", async () => {
-    await openSession();
+  it("keeps a newer read of the finished workout", async () => {
+    await openWorkout();
     const resume = fakePublicApi.pause(READ);
     const reads = fakePublicApi.count(READ);
     finishElsewhere();
     await startDiscard();
     await until(() => fakePublicApi.count(READ) === reads + 1);
     // A read landing meanwhile, after another client's change.
-    const shown = queryClient.getQueryData<object>(SESSION_KEY);
-    queryClient.setQueryData(SESSION_KEY, { ...shown, weight_unit: "lbs" });
+    const shown = queryClient.getQueryData<object>(WORKOUT_KEY);
+    queryClient.setQueryData(WORKOUT_KEY, { ...shown, weight_unit: "lbs" });
     backend.profiles[0].measurement_system = "us";
     resume();
     await settle(queryClient);
 
     // Read again rather than shown from the older answer.
     expect(fakePublicApi.count(READ)).toBe(reads + 2);
-    expect(queryClient.getQueryData(SESSION_KEY)).toMatchObject({
+    expect(queryClient.getQueryData(WORKOUT_KEY)).toMatchObject({
       finished_at: expect.any(String),
       weight_unit: "lbs",
     });
   });
 
   it("shows it finished even when reading it again fails", async () => {
-    await openSession();
+    await openWorkout();
     const resume = fakePublicApi.pause(READ);
     const reads = fakePublicApi.count(READ);
     finishElsewhere();
     await startDiscard();
     await until(() => fakePublicApi.count(READ) === reads + 1);
-    const shown = queryClient.getQueryData<object>(SESSION_KEY);
-    queryClient.setQueryData(SESSION_KEY, { ...shown });
+    const shown = queryClient.getQueryData<object>(WORKOUT_KEY);
+    queryClient.setQueryData(WORKOUT_KEY, { ...shown });
     fakePublicApi.failNext(READ, "pass");
     fakePublicApi.failNext(READ, { status: 500 });
     resume();
     await settle(queryClient);
 
-    expect(queryClient.getQueryData(SESSION_KEY)).toMatchObject({
+    expect(queryClient.getQueryData(WORKOUT_KEY)).toMatchObject({
       finished_at: expect.any(String),
     });
     expect(alerts()).toEqual([["Workout already finished"]]);
   });
 
   it("counts one deleted elsewhere as discarded, with no DELETE", async () => {
-    await openSession();
-    backend.sessions = [];
+    await openWorkout();
+    backend.workouts = [];
     await discard();
 
     expect(fakePublicApi.count(DELETE)).toBe(0);
@@ -633,27 +633,27 @@ describe("when the session isn't open any more", () => {
 
 describe("a failure", () => {
   it.each([READ, DELETE] as const)(
-    "%s keeps the session on screen, and is reported",
+    "%s keeps the workout on screen, and is reported",
     async (route) => {
-      await openSession();
+      await openWorkout();
       fakePublicApi.failNext(route, { status: 500 });
       await discard();
 
       expect(alerts()).toEqual([FAILED]);
       expect(Sentry.captureException).toHaveBeenCalledTimes(1);
-      expect(backend.session("s1")).toBeDefined();
-      expect(isSessionShown()).toBe(true);
+      expect(backend.workout("s1")).toBeDefined();
+      expect(isWorkoutShown()).toBe(true);
       expect(fakePublicApi.count(DELETE)).toBe(route === DELETE ? 1 : 0);
 
       await discard();
-      expect(backend.session("s1")).toBeUndefined();
+      expect(backend.workout("s1")).toBeUndefined();
     }
   );
 
   it.each([READ, DELETE] as const)(
     "%s rate limited gives the wait, unreported",
     async (route) => {
-      await openSession();
+      await openWorkout();
       fakePublicApi.failNext(route, { retryAfterSeconds: 12, status: 429 });
       await discard();
 
@@ -664,17 +664,17 @@ describe("a failure", () => {
         ],
       ]);
       expect(Sentry.captureException).not.toHaveBeenCalled();
-      expect(isSessionShown()).toBe(true);
+      expect(isWorkoutShown()).toBe(true);
     }
   );
 
   it("counts trying again after a lost answer as discarded", async () => {
-    await openSession();
+    await openWorkout();
     fakePublicApi.failNext(DELETE, "lost");
     await discard();
 
     expect(alerts()).toEqual([FAILED]);
-    expect(isSessionShown()).toBe(true);
+    expect(isWorkoutShown()).toBe(true);
 
     await discard();
     expect(fakePublicApi.count(DELETE)).toBe(1);
@@ -696,7 +696,7 @@ const NOTHING_LOGGED = ["Finish workout?", "Nothing has been logged yet."];
 describe("the Finish alert", () => {
   it("offers Discard with no set logged, without a second question", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
 
     expect(alerts()).toEqual([NOTHING_LOGGED]);
@@ -711,7 +711,7 @@ describe("the Finish alert", () => {
     await settle(queryClient);
 
     expect(requestsSince(sent).slice(0, 2)).toEqual([READ, DELETE]);
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
     expect(pathname).toBe(ROUTINE);
     expect(alerts()).toHaveLength(1);
     expect(sentAnalytics.events()).toEqual([
@@ -724,26 +724,26 @@ describe("the Finish alert", () => {
 
   it("offers Discard when every Exercise has been removed", async () => {
     Object.assign(backend, { exercises: [], sets: [] });
-    await openSession();
+    await openWorkout();
     await pressFinish();
 
     expect(alerts()).toEqual([NOTHING_LOGGED]);
     await answer("Discard");
     await settle(queryClient);
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
   });
 
   it("finishes anyway on Finish", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
     await answer("Finish");
     await settle(queryClient);
 
     expect(fakePublicApi.count(FINISH)).toBe(1);
     expect(fakePublicApi.count(DELETE)).toBe(0);
-    expect(backend.session("s1")?.finished_at).not.toBeNull();
-    expect(pathname).toBe(`${BARE_SESSION}/summary`);
+    expect(backend.workout("s1")?.finished_at).not.toBeNull();
+    expect(pathname).toBe(`${BARE_WORKOUT}/summary`);
     // Finished, not discarded.
     expect(sentAnalytics.events()).toEqual([
       {
@@ -755,7 +755,7 @@ describe("the Finish alert", () => {
 
   it("changes nothing when cancelled or dismissed, and asks again after", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     const sent = fakePublicApi.requests.length;
     await pressFinish();
     await answer("Cancel");
@@ -765,14 +765,14 @@ describe("the Finish alert", () => {
 
     expect(alerts()).toEqual([NOTHING_LOGGED, NOTHING_LOGGED]);
     expect(requestsSince(sent)).toEqual([]);
-    expect(isSessionShown()).toBe(true);
+    expect(isWorkoutShown()).toBe(true);
   });
 
   it.each([0, 8])(
     "has no Discard once a set is logged with %i reps",
     async (reps) => {
       setLogged("s1-e1-s1", reps);
-      await openSession();
+      await openWorkout();
       await pressFinish();
 
       expect(alerts()).toEqual([
@@ -787,7 +787,7 @@ describe("the Finish alert", () => {
 
   it("is asked once, and never with the menu's question", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
     await pressFinish();
     await ask();
@@ -804,7 +804,7 @@ describe("the Finish alert", () => {
 
   it("discards once, and nothing else runs meanwhile", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
     const buttons = lastButtons();
     const resume = fakePublicApi.pause(DELETE);
@@ -826,28 +826,28 @@ describe("the Finish alert", () => {
     expect(fakePublicApi.count(FINISH)).toBe(0);
   });
 
-  it("keeps the session when the discard fails, then tries again", async () => {
+  it("keeps the workout when the discard fails, then tries again", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
     fakePublicApi.failNext(DELETE, { status: 500 });
     await answer("Discard");
     await settle(queryClient);
 
     expect(alerts().at(-1)).toEqual(FAILED);
-    expect(isSessionShown()).toBe(true);
+    expect(isWorkoutShown()).toBe(true);
     expect(sentAnalytics.events()).toEqual([]);
 
     await pressFinish();
     await answer("Discard");
     await settle(queryClient);
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
     expect(sentAnalytics.events()).toHaveLength(1);
   });
 
   it("deletes nothing finished elsewhere", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
     finishElsewhere();
     await answer("Discard");
@@ -861,7 +861,7 @@ describe("the Finish alert", () => {
 
 describe("one at a time", () => {
   it("Finish and another discard do nothing while a discard is pending", async () => {
-    await openSession();
+    await openWorkout();
     await ask();
     const first = lastButtons();
     const resume = fakePublicApi.pause(READ);
@@ -886,7 +886,7 @@ describe("one at a time", () => {
 
   it("a discard does nothing while a finish is pending, confirmed or not", async () => {
     setLogged("s1-e1-s2", 8);
-    await openSession();
+    await openWorkout();
     await ask();
     const resume = fakePublicApi.pause(FINISH);
     await fireEvent.press(screen.getByTestId("finish-workout-button"));
@@ -900,14 +900,14 @@ describe("one at a time", () => {
     resume();
     await settle(queryClient);
 
-    expect(backend.session("s1")?.finished_at).not.toBeNull();
+    expect(backend.workout("s1")?.finished_at).not.toBeNull();
     expect(fakePublicApi.count(DELETE)).toBe(0);
   });
 });
 
 describe.each([null, "user_other"])("after signing in as %s", (userId) => {
   it("sends nothing when the question is answered", async () => {
-    await openSession();
+    await openWorkout();
     await ask();
     const sent = fakePublicApi.requests.length;
     signInAs(userId);
@@ -919,7 +919,7 @@ describe.each([null, "user_other"])("after signing in as %s", (userId) => {
 
   it("sends nothing when the Finish alert's Discard is answered", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
     const sent = fakePublicApi.requests.length;
     signInAs(userId);
@@ -932,7 +932,7 @@ describe.each([null, "user_other"])("after signing in as %s", (userId) => {
   it.each([READ, DELETE] as const)(
     "shows, opens and sends nothing once %s answers",
     async (route) => {
-      await openSession();
+      await openWorkout();
       const resume = fakePublicApi.pause(route);
       const before = fakePublicApi.count(route);
       await startDiscard();
@@ -944,13 +944,13 @@ describe.each([null, "user_other"])("after signing in as %s", (userId) => {
 
       expect(requestsSince(sent)).toEqual([]);
       expect(alerts()).toEqual([]);
-      expect(pathname).toBe(SESSION);
+      expect(pathname).toBe(WORKOUT);
       expect(sentAnalytics.events()).toEqual([]);
     }
   );
 
   it("alerts nothing about a failure", async () => {
-    await openSession();
+    await openWorkout();
     const resume = fakePublicApi.pause(DELETE);
     fakePublicApi.failNext(DELETE, { status: 500 });
     await startDiscard();
@@ -970,7 +970,7 @@ describe("in Ukrainian", () => {
 
   it("asks, with the plural, and discards", async () => {
     setLogged("s1-e1-s2", 0);
-    await openSession();
+    await openWorkout();
 
     expect(screen.getByLabelText("Параметри тренування")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Відкинути тренування"));
@@ -995,12 +995,12 @@ describe("in Ukrainian", () => {
     await fireEvent.press(screen.getByLabelText("Відкинути тренування"));
     await answer("Відкинути");
     await settle(queryClient);
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
   });
 
   it("offers Discard in the Finish alert with nothing logged", async () => {
     logNothing();
-    await openSession();
+    await openWorkout();
     await pressFinish();
 
     expect(alerts()).toEqual([
@@ -1013,11 +1013,11 @@ describe("in Ukrainian", () => {
     ]);
     await answer("Відкинути");
     await settle(queryClient);
-    expect(backend.session("s1")).toBeUndefined();
+    expect(backend.workout("s1")).toBeUndefined();
   });
 
   it("says it's already finished", async () => {
-    await openSession();
+    await openWorkout();
     await fireEvent.press(screen.getByLabelText("Відкинути тренування"));
     finishElsewhere();
     await answer("Відкинути");

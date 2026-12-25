@@ -190,10 +190,10 @@ jest.mock("expo-router", () => {
 // Each test runs a whole turn through the real eve runtime.
 jest.setTimeout(30_000);
 
-const SESSION_ID = "s1";
+const WORKOUT_ID = "s1";
 const SET_ID = "s1-e1-s2";
-const SESSION_ROUTE = "GET /v1/workouts/{id}";
-const OPEN_SESSION_ROUTE = "GET /v1/workouts";
+const WORKOUT_ROUTE = "GET /v1/workouts/{id}";
+const OPEN_WORKOUT_ROUTE = "GET /v1/workouts";
 const HISTORY_ROUTE = "GET /v1/workout-exercises";
 
 const COMPOSER = "Message Arnold";
@@ -206,10 +206,10 @@ const removedBy = (name: string): FakeToolCall => ({
   output: { set_id: SET_ID, success: true },
 });
 
-/** The Workout Session's sets as a screen of it would show them. */
-const SessionSets = () => {
+/** The Workout's sets as a screen of it would show them. */
+const WorkoutSets = () => {
   const { data } = useWorkoutQuery({
-    variables: { workoutId: SESSION_ID },
+    variables: { workoutId: WORKOUT_ID },
   });
 
   useOpenWorkoutQuery();
@@ -242,10 +242,10 @@ const HistoryNotes = () => {
   return <Text>{`History notes: ${notes?.join(", ") ?? "none read"}`}</Text>;
 };
 
-/** The Workout Session's set notes, as a screen of it would show them. */
-const SessionNotes = () => {
+/** The Workout's set notes, as a screen of it would show them. */
+const WorkoutNotes = () => {
   const { data } = useWorkoutQuery({
-    variables: { workoutId: SESSION_ID },
+    variables: { workoutId: WORKOUT_ID },
   });
 
   const notes = data?.exercises
@@ -261,7 +261,7 @@ interface Shown {
   arnold?: boolean;
   editor?: boolean;
   notes?: boolean;
-  session?: boolean;
+  workout?: boolean;
   setNotes?: boolean;
 }
 
@@ -269,17 +269,17 @@ const tree = ({
   arnold = true,
   editor = false,
   notes = false,
-  session = true,
+  workout = true,
   setNotes = false,
 }: Shown) => (
   <QueryClientProvider client={queryClient}>
     {arnold ? <ArnoldScreen /> : null}
-    {session ? <SessionSets /> : null}
+    {workout ? <WorkoutSets /> : null}
     {notes ? <ExerciseNotes /> : null}
     {editor ? <ExerciseNote exerciseName="Squat" exerciseSlug="squat" /> : null}
     {setNotes ? (
       <>
-        <SessionNotes />
+        <WorkoutNotes />
         <HistoryNotes />
       </>
     ) : null}
@@ -311,7 +311,7 @@ const removeOnServer = () => {
   backend.sets = backend.sets.filter((set) => set.id !== SET_ID);
 };
 
-const reads = () => fakePublicApi.count(SESSION_ROUTE);
+const reads = () => fakePublicApi.count(WORKOUT_ROUTE);
 
 beforeEach(() => {
   backend.reset();
@@ -321,7 +321,7 @@ beforeEach(() => {
   backend.seedProfile(FAKE_USER_ID);
   backend.seed({
     exercises: [{ name: "Squat", sets: [8, null, null] }],
-    id: SESSION_ID,
+    id: WORKOUT_ID,
     routineId: "routine-1",
   });
   fakeArnold.install();
@@ -333,30 +333,30 @@ describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
   (tool) => {
     const removed = removedBy(tool);
 
-    it("reads the Workout Session again, so the set shows as gone", async () => {
+    it("reads the Workout again, so the set shows as gone", async () => {
       await mount({ setNotes: true });
 
       expect(screen.getByText("Sets: 3")).toBeTruthy();
 
       const before = reads();
       const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
-      const openBefore = fakePublicApi.count(OPEN_SESSION_ROUTE);
+      const openBefore = fakePublicApi.count(OPEN_WORKOUT_ROUTE);
       removeOnServer();
       fakeArnold.callToolsNextTurn([removed]);
       await send("Remove my second squat set");
 
       expect(screen.getByText("Sets: 2")).toBeTruthy();
       expect(reads()).toBe(before + 1);
-      expect(fakePublicApi.count(OPEN_SESSION_ROUTE)).toBe(openBefore + 1);
+      expect(fakePublicApi.count(OPEN_WORKOUT_ROUTE)).toBe(openBefore + 1);
       expect(fakePublicApi.count(HISTORY_ROUTE)).toBe(historyBefore + 1);
     });
 
-    it("leaves a Workout Session no screen shows stale, for the next one to open", async () => {
-      await mount({ session: false });
+    it("leaves a Workout no screen shows stale, for the next one to open", async () => {
+      await mount({ workout: false });
       // Read once, as a screen that has since closed did.
-      const key = useWorkoutQuery.getKey({ workoutId: SESSION_ID });
+      const key = useWorkoutQuery.getKey({ workoutId: WORKOUT_ID });
       await queryClient.fetchQuery(
-        useWorkoutQuery.getFetchOptions({ workoutId: SESSION_ID })
+        useWorkoutQuery.getFetchOptions({ workoutId: WORKOUT_ID })
       );
 
       expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
@@ -406,7 +406,7 @@ describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
       expect(reads()).toBe(afterRemoval);
 
       // The Arnold screen closes and opens again on the saved Conversation,
-      // which replays the removal, while the Workout Session stays read.
+      // which replays the removal, while the Workout stays read.
       await view.rerender(tree({ arnold: false }));
       await settle(queryClient);
       await view.rerender(tree({}));
@@ -481,20 +481,20 @@ const noteSetOnServer = (note: string) => {
 };
 
 describe("a note Arnold writes on an Exercise", () => {
-  it("reads the Exercise notes again, and nothing of the Workout Session", async () => {
+  it("reads the Exercise notes again, and nothing of the Workout", async () => {
     await mount({ notes: true });
 
     expect(screen.getByText("Notes: ")).toBeTruthy();
 
     const notesBefore = fakePublicApi.count(NOTES_ROUTE);
-    const sessionBefore = reads();
+    const workoutBefore = reads();
     backend.seedExerciseNote("squat", "Knees out");
     fakeArnold.callToolsNextTurn([exerciseNoteSaved]);
     await send("Note on squat: knees out");
 
     expect(screen.getByText("Notes: Knees out")).toBeTruthy();
     expect(fakePublicApi.count(NOTES_ROUTE)).toBe(notesBefore + 1);
-    expect(reads()).toBe(sessionBefore);
+    expect(reads()).toBe(workoutBefore);
   });
 
   it("leaves the notes stale for the next screen to open when none shows them", async () => {
@@ -581,26 +581,26 @@ describe.each(["set_workout_set_note", "set_workout_session_set_note"])(
   (tool) => {
     const setNoteSaved = setNoteSavedBy(tool);
 
-    it("reads the Workout Session and the Exercise history again, and not the notes", async () => {
-      await mount({ notes: true, session: false, setNotes: true });
+    it("reads the Workout and the Exercise history again, and not the notes", async () => {
+      await mount({ notes: true, workout: false, setNotes: true });
 
       expect(screen.getByText("Set notes: -, -, -")).toBeTruthy();
       expect(screen.getByText("History notes: -")).toBeTruthy();
 
       const notesBefore = fakePublicApi.count(NOTES_ROUTE);
       const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
-      const sessionBefore = reads();
-      const openBefore = fakePublicApi.count(OPEN_SESSION_ROUTE);
+      const workoutBefore = reads();
+      const openBefore = fakePublicApi.count(OPEN_WORKOUT_ROUTE);
       noteSetOnServer("Felt heavy");
       fakeArnold.callToolsNextTurn([setNoteSaved]);
       await send("Note on my first squat set: felt heavy");
 
       expect(screen.getByText("Set notes: Felt heavy, -, -")).toBeTruthy();
       expect(screen.getByText("History notes: Felt heavy")).toBeTruthy();
-      expect(reads()).toBe(sessionBefore + 1);
+      expect(reads()).toBe(workoutBefore + 1);
       expect(fakePublicApi.count(HISTORY_ROUTE)).toBe(historyBefore + 1);
       expect(fakePublicApi.count(NOTES_ROUTE)).toBe(notesBefore);
-      expect(fakePublicApi.count(OPEN_SESSION_ROUTE)).toBe(openBefore);
+      expect(fakePublicApi.count(OPEN_WORKOUT_ROUTE)).toBe(openBefore);
     });
 
     it.each<{ call: FakeToolCall; name: string }>([
@@ -623,7 +623,7 @@ describe.each(["set_workout_set_note", "set_workout_session_set_note"])(
         name: "a failed call",
       },
     ])("reads nothing after $name", async ({ call }) => {
-      await mount({ session: false, setNotes: true });
+      await mount({ workout: false, setNotes: true });
       const before = reads();
       const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
       fakeArnold.callToolsNextTurn([call]);
