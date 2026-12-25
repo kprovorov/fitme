@@ -2,10 +2,10 @@
  * Arnold's Workout card (ADR 0027, FIT-925): the real Arnold screen over the
  * fake Arnold, whose turn calls `show_workout` (or, in a Conversation saved
  * before the app announced `workout`, `show_workout_session`, ADR 0036), and
- * the fake Public API's Workout Sessions. The card is History's row on a card, showing
- * the Workout Session as it is now in its four states, with the PR badge only
- * when it earned one; a tap opens its Workout Summary, or an open one's session
- * screen.
+ * the fake Public API's Workout Sessions. The card is History's row on a card,
+ * showing the Workout Session as it is now in its four states, with the PR
+ * badge only when it earned one; a tap opens its Workout Summary, or an open
+ * one's session screen.
  */
 import {
   afterEach,
@@ -222,6 +222,8 @@ const earnRecord = () => {
   });
 };
 
+type ToolOutput = Extract<FakeToolCall, { output: unknown }>["output"];
+
 const showWorkout = (): FakeToolCall => ({
   input: { workout_id: SESSION_ID },
   name: "show_workout",
@@ -351,7 +353,7 @@ describe.each([
     }
   });
 
-  it.each([
+  it.each<{ output: ToolOutput; result: string }>([
     { output: {}, result: "no id" },
     { output: { workout_id: 7 }, result: "an id that isn't text" },
     { output: { plan_id: "plan-1" }, result: "a plan_id alone" },
@@ -562,6 +564,18 @@ describe.each([
       await ask(call());
 
       expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+
+      await screen.unmount();
+      await mount();
+
+      await waitFor(() => {
+        expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+      });
+      expect(
+        spaced(
+          screen.getByTestId(WORKOUT_SESSION_CARD).props.accessibilityLabel
+        )
+      ).toBe(copy.label);
 
       await screen.unmount();
       backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);

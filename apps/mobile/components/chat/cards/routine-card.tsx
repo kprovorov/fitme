@@ -248,10 +248,11 @@ const RoutineSkeleton = () => (
 /**
  * Arnold's Routine card (ADR 0027, ADR 0029), drawn from a `show_routine`
  * result, or from a `show_workout` one a Conversation saved before 2.11.0,
- * which carries a `plan_id` (`ShowWorkoutCard`): the Routine as it is now, read through its Plan's
- * query with the ids Arnold answered, so a renamed one shows its new name and
- * a removed one (or one whose Plan is gone) says so. Tapping it opens the
- * Routine screen, and Start starts it through the app's shared start logic.
+ * which carries a `plan_id` (`WorkoutOrRoutineCard`): the Routine as it is
+ * now, read through its Plan's query with the ids Arnold answered, so a
+ * renamed one shows its new name and a removed one (or one whose Plan is
+ * gone) says so. Tapping it opens the Routine screen, and Start starts it
+ * through the app's shared start logic.
  */
 export const RoutineCard = ({ result }: ArnoldCardProps) => {
   const { t } = useTranslation();

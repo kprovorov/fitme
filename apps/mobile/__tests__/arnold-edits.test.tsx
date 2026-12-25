@@ -4,9 +4,10 @@
  * (`remove_set_from_workout`, FIT-805), an Exercise note
  * (`set_exercise_note`) and a set's note (`set_workout_set_note`, FIT-839),
  * the first and the last under their old names too (ADR 0036:
- * `remove_set_from_workout_session`, `set_workout_session_set_note`). The real Arnold screen over the fake Arnold, whose turn calls the
- * tool, beside mounted reads over the fake Public API, whose requests a test
- * counts. An `{ error }` result, a failed call, another tool and a reopened
+ * `remove_set_from_workout_session`, `set_workout_session_set_note`). The
+ * real Arnold screen over the fake Arnold, whose turn calls the tool, beside
+ * mounted reads over the fake Public API, whose requests a test counts. An
+ * `{ error }` result, a failed call, another tool and a reopened
  * Conversation's replayed result read nothing.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
@@ -196,6 +197,7 @@ const SESSION_ID = "s1";
 const SET_ID = "s1-e1-s2";
 const SESSION_ROUTE = "GET /v1/workout-sessions/{id}";
 const OPEN_SESSION_ROUTE = "GET /v1/workout-sessions";
+const HISTORY_ROUTE = "GET /v1/workout-session-exercises";
 
 const COMPOSER = "Message Arnold";
 const SEND = "Send message";
@@ -335,11 +337,12 @@ describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
     const removed = removedBy(tool);
 
     it("reads the Workout Session again, so the set shows as gone", async () => {
-      await mount();
+      await mount({ setNotes: true });
 
       expect(screen.getByText("Sets: 3")).toBeTruthy();
 
       const before = reads();
+      const historyBefore = fakePublicApi.count(HISTORY_ROUTE);
       const openBefore = fakePublicApi.count(OPEN_SESSION_ROUTE);
       removeOnServer();
       fakeArnold.callToolsNextTurn([removed]);
@@ -348,6 +351,7 @@ describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
       expect(screen.getByText("Sets: 2")).toBeTruthy();
       expect(reads()).toBe(before + 1);
       expect(fakePublicApi.count(OPEN_SESSION_ROUTE)).toBe(openBefore + 1);
+      expect(fakePublicApi.count(HISTORY_ROUTE)).toBe(historyBefore + 1);
     });
 
     it("leaves a Workout Session no screen shows stale, for the next one to open", async () => {
@@ -385,14 +389,6 @@ describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
         },
         name: "a failed call",
       },
-      {
-        call: {
-          input: { set_id: SET_ID },
-          name: "remove_set_from_exercise",
-          output: { success: true },
-        },
-        name: "another tool",
-      },
     ])("reads nothing after $name", async ({ call }) => {
       await mount();
       const before = reads();
@@ -429,24 +425,41 @@ describe.each(["remove_set_from_workout", "remove_set_from_workout_session"])(
 
       expect(reads()).toBe(afterRemoval);
     });
-
-    it("still shows the plan card", async () => {
-      await mount();
-      fakeArnold.callToolsNextTurn([
-        {
-          name: "display_workout_plan",
-          output: { name: "Push Pull Legs", workouts: [] },
-        },
-      ]);
-      await send("Make me a plan");
-
-      expect(screen.getByText("Plan card: Push Pull Legs")).toBeTruthy();
-    });
   }
 );
 
+describe("a call that isn't one of Arnold's edits", () => {
+  it("reads nothing after another tool's success", async () => {
+    await mount();
+    const before = reads();
+    fakeArnold.callToolsNextTurn([
+      {
+        input: { set_id: SET_ID },
+        name: "remove_set_from_exercise",
+        output: { success: true },
+      },
+    ]);
+    await send("Remove a set");
+
+    expect(reads()).toBe(before);
+    expect(screen.getByText("Sets: 3")).toBeTruthy();
+  });
+
+  it("still shows the plan card", async () => {
+    await mount();
+    fakeArnold.callToolsNextTurn([
+      {
+        name: "display_workout_plan",
+        output: { name: "Push Pull Legs", workouts: [] },
+      },
+    ]);
+    await send("Make me a plan");
+
+    expect(screen.getByText("Plan card: Push Pull Legs")).toBeTruthy();
+  });
+});
+
 const NOTES_ROUTE = "GET /v1/exercise-notes";
-const HISTORY_ROUTE = "GET /v1/workout-session-exercises";
 const LOGGED_SET_ID = "s1-e1-s1";
 
 /** What `set_exercise_note` answers when it saved the note. */

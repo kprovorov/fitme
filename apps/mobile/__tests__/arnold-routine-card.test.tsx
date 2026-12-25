@@ -3,10 +3,11 @@
  * fake Arnold, whose turn calls `show_routine` (or, in a Conversation saved
  * before 2.11.0, `show_workout`, whose result carried a `plan_id`), and the
  * fake Public API's Plans and Workout Sessions. That old result is never read
- * as a Workout, which `show_workout` names now (ADR 0036). The card shows the Routine as it is now, read through its Plan,
- * in its four states; Start starts a Workout Session, Continue opens its own,
- * another Routine's open session blocks Start, and a tap opens the Routine
- * screen. Its text says Routine.
+ * as a Workout, which `show_workout` names now (ADR 0036). The card shows the
+ * Routine as it is now, read through its Plan, in its four states; Start
+ * starts a Workout Session, Continue opens its own, another Routine's open
+ * session blocks Start, and a tap opens the Routine screen. Its text says
+ * Routine.
  */
 import {
   afterEach,

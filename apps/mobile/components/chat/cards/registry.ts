@@ -5,9 +5,9 @@ import { PlanCard } from "./plan-card";
 import { PlanProposalCard } from "./plan-proposal-card";
 import { ProfileCard } from "./profile-card";
 import { RoutineCard } from "./routine-card";
-import { ShowWorkoutCard } from "./show-workout-card";
 import type { ArnoldCardRegistry } from "./types";
 import { WeeklyGoalCard } from "./weekly-goal-card";
+import { WorkoutOrRoutineCard } from "./workout-or-routine-card";
 import { WorkoutSessionCard } from "./workout-session-card";
 
 export type { ArnoldCardProps, ArnoldCardRegistry } from "./types";
@@ -21,7 +21,7 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_exercises: { announced: true, Card: ExerciseCard },
   show_routine: { announced: true, Card: RoutineCard },
   show_plan: { announced: true, Card: PlanCard },
-  show_workout: { announced: true, Card: ShowWorkoutCard },
+  show_workout: { announced: true, Card: WorkoutOrRoutineCard },
   show_profile: { announced: true, Card: ProfileCard },
   show_exercise_history: { announced: true, Card: ExerciseHistoryCard },
   show_weekly_goal: { announced: true, Card: WeeklyGoalCard },

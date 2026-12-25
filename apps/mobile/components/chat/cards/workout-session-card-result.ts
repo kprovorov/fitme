@@ -9,9 +9,9 @@ import type {
 export const WORKOUT_SESSION_CARD = "arnold-workout-session-card";
 
 /**
- * What `show_workout` answers: the Workout's id. A result carrying a
- * `plan_id`, whatever it holds, is from before 2.11.0 and its `workout_id` a
- * Routine's, so it's never read as a Workout (ADR 0036).
+ * What `show_workout` answers: the Workout's id. A `workout_id` beside a
+ * `plan_id`, whatever that holds, is from before 2.11.0 and a Routine's, so
+ * it's never read as a Workout (ADR 0036).
  */
 const ShownWorkout = z.object({
   plan_id: z.never().optional(),
