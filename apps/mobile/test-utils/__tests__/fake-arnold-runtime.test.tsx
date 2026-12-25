@@ -307,7 +307,7 @@ describe("fake Arnold's approval through the chat runtime", () => {
     await user.press(screen.getByText("Deny"));
 
     await expect(
-      screen.findByText(/^tool propose_plan: .*Tool execution was denied/u)
+      screen.findByText(/^tool propose_plan: .*declined it, so it did not run/u)
     ).resolves.toBeOnTheScreen();
     await expect(
       screen.findByText(`assistant: ${FAKE_ARNOLD_REPLY}`)

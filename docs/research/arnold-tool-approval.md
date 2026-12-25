@@ -4,6 +4,12 @@ Research note, 2026-11-28. ADR 0027 rests Plan Proposals on one eve feature nobo
 
 Versions: eve 1.3.0 (session stream v27), `@assistant-ui/eve` 0.0.28, Node 26.13.1. The model was Arnold's default, `openai/gpt-6.1-terra`, through AI Gateway.
 
+Changed since, read from eve 1.27.0's source (FIT-1347):
+
+- From 1.26 a declined call's message is "The person asked to approve this call declined it, so it did not run.", with the User's note quoted after it as before. The one shown under [Deny](#3-deny) is the older wording. The code, the `denied` status and the withdrawn message are the same, and the app reads the state from `approval`, never from these words.
+- From 1.25 a typed option number counts only as plain digits (`1`, not `1.0`), and never when an option is itself named by a number. Approve and Deny aren't, so `1` and `2` still answer.
+- From 1.10 `eve dev` has no `--resume`.
+
 ## Verdict
 
 **It holds.** Every case behaves as ADR 0027 assumed:

@@ -9,19 +9,36 @@ const SECRET = "reset-secret-0123456789abcdef0123456789abcdef";
 const SESSION_ID = "wrun_alice";
 
 /**
- * eve 1.10's in-process session registry, where `readSessionMembers` looks a
- * session up first: a run whose `$eve.session_readers` attribute lists who
- * may use it. These are eve internals, read here on purpose: when a later eve
- * stores members elsewhere this test fails, which is the moment to check that
- * the reset still gets past them (FIT-1070).
+ * eve's in-process session registry (since 1.10), where `readSessionMembers`
+ * looks a session up first: a run whose `$eve.session_readers` attribute lists
+ * who may use it. These are eve internals, read here on purpose: when a later
+ * eve stores members elsewhere this test fails, which is the moment to check
+ * that the reset still gets past them (FIT-1070). eve 1.22 moved the registry
+ * from a global symbol into its map of globals, `__eve_globals__` (FIT-1347).
  */
-const EVE_HOSTS = Symbol.for("eve.hosts");
+const EVE_GLOBALS = "__eve_globals__";
+const EVE_HOSTS = "eve.hosts";
+
+const eveGlobals = (): Map<unknown, unknown> => {
+  const globals: unknown = Object.getOwnPropertyDescriptor(
+    globalThis,
+    EVE_GLOBALS
+  )?.value;
+
+  if (globals instanceof Map) {
+    return globals;
+  }
+
+  const created = new Map<unknown, unknown>();
+
+  Reflect.set(globalThis, EVE_GLOBALS, created);
+
+  return created;
+};
 
 const sessionRuns = (): Map<unknown, unknown> => {
-  const hosts: unknown = Object.getOwnPropertyDescriptor(
-    globalThis,
-    EVE_HOSTS
-  )?.value;
+  const globals = eveGlobals();
+  const hosts = globals.get(EVE_HOSTS);
 
   if (
     typeof hosts === "object" &&
@@ -34,7 +51,7 @@ const sessionRuns = (): Map<unknown, unknown> => {
 
   const runs = new Map<unknown, unknown>();
 
-  Reflect.set(globalThis, EVE_HOSTS, {
+  globals.set(EVE_HOSTS, {
     remoteBindings: new Map(),
     routes: new Set(),
     runs,
@@ -80,6 +97,8 @@ const resetThrough = async (channel: typeof arnoldChannel) => {
           stream: unexpectedOperation,
         });
       },
+      // eve 1.26's read of the running turn: not used either.
+      getTurnState: unexpectedOperation,
       id: SESSION_ID,
       prewarm: unexpectedOperation,
       reply: unexpectedOperation,

@@ -671,7 +671,7 @@ describe("fake Arnold", () => {
         error: {
           code: "TOOL_EXECUTION_DENIED",
           message:
-            'Tool execution was denied. The person who denied it wrote: "Make it 12 reps."',
+            'The person asked to approve this call declined it, so it did not run. The person who denied it wrote: "Make it 12 reps."',
         },
         outcome: "rejected",
       })
@@ -731,7 +731,40 @@ describe("fake Arnold", () => {
     await expect(violations(session.state.sessionId)).resolves.toEqual([]);
   });
 
-  it("reads a typed option as the answer, as eve does", async () => {
+  // eve trims and lowercases a typed answer, and reads only plain digits as
+  // an option's number (1.25+).
+  it.each([
+    ["Approve", "accepted"],
+    [" APPROVE ", "accepted"],
+    ["1", "accepted"],
+    ["2", "declined"],
+    ["1.0", "withdrawn"],
+    ["3", "withdrawn"],
+    ["Approve.", "withdrawn"],
+  ])("reads a typed %j as eve does: %s", async (text, outcome) => {
+    fakeArnold.holdNextToolCallForApproval({
+      name: "propose_plan",
+      output: { saved: true },
+    });
+
+    const { delivery, session } = await client().sessions.create({
+      message: "Save it",
+    });
+
+    await delivery.result();
+
+    const typed = await session.send(text);
+    await typed.result();
+
+    const { events } = await session.snapshot();
+
+    expect(
+      events.find((event) => event.type === "interaction.settled")?.data
+    ).toEqual(expect.objectContaining({ outcome }));
+    await expect(violations(session.state.sessionId)).resolves.toEqual([]);
+  });
+
+  it("answers the approval with a typed option, as eve does", async () => {
     fakeArnold.holdNextToolCallForApproval({
       name: "propose_plan",
       output: { saved: true },

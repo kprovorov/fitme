@@ -77,6 +77,8 @@ const sendMessage = async (message: MessageContent) => {
       // eve 1.11's handle also posts a reply or custom data: neither is used.
       emitData: unexpectedOperation,
       end: unexpectedOperation,
+      // eve 1.26's read of the running turn: not used either.
+      getTurnState: unexpectedOperation,
       id: SESSION_ID,
       prewarm: unexpectedOperation,
       reply: unexpectedOperation,

@@ -102,11 +102,12 @@ patchedDependencies:
   # output alike) compiles the loop body into a `yield* _loop()`, in which
   # leaving the read early reconnects instead of ending it: in mobile's tests
   # every send after a Conversation's first hung (FIT-780). The patch only moves
-  # the closure out of the loop. 1.21.0 still has it (from 1.20.0 both files
-  # changed only in how eve's bundler writes them: import order and one inlined
-  # assignment), and without the patch mobile's fake-arnold,
+  # the closure out of the loop. 1.27.0 still has it (from 1.21.0 both files
+  # got relative imports, and open-stream.js opt-in reconnect options and a
+  # `fetch` option), and without the patch mobile's fake-arnold,
   # fake-arnold-runtime and arnold-base-screen tests still hang or fail
-  # (FIT-946, FIT-1048, FIT-1070, FIT-1234, FIT-1260, FIT-1272): on a bump,
+  # (FIT-946, FIT-1048, FIT-1070, FIT-1234, FIT-1260, FIT-1272, FIT-1347): on a
+  # bump,
   # compare those two files first; if either changed, try without the patch,
   # and if mobile's fake-arnold, fake-arnold-runtime, arnold-base-screen or
   # arnold-screen tests fail, make it again for the new version. Never test
@@ -121,8 +122,10 @@ patchedDependencies:
   # expo/fetch rejects with "fetch failed: <the same words>", not a TypeError,
   # so a phone still offline when eve reads on failed at once. Keep that
   # part on a bump unless eve reconnects on any read failure itself; mobile's
-  # arnold-base-screen "a turn's errors" tests fail without it.
-  eve@1.21.0: patches/eve@1.21.0.patch
+  # arnold-base-screen "a turn's errors" tests fail without it. The client's own
+  # `fetch` option (1.22) doesn't replace it: a fetch of ours would have to wrap
+  # every stream body to rename its read errors.
+  eve@1.27.0: patches/eve@1.27.0.patch
 
 # Advisories accepted for `pnpm audit`, each with its reason. Drop each line
 # once it no longer shows up.

@@ -173,6 +173,10 @@ const APPROVAL_OPTIONS = [
   { id: "deny", label: "Deny" },
 ] as const;
 
+/** What eve tells the model about a call the User declined (eve 1.26+). */
+const DECLINED =
+  "The person asked to approve this call declined it, so it did not run.";
+
 /** What eve tells the model about a call whose approval a message withdrew. */
 const WITHDRAWN = "Ignored because the user continued without responding.";
 
@@ -558,20 +562,31 @@ const nextTurn = (session: FakeSession) => {
   return next;
 };
 
+/** A typed option number, as eve reads one: plain digits (eve 1.25+). */
+const OPTION_NUMBER = /^\d+$/u;
+
 /**
  * The approval option a message answers when its whole text is an option's
- * id, label or number, as eve reads a typed answer ("approve", "Approve",
- * "1"); anything else ("yes", "Approve.") withdraws the approval instead.
+ * id, label or number, as eve reads a typed answer: trimmed and in any case
+ * ("approve", "Approve", "1"), a number only as plain digits (not "1.0").
+ * Anything else ("yes", "Approve.") withdraws the approval instead.
  */
 const typedOption = (parts: SentPart[], text: string) => {
   if (parts.some((part) => part.type !== "text")) {
     return;
   }
 
-  return APPROVAL_OPTIONS.find(
-    (option, index) =>
-      text === option.id || text === option.label || text === String(index + 1)
-  )?.id;
+  const typed = text.trim().toLowerCase();
+
+  const named = APPROVAL_OPTIONS.find(
+    ({ id, label }) => id === typed || label.toLowerCase() === typed
+  );
+
+  if (named || !OPTION_NUMBER.test(typed)) {
+    return named?.id;
+  }
+
+  return APPROVAL_OPTIONS[Number(typed) - 1]?.id;
 };
 
 /**
@@ -1580,8 +1595,8 @@ class FakeArnold {
     } else {
       const message =
         answer.text === undefined
-          ? "Tool execution was denied."
-          : `Tool execution was denied. The person who denied it wrote: "${answer.text}"`;
+          ? DECLINED
+          : `${DECLINED} The person who denied it wrote: ${JSON.stringify(answer.text)}`;
 
       commit(session, [applied]);
       commit(session, [
