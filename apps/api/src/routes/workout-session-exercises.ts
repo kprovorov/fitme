@@ -11,15 +11,19 @@ import {
   invalidRequestResponse,
   LoggedSet,
   rateLimitedResponse,
-  sessionFinished,
-  sessionFinishedResponse,
   SetNote,
   timestamp,
   unauthorizedResponse,
   WeightUnit,
-  WorkoutSessionExerciseResponse,
-  WorkoutSessionSetResponse,
 } from "../schemas.js";
+import { WORKOUT_SESSION_FAMILY } from "../workout-families.js";
+
+const {
+  finishedError: sessionFinished,
+  finishedResponse: sessionFinishedResponse,
+  WorkoutExerciseResponse: WorkoutSessionExerciseResponse,
+  WorkoutSetResponse: WorkoutSessionSetResponse,
+} = WORKOUT_SESSION_FAMILY;
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -252,14 +256,10 @@ export const workoutSessionExercises = new OpenAPIHono<ApiEnv>({
     // Parsed through the contract, so fields beyond it never go out.
     return c.json(
       ExerciseHistoryPage.parse({
-        data: entries.map((entry) => ({
-          id: entry.session_exercise_id,
-          session: {
-            finished_at: entry.finished_at,
-            id: entry.session_id,
-            started_at: entry.started_at,
-          },
-          sets: entry.sets,
+        data: entries.map(({ id, sets, workout }) => ({
+          id,
+          session: workout,
+          sets,
         })),
         hasMore: offset + entries.length < total,
         total,
@@ -271,10 +271,10 @@ export const workoutSessionExercises = new OpenAPIHono<ApiEnv>({
   .openapi(removeExerciseRoute, async (c) => {
     const result = await c.var
       .getServices()
-      .removeExerciseFromWorkoutSession(c.req.valid("param").id);
+      .removeExerciseFromWorkout(c.req.valid("param").id);
 
-    if (result.status === "session_finished") {
-      return c.json(sessionFinished(result.sessionId, result.finishedAt), 409);
+    if (result.status === "workout_finished") {
+      return c.json(sessionFinished(result.workoutId, result.finishedAt), 409);
     }
 
     // Nothing removed reads the same whether it was already removed, never
@@ -299,17 +299,17 @@ export const workoutSessionExercises = new OpenAPIHono<ApiEnv>({
 
     const { value, weightUnit } = await c.var
       .getServices()
-      .replaceExerciseInWorkoutSession({
+      .replaceExerciseInWorkout({
         exerciseSlug: exercise_slug,
-        sessionExerciseId: id,
+        workoutExerciseId: id,
       });
 
     if (value.status === "not_found") {
       return c.json(exerciseNotFound, 404);
     }
 
-    if (value.status === "session_finished") {
-      return c.json(sessionFinished(value.sessionId, value.finishedAt), 409);
+    if (value.status === "workout_finished") {
+      return c.json(sessionFinished(value.workoutId, value.finishedAt), 409);
     }
 
     return c.json(
@@ -325,9 +325,9 @@ export const workoutSessionExercises = new OpenAPIHono<ApiEnv>({
 
     const { value, weightUnit } = await c.var
       .getServices()
-      .addSetToWorkoutSessionExercise({
+      .addSetToWorkoutExercise({
         repsCompleted: reps_completed,
-        sessionExerciseId: id,
+        workoutExerciseId: id,
         weightCompleted: weight_completed,
       });
 
@@ -335,8 +335,8 @@ export const workoutSessionExercises = new OpenAPIHono<ApiEnv>({
       return c.json(exerciseNotFound, 404);
     }
 
-    if (value.status === "session_finished") {
-      return c.json(sessionFinished(value.sessionId, value.finishedAt), 409);
+    if (value.status === "workout_finished") {
+      return c.json(sessionFinished(value.workoutId, value.finishedAt), 409);
     }
 
     return c.json(

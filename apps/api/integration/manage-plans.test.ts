@@ -8,7 +8,7 @@ import type {
   PlanMetadata,
   PlanRoutineInput,
 } from "@fitme/services/plans";
-import { startWorkoutSession } from "@fitme/services/workout-sessions";
+import { startWorkout } from "@fitme/services/workouts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createApp } from "../src/create-app.js";
@@ -252,9 +252,7 @@ describe("managing Plans against the local stack", () => {
         throw new Error("The Plan has no Routine");
       }
 
-      const started = await asUser(owner, (tx) =>
-        startWorkoutSession(tx, routine.id)
-      );
+      const started = await asUser(owner, (tx) => startWorkout(tx, routine.id));
 
       if (started.status !== "started") {
         throw new Error("The Workout Session didn't start");
@@ -284,11 +282,11 @@ describe("managing Plans against the local stack", () => {
       const session = await send(
         owner,
         "GET",
-        `/v1/workout-sessions/${started.session.id}`
+        `/v1/workout-sessions/${started.workout.id}`
       );
 
       expect(session).toMatchObject({
-        body: { data: { id: started.session.id } },
+        body: { data: { id: started.workout.id } },
         status: 200,
       });
     });

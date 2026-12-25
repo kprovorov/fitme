@@ -3,11 +3,7 @@ import { randomBytes } from "node:crypto";
 import { asUser } from "@fitme/db";
 import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { createPlan, getPlan } from "@fitme/services/plans";
-import {
-  finishWorkoutSession,
-  logSet,
-  startWorkoutSession,
-} from "@fitme/services/workout-sessions";
+import { finishWorkout, logSet, startWorkout } from "@fitme/services/workouts";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createApp } from "../src/create-app.js";
@@ -164,7 +160,7 @@ const created = (
 /** Starts a Workout Session of `routineId` and logs its first set, finishing it unless `open`. */
 const sessionOf = (routineId: string, { open = false } = {}) =>
   asUser(owner, async (tx) => {
-    const started = await startWorkoutSession(tx, routineId);
+    const started = await startWorkout(tx, routineId);
 
     if (started.status !== "started") {
       throw new Error("The Workout Session didn't start");
@@ -172,15 +168,15 @@ const sessionOf = (routineId: string, { open = false } = {}) =>
 
     await logSet(tx, {
       repsCompleted: 7,
-      setId: started.session.exercises[0].sets[0].id,
+      setId: started.workout.exercises[0].sets[0].id,
       weightCompleted: 82.5,
     });
 
     if (!open) {
-      await finishWorkoutSession(tx, started.session.id);
+      await finishWorkout(tx, started.workout.id);
     }
 
-    return started.session.id;
+    return started.workout.id;
   });
 
 describe("pUT /v1/plans/{id} against the local stack", () => {

@@ -6,7 +6,7 @@ import { deleteTestUsers } from "@fitme/services/delete-test-users";
 import { afterAll, assert, beforeEach, describe, expect, it } from "vitest";
 
 import { createApp } from "../src/create-app.js";
-import { Id, WorkoutSessionExercise } from "../src/schemas.js";
+import { Id } from "../src/schemas.js";
 import { createServicesFromEnv } from "../src/services.js";
 import {
   clerk,
@@ -14,6 +14,8 @@ import {
   signedInAs,
   switchableLibrary,
 } from "../src/test/harness.js";
+import { workoutPaths } from "../src/test/workout-paths.js";
+import { WORKOUT_SESSION_FAMILY } from "../src/workout-families.js";
 
 /**
  * Editing an open Workout Session's Exercises and sets through the Public API with the
@@ -148,8 +150,12 @@ const startSession = async (userId: string) => {
   return Id.parse(started.body.data.id);
 };
 
-const addLunge = (userId: string, sessionId: string) =>
-  request(userId, "POST", `/v1/workout-sessions/${sessionId}/exercises`, {
+const addLunge = (
+  userId: string,
+  sessionId: string,
+  base = "/v1/workout-sessions"
+) =>
+  request(userId, "POST", `${base}/${sessionId}/exercises`, {
     exercise_slug: "walking-lunge",
   });
 
@@ -176,7 +182,9 @@ const exercisesOf = async (sessionId: string) => {
     `/v1/workout-sessions/${sessionId}`
   );
 
-  return WorkoutSessionExercise.array().parse(body.data.exercises);
+  return WORKOUT_SESSION_FAMILY.WorkoutExercise.array().parse(
+    body.data.exercises
+  );
 };
 
 const addSet = (
@@ -202,68 +210,71 @@ describe("workout Session edits", () => {
     await deleteTestUsers(users);
   });
 
-  describe("pOST /v1/workout-sessions/:id/exercises", () => {
-    it("appends the Exercise with no sets and answers it with the weight unit", async () => {
-      const sessionId = await startSession(owner);
+  describe.each(workoutPaths)(
+    "pOST $base/:id/exercises",
+    ({ base, finished }) => {
+      it("appends the Exercise with no sets and answers it with the weight unit", async () => {
+        const sessionId = await startSession(owner);
 
-      const added = await addLunge(owner, sessionId);
+        const added = await addLunge(owner, sessionId, base);
 
-      expect(added.status).toBe(201);
-      expect(added.body).toStrictEqual({
-        data: {
-          exercise_slug: "walking-lunge",
-          id: expect.any(String),
-          order: 3,
-          sets: [],
-          weight_unit: "kg",
-        },
+        expect(added.status).toBe(201);
+        expect(added.body).toStrictEqual({
+          data: {
+            exercise_slug: "walking-lunge",
+            id: expect.any(String),
+            order: 3,
+            sets: [],
+            weight_unit: "kg",
+          },
+        });
+        await expect(exerciseOrders(sessionId)).resolves.toStrictEqual([
+          { exercise_slug: "barbell-back-squat", order: 1 },
+          { exercise_slug: "barbell-deadlift", order: 2 },
+          { exercise_slug: "walking-lunge", order: 3 },
+        ]);
       });
-      await expect(exerciseOrders(sessionId)).resolves.toStrictEqual([
-        { exercise_slug: "barbell-back-squat", order: 1 },
-        { exercise_slug: "barbell-deadlift", order: 2 },
-        { exercise_slug: "walking-lunge", order: 3 },
-      ]);
-    });
 
-    it("gives concurrent adds distinct, consecutive orders", async () => {
-      const sessionId = await startSession(owner);
+      it("gives concurrent adds distinct, consecutive orders", async () => {
+        const sessionId = await startSession(owner);
 
-      const added = await Promise.all(
-        Array.from({ length: 4 }, () => addLunge(owner, sessionId))
-      );
+        const added = await Promise.all(
+          Array.from({ length: 4 }, () => addLunge(owner, sessionId, base))
+        );
 
-      expect(added.map(({ status }) => status)).toStrictEqual([
-        201, 201, 201, 201,
-      ]);
-      expect(
-        added.map(({ body }) => body.data.order).toSorted((a, b) => a - b)
-      ).toStrictEqual([3, 4, 5, 6]);
-      const orders = await exerciseOrders(sessionId);
-      expect(orders.map(({ order }: { order: number }) => order)).toStrictEqual(
-        [1, 2, 3, 4, 5, 6]
-      );
-    });
+        expect(added.map(({ status }) => status)).toStrictEqual([
+          201, 201, 201, 201,
+        ]);
+        expect(
+          added.map(({ body }) => body.data.order).toSorted((a, b) => a - b)
+        ).toStrictEqual([3, 4, 5, 6]);
+        const orders = await exerciseOrders(sessionId);
+        expect(
+          orders.map(({ order }: { order: number }) => order)
+        ).toStrictEqual([1, 2, 3, 4, 5, 6]);
+      });
 
-    it("refuses a finished Workout Session with 409, writing nothing", async () => {
-      const sessionId = await startSession(owner);
-      await request(owner, "POST", `/v1/workout-sessions/${sessionId}/finish`);
+      it("refuses a finished Workout Session with 409, writing nothing", async () => {
+        const sessionId = await startSession(owner);
+        await request(owner, "POST", `${base}/${sessionId}/finish`);
 
-      const refused = await addLunge(owner, sessionId);
+        const refused = await addLunge(owner, sessionId, base);
 
-      expect(refused.status).toBe(409);
-      expect(refused.body.error.code).toBe("session_finished");
-      await expect(exerciseOrders(sessionId)).resolves.toHaveLength(2);
-    });
+        expect(refused.status).toBe(409);
+        expect(refused.body.error.code).toBe(finished);
+        await expect(exerciseOrders(sessionId)).resolves.toHaveLength(2);
+      });
 
-    it("answers 404 for another User's Workout Session, writing nothing", async () => {
-      const sessionId = await startSession(owner);
+      it("answers 404 for another User's Workout Session, writing nothing", async () => {
+        const sessionId = await startSession(owner);
 
-      const refused = await addLunge(intruder, sessionId);
+        const refused = await addLunge(intruder, sessionId, base);
 
-      expect(refused.status).toBe(404);
-      await expect(exerciseOrders(sessionId)).resolves.toHaveLength(2);
-    });
-  });
+        expect(refused.status).toBe(404);
+        await expect(exerciseOrders(sessionId)).resolves.toHaveLength(2);
+      });
+    }
+  );
 
   describe("dELETE /v1/workout-session-exercises/:id", () => {
     it("removes the Exercise and its sets, leaving a gap that a later add keeps", async () => {

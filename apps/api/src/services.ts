@@ -12,6 +12,11 @@ import {
   routines,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
+import { getExerciseHistory } from "@fitme/services/exercise-history";
+import type {
+  ExerciseHistoryEntry,
+  ExerciseHistoryQuery,
+} from "@fitme/services/exercise-history";
 import {
   listExerciseNotes,
   setExerciseNote,
@@ -20,11 +25,6 @@ import type {
   ExerciseNote,
   SetExerciseNoteResult,
 } from "@fitme/services/exercise-notes";
-import { getExerciseHistory } from "@fitme/services/exercises";
-import type {
-  ExerciseHistoryEntry,
-  ExerciseHistoryQuery,
-} from "@fitme/services/exercises";
 import { getLifetimeTotals } from "@fitme/services/lifetime-totals";
 import type { LifetimeTotals } from "@fitme/services/lifetime-totals";
 import {
@@ -67,41 +67,41 @@ import type {
 import { getWeeklyGoals } from "@fitme/services/weekly-goals";
 import type { WeeklyGoals } from "@fitme/services/weekly-goals";
 import {
-  addExerciseToWorkoutSession,
-  addSetToWorkoutSessionExercise,
-  deleteWorkoutSession,
-  finishWorkoutSession,
-  getWorkoutSession,
-  listWorkoutSessions,
+  addExerciseToWorkout,
+  addSetToWorkoutExercise,
+  deleteWorkout,
+  finishWorkout,
+  getWorkout,
+  listWorkouts,
   logSet,
-  removeExerciseFromWorkoutSession,
-  removeSetFromWorkoutSession,
-  replaceExerciseInWorkoutSession,
-  setWorkoutSessionSetNote,
-  startWorkoutSession,
+  removeExerciseFromWorkout,
+  removeSetFromWorkout,
+  replaceExerciseInWorkout,
+  setWorkoutSetNote,
+  startWorkout,
   withPersonalRecords,
   withPreviousSets,
-} from "@fitme/services/workout-sessions";
+} from "@fitme/services/workouts";
 import type {
-  AddExerciseToWorkoutSessionInput,
-  AddExerciseToWorkoutSessionResult,
-  AddSetToWorkoutSessionExerciseInput,
-  AddSetToWorkoutSessionExerciseResult,
-  FinishWorkoutSessionResult,
-  ListWorkoutSessionsOptions,
+  AddExerciseToWorkoutInput,
+  AddExerciseToWorkoutResult,
+  AddSetToWorkoutExerciseInput,
+  AddSetToWorkoutExerciseResult,
+  FinishWorkoutResult,
+  ListWorkoutsOptions,
   LogSetInput,
   LogSetResult,
-  RemoveExerciseFromWorkoutSessionResult,
-  RemoveSetFromWorkoutSessionResult,
-  ReplaceExerciseInWorkoutSessionInput,
-  ReplaceExerciseInWorkoutSessionResult,
-  SetWorkoutSessionSetNoteResult,
-  StartWorkoutSessionResult,
-  WorkoutSessionDetail,
+  RemoveExerciseFromWorkoutResult,
+  RemoveSetFromWorkoutResult,
+  ReplaceExerciseInWorkoutInput,
+  ReplaceExerciseInWorkoutResult,
+  SetWorkoutSetNoteResult,
+  StartWorkoutResult,
+  WorkoutDetail,
   WithPersonalRecords,
-  WorkoutSessionSummary,
-  WorkoutSessionWithPreviousSets,
-} from "@fitme/services/workout-sessions";
+  WorkoutSummary,
+  WorkoutWithPreviousSets,
+} from "@fitme/services/workouts";
 import { sql } from "drizzle-orm";
 
 /**
@@ -148,36 +148,35 @@ export type SavedPlanAnswer =
   | { status: "not_found" };
 
 /**
- * A Workout Session in full as the Public API answers it: each Exercise with
+ * A Workout in full as the Public API answers it: each Exercise with
  * its Previous sets (ADR 0025), and the Personal records it earned (ADR 0015),
- * both worked out in the same transaction as the session; its Routine under
+ * both worked out in the same transaction as the Workout; its Routine under
  * `routine` alone.
  */
-export type WorkoutSessionInFull =
-  WithPersonalRecords<WorkoutSessionWithPreviousSets>;
+export type WorkoutInFull = WithPersonalRecords<WorkoutWithPreviousSets>;
 
-/** A start or finish result whose Workout Session is in full. */
-export type WithSessionInFull<R> = R extends { session: WorkoutSessionDetail }
-  ? Omit<R, "session"> & { session: WorkoutSessionInFull }
+/** A start or finish result whose Workout is in full. */
+export type WithWorkoutInFull<R> = R extends { workout: WorkoutDetail }
+  ? Omit<R, "workout"> & { workout: WorkoutInFull }
   : R;
 
 /**
- * What starting a Workout Session answers: the session in full, or, refused
+ * What starting a Workout answers: the Workout in full, or, refused
  * while another Routine's is open, that Routine's name under `routineName`
  * alone (`null` once it's gone).
  */
-export type StartWorkoutSessionAnswer =
-  | WithSessionInFull<Extract<StartWorkoutSessionResult, { status: "started" }>>
+export type StartWorkoutAnswer =
+  | WithWorkoutInFull<Extract<StartWorkoutResult, { status: "started" }>>
   | {
       routineName: string | null;
-      sessionId: string;
-      status: "session_in_progress";
+      workoutId: string;
+      status: "workout_in_progress";
     }
   | { status: "not_found" };
 
-/** A page of Workout Session summaries, each with its Routine under `routine`. */
-export interface ListedWorkoutSessions {
-  sessions: WorkoutSessionSummary[];
+/** A page of Workout summaries, each with its Routine under `routine`. */
+export interface ListedWorkouts {
+  workouts: WorkoutSummary[];
   total: number;
 }
 
@@ -205,26 +204,26 @@ export interface UserServices {
   activatePlan: (planId: string) => Promise<Weighed<PlanInFull> | null>;
   /**
    * Appends an Exercise, with no sets, after the last one of the User's open
-   * Workout Session; a finished one is left as it was. Its Exercise slug is
+   * Workout; a finished one is left as it was. Its Exercise slug is
    * checked before, not here (ADR 0010).
    */
-  addExerciseToWorkoutSession: (
-    input: AddExerciseToWorkoutSessionInput
-  ) => Promise<Weighed<AddExerciseToWorkoutSessionResult>>;
+  addExerciseToWorkout: (
+    input: AddExerciseToWorkoutInput
+  ) => Promise<Weighed<AddExerciseToWorkoutResult>>;
   /**
-   * Appends a logged set to a Workout Session Exercise of the User's open
-   * Workout Session, its weight in the User's unit; a finished one is left as
+   * Appends a logged set to a Workout Exercise of the User's open
+   * Workout, its weight in the User's unit; a finished one is left as
    * it was.
    */
-  addSetToWorkoutSessionExercise: (
-    input: AddSetToWorkoutSessionExerciseInput
-  ) => Promise<Weighed<AddSetToWorkoutSessionExerciseResult>>;
+  addSetToWorkoutExercise: (
+    input: AddSetToWorkoutExerciseInput
+  ) => Promise<Weighed<AddSetToWorkoutExerciseResult>>;
   /**
-   * Applies the Plan Update of one of the User's Workout Sessions (its
+   * Applies the Plan Update of one of the User's Workouts (its
    * Exercise changes) in one transaction and answers what it applied; once
-   * applied, no changes. `null` when the User has no such Workout Session.
+   * applied, no changes. `null` when the User has no such Workout.
    */
-  applyPlanUpdate: (sessionId: string) => Promise<PlanUpdateAnswer | null>;
+  applyPlanUpdate: (workoutId: string) => Promise<PlanUpdateAnswer | null>;
   /**
    * Creates a Plan with its Routines, Exercises and sets in one transaction,
    * active unless `activate: false`; the Plan in full. Its Exercise slugs are
@@ -235,32 +234,32 @@ export interface UserServices {
     options: CreatePlanOptions
   ) => Promise<Weighed<PlanInFull>>;
   /**
-   * Soft-deletes a Plan of the User (its Workout Sessions stay); one already
+   * Soft-deletes a Plan of the User (its Workouts stay); one already
    * deleted answers `alreadyDeleted`, and `null` means the User never had it.
    */
   deletePlan: (planId: string) => Promise<DeletedPlan | null>;
-  /** Deletes one of the User's Workout Sessions; false when none matched. */
-  deleteWorkoutSession: (sessionId: string) => Promise<boolean>;
+  /** Deletes one of the User's Workouts; false when none matched. */
+  deleteWorkout: (workoutId: string) => Promise<boolean>;
   /**
-   * Finishes one of the User's Workout Sessions and moves its Routine to the
+   * Finishes one of the User's Workouts and moves its Routine to the
    * end of the Plan's rotation; a repeat changes nothing (`alreadyFinished`).
-   * The session comes back in full, with the Personal records the finish
+   * The Workout comes back in full, with the Personal records the finish
    * awarded (a repeat's are the first finish's).
    */
-  finishWorkoutSession: (
-    sessionId: string
-  ) => Promise<Weighed<WithSessionInFull<FinishWorkoutSessionResult>>>;
+  finishWorkout: (
+    workoutId: string
+  ) => Promise<Weighed<WithWorkoutInFull<FinishWorkoutResult>>>;
   /** The active Plan in full, or `null` with none. */
   getActivePlan: () => Promise<Weighed<PlanInFull> | null>;
   /**
-   * A page of the User's logged sets for one Exercise, newest Workout Session
+   * A page of the User's logged sets for one Exercise, newest Workout
    * first, their weights in the User's unit; an unknown slug is an empty page.
    */
   getExerciseHistory: (
     query: ExerciseHistoryQuery
   ) => Promise<Weighed<ExerciseHistoryAnswer>>;
   /**
-   * The User's Lifetime totals over their qualifying Workout Sessions (finished,
+   * The User's Lifetime totals over their qualifying Workouts (finished,
    * with a set with positive reps), the volume in `weight_unit`.
    */
   getLifetimeTotals: () => Promise<LifetimeTotals>;
@@ -270,49 +269,44 @@ export interface UserServices {
   /** Retained Weekly goals, oldest first, and the lifetime streak in the device timezone. */
   getWeeklyGoals: (timeZone: string) => Promise<WeeklyGoals>;
   /**
-   * One of the User's Workout Sessions in full, each Exercise with its
+   * One of the User's Workouts in full, each Exercise with its
    * Previous sets, with its Personal records, or `null` (missing, foreign).
    */
-  getWorkoutSession: (
-    sessionId: string
-  ) => Promise<Weighed<WorkoutSessionInFull> | null>;
+  getWorkout: (workoutId: string) => Promise<Weighed<WorkoutInFull> | null>;
   /** Every Exercise note of the User, by Exercise slug. */
   listExerciseNotes: () => Promise<ExerciseNote[]>;
   listPlans: () => Promise<ListedPlan[]>;
-  /** A page of the User's Workout Sessions, their volumes in the User's unit. */
-  listWorkoutSessions: (
-    options: ListWorkoutSessionsOptions
-  ) => Promise<Weighed<ListedWorkoutSessions>>;
-  /** Logs one set of the User's open Workout Session, its weight in the User's unit. */
+  /** A page of the User's Workouts, their volumes in the User's unit. */
+  listWorkouts: (
+    options: ListWorkoutsOptions
+  ) => Promise<Weighed<ListedWorkouts>>;
+  /** Logs one set of the User's open Workout, its weight in the User's unit. */
   logSet: (input: LogSetInput) => Promise<Weighed<LogSetResult>>;
   /**
-   * The Plan Update of one of the User's Workout Sessions (its Exercise
-   * changes), writing nothing; `null` when the User has no such Workout
-   * Session.
+   * The Plan Update of one of the User's Workouts (its Exercise
+   * changes), writing nothing; `null` when the User has no such Workout.
    */
-  previewPlanUpdate: (sessionId: string) => Promise<PlanUpdateAnswer | null>;
+  previewPlanUpdate: (workoutId: string) => Promise<PlanUpdateAnswer | null>;
   /**
-   * Removes an Exercise, with its sets, from the User's open Workout Session,
+   * Removes an Exercise, with its sets, from the User's open Workout,
    * leaving the others' `order`; a finished one is left as it was.
    */
-  removeExerciseFromWorkoutSession: (
-    sessionExerciseId: string
-  ) => Promise<RemoveExerciseFromWorkoutSessionResult>;
+  removeExerciseFromWorkout: (
+    workoutExerciseId: string
+  ) => Promise<RemoveExerciseFromWorkoutResult>;
   /**
-   * Removes a set from the User's open Workout Session, leaving the others'
+   * Removes a set from the User's open Workout, leaving the others'
    * `order` (ADR 0023); a finished one is left as it was.
    */
-  removeSetFromWorkoutSession: (
-    setId: string
-  ) => Promise<RemoveSetFromWorkoutSessionResult>;
+  removeSetFromWorkout: (setId: string) => Promise<RemoveSetFromWorkoutResult>;
   /**
-   * Replaces the Exercise of a Workout Session Exercise of the User's open
-   * Workout Session and zeroes its sets' targets; a finished one is left as it
+   * Replaces the Exercise of a Workout Exercise of the User's open
+   * Workout and zeroes its sets' targets; a finished one is left as it
    * was. Its Exercise slug is checked before, not here (ADR 0010).
    */
-  replaceExerciseInWorkoutSession: (
-    input: ReplaceExerciseInWorkoutSessionInput
-  ) => Promise<Weighed<ReplaceExerciseInWorkoutSessionResult>>;
+  replaceExerciseInWorkout: (
+    input: ReplaceExerciseInWorkoutInput
+  ) => Promise<Weighed<ReplaceExerciseInWorkoutResult>>;
   /**
    * Creates the Profile (`created: true`) or replaces it as `updateProfile`
    * with every field would, converting to a new measurement system first.
@@ -341,20 +335,18 @@ export interface UserServices {
   }) => Promise<SetExerciseNoteResult>;
   /**
    * Sets the User's note on one logged set, cleaned (blank clears it), open
-   * or finished Workout Session alike; the last save wins. The set comes
+   * or finished Workout alike; the last save wins. The set comes
    * back with its weight in the User's unit.
    */
-  setWorkoutSessionSetNote: (input: {
+  setWorkoutSetNote: (input: {
     note: string;
     setId: string;
-  }) => Promise<Weighed<SetWorkoutSessionSetNoteResult>>;
+  }) => Promise<Weighed<SetWorkoutSetNoteResult>>;
   /**
-   * Starts a Workout Session for one of the User's Routines (of a live Plan),
+   * Starts a Workout for one of the User's Routines (of a live Plan),
    * or resumes the one already open for it (`resumed`).
    */
-  startWorkoutSession: (
-    routineId: string
-  ) => Promise<Weighed<StartWorkoutSessionAnswer>>;
+  startWorkout: (routineId: string) => Promise<Weighed<StartWorkoutAnswer>>;
   /**
    * Changes only the given metadata fields of a live Plan of the User; its
    * Routines and their ids stay. The Plan in full, or `null` with nothing
@@ -404,18 +396,18 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
   };
 
   /**
-   * `session` in full: its Previous sets and its Personal records, read in
+   * `workout` in full: its Previous sets and its Personal records, read in
    * `tx` after the Profile units were locked, so their weights are in the
    * answer's unit.
    */
   const inFull = async (
     tx: Transaction,
-    session: WorkoutSessionDetail
-  ): Promise<WorkoutSessionInFull> =>
+    workout: WorkoutDetail
+  ): Promise<WorkoutInFull> =>
     await withPersonalRecords(
       tx,
       userId,
-      await withPreviousSets(tx, userId, session)
+      await withPreviousSets(tx, userId, workout)
     );
 
   /** `read` (or a write, with `write`) in its units, or `null` when it finds nothing. */
@@ -445,25 +437,25 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
             : null,
         write
       ),
-    addExerciseToWorkoutSession: (input) =>
-      inUnits((tx) => addExerciseToWorkoutSession(tx, userId, input), write),
-    addSetToWorkoutSessionExercise: (input) =>
-      inUnits((tx) => addSetToWorkoutSessionExercise(tx, userId, input), write),
+    addExerciseToWorkout: (input) =>
+      inUnits((tx) => addExerciseToWorkout(tx, userId, input), write),
+    addSetToWorkoutExercise: (input) =>
+      inUnits((tx) => addSetToWorkoutExercise(tx, userId, input), write),
     // The service takes its own table locks and reads the unit itself.
-    applyPlanUpdate: (sessionId) =>
-      asUser(userId, (tx) => applyPlanUpdate(tx, userId, sessionId)),
+    applyPlanUpdate: (workoutId) =>
+      asUser(userId, (tx) => applyPlanUpdate(tx, userId, workoutId)),
     createPlan: (plan, options) =>
       inUnits((tx) => createPlan(tx, userId, plan, options), write),
     deletePlan: (planId) =>
       asUser(userId, (tx) => deletePlan(tx, userId, planId)),
-    deleteWorkoutSession: (sessionId) =>
-      asUser(userId, (tx) => deleteWorkoutSession(tx, sessionId)),
-    finishWorkoutSession: (sessionId) =>
+    deleteWorkout: (workoutId) =>
+      asUser(userId, (tx) => deleteWorkout(tx, workoutId)),
+    finishWorkout: (workoutId) =>
       inUnits(async (tx) => {
-        const result = await finishWorkoutSession(tx, sessionId);
+        const result = await finishWorkout(tx, workoutId);
 
         return result.status === "finished"
-          ? { ...result, session: await inFull(tx, result.session) }
+          ? { ...result, workout: await inFull(tx, result.workout) }
           : result;
       }, write),
     getActivePlan: () => weighedPlan((tx) => getActivePlan(tx, userId)),
@@ -476,42 +468,34 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
     getProfile: () => asUser(userId, (tx) => getProfile(tx, userId)),
     getWeeklyGoals: (timeZone) =>
       asUser(userId, (tx) => getWeeklyGoals(tx, userId, timeZone)),
-    getWorkoutSession: (sessionId) =>
+    getWorkout: (workoutId) =>
       weighed(async (tx) => {
-        const session = await getWorkoutSession(tx, sessionId);
+        const workout = await getWorkout(tx, workoutId);
 
-        return session && (await inFull(tx, session));
+        return workout && (await inFull(tx, workout));
       }),
     listExerciseNotes: () =>
       asUser(userId, (tx) => listExerciseNotes(tx, userId)),
     listPlans: () => asUser(userId, (tx) => listPlans(tx, userId)),
-    listWorkoutSessions: (options) =>
-      inUnits((tx) => listWorkoutSessions(tx, options)),
+    listWorkouts: (options) => inUnits((tx) => listWorkouts(tx, options)),
     logSet: (input) => inUnits((tx) => logSet(tx, input), write),
     // The service takes its own table locks and reads the unit itself.
-    previewPlanUpdate: (sessionId) =>
-      asUser(userId, (tx) => previewPlanUpdate(tx, userId, sessionId)),
-    removeExerciseFromWorkoutSession: (sessionExerciseId) =>
+    previewPlanUpdate: (workoutId) =>
+      asUser(userId, (tx) => previewPlanUpdate(tx, userId, workoutId)),
+    removeExerciseFromWorkout: (workoutExerciseId) =>
       asUser(userId, async (tx) => {
         await write.before(tx);
 
-        return await removeExerciseFromWorkoutSession(
-          tx,
-          userId,
-          sessionExerciseId
-        );
+        return await removeExerciseFromWorkout(tx, userId, workoutExerciseId);
       }),
-    removeSetFromWorkoutSession: (setId) =>
+    removeSetFromWorkout: (setId) =>
       asUser(userId, async (tx) => {
         await write.before(tx);
 
-        return await removeSetFromWorkoutSession(tx, userId, setId);
+        return await removeSetFromWorkout(tx, userId, setId);
       }),
-    replaceExerciseInWorkoutSession: (input) =>
-      inUnits(
-        (tx) => replaceExerciseInWorkoutSession(tx, userId, input),
-        write
-      ),
+    replaceExerciseInWorkout: (input) =>
+      inUnits((tx) => replaceExerciseInWorkout(tx, userId, input), write),
     replaceProfile: (profile) =>
       asUser(userId, (tx) => replaceProfile(tx, userId, profile)),
     savePlan: (planId, plan) =>
@@ -523,15 +507,15 @@ export const createServicesFromEnv: ServicesFactory = (userId) => {
       asUser(userId, (tx) => setExerciseNote(tx, userId, input)),
     // Every User table first, then the Profile row (as logSet), so it queues
     // behind an account deletion instead of deadlocking with one; the
-    // service's own session table locks are then already held.
-    setWorkoutSessionSetNote: (input) =>
-      inUnits((tx) => setWorkoutSessionSetNote(tx, userId, input), write),
-    startWorkoutSession: (routineId) =>
-      inUnits(async (tx): Promise<StartWorkoutSessionAnswer> => {
-        const result = await startWorkoutSession(tx, routineId);
+    // service's own Workout table locks are then already held.
+    setWorkoutSetNote: (input) =>
+      inUnits((tx) => setWorkoutSetNote(tx, userId, input), write),
+    startWorkout: (routineId) =>
+      inUnits(async (tx): Promise<StartWorkoutAnswer> => {
+        const result = await startWorkout(tx, routineId);
 
         if (result.status === "started") {
-          return { ...result, session: await inFull(tx, result.session) };
+          return { ...result, workout: await inFull(tx, result.workout) };
         }
 
         return result;

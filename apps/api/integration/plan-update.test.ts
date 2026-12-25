@@ -14,6 +14,7 @@ import {
   signedInAs,
   switchableLibrary,
 } from "../src/test/harness.js";
+import { workoutPaths } from "../src/test/workout-paths.js";
 
 /**
  * The Plan Update through the Public API with the real services facade,
@@ -49,6 +50,9 @@ const testUserId = (label: string) =>
 const users: string[] = [];
 let owner = "";
 let intruder = "";
+
+/** The family of paths the test goes through. */
+let base = "";
 
 const onePlan = {
   description: "One day",
@@ -120,7 +124,7 @@ const send = (
   });
 
 const planUpdatePath = (sessionId: string) =>
-  `/v1/workout-sessions/${sessionId}/plan-update`;
+  `${base}/${sessionId}/plan-update`;
 
 /**
  * A new Plan of `owner` and an open Workout Session of its Routine, in which
@@ -135,7 +139,7 @@ const sessionWithChanges = async () => {
   const plan = createdBody.data;
   const [routine] = plan.routines;
 
-  const started = await send(owner, "POST", "/v1/workout-sessions", {
+  const started = await send(owner, "POST", base, {
     routine_id: routine.id,
   });
 
@@ -169,7 +173,7 @@ const sessionWithChanges = async () => {
 };
 
 const finish = (sessionId: string) =>
-  request(owner, "POST", `/v1/workout-sessions/${sessionId}/finish`);
+  request(owner, "POST", `${base}/${sessionId}/finish`);
 
 /** `onePlan` with three squat sets, told apart by their targets. */
 const threeSetPlan = {
@@ -212,7 +216,7 @@ const sessionWithSetChangesOnly = async () => {
   const created = await send(owner, "POST", "/v1/plans", threeSetPlan);
   const { data: plan } = await created.json();
 
-  const started = await send(owner, "POST", "/v1/workout-sessions", {
+  const started = await send(owner, "POST", base, {
     routine_id: plan.routines[0].id,
   });
 
@@ -283,8 +287,9 @@ const updatedRoutine = [
   },
 ];
 
-describe("the Plan Update", () => {
+describe.each(workoutPaths)("the Plan Update through $base", (paths) => {
   beforeEach(() => {
+    ({ base } = paths);
     owner = testUserId("planUpdateOwner");
     intruder = testUserId("planUpdateIntruder");
     users.push(owner, intruder);
@@ -394,7 +399,7 @@ describe("the Plan Update", () => {
     const created = await send(owner, "POST", "/v1/plans", threeSetPlan);
     const { data: plan } = await created.json();
 
-    const started = await send(owner, "POST", "/v1/workout-sessions", {
+    const started = await send(owner, "POST", base, {
       routine_id: plan.routines[0].id,
     });
 

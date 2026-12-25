@@ -3,8 +3,7 @@ import type { LifetimeTotals } from "@fitme/services/lifetime-totals";
 import { describe, expect, it } from "vitest";
 
 import { fakeServices, signedInAs, testApp } from "../test/harness.js";
-
-const PATH = "/v1/workout-sessions/totals";
+import { workoutPaths } from "../test/workout-paths.js";
 
 const NONE: LifetimeTotals = {
   duration_seconds: 0,
@@ -29,15 +28,18 @@ const totalling = (totals: LifetimeTotals) => {
 };
 
 /** The status and body of the Lifetime totals as `user_alice`. */
-const totalsOf = async (app: ReturnType<typeof testApp>["app"]) => {
-  const response = await app.request(PATH, {
+const totalsOf = async (
+  app: ReturnType<typeof testApp>["app"],
+  base: string
+) => {
+  const response = await app.request(`${base}/totals`, {
     headers: signedInAs("user_alice"),
   });
 
   return { body: await response.json(), response };
 };
 
-describe("gET /v1/workout-sessions/totals", () => {
+describe.each(workoutPaths)("gET $base/totals", ({ base }) => {
   it("answers the User's Lifetime totals with their weight unit", async () => {
     const { calls, services } = totalling({
       duration_seconds: 131_400,
@@ -48,7 +50,7 @@ describe("gET /v1/workout-sessions/totals", () => {
 
     const { app, reported, servicesFor } = testApp({ services });
 
-    const { body, response } = await totalsOf(app);
+    const { body, response } = await totalsOf(app, base);
 
     expect(response.status).toBe(200);
     expect(body).toStrictEqual({
@@ -70,7 +72,7 @@ describe("gET /v1/workout-sessions/totals", () => {
 
     const { app } = testApp({ services });
 
-    const { body } = await totalsOf(app);
+    const { body } = await totalsOf(app, base);
 
     expect(body).toStrictEqual({
       data: { duration_seconds: 3600, volume: 402_100, workout_count: 3 },
@@ -81,7 +83,7 @@ describe("gET /v1/workout-sessions/totals", () => {
   it("answers zeros for a User with no qualifying Workout Session", async () => {
     const { app } = testApp({ services: totalling(NONE).services });
 
-    const { body } = await totalsOf(app);
+    const { body } = await totalsOf(app, base);
 
     expect(body).toStrictEqual({
       data: { duration_seconds: 0, volume: 0, workout_count: 0 },
@@ -98,7 +100,7 @@ describe("gET /v1/workout-sessions/totals", () => {
 
     const { app } = testApp({ services });
 
-    const { body } = await totalsOf(app);
+    const { body } = await totalsOf(app, base);
 
     expect(body).toStrictEqual({
       data: { duration_seconds: 0, volume: 0, workout_count: 1 },
@@ -109,7 +111,7 @@ describe("gET /v1/workout-sessions/totals", () => {
   it("answers 401 without a token", async () => {
     const { app, servicesFor } = testApp();
 
-    const response = await app.request(PATH);
+    const response = await app.request(`${base}/totals`);
     const body = await response.json();
 
     expect(response.status).toBe(401);
@@ -125,8 +127,8 @@ describe("gET /v1/workout-sessions/totals", () => {
       services,
     });
 
-    const first = await totalsOf(app);
-    const second = await totalsOf(app);
+    const first = await totalsOf(app, base);
+    const second = await totalsOf(app, base);
 
     expect([first.response.status, second.response.status]).toStrictEqual([
       200, 429,

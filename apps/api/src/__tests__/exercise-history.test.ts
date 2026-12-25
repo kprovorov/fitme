@@ -1,5 +1,5 @@
 import { memoryRateLimiter } from "@fitme/rate-limit";
-import type { ExerciseHistoryQuery } from "@fitme/services/exercises";
+import type { ExerciseHistoryQuery } from "@fitme/services/exercise-history";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -18,11 +18,9 @@ const SLUG = "barbell-back-squat";
 
 /** An entry as the facade answers it: with its Plan and Routine, which the route drops. */
 const entry: ExerciseHistoryAnswer["entries"][number] = {
-  finished_at: "2026-10-01T11:00:00+00:00",
+  id: SESSION_EXERCISE_ID,
   plan: { id: "0b9e1a52-7c1d-4f3e-8a2b-5d6c7e8f9a01", name: "Strength" },
   routine: { id: "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a", name: "Legs" },
-  session_exercise_id: SESSION_EXERCISE_ID,
-  session_id: SESSION_ID,
   sets: [
     {
       id: SET_ID,
@@ -46,7 +44,11 @@ const entry: ExerciseHistoryAnswer["entries"][number] = {
       weight_recommended: null,
     },
   ],
-  started_at: "2026-10-01T10:00:00+00:00",
+  workout: {
+    finished_at: "2026-10-01T11:00:00+00:00",
+    id: SESSION_ID,
+    started_at: "2026-10-01T10:00:00+00:00",
+  },
 };
 
 /**

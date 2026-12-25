@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
 import { clerk, signedInAs } from "../src/test/harness.js";
+import { workoutPaths } from "../src/test/workout-paths.js";
 
 /**
  * The Lifetime totals with the real services facade, through `asUser` on the
@@ -26,9 +27,9 @@ const app = createApp({
   reportError: Promise.reject.bind(Promise),
 });
 
-const runId = randomBytes(8).toString("hex");
-const owner = `user_apiTotalsOwner${runId}`;
-const intruder = `user_apiTotalsIntruder${runId}`;
+/** A fresh owner and intruder per family of paths. */
+let owner = "";
+let intruder = "";
 
 /** One Workout Session of `userId`, its sets (reps, weight) under one Exercise. */
 const seedSession = async (
@@ -130,42 +131,48 @@ const seed = () =>
   });
 
 /** The status and body of the Lifetime totals as `userId`. */
-const totalsAs = async (userId: string) => {
-  const response = await app.request("/v1/workout-sessions/totals", {
+const totalsAs = async (userId: string, base: string) => {
+  const response = await app.request(`${base}/totals`, {
     headers: signedInAs(userId),
   });
 
   return { body: await response.json(), status: response.status };
 };
 
-describe("gET /v1/workout-sessions/totals against the local stack", () => {
-  beforeAll(async () => {
-    await seed();
-  });
-
-  afterAll(async () => {
-    await deleteTestUsers([owner, intruder]);
-  });
-
-  it("sums the qualifying Workout Sessions only, in the User's unit", async () => {
-    await expect(totalsAs(owner)).resolves.toStrictEqual({
-      body: {
-        // 1 h + 30 min; 8 × 100 + 5 × 135.5
-        data: { duration_seconds: 5400, volume: 1477.5, workout_count: 2 },
-        weight_unit: "lbs",
-      },
-      status: 200,
+describe.each(workoutPaths)(
+  "gET $base/totals against the local stack",
+  ({ base }) => {
+    beforeAll(async () => {
+      const runId = randomBytes(8).toString("hex");
+      owner = `user_apiTotalsOwner${runId}`;
+      intruder = `user_apiTotalsIntruder${runId}`;
+      await seed();
     });
-  });
 
-  it("answers each User their own totals", async () => {
-    await expect(totalsAs(intruder)).resolves.toStrictEqual({
-      body: {
-        data: { duration_seconds: 7200, volume: 1000, workout_count: 1 },
-        // no Profile: metric, so kg
-        weight_unit: "kg",
-      },
-      status: 200,
+    afterAll(async () => {
+      await deleteTestUsers([owner, intruder]);
     });
-  });
-});
+
+    it("sums the qualifying Workout Sessions only, in the User's unit", async () => {
+      await expect(totalsAs(owner, base)).resolves.toStrictEqual({
+        body: {
+          // 1 h + 30 min; 8 × 100 + 5 × 135.5
+          data: { duration_seconds: 5400, volume: 1477.5, workout_count: 2 },
+          weight_unit: "lbs",
+        },
+        status: 200,
+      });
+    });
+
+    it("answers each User their own totals", async () => {
+      await expect(totalsAs(intruder, base)).resolves.toStrictEqual({
+        body: {
+          data: { duration_seconds: 7200, volume: 1000, workout_count: 1 },
+          // no Profile: metric, so kg
+          weight_unit: "kg",
+        },
+        status: 200,
+      });
+    });
+  }
+);
