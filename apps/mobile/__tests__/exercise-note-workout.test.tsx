@@ -1,10 +1,10 @@
 /**
- * The User's Exercise note on the Workout Session Exercise screen (FIT-836,
+ * The User's Exercise note on the Workout Exercise screen (FIT-836,
  * Figma's A1–A8 frames, FIT-820): the same note as on the Library's
  * Exercise detail screen, read and saved through the fake Public API's note
  * routes, whose rows each save is checked against, in English and Ukrainian.
  * Mounts the real screens on the real expo-router, so leaving with unsaved
- * text and the session moving on by itself run through the real leave
+ * text and the Workout moving on by itself run through the real leave
  * guard. The editor's own states (the limit, a failed save, a 429's wait, an
  * answer after another User signed in) are the Exercise detail screen's,
  * covered by `exercise-note-detail.test.tsx`.
@@ -113,11 +113,11 @@ const NOTES = "GET /v1/exercise-notes";
 const SAVE = "PUT /v1/exercise-notes/{slug}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const EXERCISE = `${WORKOUT}/exercises/s1-e1` as const;
 const SUMMARY = "/workouts/s1/summary";
 
-const SESSION_KEY = ["workout", { workoutId: "s1" }];
+const WORKOUT_KEY = ["workout", { workoutId: "s1" }];
 
 const SETUP = "Seat on hole 4.\nFeet high.";
 
@@ -188,10 +188,10 @@ const open = async (...pushed: Href[]) => {
   }
 };
 
-/** Reads the Workout Session again, as a poll or a return would. */
-const readSessionAgain = async () => {
+/** Reads the Workout again, as a poll or a return would. */
+const readWorkoutAgain = async () => {
   await act(async () => {
-    await queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+    await queryClient.invalidateQueries({ queryKey: WORKOUT_KEY });
   });
   await settle(queryClient);
 };
@@ -243,9 +243,9 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("the Exercise note on the Workout Session Exercise screen", () => {
+describe("the Exercise note on the Workout Exercise screen", () => {
   it("offers only Add Note without a note, and writes one", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByTestId("exercise-note-add")).toBeTruthy();
     expect(screen.queryByText("Note")).toBeNull();
@@ -261,7 +261,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
 
   it("shows the note saved, edits it and clears it with blank text", async () => {
     backend.seedExerciseNote("squat", SETUP);
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByText(SETUP)).toBeTruthy();
 
@@ -278,7 +278,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   });
 
   it("shows a note saved here on the Library's Exercise screen without another read", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
     await save();
@@ -293,7 +293,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   });
 
   it("shows a note saved on the Library's Exercise screen when coming back, without another read", async () => {
-    await open(ROUTINE, SESSION, EXERCISE, "/exercises/squat");
+    await open(ROUTINE, WORKOUT, EXERCISE, "/exercises/squat");
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
     await save();
@@ -309,11 +309,11 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   it("shows the new Exercise's note once it's replaced", async () => {
     backend.seedExerciseNote("squat", SETUP);
     backend.seedExerciseNote("leg-press", "Feet low.");
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     expect(screen.getByText(SETUP)).toBeTruthy();
 
     Object.assign(backend.exercises[0], { exercise_slug: "leg-press" });
-    await readSessionAgain();
+    await readWorkoutAgain();
 
     expect(screen.getByText("Feet low.")).toBeTruthy();
     expect(screen.queryByText(SETUP)).toBeNull();
@@ -322,7 +322,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   it("shows and clears the note of an Exercise the Library can't resolve by its stored slug", async () => {
     Object.assign(backend.exercises[0], { exercise_slug: "old-hack-squat" });
     backend.seedExerciseNote("old-hack-squat", SETUP);
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByText(SETUP)).toBeTruthy();
 
@@ -335,7 +335,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
 
   it("keeps logging sets while the notes can't be read", async () => {
     fakePublicApi.failNext(NOTES, { status: 500 });
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByTestId("exercise-note-load-error")).toBeTruthy();
     expect(screen.queryByTestId("exercise-note-add")).toBeNull();
@@ -347,7 +347,7 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
   });
 
   it("asks before the User leaves with unsaved text", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
 
@@ -357,15 +357,15 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
     expect(alerts()).toEqual(["Discard your note?"]);
   });
 
-  it("moves on without asking when the session finishes elsewhere, losing the text", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+  it("moves on without asking when the workout finishes elsewhere, losing the text", async () => {
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await fireEvent.press(screen.getByTestId("exercise-note-add"));
     await typeNote(SETUP);
 
-    Object.assign(backend.sessions[0], {
+    Object.assign(backend.workouts[0], {
       finished_at: "2026-10-08T11:00:00.000Z",
     });
-    await readSessionAgain();
+    await readWorkoutAgain();
 
     expect(pathname).toBe(SUMMARY);
     expect(alerts()).toEqual([]);
@@ -373,13 +373,13 @@ describe("the Exercise note on the Workout Session Exercise screen", () => {
     expect(backend.exerciseNote("squat")).toBeUndefined();
   });
 
-  it("isn't on the Routine screen or the Workout Session's Exercise cards", async () => {
+  it("isn't on the Routine screen or the Workout's Exercise cards", async () => {
     backend.seedExerciseNote("squat", SETUP);
     await open(ROUTINE);
     expect(screen.queryByTestId("exercise-note")).toBeNull();
 
-    await go(() => router.push(SESSION));
-    expect(pathname).toBe(SESSION);
+    await go(() => router.push(WORKOUT));
+    expect(pathname).toBe(WORKOUT);
     expect(screen.queryByTestId("exercise-note")).toBeNull();
     expect(screen.queryByText(SETUP)).toBeNull();
   });
@@ -389,7 +389,7 @@ describe("in Ukrainian", () => {
   it("shows the label, the note and Add Note in the App language", async () => {
     setDeviceLanguages(["uk-UA"]);
     backend.seedExerciseNote("squat", SETUP);
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByText(SETUP)).toBeTruthy();
     expect(

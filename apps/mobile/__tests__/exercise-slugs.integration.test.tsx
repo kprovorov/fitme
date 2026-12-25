@@ -1,5 +1,5 @@
 /**
- * Plans, Workout Sessions and their summary refer to Exercises by Exercise
+ * Plans, Workouts and their summary refer to Exercises by Exercise
  * slug (FIT-241): rows come from the Public API with `exercise_slug` only, and
  * names, muscle groups and thumbnails from the Library, through the Public
  * API's Exercise routes. A slug the library doesn't know, one an Exercise
@@ -18,8 +18,8 @@ import type { ReactNode } from "react";
 
 import PlanScreen from "~/app/plans/[planId]/index";
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import PlanWorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import HistoryWorkoutScreen from "~/app/workouts/[workoutId]";
 import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import SummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { storage } from "~/lib/mmkv";
@@ -181,7 +181,7 @@ const renderScreen = async (
 const settle = () =>
   settleQueries(queryClient, () => fakePublicApi.inFlight === 0);
 
-const seedSession = (finished = false) =>
+const seedWorkout = (finished = false) =>
   backend.seed({
     exercises: [
       { name: "Squat", sets: [10, 8] },
@@ -251,10 +251,10 @@ describe("a Plan", () => {
   });
 });
 
-describe("a Workout Session", () => {
+describe("a Workout", () => {
   it("names its Exercises from the library and by their slug when unknown", async () => {
-    seedSession();
-    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
+    seedWorkout();
+    await renderScreen(HistoryWorkoutScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Squat")).resolves.toBeTruthy();
     await expect(screen.findByText("Chest")).resolves.toBeTruthy();
@@ -264,8 +264,8 @@ describe("a Workout Session", () => {
   });
 
   it("offers no guide for an Exercise the library doesn't know", async () => {
-    seedSession();
-    await renderScreen(PlanSessionExerciseScreen, {
+    seedWorkout();
+    await renderScreen(PlanWorkoutExerciseScreen, {
       exerciseId: "s1-e2",
       planId: "plan-1",
       workoutId: "s1",
@@ -277,8 +277,8 @@ describe("a Workout Session", () => {
   });
 
   it("offers the guide for an Exercise the library knows", async () => {
-    seedSession();
-    await renderScreen(PlanSessionExerciseScreen, {
+    seedWorkout();
+    await renderScreen(PlanWorkoutExerciseScreen, {
       exerciseId: "s1-e1",
       planId: "plan-1",
       workoutId: "s1",
@@ -291,8 +291,8 @@ describe("a Workout Session", () => {
   });
 
   it("adds an Exercise by its slug", async () => {
-    seedSession();
-    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
+    seedWorkout();
+    await renderScreen(HistoryWorkoutScreen, { workoutId: "s1" });
 
     await fireEvent.press(await screen.findByText("Add Exercise"));
     // Tapping Lunge's row in the picker adds it.
@@ -305,14 +305,14 @@ describe("a Workout Session", () => {
     expect(backend.exercises.at(-1)).toMatchObject({
       exercise_slug: "lunge",
       order: 3,
-      workout_session_id: "s1",
+      workout_id: "s1",
     });
     await expect(screen.findByText("Lunge")).resolves.toBeTruthy();
   });
 
   it("replaces an Exercise by its slug", async () => {
-    seedSession();
-    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
+    seedWorkout();
+    await renderScreen(HistoryWorkoutScreen, { workoutId: "s1" });
 
     const [replaceSquat] = await screen.findAllByLabelText("Replace");
     await fireEvent.press(replaceSquat);
@@ -335,9 +335,9 @@ describe("a Workout Session", () => {
   });
 });
 
-describe("a Workout Session's summary", () => {
+describe("a Workout's summary", () => {
   it("names its Exercises from the library and by their slug when unknown", async () => {
-    seedSession(true);
+    seedWorkout(true);
     await renderScreen(SummaryScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Squat")).resolves.toBeTruthy();
@@ -361,7 +361,7 @@ describe("a slug the Library no longer has", () => {
       ],
     });
 
-  const seedOldSlugSession = () =>
+  const seedOldSlugWorkout = () =>
     backend.seed({
       exercises: [{ name: "Back Squat", sets: [10], slug: OLD_SQUAT_SLUG }],
       id: "s1",
@@ -380,9 +380,9 @@ describe("a slug the Library no longer has", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("shows a Workout Session's Exercise by its slug's name, with no thumbnail", async () => {
-    seedOldSlugSession();
-    await renderScreen(HistorySessionScreen, { workoutId: "s1" });
+  it("shows a Workout's Exercise by its slug's name, with no thumbnail", async () => {
+    seedOldSlugWorkout();
+    await renderScreen(HistoryWorkoutScreen, { workoutId: "s1" });
 
     await expect(screen.findByText("Barbell back squat")).resolves.toBeTruthy();
     expect(screen.getByTestId("thumbnail:none")).toBeTruthy();

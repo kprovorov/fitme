@@ -2,10 +2,10 @@
  * Arnold's Workout card (ADR 0027, FIT-925): the real Arnold screen over the
  * fake Arnold, whose turn calls `show_workout` (or, in a Conversation saved
  * before the app announced `workout`, `show_workout_session`, ADR 0036), and
- * the fake Public API's Workout Sessions. The card is History's row on a card,
- * showing the Workout Session as it is now in its four states, with the PR
+ * the fake Public API's Workouts. The card is History's row on a card,
+ * showing the Workout as it is now in its four states, with the PR
  * badge only when it earned one; a tap opens its Workout Summary, or an open
- * one's session screen.
+ * one's Workout screen.
  */
 import {
   afterEach,
@@ -125,7 +125,7 @@ jest.mock("~/components/ui/button", () =>
 );
 
 jest.mock("@clerk/expo", () => ({
-  useUser: () => ({ user: { id: "user_arnold_workout_session_card" } }),
+  useUser: () => ({ user: { id: "user_arnold_workout_card" } }),
 }));
 
 jest.mock("~/lib/clerk", () => ({
@@ -192,17 +192,17 @@ jest.mock("expo-router", () => {
 // Each test runs a whole turn through the real eve runtime.
 jest.setTimeout(30_000);
 
-const SESSION_ID = "session-1";
+const WORKOUT_ID = "workout-1";
 
 /** A spoken label with its no-break spaces (`1 000` in Ukrainian) as spaces. */
 const spaced = (label: unknown) => String(label).replaceAll(/\s/gu, " ");
 
-/** A Workout Session of `Workout session-1` with two sets of 100 kg × 5. */
-const seedSession = ({ finished = true }: { finished?: boolean } = {}) => {
+/** A Workout of the Routine `Workout workout-1` with two sets of 100 kg × 5. */
+const seedWorkout = ({ finished = true }: { finished?: boolean } = {}) => {
   backend.seed({
     exercises: [{ name: "Bench Press", sets: [5, 5, null] }],
     finished,
-    id: SESSION_ID,
+    id: WORKOUT_ID,
   });
 
   for (const set of backend.sets) {
@@ -218,29 +218,29 @@ const earnRecord = () => {
     kind: "weight",
     reps: 5,
     weight: 100,
-    workout_session_id: SESSION_ID,
+    workout_id: WORKOUT_ID,
   });
 };
 
 type ToolOutput = Extract<FakeToolCall, { output: unknown }>["output"];
 
 const showWorkout = (): FakeToolCall => ({
-  input: { workout_id: SESSION_ID },
+  input: { workout_id: WORKOUT_ID },
   name: "show_workout",
-  output: { workout_id: SESSION_ID },
+  output: { workout_id: WORKOUT_ID },
 });
 
 /** The same card under its old name, as an older Conversation holds it. */
-const showSession = (): FakeToolCall => ({
-  input: { workout_session_id: SESSION_ID },
+const showOldWorkout = (): FakeToolCall => ({
+  input: { workout_session_id: WORKOUT_ID },
   name: "show_workout_session",
-  output: { workout_session_id: SESSION_ID },
+  output: { workout_session_id: WORKOUT_ID },
 });
 
 /** Both tools, for what a result under either name draws. */
 const BOTH_NAMES = [
   { call: showWorkout, tool: "show_workout" },
-  { call: showSession, tool: "show_workout_session" },
+  { call: showOldWorkout, tool: "show_workout_session" },
 ];
 
 const { EXPO_PUBLIC_API_URL } = process.env;
@@ -280,9 +280,9 @@ describe.each([
     failed: "Couldn't load this Workout",
     gone: "This Workout isn't available anymore.",
     inProgress: "In progress",
-    label: "Workout session-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms",
+    label: "Workout workout-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms",
     labelWithRecord:
-      "Workout session-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms. Personal record: Bench press, 100 kilograms × 5 reps",
+      "Workout workout-1, Thu, Oct 8, 1h 0min, 2 sets, 1,000 kilograms. Personal record: Bench press, 100 kilograms × 5 reps",
     loading: "Loading workout",
     name: "English",
     poundsRecord: "Bench press, 220.46 pounds × 5 reps",
@@ -297,9 +297,9 @@ describe.each([
     gone: "Це тренування більше недоступне.",
     inProgress: "Триває",
     label:
-      "Workout session-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів",
+      "Workout workout-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів",
     labelWithRecord:
-      "Workout session-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів. Особистий рекорд: Bench press, 100 кілограмів × 5 повторень",
+      "Workout workout-1, чт, 8 жовт., 1 год 0 хв, 2 підходи, 1 000 кілограмів. Особистий рекорд: Bench press, 100 кілограмів × 5 повторень",
     loading: "Завантаження тренування",
     name: "Ukrainian",
     poundsRecord: "Bench press, 220,46 фунта × 5 повторень",
@@ -307,7 +307,7 @@ describe.each([
     send: "Надіслати повідомлення",
     tryAgain: "Спробувати ще раз",
   },
-])("the Workout Session card in $name", (copy) => {
+])("the Workout card in $name", (copy) => {
   beforeEach(() => {
     setDeviceLanguages([copy.device]);
   });
@@ -336,10 +336,10 @@ describe.each([
   };
 
   it("is announced as workout, never workout_session, in every send", async () => {
-    seedSession();
+    seedWorkout();
     await mount();
     await ask(showWorkout());
-    await ask(showSession());
+    await ask(showOldWorkout());
 
     expect(fakeArnold.sent).toHaveLength(2);
 
@@ -358,13 +358,13 @@ describe.each([
     { output: { workout_id: 7 }, result: "an id that isn't text" },
     { output: { plan_id: "plan-1" }, result: "a plan_id alone" },
     {
-      output: { plan_id: null, workout_id: SESSION_ID },
+      output: { plan_id: null, workout_id: WORKOUT_ID },
       result: "a plan_id it can't read",
     },
   ])(
     "draws nothing for a show_workout result with $result",
     async (malformed) => {
-      seedSession();
+      seedWorkout();
       await mount();
       await ask({ name: "show_workout", output: malformed.output });
 
@@ -379,7 +379,7 @@ describe.each([
   it.each(BOTH_NAMES)(
     "shows a $tool result's Workout as History's row, outside Arnold's bubble, opening its Workout Summary",
     async ({ call }) => {
-      seedSession();
+      seedWorkout();
       await mount();
       await ask(call());
 
@@ -387,7 +387,7 @@ describe.each([
         WORKOUT_CARD
       );
 
-      expect(within(card).getByText(`Workout ${SESSION_ID}`)).toBeTruthy();
+      expect(within(card).getByText(`Workout ${WORKOUT_ID}`)).toBeTruthy();
       expect(within(card).queryByText(copy.record)).toBeNull();
       expect(within(card).queryAllByRole("button")).toHaveLength(0);
       expect(card.props.accessibilityRole).toBe("button");
@@ -400,13 +400,13 @@ describe.each([
       await fireEvent.press(card);
 
       expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-        `/workouts/${SESSION_ID}/summary`,
+        `/workouts/${WORKOUT_ID}/summary`,
       ]);
     }
   );
 
-  it("shows the PR badge, read by VoiceOver, for a session that earned a Personal record", async () => {
-    seedSession();
+  it("shows the PR badge, read by VoiceOver, for a workout that earned a Personal record", async () => {
+    seedWorkout();
     earnRecord();
     await mount();
     await ask(showWorkout());
@@ -417,8 +417,8 @@ describe.each([
     expect(spaced(card.props.accessibilityLabel)).toBe(copy.labelWithRecord);
   });
 
-  it("opens an open Workout Session's own screen", async () => {
-    seedSession({ finished: false });
+  it("opens an open Workout's own screen", async () => {
+    seedWorkout({ finished: false });
     await mount();
     await ask(showWorkout());
 
@@ -432,18 +432,18 @@ describe.each([
     await fireEvent.press(card);
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/plans/plan-1/routines/routine-of-${SESSION_ID}/workouts/${SESSION_ID}`,
+      `/plans/plan-1/routines/routine-of-${WORKOUT_ID}/workouts/${WORKOUT_ID}`,
     ]);
   });
 
-  it("says an open session discarded elsewhere is gone, once the open session is read again", async () => {
-    seedSession({ finished: false });
+  it("says an open workout discarded elsewhere is gone, once the open workout is read again", async () => {
+    seedWorkout({ finished: false });
     await mount();
     await ask(showWorkout());
 
     expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
 
-    backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
+    backend.workouts = backend.workouts.filter(({ id }) => id !== WORKOUT_ID);
     await queryClient.invalidateQueries({ queryKey: ["open-workout"] });
     await settle(queryClient);
 
@@ -451,8 +451,8 @@ describe.each([
     expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
   });
 
-  it("shows its skeleton while the session loads", async () => {
-    seedSession();
+  it("shows its skeleton while the workout loads", async () => {
+    seedWorkout();
     const release = fakePublicApi.pause("GET /v1/workouts/{id}");
     await mount();
     await ask(showWorkout(), { settles: false });
@@ -473,7 +473,7 @@ describe.each([
     expect(screen.getByTestId(WORKOUT_CARD)).toBeTruthy();
   });
 
-  it("says a deleted session is gone, with nothing to open", async () => {
+  it("says a deleted workout is gone, with nothing to open", async () => {
     await mount();
     await ask(showWorkout());
 
@@ -482,11 +482,11 @@ describe.each([
     expect(screen.queryByTestId(WORKOUT_CARD)).toBeNull();
   });
 
-  it("says a session that's another User's is gone", async () => {
+  it("says a workout that's another User's is gone", async () => {
     backend.seed({
       exercises: [{ name: "Bench Press", sets: [5] }],
       finished: true,
-      id: SESSION_ID,
+      id: WORKOUT_ID,
       userId: "user_someone_else",
     });
     await mount();
@@ -495,12 +495,12 @@ describe.each([
     expect(screen.getByText(copy.gone)).toBeTruthy();
   });
 
-  it("offers Try Again when the read of a session ended elsewhere fails", async () => {
-    seedSession({ finished: false });
+  it("offers Try Again when the read of a workout ended elsewhere fails", async () => {
+    seedWorkout({ finished: false });
     await mount();
     await ask(showWorkout());
 
-    backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
+    backend.workouts = backend.workouts.filter(({ id }) => id !== WORKOUT_ID);
     fakePublicApi.failNext("GET /v1/workouts/{id}", { status: 503 });
     await queryClient.invalidateQueries({ queryKey: ["open-workout"] });
     await settle(queryClient);
@@ -516,13 +516,13 @@ describe.each([
   });
 
   it("reads the Personal records in History's own unit", async () => {
-    seedSession();
+    seedWorkout();
     earnRecord();
     await mount();
     await ask(showWorkout());
 
-    // The measurement system switched after the session was read: History's
-    // next read answers its records in pounds, the session's stays in kg.
+    // The measurement system switched after the Workout was read: History's
+    // next read answers its records in pounds, the Workout's stays in kg.
     backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
 
     for (const record of backend.personalRecords) {
@@ -540,7 +540,7 @@ describe.each([
   });
 
   it("fails with Try Again, which reads it again", async () => {
-    seedSession();
+    seedWorkout();
     fakePublicApi.failNext("GET /v1/workouts/{id}", { status: 503 });
     await mount();
     await ask(showWorkout());
@@ -559,7 +559,7 @@ describe.each([
   it.each(BOTH_NAMES)(
     "shows a $tool result's Workout as it is now in a reopened Conversation, a deleted one as gone",
     async ({ call }) => {
-      seedSession();
+      seedWorkout();
       await mount();
       await ask(call());
 
@@ -576,7 +576,7 @@ describe.each([
       ).toBe(copy.label);
 
       await screen.unmount();
-      backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
+      backend.workouts = backend.workouts.filter(({ id }) => id !== WORKOUT_ID);
       await mount();
 
       await waitFor(() => {
@@ -587,10 +587,10 @@ describe.each([
   );
 });
 
-describe("the Workout Session card on a British device", () => {
+describe("the Workout card on a British device", () => {
   it("follows the device's region, as History does", async () => {
     setDeviceLanguages(["en-GB"]);
-    seedSession();
+    seedWorkout();
     await mount();
     fakeArnold.callToolsNextTurn([showWorkout()]);
     const user = userEvent.setup();
@@ -601,7 +601,7 @@ describe("the Workout Session card on a British device", () => {
     });
 
     expect(screen.getByTestId(WORKOUT_CARD).props.accessibilityLabel).toBe(
-      "Workout session-1, Thu 8 Oct, 1h 0min, 2 sets, 1,000 kilograms"
+      "Workout workout-1, Thu 8 Oct, 1h 0min, 2 sets, 1,000 kilograms"
     );
   });
 });

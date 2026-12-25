@@ -1,7 +1,7 @@
 import type { ApiError } from "@fitme/api-client";
 /**
- * The fake Public API's Workout Sessions under the Routine name (ADR 0029),
- * through the real client: every Workout Session read and the Plan Update name
+ * The fake Public API's Workouts under the Routine name (ADR 0029),
+ * through the real client: every Workout read and the Plan Update name
  * their Routine under `routine` and never under the old `workout`, and a start
  * takes `routine_id` and refuses `workout_id`, so a screen still on the old
  * names fails its test.
@@ -40,14 +40,14 @@ const failure = async (pending: Promise<unknown>) => {
   return null;
 };
 
-describe("the fake's Workout Sessions under the Routine name", () => {
+describe("the fake's Workouts under the Routine name", () => {
   it("starts from routine_id and names the Routine under routine alone", async () => {
     const started = await start({ routine_id: "day-a" });
 
     expect(started.response.status).toBe(201);
     expect(started.data?.data.routine).toEqual(DAY_A);
     expect(started.data?.data).not.toHaveProperty("workout");
-    expect(backend.sessions.map(({ routine_id }) => routine_id)).toEqual([
+    expect(backend.workouts.map(({ routine_id }) => routine_id)).toEqual([
       "day-a",
     ]);
   });
@@ -61,10 +61,10 @@ describe("the fake's Workout Sessions under the Routine name", () => {
 
     expect(refused?.status).toBe(400);
     expect(refused?.code).toBe("invalid_request");
-    expect(backend.sessions).toEqual([]);
+    expect(backend.workouts).toEqual([]);
   });
 
-  it("answers every Workout Session read and the Plan Update with routine and no workout", async () => {
+  it("answers every Workout read and the Plan Update with `routine` and no `workout`", async () => {
     const started = await start({ routine_id: "day-a" });
     const id = started.data?.data.id ?? "";
     const params = { params: { path: { id } } };

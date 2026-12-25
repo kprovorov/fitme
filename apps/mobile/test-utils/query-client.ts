@@ -89,7 +89,7 @@ export const until = async (condition: () => boolean) => {
  * Waits until nothing is fetching, mutating or queued to notify observers and
  * `isIdle` holds, one macrotask at a time inside `act`. Idle has to hold on two ticks in a row:
  * react-query renders a response a tick after it lands, and that render can
- * start the next query (a row's Exercise lookup once a session's rows arrive).
+ * start the next query (a row's Exercise lookup once a Workout's rows arrive).
  *
  * Counts ticks rather than milliseconds, so a busy machine makes it slower but
  * never fails it, unlike `waitFor`'s 1 s limit. Real timers only: under fake

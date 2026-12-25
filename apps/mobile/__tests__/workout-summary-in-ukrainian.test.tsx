@@ -1,7 +1,7 @@
 /**
  * The Workout Summary on a Ukrainian device: the real screen under the root
- * layout's language sync, with the Workout Session read answering a seeded
- * session and the fake Library naming the Exercises. The History tab's
+ * layout's language sync, with the Workout read answering a seeded
+ * Workout and the fake Library naming the Exercises. The History tab's
  * Ukrainian coverage is in `history-screen.test.tsx`.
  */
 import { setDeviceConventions } from "@fitme/i18n";
@@ -28,7 +28,7 @@ import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import { InAppLanguage } from "~/test-utils/in-app-language";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
-const mockSessions: { current: Workout[] } = { current: [] };
+const mockWorkouts: { current: Workout[] } = { current: [] };
 
 // The Summary's route params: the celebration unless a test says otherwise.
 const mockParams: { current: Record<string, string> } = { current: {} };
@@ -54,7 +54,7 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("~/hooks/queries/workouts", () => ({
-  useWorkoutQuery: () => ({ data: mockSessions.current[0] }),
+  useWorkoutQuery: () => ({ data: mockWorkouts.current[0] }),
 }));
 
 // This Week reads History and the Weekly goals, which this file doesn't
@@ -109,7 +109,7 @@ const exercise = (
   })),
 });
 
-const session = (
+const workout = (
   id: string,
   start: Date,
   minutes: number,
@@ -131,7 +131,7 @@ const session = (
 };
 
 // 3 Exercises, 5 sets and 1,370 kg, for 1 h 5 min.
-const longSession = session("session-1", startedAt, 65, [
+const longWorkout = workout("workout-1", startedAt, 65, [
   exercise("bench-press", 1, [
     [10, 50],
     [10, 50],
@@ -144,7 +144,7 @@ const longSession = session("session-1", startedAt, 65, [
 ]);
 
 // `1 370 кілограмів`, with Ukrainian's no-break space between thousands.
-const LONG_SESSION_VOLUME = /^Обсяг: 1\s370 кілограмів$/u;
+const LONG_WORKOUT_VOLUME = /^Обсяг: 1\s370 кілограмів$/u;
 
 // The Summary's first render loads its whole module graph, which can take
 // more than Jest's default 5 s on a busy machine.
@@ -163,8 +163,8 @@ const mount = async (children: ReactNode) => {
 };
 
 beforeEach(() => {
-  mockParams.current = { celebrate: "true", workoutId: "session-1" };
-  mockSessions.current = [longSession];
+  mockParams.current = { celebrate: "true", workoutId: "workout-1" };
+  mockWorkouts.current = [longWorkout];
   serveExercises([
     fakeExercise("bench-press", {
       name: "Bench Press",
@@ -190,7 +190,7 @@ describe("the Workout Summary in Ukrainian", () => {
     // Its Routine is gone: History's untitled-Workout name.
     expect(screen.getByText("Тренування")).toBeTruthy();
     expect(screen.getByLabelText("Тривалість: 1 год 5 хв")).toBeTruthy();
-    expect(screen.getByLabelText(LONG_SESSION_VOLUME)).toBeTruthy();
+    expect(screen.getByLabelText(LONG_WORKOUT_VOLUME)).toBeTruthy();
     expect(screen.getByLabelText("Вправи: 3 вправи")).toBeTruthy();
     expect(screen.getByLabelText("Підходи: 5 підходів")).toBeTruthy();
     // The Exercise rows name their Exercises in the App language.
@@ -200,9 +200,9 @@ describe("the Workout Summary in Ukrainian", () => {
   });
 
   it("reads a row's Personal record the way History's row does", async () => {
-    mockSessions.current = [
+    mockWorkouts.current = [
       {
-        ...longSession,
+        ...longWorkout,
         personal_records: [
           {
             exercise_slug: "bench-press",

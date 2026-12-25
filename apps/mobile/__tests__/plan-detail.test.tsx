@@ -173,11 +173,11 @@ const seedActivePlan = (overrides: Partial<SeedPlan> = {}) => {
   });
 };
 
-/** The User's open Workout Session, of `routineId`, started `ago` ms ago. */
-const seedOpenSession = (routineId: string, ago = 0) => {
-  backend.sessions.push({
+/** The User's open Workout, of `routineId`, started `ago` ms ago. */
+const seedOpenWorkout = (routineId: string, ago = 0) => {
+  backend.workouts.push({
     finished_at: null,
-    id: "session-1",
+    id: "workout-1",
     plan_id: "plan-1",
     started_at: new Date(Date.now() - ago).toISOString(),
     routine_id: routineId,
@@ -348,14 +348,14 @@ describe("the Plan screen, in English", () => {
     expect(mockPush).toHaveBeenCalledWith("/plans/plan-1/routines/routine-2");
   });
 
-  it("keeps the open session's timer bar on its own Routine's row", async () => {
+  it("keeps the open workout's timer bar on its own Routine's row", async () => {
     seedActivePlan();
-    seedOpenSession("routine-1", HOUR_MS + 2 * 60_000);
+    seedOpenWorkout("routine-1", HOUR_MS + 2 * 60_000);
     await mount();
 
     expect(
       screen.getByTestId(
-        "link:/plans/plan-1/routines/routine-1/workouts/session-1"
+        "link:/plans/plan-1/routines/routine-1/workouts/workout-1"
       )
     ).toBeTruthy();
     expect(screen.getAllByText("To Workout")).toHaveLength(1);
@@ -1047,12 +1047,12 @@ describe("the Plan screen's reads and writes", () => {
     expect(screen.queryByText("Upper A")).toBeNull();
   });
 
-  it("shows a Workout Session started elsewhere once pulled to refresh", async () => {
+  it("shows a Workout started elsewhere once pulled to refresh", async () => {
     seedActivePlan();
     await mount();
     expect(screen.queryByText("To Workout")).toBeNull();
 
-    seedOpenSession("routine-1", 60_000);
+    seedOpenWorkout("routine-1", 60_000);
     await pullToRefresh();
 
     expect(
@@ -1060,9 +1060,9 @@ describe("the Plan screen's reads and writes", () => {
     ).toBeTruthy();
   });
 
-  it("recovers from a failed first read of the open Workout Session", async () => {
+  it("recovers from a failed first read of the open Workout", async () => {
     seedActivePlan();
-    seedOpenSession("routine-1", 60_000);
+    seedOpenWorkout("routine-1", 60_000);
     fakePublicApi.failNext(
       "GET /v1/workouts",
       { status: 500 },

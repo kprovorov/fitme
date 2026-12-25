@@ -127,13 +127,13 @@ const originalTimeZone = process.env.TZ;
 
 let seeded = 0;
 
-/** A finished 45-minute Workout Session started at `local`, one set logged. */
+/** A finished 45-minute Workout started at `local`, one set logged. */
 const workoutAt = (local: string, reps = 10) => {
   seeded += 1;
-  const id = `session-${seeded}`;
+  const id = `workout-${seeded}`;
   const start = kyiv(local);
 
-  backend.sessions.push({
+  backend.workouts.push({
     finished_at: new Date(start.getTime() + 45 * MINUTE_MS).toISOString(),
     id,
     plan_id: "plan-1",
@@ -145,7 +145,7 @@ const workoutAt = (local: string, reps = 10) => {
     exercise_slug: "squat",
     id: `${id}-e1`,
     order: 1,
-    workout_session_id: id,
+    workout_id: id,
   });
   backend.sets.push({
     id: `${id}-e1-s1`,
@@ -156,7 +156,7 @@ const workoutAt = (local: string, reps = 10) => {
     rest_recommended: null,
     weight_completed: 50,
     weight_recommended: 50,
-    workout_session_exercise_id: `${id}-e1`,
+    workout_exercise_id: `${id}-e1`,
   });
 };
 
@@ -313,7 +313,7 @@ describe("the week strip on the Workout tab", () => {
     expect(dayStates()[3]).toBe("trainedToday");
   });
 
-  it("doesn't count a finished Workout Session with nothing logged", async () => {
+  it("doesn't count a finished Workout with nothing logged", async () => {
     seedActivePlan();
     workoutAt("2026-12-08T08:00", 0);
     await mount();

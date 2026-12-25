@@ -25,7 +25,7 @@ const contentSchema = z.looseObject({
   plan: z.looseObject({
     routines: z.array(z.looseObject({ name: z.string() })),
   }),
-  workoutSessions: z.array(z.looseObject({ finished_at: z.string() })),
+  workouts: z.array(z.looseObject({ finished_at: z.string() })),
 });
 
 let loaded: ReturnType<typeof loadMarketingContent>;
@@ -134,7 +134,7 @@ describe("the Workout tab Scene", () => {
     }
   );
 
-  it("serves the active Plan, every finished session, the streak and no open session", async () => {
+  it("serves the active Plan, every finished workout, the streak and no open workout", async () => {
     const { content, origin, pick } = await start("uk");
     pick();
 
@@ -153,15 +153,15 @@ describe("the Workout tab Scene", () => {
     expect(goals).toMatchObject({ streak: 4 });
   });
 
-  it("refuses an open session, which would show Continue, and a week with none", async () => {
+  it("refuses an open workout, which would show Continue, and a week with none", async () => {
     const opened = await start("en", (content) => ({
       ...content,
-      workoutSessions: content.workoutSessions.map((session, index) =>
-        index === 0 ? { ...session, finished_at: null } : session
+      workouts: content.workouts.map((workout, index) =>
+        index === 0 ? { ...workout, finished_at: null } : workout
       ),
     }));
 
-    expect(opened.pick).toThrow("so it can't have an open session");
+    expect(opened.pick).toThrow("so it can't have an open workout");
     await server?.close();
 
     const untrained = await start("en", (content) => ({
@@ -169,6 +169,6 @@ describe("the Workout tab Scene", () => {
       capturedAt: "2026-12-21T09:41:00.000Z",
     }));
 
-    expect(untrained.pick).toThrow("needs a Routine and a session this week");
+    expect(untrained.pick).toThrow("needs a Routine and a workout this week");
   });
 });

@@ -1,9 +1,9 @@
 /**
  * The Workout Summary's records (FIT-971): "New Records" in the celebration
- * and "Records" in the History entry, a row per Personal record the session
+ * and "Records" in the History entry, a row per Personal record the Workout
  * earned in its Exercise order, each with its Exercise's name and its result
- * in the session's own unit, read by VoiceOver with the unit spelled out. The
- * records and the Exercise rows' PR badges come from the session's own read,
+ * in the Workout's own unit, read by VoiceOver with the unit spelled out. The
+ * records and the Exercise rows' PR badges come from the Workout's own read,
  * never History's. Mounts the real screens on the real expo-router over the
  * fake Public API, in English and Ukrainian; the SwiftUI-backed primitives
  * are swapped for plain stand-ins.
@@ -117,7 +117,7 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
 }));
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
 const SUMMARY = "/workouts/s1/summary";
 const CELEBRATION = `${SUMMARY}?celebrate=true`;
 const HISTORY = "/history";
@@ -225,7 +225,7 @@ const weigh = (id: string, weight: number | null) => {
 /** The records' rows, top to bottom. */
 const recordRows = () => screen.queryAllByTestId(SUMMARY_RECORD_ROW);
 
-/** What a language shows and reads, for the same seeded session. */
+/** What a language shows and reads, for the same seeded Workout. */
 interface Expected {
   bench: { name: string; result: string; spoken: string };
   benchExerciseRow: string;
@@ -340,12 +340,12 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     setDeviceLanguages(deviceLanguages);
   });
 
-  describe("a finished session with its records", () => {
+  describe("a finished workout with its records", () => {
     beforeEach(() => {
       backend.seedProfile(FAKE_USER_ID);
       // Squat, Pull Up and Bench Press earned records; Row didn't. The API
       // answers the records by slug (bench-press, pull-up, squat), the
-      // session's order is Squat, Pull Up, Bench Press.
+      // Workout's order is Squat, Pull Up, Bench Press.
       backend.seed({
         exercises: [
           { name: "Squat", sets: [5] },
@@ -367,26 +367,26 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
           kind: "weight",
           reps: 5,
           weight: 52.5,
-          workout_session_id: "s1",
+          workout_id: "s1",
         },
         {
           exercise_slug: "pull-up",
           kind: "reps",
           reps: 12,
           weight: 0,
-          workout_session_id: "s1",
+          workout_id: "s1",
         },
         {
           exercise_slug: "squat",
           kind: "weight",
           reps: 5,
           weight: 100,
-          workout_session_id: "s1",
+          workout_id: "s1",
         }
       );
     });
 
-    it("lists a weighted and a bodyweight record in the session's Exercise order, under Records", async () => {
+    it("lists a weighted and a bodyweight record in the workout's Exercise order, under Records", async () => {
       await open(SUMMARY);
 
       expect(
@@ -428,7 +428,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       expect(recordRows()).toHaveLength(3);
     });
 
-    it("draws the records and the PR badges from the session's own read, History unread", async () => {
+    it("draws the records and the PR badges from the workout's own read, History unread", async () => {
       await open(SUMMARY);
 
       expect(fakePublicApi.count("GET /v1/workouts", HISTORY_READ)).toBe(0);
@@ -458,7 +458,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     });
   });
 
-  it("writes the records' weights in the session's own unit", async () => {
+  it("writes the records' weights in the workout's own unit", async () => {
     backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });
     backend.seed({
       exercises: [{ name: "Squat", sets: [5] }],
@@ -472,7 +472,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       kind: "weight",
       reps: 5,
       weight: 100,
-      workout_session_id: "s1",
+      workout_id: "s1",
     });
     await open(SUMMARY);
 
@@ -521,7 +521,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     });
 
     const finishInApp = async () => {
-      await open("/", ROUTINE, SESSION);
+      await open("/", ROUTINE, WORKOUT);
       await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
       await settle(queryClient);
       expect(pathname).toBe(SUMMARY);
@@ -550,7 +550,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       expect(row.props.accessibilityLabel).toBe(expected.squatFinished.spoken);
     });
 
-    it("shows none for a first Workout Session ever, its result the baseline", async () => {
+    it("shows none for a first Workout ever, its result the baseline", async () => {
       await finishInApp();
 
       expect(screen.queryByTestId(SUMMARY_RECORDS)).toBeNull();

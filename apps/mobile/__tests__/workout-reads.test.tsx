@@ -1,6 +1,6 @@
 /**
- * The Workout Session screen, the Workout Session Exercise screen and the
- * Workout Summary read the Workout Session through the Public API
+ * The Workout screen, the Workout Exercise screen and the
+ * Workout Summary read the Workout through the Public API
  * (`GET /v1/workouts/{id}`, FIT-543): what each shows,
  * where each links, the answers of Start and Finish shown with no second
  * read, and a failed read with and without one already shown.
@@ -143,7 +143,7 @@ const PLAN_UPDATE = "GET /v1/workouts/{id}/plan-update";
 const LIST = "GET /v1/workouts";
 const IN_PROGRESS = { status: "in_progress" };
 
-const SESSION_LOAD_ERROR = "Couldn't Load Workout";
+const WORKOUT_LOAD_ERROR = "Couldn't Load Workout";
 
 const EXERCISE_LOAD_ERROR = "Couldn't Load Exercise";
 
@@ -157,7 +157,7 @@ const BENCH_PRESS = /^Bench Press/u;
 
 const TROPHY = "symbol:trophy.fill";
 
-const SESSION_SCREEN = "/plans/plan-1/routines/routine-1/workouts/s1";
+const WORKOUT_SCREEN = "/plans/plan-1/routines/routine-1/workouts/s1";
 
 // Each test mounts a whole screen and steps through many requests.
 jest.setTimeout(30_000);
@@ -172,8 +172,8 @@ const mount = async (children: ReactNode) => {
   await settle(queryClient);
 };
 
-const mountSession = (sessionId = "s1") =>
-  mount(<WorkoutScreen workoutId={sessionId} />);
+const mountWorkout = (workoutId = "s1") =>
+  mount(<WorkoutScreen workoutId={workoutId} />);
 
 const mountExercise = (exerciseId: string) => {
   mockParams.current = {
@@ -228,7 +228,7 @@ beforeEach(() => {
   ]);
 });
 
-describe("the Workout Session screen", () => {
+describe("the Workout screen", () => {
   beforeEach(() => {
     backend.seed({
       exercises: [
@@ -244,12 +244,12 @@ describe("the Workout Session screen", () => {
   });
 
   it("shows its Routine, Exercises and sets, read through the Public API", async () => {
-    await mountSession();
+    await mountWorkout();
 
     expect(screen.getByText("Workout s1")).toBeTruthy();
     expect(screen.getByRole("button", { name: SQUAT })).toBeTruthy();
     expect(screen.getByRole("button", { name: BENCH_PRESS })).toBeTruthy();
-    // Each set's target, in the session's unit; one of three sets logged.
+    // Each set's target, in the Workout's unit; one of three sets logged.
     expect(screen.getByText("10×100kg")).toBeTruthy();
     expect(screen.getByText("10×105kg")).toBeTruthy();
     expect(screen.getByText("5×60kg")).toBeTruthy();
@@ -259,21 +259,21 @@ describe("the Workout Session screen", () => {
     expect(fakePublicApi.count(READ)).toBe(1);
   });
 
-  it("shows weights in the unit the session answers with", async () => {
+  it("shows weights in the unit the workout answers with", async () => {
     backend.profiles[0].measurement_system = "us";
-    await mountSession();
+    await mountWorkout();
 
     expect(screen.getByText("10×100lbs")).toBeTruthy();
     expect(screen.getByText("800 lbs")).toBeTruthy();
   });
 
-  it("opens each Exercise under the session's Plan and Routine", async () => {
-    await mountSession();
+  it("opens each Exercise under the workout's Plan and Routine", async () => {
+    await mountWorkout();
 
     await fireEvent.press(screen.getByRole("button", { name: BENCH_PRESS }));
 
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `${SESSION_SCREEN}/exercises/s1-e2`,
+      `${WORKOUT_SCREEN}/exercises/s1-e2`,
     ]);
   });
 
@@ -286,7 +286,7 @@ describe("the Workout Session screen", () => {
       planId: null,
       routineId: null,
     });
-    await mountSession();
+    await mountWorkout();
 
     expect(screen.getByText(SQUAT)).toBeTruthy();
     expect(screen.queryByRole("button", { name: SQUAT })).toBeNull();
@@ -294,9 +294,9 @@ describe("the Workout Session screen", () => {
 
   it("shows the load error with nothing read, and Try Again reads it again", async () => {
     fakePublicApi.failNext(READ, { status: 500 });
-    await mountSession();
+    await mountWorkout();
 
-    expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
+    expect(screen.getByText(WORKOUT_LOAD_ERROR)).toBeTruthy();
     expect(screen.getByText(CONNECTION_LINE)).toBeTruthy();
     expect(screen.queryByText("Workout s1")).toBeNull();
 
@@ -304,20 +304,20 @@ describe("the Workout Session screen", () => {
     await settle(queryClient);
 
     expect(screen.getByText("Workout s1")).toBeTruthy();
-    expect(screen.queryByText(SESSION_LOAD_ERROR)).toBeNull();
+    expect(screen.queryByText(WORKOUT_LOAD_ERROR)).toBeNull();
   });
 
   it("gives the wait when the read is rate limited", async () => {
     fakePublicApi.failNext(READ, { retryAfterSeconds: 12, status: 429 });
-    await mountSession();
+    await mountWorkout();
 
-    expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
+    expect(screen.getByText(WORKOUT_LOAD_ERROR)).toBeTruthy();
     expect(screen.getByText(RATE_LIMITED)).toBeTruthy();
     expect(screen.queryByText(CONNECTION_LINE)).toBeNull();
   });
 
-  it("keeps the session on screen when a refresh fails", async () => {
-    await mountSession();
+  it("keeps the workout on screen when a refresh fails", async () => {
+    await mountWorkout();
     fakePublicApi.failNext(READ, "network");
 
     await act(async () => {
@@ -328,23 +328,23 @@ describe("the Workout Session screen", () => {
     expect(fakePublicApi.count(READ)).toBe(2);
     expect(screen.getByText("Workout s1")).toBeTruthy();
     expect(screen.getByText("10×100kg")).toBeTruthy();
-    expect(screen.queryByText(SESSION_LOAD_ERROR)).toBeNull();
+    expect(screen.queryByText(WORKOUT_LOAD_ERROR)).toBeNull();
   });
 
-  it("shows another User's Workout Session as the load error", async () => {
+  it("shows another User's Workout as the load error", async () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [5] }],
       id: "theirs",
       userId: "user_other",
     });
-    await mountSession("theirs");
+    await mountWorkout("theirs");
 
-    expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
+    expect(screen.getByText(WORKOUT_LOAD_ERROR)).toBeTruthy();
     expect(screen.queryByText("Workout theirs")).toBeNull();
   });
 });
 
-describe("the Workout Session Exercise screen", () => {
+describe("the Workout Exercise screen", () => {
   beforeEach(() => {
     backend.seed({
       exercises: [
@@ -358,7 +358,7 @@ describe("the Workout Session Exercise screen", () => {
     setSet("s1-e2-s2", { reps_recommended: 8, weight_recommended: 65 });
   });
 
-  it("shows its Exercise's sets and targets, picked from the session's read", async () => {
+  it("shows its Exercise's sets and targets, picked from the workout's read", async () => {
     await mountExercise("s1-e2");
 
     expect(screen.getByText("Bench Press")).toBeTruthy();
@@ -369,7 +369,7 @@ describe("the Workout Session Exercise screen", () => {
     expect(fakePublicApi.count(READ)).toBe(1);
   });
 
-  it("shows the load error for an Exercise the session no longer has", async () => {
+  it("shows the load error for an Exercise the workout no longer has", async () => {
     await mountExercise("s1-e9");
 
     expect(screen.getByText(EXERCISE_LOAD_ERROR)).toBeTruthy();
@@ -411,7 +411,7 @@ describe("the Workout Session Exercise screen", () => {
 
 describe("the Workout Summary", () => {
   beforeEach(() => {
-    // An earlier finished session: Bench Press at 60 kg, Squat at 120 kg.
+    // An earlier finished Workout: Bench Press at 60 kg, Squat at 120 kg.
     backend.seed({
       exercises: [
         { name: "Bench Press", sets: [5] },
@@ -438,7 +438,7 @@ describe("the Workout Summary", () => {
     setSet("s1-e2-s1", { weight_completed: 100 });
   });
 
-  it("shows the finished session's stats, read through the Public API", async () => {
+  it("shows the finished workout's stats, read through the Public API", async () => {
     await mountSummary();
 
     // Opened with no celebration param: the History entry.
@@ -455,7 +455,7 @@ describe("the Workout Summary", () => {
     expect(fakePublicApi.count(READ)).toBe(1);
   });
 
-  it("opens its Exercises under the session's Plan and Routine", async () => {
+  it("opens its Exercises under the workout's Plan and Routine", async () => {
     await mountSummary();
 
     await fireEvent.press(screen.getByLabelText("Squat, 1 set"));
@@ -466,8 +466,8 @@ describe("the Workout Summary", () => {
   });
 
   it("opens no Exercise once its Plan and Routine are gone", async () => {
-    backend.sessions[1].plan_id = null;
-    backend.sessions[1].routine_id = null;
+    backend.workouts[1].plan_id = null;
+    backend.workouts[1].routine_id = null;
     await mountSummary();
 
     const squat = screen.getByLabelText("Squat, 1 set");
@@ -481,7 +481,7 @@ describe("the Workout Summary", () => {
     fakePublicApi.failNext(READ, { status: 500 });
     await mountSummary();
 
-    expect(screen.getByText(SESSION_LOAD_ERROR)).toBeTruthy();
+    expect(screen.getByText(WORKOUT_LOAD_ERROR)).toBeTruthy();
     expect(screen.queryByRole("header", { name: "Workout s1" })).toBeNull();
 
     fakePublicApi.failNext(READ, { retryAfterSeconds: 12, status: 429 });
@@ -499,7 +499,7 @@ describe("the Workout Summary", () => {
 
 describe("the Workout Summary's Personal records", () => {
   /** Finishes `s1` through the Public API, which awards its Personal records. */
-  const finishSession = async () => {
+  const finishWorkout = async () => {
     await publicApi().POST("/v1/workouts/{id}/finish", {
       params: { path: { id: "s1" } },
     });
@@ -512,7 +512,7 @@ describe("the Workout Summary's Personal records", () => {
         within(screen.getByLabelText(label)).queryAllByTestId(TROPHY).length > 0
     );
 
-  /** The Exercises History's read says the session earned a record for. */
+  /** The Exercises History's read says the Workout earned a record for. */
   const historyRecords = async () => {
     const { workouts } = await fetchWorkoutHistory();
 
@@ -523,7 +523,7 @@ describe("the Workout Summary's Personal records", () => {
     );
   };
 
-  it("shows no trophy on a first-ever Workout Session, as History shows no record", async () => {
+  it("shows no trophy on a first-ever Workout, as History shows no record", async () => {
     backend.seed({
       exercises: [
         { name: "Bench Press", sets: [5, 5] },
@@ -535,7 +535,7 @@ describe("the Workout Summary's Personal records", () => {
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
     setSet("s1-e2-s1", { weight_completed: 100 });
-    await finishSession();
+    await finishWorkout();
 
     await mountSummary();
 
@@ -567,7 +567,7 @@ describe("the Workout Summary's Personal records", () => {
     setSet("s1-e1-s1", { weight_completed: 60 });
     setSet("s1-e1-s2", { weight_completed: 70 });
     setSet("s1-e2-s1", { weight_completed: 100 });
-    await finishSession();
+    await finishWorkout();
 
     await mountSummary();
 
@@ -594,7 +594,7 @@ describe("the Workout Summary's Personal records", () => {
       routineId: "routine-1",
     });
     setSet("s1-e1-s1", { weight_completed: 60 });
-    await finishSession();
+    await finishWorkout();
 
     await mountSummary();
 
@@ -652,14 +652,14 @@ const signOutDuringWrite = async (next: string | null) => {
 };
 
 describe("start and Finish", () => {
-  it("opens the Workout Session on Start's answer, with no second read", async () => {
+  it("opens the Workout on Start's answer, with no second read", async () => {
     await mountLegDay();
 
     await fireEvent.press(
       screen.getByRole("button", { name: "Start Workout" })
     );
     await settle(queryClient);
-    const [started] = backend.sessions;
+    const [started] = backend.workouts;
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
       `/plans/plan-1/routines/routine-1/workouts/${started?.id}`,
     ]);
@@ -685,14 +685,14 @@ describe("start and Finish", () => {
       id: "s1",
       routineId: "routine-1",
     });
-    await mountSession();
+    await mountWorkout();
     expect(fakePublicApi.count(READ)).toBe(1);
 
     await fireEvent.press(screen.getByTestId("finish-workout-button"));
     await settle(queryClient);
 
     expect(fakePublicApi.count("POST /v1/workouts/{id}/finish")).toBe(1);
-    // It replaces the session's screen with its Summary, celebrating.
+    // It replaces the Workout's screen with its Summary, celebrating.
     expect(
       pushedRoutes().map(({ params, pathname }) => ({ params, pathname }))
     ).toEqual([
@@ -716,7 +716,7 @@ describe("start and Finish", () => {
     expect(fakePublicApi.count(READ)).toBe(1);
   });
 
-  it("opens a resumed Workout Session on Start's answer, its logged sets included, with no read", async () => {
+  it("opens a resumed Workout on Start's answer, its logged sets included, with no read", async () => {
     await mountLegDay();
     // Started on another device after the Routine screen read none open.
     backend.seed({
@@ -731,7 +731,7 @@ describe("start and Finish", () => {
     );
     await settle(queryClient);
     expect(fakePublicApi.count(START)).toBe(1);
-    expect(backend.sessions).toHaveLength(1);
+    expect(backend.workouts).toHaveLength(1);
     expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
       "/plans/plan-1/routines/routine-1/workouts/resumed",
     ]);
@@ -789,7 +789,7 @@ describe("a late Start or Finish answer", () => {
         id: "s1",
         routineId: "routine-1",
       });
-      await mountSession();
+      await mountWorkout();
       const resume = fakePublicApi.pause(FINISH);
       await fireEvent.press(screen.getByTestId("finish-workout-button"));
       await until(() => fakePublicApi.count(FINISH) === 1);
@@ -834,13 +834,13 @@ describe("a late Start or Finish answer", () => {
     }
   );
 
-  it("reads the session again instead when a newer read landed before Finish's answer", async () => {
+  it("reads the workout again instead when a newer read landed before Finish's answer", async () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [8] }],
       id: "s1",
       routineId: "routine-1",
     });
-    await mountSession();
+    await mountWorkout();
     const resume = fakePublicApi.pause(FINISH);
     await fireEvent.press(screen.getByTestId("finish-workout-button"));
     await until(() => fakePublicApi.count(FINISH) === 1);
@@ -856,7 +856,7 @@ describe("a late Start or Finish answer", () => {
     resume();
     await settle(queryClient);
 
-    // The answer isn't put over it: the session is read again, finished.
+    // The answer isn't put over it: the Workout is read again, finished.
     expect(fakePublicApi.count(READ)).toBe(reads + 1);
     expect(
       queryClient.getQueryData(useWorkoutQuery.getKey({ workoutId: "s1" }))
@@ -866,9 +866,9 @@ describe("a late Start or Finish answer", () => {
     ]);
   });
 
-  describe("a resumed Start whose session is already read", () => {
-    /** The Routine screen, then the session resumed: read, then a set logged elsewhere. */
-    const mountWithCachedSession = async () => {
+  describe("a resumed Start whose workout is already read", () => {
+    /** The Routine screen, then the Workout resumed: read, then a set logged elsewhere. */
+    const mountWithCachedWorkout = async () => {
       await mountLegDay();
       backend.seed({
         exercises: [{ name: "Squat", sets: [8, null] }],
@@ -891,7 +891,7 @@ describe("a late Start or Finish answer", () => {
         ?.exercises[0]?.sets[1]?.reps_completed;
 
     it("shows Start's answer over the read it started from, with no second read", async () => {
-      await mountWithCachedSession();
+      await mountWithCachedWorkout();
       expect(fakePublicApi.count(READ)).toBe(1);
 
       await fireEvent.press(
@@ -908,7 +908,7 @@ describe("a late Start or Finish answer", () => {
     });
 
     it("reads it again instead when a newer read landed before Start's answer", async () => {
-      await mountWithCachedSession();
+      await mountWithCachedWorkout();
       const resume = fakePublicApi.pause(START);
       await fireEvent.press(
         screen.getByRole("button", { name: "Start Workout" })
@@ -926,7 +926,7 @@ describe("a late Start or Finish answer", () => {
       await settle(queryClient);
 
       // Not put over the newer read: marked to be read again, which the
-      // session screen the Start opens does as it mounts.
+      // Workout screen the Start opens does as it mounts.
       expect(
         queryClient.getQueryState(
           useWorkoutQuery.getKey({ workoutId: "resumed" })
@@ -950,7 +950,7 @@ describe("a late Start or Finish answer", () => {
     const PROMPT = jest.mocked(showPlanUpdatePrompt);
 
     /** Squat logged where the Plan has Bench Press: a Plan Update to ask about. */
-    const mountChangedSession = async () => {
+    const mountChangedWorkout = async () => {
       backend.seedPlan({
         id: "plan-1",
         is_active: true,
@@ -968,7 +968,7 @@ describe("a late Start or Finish answer", () => {
         id: "s1",
         routineId: "routine-1",
       });
-      await mountSession();
+      await mountWorkout();
     };
 
     afterEach(() => {
@@ -976,7 +976,7 @@ describe("a late Start or Finish answer", () => {
     });
 
     it("asks about it once previewed", async () => {
-      await mountChangedSession();
+      await mountChangedWorkout();
 
       await fireEvent.press(screen.getByTestId("finish-workout-button"));
       await settle(queryClient);
@@ -991,7 +991,7 @@ describe("a late Start or Finish answer", () => {
     ])(
       "never asks, nor opens the Summary, once %s is signed in",
       async (_, next) => {
-        await mountChangedSession();
+        await mountChangedWorkout();
         const resume = fakePublicApi.pause(PLAN_UPDATE);
         await fireEvent.press(screen.getByTestId("finish-workout-button"));
         await until(() => fakePublicApi.count(PLAN_UPDATE) === 1);
@@ -1018,7 +1018,7 @@ describe("a late Start or Finish answer", () => {
     "never alerts nor opens anything when %s is signed in during a 409's re-read",
     async (_, next) => {
       await mountLegDay();
-      // Another Routine's session, opened elsewhere after the screen read none.
+      // Another Routine's Workout, opened elsewhere after the screen read none.
       backend.seed({
         exercises: [{ name: "Squat", sets: [null] }],
         id: "elsewhere",
@@ -1108,9 +1108,9 @@ describe("the set tables' Previous sets", () => {
     expect(screen.getByText("–")).toBeTruthy();
   };
 
-  it("shows each set's Previous set on the session screen, else its target", async () => {
+  it("shows each set's Previous set on the workout screen, else its target", async () => {
     seedToday();
-    await mountSession();
+    await mountWorkout();
 
     expectCells();
     // Squat and Bench Press have one; Deadlift none.
@@ -1124,15 +1124,15 @@ describe("the set tables' Previous sets", () => {
     ).toEqual(["100", "60", "140"]);
   });
 
-  it("shows them on a finished session too", async () => {
+  it("shows them on a finished workout too", async () => {
     seedToday(true);
-    await mountSession();
+    await mountWorkout();
 
     expectCells();
     expect(screen.getAllByText("previous", HIDDEN)).toHaveLength(2);
   });
 
-  it("shows them on the Workout Session Exercise screen", async () => {
+  it("shows them on the Workout Exercise screen", async () => {
     seedToday();
     await mountExercise("s1-e1");
 
@@ -1143,7 +1143,7 @@ describe("the set tables' Previous sets", () => {
 
   it("says what each second cell is to VoiceOver", async () => {
     seedToday();
-    await mountSession();
+    await mountWorkout();
 
     expect(screen.getByLabelText("Previous: 12 reps at 45 kg")).toBeTruthy();
     expect(screen.getByLabelText("Target: 10 reps at 105 kg")).toBeTruthy();
@@ -1154,7 +1154,7 @@ describe("the set tables' Previous sets", () => {
     expect(screen.getByLabelText("No previous set")).toBeTruthy();
   });
 
-  it("says what each second cell is on the Workout Session Exercise screen", async () => {
+  it("says what each second cell is on the Workout Exercise screen", async () => {
     seedToday();
     await mountExercise("s1-e3");
 

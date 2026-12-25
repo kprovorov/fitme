@@ -1,6 +1,6 @@
 /**
- * The History tab with no finished Workout Session, on the mounted-screen
- * seam: the real route and its reads (History, the open Workout Session and
+ * The History tab with no finished Workout, on the mounted-screen
+ * seam: the real route and its reads (History, the open Workout and
  * the active Plan, all through the fake Public API over the in-memory rows)
  * and Start through it, so the card's action follows what those reads
  * answered.
@@ -94,7 +94,7 @@ const LIST = "GET /v1/workouts";
 /** History's own reads of the list. */
 const FINISHED = { status: "finished" };
 
-/** The open Workout Session's read of the list. */
+/** The open Workout's read of the list. */
 const IN_PROGRESS = { limit: "1", status: "in_progress" };
 
 const PLAN: SeedPlan = {
@@ -118,11 +118,11 @@ const PLAN: SeedPlan = {
   ],
 };
 
-/** An open Workout Session of `routineId` (`null`: its Routine is gone). */
-const seedOpenSession = (routineId: string | null, name = "Upper A") => {
-  backend.sessions.push({
+/** An open Workout of `routineId` (`null`: its Routine is gone). */
+const seedOpenWorkout = (routineId: string | null, name = "Upper A") => {
+  backend.workouts.push({
     finished_at: null,
-    id: "open-session",
+    id: "open-workout",
     plan_id: routineId ? "plan-1" : null,
     started_at: "2026-10-29T09:00:00.000Z",
     routine_id: routineId,
@@ -176,8 +176,8 @@ describe("the empty History", () => {
     await fireEvent.press(button("Start Upper A"));
     await settle(queryClient);
 
-    const started = backend.sessions.find(
-      (session) => session.finished_at === null
+    const started = backend.workouts.find(
+      (workout) => workout.finished_at === null
     );
 
     expect(started?.routine_id).toBe("routine-1");
@@ -202,9 +202,9 @@ describe("the empty History", () => {
     ).toBeTruthy();
   });
 
-  it("resumes the open Workout Session first, without starting anything", async () => {
+  it("resumes the open Workout first, without starting anything", async () => {
     backend.seedPlan(structuredClone(PLAN));
-    seedOpenSession("routine-2", "Lower A");
+    seedOpenWorkout("routine-2", "Lower A");
     await mount();
 
     expect(screen.queryByRole("button", { name: START_LABEL })).toBeNull();
@@ -212,19 +212,19 @@ describe("the empty History", () => {
     await fireEvent.press(button("Resume Lower A"));
 
     expect(mockPush).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-2/workouts/open-session"
+      "/plans/plan-1/routines/routine-2/workouts/open-workout"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
 
-  it("resumes an open Workout Session with no active Plan, on its own screen once its Routine is gone", async () => {
-    seedOpenSession(null);
+  it("resumes an open Workout with no active Plan, on its own screen once its Routine is gone", async () => {
+    seedOpenWorkout(null);
     await mount();
 
     expect(screen.queryByRole("button", { name: "Create a Plan" })).toBeNull();
     await fireEvent.press(button("Resume Workout"));
 
-    expect(mockPush).toHaveBeenCalledWith("/workouts/open-session");
+    expect(mockPush).toHaveBeenCalledWith("/workouts/open-workout");
   });
 
   it.each([
@@ -247,7 +247,7 @@ describe("the empty History", () => {
     expect(mockPush).toHaveBeenCalledWith("/plans/create");
   });
 
-  it("isn't shown once a Workout Session is finished, even one with nothing logged", async () => {
+  it("isn't shown once a Workout is finished, even one with nothing logged", async () => {
     backend.seedPlan(structuredClone(PLAN));
     backend.seed({ exercises: [], finished: true, id: "empty-completion" });
     await mount();
@@ -292,7 +292,7 @@ describe("starting from the empty History", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("can't be pressed again while Start is in flight, and opens one Workout Session", async () => {
+  it("can't be pressed again while Start is in flight, and opens one Workout", async () => {
     const resumeStart = fakePublicApi.pause(START);
     await mount();
 
@@ -311,14 +311,14 @@ describe("starting from the empty History", () => {
 
     expect(fakePublicApi.count(START)).toBe(1);
     expect(
-      backend.sessions.filter((session) => session.finished_at === null)
+      backend.workouts.filter((workout) => workout.finished_at === null)
     ).toHaveLength(1);
   });
 
   it("turns into Resume when another Routine was started meanwhile, without the alert", async () => {
     await mount();
     // Started elsewhere (MCP, another device) after History was read.
-    seedOpenSession("routine-2", "Lower A");
+    seedOpenWorkout("routine-2", "Lower A");
 
     await fireEvent.press(button("Start Upper A"));
     await settle(queryClient);
@@ -326,7 +326,7 @@ describe("starting from the empty History", () => {
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
     expect(
-      backend.sessions.filter((session) => session.finished_at === null)
+      backend.workouts.filter((workout) => workout.finished_at === null)
     ).toHaveLength(1);
     expect(button("Resume Lower A")).toBeTruthy();
   });
@@ -341,7 +341,7 @@ const READS = [
   },
   {
     fail: () => fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS),
-    name: "the open Workout Session",
+    name: "the open Workout",
     pause: () => fakePublicApi.pause(LIST, IN_PROGRESS),
   },
   {
@@ -415,7 +415,7 @@ describe("the empty History's reads, rate limited", () => {
         ),
     ],
     [
-      "the open Workout Session",
+      "the open Workout",
       () =>
         fakePublicApi.failNext(
           LIST,
@@ -472,7 +472,7 @@ describe("refreshing the empty History", () => {
     ).toBeNull();
   });
 
-  it("reads the open Workout Session and the Plans again, so the action follows them", async () => {
+  it("reads the open Workout and the Plans again, so the action follows them", async () => {
     await mount();
     expect(button("Create a Plan")).toBeTruthy();
 
@@ -484,7 +484,7 @@ describe("refreshing the empty History", () => {
     expect(button("Start Upper A")).toBeTruthy();
 
     // And a Workout started elsewhere since.
-    seedOpenSession("routine-2", "Lower A");
+    seedOpenWorkout("routine-2", "Lower A");
     await pullToRefresh();
     await settle(queryClient);
 
@@ -495,7 +495,7 @@ describe("refreshing the empty History", () => {
 describe("the empty History on a Ukrainian device", () => {
   it.each([
     ["Start", () => {}, "Почати «Upper A»"],
-    ["Resume", () => seedOpenSession("routine-1"), "Продовжити «Upper A»"],
+    ["Resume", () => seedOpenWorkout("routine-1"), "Продовжити «Upper A»"],
   ])("offers %s in Ukrainian", async (_, seed, label) => {
     backend.seedPlan(structuredClone(PLAN));
     seed();

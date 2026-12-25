@@ -106,8 +106,8 @@ const LOAD_ERROR = /^Couldn't load this routine/u;
 // The blocked state's caption, whichever Routine it names.
 const FINISH_FIRST = / first$/u;
 
-// A Workout Session screen of `routine-2`.
-const ROUTINE_2_SESSION_PATH =
+// A Workout screen of `routine-2`.
+const ROUTINE_2_WORKOUT_PATH =
   /^\/plans\/plan-1\/routines\/routine-2\/workouts\//u;
 
 // A planned set's row, as VoiceOver reads it.
@@ -258,14 +258,14 @@ describe("the Routine screen", () => {
 const START = "POST /v1/workouts";
 const LIST = "GET /v1/workouts";
 
-/** The open Workout Session's read of the list. */
+/** The open Workout's read of the list. */
 const IN_PROGRESS = { limit: "1", status: "in_progress" };
 
-/** An open Workout Session of `routineId`, as left by an earlier Start. */
-const seedOpenSession = (routineId: string) => {
-  backend.sessions.push({
+/** An open Workout of `routineId`, as left by an earlier Start. */
+const seedOpenWorkout = (routineId: string) => {
+  backend.workouts.push({
     finished_at: null,
-    id: "open-session",
+    id: "open-workout",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
     routine_id: routineId,
@@ -278,7 +278,7 @@ describe("starting a workout from a Routine's screen", () => {
     ["the Next Routine", "routine-1"],
     ["an Upcoming Routine, with no Exercises", "routine-2"],
   ])(
-    "starts %s and replaces the screen with its Workout Session",
+    "starts %s and replaces the screen with its Workout",
     async (_, routineId) => {
       mockRoutineId.current = routineId;
       await mount();
@@ -288,8 +288,8 @@ describe("starting a workout from a Routine's screen", () => {
       );
       await settle(queryClient);
 
-      const started = backend.sessions.find(
-        (session) => session.routine_id === routineId
+      const started = backend.workouts.find(
+        (workout) => workout.routine_id === routineId
       );
 
       expect(started?.finished_at).toBeNull();
@@ -303,7 +303,7 @@ describe("starting a workout from a Routine's screen", () => {
     }
   );
 
-  it("reads the open Workout Session again once started, through the Public API", async () => {
+  it("reads the open Workout again once started, through the Public API", async () => {
     await mount();
     const reads = fakePublicApi.count(LIST, IN_PROGRESS);
 
@@ -351,8 +351,8 @@ describe("starting a workout from a Routine's screen", () => {
     expect(screen.getByRole("button", { name: "Start Workout" })).toBeTruthy();
   });
 
-  it("offers Continue Workout for the Routine's own open session, with no new request", async () => {
-    seedOpenSession("routine-1");
+  it("offers Continue Workout for the Routine's own open workout, with no new request", async () => {
+    seedOpenWorkout("routine-1");
     await mount();
 
     expect(screen.queryByRole("button", { name: "Start Workout" })).toBeNull();
@@ -362,7 +362,7 @@ describe("starting a workout from a Routine's screen", () => {
     await settle(queryClient);
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-1/workouts/open-session"
+      "/plans/plan-1/routines/routine-1/workouts/open-workout"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
@@ -393,9 +393,9 @@ describe("starting a workout from a Routine's screen", () => {
 });
 
 describe("starting while another Routine is in progress", () => {
-  /** Leg Day's open Workout Session, blocking every other Routine. */
+  /** Leg Day's open Workout, blocking every other Routine. */
   const seedLegDayOpen = () => {
-    seedOpenSession("routine-1");
+    seedOpenWorkout("routine-1");
   };
 
   it("disables Start, says which Routine to finish or discard first and continues it", async () => {
@@ -413,15 +413,15 @@ describe("starting while another Routine is in progress", () => {
     );
 
     expect(mockReplace).toHaveBeenCalledWith(
-      "/plans/plan-1/routines/routine-1/workouts/open-session"
+      "/plans/plan-1/routines/routine-1/workouts/open-workout"
     );
     expect(fakePublicApi.count(START)).toBe(0);
   });
 
-  it("continues a Workout Session whose Routine is gone on its own screen", async () => {
-    backend.sessions.push({
+  it("continues a Workout whose Routine is gone on its own screen", async () => {
+    backend.workouts.push({
       finished_at: null,
-      id: "orphan-session",
+      id: "orphan-workout",
       plan_id: null,
       started_at: "2026-10-29T09:00:00.000Z",
       routine_id: null,
@@ -439,7 +439,7 @@ describe("starting while another Routine is in progress", () => {
       screen.getByRole("button", { name: "Continue Workout" })
     );
 
-    expect(mockReplace).toHaveBeenCalledWith("/workouts/orphan-session");
+    expect(mockReplace).toHaveBeenCalledWith("/workouts/orphan-workout");
   });
 
   it("turns a 409 from Start into the blocked state, without the alert", async () => {
@@ -460,14 +460,14 @@ describe("starting while another Routine is in progress", () => {
     ).toBeDisabled();
     expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
     expect(
-      backend.sessions.filter(({ routine_id }) => routine_id === "routine-2")
+      backend.workouts.filter(({ routine_id }) => routine_id === "routine-2")
     ).toEqual([]);
   });
 
   it("alerts on a 409 when the re-read finds nothing to continue", async () => {
     mockRoutineId.current = "routine-2";
     await mount();
-    // Another session was open, and finished again before the re-read.
+    // Another Workout was open, and finished again before the re-read.
     fakePublicApi.failNext(START, { code: "workout_in_progress", status: 409 });
 
     await fireEvent.press(
@@ -482,15 +482,15 @@ describe("starting while another Routine is in progress", () => {
     expect(screen.queryByText(FINISH_FIRST)).toBeNull();
   });
 
-  it("starts once the other Routine's session is finished", async () => {
+  it("starts once the other Routine's workout is finished", async () => {
     seedLegDayOpen();
     mockRoutineId.current = "routine-2";
     await mount();
     expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
 
-    // Finished elsewhere; the finish flow invalidates the open Workout
-    // Session read (see the Home integration test for the whole flow).
-    const open = backend.session("open-session");
+    // Finished elsewhere; the finish flow invalidates the open
+    // Workout read (see the Home integration test for the whole flow).
+    const open = backend.workout("open-workout");
 
     if (open) {
       open.finished_at = "2026-10-29T10:00:00.000Z";
@@ -509,11 +509,11 @@ describe("starting while another Routine is in progress", () => {
     );
     await settle(queryClient);
     expect(mockReplace).toHaveBeenCalledWith(
-      expect.stringMatching(ROUTINE_2_SESSION_PATH)
+      expect.stringMatching(ROUTINE_2_WORKOUT_PATH)
     );
   });
 
-  it("re-reads the blocking session while it's open, so one finished elsewhere unblocks Start", async () => {
+  it("re-reads the blocking workout while it's open, so one finished elsewhere unblocks Start", async () => {
     // Only the poll's interval: settle() needs real timeouts.
     jest.useFakeTimers({
       doNotFake: [
@@ -540,7 +540,7 @@ describe("starting while another Routine is in progress", () => {
       expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
 
       // Finished elsewhere (MCP, another device): nothing invalidates it here.
-      const open = backend.session("open-session");
+      const open = backend.workout("open-workout");
 
       if (open) {
         open.finished_at = "2026-10-29T10:00:00.000Z";
@@ -594,7 +594,7 @@ describe("starting while another Routine is in progress", () => {
       });
       await settle(queryClient);
 
-      // A session opened elsewhere meanwhile comes back as Start's 409.
+      // A Workout opened elsewhere meanwhile comes back as Start's 409.
       expect(fakePublicApi.count(LIST, IN_PROGRESS)).toBe(reads);
     } finally {
       jest.useRealTimers();
@@ -602,9 +602,9 @@ describe("starting while another Routine is in progress", () => {
   });
 });
 
-describe("the open Workout Session's read on the Routine screen", () => {
+describe("the open Workout's read on the Routine screen", () => {
   it("shows Start loading until it has answered, never Start as if nothing were open", async () => {
-    seedOpenSession("routine-1");
+    seedOpenWorkout("routine-1");
     mockRoutineId.current = "routine-2";
     const resume = fakePublicApi.pause(LIST, IN_PROGRESS);
     queryClient = createTestQueryClient();
@@ -626,7 +626,7 @@ describe("the open Workout Session's read on the Routine screen", () => {
   });
 
   it("shows the load error and no Start when it fails with nothing read yet", async () => {
-    seedOpenSession("routine-1");
+    seedOpenWorkout("routine-1");
     mockRoutineId.current = "routine-2";
     fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS);
     await mount();
@@ -657,7 +657,7 @@ describe("the open Workout Session's read on the Routine screen", () => {
   });
 
   it("keeps the blocked Start when a later read fails", async () => {
-    seedOpenSession("routine-1");
+    seedOpenWorkout("routine-1");
     mockRoutineId.current = "routine-2";
     await mount();
     fakePublicApi.failNext(LIST, { status: 500 }, IN_PROGRESS);

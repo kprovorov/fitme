@@ -2,11 +2,11 @@
  * Arnold's Routine card (ADR 0027, ADR 0029): the real Arnold screen over the
  * fake Arnold, whose turn calls `show_routine` (or, in a Conversation saved
  * before 2.11.0, `show_workout`, whose result carried a `plan_id`), and the
- * fake Public API's Plans and Workout Sessions. That old result is never read
+ * fake Public API's Plans and Workouts. That old result is never read
  * as a Workout, which `show_workout` names now (ADR 0036). The card shows the
  * Routine as it is now, read through its Plan, in its four states; Start
- * starts a Workout Session, Continue opens its own, another Routine's open
- * session blocks Start, and a tap opens the Routine screen. Its text says
+ * starts a Workout, Continue opens its own, another Routine's open
+ * Workout blocks Start, and a tap opens the Routine screen. Its text says
  * Routine.
  */
 import {
@@ -255,14 +255,14 @@ const ANNOUNCED_CARDS = [
   "plan_proposal",
 ];
 
-/** Opens a Workout Session of `routineId`, as the API would hold it. */
-const openSessionOf = (id: string, routineId: string, routineName: string) => {
+/** Opens a Workout of `routineId`, as the API would hold it. */
+const openWorkoutOf = (id: string, routineId: string, routineName: string) => {
   backend.seed({ exercises: [], id, planId: PLAN_ID, routineId });
 
-  const session = backend.session(id);
+  const workout = backend.workout(id);
 
-  if (session) {
-    session.routineName = routineName;
+  if (workout) {
+    workout.routineName = routineName;
   }
 };
 
@@ -422,7 +422,7 @@ describe.each([
     }
   );
 
-  it("starts a Workout Session and opens it", async () => {
+  it("starts a Workout and opens it", async () => {
     await mount();
     await ask(showRoutine());
 
@@ -431,7 +431,7 @@ describe.each([
     );
     await settle(queryClient);
 
-    const started = backend.sessions.find(
+    const started = backend.workouts.find(
       ({ routine_id }) => routine_id === UPPER_A
     );
 
@@ -441,8 +441,8 @@ describe.each([
     ]);
   });
 
-  it("reads Continue for its own open Workout Session, which it opens", async () => {
-    openSessionOf("s-a", UPPER_A, "Upper A");
+  it("reads Continue for its own open Workout, which it opens", async () => {
+    openWorkoutOf("s-a", UPPER_A, "Upper A");
     await mount();
     await ask(showRoutine());
 
@@ -457,8 +457,8 @@ describe.each([
     ]);
   });
 
-  it("blocks Start while another Routine's session is open, and can open that one", async () => {
-    openSessionOf("s-b", UPPER_B, "Upper B");
+  it("blocks Start while another Routine's workout is open, and can open that one", async () => {
+    openWorkoutOf("s-b", UPPER_B, "Upper B");
     await mount();
     await ask(showRoutine());
 
@@ -609,7 +609,7 @@ describe.each([
     );
     await settle(queryClient);
 
-    const started = backend.sessions.find(
+    const started = backend.workouts.find(
       ({ routine_id }) => routine_id === UPPER_A
     );
 

@@ -1,8 +1,8 @@
 import { ApiError } from "@fitme/api-client";
 /**
  * The fake Public API's `DELETE /v1/workout-sets/{id}`, through the
- * real client: 204 whether or not anything matched, 409 for a finished Workout
- * Session, and the other sets keeping their `order` (ADR 0023).
+ * real client: 204 whether or not anything matched, 409 for a finished
+ * Workout, and the other sets keeping their `order` (ADR 0023).
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
@@ -35,7 +35,7 @@ const status = async (id: string) => {
   return response.status;
 };
 
-/** The open Workout Session's sets, as its read answers them. */
+/** The open Workout's sets, as its read answers them. */
 const shown = async () => {
   const { data } = await publicApi().GET("/v1/workouts/{id}", {
     params: { path: { id: "open" } },
@@ -121,7 +121,7 @@ describe("the fake's DELETE /v1/workout-sets/{id}", () => {
     expect(backend.sets.map(({ id }) => id)).toContain("theirs-e1-s1");
   });
 
-  it("answers 409 workout_finished for a finished Workout Session, removing nothing", async () => {
+  it("answers 409 workout_finished for a finished Workout, removing nothing", async () => {
     await expect(failure(remove("finished-e1-s1"))).resolves.toMatchObject({
       code: "workout_finished",
       status: 409,

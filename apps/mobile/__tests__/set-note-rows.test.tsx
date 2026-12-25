@@ -1,6 +1,6 @@
 /**
  * A note on a logged set, from its row (FIT-838, Figma's C and D frames,
- * FIT-820): on the Workout Session Exercise screen and the Workout Session
+ * FIT-820): on the Workout Exercise screen and the Workout
  * screen's Exercise cards, which share the row. A logged row's ••• menu (Edit
  * Set, Add or Edit Note) takes the pencil's place; the note shows under the
  * row, in full on the Exercise screen and in two lines on the cards. Saved
@@ -114,8 +114,8 @@ const SAVE = "PUT /v1/workout-sets/{id}/note";
 const READ = "GET /v1/workouts/{id}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const EXERCISE = `${WORKOUT}/exercises/s1-e1` as const;
 
 const FELT_EASY = "Felt easy, add 2.5 kg next time";
 
@@ -249,9 +249,9 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("a set's note on the Workout Session Exercise screen", () => {
+describe("a set's note on the Workout Exercise screen", () => {
   it("offers a note on a logged set's ••• menu, and none on one not logged", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.queryByTestId("edit-set-button-1")).toBeNull();
     expect(screen.getByLabelText("More actions for set 1")).toBeTruthy();
@@ -267,7 +267,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("adds a note to a bodyweight set without logging anything", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const [{ logged_at: loggedAt }] = backend.sets;
 
     await pickFromMenu(1, "Add Note");
@@ -293,7 +293,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("shows a saved note under its row, reads it with the row, and edits it from its text", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByText(FELT_EASY)).toBeTruthy();
     expect(
@@ -310,7 +310,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("clears a note saved blank", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     await pickFromMenu(2, "Edit Note");
     await typeNote(2, "   ");
@@ -324,7 +324,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("keeps Save off until the text changes, and Cancel closes the editor", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     await pickFromMenu(2, "Edit Note");
     expect(screen.getByTestId("set-note-2-save")).toBeDisabled();
@@ -336,7 +336,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("cuts a note at 500 characters and says so", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "a".repeat(510));
@@ -348,7 +348,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("keeps a note through Edit Set and a reps change", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     await pickFromMenu(2, "Edit Set");
     await fireEvent.changeText(screen.getByTestId("set-reps-input-2"), "12");
@@ -363,7 +363,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("keeps the text with its error when the save fails, and saves on a retry", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
     fakePublicApi.failNext(SAVE, { status: 500 });
@@ -383,7 +383,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("shows a 429's wait with Save off", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
     fakePublicApi.failNext(SAVE, { retryAfterSeconds: 30, status: 429 });
@@ -396,7 +396,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("keeps a 429's wait through closing and reopening the editor", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
     fakePublicApi.failNext(SAVE, { retryAfterSeconds: 30, status: 429 });
@@ -419,8 +419,8 @@ describe("a set's note on the Workout Session Exercise screen", () => {
     expect(screen.getByTestId("set-note-1-save")).toBeDisabled();
   });
 
-  it("says a set that's gone is gone, and reads the session again", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+  it("says a set that's gone is gone, and reads the workout again", async () => {
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
     // Removed elsewhere meanwhile.
@@ -436,8 +436,8 @@ describe("a set's note on the Workout Session Exercise screen", () => {
     expect(pathname).toBe(EXERCISE);
   });
 
-  it("says a set no longer logged takes no note, and reads the session again", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+  it("says a set no longer logged takes no note, and reads the workout again", async () => {
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
     const reads = fakePublicApi.count(READ);
@@ -451,7 +451,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("doesn't swipe while its note is written", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     expect(screen.getByTestId("set-row-1-open")).toBeTruthy();
 
     await pickFromMenu(1, "Add Note");
@@ -463,7 +463,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("shows nothing and sends nothing for an answer after another User signed in", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
     const resume = fakePublicApi.pause(SAVE);
@@ -478,7 +478,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
   });
 
   it("asks before the User leaves with unsaved text", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
 
@@ -488,12 +488,12 @@ describe("a set's note on the Workout Session Exercise screen", () => {
     expect(alerts()).toEqual(["Discard your note?"]);
   });
 
-  it("moves on without asking when the session finishes elsewhere", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+  it("moves on without asking when the workout finishes elsewhere", async () => {
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
 
-    Object.assign(backend.sessions[0], {
+    Object.assign(backend.workouts[0], {
       finished_at: "2026-10-08T11:00:00.000Z",
     });
     await act(async () => {
@@ -508,11 +508,11 @@ describe("a set's note on the Workout Session Exercise screen", () => {
     expect(screen.queryByText(FELT_EASY)).toBeNull();
   });
 
-  it("shows a finished session's note, with no menu to edit it", async () => {
-    Object.assign(backend.sessions[0], {
+  it("shows a finished workout's note, with no menu to edit it", async () => {
+    Object.assign(backend.workouts[0], {
       finished_at: "2026-10-08T11:00:00.000Z",
     });
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByText(FELT_EASY)).toBeTruthy();
     expect(screen.queryByTestId("set-menu-2")).toBeNull();
@@ -521,9 +521,9 @@ describe("a set's note on the Workout Session Exercise screen", () => {
 
 // FIT-938: the API refuses every set write but a note's once it's finished,
 // and the refusal says nothing then, so an edit would look saved.
-describe("a finished Workout Session's rows", () => {
+describe("a finished Workout's rows", () => {
   beforeEach(() => {
-    Object.assign(backend.sessions[0], {
+    Object.assign(backend.workouts[0], {
       finished_at: "2026-10-08T11:00:00.000Z",
     });
   });
@@ -536,8 +536,8 @@ describe("a finished Workout Session's rows", () => {
     }
   };
 
-  it("offer no edit or log control on the Workout Session Exercise screen", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+  it("offer no edit or log control on the Workout Exercise screen", async () => {
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expectNoSetControls();
     expect(screen.getByText(FELT_EASY)).toBeTruthy();
@@ -547,17 +547,17 @@ describe("a finished Workout Session's rows", () => {
     ).toBeNull();
   });
 
-  it("offer no edit or log control on the Workout Session screen", async () => {
-    await open(ROUTINE, SESSION);
+  it("offer no edit or log control on the Workout screen", async () => {
+    await open(ROUTINE, WORKOUT);
 
     expectNoSetControls();
     expect(screen.getByText(FELT_EASY)).toBeTruthy();
   });
 });
 
-describe("a set's note on the Workout Session's Exercise cards", () => {
+describe("a set's note on the Workout's Exercise cards", () => {
   it("shows the note in two lines and adds one from the row", async () => {
-    await open(ROUTINE, SESSION);
+    await open(ROUTINE, WORKOUT);
 
     expect(screen.getByText(FELT_EASY).props.numberOfLines).toBe(2);
 
@@ -573,7 +573,7 @@ describe("a set's note on the Workout Session's Exercise cards", () => {
 
 describe("one set note at a time", () => {
   it("closes one set's note editor when another's opens", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     expect(screen.getByTestId("set-note-1-field")).toBeTruthy();
 
@@ -584,7 +584,7 @@ describe("one set note at a time", () => {
   });
 
   it("asks before another set's note replaces unsaved text", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
 
@@ -598,7 +598,7 @@ describe("one set note at a time", () => {
   });
 
   it("opens on the screen it was asked on only, and closes with it", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await pickFromMenu(1, "Add Note");
 
     // The cards screen under it has its own row for the set, which stays shut.
@@ -613,7 +613,7 @@ describe("one set note at a time", () => {
 
     await go(() => router.back());
 
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
     expect(screen.queryByTestId("set-note-1-field")).toBeNull();
   });
 
@@ -623,7 +623,7 @@ describe("one set note at a time", () => {
       logged_at: "2026-10-08T10:40:00.000Z",
       reps_completed: 10,
     });
-    await open(ROUTINE, SESSION);
+    await open(ROUTINE, WORKOUT);
     await pickFromMenu(1, "Add Note");
     await typeNote(1, "Grip faded");
 
@@ -639,7 +639,7 @@ describe("one set note at a time", () => {
 describe("in Ukrainian", () => {
   it("names the menu, its items and the editor in the App language", async () => {
     setDeviceLanguages(["uk-UA"]);
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
 
     expect(screen.getByLabelText("Більше дій для підходу 1")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("set-menu-2"));
@@ -658,9 +658,9 @@ describe("in Ukrainian", () => {
     expect(screen.getByLabelText("Нотатка до підходу 2: Важко")).toBeTruthy();
   });
 
-  it("shows and writes a note on the Workout Session's cards", async () => {
+  it("shows and writes a note on the Workout's cards", async () => {
     setDeviceLanguages(["uk-UA"]);
-    await open(ROUTINE, SESSION);
+    await open(ROUTINE, WORKOUT);
 
     expect(
       screen.getByLabelText(`Нотатка до підходу 2: ${FELT_EASY}`)

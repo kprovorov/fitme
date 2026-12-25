@@ -1,10 +1,10 @@
 /**
- * Editing an open Workout Session's Exercises from its screen goes through
+ * Editing an open Workout's Exercises from its screen goes through
  * the Public API: adding an Exercise posts to
  * `/v1/workouts/{id}/exercises` (FIT-310), removing and replacing one
  * deletes and puts `/v1/workout-exercises/{id}` (FIT-312), and a
  * failed edit says what went wrong in an alert. Adding and replacing go
- * through the Exercise picker, its own route over the Workout Session
+ * through the Exercise picker, its own route over the Workout
  * (FIT-432).
  *
  * Mounts the real screen on the fake Public API and its Exercise routes, with
@@ -26,7 +26,7 @@ import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
 import MusclesSheet from "~/app/muscles";
-import HistorySessionScreen from "~/app/workouts/[workoutId]";
+import HistoryWorkoutScreen from "~/app/workouts/[workoutId]";
 import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import { getMuscleChoice } from "~/hooks/muscle-choice";
 import { i18n } from "~/lib/i18n";
@@ -55,7 +55,7 @@ import { SEARCH_BAR_TEST_ID } from "~/test-utils/stack-screen-stub";
 
 const mockParams: { current: Record<string, string> } = { current: {} };
 
-// The real Clerk SDK (reached through the Workout Session's writes) opens a
+// The real Clerk SDK (reached through the Workout's writes) opens a
 // MessagePort at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
   getCurrentUserId: jest.requireActual<
@@ -162,19 +162,19 @@ const PICKER = "/workouts/[workoutId]/exercise-picker";
 /** A set row with a ✓ to log: one not logged yet. */
 const UNLOGGED_ROW = /^log-set-button-/u;
 
-/** The last request to `route`: the session's re-read follows every edit. */
+/** The last request to `route`: the Workout's re-read follows every edit. */
 const lastRequestTo = (route: string) =>
   fakePublicApi.requests.findLast((request) => request.route === route);
 
 let queryClient: QueryClient;
 
-const renderSession = async () => {
+const renderWorkout = async () => {
   mockParams.current = { workoutId: "s1" };
   queryClient = createTestQueryClient();
   await render(
     <QueryClientProvider client={queryClient}>
       <InAppLanguage>
-        <HistorySessionScreen />
+        <HistoryWorkoutScreen />
         <PushedRoutes
           screens={{ "/muscles": MusclesSheet, [PICKER]: ExercisePickerScreen }}
         />
@@ -193,7 +193,7 @@ const renderSession = async () => {
 const settle = () =>
   settleQueries(queryClient, () => fakePublicApi.inFlight === 0);
 
-/** Whether the Exercise picker is open over the Workout Session. */
+/** Whether the Exercise picker is open over the Workout. */
 const pickerOpen = () =>
   pushedRoutes().some(({ pathname }) => pathname === PICKER);
 
@@ -257,7 +257,7 @@ const failures: [string, Failure, string][] = [
     "Too many requests: please try again in 12 s.",
   ],
   [
-    "the Workout Session is already finished",
+    "the Workout is already finished",
     { code: "workout_finished", status: 409 },
     "This workout is already finished.",
   ],
@@ -309,8 +309,8 @@ afterEach(async () => {
 });
 
 describe("the Exercise picker", () => {
-  it("opens over the Workout Session as Add Exercise, unfiltered", async () => {
-    await renderSession();
+  it("opens over the Workout as Add Exercise, unfiltered", async () => {
+    await renderWorkout();
 
     await fireEvent.press(screen.getByRole("button", { name: "Add Exercise" }));
 
@@ -337,7 +337,7 @@ describe("the Exercise picker", () => {
   });
 
   it("opens as Replace Exercise on the replaced one's first muscle group", async () => {
-    await renderSession();
+    await renderWorkout();
 
     const [replaceItem] = await screen.findAllByLabelText("Replace");
     await fireEvent.press(replaceItem);
@@ -391,7 +391,7 @@ describe("the Exercise picker", () => {
   });
 
   it("removes Replace's preselected Muscle group from its chip", async () => {
-    await renderSession();
+    await renderWorkout();
     const [replaceItem] = await screen.findAllByLabelText("Replace");
     await fireEvent.press(replaceItem);
     await settle();
@@ -420,7 +420,7 @@ describe("the Exercise picker", () => {
       fakeExercise("lunge", { name: "Lunge", muscle_groups: ["adductors"] }),
       fakeExercise("push-up", { name: "Push Up", muscle_groups: ["chest"] }),
     ]);
-    await renderSession();
+    await renderWorkout();
 
     const [replaceItem] = await screen.findAllByLabelText("Replace");
     await fireEvent.press(replaceItem);
@@ -447,7 +447,7 @@ describe("the Exercise picker", () => {
   });
 
   it("starts unfiltered again when adding after a replace", async () => {
-    await renderSession();
+    await renderWorkout();
     const [replaceItem] = await screen.findAllByLabelText("Replace");
     await fireEvent.press(replaceItem);
     await settle();
@@ -477,7 +477,7 @@ describe("the Exercise picker", () => {
       }),
     ]);
     setDeviceLanguages(["uk-UA"]);
-    await renderSession();
+    await renderWorkout();
 
     await fireEvent.press(
       screen.getByRole("button", { name: "Додати вправу" })
@@ -523,7 +523,7 @@ const searchPicker = async (
 
 describe("searching in the Exercise picker", () => {
   it("lists what matches the header search", async () => {
-    await renderSession();
+    await renderWorkout();
     await fireEvent.press(screen.getByRole("button", { name: "Add Exercise" }));
     await settle();
     expect(pickerRows("add")).toBe(3);
@@ -535,7 +535,7 @@ describe("searching in the Exercise picker", () => {
   });
 
   it("searches within the replaced one's muscle group", async () => {
-    await renderSession();
+    await renderWorkout();
     const [replaceItem] = await screen.findAllByLabelText("Replace");
     await fireEvent.press(replaceItem);
     await settle();
@@ -547,7 +547,7 @@ describe("searching in the Exercise picker", () => {
   });
 
   it("adds the Exercise picked from a search", async () => {
-    await renderSession();
+    await renderWorkout();
     await fireEvent.press(screen.getByRole("button", { name: "Add Exercise" }));
     await settle();
     await searchPicker("push", 1);
@@ -569,7 +569,7 @@ describe("searching in the Exercise picker", () => {
   });
 
   it("clears the search from the empty state", async () => {
-    await renderSession();
+    await renderWorkout();
     await fireEvent.press(screen.getByRole("button", { name: "Add Exercise" }));
     await settle();
     await searchPicker("zzz", 0);
@@ -582,7 +582,7 @@ describe("searching in the Exercise picker", () => {
   });
 
   it("starts with an empty search on every open", async () => {
-    await renderSession();
+    await renderWorkout();
     await fireEvent.press(screen.getByRole("button", { name: "Add Exercise" }));
     await settle();
     await searchPicker("push", 1);
@@ -597,9 +597,9 @@ describe("searching in the Exercise picker", () => {
   });
 });
 
-describe("adding an Exercise to a Workout Session", () => {
+describe("adding an Exercise to a Workout", () => {
   it("adds it through the Public API after the last Exercise", async () => {
-    await renderSession();
+    await renderWorkout();
 
     await addLunge();
 
@@ -611,7 +611,7 @@ describe("adding an Exercise to a Workout Session", () => {
     expect(backend.exercises.at(-1)).toMatchObject({
       exercise_slug: "lunge",
       order: 2,
-      workout_session_id: "s1",
+      workout_id: "s1",
     });
     await expect(screen.findByText("Lunge")).resolves.toBeTruthy();
     expect(pickerOpen()).toBe(false);
@@ -629,7 +629,7 @@ describe("adding an Exercise to a Workout Session", () => {
   it.each(failures)(
     "says so in an alert when %s, adding nothing",
     async (_, failure, message) => {
-      await renderSession();
+      await renderWorkout();
       fakePublicApi.failNext(ADD_EXERCISE, failure);
 
       await addLunge();
@@ -650,7 +650,7 @@ describe("adding an Exercise to a Workout Session", () => {
   );
 
   it("adds it once when its row is tapped twice", async () => {
-    await renderSession();
+    await renderWorkout();
     await fireEvent.press(screen.getByRole("button", { name: "Add Exercise" }));
     const lunge = await screen.findByRole("button", { name: "Add Lunge" });
     const resume = fakePublicApi.pause(ADD_EXERCISE);
@@ -667,7 +667,7 @@ describe("adding an Exercise to a Workout Session", () => {
   });
 
   it("shows an Exercise saved before the answer was lost", async () => {
-    await renderSession();
+    await renderWorkout();
     fakePublicApi.failNext(ADD_EXERCISE, "lost");
 
     await addLunge();
@@ -711,7 +711,7 @@ describe.each([
     /** The rows with a ✓ to log: the seeded Squat's sets are all logged. */
     const unloggedRows = () => screen.queryAllByTestId(UNLOGGED_ROW);
 
-    /** Opens the picker from the session screen and adds Lunge. */
+    /** Opens the picker from the Workout screen and adds Lunge. */
     const addLungeHere = async () => {
       await fireEvent.press(
         await screen.findByRole("button", { name: addExercise })
@@ -740,7 +740,7 @@ describe.each([
     });
 
     it("shows it as set 1, blank, with nothing sent for it", async () => {
-      await renderSession();
+      await renderWorkout();
       expect(unloggedRows()).toHaveLength(0);
 
       await addLungeHere();
@@ -758,7 +758,7 @@ describe.each([
     });
 
     it("saves it as the Exercise's first set once logged, shown once", async () => {
-      await renderSession();
+      await renderWorkout();
       await addLungeHere();
 
       const lungeId = backend.exercises.at(-1)?.id;
@@ -769,8 +769,7 @@ describe.each([
       expect(fakePublicApi.count(ADD_SET)).toBe(1);
       expect(
         backend.sets.filter(
-          ({ workout_session_exercise_id }) =>
-            workout_session_exercise_id === lungeId
+          ({ workout_exercise_id }) => workout_exercise_id === lungeId
         )
       ).toEqual([expect.objectContaining({ order: 1, reps_completed: 12 })]);
       // Logged, read back, and no blank row left in its place.
@@ -779,7 +778,7 @@ describe.each([
     });
 
     it("drops it with a swipe, asking nothing and sending nothing", async () => {
-      await renderSession();
+      await renderWorkout();
       await addLungeHere();
       const requests = fakePublicApi.requests.length;
 
@@ -794,7 +793,7 @@ describe.each([
     });
 
     it("makes Finish ask, counting it as unlogged", async () => {
-      await renderSession();
+      await renderWorkout();
       await addLungeHere();
 
       await fireEvent.press(screen.getByTestId("finish-workout-button"));
@@ -813,7 +812,7 @@ describe.each([
 
 describe("no blank set", () => {
   it("is added when replacing an Exercise", async () => {
-    await renderSession();
+    await renderWorkout();
 
     await replaceFirstWithLunge();
 
@@ -823,7 +822,7 @@ describe("no blank set", () => {
   });
 
   it("is added when adding fails", async () => {
-    await renderSession();
+    await renderWorkout();
     fakePublicApi.failNext(ADD_EXERCISE, { status: 500 });
 
     await addLunge();
@@ -834,7 +833,7 @@ describe("no blank set", () => {
   });
 
   it("is added when an add's answer was lost", async () => {
-    await renderSession();
+    await renderWorkout();
     fakePublicApi.failNext(ADD_EXERCISE, "lost");
 
     await addLunge();
@@ -847,7 +846,7 @@ describe("no blank set", () => {
   });
 });
 
-describe("removing an Exercise from a Workout Session", () => {
+describe("removing an Exercise from a Workout", () => {
   beforeEach(() => {
     backend.reset();
     backend.seed({
@@ -860,7 +859,7 @@ describe("removing an Exercise from a Workout Session", () => {
   });
 
   it("removes it through the Public API, leaving the others' order", async () => {
-    await renderSession();
+    await renderWorkout();
 
     await removeFirst();
 
@@ -887,7 +886,7 @@ describe("removing an Exercise from a Workout Session", () => {
   it.each(failures)(
     "says so in an alert when %s, removing nothing",
     async (_, failure, message) => {
-      await renderSession();
+      await renderWorkout();
       fakePublicApi.failNext(REMOVE_EXERCISE, failure);
 
       await removeFirst();
@@ -905,7 +904,7 @@ describe("removing an Exercise from a Workout Session", () => {
   );
 
   it("shows an Exercise removed before the answer was lost as gone", async () => {
-    await renderSession();
+    await renderWorkout();
     fakePublicApi.failNext(REMOVE_EXERCISE, "lost");
 
     await removeFirst();
@@ -918,9 +917,9 @@ describe("removing an Exercise from a Workout Session", () => {
   });
 });
 
-describe("replacing an Exercise in a Workout Session", () => {
+describe("replacing an Exercise in a Workout", () => {
   it("replaces it through the Public API, zeroing its sets' targets", async () => {
-    await renderSession();
+    await renderWorkout();
 
     await replaceFirstWithLunge();
 
@@ -958,7 +957,7 @@ describe("replacing an Exercise in a Workout Session", () => {
     });
   });
 
-  it("shows the new Exercise's Previous sets once the session is read again", async () => {
+  it("shows the new Exercise's Previous sets once the workout is read again", async () => {
     // Last time: Squat 6 reps, Lunge 12 × 30 kg.
     backend.seed({
       exercises: [
@@ -972,7 +971,7 @@ describe("replacing an Exercise in a Workout Session", () => {
     Object.assign(backend.sets.find(({ id }) => id === "last-e2-s1") ?? {}, {
       weight_completed: 30,
     });
-    await renderSession();
+    await renderWorkout();
     expect(screen.getByText("6")).toBeTruthy();
 
     await replaceFirstWithLunge();
@@ -982,7 +981,7 @@ describe("replacing an Exercise in a Workout Session", () => {
   });
 
   it("replaces it once when its row is tapped twice", async () => {
-    await renderSession();
+    await renderWorkout();
     await openReplacePicker();
 
     const lunge = await screen.findByRole("button", {
@@ -1007,7 +1006,7 @@ describe("replacing an Exercise in a Workout Session", () => {
   it.each(failures)(
     "says so in an alert when %s, replacing nothing",
     async (_, failure, message) => {
-      await renderSession();
+      await renderWorkout();
       fakePublicApi.failNext(REPLACE_EXERCISE, failure);
 
       await replaceFirstWithLunge();

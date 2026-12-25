@@ -1,7 +1,7 @@
 /**
- * When the Workout Session Exercise screen starts a rest (FIT-1295): after a
- * logged set with a planned rest, as long as any Exercise of the Workout
- * Session still has a set to log, a blank added one included. A rest between
+ * When the Workout Exercise screen starts a rest (FIT-1295): after a
+ * logged set with a planned rest, as long as any Exercise of the
+ * Workout still has a set to log, a blank added one included. A rest between
  * two sets of one Exercise reads "Rest · then set N", N the next set of the
  * Exercise on screen, also after a switch; one started by an Exercise's last
  * set reads just "Rest", also after a switch. After the workout's very last
@@ -94,9 +94,9 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 );
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const SQUAT = `${SESSION}/exercises/s1-e1` as const;
-const BENCH = `${SESSION}/exercises/s1-e2` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const SQUAT = `${WORKOUT}/exercises/s1-e1` as const;
+const BENCH = `${WORKOUT}/exercises/s1-e2` as const;
 
 const REST_SECONDS = 90;
 
@@ -221,7 +221,7 @@ beforeEach(() => {
 });
 
 /** Squat has one set left (its last), Bench Press has `benchSets`. */
-const seedSession = (benchSets: (number | null)[] = [null, null]) => {
+const seedWorkout = (benchSets: (number | null)[] = [null, null]) => {
   backend.seed({
     exercises: [
       { name: "Squat", sets: [8, null] },
@@ -234,9 +234,9 @@ const seedSession = (benchSets: (number | null)[] = [null, null]) => {
 
 describe("a rest after a logged set", () => {
   it("starts after an Exercise's last set while another has sets left, reading just Rest, also after a switch", async () => {
-    seedSession();
+    seedWorkout();
     plannedRest("s1-e1-s2");
-    await open(ROUTINE, SESSION, SQUAT);
+    await open(ROUTINE, WORKOUT, SQUAT);
 
     await press("log-set-button-2");
 
@@ -248,9 +248,9 @@ describe("a rest after a logged set", () => {
   });
 
   it("names the next set between sets, following the Exercise on screen after a switch", async () => {
-    seedSession();
+    seedWorkout();
     plannedRest("s1-e2-s1");
-    await open(ROUTINE, SESSION, BENCH);
+    await open(ROUTINE, WORKOUT, BENCH);
 
     await press("log-set-button-1");
 
@@ -262,9 +262,9 @@ describe("a rest after a logged set", () => {
   });
 
   it("starts none after the workout's very last set, and the finish prompt shows", async () => {
-    seedSession([10, 10]);
+    seedWorkout([10, 10]);
     plannedRest("s1-e1-s2");
-    await open(ROUTINE, SESSION, SQUAT);
+    await open(ROUTINE, WORKOUT, SQUAT);
 
     await press("log-set-button-2");
 
@@ -273,9 +273,9 @@ describe("a rest after a logged set", () => {
   });
 
   it("starts one when the only set left is a blank added one on another Exercise", async () => {
-    seedSession([10, 10]);
+    seedWorkout([10, 10]);
     plannedRest("s1-e1-s2");
-    await open(ROUTINE, SESSION, BENCH);
+    await open(ROUTINE, WORKOUT, BENCH);
 
     await fireEvent.press(screen.getByRole("button", { name: "Add Set" }));
     await settle(queryClient);
@@ -287,9 +287,9 @@ describe("a rest after a logged set", () => {
   });
 
   it("drops one started on a stale read once the read shows the workout's last set logged", async () => {
-    seedSession([10, null]);
+    seedWorkout([10, null]);
     plannedRest("s1-e2-s2");
-    await open(ROUTINE, SESSION, SQUAT);
+    await open(ROUTINE, WORKOUT, SQUAT);
 
     // The read after each log is held, so Bench Press logs on a read that
     // still has Squat's last set to log.
@@ -317,8 +317,8 @@ describe("a rest after a logged set", () => {
   });
 
   it("starts none after a last set with no planned rest", async () => {
-    seedSession();
-    await open(ROUTINE, SESSION, SQUAT);
+    seedWorkout();
+    await open(ROUTINE, WORKOUT, SQUAT);
 
     await press("log-set-button-2");
 
@@ -329,9 +329,9 @@ describe("a rest after a logged set", () => {
 describe("in Ukrainian", () => {
   it("reads just Rest after an Exercise's last set, and names the next set between sets", async () => {
     setDeviceLanguages(["uk-UA"]);
-    seedSession();
+    seedWorkout();
     plannedRest("s1-e1-s2", "s1-e2-s1");
-    await open(ROUTINE, SESSION, SQUAT);
+    await open(ROUTINE, WORKOUT, SQUAT);
 
     await press("log-set-button-2");
 

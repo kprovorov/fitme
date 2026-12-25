@@ -13,22 +13,22 @@ On both routes, sets are tracked on the exercise screen (`.../workouts/:workoutI
 
 | Scenario | Test |
 | --- | --- |
-| Last tracked set triggers exactly once | suggests exactly once when the last untracked set is saved; suggests on the session screen when the last save lands after going back |
-| Partial session never triggers | never suggests while the session is only partly tracked |
-| Save error never triggers | never suggests when saving the last set fails, and does once it succeeds; never suggests when the completion check cannot read the session |
+| Last tracked set triggers exactly once | suggests exactly once when the last untracked set is saved; suggests on the workout screen when the last save lands after going back |
+| Partial workout never triggers | never suggests while the workout is only partly tracked |
+| Save error never triggers | never suggests when saving the last set fails, and does once it succeeds; never suggests when the completion check cannot read the workout |
 | Sets tracked in any order | suggests whichever order the sets are tracked in |
-| Keep Training / dismiss stops further prompts | keeps the session going and never suggests again after Keep Training / the close button / swiping the sheet away |
+| Keep Training / dismiss stops further prompts | keeps the workout going and never suggests again after Keep Training / the close button / swiping the sheet away |
 | Adding and finishing another set does not prompt again | does not suggest again for a set added and tracked after the suggestion; … for an exercise added and tracked after the suggestion |
-| Edits and deletions do not trigger | never suggests on edits of tracked sets (including a set tracked with 0 reps); never suggests when deleting the last untracked exercise completes the session |
+| Edits and deletions do not trigger | never suggests on edits of tracked sets (including a set tracked with 0 reps); never suggests when deleting the last untracked exercise completes the workout |
 | Zero reps count as tracked | counts zero reps as tracked |
-| Finish opens Summary | finishes the workout and opens its Summary from the suggestion; finishes only once on repeated taps of Finish; keeps the session active and lets the user retry when finishing fails |
-| Sessions with no exercises or no sets | never suggests for a session without exercises; never suggests while an exercise has no sets |
+| Finish opens Summary | finishes the workout and opens its Summary from the suggestion; finishes only once on repeated taps of Finish; keeps the workout active and lets the user retry when finishing fails |
+| Workouts with no exercises or no sets | never suggests for a workout without exercises; never suggests while an exercise has no sets |
 | Fast duplicate saves | suggests once for fast duplicate saves of the last set |
-| Reopening the same session | never suggests when reopening an incomplete or fully tracked session; does not suggest again after reopening the suggested session |
-| Session already finished | never suggests for a session that is already finished |
-| Another session can prompt on its own | suggests separately for another workout session |
+| Reopening the same workout | never suggests when reopening an incomplete or fully tracked workout; does not suggest again after reopening the suggested workout |
+| Workout already finished | never suggests for a workout that is already finished |
+| Another workout can prompt on its own | suggests separately for another workout |
 
-Removing never suggests: neither an exercise (from the session screen's menu) nor a single set (swiped away, a logged one after its alert) is reported to the suggestion, so removing the last unlogged set leaves the session fully logged with no sheet, and removing the last logged one leaves nothing logged, so Finish offers Discard (`__tests__/workout-session-remove-set.test.tsx`).
+Removing never suggests: neither an exercise (from the workout screen's menu) nor a single set (swiped away, a logged one after its alert) is reported to the suggestion, so removing the last unlogged set leaves the workout fully logged with no sheet, and removing the last logged one leaves nothing logged, so Finish offers Discard (`__tests__/workout-remove-set.test.tsx`).
 
 Lower layers have their own tests: `packages/core/src/__tests__/finish-suggestion.test.ts` (trigger rules, races, suppression that persists across controllers), `packages/core/src/__tests__/workouts.test.ts` (eligibility), `components/workouts/__tests__/` (dialog and per-screen wiring) and `hooks/__tests__/finish-workout.test.tsx` (finish and Summary navigation).
 
@@ -39,12 +39,12 @@ The following can't be covered in Jest, so they need manual QA on a device or si
 - **The native sheet**: SwiftUI presentation, swipe-down and backdrop dismissal, the sheet being locked while finishing, VoiceOver labels. The tests use a React Native stand-in that fires the same `isPresentedChange` event.
 - **Real navigation**: expo-router's native stack, focus changes, back gestures and the unwinding to Summary. The tests use a simplified stack.
 - **Real backend**: the Public API, its database and network latency. The tests use an in-memory fake that answers asynchronously and can delay or fail requests.
-- **App restart mid-session**: the "already suggested" flag is stored in MMKV. Persistence is covered at controller level, but there is no end-to-end test of a cold start.
+- **App restart mid-workout**: the "already suggested" flag is stored in MMKV. Persistence is covered at controller level, but there is no end-to-end test of a cold start.
 - **Maestro**: this suite has no Maestro flow (`e2e/flows`). It would need a seeded plan with routines and the macOS simulator job in `.github/workflows/e2e.yml`, which can only be verified on CI. Add one when plan seeding for E2E exists.
 
 ## Manual QA checklist
 
-Run each section on **both routes**. Start with a fresh session of a routine with at least two exercises of two or more sets each.
+Run each section on **both routes**. Start with a fresh workout of a routine with at least two exercises of two or more sets each.
 
 ### Triggering
 
@@ -57,25 +57,25 @@ Run each section on **both routes**. Start with a fresh session of a routine wit
 
 ### Actions
 
-- [ ] **Keep Training**: the sheet closes, the session stays active, and you stay on the exercise screen.
+- [ ] **Keep Training**: the sheet closes, the workout stays active, and you stay on the exercise screen.
 - [ ] Close button (✕) and swipe-down: same as Keep Training.
 - [ ] After Keep Training, add a set and track it: no sheet.
 - [ ] After Keep Training, add an exercise, add a set to it and track it: no sheet.
 - [ ] **Finish Workout**: the button shows a spinner, the sheet can't be swiped away, and Summary opens. Going back from Summary doesn't return to the exercise screen.
-- [ ] Finish Workout in airplane mode: an alert appears, the session stays active and Finish can be tapped again.
+- [ ] Finish Workout in airplane mode: an alert appears, the workout stays active and Finish can be tapped again.
 
 ### No suggestion
 
-- [ ] Edit an already tracked set (pencil, then checkmark) in a fully tracked session, including a set tracked with 0 reps: no sheet.
-- [ ] With one exercise fully tracked and another untracked, remove the untracked exercise from the session screen: no sheet.
+- [ ] Edit an already tracked set (pencil, then checkmark) in a fully tracked workout, including a set tracked with 0 reps: no sheet.
+- [ ] With one exercise fully tracked and another untracked, remove the untracked exercise from the workout screen: no sheet.
 - [ ] With every set logged but one, swipe that set away: no sheet. Remove an exercise's only set and log every other set: no sheet, and the header's Finish still finishes.
 - [ ] Swipe a logged set away: an alert asks first, Cancel keeps it, Remove removes it, and no sheet appears. Remove every logged set: Finish asks with Discard.
-- [ ] On a slow connection, track the last set and go back right away: the sheet appears on the session screen, and Finish opens Summary.
-- [ ] Open a fully tracked session that was never suggested: no sheet on load.
-- [ ] Leave the session while the sheet is open (e.g. kill the app), then reopen it: no sheet. Track a newly added set: still no sheet.
+- [ ] On a slow connection, track the last set and go back right away: the sheet appears on the workout screen, and Finish opens Summary.
+- [ ] Open a fully tracked workout that was never suggested: no sheet on load.
+- [ ] Leave the workout while the sheet is open (e.g. kill the app), then reopen it: no sheet. Track a newly added set: still no sheet.
 - [ ] Open a finished workout (a link to its `/workouts/<id>`): no sheet, even after logging a remaining set.
-- [ ] A session with an exercise that has no sets: tracking all other sets shows no sheet.
+- [ ] A workout with an exercise that has no sets: tracking all other sets shows no sheet.
 
-### Other sessions
+### Other workouts
 
-- [ ] After a session was suggested, start a session of another routine and track all its sets: its own sheet appears.
+- [ ] After a workout was suggested, start a workout of another routine and track all its sets: its own sheet appears.

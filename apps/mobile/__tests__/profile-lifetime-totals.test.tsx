@@ -1,7 +1,7 @@
 /**
  * The Lifetime totals and the New user state on Profile, on
  * the mounted-screen seam: the real screen and its reads (the totals, the
- * open Workout Session and the active Plan, through the fake Public API over
+ * open Workout and the active Plan, through the fake Public API over
  * its in-memory rows), Start through it, in English and Ukrainian.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
@@ -78,11 +78,11 @@ const PLAN: SeedPlan = {
   ],
 };
 
-/** An open Workout Session of `routineId` (Upper A unless it says). */
-const seedOpenSession = (routineId = "routine-1", name = "Upper A") => {
-  backend.sessions.push({
+/** An open Workout of `routineId` (Upper A unless it says). */
+const seedOpenWorkout = (routineId = "routine-1", name = "Upper A") => {
+  backend.workouts.push({
     finished_at: null,
-    id: "open-session",
+    id: "open-workout",
     plan_id: "plan-1",
     started_at: "2026-10-29T09:00:00.000Z",
     routine_id: routineId,
@@ -90,19 +90,19 @@ const seedOpenSession = (routineId = "routine-1", name = "Upper A") => {
   });
 };
 
-/** Gives every set of the Workout Session `sessionId` this weight. */
-const weigh = (sessionId: string, weight: number) => {
+/** Gives every set of the Workout `workoutId` this weight. */
+const weigh = (workoutId: string, weight: number) => {
   for (const set of backend.sets) {
-    if (set.workout_session_exercise_id.startsWith(`${sessionId}-`)) {
+    if (set.workout_exercise_id.startsWith(`${workoutId}-`)) {
       set.weight_completed = weight;
     }
   }
 };
 
 /**
- * Two qualifying Workout Sessions (1 h and 1.5 h, 2100 in volume), and two
+ * Two qualifying Workouts (1 h and 1.5 h, 2100 in volume), and two
  * that don't count: one still open, one finished with no rep logged. Every
- * session the fake seeds finishes at 11:00.
+ * Workout the fake seeds finishes at 11:00.
  */
 const seedTrainedUser = () => {
   backend.seed({
@@ -234,7 +234,7 @@ describe.each([
     });
   });
 
-  it("adds up the qualifying Workout Sessions, leaving out open and zero-rep ones", async () => {
+  it("adds up the qualifying Workouts, leaving out open and zero-rep ones", async () => {
     seedTrainedUser();
     await mount();
 
@@ -317,7 +317,7 @@ describe.each([
     expectFigures(copy.trained);
   });
 
-  it("isn't fooled by an unfinished or zero-rep Workout Session: the User is still new", async () => {
+  it("isn't fooled by an unfinished or zero-rep Workout: the User is still new", async () => {
     backend.seed({
       exercises: [{ name: "Squat", sets: [0] }],
       finished: true,
@@ -338,8 +338,8 @@ describe.each([
       await fireEvent.press(button(copy.start));
       await settle(queryClient);
 
-      const started = backend.sessions.find(
-        (session) => session.finished_at === null
+      const started = backend.workouts.find(
+        (workout) => workout.finished_at === null
       );
 
       expect(started?.routine_id).toBe("routine-1");
@@ -350,16 +350,16 @@ describe.each([
       expect(Alert.alert).not.toHaveBeenCalled();
     });
 
-    it("resumes the open Workout Session first, starting nothing", async () => {
+    it("resumes the open Workout first, starting nothing", async () => {
       backend.seedPlan(structuredClone(PLAN));
-      seedOpenSession();
+      seedOpenWorkout();
       await mount();
 
       expect(screen.queryByRole("button", { name: copy.start })).toBeNull();
       await fireEvent.press(button(copy.resume));
 
       expect(mockPush).toHaveBeenCalledWith(
-        "/plans/plan-1/routines/routine-1/workouts/open-session"
+        "/plans/plan-1/routines/routine-1/workouts/open-workout"
       );
       expect(fakePublicApi.count(START)).toBe(0);
     });
@@ -378,7 +378,7 @@ describe.each([
       await mount();
       // Another Routine, started elsewhere (MCP, another device) after
       // Profile was read: Start answers 409.
-      seedOpenSession("routine-2", "Lower A");
+      seedOpenWorkout("routine-2", "Lower A");
 
       await fireEvent.press(button(copy.start));
       await settle(queryClient);

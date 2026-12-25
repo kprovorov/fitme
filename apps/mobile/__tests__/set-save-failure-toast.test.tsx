@@ -2,9 +2,9 @@
  * A set whose save fails once its row is gone (the User went back while it
  * was on its way) says so in a toast naming the Exercise, since nothing on
  * screen would (FIT-1291): logging a set, editing a logged one and logging an
- * added one, from the Workout Session Exercise screen and from the Workout
- * Session's cards. While the row is there its own error shows instead; a
- * Workout Session that has ended, or another User signed in, shows nothing.
+ * added one, from the Workout Exercise screen and from the
+ * Workout's cards. While the row is there its own error shows instead; a
+ * Workout that has ended, or another User signed in, shows nothing.
  *
  * Mounts the real screens on the real expo-router over the fake Public API,
  * with the app's Toaster beside them; each save is held, the User leaves,
@@ -119,8 +119,8 @@ const LOG_SET = "PATCH /v1/workout-sets/{id}";
 const ADD_SET = "POST /v1/workout-exercises/{id}/sets";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
-const SESSION = `${ROUTINE}/workouts/s1` as const;
-const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
+const WORKOUT = `${ROUTINE}/workouts/s1` as const;
+const EXERCISE = `${WORKOUT}/exercises/s1-e1` as const;
 const SUMMARY = "/workouts/s1/summary";
 
 const TOAST = "Couldn't save your Squat set. Try again.";
@@ -271,20 +271,20 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("a set's save failing after the Workout Session Exercise screen is left", () => {
+describe("a set's save failing after the Workout Exercise screen is left", () => {
   it("shows one toast naming the Exercise", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
     await fail("network");
 
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
     expect(toasts(TOAST)).toHaveLength(1);
     expect(toasts(ROW_ERROR)).toEqual([]);
   });
 
   it("gives a 429's wait", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
     await fail(RATE_LIMITED);
@@ -295,7 +295,7 @@ describe("a set's save failing after the Workout Session Exercise screen is left
   });
 
   it("names the Exercise when editing a logged set fails", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await editSet(1);
     const fail = await holdSave(LOG_SET, 1);
     await goBack();
@@ -305,7 +305,7 @@ describe("a set's save failing after the Workout Session Exercise screen is left
   });
 
   it("names the Exercise when logging an added set fails", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     // Set 2 logged first: an added set waits behind an unlogged one.
     await fireEvent.press(screen.getByTestId("log-set-button-2"));
     await settle(queryClient);
@@ -318,8 +318,8 @@ describe("a set's save failing after the Workout Session Exercise screen is left
     expect(backend.sets.map(({ id }) => id)).toEqual(["s1-e1-s1", "s1-e1-s2"]);
   });
 
-  it("says so for a set gone elsewhere while the session is still open", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+  it("says so for a set gone elsewhere while the workout is still open", async () => {
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
     backend.sets = backend.sets.filter(({ id }) => id !== "s1-e1-s2");
@@ -330,19 +330,19 @@ describe("a set's save failing after the Workout Session Exercise screen is left
   });
 
   it("says nothing for a set whose Exercise was removed meanwhile", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
     backend.exercises = [];
     backend.sets = [];
     await fail();
 
-    expect(pathname).toBe(SESSION);
+    expect(pathname).toBe(WORKOUT);
     expect(toasts(TOAST)).toEqual([]);
   });
 
   it("shows nothing when the save lands", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const land = await holdSave(LOG_SET, 2);
     await goBack();
     await land();
@@ -354,7 +354,7 @@ describe("a set's save failing after the Workout Session Exercise screen is left
   });
 
   it("shows the row's own error, and no toast, while the row is there", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await fail("network");
 
@@ -363,7 +363,7 @@ describe("a set's save failing after the Workout Session Exercise screen is left
   });
 
   it("shows the row's own error when editing an added set it just logged fails", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     await fireEvent.press(screen.getByTestId("log-set-button-2"));
     await settle(queryClient);
     await fireEvent.press(screen.getByRole("button", { name: "Add Set" }));
@@ -377,11 +377,11 @@ describe("a set's save failing after the Workout Session Exercise screen is left
     expect(toasts(TOAST)).toEqual([]);
   });
 
-  it("says nothing for a Workout Session finished elsewhere, and moves on", async () => {
-    await open(ROUTINE, SESSION, EXERCISE);
+  it("says nothing for a Workout finished elsewhere, and moves on", async () => {
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
-    Object.assign(backend.sessions[0], {
+    Object.assign(backend.workouts[0], {
       finished_at: "2026-10-08T11:00:00.000Z",
     });
     await fail({ code: "workout_finished", status: 409 });
@@ -395,12 +395,12 @@ describe("a set's save failing after the Workout Session Exercise screen is left
     ["a network failure", "network" as const],
     ["a 429", RATE_LIMITED],
   ])(
-    "says nothing for %s once the screens moved on from a session finished elsewhere",
+    "says nothing for %s once the screens moved on from a workout finished elsewhere",
     async (_, failure) => {
-      await open(ROUTINE, SESSION, EXERCISE);
+      await open(ROUTINE, WORKOUT, EXERCISE);
       const fail = await holdSave(LOG_SET, 2);
       await goBack();
-      Object.assign(backend.sessions[0], {
+      Object.assign(backend.workouts[0], {
         finished_at: "2026-10-08T11:00:00.000Z",
       });
       // A read noticing the finish, as a poll or a return to the app would.
@@ -424,7 +424,7 @@ describe("a set's save failing after the Workout Session Exercise screen is left
     ["signed out", null],
     ["another User signed in", "user_other"],
   ])("shows nothing once %s", async (_, userId) => {
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
     await act(async () => {
@@ -438,9 +438,9 @@ describe("a set's save failing after the Workout Session Exercise screen is left
   });
 });
 
-describe("a set's save failing after the Workout Session screen is left", () => {
+describe("a set's save failing after the Workout screen is left", () => {
   it("shows one toast naming the Exercise", async () => {
-    await open(ROUTINE, SESSION);
+    await open(ROUTINE, WORKOUT);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
     await fail("network");
@@ -450,7 +450,7 @@ describe("a set's save failing after the Workout Session screen is left", () => 
   });
 
   it("shows the row's own error, and no toast, while the row is there", async () => {
-    await open(ROUTINE, SESSION);
+    await open(ROUTINE, WORKOUT);
     const fail = await holdSave(LOG_SET, 2);
     await fail(RATE_LIMITED);
 
@@ -475,7 +475,7 @@ describe("in Ukrainian", () => {
     ],
   ])("names the Exercise in the App language", async (failure, toast) => {
     setDeviceLanguages(["uk-UA"]);
-    await open(ROUTINE, SESSION, EXERCISE);
+    await open(ROUTINE, WORKOUT, EXERCISE);
     const fail = await holdSave(LOG_SET, 2);
     await goBack();
     await fail(failure);

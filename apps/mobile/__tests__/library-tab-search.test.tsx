@@ -3,7 +3,7 @@
  * real screen on the fake Public API's Exercise routes, with the header rendered as its title and
  * search bar (`stack-screen-stub`, typing calls the options' `onChangeText`).
  * The list has no search field of its own; the Exercise picker searches from
- * its own header the same way (`__tests__/workout-session-exercises.test.tsx`).
+ * its own header the same way (`__tests__/workout-exercises.test.tsx`).
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";

@@ -11,7 +11,7 @@ In the November collection, `iphone/` holds one set per App language, captured 2
 
 - Arnold generating a plan.
 - Logging a set.
-- A finished session with two PR trophies and a muscle map.
+- A finished Workout with two PR trophies and a muscle map.
 - Arnold changing a weight.
 - Exercise progress.
 - The next workout.
@@ -62,7 +62,7 @@ These replace the earlier sets for two app updates: the new Library (ADR 0022), 
 ### How each scene was made
 
 - **Arnold scenes:** real model replies in each language. Arnold changed all four Upper A bench targets to 85 kg, and the database confirmed it each time.
-- **PR scene:** the session's logged weights were raised in the database. The last set was then logged in the app and the workout finished there, so the trophies were awarded by the real finish.
+- **PR scene:** the Workout's logged weights were raised in the database. The last set was then logged in the app and the workout finished there, so the trophies were awarded by the real finish.
 - **Plan-update scene:** Barbell Squat was swapped for Front Squat in the app. The other sets were filled in the database, and the workout was finished in the app. "Keep plan as is" was chosen.
 
 ### Framing
@@ -241,18 +241,18 @@ Missing slugs, translations or media, an unreadable translation, a malformed poi
 
 [`content/`](content/) holds what the captures show, apart from navigation and the app's own strings. Edit it there; no flow or fixture keeps a copy.
 
-- [`content/training.json`](content/training.json) is the one fictional athlete, shared by every App language: Kirill Provorov's Profile, the Upper / Lower Split (muscle gain, intermediate, gym, four 60-minute days) with its four Routines of five different Exercises each, the `history`, the bench press Scene's state, the warmup's two Exercises and the Workout tab's own week (`workoutTab`). Exercises are Library slugs only, never Library text. Weights are in kg, each Exercise on its `load`'s metric increment. `units.regions` names the regions that train in another measurement system (`US`); every other region is metric. The `history` is the last full rotation, one finished session per Routine in the Plan's order (Thursday to Sunday before the capture), each after the one before it and after the Plan was made: a finish moves its Routine to the end of the rotation, so after a full one the Plan shows its Routines in their own order and Upper A is next. A session logged its Routine's targets except where its `results` say otherwise (Upper A's bench press: 80 kg × 8, 8, 7 and 6). `capturedAt` pins the capture instant, a Monday, and every timestamp is a fixed number of minutes before it; the open Upper A session starts after the last finish. `workoutTab` has a `capturedAt` of its own, the Saturday after, since on the shared Monday morning the tab's week would be empty: one more rotation that week (its Monday session is the one the bench press Scene has open), which leaves Upper A next again and makes the shared history last week's, and the Weekly streak, at most the whole weeks since the Plan was made.
+- [`content/training.json`](content/training.json) is the one fictional athlete, shared by every App language: Kirill Provorov's Profile, the Upper / Lower Split (muscle gain, intermediate, gym, four 60-minute days) with its four Routines of five different Exercises each, the `history`, the bench press Scene's state, the warmup's two Exercises and the Workout tab's own week (`workoutTab`). Exercises are Library slugs only, never Library text. Weights are in kg, each Exercise on its `load`'s metric increment. `units.regions` names the regions that train in another measurement system (`US`); every other region is metric. The `history` is the last full rotation, one finished Workout per Routine in the Plan's order (Thursday to Sunday before the capture), each after the one before it and after the Plan was made: a finish moves its Routine to the end of the rotation, so after a full one the Plan shows its Routines in their own order and Upper A is next. A Workout logged its Routine's targets except where its `results` say otherwise (Upper A's bench press: 80 kg × 8, 8, 7 and 6). `capturedAt` pins the capture instant, a Monday, and every timestamp is a fixed number of minutes before it; the open Upper A Workout starts after the last finish. `workoutTab` has a `capturedAt` of its own, the Saturday after, since on the shared Monday morning the tab's week would be empty: one more rotation that week (its Monday Workout is the one the bench press Scene has open), which leaves Upper A next again and makes the shared history last week's, and the Weekly streak, at most the whole weeks since the Plan was made.
 - [`content/languages/`](content/languages/) holds one file per App language (`en.json`, `zh-Hant.json`): the Plan's name, each Routine's name by its key, and both Arnold Conversations (the User's `message` and Arnold's `reply`). Arnold's replies are short and never restate the cards beside them. The translations were written by an agent; a human reviews each change.
 
 `scripts/marketing-content.mjs` reads and checks it. Its `loadSceneContent(capture, { email })` is the loader a capture uses: it takes a capture from the [run plan](#run-plan) (`scene`, `appLanguage`, `folder`) and the athlete's email, which comes from a GitHub Actions secret at run time and is never committed or printed, and answers a new, frozen snapshot of that Scene in that App language:
 
 - `athlete`, `profile` and `units`: the athlete in the units of the folder's region. US English gets pounds and inches; every other region kilograms and centimetres.
 - `plan`: the saved Plan as `GET /v1/plans/{id}` answers it, with Routine names in the App language and weights in the region's unit.
-- `workoutSessions`: the history's four finished sessions as `GET /v1/workout-sessions/{id}` answers them, oldest first, and for `bench-press` also the open Upper A session at its starting state, each Exercise with the `previous_sets` the API's rule gives (ADR 0025; a bodyweight set's weight `null`).
-- `workoutSessionExercise` (`bench-press` only): the bench press's `starting` state (set 1 logged), the set the Scene `logs` through the app (set 2), and the `expected` state after it: sets 1 and 2 logged, set 3 current, set 4 locked and the 120 s rest timer at 84 s (1:24).
+- `workouts`: the history's four finished Workouts as `GET /v1/workouts/{id}` answers them, oldest first, and for `bench-press` also the open Upper A Workout at its starting state, each Exercise with the `previous_sets` the API's rule gives (ADR 0025; a bodyweight set's weight `null`).
+- `workoutExercise` (`bench-press` only): the bench press's `starting` state (set 1 logged), the set the Scene `logs` through the app (set 2), and the `expected` state after it: sets 1 and 2 logged, set 3 current, set 4 locked and the 120 s rest timer at 84 s (1:24).
 - `conversation` (`arnold-plan-proposal` and `arnold-warmup`): the User's message, Arnold's reply and the tool calls behind the cards. The proposal is `propose_plan`'s new-Plan input built from the saved Plan, so the card and the Plan detail Scene show the same Plan. The warmup is two `show_exercises` calls with one slug each, so each draws its own Exercise card.
 - `exerciseNotes`: none, in every Scene.
-- `weeklyStreak` (`workout-tab` only): the Weekly streak in weeks. That Scene's `capturedAt` is its own, and its `workoutSessions` go on with that week's four finished sessions.
+- `weeklyStreak` (`workout-tab` only): the Weekly streak in weeks. That Scene's `capturedAt` is its own, and its `workouts` go on with that week's four finished Workouts.
 
 Every Scene shows the same athlete, Plan and history, the Workout tab's a week further on. The proposal Scene's athlete already has the saved Plan, which doesn't change the card. Ids are uuids derived from what they name, so every load, Scene and App language gives the same ids and bytes.
 

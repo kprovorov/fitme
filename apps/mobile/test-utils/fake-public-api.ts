@@ -12,11 +12,11 @@
  * `{ data: null }` without one) and a Plan (`GET /v1/plans/{id}`), creating (`POST /v1/plans`), activating
  * (`POST /v1/plans/{id}/activate`) and deleting (`DELETE /v1/plans/{id}`) a
  * Plan, the seeded Weekly goal changes (`GET /v1/weekly-goals`), listing
- * (`GET /v1/workouts`, the open Workout Session's
+ * (`GET /v1/workouts`, the open Workout's
  * `status=in_progress&limit=1` included), reading
  * (`GET /v1/workouts/{id}`, 404 for another User's), deleting
  * (`DELETE /v1/workouts/{id}`), starting, finishing and
- * logging a set of a Workout Session, an Exercise's history
+ * logging a set of a Workout, an Exercise's history
  * (`GET /v1/workout-exercises`), adding,
  * removing (`DELETE /v1/workout-exercises/{id}`) and replacing
  * (`PUT /v1/workout-exercises/{id}`) an Exercise of one, adding and
@@ -93,14 +93,14 @@ import { FAKE_SESSION_TOKEN, FAKE_USER_ID } from "./fake-identity";
  * helpers: a write through one route shows in the next read of another.
  */
 
-export interface SessionRow {
+export interface WorkoutRow {
   finished_at: string | null;
   id: string;
   plan_id: string | null;
   started_at: string;
   /**
    * Its owner's Clerk id; the fake Public API's User (`FAKE_USER_ID`) unless
-   * given, so another id is another User's Workout Session, which the API
+   * given, so another id is another User's Workout, which the API
    * never shows.
    */
   routine_id: string | null;
@@ -129,20 +129,20 @@ export interface ProfileRow {
   workout_duration: number | null;
 }
 
-/** A Personal record a finished Workout Session earned, weight in the Profile's unit. */
+/** A Personal record a finished Workout earned, weight in the Profile's unit. */
 export interface PersonalRecordRow {
   exercise_slug: string;
   kind: "reps" | "weight";
   reps: number;
   weight: number;
-  workout_session_id: string;
+  workout_id: string;
 }
 
 interface ExerciseRow {
   exercise_slug: string;
   id: string;
   order: number;
-  workout_session_id: string;
+  workout_id: string;
 }
 
 export interface SetRow {
@@ -156,7 +156,7 @@ export interface SetRow {
   rest_recommended: number | null;
   weight_completed: number | null;
   weight_recommended: number | null;
-  workout_session_exercise_id: string;
+  workout_exercise_id: string;
 }
 
 /** A User's note on an Exercise (a Note), by Exercise slug. */
@@ -243,7 +243,7 @@ const DEFAULT_PLAN_SET: SeedPlanSet = {
   weight_recommended: 0,
 };
 
-export interface SeedSession {
+export interface SeedWorkout {
   exercises: SeedExercise[];
   finished?: boolean;
   id: string;
@@ -256,7 +256,7 @@ export interface SeedSession {
    * is gone.
    */
   routineId?: string | null;
-  /** Its owner's Clerk id (see `SessionRow`). */
+  /** Its owner's Clerk id (see `WorkoutRow`). */
   userId?: string;
 }
 
@@ -334,7 +334,7 @@ export { FAKE_SESSION_TOKEN, FAKE_USER_ID } from "./fake-identity";
 const createFakeRows = () => {
   const profiles: ProfileRow[] = [];
   const plans: SeedPlan[] = [];
-  const sessions: SessionRow[] = [];
+  const workouts: WorkoutRow[] = [];
   const initialExercises: ExerciseRow[] = [];
   const initialSets: SetRow[] = [];
 
@@ -348,7 +348,7 @@ const createFakeRows = () => {
   return {
     profiles,
     plans,
-    sessions,
+    workouts,
     exercises: initialExercises,
     sets: initialSets,
     /**
@@ -366,7 +366,7 @@ const createFakeRows = () => {
     reset() {
       this.profiles = [];
       this.plans = [];
-      this.sessions = [];
+      this.workouts = [];
       this.exercises = [];
       this.sets = [];
       this.weeklyGoalChanges = [];
@@ -384,9 +384,9 @@ const createFakeRows = () => {
     },
 
     /**
-     * Adds a session (of plan `plan-1`, unless `planId` says otherwise); its
-     * exercises get ids `<session>-e<n>` and their sets ids
-     * `<session>-e<n>-s<m>`, both counted from 1.
+     * Adds a Workout (of plan `plan-1`, unless `planId` says otherwise); its
+     * exercises get ids `<workout>-e<n>` and their sets ids
+     * `<workout>-e<n>-s<m>`, both counted from 1.
      */
     seed({
       exercises,
@@ -396,8 +396,8 @@ const createFakeRows = () => {
       routineId = `routine-of-${id}`,
       startedAt = "2026-10-08T10:00:00.000Z",
       userId,
-    }: SeedSession) {
-      const session: SessionRow = {
+    }: SeedWorkout) {
+      const workout: WorkoutRow = {
         finished_at: finished ? "2026-10-08T11:00:00.000Z" : null,
         id,
         plan_id: planId,
@@ -407,10 +407,10 @@ const createFakeRows = () => {
       };
 
       if (userId) {
-        session.user_id = userId;
+        workout.user_id = userId;
       }
 
-      this.sessions.push(session);
+      this.workouts.push(workout);
 
       for (const [
         exerciseIndex,
@@ -421,7 +421,7 @@ const createFakeRows = () => {
           exercise_slug: slug ?? slugOf(name),
           id: exerciseId,
           order: exerciseIndex + 1,
-          workout_session_id: id,
+          workout_id: id,
         });
 
         for (const [setIndex, reps] of sets.entries()) {
@@ -435,7 +435,7 @@ const createFakeRows = () => {
             rest_recommended: null,
             weight_completed: null,
             weight_recommended: null,
-            workout_session_exercise_id: exerciseId,
+            workout_exercise_id: exerciseId,
           });
         }
       }
@@ -498,8 +498,8 @@ const createFakeRows = () => {
       this.plans.push(plan);
     },
 
-    session(id: string) {
-      return this.sessions.find((session) => session.id === id);
+    workout(id: string) {
+      return this.workouts.find((workout) => workout.id === id);
     },
 
     nestedPlan,
@@ -530,7 +530,7 @@ export type Failure =
 
 /**
  * Query parameters a request must carry to match, e.g.
- * `{ status: "in_progress" }` for the open Workout Session's read of
+ * `{ status: "in_progress" }` for the open Workout's read of
  * `GET /v1/workouts`; every request to the route without one.
  */
 export type QueryMatch = Record<string, string>;
@@ -813,9 +813,9 @@ const wholeProfileSchema = profileChangesSchema.required({
 // The Routine as `routine_id` only: its old name, `workout_id`, left the API
 // with the contract of ADR 0029, and the fake refuses it, so a screen still
 // sending it fails its test.
-const startSessionSchema = z.strictObject({ routine_id: z.string() });
+const startWorkoutSchema = z.strictObject({ routine_id: z.string() });
 
-const sessionExerciseSchema = z.strictObject({ exercise_slug: z.string() });
+const workoutExerciseSchema = z.strictObject({ exercise_slug: z.string() });
 
 const completedSetSchema = z.strictObject({
   reps_completed: z.number().refine(Number.isInteger),
@@ -1424,33 +1424,33 @@ const FINISHED_AT = "2026-10-08T11:00:00.000Z";
 const LOGGED_AT = "2026-10-08T10:45:00.000Z";
 const STARTED_AT = "2026-10-08T10:00:00.000Z";
 
-/** The User's Workout Session with that id; never another User's. */
-const ownSession = (sessionId: string) => {
-  const session = backend.session(sessionId);
+/** The User's Workout with that id; never another User's. */
+const ownWorkout = (workoutId: string) => {
+  const workout = backend.workout(workoutId);
 
-  return session && (session.user_id ?? FAKE_USER_ID) === FAKE_USER_ID
-    ? session
+  return workout && (workout.user_id ?? FAKE_USER_ID) === FAKE_USER_ID
+    ? workout
     : undefined;
 };
 
-const setBody = ({
-  workout_session_exercise_id: _exercise,
-  ...set
-}: SetRow) => ({ ...set, note: set.note ?? null });
+const setBody = ({ workout_exercise_id: _exercise, ...set }: SetRow) => ({
+  ...set,
+  note: set.note ?? null,
+});
 
-/** A session's sets, in `order` (ties by id), as the API numbers them. */
+/** A Workout's sets, in `order` (ties by id), as the API numbers them. */
 const exerciseSets = (exerciseId: string) =>
   backend.sets
-    .filter((set) => set.workout_session_exercise_id === exerciseId)
+    .filter((set) => set.workout_exercise_id === exerciseId)
     .toSorted((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
 /** The API answers only the first 100 sets by position as Previous sets. */
 const MAX_PREVIOUS_SET_NUMBER = 100;
 
-const ownerOf = (session: SessionRow) => session.user_id ?? FAKE_USER_ID;
+const ownerOf = (workout: WorkoutRow) => workout.user_id ?? FAKE_USER_ID;
 
 /** `a` before `b` by start, ties by id, as the API orders them. */
-const byStart = (a: SessionRow, b: SessionRow) => {
+const byStart = (a: WorkoutRow, b: WorkoutRow) => {
   if (a.started_at !== b.started_at) {
     return a.started_at < b.started_at ? -1 : 1;
   }
@@ -1464,29 +1464,29 @@ const byStart = (a: SessionRow, b: SessionRow) => {
 
 /**
  * `getPreviousSets`: the positive-rep sets, numbered by position, of the first
- * Workout Session Exercise (by `order`) with exactly `exerciseSlug` in the
- * owner's most recent Workout Session started before `session` (ties by id)
- * that has one with a positive-rep set; any Plan or Routine, never `session`
+ * Workout Exercise (by `order`) with exactly `exerciseSlug` in the
+ * owner's most recent Workout started before `workout` (ties by id)
+ * that has one with a positive-rep set; any Plan or Routine, never `workout`
  * itself. Empty when there's none.
  */
-const previousSets = (session: SessionRow, exerciseSlug: string) => {
+const previousSets = (workout: WorkoutRow, exerciseSlug: string) => {
   const earlier = backend.exercises
     .flatMap((exercise) => {
-      const other = backend.session(exercise.workout_session_id);
+      const other = backend.workout(exercise.workout_id);
 
       return other &&
         exercise.exercise_slug === exerciseSlug &&
-        ownerOf(other) === ownerOf(session) &&
-        byStart(other, session) < 0 &&
+        ownerOf(other) === ownerOf(workout) &&
+        byStart(other, workout) < 0 &&
         exerciseSets(exercise.id).some(
           ({ reps_completed }) => (reps_completed ?? 0) > 0
         )
-        ? [{ exercise, session: other }]
+        ? [{ exercise, workout: other }]
         : [];
     })
     .toSorted(
       (a, b) =>
-        byStart(b.session, a.session) ||
+        byStart(b.workout, a.workout) ||
         a.exercise.order - b.exercise.order ||
         a.exercise.id.localeCompare(b.exercise.id)
     );
@@ -1511,51 +1511,51 @@ const previousSets = (session: SessionRow, exerciseSlug: string) => {
 };
 
 /**
- * The Personal records a Workout Session earned when it was finished, by
+ * The Personal records a Workout earned when it was finished, by
  * Exercise slug, weights as the rows hold them; none while it's open.
  */
-const sessionPersonalRecords = (session: SessionRow) =>
-  session.finished_at === null
+const workoutPersonalRecords = (workout: WorkoutRow) =>
+  workout.finished_at === null
     ? []
     : backend.personalRecords
-        .filter((record) => record.workout_session_id === session.id)
-        .map(({ workout_session_id: _session, ...record }) => record)
+        .filter((record) => record.workout_id === workout.id)
+        .map(({ workout_id: _workout, ...record }) => record)
         .toSorted((a, b) => a.exercise_slug.localeCompare(b.exercise_slug));
 
-/** A Workout Session in full, as `GET /v1/workouts/{id}` shows it. */
-const sessionBody = (session: SessionRow) => {
-  const plan = backend.plans.find(({ id }) => id === session.plan_id);
+/** A Workout in full, as `GET /v1/workouts/{id}` shows it. */
+const workoutBody = (workout: WorkoutRow) => {
+  const plan = backend.plans.find(({ id }) => id === workout.plan_id);
 
   // Under `routine` alone, as the API answers it since the contract of ADR
   // 0029 dropped its old name `workout`.
-  const routine = session.routine_id
-    ? { id: session.routine_id, name: session.routineName }
+  const routine = workout.routine_id
+    ? { id: workout.routine_id, name: workout.routineName }
     : null;
 
   return {
     exercises: backend.exercises
-      .filter((exercise) => exercise.workout_session_id === session.id)
+      .filter((exercise) => exercise.workout_id === workout.id)
       .toSorted((a, b) => a.order - b.order)
       .map(({ exercise_slug, id, order }) => ({
         exercise_slug,
         id,
         order,
-        previous_sets: previousSets(session, exercise_slug),
+        previous_sets: previousSets(workout, exercise_slug),
         sets: backend.sets
-          .filter((set) => set.workout_session_exercise_id === id)
+          .filter((set) => set.workout_exercise_id === id)
           .toSorted((a, b) => a.order - b.order)
           .map(setBody),
       })),
-    finished_at: session.finished_at,
-    id: session.id,
-    personal_records: sessionPersonalRecords(session),
-    plan: session.plan_id
-      ? { id: session.plan_id, name: plan?.name ?? null }
+    finished_at: workout.finished_at,
+    id: workout.id,
+    personal_records: workoutPersonalRecords(workout),
+    plan: workout.plan_id
+      ? { id: workout.plan_id, name: plan?.name ?? null }
       : null,
     routine,
-    started_at: session.started_at,
+    started_at: workout.started_at,
     status:
-      session.finished_at === null
+      workout.finished_at === null
         ? ("in_progress" as const)
         : ("finished" as const),
     weight_unit: weightUnit(),
@@ -1599,14 +1599,14 @@ const trainedExercises = (
 };
 
 /**
- * `listWorkoutSessions`: a page of the User's Workout Sessions, newest start
+ * `listWorkouts`: a page of the User's Workouts, newest start
  * first (never another User's), each with its counts, completed reps, volume
  * (weight × reps over its logged sets) in the Profile's unit and the
  * Exercises it trained (`trained_exercises`). `limit` (1–50, default 20),
  * `offset` and `status` (`all`, `in_progress`, `finished`) as the API reads
  * them; an offset past the end is an empty page.
  */
-const listSessions = (
+const listWorkouts = (
   _body: RequestBody,
   _id: string,
   query: URLSearchParams
@@ -1626,12 +1626,12 @@ const listSessions = (
     return error(400, "invalid_request", "limit, offset or status: Invalid");
   }
 
-  const matching = backend.sessions
+  const matching = backend.workouts
     .filter(
-      (session) =>
-        ownerOf(session) === FAKE_USER_ID &&
+      (workout) =>
+        ownerOf(workout) === FAKE_USER_ID &&
         (status === "all" ||
-          (status === "finished") === (session.finished_at !== null))
+          (status === "finished") === (workout.finished_at !== null))
     )
     .toSorted(
       (a, b) =>
@@ -1640,8 +1640,8 @@ const listSessions = (
 
   const page = matching
     .slice(offset, offset + limit)
-    .map((session): WorkoutSummary => {
-      const { exercises, ...body } = sessionBody(session);
+    .map((workout): WorkoutSummary => {
+      const { exercises, ...body } = workoutBody(workout);
       const sets = exercises.flatMap((exercise) => exercise.sets);
       const { weight_unit: _unit, ...summary } = body;
 
@@ -1676,7 +1676,7 @@ const listSessions = (
 const MS_PER_SECOND = 1000;
 
 /**
- * `getLifetimeTotals`: what the User's qualifying Workout Sessions add up to
+ * `getLifetimeTotals`: what the User's qualifying Workouts add up to
  * (finished, with a set with positive reps, `@fitme/core`'s
  * `qualifiesForProgress` rule): their count, `finished_at − started_at`
  * summed in whole seconds, and weight × reps over their logged sets, in the
@@ -1687,8 +1687,8 @@ const getTotals = (): Response => {
   let durationSeconds = 0;
   let volume = 0;
 
-  for (const session of backend.sessions) {
-    const sets = sessionBody(session).exercises.flatMap(
+  for (const workout of backend.workouts) {
+    const sets = workoutBody(workout).exercises.flatMap(
       (exercise) => exercise.sets
     );
 
@@ -1697,8 +1697,8 @@ const getTotals = (): Response => {
         (total, set) => total + (set.reps_completed ?? 0),
         0
       ),
-      finished_at: session.finished_at,
-      started_at: session.started_at,
+      finished_at: workout.finished_at,
+      started_at: workout.started_at,
       volume: sets
         .filter((set) => set.logged_at !== null)
         .reduce(
@@ -1709,16 +1709,16 @@ const getTotals = (): Response => {
     };
 
     if (
-      session.finished_at === null ||
+      workout.finished_at === null ||
       !qualifiesForProgress(progress) ||
-      (session.user_id ?? FAKE_USER_ID) !== FAKE_USER_ID
+      (workout.user_id ?? FAKE_USER_ID) !== FAKE_USER_ID
     ) {
       continue;
     }
 
     workoutCount += 1;
     durationSeconds +=
-      (Date.parse(session.finished_at) - Date.parse(session.started_at)) /
+      (Date.parse(workout.finished_at) - Date.parse(workout.started_at)) /
       MS_PER_SECOND;
     volume += progress.volume;
   }
@@ -1734,14 +1734,14 @@ const getTotals = (): Response => {
 };
 
 /**
- * `getWorkoutSession`: the User's Workout Session in full; 404 for a missing
+ * `getWorkout`: the User's Workout in full; 404 for a missing
  * or another User's.
  */
-const getSession = (_body: RequestBody, sessionId: string): Response => {
-  const session = ownSession(sessionId);
+const getWorkout = (_body: RequestBody, workoutId: string): Response => {
+  const workout = ownWorkout(workoutId);
 
-  return session
-    ? json(200, { data: sessionBody(session) })
+  return workout
+    ? json(200, { data: workoutBody(workout) })
     : notFound("Workout");
 };
 
@@ -1758,14 +1758,14 @@ const findRoutine = (routineId: string) => {
 };
 
 /**
- * `startWorkoutSession`: resumes the Routine's open Workout Session (200),
+ * `startWorkout`: resumes the Routine's open Workout (200),
  * refuses while another Routine's is open (409 `workout_in_progress`; the
  * User has at most one), or starts one copying the Routine's Exercises and
  * sets (201), as `backend.nestedPlan` shows them. The Routine comes as
  * `routine_id` only: `workout_id`, its old name, is 400 `invalid_request`.
  */
-const startSession = (body: RequestBody): Response => {
-  const parsed = startSessionSchema.safeParse(body);
+const startWorkout = (body: RequestBody): Response => {
+  const parsed = startWorkoutSchema.safeParse(body);
 
   if (!parsed.success) {
     return error(
@@ -1783,10 +1783,10 @@ const startSession = (body: RequestBody): Response => {
     return notFound("Routine");
   }
 
-  const open = backend.sessions.find((other) => other.finished_at === null);
+  const open = backend.workouts.find((other) => other.finished_at === null);
 
   if (open?.routine_id === routineId) {
-    return json(200, { data: sessionBody(open) });
+    return json(200, { data: workoutBody(open) });
   }
 
   if (open) {
@@ -1803,16 +1803,16 @@ const startSession = (body: RequestBody): Response => {
 
   const { plan, routine } = found;
 
-  const session: SessionRow = {
+  const workout: WorkoutRow = {
     finished_at: null,
-    id: backend.id("started-session"),
+    id: backend.id("started-workout"),
     plan_id: plan.id,
     routine_id: routine.id,
     routineName: routine.name,
     started_at: STARTED_AT,
   };
 
-  backend.sessions.push(session);
+  backend.workouts.push(workout);
 
   const planned = backend
     .nestedPlan(plan)
@@ -1824,7 +1824,7 @@ const startSession = (body: RequestBody): Response => {
       exercise_slug: exercise.exercise_slug,
       id: exerciseId,
       order: exercise.order,
-      workout_session_id: session.id,
+      workout_id: workout.id,
     });
 
     for (const set of exercise.sets) {
@@ -1837,56 +1837,54 @@ const startSession = (body: RequestBody): Response => {
         rest_recommended: set.rest_recommended,
         weight_completed: null,
         weight_recommended: set.weight_recommended,
-        workout_session_exercise_id: exerciseId,
+        workout_exercise_id: exerciseId,
       });
     }
   }
 
-  return json(201, { data: sessionBody(session) });
+  return json(201, { data: workoutBody(workout) });
 };
 
 /**
- * `deleteWorkoutSession`: a hard delete of the User's Workout Session, open or
+ * `deleteWorkout`: a hard delete of the User's Workout, open or
  * finished, with its Exercises, sets and Personal records; 204 whether or not
  * it matched, so another User's is left alone without saying it exists.
  */
-const deleteSession = (_body: RequestBody, sessionId: string): Response => {
-  if (ownSession(sessionId)) {
+const deleteWorkout = (_body: RequestBody, workoutId: string): Response => {
+  if (ownWorkout(workoutId)) {
     const exerciseIds = new Set(
       backend.exercises
-        .filter((exercise) => exercise.workout_session_id === sessionId)
+        .filter((exercise) => exercise.workout_id === workoutId)
         .map(({ id }) => id)
     );
 
     backend.sets = backend.sets.filter(
-      (set) => !exerciseIds.has(set.workout_session_exercise_id)
+      (set) => !exerciseIds.has(set.workout_exercise_id)
     );
     backend.exercises = backend.exercises.filter(
       ({ id }) => !exerciseIds.has(id)
     );
     backend.personalRecords = backend.personalRecords.filter(
-      (record) => record.workout_session_id !== sessionId
+      (record) => record.workout_id !== workoutId
     );
-    backend.sessions = backend.sessions.filter(({ id }) => id !== sessionId);
+    backend.workouts = backend.workouts.filter(({ id }) => id !== workoutId);
   }
 
   return new Response(null, { status: 204 });
 };
 
-/** The logged sets of a Workout Session's Exercises, by Exercise slug. */
-const setsBySlug = (sessionId: string) => {
+/** The logged sets of a Workout's Exercises, by Exercise slug. */
+const setsBySlug = (workoutId: string) => {
   const bySlug = new Map<string, SetRow[]>();
 
   for (const exercise of backend.exercises) {
-    if (exercise.workout_session_id !== sessionId) {
+    if (exercise.workout_id !== workoutId) {
       continue;
     }
 
     bySlug.set(exercise.exercise_slug, [
       ...(bySlug.get(exercise.exercise_slug) ?? []),
-      ...backend.sets.filter(
-        (set) => set.workout_session_exercise_id === exercise.id
-      ),
+      ...backend.sets.filter((set) => set.workout_exercise_id === exercise.id),
     ]);
   }
 
@@ -1895,14 +1893,14 @@ const setsBySlug = (sessionId: string) => {
 
 /**
  * `awardPersonalRecords`: per Exercise, `@fitme/core`'s rule against the best
- * result in every other finished Workout Session.
+ * result in every other finished Workout.
  */
-const awardPersonalRecords = (sessionId: string) => {
-  const earlier = backend.sessions.filter(
-    (other) => other.id !== sessionId && other.finished_at !== null
+const awardPersonalRecords = (workoutId: string) => {
+  const earlier = backend.workouts.filter(
+    (other) => other.id !== workoutId && other.finished_at !== null
   );
 
-  for (const [slug, sets] of setsBySlug(sessionId)) {
+  for (const [slug, sets] of setsBySlug(workoutId)) {
     const record = personalRecordFor(
       recordResult(
         earlier.flatMap((other) => setsBySlug(other.id).get(slug) ?? [])
@@ -1914,31 +1912,31 @@ const awardPersonalRecords = (sessionId: string) => {
       backend.personalRecords.push({
         ...record,
         exercise_slug: slug,
-        workout_session_id: sessionId,
+        workout_id: workoutId,
       });
     }
   }
 };
 
 /**
- * `finishWorkoutSession`: finishes the Workout Session, awards the Personal
+ * `finishWorkout`: finishes the Workout, awards the Personal
  * records it earned and moves its Routine to the end of its Plan's rotation;
  * a repeat changes nothing.
  */
-const finishSession = (_body: RequestBody, sessionId: string): Response => {
-  const session = backend.session(sessionId);
+const finishWorkout = (_body: RequestBody, workoutId: string): Response => {
+  const workout = backend.workout(workoutId);
 
-  if (!session) {
+  if (!workout) {
     return notFound("Workout");
   }
 
-  if (session.finished_at !== null) {
-    return json(200, { already_finished: true, data: sessionBody(session) });
+  if (workout.finished_at !== null) {
+    return json(200, { already_finished: true, data: workoutBody(workout) });
   }
 
-  awardPersonalRecords(sessionId);
-  session.finished_at = FINISHED_AT;
-  const found = session.routine_id ? findRoutine(session.routine_id) : null;
+  awardPersonalRecords(workoutId);
+  workout.finished_at = FINISHED_AT;
+  const found = workout.routine_id ? findRoutine(workout.routine_id) : null;
 
   if (found) {
     const { plan, routine } = found;
@@ -1948,16 +1946,16 @@ const finishSession = (_body: RequestBody, sessionId: string): Response => {
     ];
   }
 
-  return json(200, { already_finished: false, data: sessionBody(session) });
+  return json(200, { already_finished: false, data: workoutBody(workout) });
 };
 
-/** The 409 of an edit to a finished Workout Session, or `null` while it's open. */
-const refuseFinished = (session: SessionRow) =>
-  session.finished_at === null
+/** The 409 of an edit to a finished Workout, or `null` while it's open. */
+const refuseFinished = (workout: WorkoutRow) =>
+  workout.finished_at === null
     ? null
-    : error(409, "workout_finished", `Workout ${session.id} is finished`);
+    : error(409, "workout_finished", `Workout ${workout.id} is finished`);
 
-/** `logSet`: only a set of an open Workout Session, with the server's time. */
+/** `logSet`: only a set of an open Workout, with the server's time. */
 const logSet = (body: RequestBody, setId: string): Response => {
   const parsed = completedSetSchema.safeParse(body);
 
@@ -1970,16 +1968,16 @@ const logSet = (body: RequestBody, setId: string): Response => {
   const set = backend.sets.find(({ id }) => id === setId);
 
   const exercise = backend.exercises.find(
-    ({ id }) => id === set?.workout_session_exercise_id
+    ({ id }) => id === set?.workout_exercise_id
   );
 
-  const session = exercise && backend.session(exercise.workout_session_id);
+  const workout = exercise && backend.workout(exercise.workout_id);
 
-  if (!(set && session)) {
+  if (!(set && workout)) {
     return notFound("Workout set");
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(workout);
 
   if (notOpen) {
     return notOpen;
@@ -2125,8 +2123,8 @@ const setExerciseNote = (body: RequestBody, slug: string): Response => {
 };
 
 /**
- * `setWorkoutSessionSetNote`: saves the note of one of the User's logged sets
- * (one with reps, a bodyweight set included), open or finished Workout Session
+ * `setWorkoutSetNote`: saves the note of one of the User's logged sets
+ * (one with reps, a bodyweight set included), open or finished Workout
  * alike, changing nothing else; blank clears it. 404 for a missing or another
  * User's set, 409 `set_not_logged` for one with no reps.
  */
@@ -2140,10 +2138,10 @@ const setSetNote = (body: RequestBody, setId: string): Response => {
   const set = backend.sets.find(({ id }) => id === setId);
 
   const exercise = backend.exercises.find(
-    ({ id }) => id === set?.workout_session_exercise_id
+    ({ id }) => id === set?.workout_exercise_id
   );
 
-  if (!(set && exercise && ownSession(exercise.workout_session_id))) {
+  if (!(set && exercise && ownWorkout(exercise.workout_id))) {
     return notFound("Workout set");
   }
 
@@ -2161,11 +2159,11 @@ const setSetNote = (body: RequestBody, setId: string): Response => {
 };
 
 /**
- * `addExerciseToWorkoutSession`: appends the Exercise, with no sets, after the
- * open Workout Session's last one (the highest `order` + 1).
+ * `addExerciseToWorkout`: appends the Exercise, with no sets, after the
+ * open Workout's last one (the highest `order` + 1).
  */
-const addSessionExercise = (body: RequestBody, sessionId: string): Response => {
-  const parsed = sessionExerciseSchema.safeParse(body);
+const addWorkoutExercise = (body: RequestBody, workoutId: string): Response => {
+  const parsed = workoutExerciseSchema.safeParse(body);
 
   if (!parsed.success) {
     return error(400, "invalid_request", "exercise_slug: Required");
@@ -2179,13 +2177,13 @@ const addSessionExercise = (body: RequestBody, sessionId: string): Response => {
     return refusal;
   }
 
-  const session = backend.session(sessionId);
+  const workout = backend.workout(workoutId);
 
-  if (!session) {
+  if (!workout) {
     return notFound("Workout");
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(workout);
 
   if (notOpen) {
     return notOpen;
@@ -2194,7 +2192,7 @@ const addSessionExercise = (body: RequestBody, sessionId: string): Response => {
   const last = Math.max(
     0,
     ...backend.exercises
-      .filter((other) => other.workout_session_id === sessionId)
+      .filter((other) => other.workout_id === workoutId)
       .map(({ order }) => order)
   );
 
@@ -2202,18 +2200,18 @@ const addSessionExercise = (body: RequestBody, sessionId: string): Response => {
     exercise_slug: exerciseSlug,
     id: backend.id("added-exercise"),
     order: last + 1,
-    workout_session_id: sessionId,
+    workout_id: workoutId,
   };
 
   backend.exercises.push(exercise);
-  const { workout_session_id: _session, ...shown } = exercise;
+  const { workout_id: _workout, ...shown } = exercise;
 
   return json(201, {
     data: { ...shown, sets: [], weight_unit: weightUnit() },
   });
 };
 
-/** Workout Sessions whose Plan Update has been applied. */
+/** Workouts whose Plan Update has been applied. */
 const appliedPlanUpdates = new Set<string>();
 
 /** No Plan Update past this many Exercises, or sets of one, on either side. */
@@ -2257,17 +2255,17 @@ const toSet = (set: SetRow, rest: number): PlanUpdateSet => ({
 
 /**
  * `previewPlanUpdate`'s Exercise changes
- * (`packages/services/src/plan-update.ts`), matching the Workout Session's
+ * (`packages/services/src/plan-update.ts`), matching the Workout's
  * Exercises to the Routine's by `order`, each with the Routine Exercise's
  * index it applies to; `null` when they can't be matched.
  */
-const planUpdateChanges = (session: SessionRow, routine: PlannedRoutine) => {
-  const sessionExercises = backend.exercises
-    .filter((exercise) => exercise.workout_session_id === session.id)
+const planUpdateChanges = (workout: WorkoutRow, routine: PlannedRoutine) => {
+  const workoutExercises = backend.exercises
+    .filter((exercise) => exercise.workout_id === workout.id)
     .map((exercise) => ({
       order: exercise.order,
       sets: backend.sets
-        .filter((set) => set.workout_session_exercise_id === exercise.id)
+        .filter((set) => set.workout_exercise_id === exercise.id)
         .toSorted((a, b) => a.order - b.order),
       slug: exercise.exercise_slug,
     }));
@@ -2279,22 +2277,22 @@ const planUpdateChanges = (session: SessionRow, routine: PlannedRoutine) => {
   }));
 
   if (
-    hasRepeat(sessionExercises.map(({ order }) => order)) ||
+    hasRepeat(workoutExercises.map(({ order }) => order)) ||
     hasRepeat(planExercises.map(({ order }) => order)) ||
-    sessionExercises.length > MAX_PLAN_UPDATE_EXERCISES ||
+    workoutExercises.length > MAX_PLAN_UPDATE_EXERCISES ||
     planExercises.length > MAX_PLAN_UPDATE_EXERCISES ||
-    sessionExercises.some(({ sets }) => sets.length > MAX_PLAN_UPDATE_SETS) ||
+    workoutExercises.some(({ sets }) => sets.length > MAX_PLAN_UPDATE_SETS) ||
     planExercises.some(({ sets }) => sets.length > MAX_PLAN_UPDATE_SETS)
   ) {
     return null;
   }
 
   const orders = [
-    ...new Set([...sessionExercises, ...planExercises].map((e) => e.order)),
+    ...new Set([...workoutExercises, ...planExercises].map((e) => e.order)),
   ].toSorted((a, b) => a - b);
 
   return orders.flatMap((order): IndexedChange[] => {
-    const played = sessionExercises.find((e) => e.order === order);
+    const played = workoutExercises.find((e) => e.order === order);
     const planned = planExercises.find((e) => e.order === order);
     const index = planExercises.findIndex((e) => e.order === order);
 
@@ -2415,7 +2413,7 @@ const shownPlanUpdateSet = ({ reps, weight }: PlanUpdateSet) => ({
 });
 
 /**
- * `previewPlanUpdate` / `applyPlanUpdate`: the Workout Session's Exercise
+ * `previewPlanUpdate` / `applyPlanUpdate`: the Workout's Exercise
  * changes to its Routine (none while it's open, without a live Plan's
  * Routine, or once applied), applied to the seeded Plan with `apply`. An
  * apply counts even with nothing to write. `include_set_removals` is checked
@@ -2423,20 +2421,20 @@ const shownPlanUpdateSet = ({ reps, weight }: PlanUpdateSet) => ({
  */
 const planUpdate =
   (apply: boolean) =>
-  (_body: RequestBody, sessionId: string, query: URLSearchParams): Response => {
+  (_body: RequestBody, workoutId: string, query: URLSearchParams): Response => {
     const include = query.get("include_set_removals") ?? "false";
 
     if (include !== "true" && include !== "false") {
       return error(400, "invalid_request", "include_set_removals: Invalid");
     }
 
-    const session = ownSession(sessionId);
+    const workout = ownWorkout(workoutId);
 
-    if (!session) {
+    if (!workout) {
       return notFound("Workout");
     }
 
-    const found = session.routine_id ? findRoutine(session.routine_id) : null;
+    const found = workout.routine_id ? findRoutine(workout.routine_id) : null;
 
     if (!found || found.plan.deleted_at) {
       return json(200, {
@@ -2458,16 +2456,16 @@ const planUpdate =
 
     const update =
       planned &&
-      session.finished_at !== null &&
-      !appliedPlanUpdates.has(session.id)
-        ? planUpdateChanges(session, planned)
+      workout.finished_at !== null &&
+      !appliedPlanUpdates.has(workout.id)
+        ? planUpdateChanges(workout, planned)
         : null;
 
     const changes = update ?? [];
 
     if (apply && planned && update) {
       applyPlanUpdateChanges(routine, planned, changes);
-      appliedPlanUpdates.add(session.id);
+      appliedPlanUpdates.add(workout.id);
     }
 
     return json(200, {
@@ -2478,7 +2476,7 @@ const planUpdate =
             : change
         ),
         plan: { id: plan.id, name: plan.name },
-        // Under `routine` alone, as `sessionBody` answers it.
+        // Under `routine` alone, as `workoutBody` answers it.
         routine: { id: routine.id, name: routine.name },
         set_removals: [],
         weight_unit: weightUnit(),
@@ -2490,9 +2488,9 @@ const HISTORY_LIMITS = { default: 20, max: 50 } as const;
 
 /**
  * `getExerciseHistory`: a page of the User's history for one Exercise, newest
- * Workout Session first (by `started_at`; an Exercise added to the same one
- * twice keeps its place in it), each entry its Workout Session Exercise id,
- * its Workout Session under `workout` and its logged sets in order. A set counts
+ * Workout first (by `started_at`; an Exercise added to the same one
+ * twice keeps its place in it), each entry its Workout Exercise id,
+ * its Workout under `workout` and its logged sets in order. A set counts
  * once its reps are logged, a bodyweight set (no weight) included; an entry
  * left with no counted set is out of the page and of `total`. `exercise_slug`
  * is required and never checked against the Library (an unknown one answers an
@@ -2524,30 +2522,30 @@ const listExerciseHistory = (
   const matching = backend.exercises
     .filter((exercise) => exercise.exercise_slug === exerciseSlug)
     .flatMap((exercise) => {
-      const session = ownSession(exercise.workout_session_id);
+      const workout = ownWorkout(exercise.workout_id);
 
       const sets = backend.sets
         .filter(
           (set) =>
-            set.workout_session_exercise_id === exercise.id &&
+            set.workout_exercise_id === exercise.id &&
             set.reps_completed !== null
         )
         .toSorted((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
       // An entry with no logged set never shows, nor counts in `total`.
-      return session && sets.length > 0 ? [{ exercise, session, sets }] : [];
+      return workout && sets.length > 0 ? [{ exercise, workout, sets }] : [];
     })
     .toSorted(
       (a, b) =>
-        b.session.started_at.localeCompare(a.session.started_at) ||
-        b.session.id.localeCompare(a.session.id) ||
+        b.workout.started_at.localeCompare(a.workout.started_at) ||
+        b.workout.id.localeCompare(a.workout.id) ||
         a.exercise.order - b.exercise.order ||
         a.exercise.id.localeCompare(b.exercise.id)
     );
 
   const page = matching
     .slice(offset, offset + limit)
-    .map(({ exercise, session, sets }) => ({
+    .map(({ exercise, workout, sets }) => ({
       id: exercise.id,
       sets: sets.map(({ id, order, ...set }) => ({
         id,
@@ -2559,9 +2557,9 @@ const listExerciseHistory = (
         weight_recommended: set.weight_recommended,
       })),
       workout: {
-        finished_at: session.finished_at,
-        id: session.id,
-        started_at: session.started_at,
+        finished_at: workout.finished_at,
+        id: workout.id,
+        started_at: workout.started_at,
       },
     }));
 
@@ -2574,25 +2572,25 @@ const listExerciseHistory = (
 };
 
 /**
- * `removeExerciseFromWorkoutSession`: deletes the Exercise and its sets,
+ * `removeExerciseFromWorkout`: deletes the Exercise and its sets,
  * leaving the others' `order` (the gap stays); 204 whether or not it matched.
  */
-const removeSessionExercise = (_body: RequestBody, exerciseId: string) => {
+const removeWorkoutExercise = (_body: RequestBody, exerciseId: string) => {
   const exercise = backend.exercises.find(({ id }) => id === exerciseId);
-  const session = exercise && backend.session(exercise.workout_session_id);
+  const workout = exercise && backend.workout(exercise.workout_id);
 
-  if (!session) {
+  if (!workout) {
     return new Response(null, { status: 204 });
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(workout);
 
   if (notOpen) {
     return notOpen;
   }
 
   backend.sets = backend.sets.filter(
-    (set) => set.workout_session_exercise_id !== exerciseId
+    (set) => set.workout_exercise_id !== exerciseId
   );
   backend.exercises = backend.exercises.filter(({ id }) => id !== exerciseId);
 
@@ -2600,14 +2598,14 @@ const removeSessionExercise = (_body: RequestBody, exerciseId: string) => {
 };
 
 /**
- * `replaceExerciseInWorkoutSession`: swaps the slug in place and zeroes every
+ * `replaceExerciseInWorkout`: swaps the slug in place and zeroes every
  * set's targets, keeping what was logged.
  */
-const replaceSessionExercise = (
+const replaceWorkoutExercise = (
   body: RequestBody,
   exerciseId: string
 ): Response => {
-  const parsed = sessionExerciseSchema.safeParse(body);
+  const parsed = workoutExerciseSchema.safeParse(body);
 
   if (!parsed.success) {
     return error(400, "invalid_request", "exercise_slug: Required");
@@ -2622,13 +2620,13 @@ const replaceSessionExercise = (
   }
 
   const exercise = backend.exercises.find(({ id }) => id === exerciseId);
-  const session = exercise && backend.session(exercise.workout_session_id);
+  const workout = exercise && backend.workout(exercise.workout_id);
 
-  if (!(exercise && session)) {
+  if (!(exercise && workout)) {
     return notFound("Workout Exercise");
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(workout);
 
   if (notOpen) {
     return notOpen;
@@ -2637,14 +2635,14 @@ const replaceSessionExercise = (
   exercise.exercise_slug = exerciseSlug;
 
   const sets = backend.sets
-    .filter((set) => set.workout_session_exercise_id === exerciseId)
+    .filter((set) => set.workout_exercise_id === exerciseId)
     .toSorted((a, b) => a.order - b.order);
 
   for (const set of sets) {
     Object.assign(set, { reps_recommended: 0, weight_recommended: 0 });
   }
 
-  const { workout_session_id: _session, ...shown } = exercise;
+  const { workout_id: _workout, ...shown } = exercise;
 
   return json(200, {
     data: { ...shown, sets: sets.map(setBody), weight_unit: weightUnit() },
@@ -2652,10 +2650,10 @@ const replaceSessionExercise = (
 };
 
 /**
- * `addSetToWorkoutSessionExercise`: appends a set logged with the server's
- * time and no targets, after the Workout Session Exercise's last one.
+ * `addSetToWorkoutExercise`: appends a set logged with the server's
+ * time and no targets, after the Workout Exercise's last one.
  */
-const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
+const addWorkoutSet = (body: RequestBody, exerciseId: string): Response => {
   const parsed = completedSetSchema.safeParse(body);
 
   if (!parsed.success) {
@@ -2665,13 +2663,13 @@ const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
   const { reps_completed, weight_completed } = parsed.data;
 
   const exercise = backend.exercises.find(({ id }) => id === exerciseId);
-  const session = exercise && backend.session(exercise.workout_session_id);
+  const workout = exercise && backend.workout(exercise.workout_id);
 
-  if (!session) {
+  if (!workout) {
     return notFound("Workout Exercise");
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(workout);
 
   if (notOpen) {
     return notOpen;
@@ -2680,7 +2678,7 @@ const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
   const last = Math.max(
     0,
     ...backend.sets
-      .filter((set) => set.workout_session_exercise_id === exerciseId)
+      .filter((set) => set.workout_exercise_id === exerciseId)
       .map(({ order }) => order)
   );
 
@@ -2693,7 +2691,7 @@ const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
     rest_recommended: null,
     weight_completed,
     weight_recommended: null,
-    workout_session_exercise_id: exerciseId,
+    workout_exercise_id: exerciseId,
   };
 
   backend.sets.push(added);
@@ -2702,24 +2700,24 @@ const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
 };
 
 /**
- * `removeSetFromWorkoutSession`: deletes the set, logged or not, leaving the
+ * `removeSetFromWorkout`: deletes the set, logged or not, leaving the
  * others' `order` (the gap stays, ADR 0023) and an Exercise whose last set
  * goes; 204 whether or not it matched, another User's left alone.
  */
-const removeSessionSet = (_body: RequestBody, setId: string): Response => {
+const removeWorkoutSet = (_body: RequestBody, setId: string): Response => {
   const set = backend.sets.find(({ id }) => id === setId);
 
   const exercise = backend.exercises.find(
-    ({ id }) => id === set?.workout_session_exercise_id
+    ({ id }) => id === set?.workout_exercise_id
   );
 
-  const session = exercise && ownSession(exercise.workout_session_id);
+  const workout = exercise && ownWorkout(exercise.workout_id);
 
-  if (!session) {
+  if (!workout) {
     return new Response(null, { status: 204 });
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(workout);
 
   if (notOpen) {
     return notOpen;
@@ -2898,12 +2896,12 @@ const ROUTES: {
     route: "GET /v1/weekly-goals",
   },
   {
-    handler: listSessions,
+    handler: listWorkouts,
     path: /^\/v1\/workouts$/u,
     route: "GET /v1/workouts",
   },
   {
-    handler: startSession,
+    handler: startWorkout,
     path: /^\/v1\/workouts$/u,
     route: "POST /v1/workouts",
   },
@@ -2914,22 +2912,22 @@ const ROUTES: {
     route: "GET /v1/workouts/totals",
   },
   {
-    handler: deleteSession,
+    handler: deleteWorkout,
     path: /^\/v1\/workouts\/(?<id>[^/]+)$/u,
     route: "DELETE /v1/workouts/{id}",
   },
   {
-    handler: getSession,
+    handler: getWorkout,
     path: /^\/v1\/workouts\/(?<id>[^/]+)$/u,
     route: "GET /v1/workouts/{id}",
   },
   {
-    handler: finishSession,
+    handler: finishWorkout,
     path: /^\/v1\/workouts\/(?<id>[^/]+)\/finish$/u,
     route: "POST /v1/workouts/{id}/finish",
   },
   {
-    handler: addSessionExercise,
+    handler: addWorkoutExercise,
     path: /^\/v1\/workouts\/(?<id>[^/]+)\/exercises$/u,
     route: "POST /v1/workouts/{id}/exercises",
   },
@@ -2949,17 +2947,17 @@ const ROUTES: {
     route: "GET /v1/workout-exercises",
   },
   {
-    handler: removeSessionExercise,
+    handler: removeWorkoutExercise,
     path: /^\/v1\/workout-exercises\/(?<id>[^/]+)$/u,
     route: "DELETE /v1/workout-exercises/{id}",
   },
   {
-    handler: replaceSessionExercise,
+    handler: replaceWorkoutExercise,
     path: /^\/v1\/workout-exercises\/(?<id>[^/]+)$/u,
     route: "PUT /v1/workout-exercises/{id}",
   },
   {
-    handler: addSessionSet,
+    handler: addWorkoutSet,
     path: /^\/v1\/workout-exercises\/(?<id>[^/]+)\/sets$/u,
     route: "POST /v1/workout-exercises/{id}/sets",
   },
@@ -2969,7 +2967,7 @@ const ROUTES: {
     route: "PATCH /v1/workout-sets/{id}",
   },
   {
-    handler: removeSessionSet,
+    handler: removeWorkoutSet,
     path: /^\/v1\/workout-sets\/(?<id>[^/]+)$/u,
     route: "DELETE /v1/workout-sets/{id}",
   },

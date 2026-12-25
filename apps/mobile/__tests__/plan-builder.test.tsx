@@ -385,7 +385,7 @@ describe("the create sheet", () => {
     );
   });
 
-  it("opens the editor on one empty lettered Routine per weekly session", async () => {
+  it("opens the editor on one empty lettered Routine for each workout a week", async () => {
     await openChoice();
     await buildByHand({ frequency: "3", name: "Push pull legs" });
 

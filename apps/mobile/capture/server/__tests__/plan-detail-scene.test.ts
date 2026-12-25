@@ -292,7 +292,7 @@ describe("the Plan detail Scene", () => {
   });
 
   it.each(appLanguages)(
-    "serves the content's Plan as the active one, with no Workout Session open, in %s",
+    "serves the content's Plan as the active one, with no Workout open, in %s",
     async (appLanguage) => {
       const { plan, server: started } = await start(appLanguage);
       started.pickScene("plan-detail", {

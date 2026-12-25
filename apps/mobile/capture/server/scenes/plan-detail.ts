@@ -117,7 +117,7 @@ const routineRows = (
 
 /**
  * The Plan detail Scene: the athlete's active Plan on its own screen, pushed
- * over the Workout tab as the app opens it, with no Workout Session open.
+ * over the Workout tab as the app opens it, with no Workout open.
  * Its hero names the Plan and its details in the App language, and its four Routines follow in rotation order, each row with
  * its five Exercises' thumbnails from the pinned snapshot of the real
  * Library. The Plan is the Scene content's, the one Arnold's Plan Proposal
@@ -158,8 +158,8 @@ export const scene: CaptureScene = {
     });
 
     // The Plan with every id as the content has it, the same Plan in every
-    // Scene, and no Workout Session at all, so none is open.
-    seedTraining(backend, { plan, workoutSessions: [] });
+    // Scene, and no Workout at all, so none is open.
+    seedTraining(backend, { plan, workouts: [] });
     serveLibrary(snapshot);
 
     return {

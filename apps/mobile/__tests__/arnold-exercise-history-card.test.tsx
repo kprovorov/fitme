@@ -275,7 +275,7 @@ const pushUpHistory = () => ({
   weight_unit: "kg",
 });
 
-/** One session mixing a 0 kg set and a bodyweight set with more reps. */
+/** One Workout mixing a 0 kg set and a bodyweight set with more reps. */
 const mixedBodyweightHistory = () => ({
   ...pushUpHistory(),
   entries: [
@@ -422,7 +422,7 @@ describe.each([
     });
   });
 
-  it("draws the answer's sessions and record outside Arnold's bubble, opening the Exercise", async () => {
+  it("draws the answer's workouts and record outside Arnold's bubble, opening the Exercise", async () => {
     serveExercises([benchPress()]);
     // The Profile says pounds now: the card keeps the answer's kilograms.
     backend.seedProfile(FAKE_USER_ID, { measurement_system: "us" });

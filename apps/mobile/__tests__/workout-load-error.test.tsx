@@ -1,6 +1,6 @@
 /**
- * The load error of a Workout Session's three screens (FIT-966): the Workout
- * Session screen, the Workout Session Exercise screen and the Workout Summary
+ * The load error of a Workout's three screens (FIT-966): the
+ * Workout screen, the Workout Exercise screen and the Workout Summary
  * show a failed read with nothing to show as Figma's error look (a warning
  * symbol, a title, a line and Try Again), the line replaced by the wait when
  * rate limited, in English and Ukrainian.
@@ -102,7 +102,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 const READ = "GET /v1/workouts/{id}";
 const WARNING = "symbol:exclamationmark.triangle";
 
-// The session's one Exercise, which each screen names once read.
+// The Workout's one Exercise, which each screen names once read.
 const BENCH_PRESS = /Bench Press/u;
 
 // Each test mounts a whole screen and steps through several requests.
@@ -135,7 +135,7 @@ const WORKOUT_TITLE = {
 const SCREENS: ScreenCase[] = [
   {
     mountScreen: () => mount(<WorkoutScreen workoutId="s1" />),
-    name: "the Workout Session screen",
+    name: "the Workout screen",
     title: WORKOUT_TITLE,
   },
   {
@@ -149,7 +149,7 @@ const SCREENS: ScreenCase[] = [
 
       return mount(<WorkoutExerciseScreen />);
     },
-    name: "the Workout Session Exercise screen",
+    name: "the Workout Exercise screen",
     title: {
       en: "Couldn't Load Exercise",
       uk: "Не вдалося завантажити вправу",

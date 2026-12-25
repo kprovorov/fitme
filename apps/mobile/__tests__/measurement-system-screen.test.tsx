@@ -237,7 +237,7 @@ describe("MeasurementSystemScreen", () => {
     jest.clearAllMocks();
     backend.reset();
     backend.seedProfile(FAKE_USER_ID, { height: 180, weight: 80 });
-    backend.seed({ exercises: [{ name: "Squat", sets: [5] }], id: "session" });
+    backend.seed({ exercises: [{ name: "Squat", sets: [5] }], id: "workout" });
 
     for (const set of backend.sets) {
       set.weight_completed = 100;

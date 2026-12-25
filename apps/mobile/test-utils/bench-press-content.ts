@@ -3,7 +3,7 @@ import type { LibrarySnapshot } from "~/capture/server/scene";
  * A made-up sample of the bench press Scene's content
  * (`capture/server/scenes/bench-press.ts`), shaped as
  * `scripts/marketing-content.mjs` builds it: a Plan of one Routine, its last
- * finished session (the bench press at 80 kg for 8, 8, 7 and 6 reps) and the
+ * finished Workout (the bench press at 80 kg for 8, 8, 7 and 6 reps) and the
  * open one with the first of four 82.5 kg × 8 sets logged. Every name and id
  * is made up; only the slugs are the Library's.
  */
@@ -16,8 +16,8 @@ const ROW_SLUG = "example-row";
 
 const PLAN_ID = "plan-upper-lower";
 const ROUTINE_ID = "routine-upper-a";
-export const OPEN_SESSION_ID = "session-open";
-export const BENCH_ENTRY_ID = "session-open-bench";
+export const OPEN_WORKOUT_ID = "workout-open";
+export const BENCH_ENTRY_ID = "workout-open-bench";
 
 /** The Library objects' path, where the clips are. */
 const OBJECT = "/storage/v1/object/public/library";
@@ -72,8 +72,8 @@ const planSets = (
     weight_recommended: target.weight,
   }));
 
-/** Sets of a session, `logged[n]` the reps and weight of the n-th, if any. */
-const sessionSets = (
+/** Sets of a Workout, `logged[n]` the reps and weight of the n-th, if any. */
+const workoutSets = (
   prefix: string,
   target: { reps: number; rest: number; weight: number },
   logged: readonly ({ reps: number; weight: number } | null)[]
@@ -150,7 +150,7 @@ export const benchPressContent = (): BenchPressContent => ({
     measurement_system: "metric",
     weight: 82,
   },
-  workoutSessionExercise: {
+  workoutExercise: {
     exerciseSlug: BENCH_SLUG,
     expected: {
       currentSet: 3,
@@ -162,28 +162,28 @@ export const benchPressContent = (): BenchPressContent => ({
     logs: [loggedSet(2)],
     routineId: ROUTINE_ID,
     starting: { loggedSets: [loggedSet(1)] },
-    workoutSessionId: OPEN_SESSION_ID,
+    workoutId: OPEN_WORKOUT_ID,
   },
-  workoutSessions: [
+  workouts: [
     {
       exercises: [
         {
           exercise_slug: BENCH_SLUG,
-          id: "session-last-bench",
+          id: "workout-last-bench",
           order: 1,
           previous_sets: [],
-          sets: sessionSets("session-last-bench", BENCH_TARGET, LAST_BENCH),
+          sets: workoutSets("workout-last-bench", BENCH_TARGET, LAST_BENCH),
         },
         {
           exercise_slug: ROW_SLUG,
-          id: "session-last-row",
+          id: "workout-last-row",
           order: 2,
           previous_sets: [],
-          sets: sessionSets("session-last-row", ROW_TARGET, LAST_ROW),
+          sets: workoutSets("workout-last-row", ROW_TARGET, LAST_ROW),
         },
       ],
       finished_at: "2026-12-10T09:03:00.000Z",
-      id: "session-last",
+      id: "workout-last",
       plan: { id: PLAN_ID },
       routine: { id: ROUTINE_ID, name: "Example Upper" },
       started_at: "2026-12-10T08:05:00.000Z",
@@ -196,7 +196,7 @@ export const benchPressContent = (): BenchPressContent => ({
           id: BENCH_ENTRY_ID,
           order: 1,
           previous_sets: previousOf(LAST_BENCH),
-          sets: sessionSets(BENCH_ENTRY_ID, BENCH_TARGET, [
+          sets: workoutSets(BENCH_ENTRY_ID, BENCH_TARGET, [
             { reps: 8, weight: 82.5 },
             null,
             null,
@@ -205,14 +205,14 @@ export const benchPressContent = (): BenchPressContent => ({
         },
         {
           exercise_slug: ROW_SLUG,
-          id: "session-open-row",
+          id: "workout-open-row",
           order: 2,
           previous_sets: previousOf(LAST_ROW),
-          sets: sessionSets("session-open-row", ROW_TARGET, [null, null, null]),
+          sets: workoutSets("workout-open-row", ROW_TARGET, [null, null, null]),
         },
       ],
       finished_at: null,
-      id: OPEN_SESSION_ID,
+      id: OPEN_WORKOUT_ID,
       plan: { id: PLAN_ID },
       routine: { id: ROUTINE_ID, name: "Example Upper" },
       started_at: "2026-12-14T09:27:00.000Z",

@@ -1,7 +1,7 @@
 /**
  * The History tab over the fake Public API: this month's overview, every
- * finished Workout Session grouped by the month it started in, and the
- * loading, error and empty states. Sessions are seeded relative to today, so
+ * finished Workout grouped by the month it started in, and the
+ * loading, error and empty states. Workouts are seeded relative to today, so
  * "this month" is the real one.
  */
 import { formatDate, setDeviceConventions } from "@fitme/i18n";
@@ -105,7 +105,7 @@ jest.mock("~/components/ui/button", () =>
 
 const MINUTE_MS = 60_000;
 
-/** History's reads of the list; the open Workout Session reads it too. */
+/** History's reads of the list; the open Workout reads it too. */
 const FINISHED = { status: "finished" };
 const ROW_NAMES = /^(Push Day|Workout|Pull Day)$/u;
 
@@ -142,9 +142,9 @@ interface Entry {
   routine: string | null;
 }
 
-/** A finished Workout Session, with one Exercise holding its logged sets. */
+/** A finished Workout, with one Exercise holding its logged sets. */
 const seedEntry = ({ id, minutes, sets, start, routine }: Entry) => {
-  backend.sessions.push({
+  backend.workouts.push({
     finished_at: new Date(start.getTime() + minutes * MINUTE_MS).toISOString(),
     id,
     plan_id: null,
@@ -156,7 +156,7 @@ const seedEntry = ({ id, minutes, sets, start, routine }: Entry) => {
     exercise_slug: "bench-press",
     id: `${id}-e1`,
     order: 1,
-    workout_session_id: id,
+    workout_id: id,
   });
 
   for (const [index, [reps, weight]] of sets.entries()) {
@@ -169,7 +169,7 @@ const seedEntry = ({ id, minutes, sets, start, routine }: Entry) => {
       rest_recommended: null,
       weight_completed: weight,
       weight_recommended: weight,
-      workout_session_exercise_id: `${id}-e1`,
+      workout_exercise_id: `${id}-e1`,
     });
   }
 };
@@ -191,7 +191,7 @@ const lastMonthsLastNight = new Date(
 
 // 5 sets and 1,370 kg, for 1 h 5 min.
 const pushDay: Entry = {
-  id: "session-push",
+  id: "workout-push",
   minutes: 65,
   sets: [
     [10, 50],
@@ -206,7 +206,7 @@ const pushDay: Entry = {
 
 // 500 kg for 25 min, its Routine gone; one more set without a weight.
 const goneRoutine: Entry = {
-  id: "session-gone",
+  id: "workout-gone",
   minutes: 25,
   sets: [
     [5, 100],
@@ -218,7 +218,7 @@ const goneRoutine: Entry = {
 
 // An empty completion: listed, but no progress.
 const emptyCompletion: Entry = {
-  id: "session-empty",
+  id: "workout-empty",
   minutes: 5,
   sets: [[0, 40]],
   start: thisMonth(1),
@@ -227,7 +227,7 @@ const emptyCompletion: Entry = {
 
 // Starts on last month's last night and finishes in this month: last month's.
 const acrossMonths: Entry = {
-  id: "session-across",
+  id: "workout-across",
   minutes: 90,
   sets: [[5, 60]],
   start: lastMonthsLastNight,
@@ -241,19 +241,19 @@ const acrossMonths: Entry = {
 const finishHeavierPushDay = async () => {
   seedEntry(goneRoutine);
   seedEntry({ ...pushDay, sets: [[3, 105]] });
-  const session = backend.session(pushDay.id);
+  const workout = backend.workout(pushDay.id);
 
-  if (!session) {
+  if (!workout) {
     throw new Error("Push Day wasn't seeded");
   }
 
-  const finishedAt = session.finished_at;
-  session.finished_at = null;
+  const finishedAt = workout.finished_at;
+  workout.finished_at = null;
   await publicApi().POST("/v1/workouts/{id}/finish", {
     params: { path: { id: pushDay.id } },
   });
   // Its seeded 1 h 5 min, not the fake's finishing time
-  session.finished_at = finishedAt;
+  workout.finished_at = finishedAt;
 };
 
 const monthTitle = (date: Date) => formatDate(i18n, date, "monthYear");
@@ -347,7 +347,7 @@ describe("the History tab", () => {
         kind: "weight",
         reps: 3,
         weight,
-        workout_session_id: improved.id,
+        workout_id: improved.id,
       });
       await mount();
       expect(screen.getAllByText(badge)).toHaveLength(1);
@@ -370,7 +370,7 @@ describe("the History tab", () => {
     await mount();
 
     expect(screen.getByText("This month")).toBeTruthy();
-    // The empty completion and last month's session don't count: 2 workouts,
+    // The empty completion and last month's Workout don't count: 2 workouts,
     // 1 h 30 min, 1,870 kg.
     expect(stat("Workouts: 2 workouts")).toBeTruthy();
     expect(stat("Time: 1h 30min")).toBeTruthy();
@@ -403,11 +403,11 @@ describe("the History tab", () => {
     expect(within(row).getByText(String(pushDay.start.getDate()))).toBeTruthy();
   });
 
-  it("badges the Workout Session that earned a Personal record, reading its Exercise and result", async () => {
+  it("badges the Workout that earned a Personal record, reading its Exercise and result", async () => {
     await finishHeavierPushDay();
     await mount();
 
-    // Only Push Day beat an earlier result; the gone Routine's session set the baseline.
+    // Only Push Day beat an earlier result; the gone Routine's Workout set the baseline.
     expect(screen.getAllByText("PR")).toHaveLength(1);
 
     const row = screen.getByRole("button", {
@@ -450,7 +450,7 @@ describe("the History tab", () => {
   it("reads every page, so neither month counts nor totals are cut short", async () => {
     for (let index = 0; index < 55; index += 1) {
       seedEntry({
-        id: `session-${index}`,
+        id: `workout-${index}`,
         minutes: 1,
         sets: [[1, 10]],
         start: new Date(thisMonth(1).getTime() + index * MINUTE_MS),
@@ -467,10 +467,10 @@ describe("the History tab", () => {
     expect(stat("Volume: 550 kilograms")).toBeTruthy();
   });
 
-  it("reads every page again when a session goes between two of them", async () => {
+  it("reads every page again when a workout goes between two of them", async () => {
     for (let index = 0; index < 55; index += 1) {
       seedEntry({
-        id: `session-${index}`,
+        id: `workout-${index}`,
         minutes: 1,
         sets: [[1, 10]],
         start: new Date(thisMonth(1).getTime() + index * MINUTE_MS),
@@ -498,9 +498,9 @@ describe("the History tab", () => {
     );
     resumeFirstPage();
     await waitFor(() => expect(fakePublicApi.count(route, FINISHED)).toBe(2));
-    // The newest session goes after the first page: the second would skip one.
-    backend.sessions = backend.sessions.filter(
-      (session) => session.id !== "session-54"
+    // The newest Workout goes after the first page: the second would skip one.
+    backend.workouts = backend.workouts.filter(
+      (workout) => workout.id !== "workout-54"
     );
     resumeSecondPage();
     await settle(queryClient);
@@ -619,14 +619,14 @@ describe("the History tab's Weekly goal", () => {
 
   let seeded = 0;
 
-  /** A qualifying Workout Session started at a local Kyiv time. */
+  /** A qualifying Workout started at a local Kyiv time. */
   const workoutAt = (
     local: string,
     sets: [number, number | null][] = [[8, 40]]
   ) => {
     seeded += 1;
     seedEntry({
-      id: `session-goal-${seeded}`,
+      id: `workout-goal-${seeded}`,
       minutes: 45,
       sets,
       start: kyiv(local),

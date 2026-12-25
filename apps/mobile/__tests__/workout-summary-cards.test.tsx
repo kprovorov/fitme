@@ -2,7 +2,7 @@
  * The Workout Summary's Stats card and Exercises card (FIT-970): the four
  * stats and their spoken labels, the Muscle Map read as the Muscle groups the
  * logged Exercises trained, and a row per logged Exercise with its name, set
- * count, PR badge and spoken label, opening its Workout Session Exercise
+ * count, PR badge and spoken label, opening its Workout Exercise
  * screen when it can. Mounts the real screens on the real expo-router over
  * the fake Public API, in English and Ukrainian, in both of the Summary's
  * modes; the SwiftUI-backed primitives are swapped for plain stand-ins.
@@ -181,7 +181,7 @@ const logSet = (id: string, weight: number | null) => {
   set.weight_completed = weight;
 };
 
-/** What a language shows and reads, for the same seeded session. */
+/** What a language shows and reads, for the same seeded Workout. */
 interface Expected {
   benchRow: string;
   duration: string;
@@ -253,7 +253,7 @@ beforeEach(() => {
     fakeExercise("dip", { muscle_groups: ["triceps"], name: "Dip" }),
   ]);
   // Squat first and Bench Press second, so the map's Muscle groups come in
-  // core's order (Chest before Quadriceps), not the session's. Dip is
+  // core's order (Chest before Quadriceps), not the Workout's. Dip is
   // skipped; Mystery Move is a slug the Library doesn't know.
   backend.seed({
     exercises: [
@@ -274,7 +274,7 @@ beforeEach(() => {
     kind: "weight",
     reps: 5,
     weight: 50,
-    workout_session_id: "s1",
+    workout_id: "s1",
   });
 });
 
@@ -323,7 +323,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       const bench = screen.getByLabelText(expected.benchRow);
       const mystery = screen.getByLabelText(expected.mysteryRow);
 
-      // The rows come in the session's order.
+      // The rows come in the Workout's order.
       const rows = screen.getAllByTestId(/^summary-exercise-row-/u);
       expect(rows.map((row) => row.props.testID)).toEqual([
         "summary-exercise-row-s1-e1",
@@ -343,7 +343,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       expect(screen.queryByText("Dip")).toBeNull();
     });
 
-    it("opens a row's Workout Session Exercise screen", async () => {
+    it("opens a row's Workout Exercise screen", async () => {
       await open(path);
 
       const squat = screen.getByLabelText(expected.squatRow);
@@ -358,8 +358,8 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       expect(pathname).toBe(SQUAT_SCREEN);
     });
 
-    it("opens no row once the session's Plan and Routine are gone", async () => {
-      Object.assign(backend.sessions[0], { plan_id: null, routine_id: null });
+    it("opens no row once the workout's Plan and Routine are gone", async () => {
+      Object.assign(backend.workouts[0], { plan_id: null, routine_id: null });
       await open(path);
 
       const squat = screen.getByLabelText(expected.squatRow);

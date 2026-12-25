@@ -1,5 +1,5 @@
 /**
- * The bench press Scene on the real Workout Session Exercise screen, over the
+ * The bench press Scene on the real Workout Exercise screen, over the
  * Scene's own rows in the fake Public API: every element its expectation
  * names shows (the Exercise tabs, the bench press's selected), first as the
  * app opens and then once the Scene's flow has logged its set through the
@@ -126,7 +126,7 @@ jest.setTimeout(30_000);
 
 const LOG_ROUTE = "PATCH /v1/workout-sets/{id}";
 
-/** The Workout Session Exercise screen's route, read for its params. */
+/** The Workout Exercise screen's route, read for its params. */
 const ROUTE =
   /^\/plans\/(?<planId>[^/]+)\/routines\/(?<routineId>[^/]+)\/workouts\/(?<workoutId>[^/]+)\/exercises\/(?<exerciseId>[^/]+)$/u;
 

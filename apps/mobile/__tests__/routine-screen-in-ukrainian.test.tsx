@@ -165,9 +165,9 @@ describe("a Plan's Routine screen in Ukrainian", () => {
   });
 
   it("says why it can't start while another Routine is in progress", async () => {
-    backend.sessions.push({
+    backend.workouts.push({
       finished_at: null,
-      id: "open-session",
+      id: "open-workout",
       plan_id: "plan-1",
       started_at: "2026-10-29T09:00:00.000Z",
       routine_id: "routine-2",

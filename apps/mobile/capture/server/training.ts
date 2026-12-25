@@ -1,7 +1,7 @@
 /**
  * The athlete's training as the Scene content has it
  * (`scripts/marketing-content.mjs`' snapshot): the saved Plan as
- * `GET /v1/plans/{id}` answers it and the Workout Sessions as
+ * `GET /v1/plans/{id}` answers it and the Workouts as
  * `GET /v1/workouts/{id}` does, seeded into the fake Public API's
  * rows as they are, ids and weights included, so the app reads them back
  * through the real routes. Previous sets aren't seeded: the fake works them
@@ -47,7 +47,7 @@ const planSchema = z.object({
   workout_duration: z.int().positive().nullable(),
 });
 
-const sessionSetSchema = z.object({
+const workoutSetSchema = z.object({
   id: z.string().min(1),
   logged_at: z.string().nullable(),
   note: z.string().nullable(),
@@ -59,7 +59,7 @@ const sessionSetSchema = z.object({
   weight_recommended: z.number().nullable(),
 });
 
-const workoutSessionSchema = z.object({
+const workoutSchema = z.object({
   exercises: z.array(
     z.object({
       exercise_slug: z.string().min(1),
@@ -73,7 +73,7 @@ const workoutSessionSchema = z.object({
           weight_completed: z.number().nullable(),
         })
       ),
-      sets: z.array(sessionSetSchema),
+      sets: z.array(workoutSetSchema),
     })
   ),
   finished_at: z.string().nullable(),
@@ -87,15 +87,15 @@ const workoutSessionSchema = z.object({
 /** What a Scene reads of its content for the athlete's training. */
 export const trainingContentSchema = z.object({
   plan: planSchema,
-  workoutSessions: z.array(workoutSessionSchema),
+  workouts: z.array(workoutSchema),
 });
 
 export type TrainingContent = z.infer<typeof trainingContentSchema>;
 
-/** Seeds the saved Plan and every Workout Session, as the content has them. */
+/** Seeds the saved Plan and every Workout, as the content has them. */
 export const seedTraining = (
   backend: SceneContext["backend"],
-  { plan, workoutSessions }: TrainingContent
+  { plan, workouts }: TrainingContent
 ) => {
   backend.seedPlan({
     description: plan.description,
@@ -120,28 +120,28 @@ export const seedTraining = (
     workout_duration: plan.workout_duration,
   });
 
-  for (const session of workoutSessions) {
-    backend.sessions.push({
-      finished_at: session.finished_at,
-      id: session.id,
-      plan_id: session.plan?.id ?? null,
-      routine_id: session.routine?.id ?? null,
-      routineName: session.routine?.name ?? "",
-      started_at: session.started_at,
+  for (const workout of workouts) {
+    backend.workouts.push({
+      finished_at: workout.finished_at,
+      id: workout.id,
+      plan_id: workout.plan?.id ?? null,
+      routine_id: workout.routine?.id ?? null,
+      routineName: workout.routine?.name ?? "",
+      started_at: workout.started_at,
     });
 
-    for (const exercise of session.exercises) {
+    for (const exercise of workout.exercises) {
       backend.exercises.push({
         exercise_slug: exercise.exercise_slug,
         id: exercise.id,
         order: exercise.order,
-        workout_session_id: session.id,
+        workout_id: workout.id,
       });
 
       for (const set of exercise.sets) {
         backend.sets.push({
           ...set,
-          workout_session_exercise_id: exercise.id,
+          workout_exercise_id: exercise.id,
         });
       }
     }

@@ -1,7 +1,7 @@
 /**
  * `Workout Started` and `Workout Completed`: the shared start and finish
  * hooks over the fake Public API, read from the shared analytics fake. Only a
- * new Workout Session's start and a first finish count, each once the API has
+ * new Workout's start and a first finish count, each once the API has
  * answered and only while the User who asked is still signed in.
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
@@ -64,12 +64,12 @@ beforeEach(() => {
   });
 });
 
-const seedSession = (
-  overrides: Partial<(typeof backend.sessions)[number]> = {}
+const seedWorkout = (
+  overrides: Partial<(typeof backend.workouts)[number]> = {}
 ) => {
-  backend.sessions.push({
+  backend.workouts.push({
     finished_at: null,
-    id: "session-1",
+    id: "workout-1",
     plan_id: "plan-1",
     started_at: "2026-11-27T09:00:00.000Z",
     routine_id: "routine-1",
@@ -90,8 +90,8 @@ const start = async (routineId = "routine-1") => {
   await settle(queryClient);
 };
 
-const finish = async (sessionId = "session-1") => {
-  const { result } = await renderHook(() => useFinishWorkout(sessionId), {
+const finish = async (workoutId = "workout-1") => {
+  const { result } = await renderHook(() => useFinishWorkout(workoutId), {
     wrapper,
   });
 
@@ -102,7 +102,7 @@ const finish = async (sessionId = "session-1") => {
 };
 
 describe("Workout Started", () => {
-  it("is sent once for a new Workout Session, with its Plan and Routine", async () => {
+  it("is sent once for a new Workout, with its Plan and Routine", async () => {
     await start();
 
     expect(fakePublicApi.count(START)).toBe(1);
@@ -114,8 +114,8 @@ describe("Workout Started", () => {
     ]);
   });
 
-  it("isn't sent when the Routine's open session is resumed", async () => {
-    seedSession();
+  it("isn't sent when the Routine's open workout is resumed", async () => {
+    seedWorkout();
 
     await start();
 
@@ -123,8 +123,8 @@ describe("Workout Started", () => {
     expect(workoutEvents()).toEqual([]);
   });
 
-  it("isn't sent when the start is refused for another Routine's session", async () => {
-    seedSession({ routine_id: "routine-2", routineName: "Push Day" });
+  it("isn't sent when the start is refused for another Routine's workout", async () => {
+    seedWorkout({ routine_id: "routine-2", routineName: "Push Day" });
 
     await start();
 
@@ -154,14 +154,14 @@ describe("Workout Started", () => {
     resume();
     await settle(queryClient);
 
-    expect(backend.sessions).toHaveLength(1);
+    expect(backend.workouts).toHaveLength(1);
     expect(workoutEvents()).toEqual([]);
   });
 });
 
 describe("Workout Completed", () => {
   it("is sent once for a first finish, with its Plan and Routine", async () => {
-    seedSession();
+    seedWorkout();
 
     await finish();
 
@@ -175,7 +175,7 @@ describe("Workout Completed", () => {
   });
 
   it("leaves out the Plan and Routine once they're gone", async () => {
-    seedSession({ plan_id: null, routine_id: null });
+    seedWorkout({ plan_id: null, routine_id: null });
 
     await finish();
 
@@ -185,7 +185,7 @@ describe("Workout Completed", () => {
   });
 
   it("isn't sent for a repeat finish", async () => {
-    seedSession({ finished_at: "2026-11-27T10:00:00.000Z" });
+    seedWorkout({ finished_at: "2026-11-27T10:00:00.000Z" });
 
     await finish();
 
@@ -194,7 +194,7 @@ describe("Workout Completed", () => {
   });
 
   it("isn't sent when the finish fails", async () => {
-    seedSession();
+    seedWorkout();
     fakePublicApi.failNext(FINISH, "network");
 
     await finish();
@@ -203,10 +203,10 @@ describe("Workout Completed", () => {
   });
 
   it("isn't sent once the User who finished it has signed out", async () => {
-    seedSession();
+    seedWorkout();
     const resume = fakePublicApi.pause(FINISH);
 
-    const { result } = await renderHook(() => useFinishWorkout("session-1"), {
+    const { result } = await renderHook(() => useFinishWorkout("workout-1"), {
       wrapper,
     });
 
@@ -217,7 +217,7 @@ describe("Workout Completed", () => {
     resume();
     await settle(queryClient);
 
-    expect(backend.sessions[0]?.finished_at).not.toBeNull();
+    expect(backend.workouts[0]?.finished_at).not.toBeNull();
     expect(workoutEvents()).toEqual([]);
   });
 });

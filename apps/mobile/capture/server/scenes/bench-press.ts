@@ -55,7 +55,7 @@ const contentSchema = athleteContentSchema
   .extend(trainingContentSchema.shape)
   .extend({
     folder: z.string().min(1),
-    workoutSessionExercise: z.object({
+    workoutExercise: z.object({
       exerciseSlug: z.string().min(1),
       expected: z.object({
         currentSet: z.int().positive(),
@@ -70,7 +70,7 @@ const contentSchema = athleteContentSchema
       logs: z.array(loggedSetSchema),
       routineId: z.string().min(1),
       starting: z.object({ loggedSets: z.array(loggedSetSchema) }),
-      workoutSessionId: z.string().min(1),
+      workoutId: z.string().min(1),
     }),
   });
 
@@ -96,20 +96,20 @@ const refuse = (why: string): never => {
 
 type BenchPressContentData = z.output<typeof contentSchema>;
 
-type SessionSet =
-  BenchPressContentData["workoutSessions"][number]["exercises"][number]["sets"][number];
+type WorkoutSet =
+  BenchPressContentData["workouts"][number]["exercises"][number]["sets"][number];
 
 type LoggedSet = z.output<typeof loggedSetSchema>;
 
 /** Whether a set is logged with `logged`'s reps and weight. */
-const isLoggedAs = (set: SessionSet | undefined, logged: LoggedSet) =>
+const isLoggedAs = (set: WorkoutSet | undefined, logged: LoggedSet) =>
   set?.reps_completed === logged.reps && set.weight_completed === logged.weight;
 
 /**
  * Whether a set's untouched Log button logs `logged`: it isn't logged yet,
  * and the button logs its targets.
  */
-const logsAs = (set: SessionSet | undefined, logged: LoggedSet) =>
+const logsAs = (set: WorkoutSet | undefined, logged: LoggedSet) =>
   set?.reps_completed === null &&
   set.reps_recommended === logged.reps &&
   set.weight_recommended === logged.weight;
@@ -129,8 +129,8 @@ const numbersOf = (sets: readonly unknown[]) =>
  * the flow logs it, the next one current and the rest locked.
  */
 const checkedRows = (
-  sets: readonly SessionSet[],
-  { expected, logs, starting }: BenchPressContentData["workoutSessionExercise"]
+  sets: readonly WorkoutSet[],
+  { expected, logs, starting }: BenchPressContentData["workoutExercise"]
 ) => {
   const logged = new Map(
     [...starting.loggedSets, ...logs].map((set) => [set.number, set])
@@ -172,7 +172,7 @@ const checkedRows = (
 };
 
 /**
- * The open session's bench press, the set the flow logs and the rest it
+ * The open Workout's bench press, the set the flow logs and the rest it
  * starts, each checked against what the flow and the app do: the seeded
  * sets are the content's starting ones, the flow logs set `LOGGED_BY_FLOW`
  * alone at its targets (its untouched Log button), the rest is that set's
@@ -180,29 +180,27 @@ const checkedRows = (
  */
 const openBenchPress = ({
   profile,
-  workoutSessionExercise: state,
-  workoutSessions,
+  workoutExercise: state,
+  workouts,
 }: BenchPressContentData) => {
-  const session = workoutSessions.find(
-    ({ id }) => id === state.workoutSessionId
-  );
+  const workout = workouts.find(({ id }) => id === state.workoutId);
 
-  const exercise = session?.exercises.find(({ id }) => id === state.id);
+  const exercise = workout?.exercises.find(({ id }) => id === state.id);
 
   // The fake Public API answers weights in the Profile's unit.
   const unit = profile.measurement_system === "metric" ? "kg" : "lbs";
 
   if (
-    session === undefined ||
-    session.finished_at !== null ||
-    session.weight_unit !== unit ||
+    workout === undefined ||
+    workout.finished_at !== null ||
+    workout.weight_unit !== unit ||
     exercise?.exercise_slug !== state.exerciseSlug
   ) {
-    return refuse(`has no open session with ${state.exerciseSlug}`);
+    return refuse(`has no open workout with ${state.exerciseSlug}`);
   }
 
-  if (session.exercises.length > TABS_ACROSS) {
-    return refuse(`needs at most ${TABS_ACROSS} Exercises in the open session`);
+  if (workout.exercises.length > TABS_ACROSS) {
+    return refuse(`needs at most ${TABS_ACROSS} Exercises in the open workout`);
   }
 
   const starting = new Map(
@@ -248,7 +246,7 @@ const openBenchPress = ({
     exercise,
     loggedSet,
     rest,
-    session,
+    workout,
   };
 };
 
@@ -258,14 +256,14 @@ type OpenBenchPress = ReturnType<typeof openBenchPress>;
  * The bench press in the snapshot, with its clip's path, and the element
  * showing each Exercise. The Workout tab under the screen shows every
  * Routine's Exercises, and the Exercise tabs over it every Exercise of the
- * open session, each by its name in the App language, so the snapshot must
+ * open Workout, each by its name in the App language, so the snapshot must
  * have them all too.
  */
 const snapshotBenchPress = (
   snapshot: LibrarySnapshot,
   appLanguage: AppLanguage,
-  { plan, workoutSessionExercise: state }: BenchPressContentData,
-  { session }: OpenBenchPress
+  { plan, workoutExercise: state }: BenchPressContentData,
+  { workout }: OpenBenchPress
 ) => {
   const bundle = LibraryBundle.safeParse(snapshot.bundle);
 
@@ -287,7 +285,7 @@ const snapshotBenchPress = (
 
   const slugs = [
     ...plan.routines.flatMap(({ exercises }) => exercises),
-    ...session.exercises,
+    ...workout.exercises,
   ].map(({ exercise_slug: slug }) => slug);
 
   for (const slug of slugs) {
@@ -302,17 +300,17 @@ type ExerciseElement = ReturnType<typeof snapshotExercises>;
 /**
  * The Exercise tabs pinned at the top of the screen
  * (`components/workouts/exercise-tabs.tsx`): one per Exercise of the
- * open session in its order, each its thumbnail, read as its name and how
+ * open Workout in its order, each its thumbnail, read as its name and how
  * many of its sets are logged, as the app counts them (`exerciseProgress`).
  * The bench press's tab is the selected one, its sets counted as the flow
  * leaves them (set `LOGGED_BY_FLOW` logged too); the others' as seeded.
  */
 const tabElements = (
   i18n: Translator,
-  { exercise: bench, loggedSet, session }: OpenBenchPress,
+  { exercise: bench, loggedSet, workout }: OpenBenchPress,
   exerciseElement: ExerciseElement
 ) =>
-  session.exercises
+  workout.exercises
     .toSorted((a, b) => a.order - b.order)
     .map((exercise, index): ExpectedElement => {
       const { element } = exerciseElement(exercise.exercise_slug);
@@ -472,8 +470,8 @@ const overClip = (
   }));
 
 /**
- * The bench press mid-Workout: the Workout Session Exercise screen of the
- * open Upper A session's Barbell Bench Press, from the Scene content in the
+ * The bench press mid-Workout: the Workout Exercise screen of the
+ * open Upper A Workout's Barbell Bench Press, from the Scene content in the
  * capture's units. The content seeds its first set logged; the Scene's flow
  * logs the second through its row's own Log button, which starts the rest,
  * and the clock holds once that write is answered, then moves on to the
@@ -524,7 +522,7 @@ export const scene: CaptureScene = {
     const athlete = startAthlete(data, {
       backend,
       origin,
-      route: `/plans/${data.plan.id}/routines/${data.workoutSessionExercise.routineId}/workouts/${open.session.id}/exercises/${open.exercise.id}`,
+      route: `/plans/${data.plan.id}/routines/${data.workoutExercise.routineId}/workouts/${open.workout.id}/exercises/${open.exercise.id}`,
     });
 
     seedTraining(backend, data);
@@ -543,8 +541,8 @@ export const scene: CaptureScene = {
           ...tabElements(i18n, open, exerciseElement),
           { id: CLIP_ELEMENT, media: [], testId: EXERCISE_VIDEO },
           ...overClip(i18n, bench.muscle_groups),
-          // The unit the session's weights are in, as its table names it.
-          ...rowElements(i18n, open, unitName(i18n, open.session.weight_unit)),
+          // The unit the Workout's weights are in, as its table names it.
+          ...rowElements(i18n, open, unitName(i18n, open.workout.weight_unit)),
           {
             id: "rest",
             label: i18n.t("sets.rest.left", {
