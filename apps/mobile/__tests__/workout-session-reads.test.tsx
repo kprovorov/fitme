@@ -29,9 +29,9 @@ import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import WorkoutSessionScreen from "~/components/workout-sessions/workout-session-screen";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import WorkoutScreen from "~/components/workouts/workout-screen";
 import {
   closePlanUpdatePrompt,
   showPlanUpdatePrompt,
@@ -110,7 +110,7 @@ jest.mock("~/components/muscle-map", () => ({
   MuscleMapFront: () => null,
 }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 // The real prompt store, its question recorded.
 jest.mock("~/hooks/plan-update-prompt", () => {
@@ -173,7 +173,7 @@ const mount = async (children: ReactNode) => {
 };
 
 const mountSession = (sessionId = "s1") =>
-  mount(<WorkoutSessionScreen sessionId={sessionId} />);
+  mount(<WorkoutScreen workoutId={sessionId} />);
 
 const mountExercise = (exerciseId: string) => {
   mockParams.current = {
@@ -183,13 +183,13 @@ const mountExercise = (exerciseId: string) => {
     routineId: "routine-1",
   };
 
-  return mount(<WorkoutSessionExerciseScreen />);
+  return mount(<WorkoutExerciseScreen />);
 };
 
 const mountSummary = () => {
   mockParams.current = { workoutId: "s1" };
 
-  return mount(<WorkoutSessionSummaryScreen />);
+  return mount(<WorkoutSummaryScreen />);
 };
 
 /** Sets a seeded set's targets and result, weights in the Profile's unit. */
@@ -667,7 +667,7 @@ describe("start and Finish", () => {
     // The pushed route's screen, in the same app.
     await render(
       <QueryClientProvider client={queryClient}>
-        <WorkoutSessionScreen sessionId={started?.id ?? ""} />
+        <WorkoutScreen workoutId={started?.id ?? ""} />
       </QueryClientProvider>
     );
     await settle(queryClient);
@@ -706,7 +706,7 @@ describe("start and Finish", () => {
     mockParams.current = { celebrate: "true", workoutId: "s1" };
     await render(
       <QueryClientProvider client={queryClient}>
-        <WorkoutSessionSummaryScreen />
+        <WorkoutSummaryScreen />
       </QueryClientProvider>
     );
     await settle(queryClient);
@@ -738,7 +738,7 @@ describe("start and Finish", () => {
 
     await render(
       <QueryClientProvider client={queryClient}>
-        <WorkoutSessionScreen sessionId="resumed" />
+        <WorkoutScreen workoutId="resumed" />
       </QueryClientProvider>
     );
     await settle(queryClient);
@@ -937,7 +937,7 @@ describe("a late Start or Finish answer", () => {
       ]);
       await render(
         <QueryClientProvider client={queryClient}>
-          <WorkoutSessionScreen sessionId="resumed" />
+          <WorkoutScreen workoutId="resumed" />
         </QueryClientProvider>
       );
       await settle(queryClient);

@@ -10,10 +10,10 @@ import { useI18n } from "~/lib/i18n";
 import { describeSetTarget, formatSetTarget } from "~/lib/set-inputs";
 import { cn } from "~/lib/utils";
 
-import { SET_TABLE_MAX_FONT_SCALE } from "../forms/workout-session-exercise-set-form";
+import { SET_TABLE_MAX_FONT_SCALE } from "../forms/workout-exercise-set-form";
 import { Text } from "../ui/text";
 
-/** A row's height: a Workout Session set row's, so both tables line up. */
+/** A row's height: a Workout set row's, so both tables line up. */
 const ROW_CLASS = "min-h-10 flex-row items-center gap-sm";
 
 interface RoutineExerciseSetsTableViewProps {

@@ -36,7 +36,7 @@ interface ThisWeekSectionProps {
  * This Week on the Workout tab, under the carousel: the Muscles Trained card
  * at full width, then the Volume and Time cards side by side (one under
  * another at the accessibility text sizes). None of them is a button.
- * Monday–Sunday on the device's clock, from the finished Workout Session
+ * Monday–Sunday on the device's clock, from the finished Workout
  * summaries through `@fitme/core`'s `thisWeek`. A value whose read hasn't
  * landed (loading, or failed with nothing read) shows "—"; a failed refresh
  * keeps what was read. The screen shows it only with an active Plan.
@@ -63,7 +63,7 @@ export const ThisWeekSection = ({ history }: ThisWeekSectionProps) => {
     void queryClient.invalidateQueries({ queryKey: WEEKLY_GOALS_QUERY_KEY });
   }, [queryClient, shownWeekStart, weekStart]);
 
-  // A counted session always trained an Exercise, so a week with sessions
+  // A counted Workout always trained an Exercise, so a week with Workouts
   // but none trained is an answer without `trained_exercises`: unread.
   const trainedExercises =
     history && (week.trainedExercises.length > 0 || week.totals.count === 0)

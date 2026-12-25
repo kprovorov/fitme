@@ -16,8 +16,8 @@ import { seedTraining } from "../training";
 export const PLAN_ROUTINES = 4;
 export const ROUTINE_EXERCISES = 5;
 
-/** The open session bar (`components/plans/open-session-bar.tsx`). */
-const OPEN_SESSION_BAR = "open-session-bar";
+/** The open Workout bar (`components/plans/open-workout-bar.tsx`). */
+const OPEN_WORKOUT_BAR = "open-workout-bar";
 
 const setSchema = z.object({
   id: z.string().min(1),
@@ -165,7 +165,7 @@ export const scene: CaptureScene = {
     return {
       expect: {
         absent: [
-          { id: "open-session-bar", media: [], testId: OPEN_SESSION_BAR },
+          { id: "open-workout-bar", media: [], testId: OPEN_WORKOUT_BAR },
         ],
         list: { items: rows, required: PLAN_ROUTINES },
         visible: [

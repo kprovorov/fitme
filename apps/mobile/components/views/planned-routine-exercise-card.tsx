@@ -19,7 +19,7 @@ interface PlannedRoutineExerciseCardProps {
 }
 
 /**
- * The Workout Session Exercise card's planned variant: a Routine Exercise
+ * The Workout Exercise card's planned variant: a Routine Exercise
  * read-only, its sets' targets and rest, with no inputs, no Add Set and no
  * menu. The Exercise opens its detail once the Library resolved it.
  */

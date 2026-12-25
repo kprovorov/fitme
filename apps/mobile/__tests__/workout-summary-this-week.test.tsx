@@ -24,17 +24,17 @@ import { useEffect } from "react";
 import { Alert, Text, View } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import PlanWorkoutRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutRoute from "~/app/workouts/[workoutId]";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import {
   SUMMARY_THIS_WEEK,
   SUMMARY_THIS_WEEK_PIP,
   SUMMARY_THIS_WEEK_PROGRESS,
   SUMMARY_THIS_WEEK_REACHED,
   SUMMARY_THIS_WEEK_STREAK,
-} from "~/components/workout-sessions/summary-this-week";
+} from "~/components/workouts/summary-this-week";
 import { useWeeklyGoalsQuery } from "~/hooks/queries/weekly-goals";
 import { useWorkoutHistoryQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
@@ -97,7 +97,7 @@ jest.mock("~/components/muscle-map", () => ({
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -196,9 +196,9 @@ const open = async (path: string, ...pushed: Href[]) => {
       "(tabs)/history/index": HistoryStub,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
-        PlanWorkoutSessionRoute,
-      "workouts/[workoutId]": WorkoutSessionRoute,
-      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
+        PlanWorkoutRoute,
+      "workouts/[workoutId]": WorkoutRoute,
+      "workouts/[workoutId]/summary": WorkoutSummaryScreen,
     },
     path
   );

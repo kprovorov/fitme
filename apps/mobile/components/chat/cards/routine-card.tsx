@@ -21,7 +21,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
-import { BlockedStart } from "~/components/workout-sessions/blocked-start";
+import { BlockedStart } from "~/components/workouts/blocked-start";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
 import type { PlanRoutine } from "~/hooks/queries/plans";
@@ -70,7 +70,7 @@ interface RoutineCardBodyProps {
  * The Routine as it is now (Figma's `Card / Workout`): its name with a
  * chevron, its Exercise count and planned duration, its first Exercises'
  * thumbnails (four, then "+N"), all one button opening its Routine screen,
- * then Start, Continue for its own open Workout Session, or the blocked Start
+ * then Start, Continue for its own open Workout, or the blocked Start
  * while another Routine's is open.
  */
 const RoutineCardBody = ({
@@ -82,22 +82,22 @@ const RoutineCardBody = ({
   const { t } = useTranslation();
   const i18n = useI18n();
 
-  const openSession = (sessionId: string) => {
-    router.push(workoutPath(planId, routine.id, sessionId));
+  const openWorkout = (workoutId: string) => {
+    router.push(workoutPath(planId, routine.id, workoutId));
   };
 
-  // Start stays pressable while the open Workout Session is unknown (a
+  // Start stays pressable while the open Workout is unknown (a
   // failed read never blocks); the API's 409 then alerts "Finish or discard
-  // <Routine> first", with a way into that session.
+  // <Routine> first", with a way into that Workout.
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     routine.id,
-    openSession,
+    openWorkout,
     { onContinueBlocking: (open) => router.push(openWorkoutPath(open)) }
   );
 
-  const { isPending: isOpenSessionPending } = useOpenWorkoutQuery();
+  const { isPending: isOpenWorkoutPending } = useOpenWorkoutQuery();
 
-  const ownOpenSession = useOwnOpenWorkout(routine.id);
+  const ownOpenWorkout = useOwnOpenWorkout(routine.id);
 
   const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
@@ -116,14 +116,14 @@ const RoutineCardBody = ({
   };
 
   const actions = () => {
-    if (ownOpenSession) {
+    if (ownOpenWorkout) {
       return (
         <Button
           accessibilityLabel={t("home.card.continueNamed", {
             name: routine.name,
           })}
           label={t("home.card.continue")}
-          onPress={() => openSession(ownOpenSession.id)}
+          onPress={() => openWorkout(ownOpenWorkout.id)}
           size="lg"
         />
       );
@@ -141,7 +141,7 @@ const RoutineCardBody = ({
     return (
       <Button
         accessibilityLabel={t("home.card.startNamed", { name: routine.name })}
-        isLoading={isStarting || isOpenSessionPending}
+        isLoading={isStarting || isOpenWorkoutPending}
         label={t("home.card.start")}
         onPress={startWorkout}
         size="lg"

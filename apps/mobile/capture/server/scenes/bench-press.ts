@@ -301,7 +301,7 @@ type ExerciseElement = ReturnType<typeof snapshotExercises>;
 
 /**
  * The Exercise tabs pinned at the top of the screen
- * (`components/workout-sessions/exercise-tabs.tsx`): one per Exercise of the
+ * (`components/workouts/exercise-tabs.tsx`): one per Exercise of the
  * open session in its order, each its thumbnail, read as its name and how
  * many of its sets are logged, as the app counts them (`exerciseProgress`).
  * The bench press's tab is the selected one, its sets counted as the flow

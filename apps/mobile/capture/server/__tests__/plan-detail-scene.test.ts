@@ -287,7 +287,7 @@ describe("the Plan detail Scene", () => {
       )
     );
     expect(expectation?.absent).toEqual([
-      { id: "open-session-bar", media: [], testId: "open-session-bar" },
+      { id: "open-workout-bar", media: [], testId: "open-workout-bar" },
     ]);
   });
 

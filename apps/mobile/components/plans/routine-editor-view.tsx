@@ -37,7 +37,7 @@ import {
   SET_CHECK_COLUMN_CLASS,
   SET_NUMBER_COLUMN_CLASS,
   SET_TABLE_MAX_FONT_SCALE,
-} from "../forms/workout-session-exercise-set-form";
+} from "../forms/workout-exercise-set-form";
 
 /**
  * One column heading, on one line: a word wider than its column (a long
@@ -200,7 +200,7 @@ const DraftExerciseCard = ({
           />
         ))}
         <Separator />
-        {/* The Workout Session's Add Set, so the same control reads the same
+        {/* The Workout's Add Set, so the same control reads the same
           one Screen away. */}
         <Button
           disabled={!canAddDraftSet(exercise)}

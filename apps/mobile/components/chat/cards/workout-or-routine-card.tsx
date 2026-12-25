@@ -1,7 +1,7 @@
 import { RoutineCard } from "~/components/chat/cards/routine-card";
 import { shownRoutineIds } from "~/components/chat/cards/routine-card-result";
 import type { ArnoldCardProps } from "~/components/chat/cards/types";
-import { WorkoutSessionCard } from "~/components/chat/cards/workout-session-card";
+import { WorkoutCard } from "~/components/chat/cards/workout-card";
 
 /**
  * What a `show_workout` result draws, by which of its two meanings it has
@@ -15,5 +15,5 @@ export const WorkoutOrRoutineCard = (props: ArnoldCardProps) =>
   shownRoutineIds(props.result) ? (
     <RoutineCard {...props} />
   ) : (
-    <WorkoutSessionCard {...props} />
+    <WorkoutCard {...props} />
   );

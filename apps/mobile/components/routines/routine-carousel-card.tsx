@@ -11,7 +11,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
-import { BlockedStart } from "~/components/workout-sessions/blocked-start";
+import { BlockedStart } from "~/components/workouts/blocked-start";
 import { shownExercise, useExerciseLookups } from "~/hooks/queries/library";
 import type { PlanExercise, PlanRoutine } from "~/hooks/queries/plans";
 import {
@@ -105,10 +105,10 @@ interface RoutineCarouselCardProps {
  * Plan's duration (left out while that's unset, ADR 0017), and one line of
  * its planned Muscle groups (its Exercises' primary groups, most planned sets
  * first), all one button opening its Routine screen, read with every group.
- * Under it Start (`play.fill`, a new Workout Session through
- * `useStartWorkout`), or Continue for its own open Workout Session: lime on
+ * Under it Start (`play.fill`, a new Workout through
+ * `useStartWorkout`), or Continue for its own open Workout: lime on
  * the Next Routine's card, outlined on the others. The Next Routine's card
- * shows the blocked Start while another Routine's session is open; the
+ * shows the blocked Start while another Routine's Workout is open; the
  * others still ask the API, whose 409 alerts.
  */
 const RoutineCarouselCard = ({
@@ -123,18 +123,18 @@ const RoutineCarouselCard = ({
   const labels = useChoiceLabels();
   const stacked = useStackedLayout();
 
-  const openSession = (sessionId: string) => {
-    router.push(workoutPath(planId, routine.id, sessionId));
+  const openWorkout = (workoutId: string) => {
+    router.push(workoutPath(planId, routine.id, workoutId));
   };
 
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     routine.id,
-    openSession,
+    openWorkout,
     { onContinueBlocking: (open) => router.push(openWorkoutPath(open)) }
   );
 
-  const { isPending: isOpenSessionPending } = useOpenWorkoutQuery();
-  const ownOpenSession = useOwnOpenWorkout(routine.id);
+  const { isPending: isOpenWorkoutPending } = useOpenWorkoutQuery();
+  const ownOpenWorkout = useOwnOpenWorkout(routine.id);
 
   const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
@@ -219,14 +219,14 @@ const RoutineCarouselCard = ({
   };
 
   const renderAction = () => {
-    if (ownOpenSession) {
+    if (ownOpenWorkout) {
       return (
         <Button
           accessibilityLabel={t("home.card.continueNamed", {
             name: routine.name,
           })}
           label={t("home.card.continue")}
-          onPress={() => openSession(ownOpenSession.id)}
+          onPress={() => openWorkout(ownOpenWorkout.id)}
           size="lg"
           variant={variant}
         />
@@ -246,9 +246,9 @@ const RoutineCarouselCard = ({
       <Button
         accessibilityLabel={t("home.card.startNamed", { name: routine.name })}
         icon="play.fill"
-        // The Next Routine's Start waits for the open Workout Session, so it
+        // The Next Routine's Start waits for the open Workout, so it
         // never shows lime and then blocked (a failed read never blocks).
-        isLoading={isStarting || (isNext && isOpenSessionPending)}
+        isLoading={isStarting || (isNext && isOpenWorkoutPending)}
         label={t("home.card.start")}
         onPress={startWorkout}
         size="lg"

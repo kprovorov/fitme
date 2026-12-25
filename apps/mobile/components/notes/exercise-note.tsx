@@ -132,13 +132,13 @@ interface ExerciseNoteProps {
   /**
    * How it sits on its Screen (Figma's FIT-820 frames): `section`, under its
    * own Note heading (the Exercise detail screen), or `inline`, a muted Note
-   * label over the text and only Add Note without one (the Workout Session
+   * label over the text and only Add Note without one (the Workout
    * Exercise screen).
    */
   layout?: "inline" | "section";
   /**
    * Whether a navigation leaving the Screen goes without asking about
-   * unsaved text: the app moving on by itself (a Workout Session ending
+   * unsaved text: the app moving on by itself (a Workout ending
    * elsewhere), which other unsaved input doesn't hold up either. The User's
    * own way back still asks.
    */

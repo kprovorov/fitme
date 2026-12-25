@@ -17,7 +17,7 @@ interface ExerciseCardHeaderProps {
   exercise: ShownExercise;
   /** Opens the Exercise; without one the header isn't a control. */
   onPress?: () => void;
-  /** Beside the Exercise: the session's menu, or a chevron when it opens. */
+  /** Beside the Exercise: the Workout's menu, or a chevron when it opens. */
   trailing: ReactNode;
 }
 

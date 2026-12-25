@@ -19,7 +19,7 @@ import {
 import type * as React from "react";
 import { Alert } from "react-native";
 
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import { closePlanUpdatePrompt } from "~/hooks/plan-update-prompt";
 import { i18n } from "~/lib/i18n";
 import { celebrationHref } from "~/lib/workout-summary";

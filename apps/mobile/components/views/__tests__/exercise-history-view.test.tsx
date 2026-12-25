@@ -24,12 +24,12 @@ import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 import ExerciseHistoryView from "../exercise-history-view";
 
-// A row's set number cell, and a session's date.
+// A row's set number cell, and a Workout's date.
 const SET_NUMBER = /^#\d$/u;
 
 // A date shows its year once it is not this one. An American device puts the
 // month first.
-const SESSION_DATE = /^October \d+(, \d{4})?$/u;
+const WORKOUT_DATE = /^October \d+(, \d{4})?$/u;
 
 // The real Clerk SDK opens a MessagePort at import that keeps Jest alive.
 jest.mock("~/lib/clerk", () => ({
@@ -53,11 +53,11 @@ const mount = async (children: ReactNode) => {
 };
 
 /**
- * A past Workout Session of one Shoulder Press, its sets' logged reps given
+ * A past Workout of one Shoulder Press, its sets' logged reps given
  * and every one of them at 45 kg with the same target, unless `weights` says
  * otherwise.
  */
-const seedSession = (
+const seedWorkout = (
   id: string,
   startedAt: string,
   sets: { reps: number; weight?: number | null }[]
@@ -95,8 +95,8 @@ afterEach(async () => {
 });
 
 describe("ExerciseHistoryView", () => {
-  it("shows each past session as a table of its sets under Progress", async () => {
-    seedSession("e1", "2026-10-21T10:00:00.000Z", [
+  it("shows each past Workout as a table of its sets under Progress", async () => {
+    seedWorkout("e1", "2026-10-21T10:00:00.000Z", [
       { reps: 12 },
       { reps: 10, weight: 50 },
     ]);
@@ -104,7 +104,7 @@ describe("ExerciseHistoryView", () => {
 
     expect(screen.getByRole("heading", { name: "Progress" })).toBeTruthy();
     expect(screen.queryByText("History")).toBeNull();
-    expect(screen.getByText(SESSION_DATE)).toBeTruthy();
+    expect(screen.getByText(WORKOUT_DATE)).toBeTruthy();
 
     for (const header of ["#", "target", "reps", "kg"]) {
       // VoiceOver skips the header: each row reads as one sentence.
@@ -125,15 +125,15 @@ describe("ExerciseHistoryView", () => {
     ).toBeTruthy();
   });
 
-  it("names the year of a session from an earlier year", async () => {
-    seedSession("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
+  it("names the year of a Workout from an earlier year", async () => {
+    seedWorkout("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
     await mount(<ExerciseHistoryView exerciseSlug="shoulder-press" />);
 
     expect(screen.getByText("March 2, 2020")).toBeTruthy();
   });
 
   it("writes the date in the App language and the device region's order", async () => {
-    seedSession("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
+    seedWorkout("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
     setDeviceLanguages(["uk-UA"]);
     await mount(
       <InAppLanguage>
@@ -145,13 +145,13 @@ describe("ExerciseHistoryView", () => {
   });
 
   it("writes the table and its rows in Ukrainian", async () => {
-    seedSession("old", "2020-03-02T10:00:00.000Z", [
+    seedWorkout("old", "2020-03-02T10:00:00.000Z", [
       { reps: 12 },
       { reps: 10, weight: 50 },
       { reps: 12 },
       { reps: 12 },
     ]);
-    seedSession("e2", "2020-03-01T10:00:00.000Z", [{ reps: 12 }]);
+    seedWorkout("e2", "2020-03-01T10:00:00.000Z", [{ reps: 12 }]);
     setDeviceLanguages(["uk-UA"]);
     await mount(
       <InAppLanguage>
@@ -175,7 +175,7 @@ describe("ExerciseHistoryView", () => {
   });
 
   it("switches the date when the device's language changes", async () => {
-    seedSession("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
+    seedWorkout("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
     await mount(
       <InAppLanguage>
         <ExerciseHistoryView exerciseSlug="shoulder-press" />
@@ -201,7 +201,7 @@ describe("ExerciseHistoryView", () => {
   });
 
   it("writes an English date day first on a British device", async () => {
-    seedSession("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
+    seedWorkout("old", "2020-03-02T10:00:00.000Z", [{ reps: 12 }]);
     setDeviceLanguages(["en-GB"]);
     await mount(
       <InAppLanguage>
@@ -213,7 +213,7 @@ describe("ExerciseHistoryView", () => {
   });
 
   it("updates logged weights and targets when only the device region changes", async () => {
-    seedSession("old", "2020-03-02T10:00:00.000Z", [
+    seedWorkout("old", "2020-03-02T10:00:00.000Z", [
       { reps: 12, weight: 82.5 },
     ]);
     Object.assign(backend.sets[0] ?? {}, { weight_recommended: 82.5 });
@@ -232,8 +232,8 @@ describe("ExerciseHistoryView", () => {
     expect(screen.queryByText("82,5")).toBeNull();
   });
 
-  it("shows nothing when the session being logged is the only entry", async () => {
-    seedSession("current", "2026-10-27T10:00:00.000Z", [{ reps: 12 }]);
+  it("shows nothing when the Workout being logged is the only entry", async () => {
+    seedWorkout("current", "2026-10-27T10:00:00.000Z", [{ reps: 12 }]);
     await mount(
       <ExerciseHistoryView
         excludeId="current-e1"
@@ -244,7 +244,7 @@ describe("ExerciseHistoryView", () => {
     expect(screen.queryByText("Progress")).toBeNull();
   });
 
-  it("leaves out a session with no logged set, which the API never answers", async () => {
+  it("leaves out a Workout with no logged set, which the API never answers", async () => {
     backend.seed({
       exercises: [{ name: "Shoulder Press", sets: [null] }],
       finished: true,

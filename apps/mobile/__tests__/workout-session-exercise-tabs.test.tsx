@@ -31,17 +31,17 @@ import { useEffect } from "react";
 import { Alert, Keyboard, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutRoute from "~/app/workouts/[workoutId]";
 import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
 import { Toaster } from "~/components/ui/toast";
 import {
   EXERCISE_TAB_DONE,
   EXERCISE_TAB_PROGRESS,
-} from "~/components/workout-sessions/exercise-tabs";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+} from "~/components/workouts/exercise-tabs";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
@@ -105,7 +105,7 @@ jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
 // The countdown animates through Reanimated: only whether it shows, and the
 // set it names, matter.
-jest.mock("~/components/workout-sessions/rest-timer", () => {
+jest.mock("~/components/workouts/rest-timer", () => {
   const { Text: MockText } =
     jest.requireActual<typeof import("react-native")>("react-native");
 
@@ -197,12 +197,12 @@ const open = async (...pushed: Href[]) => {
       _layout: Layout,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
-        WorkoutSessionExerciseScreen,
+        WorkoutExerciseScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
-        PlanWorkoutSessionRoute,
-      "workouts/[workoutId]": WorkoutSessionRoute,
+        PlanWorkoutRoute,
+      "workouts/[workoutId]": WorkoutRoute,
       "workouts/[workoutId]/exercise-picker": ExercisePickerScreen,
-      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
+      "workouts/[workoutId]/summary": WorkoutSummaryScreen,
     },
     "/"
   );
@@ -711,7 +711,7 @@ describe('"+" on the tabs', () => {
 
     expect(screen.queryByText("Couldn't Load Exercise")).toBeNull();
     expect(screen.queryByRole("header", { name: "Lunge" })).toBeNull();
-    expect(screen.getByTestId("workout-session-exercise-loading")).toBeTruthy();
+    expect(screen.getByTestId("workout-exercise-loading")).toBeTruthy();
 
     resume();
     await settle(queryClient);

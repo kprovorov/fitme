@@ -25,11 +25,11 @@ import { Alert, AppState, Text } from "react-native";
 import type { AppStateStatus } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutRoute from "~/app/workouts/[workoutId]";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import { useAddedSets } from "~/hooks/added-sets";
 import { useOpenWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
@@ -94,7 +94,7 @@ jest.mock("~/components/muscle-map", () => ({
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -212,11 +212,11 @@ const open = async (path: string, ...pushed: Href[]) => {
       "exercises/[exerciseSlug]/guide": GuideStub,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
-        WorkoutSessionExerciseScreen,
+        WorkoutExerciseScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
-        PlanWorkoutSessionRoute,
-      "workouts/[workoutId]": WorkoutSessionRoute,
-      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
+        PlanWorkoutRoute,
+      "workouts/[workoutId]": WorkoutRoute,
+      "workouts/[workoutId]/summary": WorkoutSummaryScreen,
     },
     path
   );

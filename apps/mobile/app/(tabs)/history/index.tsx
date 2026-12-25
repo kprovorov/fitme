@@ -17,7 +17,7 @@ import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
 import { H4 } from "~/components/ui/typography";
 import HistoryMonthOverview from "~/components/views/history-month-overview";
-import WorkoutSessionHistoryRow from "~/components/views/workout-session-history-row";
+import WorkoutHistoryRow from "~/components/views/workout-history-row";
 import { useActivePlanQuery } from "~/hooks/queries/plans";
 import { useWeeklyGoalsQuery } from "~/hooks/queries/weekly-goals";
 import {
@@ -95,10 +95,7 @@ const MonthSection = ({ month }: { month: Month }) => {
           {month.entries.map((entry, index) => (
             <Fragment key={entry.id}>
               {index > 0 && <Separator />}
-              <WorkoutSessionHistoryRow
-                entry={entry}
-                weightUnit={month.weightUnit}
-              />
+              <WorkoutHistoryRow entry={entry} weightUnit={month.weightUnit} />
             </Fragment>
           ))}
         </View>
@@ -140,16 +137,16 @@ const HistoryScreen = () => {
     data: history,
     error,
     isError,
-    refetch: refetchWorkoutSessions,
+    refetch: refetchWorkouts,
   } = useWorkoutHistoryQuery();
 
   // What the empty History offers to do next: read alongside it, so the card
   // never shows an action guessed from a read that hasn't answered.
   const {
-    data: openSession,
-    error: openSessionError,
-    isError: isOpenSessionError,
-    refetch: refetchOpenSession,
+    data: openWorkout,
+    error: openWorkoutError,
+    isError: isOpenWorkoutError,
+    refetch: refetchOpenWorkout,
   } = useOpenWorkoutQuery();
 
   // The active Plan, whose Next Routine the empty card starts (`null` with
@@ -177,17 +174,12 @@ const HistoryScreen = () => {
   const refetchAll = useCallback(
     () =>
       Promise.all([
-        refetchWorkoutSessions(),
-        refetchOpenSession(),
+        refetchWorkouts(),
+        refetchOpenWorkout(),
         refetchActivePlan(),
         refetchWeeklyGoals(),
       ]),
-    [
-      refetchWorkoutSessions,
-      refetchOpenSession,
-      refetchActivePlan,
-      refetchWeeklyGoals,
-    ]
+    [refetchWorkouts, refetchOpenWorkout, refetchActivePlan, refetchWeeklyGoals]
   );
 
   const retry = useCallback(() => {
@@ -209,14 +201,14 @@ const HistoryScreen = () => {
   }, [refetchAll]);
 
   const renderEmpty = () => {
-    // With no History, the card's action rests on the open Workout Session
+    // With no History, the card's action rests on the open Workout
     // and the active Plan as well: any of them failing is the error, any of
     // them pending the spinner, never an empty History with a guessed action.
     const failure = failedRead([
       { error, failed: isError && !history },
       {
-        error: openSessionError,
-        failed: isOpenSessionError && openSession === undefined,
+        error: openWorkoutError,
+        failed: isOpenWorkoutError && openWorkout === undefined,
       },
       {
         error: activePlanError,
@@ -245,7 +237,7 @@ const HistoryScreen = () => {
       );
     }
 
-    if (!history || openSession === undefined || activePlan === undefined) {
+    if (!history || openWorkout === undefined || activePlan === undefined) {
       return (
         <View className="pt-lg items-center">
           <ActivityIndicator colorClassName="accent-foreground" />
@@ -254,7 +246,7 @@ const HistoryScreen = () => {
     }
 
     return (
-      <EmptyHistoryCard activePlan={activePlan} openSession={openSession} />
+      <EmptyHistoryCard activePlan={activePlan} openWorkout={openWorkout} />
     );
   };
 

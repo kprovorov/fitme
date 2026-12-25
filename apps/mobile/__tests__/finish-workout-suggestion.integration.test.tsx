@@ -46,7 +46,7 @@ import PlanSessionScreen from "~/app/plans/[planId]/routines/[routineId]/workout
 import HistorySessionScreen from "~/app/workouts/[workoutId]";
 import ExercisePickerScreen from "~/app/workouts/[workoutId]/exercise-picker";
 import HomeView from "~/components/views/home-view";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import { closePlanUpdatePrompt } from "~/hooks/plan-update-prompt";
 import { useActivePlanQuery } from "~/hooks/queries/plans";
 import { useOpenWorkoutQuery } from "~/hooks/queries/workouts";
@@ -234,7 +234,7 @@ jest.mock("~/components/exercises/exercise-video", () => () => null);
 jest.mock("~/components/views/exercise-history-view", () => () => null);
 
 // Reanimated can't load under Jest; seeded sets have no rest, so it never shows.
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 // The exercise picker offers a single exercise to add, as a row to tap.
 const mockLunge = {

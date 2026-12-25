@@ -16,7 +16,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -68,12 +68,11 @@ jest.mock("react-native-keyboard-controller", () => {
 
 jest.mock("~/components/exercises/exercise-image", () => () => null);
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
-jest.mock(
-  "~/components/workout-sessions/workout-session-finish-suggestion",
-  () => ({ WorkoutSessionFinishSuggestion: () => null })
-);
+jest.mock("~/components/workouts/workout-finish-suggestion", () => ({
+  WorkoutFinishSuggestion: () => null,
+}));
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -90,7 +89,7 @@ const RATE_LIMITED = "Too many requests: please try again in 12 s.";
 // puts the month first.
 const SESSION_DATE = /^(January|February) \d+$/u;
 
-const SCROLL_VIEW = "workout-session-exercise-scroll";
+const SCROLL_VIEW = "workout-exercise-scroll";
 
 /** Each test mounts a whole screen and steps through many requests. */
 jest.setTimeout(30_000);
@@ -116,7 +115,7 @@ const mountExerciseScreen = () => {
     routineId: "routine-1",
   };
 
-  return mount(<WorkoutSessionExerciseScreen />);
+  return mount(<WorkoutExerciseScreen />);
 };
 
 /** Sets a seeded set's targets and result, weights in the Profile's unit. */

@@ -29,13 +29,13 @@ import type {
   ExerciseHistoryHandle,
   ExerciseHistoryTrigger,
 } from "~/components/views/exercise-history-view";
-import WorkoutSessionExerciseSetsTableView from "~/components/views/workout-session-exercise-sets-table-view";
-import { ExerciseTabs } from "~/components/workout-sessions/exercise-tabs";
-import RestTimer from "~/components/workout-sessions/rest-timer";
-import type { Rest } from "~/components/workout-sessions/rest-timer";
-import SessionExerciseHeader from "~/components/workout-sessions/session-exercise-header";
-import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
-import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
+import WorkoutExerciseSetsTableView from "~/components/views/workout-exercise-sets-table-view";
+import { ExerciseTabs } from "~/components/workouts/exercise-tabs";
+import RestTimer from "~/components/workouts/rest-timer";
+import type { Rest } from "~/components/workouts/rest-timer";
+import WorkoutExerciseHeader from "~/components/workouts/workout-exercise-header";
+import { WorkoutFinishSuggestion } from "~/components/workouts/workout-finish-suggestion";
+import WorkoutUnavailable from "~/components/workouts/workout-unavailable";
 import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
 import { useEndedWorkout } from "~/hooks/ended-workout";
 import { isWorkoutMovingOn } from "~/hooks/ending-workout";
@@ -51,7 +51,7 @@ import { nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
 import type { ShownSet } from "~/hooks/shown-sets";
 import { UnsavedNotesProvider, useUnsavedNotes } from "~/hooks/unsaved-notes";
 
-const LOADING = "workout-session-exercise-loading";
+const LOADING = "workout-exercise-loading";
 
 /** Gap between the end of the content and the floating rest timer. */
 const REST_TIMER_GAP = 16;
@@ -69,7 +69,7 @@ const SCROLL_EVENT_THROTTLE_MS = 16;
  * Switching the Exercise on screen (its tabs), and the note editors it asks
  * about first: they say whether they hold unsaved text, since a switch isn't
  * a navigation their own leave guard sees. It changes the Exercise in this
- * route, so back still goes to the Workout Session however often the User
+ * route, so back still goes to the Workout however often the User
  * switched; the content starts over (keyed by the Exercise): at the top, reps
  * or weight typed but not logged dropped. The rest, the screen's, keeps
  * counting.
@@ -82,7 +82,7 @@ const useExerciseSwitch = () => {
   const switchTo = useCallback(
     (id: string) => {
       askBeforeDroppingNotes(() => {
-        // A Discard answered after the screens moved on (the session ended
+        // A Discard answered after the screens moved on (the Workout ended
         // elsewhere) would set another Screen's params.
         if (navigation.isFocused()) {
           // The tabs take a tap with the keyboard up: it closes here, once
@@ -101,17 +101,17 @@ const useExerciseSwitch = () => {
 /**
  * "+" on the tabs: opens the Exercise picker over this screen (asking about
  * an unsaved note first, as a switch does) and switches to the Exercise it
- * adds, in this route, so back still goes to the Workout Session. The
- * picker reads the Workout Session again once it has added, so the new
+ * adds, in this route, so back still goes to the Workout. The
+ * picker reads the Workout again once it has added, so the new
  * Exercise is `addedId` until that read has it: the screen shows loading for
  * it while the read runs, not the load error it shows for one that's gone.
  */
 const useAddExercise = ({
   askBeforeDroppingNotes,
-  sessionId,
+  workoutId,
 }: {
   askBeforeDroppingNotes: (change: () => void) => void;
-  sessionId: string;
+  workoutId: string;
 }) => {
   const router = useRouter();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
@@ -132,17 +132,17 @@ const useAddExercise = ({
         // the picker, so nothing else would.
         Keyboard.dismiss();
         router.push({
-          params: { opener, workoutId: sessionId },
+          params: { opener, workoutId },
           pathname: "/workouts/[workoutId]/exercise-picker",
         });
       }
     });
-  }, [askBeforeDroppingNotes, navigation, opener, router, sessionId]);
+  }, [askBeforeDroppingNotes, navigation, opener, router, workoutId]);
 
   return { addExercise, addedId };
 };
 
-/** A Workout Session's Exercises, each with the sets it shows. */
+/** A Workout's Exercises, each with the sets it shows. */
 type ShownExercises = readonly {
   id: string;
   sets: WorkoutSet[];
@@ -169,12 +169,12 @@ const useRest = ({
   exerciseId,
   isFinished,
   shownSets,
-  workoutSession,
+  workout,
 }: {
   exerciseId: string;
   isFinished: boolean;
   shownSets: readonly ShownSet[];
-  workoutSession: Workout | undefined;
+  workout: Workout | undefined;
 }) => {
   const [rest, setRest] = useState<Rest | null>(null);
   // The read a rest was started on, until the next one lands.
@@ -184,15 +184,15 @@ const useRest = ({
   // being removed out.
   const { exercises } = useWithoutRemovedSets(
     useWithAddedSets({
-      exercises: workoutSession?.exercises ?? [],
-      finished_at: workoutSession?.finished_at,
+      exercises: workout?.exercises ?? [],
+      finished_at: workout?.finished_at,
     })
   );
 
   // A rest started on a read from before another Exercise's last set was
   // logged (its re-read still on its way) goes once the next read says
   // nothing is left to log. Only that one: sets removed later leave it be.
-  if (restReadOn && workoutSession !== restReadOn) {
+  if (restReadOn && workout !== restReadOn) {
     setRestReadOn(null);
 
     if (setsLeftToLog(exercises) === 0) {
@@ -200,7 +200,7 @@ const useRest = ({
     }
   }
 
-  // A finished session has no rest to count down, however it was finished.
+  // A finished Workout has no rest to count down, however it was finished.
   const shownRest = isFinished ? null : rest;
 
   const handleSetLogged = useCallback(
@@ -216,7 +216,7 @@ const useRest = ({
         return;
       }
 
-      setRestReadOn(workoutSession ?? null);
+      setRestReadOn(workout ?? null);
 
       setRest({
         duration: set.rest_recommended,
@@ -225,7 +225,7 @@ const useRest = ({
         namesNextSet: hasNextSet,
       });
     },
-    [exerciseId, exercises, isFinished, workoutSession]
+    [exerciseId, exercises, isFinished, workout]
   );
 
   const adjustRest = useCallback((seconds: number) => {
@@ -249,7 +249,7 @@ const useRest = ({
   return { adjustRest, endRest, handleSetLogged, nextSetNumber, shownRest };
 };
 
-const WorkoutSessionExerciseScreen = () => {
+const WorkoutExerciseScreen = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -261,7 +261,7 @@ const WorkoutSessionExerciseScreen = () => {
   const {
     planId: _planId,
     routineId: _routineId,
-    workoutId: sessionId,
+    workoutId,
     exerciseId,
   } = useLocalSearchParams<{
     planId: string;
@@ -270,69 +270,65 @@ const WorkoutSessionExerciseScreen = () => {
     exerciseId: string;
   }>();
 
-  // The Exercise comes from its Workout Session's read: a failed refresh
+  // The Exercise comes from its Workout's read: a failed refresh
   // keeps it on screen, and with none read yet it's the load error. One the
-  // session no longer has (removed elsewhere) is the load error too.
+  // Workout no longer has (removed elsewhere) is the load error too.
   const {
-    data: workoutSession,
+    data: workout,
     error,
     isError,
     isFetching,
     refetch,
   } = useWorkoutQuery({
-    variables: { workoutId: sessionId },
+    variables: { workoutId },
   });
 
-  // Finished or deleted elsewhere: the session's screens move on, this one
-  // included, as from the session screen.
-  useEndedWorkout(sessionId);
+  // Finished or deleted elsewhere: the Workout's screens move on, this one
+  // included, as from the Workout screen.
+  useEndedWorkout(workoutId);
 
-  const workoutSessionExercise = workoutSession?.exercises.find(
+  const workoutExercise = workout?.exercises.find(
     ({ id }) => id === exerciseId
   );
 
-  const isFinished = !!workoutSession?.finished_at;
+  const isFinished = !!workout?.finished_at;
 
-  const shownSets = useShownSets(
-    exerciseId,
-    workoutSessionExercise?.sets,
-    isFinished
-  );
+  const shownSets = useShownSets(exerciseId, workoutExercise?.sets, isFinished);
 
   const [restTimerHeight, setRestTimerHeight] = useState(0);
-  const exercise = useExercise(workoutSessionExercise?.exercise_slug);
+  const exercise = useExercise(workoutExercise?.exercise_slug);
 
   // The description is only in the Exercise in full; the rest shows from the
   // summary meanwhile.
   const { data: exerciseDetail } = useExerciseDetailQuery(
-    workoutSessionExercise?.exercise_slug ?? ""
+    workoutExercise?.exercise_slug ?? ""
   );
 
   // The guide reads the Exercise from the Library: none for one it
   // doesn't know (or that hasn't resolved yet).
-  const hasGuide = !!workoutSessionExercise && exercise.isResolved;
+  const hasGuide = !!workoutExercise && exercise.isResolved;
 
   const openGuide = useCallback(() => {
-    if (workoutSessionExercise) {
+    if (workoutExercise) {
       router.push(`/exercises/${exercise.slug}/guide`);
     }
-  }, [exercise.slug, router, workoutSessionExercise]);
+  }, [exercise.slug, router, workoutExercise]);
 
   const { adjustRest, endRest, handleSetLogged, nextSetNumber, shownRest } =
-    useRest({ exerciseId, isFinished, shownSets, workoutSession });
+    useRest({ exerciseId, isFinished, shownSets, workout });
 
   const { askBeforeDroppingNotes, switchTo, unsavedNotes } =
     useExerciseSwitch();
 
   const { addExercise, addedId } = useAddExercise({
     askBeforeDroppingNotes,
-    sessionId,
+    workoutId,
   });
 
   // Just added from "+": loading while the read after the add runs. One
   // that lands without it, or fails, is the load error.
   const isAwaitingAdded =
-    !workoutSessionExercise && addedId === exerciseId && isFetching;
+    !workoutExercise && addedId === exerciseId && isFetching;
 
   // The Exercise whose content has scrolled: a line under the tabs then.
   const [scrolledExerciseId, setScrolledExerciseId] = useState<string | null>(
@@ -389,10 +385,10 @@ const WorkoutSessionExerciseScreen = () => {
   );
 
   const renderContent = () => {
-    if (workoutSession && workoutSessionExercise) {
+    if (workout && workoutExercise) {
       return (
         <>
-          <SessionExerciseHeader
+          <WorkoutExerciseHeader
             description={exerciseDetail?.short_description}
             exercise={exercise}
             onOpenGuide={hasGuide ? openGuide : undefined}
@@ -402,34 +398,34 @@ const WorkoutSessionExerciseScreen = () => {
           <ExerciseNote
             exerciseName={exercise.name}
             exerciseSlug={exercise.slug}
-            key={workoutSessionExercise.exercise_slug}
+            key={workoutExercise.exercise_slug}
             layout="inline"
             leavesWithoutAsking={isWorkoutMovingOn}
           />
           <Card>
-            <WorkoutSessionExerciseSetsTableView
+            <WorkoutExerciseSetsTableView
               exerciseId={exerciseId}
               exerciseName={exercise.name}
               onSetLogged={handleSetLogged}
-              previousSets={workoutSessionExercise.previous_sets}
+              previousSets={workoutExercise.previous_sets}
               readOnly={isFinished}
-              sessionId={sessionId}
-              weightUnit={workoutSession.weight_unit}
-              workoutSessionExerciseSets={workoutSessionExercise.sets}
+              workoutId={workoutId}
+              weightUnit={workout.weight_unit}
+              workoutExerciseSets={workoutExercise.sets}
             />
           </Card>
           <ExerciseHistoryView
             excludeId={exerciseId}
-            exerciseSlug={workoutSessionExercise.exercise_slug}
+            exerciseSlug={workoutExercise.exercise_slug}
             ref={history}
           />
         </>
       );
     }
 
-    if (!isAwaitingAdded && (isError || workoutSession)) {
+    if (!isAwaitingAdded && (isError || workout)) {
       return (
-        <SessionUnavailable
+        <WorkoutUnavailable
           error={error}
           onRetry={retry}
           title={t("workoutExercise.loadErrorTitle")}
@@ -459,16 +455,16 @@ const WorkoutSessionExerciseScreen = () => {
             fontFamily: "NunitoSans-Bold",
             fontWeight: "bold",
           },
-          title: workoutSessionExercise ? exercise.name : "",
+          title: workoutExercise ? exercise.name : "",
         }}
       />
-      {workoutSession && (workoutSessionExercise || isAwaitingAdded) ? (
+      {workout && (workoutExercise || isAwaitingAdded) ? (
         <ExerciseTabs
           currentId={exerciseId}
           isScrolled={isScrolled}
           onAdd={isFinished ? undefined : addExercise}
           onSelect={switchTo}
-          workoutSession={workoutSession}
+          workout={workout}
         />
       ) : null}
       <KeyboardAwareScrollView
@@ -487,7 +483,7 @@ const WorkoutSessionExerciseScreen = () => {
         onScrollEndDrag={onScrollEndDrag}
         scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS}
         showsVerticalScrollIndicator={false}
-        testID="workout-session-exercise-scroll"
+        testID="workout-exercise-scroll"
       >
         <UnsavedNotesProvider notes={unsavedNotes}>
           {renderContent()}
@@ -503,13 +499,13 @@ const WorkoutSessionExerciseScreen = () => {
           rest={shownRest}
         />
       ) : null}
-      <WorkoutSessionFinishSuggestion
+      <WorkoutFinishSuggestion
         isFinished={isFinished}
-        screensAboveSession={1}
-        sessionId={sessionId}
+        screensAboveWorkout={1}
+        workoutId={workoutId}
       />
     </>
   );
 };
 
-export default WorkoutSessionExerciseScreen;
+export default WorkoutExerciseScreen;

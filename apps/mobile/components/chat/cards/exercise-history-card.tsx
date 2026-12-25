@@ -36,8 +36,8 @@ const entryDate = (i18n: Translator, startedAt: string) => {
 
 /**
  * The card itself (Figma's `Card / Exercise history`): the Exercise's name,
- * its Personal record, then a line per recent session, its date and its sets
- * with its best one, or, with no session, the empty state. One button opening
+ * its Personal record, then a line per recent Workout, its date and its sets
+ * with its best one, or, with no Workout, the empty state. One button opening
  * the Exercise's detail screen (no button for one the Library no longer
  * has), VoiceOver reading every number with its unit.
  */

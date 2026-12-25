@@ -16,9 +16,9 @@ import { useEffect } from "react";
 import { Alert, Text } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutRoute from "~/app/workouts/[workoutId]";
 import { useAddedSets } from "~/hooks/added-sets";
 import { useOpenWorkoutQuery, useWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
@@ -77,7 +77,7 @@ jest.mock("~/components/exercises/exercise-image", () => () => null);
 
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -182,10 +182,10 @@ const open = async (path: string, ...pushed: Href[]) => {
       "exercises/[exerciseSlug]/guide": GuideStub,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
-        WorkoutSessionExerciseScreen,
+        WorkoutExerciseScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
-        PlanWorkoutSessionRoute,
-      "workouts/[workoutId]": WorkoutSessionRoute,
+        PlanWorkoutRoute,
+      "workouts/[workoutId]": WorkoutRoute,
       "workouts/[workoutId]/summary": SummaryStub,
     },
     path

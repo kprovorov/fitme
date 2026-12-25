@@ -13,8 +13,8 @@ import { Card } from "~/components/ui/card";
 import { Text } from "~/components/ui/text";
 import { H4 } from "~/components/ui/typography";
 import PlannedRoutineExerciseCard from "~/components/views/planned-routine-exercise-card";
-import { BlockedStart } from "~/components/workout-sessions/blocked-start";
-import { StatRow } from "~/components/workout-sessions/workout-session-stats";
+import { BlockedStart } from "~/components/workouts/blocked-start";
+import { StatRow } from "~/components/workouts/workout-stats";
 import { useExercises } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
 import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
@@ -36,19 +36,19 @@ const BOTTOM_GAP = 16;
 /**
  * The screen's one action, pinned above the safe area with the content
  * scrolling under it: Continue Workout when the Routine already has an open
- * Workout Session, the blocked Start while another Routine's is open,
+ * Workout, the blocked Start while another Routine's is open,
  * otherwise Start Workout. Each replaces this screen with the Workout
- * Session screen, so Back goes wherever the User came from. Until the open
- * Workout Session has been read (`isOpenSessionKnown`), Start shows loading:
+ * screen, so Back goes wherever the User came from. Until the open
+ * Workout has been read (`isOpenWorkoutKnown`), Start shows loading:
  * it never claims nothing is open before the read has said so.
  */
 const RoutineAction = ({
-  isOpenSessionKnown,
+  isOpenWorkoutKnown,
   onLayout,
   planId,
   routineId,
 }: {
-  isOpenSessionKnown: boolean;
+  isOpenWorkoutKnown: boolean;
   onLayout: (event: LayoutChangeEvent) => void;
   planId: string;
   routineId: string;
@@ -57,25 +57,25 @@ const RoutineAction = ({
   const router = useRouter();
   const { t } = useTranslation();
 
-  const openSession = useCallback(
-    (sessionId: string) => {
-      router.replace(workoutPath(planId, routineId, sessionId));
+  const openWorkout = useCallback(
+    (workoutId: string) => {
+      router.replace(workoutPath(planId, routineId, workoutId));
     },
     [router, planId, routineId]
   );
 
   const { blockedBy, startWorkout, isStarting } = useStartWorkout(
     routineId,
-    openSession
+    openWorkout
   );
 
-  const ownOpenSession = useOwnOpenWorkout(routineId);
+  const ownOpenWorkout = useOwnOpenWorkout(routineId);
 
   const continueWorkout = useCallback(() => {
-    if (ownOpenSession) {
-      openSession(ownOpenSession.id);
+    if (ownOpenWorkout) {
+      openWorkout(ownOpenWorkout.id);
     }
-  }, [openSession, ownOpenSession]);
+  }, [openWorkout, ownOpenWorkout]);
 
   const continueBlocking = useCallback(() => {
     if (blockedBy) {
@@ -84,7 +84,7 @@ const RoutineAction = ({
   }, [router, blockedBy]);
 
   const renderAction = () => {
-    if (ownOpenSession) {
+    if (ownOpenWorkout) {
       return (
         <Button
           icon="arrow.right"
@@ -110,7 +110,7 @@ const RoutineAction = ({
       <Button
         icon="arrow.right"
         iconPosition="trailing"
-        isLoading={isStarting || !isOpenSessionKnown}
+        isLoading={isStarting || !isOpenWorkoutKnown}
         label={t("startWorkout.start")}
         onPress={startWorkout}
         size="lg"
@@ -129,7 +129,7 @@ const RoutineAction = ({
         className={cn(
           "px-sm absolute inset-x-0 bottom-0 pb-(--routine-action-bottom)",
           blockedBy &&
-            !ownOpenSession &&
+            !ownOpenWorkout &&
             "border-border border-hairline bg-background-gradient-to pt-sm border-t"
         )}
         onLayout={onLayout}
@@ -218,7 +218,7 @@ const RoutineContent = ({
 };
 
 /**
- * A Routine of a Plan, read-only: the Workout Session screen's layout with
+ * A Routine of a Plan, read-only: the Workout screen's layout with
  * the Routine's targets instead of logged sets. It reads its Plan in full
  * (`GET /v1/plans/{id}`, the route's `planId`) and picks the Routine out of
  * it: there is no per-Routine route.
@@ -252,14 +252,14 @@ const RoutineScreen = () => {
   // Once answered, a failed refresh keeps that answer; with no answer at all
   // the screen can't say whether Start is blocked, so it's the load error.
   const {
-    data: openSession,
-    error: openSessionError,
-    isError: isOpenSessionError,
-    refetch: refetchOpenSession,
+    data: openWorkout,
+    error: openWorkoutError,
+    isError: isOpenWorkoutError,
+    refetch: refetchOpenWorkout,
   } = useOpenWorkoutQuery();
 
-  const isOpenSessionKnown = openSession !== undefined;
-  const openSessionFailed = isOpenSessionError && !isOpenSessionKnown;
+  const isOpenWorkoutKnown = openWorkout !== undefined;
+  const openWorkoutFailed = isOpenWorkoutError && !isOpenWorkoutKnown;
   // The pinned action's height, safe area included: the content ends above it.
   const [actionHeight, setActionHeight] = useState(0);
 
@@ -269,8 +269,8 @@ const RoutineScreen = () => {
 
   const retry = useCallback(() => {
     void refetch();
-    void refetchOpenSession();
-  }, [refetch, refetchOpenSession]);
+    void refetchOpenWorkout();
+  }, [refetch, refetchOpenWorkout]);
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -290,7 +290,7 @@ const RoutineScreen = () => {
 
   // The Routine the pinned action is for: none while it, or whether Start is
   // blocked, can't be shown.
-  const shownRoutine = plan && routine && !openSessionFailed ? routine : null;
+  const shownRoutine = plan && routine && !openWorkoutFailed ? routine : null;
 
   const renderContent = () => {
     if (plan && shownRoutine) {
@@ -315,10 +315,10 @@ const RoutineScreen = () => {
       );
     }
 
-    if (isError || openSessionFailed) {
+    if (isError || openWorkoutFailed) {
       const waitSeconds =
         rateLimitedFor(isError ? planError : null) ??
-        (openSessionFailed ? rateLimitedFor(openSessionError) : null);
+        (openWorkoutFailed ? rateLimitedFor(openWorkoutError) : null);
 
       return (
         <View className="gap-sm pt-lg items-center">
@@ -380,7 +380,7 @@ const RoutineScreen = () => {
       </ScrollView>
       {shownRoutine ? (
         <RoutineAction
-          isOpenSessionKnown={isOpenSessionKnown}
+          isOpenWorkoutKnown={isOpenWorkoutKnown}
           onLayout={measureAction}
           planId={planId}
           routineId={shownRoutine.id}

@@ -25,16 +25,16 @@ import { useEffect } from "react";
 import { Alert, Text, View } from "react-native";
 
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import WorkoutSessionExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
-import PlanWorkoutSessionRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
-import WorkoutSessionRoute from "~/app/workouts/[workoutId]";
-import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import WorkoutSessionHistoryRow from "~/components/views/workout-session-history-row";
-import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
+import WorkoutExerciseScreen from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index";
+import PlanWorkoutRoute from "~/app/plans/[planId]/routines/[routineId]/workouts/[workoutId]/index";
+import WorkoutRoute from "~/app/workouts/[workoutId]";
+import WorkoutSummaryScreen from "~/app/workouts/[workoutId]/summary";
+import WorkoutHistoryRow from "~/components/views/workout-history-row";
+import { PlanUpdateSheetHost } from "~/components/workouts/plan-update-sheet";
 import {
   SUMMARY_RECORD_ROW,
   SUMMARY_RECORDS,
-} from "~/components/workout-sessions/summary-records";
+} from "~/components/workouts/summary-records";
 import { useWorkoutHistoryQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -102,7 +102,7 @@ jest.mock("~/components/symbol-image", () => {
   };
 });
 
-jest.mock("~/components/workout-sessions/rest-timer", () => () => null);
+jest.mock("~/components/workouts/rest-timer", () => () => null);
 
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
@@ -145,7 +145,7 @@ const HistoryStub = () => {
   return (
     <View>
       {data?.workouts.map((entry) => (
-        <WorkoutSessionHistoryRow
+        <WorkoutHistoryRow
           entry={entry}
           key={entry.id}
           testID={`history-row-${entry.id}`}
@@ -195,11 +195,11 @@ const open = async (path: string, ...pushed: Href[]) => {
       "(tabs)/history/index": HistoryStub,
       "plans/[planId]/routines/[routineId]/index": RoutineScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/exercises/[exerciseId]/index":
-        WorkoutSessionExerciseScreen,
+        WorkoutExerciseScreen,
       "plans/[planId]/routines/[routineId]/workouts/[workoutId]/index":
-        PlanWorkoutSessionRoute,
-      "workouts/[workoutId]": WorkoutSessionRoute,
-      "workouts/[workoutId]/summary": WorkoutSessionSummaryScreen,
+        PlanWorkoutRoute,
+      "workouts/[workoutId]": WorkoutRoute,
+      "workouts/[workoutId]/summary": WorkoutSummaryScreen,
     },
     path
   );

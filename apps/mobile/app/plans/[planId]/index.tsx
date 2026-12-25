@@ -61,7 +61,7 @@ const PlanScreen = () => {
       onDeleted: backToPlans,
     });
 
-  // The Routine rows' timer comes from the open Workout Session's own read,
+  // The Routine rows' timer comes from the open Workout's own read,
   // so a pull refreshes it too.
   const onRefresh = useCallback(async () => {
     setIsPulling(true);

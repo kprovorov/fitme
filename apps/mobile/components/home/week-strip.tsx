@@ -164,7 +164,7 @@ const streakParts = (text: string) =>
     }));
 
 interface WeekStripProps {
-  /** Every finished Workout Session; `undefined` while unread (or failed). */
+  /** Every finished Workout; `undefined` while unread (or failed). */
   history: WorkoutHistory | undefined;
   /** The Weekly goals, for the streak; `undefined` while unread (or failed). */
   weeklyGoals: WeeklyGoals | undefined;
