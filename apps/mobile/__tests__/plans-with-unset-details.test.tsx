@@ -5,7 +5,7 @@
  * Ukrainian. The real Screens, with the Public API swapped for its fake and
  * the Library for its fake (both from `test-utils/`). An unset detail isn't
  * shown at all: no badge, no "Not set", no `null`, and nothing reported.
- * So is a Plan without a name (`plans.name` is nullable), with a Workout
+ * So is a Plan without a name (`plans.name` is nullable), with a
  * Workout of it still open (no `finished_at`).
  */
 import {

@@ -1,5 +1,5 @@
 /**
- * Exercises in the App language (FIT-406): in Ukrainian, Plans, Workout
+ * Exercises in the App language (FIT-406): in Ukrainian, Plans,
  * Workouts, the Exercise detail screen and its guide show each Exercise's
  * Ukrainian name, short description and steps; one without a translation is
  * wholly English, and a new App language refetches them. A Library search

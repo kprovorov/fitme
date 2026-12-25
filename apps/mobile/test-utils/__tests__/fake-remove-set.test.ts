@@ -1,7 +1,7 @@
 import { ApiError } from "@fitme/api-client";
 /**
  * The fake Public API's `DELETE /v1/workout-sets/{id}`, through the
- * real client: 204 whether or not anything matched, 409 for a finished Workout
+ * real client: 204 whether or not anything matched, 409 for a finished
  * Workout, and the other sets keeping their `order` (ADR 0023).
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";

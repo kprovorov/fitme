@@ -2,7 +2,7 @@
  * A set whose save fails once its row is gone (the User went back while it
  * was on its way) says so in a toast naming the Exercise, since nothing on
  * screen would (FIT-1291): logging a set, editing a logged one and logging an
- * added one, from the Workout Exercise screen and from the Workout
+ * added one, from the Workout Exercise screen and from the
  * Workout's cards. While the row is there its own error shows instead; a
  * Workout that has ended, or another User signed in, shows nothing.
  *

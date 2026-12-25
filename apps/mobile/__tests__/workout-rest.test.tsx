@@ -1,6 +1,6 @@
 /**
  * When the Workout Exercise screen starts a rest (FIT-1295): after a
- * logged set with a planned rest, as long as any Exercise of the Workout
+ * logged set with a planned rest, as long as any Exercise of the
  * Workout still has a set to log, a blank added one included. A rest between
  * two sets of one Exercise reads "Rest · then set N", N the next set of the
  * Exercise on screen, also after a switch; one started by an Exercise's last

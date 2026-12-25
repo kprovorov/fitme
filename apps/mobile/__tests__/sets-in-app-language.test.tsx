@@ -1,5 +1,5 @@
 /**
- * Logging a set in the App language (FIT-400): in Ukrainian, the Workout
+ * Logging a set in the App language (FIT-400): in Ukrainian, the
  * Workout Exercise screen's sets table (headings, targets with their unit),
  * the set form's bounds messages, a failed set save and the rest timer read
  * in Ukrainian.

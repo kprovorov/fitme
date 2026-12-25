@@ -488,7 +488,7 @@ describe("starting while another Routine is in progress", () => {
     await mount();
     expect(screen.getByText("Finish or discard Leg Day first")).toBeTruthy();
 
-    // Finished elsewhere; the finish flow invalidates the open Workout
+    // Finished elsewhere; the finish flow invalidates the open
     // Workout read (see the Home integration test for the whole flow).
     const open = backend.workout("open-workout");
 

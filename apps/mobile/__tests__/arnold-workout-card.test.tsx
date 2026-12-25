@@ -197,7 +197,7 @@ const WORKOUT_ID = "workout-1";
 /** A spoken label with its no-break spaces (`1 000` in Ukrainian) as spaces. */
 const spaced = (label: unknown) => String(label).replaceAll(/\s/gu, " ");
 
-/** A Workout of `Workout workout-1` with two sets of 100 kg × 5. */
+/** A Workout of the Routine `Workout workout-1` with two sets of 100 kg × 5. */
 const seedWorkout = ({ finished = true }: { finished?: boolean } = {}) => {
   backend.seed({
     exercises: [{ name: "Bench Press", sets: [5, 5, null] }],

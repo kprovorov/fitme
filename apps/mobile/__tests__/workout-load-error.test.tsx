@@ -1,5 +1,5 @@
 /**
- * The load error of a Workout's three screens (FIT-966): the Workout
+ * The load error of a Workout's three screens (FIT-966): the
  * Workout screen, the Workout Exercise screen and the Workout Summary
  * show a failed read with nothing to show as Figma's error look (a warning
  * symbol, a title, a line and Try Again), the line replaced by the wait when

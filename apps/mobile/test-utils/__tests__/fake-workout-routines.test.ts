@@ -64,7 +64,7 @@ describe("the fake's Workouts under the Routine name", () => {
     expect(backend.workouts).toEqual([]);
   });
 
-  it("answers every Workout read and the Plan Update with routine and no workout", async () => {
+  it("answers every Workout read and the Plan Update with `routine` and no `workout`", async () => {
     const started = await start({ routine_id: "day-a" });
     const id = started.data?.data.id ?? "";
     const params = { params: { path: { id } } };
