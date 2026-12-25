@@ -10,7 +10,7 @@ import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { H4 } from "~/components/ui/typography";
 import WorkoutView from "~/components/views/workout-view";
-import { WorkoutFinishSuggestion } from "~/components/workouts/workout-finish-suggestion";
+import { FinishWorkoutSuggestion } from "~/components/workouts/finish-workout-suggestion";
 import WorkoutStats from "~/components/workouts/workout-stats";
 import WorkoutUnavailable from "~/components/workouts/workout-unavailable";
 import { useDiscardWorkout } from "~/hooks/discard-workout";
@@ -165,7 +165,7 @@ const WorkoutScreen = ({ workoutId }: WorkoutScreenProps) => {
       >
         {renderContent()}
       </KeyboardAwareScrollView>
-      <WorkoutFinishSuggestion
+      <FinishWorkoutSuggestion
         isFinished={!!workout?.finished_at}
         workoutId={workoutId}
       />

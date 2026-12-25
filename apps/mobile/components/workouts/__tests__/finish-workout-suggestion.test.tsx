@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { WorkoutFinishSuggestion } from "../workout-finish-suggestion";
+import { FinishWorkoutSuggestion } from "../finish-workout-suggestion";
 
 const mockDismiss = jest.fn();
 const mockFinish = jest.fn();
@@ -54,10 +54,10 @@ jest.mock("../finish-workout-suggestion-dialog", () => {
 
 const renderSuggestion = (isFinished = false) =>
   render(
-    <WorkoutFinishSuggestion isFinished={isFinished} workoutId="workout-1" />
+    <FinishWorkoutSuggestion isFinished={isFinished} workoutId="workout-1" />
   );
 
-describe("WorkoutFinishSuggestion", () => {
+describe("FinishWorkoutSuggestion", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     Object.assign(mockState, {

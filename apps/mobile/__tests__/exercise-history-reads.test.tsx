@@ -70,8 +70,8 @@ jest.mock("~/components/exercises/exercise-image", () => () => null);
 
 jest.mock("~/components/workouts/rest-timer", () => () => null);
 
-jest.mock("~/components/workouts/workout-finish-suggestion", () => ({
-  WorkoutFinishSuggestion: () => null,
+jest.mock("~/components/workouts/finish-workout-suggestion", () => ({
+  FinishWorkoutSuggestion: () => null,
 }));
 
 jest.mock("~/components/ui/button", () =>

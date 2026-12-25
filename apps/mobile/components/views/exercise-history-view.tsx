@@ -109,7 +109,7 @@ const HistorySetNote = ({ note }: { note: string }) => (
 );
 
 /** One past Workout: its date, then its logged sets as a table. */
-const WorkoutTable = ({
+const HistoryEntryTable = ({
   entry,
   weightLabel,
 }: {
@@ -325,7 +325,7 @@ const ExerciseHistoryView = ({
       <View className="gap-sm">
         <CardTitle>{t("exerciseHistory.title")}</CardTitle>
         {entries.map(({ entry, weightUnit }) => (
-          <WorkoutTable
+          <HistoryEntryTable
             entry={entry}
             key={entry.id}
             weightLabel={unitName(i18n, weightUnit)}

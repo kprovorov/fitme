@@ -64,7 +64,7 @@ export const ThisWeekSection = ({ history }: ThisWeekSectionProps) => {
   }, [queryClient, shownWeekStart, weekStart]);
 
   // A counted Workout always trained an Exercise, so a week with Workouts
-  // but none trained is an answer without `trained_exercises`: unread.
+  // but no trained Exercise is an answer without `trained_exercises`: unread.
   const trainedExercises =
     history && (week.trainedExercises.length > 0 || week.totals.count === 0)
       ? week.trainedExercises

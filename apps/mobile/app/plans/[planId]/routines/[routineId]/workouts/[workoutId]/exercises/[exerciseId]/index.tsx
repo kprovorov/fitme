@@ -31,10 +31,10 @@ import type {
 } from "~/components/views/exercise-history-view";
 import WorkoutExerciseSetsTableView from "~/components/views/workout-exercise-sets-table-view";
 import { ExerciseTabs } from "~/components/workouts/exercise-tabs";
+import { FinishWorkoutSuggestion } from "~/components/workouts/finish-workout-suggestion";
 import RestTimer from "~/components/workouts/rest-timer";
 import type { Rest } from "~/components/workouts/rest-timer";
 import WorkoutExerciseHeader from "~/components/workouts/workout-exercise-header";
-import { WorkoutFinishSuggestion } from "~/components/workouts/workout-finish-suggestion";
 import WorkoutUnavailable from "~/components/workouts/workout-unavailable";
 import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
 import { useEndedWorkout } from "~/hooks/ended-workout";
@@ -499,7 +499,7 @@ const WorkoutExerciseScreen = () => {
           rest={shownRest}
         />
       ) : null}
-      <WorkoutFinishSuggestion
+      <FinishWorkoutSuggestion
         isFinished={isFinished}
         screensAboveWorkout={1}
         workoutId={workoutId}

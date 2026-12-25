@@ -127,9 +127,9 @@ interface SetNoteEditorProps {
  * failed save keeps the text with its error, a 429 its wait. A set that's
  * gone (404) or no longer logged (409 `set_not_logged`) says so in an alert,
  * since the row may go with the read, and the Workout is read again; a 404
- * whose Workout has ended says nothing, its screens moving on. Cancel
- * and leaving with unsaved text ask first, but for its Workout's
- * screens moving on by themselves (`isWorkoutMovingOn`).
+ * whose Workout has ended says nothing, its screens moving on. Cancel and
+ * leaving with unsaved text ask first, but for its Workout's screens moving on
+ * by themselves (`isWorkoutMovingOn`).
  */
 export const SetNoteEditor = ({
   note,

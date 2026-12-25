@@ -105,11 +105,10 @@ interface RoutineCarouselCardProps {
  * Plan's duration (left out while that's unset, ADR 0017), and one line of
  * its planned Muscle groups (its Exercises' primary groups, most planned sets
  * first), all one button opening its Routine screen, read with every group.
- * Under it Start (`play.fill`, a new Workout through
- * `useStartWorkout`), or Continue for its own open Workout: lime on
- * the Next Routine's card, outlined on the others. The Next Routine's card
- * shows the blocked Start while another Routine's Workout is open; the
- * others still ask the API, whose 409 alerts.
+ * Under it Start (`play.fill`, a new Workout through `useStartWorkout`), or
+ * Continue for its own open Workout: lime on the Next Routine's card, outlined
+ * on the others. The Next Routine's card shows the blocked Start while another
+ * Routine's Workout is open; the others still ask the API, whose 409 alerts.
  */
 const RoutineCarouselCard = ({
   durationMinutes,
@@ -123,13 +122,13 @@ const RoutineCarouselCard = ({
   const labels = useChoiceLabels();
   const stacked = useStackedLayout();
 
-  const openWorkout = (workoutId: string) => {
+  const goToWorkout = (workoutId: string) => {
     router.push(workoutPath(planId, routine.id, workoutId));
   };
 
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     routine.id,
-    openWorkout,
+    goToWorkout,
     { onContinueBlocking: (open) => router.push(openWorkoutPath(open)) }
   );
 
@@ -226,7 +225,7 @@ const RoutineCarouselCard = ({
             name: routine.name,
           })}
           label={t("home.card.continue")}
-          onPress={() => openWorkout(ownOpenWorkout.id)}
+          onPress={() => goToWorkout(ownOpenWorkout.id)}
           size="lg"
           variant={variant}
         />

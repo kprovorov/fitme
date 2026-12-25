@@ -12,7 +12,7 @@ interface WorkoutUnavailableProps {
 }
 
 /**
- * A Workout screen's read failing with nothing to show, filling the
+ * One of a Workout's screens failing to read with nothing to show, filling the
  * screen (Figma's Workout Summary Error frame, FIT-966): a warning symbol,
  * the screen's title, the connection line (or the wait, rate limited) and Try
  * Again. The Workout Summary, the Workout screen and the Workout

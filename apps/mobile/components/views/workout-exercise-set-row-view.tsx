@@ -365,8 +365,8 @@ const useLoggedSetNote = ({
 
 /**
  * A row's failed save: its message under the row (a 429 its wait), the
- * Workout read again at once when the refusal may mean it ended or
- * the set is gone, and `rereadWorkout` for the set's note too.
+ * Workout read again at once when the refusal may mean it ended or the set is
+ * gone, and `rereadWorkout` for the set's note too.
  *
  * A save outlives its row (the User went back while it was on its way), and
  * its failure then shows in a toast naming the Exercise, since nothing else

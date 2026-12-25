@@ -8,14 +8,14 @@ import { Text } from "~/components/ui/text";
 interface WorkoutLoadErrorProps {
   /** The failed read's error: a 429 shows its wait instead of `message`. */
   error: unknown;
-  /** The screen's own load error. */
+  /** The caller's own load error. */
   message: string;
   onRetry: () => void;
 }
 
 /**
- * A Workout screen's read failing with nothing to show: the screen's
- * load error (or the wait, rate limited) and Try again.
+ * A read failing with nothing to show, inline where its content would be (the
+ * Progress card's): its load error (or the wait, rate limited) and Try again.
  */
 const WorkoutLoadError = ({
   error,

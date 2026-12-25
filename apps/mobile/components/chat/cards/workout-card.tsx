@@ -120,7 +120,7 @@ export const WorkoutCard = ({ result }: ArnoldCardProps) => {
 
     // Read again because it ended elsewhere, and that read failed: the card
     // can't show it open any more, so it offers Try Again rather than staying
-    // on a Workout the open Workout's read no longer names.
+    // on one `useOpenWorkoutQuery` no longer names.
     const endedUnread = isOpen && stillOpen === false && !isFetching;
 
     if (workout && !(endedUnread && error)) {

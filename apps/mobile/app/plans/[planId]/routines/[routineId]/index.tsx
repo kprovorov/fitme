@@ -57,7 +57,7 @@ const RoutineAction = ({
   const router = useRouter();
   const { t } = useTranslation();
 
-  const openWorkout = useCallback(
+  const goToWorkout = useCallback(
     (workoutId: string) => {
       router.replace(workoutPath(planId, routineId, workoutId));
     },
@@ -66,16 +66,16 @@ const RoutineAction = ({
 
   const { blockedBy, startWorkout, isStarting } = useStartWorkout(
     routineId,
-    openWorkout
+    goToWorkout
   );
 
   const ownOpenWorkout = useOwnOpenWorkout(routineId);
 
   const continueWorkout = useCallback(() => {
     if (ownOpenWorkout) {
-      openWorkout(ownOpenWorkout.id);
+      goToWorkout(ownOpenWorkout.id);
     }
-  }, [openWorkout, ownOpenWorkout]);
+  }, [goToWorkout, ownOpenWorkout]);
 
   const continueBlocking = useCallback(() => {
     if (blockedBy) {

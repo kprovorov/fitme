@@ -82,7 +82,7 @@ const RoutineCardBody = ({
   const { t } = useTranslation();
   const i18n = useI18n();
 
-  const openWorkout = (workoutId: string) => {
+  const goToWorkout = (workoutId: string) => {
     router.push(workoutPath(planId, routine.id, workoutId));
   };
 
@@ -91,7 +91,7 @@ const RoutineCardBody = ({
   // <Routine> first", with a way into that Workout.
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     routine.id,
-    openWorkout,
+    goToWorkout,
     { onContinueBlocking: (open) => router.push(openWorkoutPath(open)) }
   );
 
@@ -123,7 +123,7 @@ const RoutineCardBody = ({
             name: routine.name,
           })}
           label={t("home.card.continue")}
-          onPress={() => openWorkout(ownOpenWorkout.id)}
+          onPress={() => goToWorkout(ownOpenWorkout.id)}
           size="lg"
         />
       );

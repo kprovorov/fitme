@@ -34,7 +34,7 @@ interface FinishWorkoutSuggestionDialogProps {
 }
 
 /**
- * Suggests finishing the workout once every planned set has been tracked.
+ * Suggests finishing the Workout once every planned set has been tracked.
  * Purely presentational: it never touches the Workout or navigates — the
  * caller decides what Finish and Keep Training do.
  */

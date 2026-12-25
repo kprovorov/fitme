@@ -6,7 +6,7 @@ import { useFinishWorkoutSuggestion } from "~/hooks/finish-workout-suggestion";
 
 import { FinishWorkoutSuggestionDialog } from "./finish-workout-suggestion-dialog";
 
-interface WorkoutFinishSuggestionProps {
+interface FinishWorkoutSuggestionProps {
   /** Whether the Workout has been finished; a finished one is never suggested. */
   isFinished: boolean;
   /** How many screens this one sits above the Workout screen; see `useFinishWorkout`. */
@@ -21,11 +21,11 @@ interface WorkoutFinishSuggestionProps {
  * the user is and only once. Finish behaves like the header's Finish button;
  * Keep Training and dismissing just close it and leave the Workout active.
  */
-export const WorkoutFinishSuggestion = ({
+export const FinishWorkoutSuggestion = ({
   isFinished,
   screensAboveWorkout,
   workoutId,
-}: WorkoutFinishSuggestionProps) => {
+}: FinishWorkoutSuggestionProps) => {
   const { dismiss, isSuggested } = useFinishWorkoutSuggestion(workoutId);
 
   const { finish, isFinishing } = useFinishWorkout(workoutId, {
