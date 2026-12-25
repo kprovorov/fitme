@@ -183,6 +183,14 @@ jest.mock(
     ).purchasesModule
 );
 
+jest.mock(
+  "react-native-purchases-ui",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesUiModule
+);
+
 jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );

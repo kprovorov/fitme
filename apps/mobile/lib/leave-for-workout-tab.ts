@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import type { Href } from "expo-router";
 // The container's ref expo-router keeps (`useNavigationContainerRef()`
 // answers it), read here outside React: the stack's state, never changed
 // through it.
@@ -31,24 +32,35 @@ export const hasTabs = (): boolean => {
 };
 
 /**
- * Leaves the signed-out screens for the Workout tab once the User has signed
- * in. `dismissTo`, never a `replace` or a `Redirect`: a log-out from a screen
- * over the tabs leaves them underneath, so replacing would stack a second set
- * of tabs, each with its own Home (FIT-1254). With no tabs underneath it
- * replaces the top screen.
+ * Closes the signed-out screens and onboarding for `href`, a tab. `dismissTo`,
+ * never a `replace` or a `Redirect`: a log-out from a screen over the tabs
+ * leaves them underneath, so replacing would stack a second set of tabs, each
+ * with its own Home (FIT-1254). With no tabs underneath it replaces the top
+ * screen.
  *
  * With the new onboarding on, a cold signed-out start puts its Welcome at the
  * bottom of the stack and Log In over it, so that replace would leave Welcome
  * under the tabs: with no tabs underneath, every screen over the first is
  * closed and the tabs take its place.
  */
-export const leaveForWorkoutTab = (): void => {
+export const leaveForTab = (href: Href): void => {
   if (isNewOnboardingOn() && !hasTabs()) {
-    router.dismissAll();
-    router.replace("/");
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+
+    router.replace(href);
 
     return;
   }
 
-  router.dismissTo("/");
+  router.dismissTo(href);
+};
+
+/**
+ * Leaves the signed-out screens for the Workout tab once the User has signed
+ * in, and onboarding once it's done (`leaveForTab`).
+ */
+export const leaveForWorkoutTab = (): void => {
+  leaveForTab("/");
 };

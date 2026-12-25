@@ -1,3 +1,4 @@
+import type { Goal } from "@fitme/core";
 import { createI18n } from "@fitme/i18n";
 import { describe, expect, it } from "@jest/globals";
 
@@ -5,6 +6,7 @@ import {
   nearestWorkoutDurationStep,
   planFormStartOf,
   planRequestMessage,
+  planRequestOf,
 } from "~/lib/plan-request";
 import { NO_TRAINING_PREFERENCES } from "~/lib/training-preferences";
 
@@ -37,7 +39,7 @@ describe("planRequestMessage", () => {
   });
 
   it("names every goal, the new ones included", () => {
-    const goalLine = (goal: Parameters<typeof planRequestMessage>[0]["goal"]) =>
+    const goalLine = (goal: Goal) =>
       planRequestMessage(
         {
           experience_level: "advanced",
@@ -77,6 +79,36 @@ describe("planRequestMessage", () => {
         "- Місце: Вдома",
         "- Частота: 3 дні на тиждень",
         "- Додаткові примітки: Більше пресу",
+      ].join("\n")
+    );
+  });
+});
+
+describe("planRequestOf", () => {
+  it("asks with the answers exactly as they're saved", () => {
+    const saved = {
+      experience_level: "advanced",
+      frequency: 5,
+      goal: "recomposition",
+      place: "home",
+      workout_duration: 50,
+    };
+
+    expect(planRequestOf(saved)).toEqual(saved);
+  });
+
+  it("leaves out an answer that's missing or that this build doesn't know", () => {
+    const request = planRequestOf({
+      ...NO_TRAINING_PREFERENCES,
+      frequency: 3,
+      goal: "a-newer-goal",
+    });
+
+    expect(request).toEqual({ frequency: 3 });
+    expect(planRequestMessage(request, en.t)).toBe(
+      [
+        "Please create a workout plan for me with the following details:",
+        "- Frequency: 3 days per week",
       ].join("\n")
     );
   });

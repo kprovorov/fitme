@@ -154,6 +154,14 @@ jest.mock(
     ).purchasesModule
 );
 
+jest.mock(
+  "react-native-purchases-ui",
+  () =>
+    jest.requireActual<typeof import("~/test-utils/fake-revenuecat")>(
+      "~/test-utils/fake-revenuecat"
+    ).purchasesUiModule
+);
+
 const HOME = "(tabs)/index";
 const SUMMARY = "start/summary/index";
 const SHEET = "start/summary/promo-code";

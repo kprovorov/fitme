@@ -248,6 +248,19 @@ const RootLayout = () => {
               }}
             />
             <Stack.Screen
+              name="profile-saved"
+              // What onboarding says over the Workout tab once its paywall is
+              // closed: sized to its contents, with no header (the sheet
+              // titles itself).
+              options={{
+                contentStyle: SHEET_CONTENT_STYLE,
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                sheetCornerRadius: Platform.OS === "android" ? 28 : undefined,
+                sheetGrabberVisible: true,
+              }}
+            />
+            <Stack.Screen
               name="promo-code"
               // The Subscription screen's promo code form: sized to its
               // contents, under a header that floats over them where there's

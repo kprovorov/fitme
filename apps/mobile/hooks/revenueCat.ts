@@ -1,5 +1,6 @@
 import { proEntitlement } from "@fitme/core";
 import * as Sentry from "@sentry/react-native";
+import type { QueryClient } from "@tanstack/react-query";
 import Purchases from "react-native-purchases";
 import type { CustomerInfo } from "react-native-purchases";
 import { createMutation, createQuery } from "react-query-kit";
@@ -11,7 +12,7 @@ import {
   readCreatorOffer,
   shouldAskForCreatorCode,
 } from "~/lib/creator-code";
-import type { CreatorOffer } from "~/lib/creator-code";
+import type { CreatorCode, CreatorOffer } from "~/lib/creator-code";
 import { subscriptionOf } from "~/lib/subscription";
 import type { Subscription } from "~/lib/subscription";
 import { withinTime } from "~/lib/within-time";
@@ -40,6 +41,9 @@ const readSignedInCustomer = async (): Promise<CustomerInfo> => {
   return await Purchases.getCustomerInfo();
 };
 
+const hasPro = (customerInfo: CustomerInfo): boolean =>
+  customerInfo.entitlements.active[proEntitlement] !== undefined;
+
 export const useCustomerInfoQuery = createQuery<CustomerInfo | null>({
   fetcher: async (): Promise<CustomerInfo | null> => {
     if (IS_E2E) {
@@ -57,9 +61,7 @@ export const useIsProQuery = createQuery<boolean>({
       return false;
     }
 
-    const customerInfo = await readSignedInCustomer();
-
-    return customerInfo.entitlements.active[proEntitlement] !== undefined;
+    return hasPro(await readSignedInCustomer());
   },
   queryKey: ["rc-is-pro"],
 });
@@ -117,29 +119,90 @@ const answerOrNone = async <T>(
   }
 };
 
-/** Whether nothing known rules out a free month for a User with no code. */
-const mayTakeFreeMonth = async (): Promise<boolean> =>
-  shouldAskForCreatorCode(null, await answerOrNone(readSignedInCustomer)) &&
-  (await answerOrNone(isFreeTrialUsed)) !== true;
+/**
+ * What comes between onboarding's summary and Arnold: nothing for a User who
+ * has Fitme Pro, the promo code sheet and then the paywall, or the paywall.
+ */
+export type StepBeforeArnold = "none" | "paywall" | "promo_code";
+
+/** The step for a User whose Creator code is `creatorCode`, once read. */
+const readStepBeforeArnold = async (
+  creatorCode: CreatorCode | null
+): Promise<StepBeforeArnold> => {
+  const customerInfo = await answerOrNone(readSignedInCustomer);
+
+  if (customerInfo && hasPro(customerInfo)) {
+    return "none";
+  }
+
+  return shouldAskForCreatorCode(creatorCode, customerInfo) &&
+    (await answerOrNone(isFreeTrialUsed)) !== true
+    ? "promo_code"
+    : "paywall";
+};
 
 /**
- * Whether onboarding asks the signed-in User for a promo code before the
- * paywall (`app/start/summary/promo-code.tsx`): not one who has a code, has
- * paid before or has used the free trial, who could only be promised a free
- * month they can't have. Whatever can't be read, or takes longer than
- * `ASK_BEFORE_PAYWALL_WAIT_MS`, counts as not known, and then they're asked.
- * The Subscription screen's rule is its own (`shouldAskForCreatorCode`).
- * Never rejects: a failure is reported.
+ * What onboarding shows the signed-in User on their way to Arnold
+ * (`StepBeforeArnold`). One who has Fitme Pro already sees neither. The promo
+ * code sheet (`app/start/summary/promo-code.tsx`) isn't for one who has a
+ * code, has paid before or has used the free trial, who could only be
+ * promised a free month they can't have. Whatever can't be read, or takes
+ * longer than `ASK_BEFORE_PAYWALL_WAIT_MS`, counts as not known, and then
+ * they're asked, unless they have a code. The Subscription screen's rule is
+ * its own (`shouldAskForCreatorCode`). Never rejects: a failure is reported.
  */
-export const shouldAskBeforePaywall = async (): Promise<boolean> => {
-  if (creatorCodeOf(getClerk().user) !== null) {
+export const stepBeforeArnold = async (): Promise<StepBeforeArnold> => {
+  const creatorCode = creatorCodeOf(getClerk().user);
+  const unread = creatorCode === null ? "promo_code" : "paywall";
+
+  return IS_E2E
+    ? unread
+    : await withinTime(
+        readStepBeforeArnold(creatorCode),
+        ASK_BEFORE_PAYWALL_WAIT_MS,
+        unread
+      );
+};
+
+/** How long onboarding waits to hear whether the User has Fitme Pro. */
+export const PRO_READ_WAIT_MS = 4000;
+
+/**
+ * Whether the signed-in User has Fitme Pro right now, for onboarding once its
+ * paywall has closed: a purchase and a restore alike. One that can't be read,
+ * or takes longer than `PRO_READ_WAIT_MS`, counts as not. A yes goes into
+ * `useIsProQuery` too, over any read from before the purchase, so the Arnold
+ * screen opens on it, but only while the User it was asked for is still the
+ * one signed in: the cache holds one answer for whoever that is, so another's
+ * is never written, and their own read never cancelled. Never rejects: a
+ * failure is reported.
+ */
+export const readIsPro = async (client: QueryClient): Promise<boolean> => {
+  const userId = getClerk().user?.id;
+  const isStillSignedIn = () => getClerk().user?.id === userId;
+
+  const customerInfo = IS_E2E
+    ? undefined
+    : await withinTime(
+        answerOrNone(readSignedInCustomer),
+        PRO_READ_WAIT_MS,
+        undefined
+      );
+
+  if (!customerInfo || !hasPro(customerInfo) || !isStillSignedIn()) {
     return false;
   }
 
-  return (
-    IS_E2E ||
-    (await withinTime(mayTakeFreeMonth(), ASK_BEFORE_PAYWALL_WAIT_MS, true))
-  );
+  const queryKey = useIsProQuery.getKey();
+  await client.cancelQueries({ queryKey });
+
+  if (!isStillSignedIn()) {
+    return false;
+  }
+
+  client.setQueryData(queryKey, true);
+
+  return true;
 };
 
 /**

@@ -1,11 +1,5 @@
 import { rateLimitedFor } from "@fitme/api-client";
-import {
-  router,
-  Stack,
-  useFocusEffect,
-  useIsFocused,
-  usePreventRemove,
-} from "expo-router";
+import { router, Stack, useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, View } from "react-native";
@@ -13,9 +7,9 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 import { SummaryView } from "~/components/start/summary-view";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
+import { useLeaveOnboarding } from "~/hooks/leave-onboarding";
 import { useChangedProfile } from "~/hooks/profile-changes";
 import { leaveForWelcome } from "~/lib/leave-for-welcome";
-import { leaveForWorkoutTab } from "~/lib/leave-for-workout-tab";
 import { AFTER_SIGN_IN, ONBOARDING_PROMO_CODE } from "~/lib/onboarding-flow";
 
 /**
@@ -24,8 +18,10 @@ import { AFTER_SIGN_IN, ONBOARDING_PROMO_CODE } from "~/lib/onboarding-flow";
  * changed right here. The account exists by now, so there's no going back:
  * no header, the swipe is off and Android's back is held. Get my plan opens
  * the promo code sheet over it (`./promo-code`) for a User who may have a
- * code, and leads to the Workout tab for everyone else; so does the next
- * launch, since there is a Profile.
+ * code, and the paywall for everyone else, which leads out of onboarding to
+ * Arnold or the Workout tab (`~/hooks/leave-onboarding`); a User who has Fitme
+ * Pro already goes straight to Arnold. The next launch opens the Workout tab,
+ * since there is a Profile.
  * Without one (a link) it's onboarding's landing, and signed out it's
  * Welcome, with the questions under it gone too.
  */
@@ -38,7 +34,12 @@ const SummaryScreen = () => {
   // Only while it's the screen in front: the promo code sheet's ways on close
   // the summary under it too.
   const isFocused = useIsFocused();
-  const release = usePreventRemove(isFocused && !isSignedOut);
+
+  const { isLeaving, leave, release } = useLeaveOnboarding({
+    isHeld: isFocused && !isSignedOut,
+    profile,
+  });
+
   const hasNoProfile = profile === null && !isFetching;
 
   // The hold goes first, which a `Redirect` wouldn't wait for. On focus: a
@@ -56,11 +57,6 @@ const SummaryScreen = () => {
     }, [hasNoProfile, isSignedOut, release])
   );
 
-  const leave = useCallback(() => {
-    release();
-    leaveForWorkoutTab();
-  }, [release]);
-
   const askForPromoCode = useCallback(() => {
     router.push(ONBOARDING_PROMO_CODE);
   }, []);
@@ -73,8 +69,11 @@ const SummaryScreen = () => {
       {profile ? (
         <SummaryView
           failure={failure}
+          isLeaving={isLeaving}
           onAskForPromoCode={askForPromoCode}
-          onLeave={leave}
+          onLeave={(isKnownPro) => {
+            void leave({ isKnownPro, source: "onboarding" });
+          }}
           profile={profile}
         />
       ) : null}

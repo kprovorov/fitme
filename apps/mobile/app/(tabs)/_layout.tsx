@@ -4,11 +4,13 @@ import { useTranslation } from "react-i18next";
 
 import Authenticated from "~/components/authenticated";
 import { useNavigationTheme } from "~/hooks/navigation-theme";
+import { useProfileSavedSheet } from "~/hooks/profile-saved";
 import { getTabSymbol, TAB_TITLE_KEYS } from "~/lib/tabs";
 
 const TabLayout = () => {
   const navigationTheme = useNavigationTheme();
   const { t } = useTranslation();
+  useProfileSavedSheet();
 
   return (
     <Authenticated>

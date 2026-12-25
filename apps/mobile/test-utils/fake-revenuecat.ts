@@ -47,6 +47,13 @@
  * called, a store that takes its time.
  * `calls` lists those calls, and `logIn`, in order, so a test can see what
  * happened before the paywall was asked for.
+ *
+ * The paywall is `purchasesUiModule`, which a test file hands
+ * `jest.mock("react-native-purchases-ui", …)` the same way. Each one is
+ * closed without buying unless `endNextPaywall(ending)` says how it ends:
+ * `purchased` (on a trial) or `restored` leaves the customer with Fitme Pro
+ * by the time it has closed, and `failed` never opens. `holdPaywall()` keeps
+ * it open until the function it returns is called, and `paywalls` counts them.
  * `after-each.ts` resets it.
  *
  * Only the members the app uses are implemented: a new one is missing rather
@@ -364,6 +371,16 @@ export type TrialEligibility = "eligible" | "ineligible" | "unknown";
 let trialEligibility: TrialEligibility = "eligible";
 let heldTrialChecks: Promise<undefined> | null = null;
 let calls: string[] = [];
+
+/**
+ * How a paywall ends: the User buys, restores or closes it, or it can't be
+ * opened.
+ */
+export type PaywallEnding = "closed" | "failed" | "purchased" | "restored";
+
+let paywallEndings: PaywallEnding[] = [];
+let heldPaywall: Promise<undefined> | null = null;
+let paywalls = 0;
 const listeners = new Set<(info: CustomerInfo) => void>();
 
 const setCustomer = (next: Customer) => {
@@ -606,6 +623,40 @@ const Purchases = {
   },
 };
 
+/** RevenueCat's `PAYWALL_RESULT` for each way a paywall that opened ends. */
+const PAYWALL_RESULTS = {
+  closed: "CANCELLED",
+  purchased: "PURCHASED",
+  restored: "RESTORED",
+} as const satisfies Record<Exclude<PaywallEnding, "failed">, string>;
+
+const PurchasesUI = {
+  presentPaywall: async () => {
+    paywalls += 1;
+    await heldPaywall;
+
+    const ending = paywallEndings.shift() ?? "closed";
+
+    if (ending === "failed") {
+      throw new Error("The paywall couldn't be presented.");
+    }
+
+    // The customer has Fitme Pro by the time the paywall has closed, as with
+    // the SDK: a purchase on its trial, a restore of a paid year.
+    if (ending !== "closed") {
+      fakeRevenueCat.setPro(ending === "purchased" ? "trial" : "renewing");
+    }
+
+    return PAYWALL_RESULTS[ending];
+  },
+};
+
+/** The module a test file hands `jest.mock("react-native-purchases-ui", …)`. */
+export const purchasesUiModule = {
+  __esModule: true,
+  default: PurchasesUI,
+};
+
 /** The module a test file hands `jest.mock("react-native-purchases", …)`. */
 export const purchasesModule = {
   __esModule: true,
@@ -626,6 +677,14 @@ export const fakeRevenueCat = {
   get calls(): readonly string[] {
     return calls;
   },
+  /**
+   * How the next paywall ends (`purchasesUiModule`), closed without it:
+   * `purchased` and `restored` leave the customer with Fitme Pro, `failed`
+   * never opens. Each call queues one more.
+   */
+  endNextPaywall: (ending: PaywallEnding) => {
+    paywallEndings.push(ending);
+  },
   /** Fails every offerings sync and read with RevenueCat's network error. */
   failOfferings: () => {
     offeringsFail = true;
@@ -633,6 +692,16 @@ export const fakeRevenueCat = {
   /** Fails every customer read until the customer is set again. */
   failReads: () => {
     setCustomer({ kind: "failing" });
+  },
+  /** Keeps every paywall open until the function it returns is called. */
+  holdPaywall: () => {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    heldPaywall = promise;
+
+    return () => {
+      heldPaywall = null;
+      resolve(undefined);
+    };
   },
   /**
    * Holds every customer read until the function it returns is called,
@@ -677,6 +746,10 @@ export const fakeRevenueCat = {
   get logIns(): readonly string[] {
     return logIns;
   },
+  /** How many paywalls were asked for, one that couldn't open included. */
+  get paywalls() {
+    return paywalls;
+  },
   reset: () => {
     customer = { kind: "free" };
     anonymous = false;
@@ -692,6 +765,9 @@ export const fakeRevenueCat = {
     trialEligibility = "eligible";
     heldTrialChecks = null;
     calls = [];
+    paywallEndings = [];
+    heldPaywall = null;
+    paywalls = 0;
   },
   /** How many times `restorePurchases` was called, failed ones included. */
   get restores() {

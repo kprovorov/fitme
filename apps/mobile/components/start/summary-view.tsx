@@ -18,7 +18,7 @@ import { H1 } from "~/components/ui/typography";
 import { useNavigateOnce } from "~/hooks/navigate-once";
 import { changeProfile, saveProfileChanges } from "~/hooks/profile-changes";
 import type { Profile } from "~/hooks/queries/profiles";
-import { shouldAskBeforePaywall } from "~/hooks/revenueCat";
+import { stepBeforeArnold } from "~/hooks/revenueCat";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { shownBodyValue, spokenBodyValue } from "~/lib/body-values";
 import { useChoiceLabels } from "~/lib/choices";
@@ -127,10 +127,15 @@ const SaveFailure = ({ message }: { message: string }) => {
 interface SummaryViewProps {
   /** Why the last change couldn't be saved, or none. */
   failure: Error | null;
+  /** On the way out: the paywall is open, or has just closed. */
+  isLeaving: boolean;
   /** Asks for a promo code first, every change saved. */
   onAskForPromoCode: () => void;
-  /** Goes on, every change saved and no promo code to ask for. */
-  onLeave: () => void;
+  /**
+   * Goes on, every change saved and no promo code to ask for: to the paywall,
+   * or past it for a User known to have Fitme Pro already.
+   */
+  onLeave: (isKnownPro: boolean) => void;
   /** The Profile with the changes not saved yet on top. */
   profile: Profile;
 }
@@ -141,16 +146,18 @@ interface SummaryViewProps {
  * answer in the order it was asked, and Get my plan pinned at the bottom. It
  * scrolls when it doesn't fit. A change shows at once and is saved as it's
  * made (`~/hooks/profile-changes`). Get my plan waits for what's still being
- * saved and for whether this User is asked for a promo code
- * (`shouldAskBeforePaywall`, a few seconds at most); opening a wheel meanwhile
- * takes it back. A failed save says so over
- * it, as the Profile form does (a rate limit gives the wait), with Try Again;
- * Get my plan tries again too, and goes on only once everything is saved. At
- * the accessibility text sizes the message would leave no room for the answers,
- * so it scrolls with them, brought into view as it appears.
+ * saved and for what comes next for this User, the promo code sheet, the
+ * paywall or neither (`stepBeforeArnold`, a few seconds at most); opening a
+ * wheel meanwhile takes it back. From the paywall on, the answers can't be
+ * changed any more. A failed save says so over it, as the Profile form does (a
+ * rate limit gives the wait), with Try Again; Get my plan tries again too, and
+ * goes on only once everything is saved. At the accessibility text sizes the
+ * message would leave no room for the answers, so it scrolls with them, brought
+ * into view as it appears.
  */
 export const SummaryView = ({
   failure,
+  isLeaving,
   onAskForPromoCode,
   onLeave,
   profile,
@@ -189,9 +196,9 @@ export const SummaryView = ({
     waitingFor.current = press;
     setIsWaiting(true);
 
-    const asking = shouldAskBeforePaywall();
+    const reading = stepBeforeArnold();
     let isSaved = await saveProfileChanges(queryClient);
-    const isAsked = isSaved && (await asking);
+    const step = isSaved ? await reading : null;
 
     // A change made while the App Store was being asked is saved first too.
     isSaved &&= await saveProfileChanges(queryClient);
@@ -207,16 +214,23 @@ export const SummaryView = ({
       return;
     }
 
-    if (isAsked) {
+    if (step === "promo_code") {
       onAskForPromoCode();
     } else {
-      onLeave();
+      onLeave(step === "none");
     }
   };
 
   return (
     <View className="flex-1">
-      <View className="flex-1">
+      {/* On the way out the request has the answers as they are: a change
+          made now would be saved with nobody left to see it fail. */}
+      <View
+        accessibilityElementsHidden={isLeaving}
+        className="flex-1"
+        importantForAccessibility={isLeaving ? "no-hide-descendants" : "auto"}
+        pointerEvents={isLeaving ? "none" : "auto"}
+      >
         <ScrollView
           contentContainerClassName="gap-md px-sm pb-md"
           contentContainerStyle={{ paddingTop: insets.top + EDGE_GAP }}
@@ -267,7 +281,7 @@ export const SummaryView = ({
           <SaveFailure message={failureText} />
         ) : null}
         <Button
-          isLoading={isWaiting}
+          isLoading={isWaiting || isLeaving}
           label={t("onboarding.summary.getMyPlan")}
           onPress={() => {
             void getMyPlan();

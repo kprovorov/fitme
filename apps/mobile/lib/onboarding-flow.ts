@@ -55,10 +55,16 @@ export const SUMMARY_WHEELS = {
 
 /**
  * "Got a promo code?", the sheet Get my plan opens over the summary for a
- * User who may have one (`shouldAskBeforePaywall`).
+ * User who may have one (`stepBeforeArnold`).
  */
 export const ONBOARDING_PROMO_CODE =
   `${ONBOARDING_SUMMARY}/promo-code` as const;
+
+/**
+ * "Your profile is saved", the sheet over the Workout tab for a User who left
+ * onboarding's paywall without subscribing (`~/hooks/leave-onboarding`).
+ */
+export const PROFILE_SAVED = "/profile-saved" as const;
 
 export type OnboardingStep =
   | QuestionRoute
