@@ -85,9 +85,10 @@ interface SetNoteToolNames {
 
 /**
  * The set note tool under one of its two names (ADR 0036): one handler, whose
- * answers differ in nothing but the read a missing set points at.
+ * answers differ in nothing but the read a missing set points at. `sessions.ts`
+ * registers the old one.
  */
-const registerSetNoteTool = (
+export const registerSetNoteTool = (
   server: McpServer,
   ctx: ToolContext,
   { name, readTool, setIdName, title, training }: SetNoteToolNames
@@ -235,13 +236,5 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
     setIdName: "Workout set id (workout_exercise_sets.id)",
     title: "Set workout set note",
     training: "workout",
-  });
-  // The same tool as ChatGPT reviewed it, until it goes (see sessions.ts)
-  registerSetNoteTool(server, ctx, {
-    name: "set_workout_session_set_note",
-    readTool: "get_workout_session",
-    setIdName: "Session set id (workout_session_exercise_sets.id)",
-    title: "Set workout session set note",
-    training: "workout session",
   });
 };

@@ -12,6 +12,7 @@ import {
 } from "./helpers.js";
 import { OLD_EXERCISE_NOTE_NOTE, namedWorkout } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
+import { registerSetNoteTool } from "./notes.js";
 import { routineIdSchema, routineNotFound } from "./workouts.js";
 
 /**
@@ -19,9 +20,12 @@ import { routineIdSchema, routineNotFound } from "./workouts.js";
  * under the Workout Session names they had before ADR 0036. ChatGPT reviewed
  * them as they are and hides a new tool name until it's approved, so their
  * names, inputs, outputs, texts and annotations never change
- * (`old-session-tools.json` holds them), and this file goes whole once the new
- * ones are approved (FIT-1384). The services speak the Workout names only: the
- * old ones are put back here.
+ * (`old-session-tools.json` holds them). The services speak the Workout names
+ * only: the old ones are put back here.
+ *
+ * Once the new names are approved (FIT-1384) this file goes whole, and with it
+ * the old names in `SetNoteToolNames` (`notes.ts`), `OLD_EXERCISE_NOTE_NOTE`
+ * (`library.ts`) and the instructions' line on the two sets (`server.ts`).
  */
 
 const sessionIdSchema = z
@@ -250,4 +254,11 @@ export const registerOldSessionTools = (
 ) => {
   registerSessionReadTools(server, ctx);
   registerSessionWriteTools(server, ctx);
+  registerSetNoteTool(server, ctx, {
+    name: "set_workout_session_set_note",
+    readTool: "get_workout_session",
+    setIdName: "Session set id (workout_session_exercise_sets.id)",
+    title: "Set workout session set note",
+    training: "workout session",
+  });
 };

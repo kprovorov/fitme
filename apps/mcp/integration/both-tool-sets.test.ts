@@ -11,7 +11,7 @@ import {
 } from "./setup.js";
 import type {
   PlanDetail,
-  SessionDetail,
+  WorkoutDetail,
   SessionPage,
   WorkoutPage,
 } from "./setup.js";
@@ -28,7 +28,7 @@ describe("both sets of workout tools against the local stack", () => {
   let plan: PlanDetail;
 
   const startNew = async () => {
-    const { workout } = await callOk<{ workout: SessionDetail }>(
+    const { workout } = await callOk<{ workout: WorkoutDetail }>(
       client,
       "start_workout",
       { routineId: plan.routines[0]?.id }
@@ -38,7 +38,7 @@ describe("both sets of workout tools against the local stack", () => {
   };
 
   const startOld = async () => {
-    const { session } = await callOk<{ session: SessionDetail }>(
+    const { session } = await callOk<{ session: WorkoutDetail }>(
       client,
       "start_workout_session",
       { routineId: plan.routines[0]?.id }
@@ -52,7 +52,7 @@ describe("both sets of workout tools against the local stack", () => {
    * the note and removal tools given; answers the sets it should be left with.
    */
   const editSets = async (
-    { exercises }: SessionDetail,
+    { exercises }: WorkoutDetail,
     tools: { note: string; remove: string }
   ) => {
     const [first, second] = exercises[0]?.sets ?? [];
@@ -96,7 +96,7 @@ describe("both sets of workout tools against the local stack", () => {
       remove: "remove_set_from_workout_session",
     });
 
-    const finished = await callOk<{ session: SessionDetail }>(
+    const finished = await callOk<{ session: WorkoutDetail }>(
       client,
       "finish_workout_session",
       { sessionId: workout.id }
@@ -121,7 +121,7 @@ describe("both sets of workout tools against the local stack", () => {
       remove: "remove_set_from_workout",
     });
 
-    const finished = await callOk<{ workout: SessionDetail }>(
+    const finished = await callOk<{ workout: WorkoutDetail }>(
       client,
       "finish_workout",
       { workoutId: session.id }
@@ -146,7 +146,7 @@ describe("both sets of workout tools against the local stack", () => {
       callError(client, "start_workout", { routineId: plan.routines[1]?.id })
     ).resolves.toContain('A workout of routine "Day A" is already in progress');
 
-    const { session } = await callOk<{ session: SessionDetail }>(
+    const { session } = await callOk<{ session: WorkoutDetail }>(
       client,
       "finish_workout_session",
       { sessionId: workout.id }

@@ -22,7 +22,7 @@ import type {
   ExerciseRow,
   PlanDetail,
   PlanSummary,
-  SessionDetail,
+  WorkoutDetail,
   SessionPage,
   TestUser,
   WorkoutPage,
@@ -42,7 +42,7 @@ describe("cross-user isolation against the local stack", () => {
   let ownerUserId: string;
   let exercises: readonly [ExerciseRow, ExerciseRow];
   let plan: PlanDetail;
-  let session: SessionDetail;
+  let session: WorkoutDetail;
 
   const ownerSetId = () => session.exercises[0]?.sets[0]?.id;
 
@@ -62,7 +62,7 @@ describe("cross-user isolation against the local stack", () => {
       "create_plan",
       planInput(exercises, "Owner plan")
     );
-    ({ session } = await callOk<{ session: SessionDetail }>(
+    ({ session } = await callOk<{ session: WorkoutDetail }>(
       owner,
       "start_workout_session",
       { routineId: plan.routines[0]?.id }
@@ -239,7 +239,7 @@ describe("cross-user isolation against the local stack", () => {
       exercise_note: "Intruder's own note",
     });
 
-    const ownerSession = await callOk<SessionDetail>(
+    const ownerSession = await callOk<WorkoutDetail>(
       owner,
       "get_workout_session",
       { sessionId: session.id }
@@ -373,7 +373,7 @@ describe("cross-user isolation against the local stack", () => {
       })),
     });
 
-    const current = await callOk<SessionDetail>(owner, "get_workout_session", {
+    const current = await callOk<WorkoutDetail>(owner, "get_workout_session", {
       sessionId: session.id,
     });
 
