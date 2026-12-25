@@ -37,7 +37,7 @@
     "scrollToLatest": "Прокрутити до останніх повідомлень",
     "emptyState": {
       "title": "Запитайте Arnold",
-      "description": "Про ваші тренування, плани й заняття",
+      "description": "Про ваші тренування й плани",
       "starters": {
         "buildPlan": "Склади мені план",
         "reviewActivePlan": "Переглянь мій активний план",

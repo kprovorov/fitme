@@ -839,7 +839,7 @@ describe.each([
   {
     composer: "Повідомлення для Arnold",
     confirm: "Почати нову розмову",
-    description: "Про ваші тренування, плани й заняття",
+    description: "Про ваші тренування й плани",
     device: "uk-UA",
     name: "Ukrainian",
     newConversation: "Нова розмова",

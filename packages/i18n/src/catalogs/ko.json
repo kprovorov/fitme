@@ -147,7 +147,7 @@
         "bodyweightResult": "맨몸 × {{reps, number}}",
         "entry": "{{sets}} · {{result}}",
         "entrySpoken": "{{date}}: {{sets}}, 최고 {{result}}",
-        "empty": "아직 이 운동의 기록이 없습니다."
+        "empty": "아직 이 종목이 포함된 운동이 없습니다."
       },
       "exercises": {
         "gone": "이 운동들은 더 이상 사용할 수 없습니다.",

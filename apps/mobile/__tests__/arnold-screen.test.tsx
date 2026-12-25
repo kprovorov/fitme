@@ -441,9 +441,7 @@ describe("arnold screen", () => {
     expect(screen.getByText("Arnold")).toBeTruthy();
     expect(screen.getByText("Нова розмова")).toBeTruthy();
     expect(screen.getByText("Запитайте Arnold")).toBeTruthy();
-    expect(
-      screen.getByText("Про ваші тренування, плани й заняття")
-    ).toBeTruthy();
+    expect(screen.getByText("Про ваші тренування й плани")).toBeTruthy();
     expect(screen.getByPlaceholderText("Повідомлення для Arnold")).toBeTruthy();
     expect(screen.getByLabelText("Надіслати повідомлення")).toBeTruthy();
     expect(screen.queryByText("Ask Arnold")).toBeNull();
