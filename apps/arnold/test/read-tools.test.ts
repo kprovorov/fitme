@@ -3,13 +3,13 @@ import type * as Observability from "@fitme/observability/node";
 import type * as NoteServices from "@fitme/services/exercise-notes";
 import type { ExerciseNote } from "@fitme/services/exercise-notes";
 import type * as PlanServices from "@fitme/services/plans";
-import type * as SessionServices from "@fitme/services/workout-sessions";
+import type * as WorkoutServices from "@fitme/services/workouts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import type * as LibraryModule from "../agent/lib/library";
 import { LIBRARY_OUTAGE, testBundle, testLibrary } from "./library";
-import { planAnswer, sessionDetailAnswer } from "./routine-names";
+import { planAnswer, workoutDetailAnswer } from "./routine-names";
 import {
   contextFor,
   inputSchemaOf,
@@ -51,13 +51,13 @@ const plans = vi.hoisted(() => ({
     vi.fn<(transaction: typeof tx, userId: string) => Promise<PlanAnswer[]>>(),
 }));
 
-const sessions = vi.hoisted(() => ({
-  getWorkoutSession:
+const workouts = vi.hoisted(() => ({
+  getWorkout:
     vi.fn<
       (
         transaction: typeof tx,
         id: string
-      ) => Promise<SessionServices.WorkoutSessionDetail | null>
+      ) => Promise<WorkoutServices.WorkoutDetail | null>
     >(),
   listWorkoutHistory:
     vi.fn<
@@ -66,12 +66,12 @@ const sessions = vi.hoisted(() => ({
         options: { limit: number }
       ) => Promise<(typeof history)[number][]>
     >(),
-  listWorkoutSessions:
+  listWorkouts:
     vi.fn<
       (
         transaction: typeof tx,
-        options: SessionServices.ListWorkoutSessionsOptions
-      ) => Promise<{ sessions: { id: string }[]; total: number }>
+        options: WorkoutServices.ListWorkoutsOptions
+      ) => Promise<{ workouts: { id: string }[]; total: number }>
     >(),
 }));
 
@@ -91,9 +91,9 @@ vi.mock<typeof PlanServices | typeof plans>(
   () => plans
 );
 
-vi.mock<typeof SessionServices | typeof sessions>(
-  import("@fitme/services/workout-sessions"),
-  () => sessions
+vi.mock<typeof WorkoutServices | typeof workouts>(
+  import("@fitme/services/workouts"),
+  () => workouts
 );
 
 vi.mock<typeof Observability>(
@@ -110,7 +110,10 @@ vi.mock<typeof LibraryModule>(import("../agent/lib/library"), async () => {
 const { default: getActivePlan } =
   await import("../agent/tools/get_active_plan");
 
-const { default: getOpenWorkoutSession } =
+const { tool: getOpenWorkoutTool } =
+  await import("../agent/tools/get_open_workout");
+
+const { tool: getOpenWorkoutSessionTool } =
   await import("../agent/tools/get_open_workout_session");
 
 const { default: getPlan } = await import("../agent/tools/get_plan");
@@ -206,7 +209,7 @@ const history = [
 ];
 
 /** Logged, then a gap where a set was removed (ADR 0023), then one to go. */
-const openSets: SessionServices.WorkoutSessionSet[] = [
+const openSets: WorkoutServices.WorkoutSet[] = [
   {
     id: "wss_1",
     logged_at: "2026-10-14T18:05:00+00:00",
@@ -231,7 +234,7 @@ const openSets: SessionServices.WorkoutSessionSet[] = [
   },
 ];
 
-const openSession = {
+const openWorkout = {
   exercises: [
     {
       exercise_slug: "back-squat",
@@ -247,12 +250,12 @@ const openSession = {
     },
   ],
   finished_at: null,
-  id: "session_open",
+  id: "workout_open",
   plan: { id: "plan_1", name: "Push pull" },
   started_at: "2026-10-14T18:00:00+00:00",
   status: "in_progress",
   routine: { id: "routine_1", name: "Push" },
-} satisfies SessionServices.WorkoutSessionDetail;
+} satisfies WorkoutServices.WorkoutDetail;
 
 /** Every argument asUser and the services were called with. */
 const seenArguments = () =>
@@ -262,9 +265,9 @@ const seenArguments = () =>
     plans.getActivePlan.mock.calls,
     plans.getPlan.mock.calls,
     plans.listPlans.mock.calls,
-    sessions.getWorkoutSession.mock.calls,
-    sessions.listWorkoutSessions.mock.calls,
-    sessions.listWorkoutHistory.mock.calls,
+    workouts.getWorkout.mock.calls,
+    workouts.listWorkouts.mock.calls,
+    workouts.listWorkoutHistory.mock.calls,
   ]);
 
 /** Validate the read tool's result before inspecting its Exercises. */
@@ -334,12 +337,10 @@ const resetReadTools = () => {
   plans.getActivePlan.mockResolvedValue(planAnswer(plan));
   plans.getPlan.mockResolvedValue(planAnswer(plan));
   plans.listPlans.mockResolvedValue([planAnswer(plan)]);
-  sessions.getWorkoutSession.mockResolvedValue(
-    sessionDetailAnswer(openSession)
-  );
-  sessions.listWorkoutHistory.mockResolvedValue(history);
-  sessions.listWorkoutSessions.mockResolvedValue({
-    sessions: [{ id: openSession.id }],
+  workouts.getWorkout.mockResolvedValue(workoutDetailAnswer(openWorkout));
+  workouts.listWorkoutHistory.mockResolvedValue(history);
+  workouts.listWorkouts.mockResolvedValue({
+    workouts: [{ id: openWorkout.id }],
     total: 1,
   });
   observability.reportError.mockResolvedValue(undefined);
@@ -790,7 +791,7 @@ describe("get_workouts_history", () => {
     ]);
     expect(input).toStrictEqual({ limit: 3 });
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
-    expect(sessions.listWorkoutHistory).toHaveBeenCalledWith(tx, {
+    expect(workouts.listWorkoutHistory).toHaveBeenCalledWith(tx, {
       limit: 3,
     });
     expect(seenArguments()).not.toContain("user_mallory");
@@ -808,7 +809,7 @@ describe("get_workouts_history", () => {
   });
 
   it("names a slug the Library doesn't have, an old one included, from the slug", async () => {
-    sessions.listWorkoutHistory.mockResolvedValue([
+    workouts.listWorkoutHistory.mockResolvedValue([
       {
         ...history[0],
         exercises: [
@@ -875,16 +876,23 @@ describe("get_workouts_history", () => {
   });
 });
 
-describe("get_open_workout_session", () => {
+describe.each([
+  {
+    name: "get_open_workout",
+    none: { error: "No workout is open" },
+    tool: getOpenWorkoutTool,
+  },
+  {
+    name: "get_open_workout_session",
+    none: { error: "No workout session is open" },
+    tool: getOpenWorkoutSessionTool,
+  },
+])("$name", ({ none, tool: getOpenWorkout }) => {
   beforeEach(resetReadTools);
 
-  const none = { error: "No workout session is open" };
-
-  it("reads the open Workout Session in full as the Conversation's owner, Exercises named from the library", async () => {
-    await expect(
-      getOpenWorkoutSession.execute({}, alice)
-    ).resolves.toStrictEqual({
-      ...openSession,
+  it("reads the open Workout in full as the Conversation's owner, Exercises named from the library", async () => {
+    await expect(getOpenWorkout.execute({}, alice)).resolves.toStrictEqual({
+      ...openWorkout,
       exercises: [
         {
           exercise_slug: "back-squat",
@@ -910,18 +918,18 @@ describe("get_open_workout_session", () => {
       "user_alice",
       expect.any(Function)
     );
-    expect(sessions.listWorkoutSessions).toHaveBeenCalledWith(tx, {
+    expect(workouts.listWorkouts).toHaveBeenCalledWith(tx, {
       limit: 1,
       offset: 0,
       status: "in_progress",
     });
-    expect(sessions.getWorkoutSession).toHaveBeenCalledWith(tx, "session_open");
+    expect(workouts.getWorkout).toHaveBeenCalledWith(tx, "workout_open");
   });
 
   it("takes no User id", async () => {
-    const input = parseInput(getOpenWorkoutSession, userIdFields);
+    const input = parseInput(getOpenWorkout, userIdFields);
 
-    await getOpenWorkoutSession.execute(input, alice);
+    await getOpenWorkout.execute(input, alice);
 
     expect(input).toStrictEqual({});
     expect(seenArguments()).not.toContain("user_mallory");
@@ -929,7 +937,7 @@ describe("get_open_workout_session", () => {
 
   it("names the Exercises in the App language", async () => {
     const answer = shownSessionSchema.parse(
-      await getOpenWorkoutSession.execute(
+      await getOpenWorkout.execute(
         {},
         withClientContext(alice, { language: "uk" })
       )
@@ -939,7 +947,7 @@ describe("get_open_workout_session", () => {
   });
 
   it("names the Routine it was started from as its routine, never under the old name", async () => {
-    const answer = await getOpenWorkoutSession.execute({}, alice);
+    const answer = await getOpenWorkout.execute({}, alice);
 
     expect(answer).toMatchObject({
       routine: { id: "routine_1", name: "Push" },
@@ -947,19 +955,19 @@ describe("get_open_workout_session", () => {
     expect(answer).not.toHaveProperty("workout");
   });
 
-  it("answers a Workout Session whose Routine is gone", async () => {
-    sessions.getWorkoutSession.mockResolvedValue(
-      sessionDetailAnswer({
-        ...openSession,
+  it("answers a Workout whose Routine is gone", async () => {
+    workouts.getWorkout.mockResolvedValue(
+      workoutDetailAnswer({
+        ...openWorkout,
         plan: null,
         routine: null,
       })
     );
 
-    const answer = await getOpenWorkoutSession.execute({}, alice);
+    const answer = await getOpenWorkout.execute({}, alice);
 
     expect(answer).toMatchObject({
-      id: "session_open",
+      id: "workout_open",
       plan: null,
       routine: null,
     });
@@ -970,7 +978,7 @@ describe("get_open_workout_session", () => {
     testLibrary.reset({ loads: "fail" });
 
     const answer = shownSessionSchema.parse(
-      await getOpenWorkoutSession.execute({}, alice)
+      await getOpenWorkout.execute({}, alice)
     );
 
     expect(answer.exercises.map(({ name }) => name)).toStrictEqual([
@@ -986,7 +994,7 @@ describe("get_open_workout_session", () => {
     notes.listExerciseNotes.mockResolvedValue([storedNote("back-squat", KNEE)]);
 
     const answer = shownSessionSchema.parse(
-      await getOpenWorkoutSession.execute({}, alice)
+      await getOpenWorkout.execute({}, alice)
     );
 
     expect(shownNotes(answer.exercises)).toStrictEqual({
@@ -1001,7 +1009,7 @@ describe("get_open_workout_session", () => {
     notes.listExerciseNotes.mockResolvedValue([storedNote("back-squat", KNEE)]);
 
     const answer = shownSessionSchema.parse(
-      await getOpenWorkoutSession.execute({}, alice)
+      await getOpenWorkout.execute({}, alice)
     );
 
     expect(shownNotes(answer.exercises)).toStrictEqual({
@@ -1010,38 +1018,38 @@ describe("get_open_workout_session", () => {
     });
   });
 
-  it("tells the model when no Workout Session is open", async () => {
-    sessions.listWorkoutSessions.mockResolvedValue({ sessions: [], total: 0 });
+  it("tells the model when no Workout is open", async () => {
+    workouts.listWorkouts.mockResolvedValue({ workouts: [], total: 0 });
 
-    await expect(
-      getOpenWorkoutSession.execute({}, alice)
-    ).resolves.toStrictEqual(none);
+    await expect(getOpenWorkout.execute({}, alice)).resolves.toStrictEqual(
+      none
+    );
   });
 
   it("tells the model none is open when it is finished or discarded between the two reads", async () => {
-    sessions.getWorkoutSession.mockResolvedValue(
-      sessionDetailAnswer({
-        ...openSession,
+    workouts.getWorkout.mockResolvedValue(
+      workoutDetailAnswer({
+        ...openWorkout,
         finished_at: "2026-10-14T19:00:00+00:00",
         status: "finished" as const,
       })
     );
 
-    await expect(
-      getOpenWorkoutSession.execute({}, alice)
-    ).resolves.toStrictEqual(none);
+    await expect(getOpenWorkout.execute({}, alice)).resolves.toStrictEqual(
+      none
+    );
 
-    sessions.getWorkoutSession.mockResolvedValue(null);
+    workouts.getWorkout.mockResolvedValue(null);
 
-    await expect(
-      getOpenWorkoutSession.execute({}, alice)
-    ).resolves.toStrictEqual(none);
+    await expect(getOpenWorkout.execute({}, alice)).resolves.toStrictEqual(
+      none
+    );
   });
 
   it("refuses to run without a Clerk User owning the session", async () => {
-    await expect(
-      getOpenWorkoutSession.execute({}, contextFor(null))
-    ).rejects.toThrow("This Conversation has no signed-in owner");
+    await expect(getOpenWorkout.execute({}, contextFor(null))).rejects.toThrow(
+      "This Conversation has no signed-in owner"
+    );
     expect(db.asUser).not.toHaveBeenCalled();
   });
 });
@@ -1283,7 +1291,7 @@ describe("the App language", () => {
   });
 
   it("names the workout history's untranslated Exercises in English", async () => {
-    sessions.listWorkoutHistory.mockResolvedValue([
+    workouts.listWorkoutHistory.mockResolvedValue([
       {
         ...history[0],
         exercises: [

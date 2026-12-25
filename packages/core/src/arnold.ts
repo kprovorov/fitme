@@ -7,8 +7,8 @@ import type { AppLanguage, ArnoldModelId } from "./models";
  * build that lists it. Every card's tool is in `arnoldToolNames`.
  * `workout` is the `workout_session` card under its new name (ADR 0036): both
  * stay listed until the minimum version gate has cut off the builds that
- * announce `workout_session`. No build announces `workout` yet and Arnold has
- * no `show_workout` yet. Before 2.11.0 the id `workout` meant a Routine, now
+ * announce `workout_session`. No build announces `workout` yet; Arnold offers
+ * one that does the new name only. Before 2.11.0 the id `workout` meant a Routine, now
  * the `routine` card (ADR 0029).
  */
 export const arnoldCards = [
@@ -36,9 +36,9 @@ export const arnoldCardIds: readonly ArnoldCardId[] = arnoldCards.map(
  * Every tool name of Arnold's, the only list: the mobile status line and its
  * catalog strings are keyed by it. Each file in `apps/arnold/agent/tools` has
  * its name here: the older tools, then the cards' tools, then the reads the
- * redesign added. Four names have no file yet, each listed after the tool it
- * renames (ADR 0036): `get_open_workout`, `remove_set_from_workout`,
- * `set_workout_set_note` and `show_workout`.
+ * redesign added. Four are a tool's new name, each listed after its old one
+ * (ADR 0036): `get_open_workout`, `remove_set_from_workout`,
+ * `set_workout_set_note` and `show_workout`; no build is offered both.
  */
 export const arnoldToolNames = [
   "activate_plan",

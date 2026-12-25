@@ -3,7 +3,7 @@ import type {
   PlanDetailWithRoutines,
   PlanSummaryWithRoutines,
 } from "@fitme/services/plans";
-import type { WorkoutSessionDetail } from "@fitme/services/workout-sessions";
+import type { WorkoutDetail } from "@fitme/services/workouts";
 
 /**
  * The services' answers by the Routine names (ADR 0029), the only names they
@@ -40,10 +40,10 @@ export const planSummaryAnswer = (
     planAnswer({ ...plan, routines: plan.routines ?? [] })
   );
 
-/** A Workout Session as the services answer it, its Routine under `routine`. */
-export const sessionDetailAnswer = (
-  session: Partial<WorkoutSessionDetail>
-): WorkoutSessionDetail => servicesAnswer<WorkoutSessionDetail>(session);
+/** A Workout as the services answer it, its Routine under `routine`. */
+export const workoutDetailAnswer = (
+  workout: Partial<WorkoutDetail>
+): WorkoutDetail => servicesAnswer<WorkoutDetail>(workout);
 
 /** A saved Plan Proposal's counts by the Routine names. */
 interface RoutineCounts {

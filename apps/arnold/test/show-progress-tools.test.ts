@@ -8,6 +8,7 @@ import type * as WeeklyGoalServices from "@fitme/services/weekly-goals";
 import type * as SessionServices from "@fitme/services/workout-sessions";
 import type { WorkoutSessionSummary } from "@fitme/services/workout-sessions";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import type * as LibraryModule from "../agent/lib/library";
 import { testLibrary } from "./library";
@@ -173,6 +174,11 @@ const summary = (id: string, startedAt: string): WorkoutSessionSummary =>
     routine: null,
   });
 
+/** The card's entries as answered, whatever their fields. */
+const shownEntriesSchema = z.object({
+  entries: z.array(z.record(z.string(), z.unknown())),
+});
+
 const setUp = () => {
   db.asUser.mockImplementation(async (_userId, fn) => await fn(tx));
   profile.lockProfileUnits.mockResolvedValue({ height: "in", weight: "lbs" });
@@ -259,6 +265,53 @@ describe("show_exercise_history", () => {
     expect(shown).toHaveProperty("entries.length", 5);
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
   });
+
+  it.each([
+    {
+      build: "a build that announces workout",
+      cards: ["exercise_history", "workout"],
+      field: "workout",
+      otherField: "session",
+    },
+    {
+      build: "a build that lists both of a Workout's cards",
+      cards: ["exercise_history", "workout_session", "workout"],
+      field: "workout",
+      otherField: "session",
+    },
+    {
+      build: "today's App Store build",
+      cards: ["exercise_history", "workout_session"],
+      field: "session",
+      otherField: "workout",
+    },
+  ])(
+    "names each entry's Workout `$field` for $build",
+    async ({ cards, field, otherField }) => {
+      const ctx = drawing(cards);
+      const input = { exercise_slug: "bench-press" };
+      const shown = await showExerciseHistory.execute(input, ctx);
+
+      const { entries } = shownEntriesSchema.parse(shown);
+
+      expect(entries).toHaveLength(5);
+      expect(entries[0]).toHaveProperty(field, {
+        finished_at: null,
+        id: "session_open",
+        started_at: "2026-11-20T09:00:00Z",
+      });
+
+      for (const shownEntry of entries) {
+        expect(shownEntry).toHaveProperty(field);
+        expect(shownEntry).not.toHaveProperty(otherField);
+      }
+
+      // The read Arnold answers in text from names it the same way
+      await expect(
+        getExerciseHistory.execute({ ...input, limit: 5 }, ctx)
+      ).resolves.toStrictEqual(shown);
+    }
+  );
 
   it("answers an Exercise the User hasn't logged as a card with no entries", async () => {
     exercises.getExerciseHistory.mockResolvedValue({ entries: [], total: 0 });

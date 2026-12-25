@@ -621,12 +621,13 @@ export const setNoteStubs: readonly ToolStub[] = [
 ];
 
 /**
- * The client context of the Routine build, the minimum supported version
- * (ADR 0029): it draws every card, the Plan Proposal included (ADR 0027), and
- * announces the Routine card as `routine`, but not `workout`, which no build
- * announces yet (ADR 0036). Arnold is offered every show tool he has and
- * propose_plan. A session sent no `cards` is an old build, which is
- * offered none of them.
+ * The client context of today's App Store build, and every one since 2.11.0,
+ * the minimum supported version: it draws every card, the Plan Proposal
+ * included (ADR 0027), a Workout's under its old id `workout_session` and not
+ * `workout`, which only the Workout build announces (ADR 0036). Arnold is
+ * offered propose_plan and every show tool but `show_workout`, and a
+ * Workout's tools under their old names. A session sent no `cards` is
+ * offered those old names too, and no show tool.
  */
 export const appBuild = {
   cards: arnoldCardIds.filter((id) => id !== "workout"),
@@ -727,9 +728,9 @@ export const lifetimeTotals = {
 
 /**
  * Every read tool, the three reads behind the snapshot cards, and the show
- * tools, each show tool answering as the real one does (ids only, or the
- * read's numbers), so a card is recorded, not drawn. Only a session sent
- * `appBuild` is offered the show tools.
+ * tools `appBuild` is offered, each answering as the real one does (ids only,
+ * or the read's numbers), so a card is recorded, not drawn. Only a session
+ * sent `appBuild` is offered them.
  */
 export const cardStubs: readonly ToolStub[] = [
   ...readToolStubs,
@@ -797,8 +798,9 @@ export const cardStubs: readonly ToolStub[] = [
 ];
 
 /**
- * The tool of every card but the Plan Proposal's, for an old build's evals to
- * check none was called.
+ * The tool of every card but the Plan Proposal's, whichever build it's offered
+ * to (a Workout's under both names), for the evals of a build that sends no
+ * cards to check none was called.
  */
 export const showTools = arnoldCards.flatMap(({ id, tool }) =>
   id === "plan_proposal" ? [] : [tool]

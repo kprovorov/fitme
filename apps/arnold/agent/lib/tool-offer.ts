@@ -39,6 +39,34 @@ export const offeredForCard = <Tool extends DynamicToolEntry>(
   defineDynamic(async (ctx) => toolForCard(await ctx.messages(), card, tool));
 
 /**
+ * Whether the build sending this model call names the training a Workout (ADR
+ * 0036): it lists the card `workout`. It gets a Workout's tools and fields
+ * under their new names, any other build under the old ones.
+ */
+export const announcesWorkout = (messages: readonly HistoryMessage[]) =>
+  canDrawCard(messages, "workout");
+
+/**
+ * A tool file's default export for one of a Workout's tools under its old
+ * name (ADR 0036): offered to a build that doesn't announce `workout`, so none
+ * is ever offered both names, one that lists both cards included. With
+ * `card`, a show tool, only to one that can also draw that card.
+ */
+export const offeredUnderOldName = <Tool extends DynamicToolEntry>(
+  tool: Tool,
+  { card }: { card?: ArnoldCardId } = {}
+) =>
+  defineDynamic(async (ctx) => {
+    const messages = await ctx.messages();
+
+    if (announcesWorkout(messages)) {
+      return null;
+    }
+
+    return card === undefined ? tool : toolForCard(messages, card, tool);
+  });
+
+/**
  * `offeredForCard` for a tool that keeps state for one model call: `build`
  * makes a fresh copy each time eve resolves the tool, which it does before
  * every model call, and the calls of that model call's response share it.

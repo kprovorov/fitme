@@ -1,4 +1,5 @@
 import { arnoldCardIds } from "@fitme/core/arnold";
+import type { ArnoldCardId } from "@fitme/core/arnold";
 import type * as Db from "@fitme/db";
 import type * as Observability from "@fitme/observability/node";
 import type * as PlanServices from "@fitme/services/plans";
@@ -7,8 +8,8 @@ import type {
   PlanSummaryWithRoutines,
 } from "@fitme/services/plans";
 import type * as ProfileServices from "@fitme/services/profile";
-import type * as SessionServices from "@fitme/services/workout-sessions";
-import type { WorkoutSessionDetail } from "@fitme/services/workout-sessions";
+import type * as WorkoutServices from "@fitme/services/workouts";
+import type { WorkoutDetail } from "@fitme/services/workouts";
 import type { HistoryMessage } from "eve/context";
 import type { ToolContext } from "eve/tools";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +19,7 @@ import { testLibrary } from "./library";
 import {
   planDetailAnswer,
   planSummaryAnswer,
-  sessionDetailAnswer,
+  workoutDetailAnswer,
 } from "./routine-names";
 import { contextFor, inputSchemaOf, userIdFields } from "./tool-context";
 
@@ -33,8 +34,8 @@ const plans = vi.hoisted(() => ({
   listPlans: vi.fn<typeof PlanServices.listPlans>(),
 }));
 
-const sessions = vi.hoisted(() => ({
-  getWorkoutSession: vi.fn<typeof SessionServices.getWorkoutSession>(),
+const workouts = vi.hoisted(() => ({
+  getWorkout: vi.fn<typeof WorkoutServices.getWorkout>(),
 }));
 
 const profile = vi.hoisted(() => ({
@@ -52,9 +53,9 @@ vi.mock<typeof PlanServices | typeof plans>(
   () => plans
 );
 
-vi.mock<typeof SessionServices | typeof sessions>(
-  import("@fitme/services/workout-sessions"),
-  () => sessions
+vi.mock<typeof WorkoutServices | typeof workouts>(
+  import("@fitme/services/workouts"),
+  () => workouts
 );
 
 vi.mock<typeof ProfileServices | typeof profile>(
@@ -76,6 +77,7 @@ vi.mock<typeof LibraryModule>(import("../agent/lib/library"), async () => {
 const showExercises = await import("../agent/tools/show_exercises");
 const showRoutine = await import("../agent/tools/show_routine");
 const showPlan = await import("../agent/tools/show_plan");
+const showWorkout = await import("../agent/tools/show_workout");
 const showWorkoutSession = await import("../agent/tools/show_workout_session");
 const showProfile = await import("../agent/tools/show_profile");
 
@@ -85,7 +87,7 @@ const alice = contextFor("user_alice");
 
 const PLAN_ID = "0f5c8c1e-7a43-4c4e-9f7a-1d2b3c4d5e6f";
 const ROUTINE_ID = "6a1d0c9e-3b2f-4e8a-9c7d-5e4f3a2b1c0d";
-const SESSION_ID = "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+const WORKOUT_ID = "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 const MISSING_ID = "11111111-2222-4333-8444-555555555555";
 
 const EVE_DYNAMIC = Symbol.for("eve.dynamic");
@@ -128,7 +130,18 @@ const offered = async (
 
 const PLAN_INPUT = { plan_id: PLAN_ID };
 const ROUTINE_INPUT = { routine_id: ROUTINE_ID };
-const SESSION_INPUT = { workout_session_id: SESSION_ID };
+const WORKOUT_INPUT = { workout_id: WORKOUT_ID };
+const SESSION_INPUT = { workout_session_id: WORKOUT_ID };
+
+/**
+ * Every card of the build that lists `card`: a Workout's under one id only,
+ * `workout_session` for the old name's own card and `workout`, the Workout
+ * build's, for any other (ADR 0036).
+ */
+const buildListing = (card: ArnoldCardId) =>
+  arnoldCardIds.filter(
+    (id) => id !== (card === "workout_session" ? "workout" : "workout_session")
+  );
 
 /** Each show tool, its card, and a call of it with a valid input. */
 const showTools = [
@@ -147,6 +160,11 @@ const showTools = [
     card: "plan",
     call: (ctx: ToolContext) => showPlan.tool.execute(PLAN_INPUT, ctx),
     module: showPlan,
+  },
+  {
+    card: "workout",
+    call: (ctx: ToolContext) => showWorkout.tool.execute(WORKOUT_INPUT, ctx),
+    module: showWorkout,
   },
   {
     card: "workout_session",
@@ -198,10 +216,10 @@ const planDetail: PlanDetailWithRoutines = planDetailAnswer({
   routines: [],
 });
 
-const sessionDetail: WorkoutSessionDetail = sessionDetailAnswer({
+const workoutDetail: WorkoutDetail = workoutDetailAnswer({
   exercises: [],
   finished_at: "2026-11-20T10:00:00Z",
-  id: SESSION_ID,
+  id: WORKOUT_ID,
   plan: null,
   started_at: "2026-11-20T09:00:00Z",
   routine: null,
@@ -231,7 +249,7 @@ describe.each(showTools)(
 
     it(`is offered to a build that can draw the ${card} card`, async () => {
       await expect(offered(module.default, [card])).resolves.toBe(module.tool);
-      await expect(offered(module.default, [...arnoldCardIds])).resolves.toBe(
+      await expect(offered(module.default, buildListing(card))).resolves.toBe(
         module.tool
       );
     });
@@ -454,37 +472,65 @@ describe("show_plan", () => {
   });
 });
 
-describe("show_workout_session", () => {
+describe.each([
+  {
+    idField: "workout_id",
+    name: "show_workout",
+    refusal: `No workout ${MISSING_ID} for the user`,
+    run: (id: string) => {
+      const input = { workout_id: id, ...userIdFields };
+
+      return showWorkout.tool.execute(
+        inputSchemaOf(showWorkout.tool).parse(input),
+        alice
+      );
+    },
+  },
+  {
+    idField: "workout_session_id",
+    name: "show_workout_session",
+    refusal: `No workout session ${MISSING_ID} for the user`,
+    run: (id: string) => {
+      const input = { workout_session_id: id, ...userIdFields };
+
+      return showWorkoutSession.tool.execute(
+        inputSchemaOf(showWorkoutSession.tool).parse(input),
+        alice
+      );
+    },
+  },
+])("$name", ({ idField, refusal, run }) => {
   beforeEach(setUp);
 
-  const { tool } = showWorkoutSession;
-
-  it("answers the Workout Session's id, read as the session's User", async () => {
-    sessions.getWorkoutSession.mockResolvedValue(sessionDetail);
-
-    const input = inputSchemaOf(tool).parse({
-      workout_session_id: SESSION_ID,
+  it("answers the Workout's id and nothing else, read as the session's User", async () => {
+    // Of a Plan and a Routine: a plan_id in the answer would make the app
+    // read a show_workout result as an old Routine card
+    workouts.getWorkout.mockResolvedValue({
+      ...workoutDetail,
+      plan: { id: PLAN_ID, name: "Push pull" },
+      routine: { id: ROUTINE_ID, name: "Push" },
     });
 
-    await expect(tool.execute(input, alice)).resolves.toStrictEqual({
-      workout_session_id: SESSION_ID,
+    await expect(run(WORKOUT_ID)).resolves.toStrictEqual({
+      [idField]: WORKOUT_ID,
     });
-    expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
-    expect(sessions.getWorkoutSession).toHaveBeenCalledWith(tx, SESSION_ID);
+    expect(db.asUser).toHaveBeenCalledExactlyOnceWith(
+      "user_alice",
+      expect.any(Function)
+    );
+    expect(workouts.getWorkout).toHaveBeenCalledWith(tx, WORKOUT_ID);
   });
 
-  it("throws for a missing or another User's Workout Session", async () => {
-    // RLS hides another User's, so getWorkoutSession answers null
-    sessions.getWorkoutSession.mockResolvedValue(null);
+  it("throws for a missing or another User's Workout", async () => {
+    // RLS hides another User's, so getWorkout answers null
+    workouts.getWorkout.mockResolvedValue(null);
 
-    const input = inputSchemaOf(tool).parse({
-      workout_session_id: MISSING_ID,
-    });
-
-    await expect(tool.execute(input, alice)).rejects.toThrow(
-      `No workout session ${MISSING_ID} for the user`
-    );
+    await expect(run(MISSING_ID)).rejects.toThrow(refusal);
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
+  });
+
+  it("takes only an id", () => {
+    expect(() => run("My last workout")).toThrow(idField);
   });
 });
 
