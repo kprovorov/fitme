@@ -35,7 +35,7 @@
               "description": "Create a plan. Setup: dedicated review account with metric units and the standard exercise catalog. This test makes the new plan active. Start a fresh conversation.",
               "prompt": "Create and save a beginner gym plan called Marketplace Demo for general fitness: one 30-minute workout, once a week, with Barbell Squat and two sets of 10 reps, 60 seconds rest and 20 kg. This is synthetic demo data.",
               "tools_triggered": "get_profile, list_plan_options, list_exercises, create_plan",
-              "expected_behavior": "Read get_profile to confirm metric units and list_plan_options for valid options. Find Barbell Squat using list_exercises and use its returned slug. Call create_plan with name=\"Marketplace Demo\", frequency=1, workout_duration=30, experience_level=\"beginner\", place=\"gym\", goal=\"general-health-fitness\", and `routines` holding one routine with one exercise. Each of two sets must have reps_recommended=10, rest_recommended=60, weight_recommended=20. Report the saved id and that this is now active. If the account is not metric, explain the fixture mismatch before writing; do not store 20 kg as 20 lbs."
+              "expected_behavior": "Read get_profile to confirm metric units and list_plan_options for valid options. Find the exercise named exactly Barbell Squat using list_exercises and use its returned slug. Call create_plan with name=\"Marketplace Demo\", frequency=1, workout_duration=30, experience_level=\"beginner\", place=\"gym\", goal=\"general-health-fitness\", and `routines` holding one routine with one exercise. Each of two sets must have reps_recommended=10, rest_recommended=60, weight_recommended=20. Report the saved id and that this is now active. If the account is not metric, explain the fixture mismatch before writing; do not store 20 kg as 20 lbs."
             },
             {
               "description": "Metadata-only update. Setup: run the create-plan case once and ensure exactly one non-deleted Marketplace Demo plan exists. Record its routine ids before this case.",
@@ -76,7 +76,7 @@
         "demo_recording_url": "https://www.youtube.com/watch?v=IJZfwLEahac"
       },
       "publication": {
-        "release_notes": "The workout tools have shorter names that match the Fitme app: get_workout, list_workouts, start_workout, finish_workout, delete_workout, remove_set_from_workout and set_workout_set_note. Their inputs and answers use the same word: a workout's id is workoutId, and answers carry workout or workouts. Each does exactly what the tool it replaces did. The listing's description and the review cases say workout too.",
+        "release_notes": "The workout tools have shorter names that match the Fitme app: get_workout, list_workouts, start_workout, finish_workout, delete_workout, remove_set_from_workout and set_workout_set_note. Wherever the earlier tools said session in an input or an answer, these say workout (sessionId is now workoutId). Each does exactly what the tool it replaces did. The listing's description and the review cases say workout too.",
         "countries": [
           "AD",
           "AE",
