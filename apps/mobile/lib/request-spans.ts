@@ -21,7 +21,7 @@ const ROW_ID =
 
 /**
  * The Public API's `GET /v1/exercises/<slug>`: the one variable segment that
- * isn't a row id. `workout-session-exercises/…` has no slash before
+ * isn't a row id. `workout-exercises/…` has no slash before
  * `exercises`, so the other Public API routes never match.
  */
 const EXERCISE_SLUG = /\/exercises\/[^/?#\s]+/gu;

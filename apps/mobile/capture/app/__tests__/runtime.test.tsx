@@ -195,7 +195,7 @@ describe("the capture runtime", () => {
   });
 
   it("holds the Scene's clock once its write is answered, then moves it on", async () => {
-    const path = "/v1/workout-session-sets/set-2";
+    const path = "/v1/workout-sets/set-2";
 
     startupAnswer = {
       body: {

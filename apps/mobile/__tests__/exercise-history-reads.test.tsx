@@ -1,6 +1,6 @@
 /**
  * The Exercise history card on the Workout Session Exercise screen reads
- * `GET /v1/workout-session-exercises` through the Public API (FIT-546): the
+ * `GET /v1/workout-exercises` through the Public API (FIT-546): the
  * entries and their sets (a bodyweight set and a set's target
  * among them), the next page read as the screen scrolls near its end, and a
  * failed read with and without a page already read, and each past set's
@@ -79,7 +79,7 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
-const HISTORY = "GET /v1/workout-session-exercises";
+const HISTORY = "GET /v1/workout-exercises";
 
 const HISTORY_LOAD_ERROR =
   "Couldn't load this exercise's history. Check your connection and try again.";

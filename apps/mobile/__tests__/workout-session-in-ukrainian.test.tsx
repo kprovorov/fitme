@@ -115,23 +115,16 @@ jest.mock("~/components/ui/dropdown-menu", () => {
 });
 
 const ADD_EXERCISE = "POST /v1/workouts/{id}/exercises";
-const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
-const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
+const REMOVE_EXERCISE = "DELETE /v1/workout-exercises/{id}";
+const REPLACE_EXERCISE = "PUT /v1/workout-exercises/{id}";
 
-/**
- * Each failure the alerts name, the Ukrainian message for it, and how adding
- * an Exercise fails when `/v1/workouts` names that failure differently.
- */
-const failures: [failure: Failure, message: string, addFailure?: Failure][] = [
+/** Each failure the alerts name, and the Ukrainian message for it. */
+const failures: [failure: Failure, message: string][] = [
   [
     { code: "library_unavailable", status: 503 },
     "Бібліотека вправ зараз недоступна. Спробуйте ще раз.",
   ],
-  [
-    { code: "session_finished", status: 409 },
-    "Це тренування вже завершено.",
-    { code: "workout_finished", status: 409 },
-  ],
+  [{ code: "workout_finished", status: 409 }, "Це тренування вже завершено."],
   [
     { retryAfterSeconds: 12, status: 429 },
     "Забагато запитів: спробуйте ще раз через 12 с.",
@@ -288,7 +281,7 @@ describe("an open Workout Session in Ukrainian", () => {
 
   it.each(failures)(
     "says why removing, replacing or adding an Exercise failed (%j)",
-    async (failure, message, addFailure = failure) => {
+    async (failure, message) => {
       await renderSession();
 
       fakePublicApi.failNext(REMOVE_EXERCISE, failure);
@@ -317,7 +310,7 @@ describe("an open Workout Session in Ukrainian", () => {
       await fireEvent.press(
         screen.getByRole("button", { name: "Додати вправу" })
       );
-      fakePublicApi.failNext(ADD_EXERCISE, addFailure);
+      fakePublicApi.failNext(ADD_EXERCISE, failure);
       await pressAndSettle(
         await screen.findByRole("button", { name: "Додати вправу «Випади»" })
       );

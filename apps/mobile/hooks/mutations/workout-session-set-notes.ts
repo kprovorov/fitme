@@ -59,7 +59,7 @@ const saveWorkoutSessionSetNote = async ({
   note,
   setId,
 }: SaveWorkoutSessionSetNoteData): Promise<WorkoutSessionSet> => {
-  const { data } = await publicApi().PUT("/v1/workout-session-sets/{id}/note", {
+  const { data } = await publicApi().PUT("/v1/workout-sets/{id}/note", {
     body: { note },
     params: { path: { id: setId } },
   });
@@ -73,7 +73,7 @@ const saveWorkoutSessionSetNote = async ({
 
 /**
  * Saves the User's note on a logged set through
- * `PUT /v1/workout-session-sets/{id}/note` (no expected note: the last save
+ * `PUT /v1/workout-sets/{id}/note` (no expected note: the last save
  * wins). It logs nothing: no rest timer, finish suggestion, haptic or
  * `Set Tracked`, and the set's reps, weight and log time stay. The answer
  * shows in the Workout Session's read by the write-answer rules

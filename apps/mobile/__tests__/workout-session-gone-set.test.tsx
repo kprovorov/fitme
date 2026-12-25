@@ -116,8 +116,8 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const LOG_SET_ROUTE = "PATCH /v1/workout-session-sets/{id}";
-const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
+const LOG_SET_ROUTE = "PATCH /v1/workout-sets/{id}";
+const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
 const SESSION_ROUTE = "GET /v1/workouts/{id}";
 
 // Each test mounts a whole screen and steps through many requests.
@@ -298,7 +298,7 @@ describe.each([
     await mountScreen();
     const reads = fakePublicApi.count(SESSION_ROUTE);
     fakePublicApi.failNext(LOG_SET_ROUTE, {
-      code: "session_finished",
+      code: "workout_finished",
       status: 409,
     });
     await log("Log set 2");

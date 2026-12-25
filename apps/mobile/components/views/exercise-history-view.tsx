@@ -119,7 +119,7 @@ const SessionTable = ({
   const { t } = useTranslation();
   const i18n = useI18n();
   const logged = entry.sets.toSorted((a, b) => a.order - b.order);
-  const date = new Date(entry.session.started_at);
+  const date = new Date(entry.workout.started_at);
 
   return (
     <View>
@@ -215,7 +215,7 @@ const SessionTable = ({
 
 /**
  * Progress: the Exercise's past Workout Sessions read through `GET
- * /v1/workout-session-exercises`, newest first, each a table of its logged
+ * /v1/workout-exercises`, newest first, each a table of its logged
  * sets in its own page's `weight_unit` (a conversion between two page reads
  * leaves the pages in different units). A page is read at a time, the next
  * one once the screen scrolls near its end (`loadMore` through the card's

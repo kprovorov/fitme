@@ -855,7 +855,7 @@ describe("the fake's Plan Update", () => {
       finished: false,
     });
 
-    await publicApi().DELETE("/v1/workout-session-sets/{id}", {
+    await publicApi().DELETE("/v1/workout-sets/{id}", {
       params: { path: { id: "session-1-e1-s2" } },
     });
     await publicApi().POST("/v1/workouts/{id}/finish", {

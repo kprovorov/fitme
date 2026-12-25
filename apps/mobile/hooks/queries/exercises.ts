@@ -6,14 +6,15 @@ import { publicApi } from "~/lib/public-api";
 
 /**
  * A page of the User's history for one Exercise, as
- * `GET /v1/workout-session-exercises` answers it: its entries newest Workout
+ * `GET /v1/workout-exercises` answers it: its entries newest Workout
  * Session first, and the `weight_unit` their weights are in.
  */
-export type ExerciseHistoryPage = components["schemas"]["ExerciseHistoryPage"];
+export type ExerciseHistoryPage =
+  components["schemas"]["WorkoutExerciseHistoryPage"];
 
 /** One time the Exercise appeared in one of the User's Workout Sessions. */
 export type ExerciseHistoryEntry =
-  components["schemas"]["ExerciseHistoryEntry"];
+  components["schemas"]["WorkoutExerciseHistoryEntry"];
 
 /** One logged set of an entry, its weight in the page's `weight_unit`. */
 export type ExerciseHistorySet = components["schemas"]["ExerciseHistorySet"];
@@ -31,7 +32,7 @@ export interface ExerciseHistoryVariables {
 
 /**
  * One page of the User's history for an Exercise through
- * `GET /v1/workout-session-exercises`: every Workout Session it appeared in,
+ * `GET /v1/workout-exercises`: every Workout Session it appeared in,
  * newest first, with its logged sets (a bodyweight set, which logs no weight,
  * included) and their targets. Rejects with an `ApiError`.
  */
@@ -39,7 +40,7 @@ export const fetchExerciseHistory = async (
   exerciseSlug: string,
   offset: number
 ): Promise<ExerciseHistoryPage> => {
-  const { data } = await publicApi().GET("/v1/workout-session-exercises", {
+  const { data } = await publicApi().GET("/v1/workout-exercises", {
     params: {
       query: {
         exercise_slug: exerciseSlug,

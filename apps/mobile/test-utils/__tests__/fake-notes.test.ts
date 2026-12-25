@@ -2,7 +2,7 @@ import { ApiError } from "@fitme/api-client";
 import { MAX_NOTE_LENGTH } from "@fitme/core";
 /**
  * The fake Public API's note routes, through the real client:
- * `GET` / `PUT /v1/exercise-notes`, `PUT /v1/workout-session-sets/{id}/note`,
+ * `GET` / `PUT /v1/exercise-notes`, `PUT /v1/workout-sets/{id}/note`,
  * and the `note` every set carries in a Workout Session and Exercise history.
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
@@ -17,7 +17,7 @@ import {
 import { backend, fakePublicApi } from "~/test-utils/fake-public-api";
 
 const EXERCISE_NOTE_ROUTE = "PUT /v1/exercise-notes/{slug}";
-const SET_NOTE_ROUTE = "PUT /v1/workout-session-sets/{id}/note";
+const SET_NOTE_ROUTE = "PUT /v1/workout-sets/{id}/note";
 
 beforeEach(() => {
   backend.reset();
@@ -66,7 +66,7 @@ const saveExerciseNote = async (slug: string, note: string) => {
 };
 
 const saveSetNote = async (id: string, note: string) => {
-  const { data } = await publicApi().PUT("/v1/workout-session-sets/{id}/note", {
+  const { data } = await publicApi().PUT("/v1/workout-sets/{id}/note", {
     body: { note },
     params: { path: { id } },
   });
@@ -308,18 +308,15 @@ describe("the fake's set notes", () => {
   });
 
   it("keeps the note through a reps edit and an Exercise replacement", async () => {
-    await publicApi().PATCH("/v1/workout-session-sets/{id}", {
+    await publicApi().PATCH("/v1/workout-sets/{id}", {
       body: { reps_completed: 12, weight_completed: 40 },
       params: { path: { id: "open-e1-s1" } },
     });
 
-    const { data } = await publicApi().PUT(
-      "/v1/workout-session-exercises/{id}",
-      {
-        body: { exercise_slug: "leg-press" },
-        params: { path: { id: "open-e1" } },
-      }
-    );
+    const { data } = await publicApi().PUT("/v1/workout-exercises/{id}", {
+      body: { exercise_slug: "leg-press" },
+      params: { path: { id: "open-e1" } },
+    });
 
     expect(data?.data.sets[0]).toMatchObject({
       note: "Knees out",
@@ -328,7 +325,7 @@ describe("the fake's set notes", () => {
   });
 
   it("removes the note with its set", async () => {
-    await publicApi().DELETE("/v1/workout-session-sets/{id}", {
+    await publicApi().DELETE("/v1/workout-sets/{id}", {
       params: { path: { id: "open-e1-s1" } },
     });
 
@@ -344,7 +341,7 @@ describe("the fake's set notes", () => {
   it("answers note in Exercise history", async () => {
     await saveSetNote("finished-e1-s1", "Heavy");
 
-    const { data } = await publicApi().GET("/v1/workout-session-exercises", {
+    const { data } = await publicApi().GET("/v1/workout-exercises", {
       params: { query: { exercise_slug: "squat" } },
     });
 
@@ -387,7 +384,7 @@ describe("the fake's set notes", () => {
       fakePublicApi.requests.findLast(({ route }) => route === SET_NOTE_ROUTE)
     ).toMatchObject({
       body: { note: "New" },
-      path: "/v1/workout-session-sets/open-e1-s1/note",
+      path: "/v1/workout-sets/open-e1-s1/note",
       route: SET_NOTE_ROUTE,
     });
   });

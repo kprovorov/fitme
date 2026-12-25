@@ -467,8 +467,8 @@ const ENTRY_ROUTES: EntryRoute[] = [
 ];
 
 const START = "POST /v1/workouts";
-const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
-const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
+const LOG_SET = "PATCH /v1/workout-sets/{id}";
+const ADD_SET = "POST /v1/workout-exercises/{id}/sets";
 const FINISH = "POST /v1/workouts/{id}/finish";
 const READ_SESSION = "GET /v1/workouts/{id}";
 
@@ -758,7 +758,7 @@ describe.each(ENTRY_ROUTES)(
         fakePublicApi.requests.find(({ route }) => route === ADD_SET)
       ).toMatchObject({
         body: { reps_completed: 6, weight_completed: 42.5 },
-        path: "/v1/workout-session-exercises/s1-e1/sets",
+        path: "/v1/workout-exercises/s1-e1/sets",
       });
       expect(
         backend.sets.filter(
@@ -1230,7 +1230,7 @@ describe.each(ENTRY_ROUTES)(
       await openExercise("Squat");
 
       expect(focused().queryByText("Add Set")).toBeNull();
-      // Its sets can't change (the API refuses, 409 `session_finished`), so
+      // Its sets can't change (the API refuses, 409 `workout_finished`), so
       // a set not logged offers no ✓ (FIT-938).
       expect(focused().queryByTestId("log-set-button-2")).toBeNull();
       expect(focused().getByTestId("set-reps-input-2").props.editable).toBe(
@@ -1956,9 +1956,7 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     await fireEvent.changeText(focused().getByTestId("set-reps-input-3"), "5");
     await fireEvent.press(focused().getByTestId("log-set-button-3"));
     await settle();
-    expect(
-      fakePublicApi.count("POST /v1/workout-session-exercises/{id}/sets")
-    ).toBe(1);
+    expect(fakePublicApi.count("POST /v1/workout-exercises/{id}/sets")).toBe(1);
     await act(() => mockNavigator.dismiss());
     await settle();
 

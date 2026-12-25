@@ -62,11 +62,11 @@ const listed = async () => {
 };
 
 const history = async () => {
-  const { data } = await publicApi().GET("/v1/workout-session-exercises", {
+  const { data } = await publicApi().GET("/v1/workout-exercises", {
     params: { query: { exercise_slug: "squat" } },
   });
 
-  return data?.data.map(({ session }) => session.id);
+  return data?.data.map(({ workout }) => workout.id);
 };
 
 const failure = async (pending: Promise<unknown>) => {

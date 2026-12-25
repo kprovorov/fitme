@@ -561,7 +561,7 @@ export const scene: CaptureScene = {
           advanceSeconds: rest.durationSeconds - rest.remainingSeconds,
           after: {
             method: "PATCH",
-            path: `/v1/workout-session-sets/${open.loggedSet.id}`,
+            path: `/v1/workout-sets/${open.loggedSet.id}`,
           },
         },
         media: { videoSeconds: BENCH_PRESS_FRAME },

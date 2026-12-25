@@ -115,8 +115,8 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
-const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
+const LOG_SET = "PATCH /v1/workout-sets/{id}";
+const ADD_SET = "POST /v1/workout-exercises/{id}/sets";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
 const SESSION = `${ROUTINE}/workouts/s1` as const;
@@ -384,7 +384,7 @@ describe("a set's save failing after the Workout Session Exercise screen is left
     Object.assign(backend.sessions[0], {
       finished_at: "2026-10-08T11:00:00.000Z",
     });
-    await fail({ code: "session_finished", status: 409 });
+    await fail({ code: "workout_finished", status: 409 });
 
     expect(pathname).toBe(SUMMARY);
     expect(toasts(TOAST)).toEqual([]);

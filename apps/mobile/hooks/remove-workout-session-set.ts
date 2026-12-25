@@ -111,7 +111,7 @@ const putBackUnlessEnded = async (
  * Removes a row of a Workout Session Exercise's sets table. An added set not
  * logged yet only lives on the phone, so it's dropped there: no request, no
  * event. A saved one (a logged one once the User has confirmed, which the row
- * asks) is hidden at once and goes through `DELETE /v1/workout-session-sets/{id}`
+ * asks) is hidden at once and goes through `DELETE /v1/workout-sets/{id}`
  * (a set already gone answers 204 too): it leaves the Workout Session's read,
  * so the stats and Finish count without it, and stays hidden from the rows
  * (`hideRemovedSet`) should a read landing meanwhile still have it. A failure

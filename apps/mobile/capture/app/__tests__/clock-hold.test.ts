@@ -16,7 +16,7 @@ import {
 import { CAPTURE_ORIGIN } from "~/capture/contract";
 
 const SCENE_NOW = Date.parse("2026-12-14T09:41:00.000Z");
-const SET_PATH = "/v1/workout-session-sets/set-2";
+const SET_PATH = "/v1/workout-sets/set-2";
 
 const answer = (
   overrides: Partial<Parameters<typeof noteAnswered>[0]> = {}
@@ -64,7 +64,7 @@ describe("the clock hold", () => {
 
   it("ignores every other answer, and a failed one, letting the clock run", () => {
     answer({ method: "GET" });
-    answer({ url: `${CAPTURE_ORIGIN}/v1/workout-session-sets/set-3` });
+    answer({ url: `${CAPTURE_ORIGIN}/v1/workout-sets/set-3` });
     answer({ ok: false });
     answer({ url: "not a URL" });
 

@@ -162,7 +162,7 @@ describe("the bench press Scene", () => {
       advanceSeconds: 36,
       after: {
         method: "PATCH",
-        path: `/v1/workout-session-sets/${loggedSetId}`,
+        path: `/v1/workout-sets/${loggedSetId}`,
       },
     });
     expect(entry).toBeDefined();

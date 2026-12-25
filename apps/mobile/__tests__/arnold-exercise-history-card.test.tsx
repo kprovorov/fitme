@@ -447,7 +447,7 @@ describe.each([
     }
 
     // None of its numbers were read: only the Exercise's name was asked for.
-    expect(fakePublicApi.count("GET /v1/workout-session-exercises")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workout-exercises")).toBe(0);
 
     await fireEvent.press(card);
 
@@ -579,6 +579,6 @@ describe.each([
     });
 
     expect(entryTexts()).toEqual(before);
-    expect(fakePublicApi.count("GET /v1/workout-session-exercises")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workout-exercises")).toBe(0);
   });
 });

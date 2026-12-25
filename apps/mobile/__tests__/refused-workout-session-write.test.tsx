@@ -1,7 +1,6 @@
 /**
  * A write refused because its Workout Session has ended elsewhere (FIT-818):
- * finished (409 `workout_finished`, or `session_finished` from the paths of
- * its Exercises and sets) or gone (404). The session is read again
+ * finished (409 `workout_finished`) or gone (404). The session is read again
  * at once rather than at the next poll, and its screens move on as they do
  * for a poll (FIT-813, FIT-816): the Summary, or closed as after a discard,
  * with no alert left over. A read that fails, and any other refusal, keep
@@ -132,12 +131,12 @@ jest.mock("~/components/ui/dropdown-menu", () => {
 });
 
 const READ = "GET /v1/workouts/{id}";
-const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
-const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
-const REMOVE_SET = "DELETE /v1/workout-session-sets/{id}";
+const LOG_SET = "PATCH /v1/workout-sets/{id}";
+const ADD_SET = "POST /v1/workout-exercises/{id}/sets";
+const REMOVE_SET = "DELETE /v1/workout-sets/{id}";
 const ADD_EXERCISE = "POST /v1/workouts/{id}/exercises";
-const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
-const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
+const REPLACE_EXERCISE = "PUT /v1/workout-exercises/{id}";
+const REMOVE_EXERCISE = "DELETE /v1/workout-exercises/{id}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
 const SESSION = `${ROUTINE}/workouts/s1` as const;

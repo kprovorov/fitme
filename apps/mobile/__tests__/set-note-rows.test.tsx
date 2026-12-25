@@ -4,7 +4,7 @@
  * screen's Exercise cards, which share the row. A logged row's ••• menu (Edit
  * Set, Add or Edit Note) takes the pencil's place; the note shows under the
  * row, in full on the Exercise screen and in two lines on the cards. Saved
- * through the fake Public API's `PUT /v1/workout-session-sets/{id}/note`,
+ * through the fake Public API's `PUT /v1/workout-sets/{id}/note`,
  * whose rows each save is checked against, in English and Ukrainian. Mounts
  * the real screens on the real expo-router.
  */
@@ -110,7 +110,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const SAVE = "PUT /v1/workout-session-sets/{id}/note";
+const SAVE = "PUT /v1/workout-sets/{id}/note";
 const READ = "GET /v1/workouts/{id}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";

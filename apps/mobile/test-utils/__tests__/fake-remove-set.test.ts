@@ -1,6 +1,6 @@
 import { ApiError } from "@fitme/api-client";
 /**
- * The fake Public API's `DELETE /v1/workout-session-sets/{id}`, through the
+ * The fake Public API's `DELETE /v1/workout-sets/{id}`, through the
  * real client: 204 whether or not anything matched, 409 for a finished Workout
  * Session, and the other sets keeping their `order` (ADR 0023).
  */
@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { publicApi } from "~/lib/public-api";
 import { backend, fakePublicApi } from "~/test-utils/fake-public-api";
 
-const ROUTE = "DELETE /v1/workout-session-sets/{id}";
+const ROUTE = "DELETE /v1/workout-sets/{id}";
 
 beforeEach(() => {
   backend.reset();
@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 const remove = (id: string) =>
-  publicApi().DELETE("/v1/workout-session-sets/{id}", {
+  publicApi().DELETE("/v1/workout-sets/{id}", {
     params: { path: { id } },
   });
 
@@ -64,7 +64,7 @@ const failure = async (pending: Promise<unknown>) => {
   return null;
 };
 
-describe("the fake's DELETE /v1/workout-session-sets/{id}", () => {
+describe("the fake's DELETE /v1/workout-sets/{id}", () => {
   it("removes a logged set, leaving the others' order", async () => {
     await expect(status("open-e1-s1")).resolves.toBe(204);
 
@@ -79,7 +79,7 @@ describe("the fake's DELETE /v1/workout-session-sets/{id}", () => {
   it("removes an unlogged set, and the next one added goes last", async () => {
     await expect(status("open-e1-s2")).resolves.toBe(204);
 
-    await publicApi().POST("/v1/workout-session-exercises/{id}/sets", {
+    await publicApi().POST("/v1/workout-exercises/{id}/sets", {
       body: { reps_completed: 5, weight_completed: 40 },
       params: { path: { id: "open-e1" } },
     });
@@ -121,9 +121,9 @@ describe("the fake's DELETE /v1/workout-session-sets/{id}", () => {
     expect(backend.sets.map(({ id }) => id)).toContain("theirs-e1-s1");
   });
 
-  it("answers 409 session_finished for a finished Workout Session, removing nothing", async () => {
+  it("answers 409 workout_finished for a finished Workout Session, removing nothing", async () => {
     await expect(failure(remove("finished-e1-s1"))).resolves.toMatchObject({
-      code: "session_finished",
+      code: "workout_finished",
       status: 409,
     });
 

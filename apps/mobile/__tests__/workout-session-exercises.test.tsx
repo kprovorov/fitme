@@ -2,7 +2,7 @@
  * Editing an open Workout Session's Exercises from its screen goes through
  * the Public API: adding an Exercise posts to
  * `/v1/workouts/{id}/exercises` (FIT-310), removing and replacing one
- * deletes and puts `/v1/workout-session-exercises/{id}` (FIT-312), and a
+ * deletes and puts `/v1/workout-exercises/{id}` (FIT-312), and a
  * failed edit says what went wrong in an alert. Adding and replacing go
  * through the Exercise picker, its own route over the Workout Session
  * (FIT-432).
@@ -155,8 +155,8 @@ jest.mock("~/components/ui/dropdown-menu", () => {
 });
 
 const ADD_EXERCISE = "POST /v1/workouts/{id}/exercises";
-const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
-const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
+const REMOVE_EXERCISE = "DELETE /v1/workout-exercises/{id}";
+const REPLACE_EXERCISE = "PUT /v1/workout-exercises/{id}";
 const PICKER = "/workouts/[workoutId]/exercise-picker";
 
 /** A set row with a ✓ to log: one not logged yet. */
@@ -244,13 +244,8 @@ const replaceFirstWithLunge = async () => {
   await settle();
 };
 
-/**
- * A failed edit and the alert message it shows, a finished Workout refused
- * with `finished`: `/v1/workouts` and the old paths name it differently.
- */
-const failuresWith = (
-  finished: "session_finished" | "workout_finished"
-): [string, Failure, string][] => [
+/** A failed edit and the alert message it shows. */
+const failures: [string, Failure, string][] = [
   [
     "the Library is down",
     { code: "library_unavailable", status: 503 },
@@ -263,7 +258,7 @@ const failuresWith = (
   ],
   [
     "the Workout Session is already finished",
-    { code: finished, status: 409 },
+    { code: "workout_finished", status: 409 },
     "This workout is already finished.",
   ],
   [
@@ -631,7 +626,7 @@ describe("adding an Exercise to a Workout Session", () => {
     });
   });
 
-  it.each(failuresWith("workout_finished"))(
+  it.each(failures)(
     "says so in an alert when %s, adding nothing",
     async (_, failure, message) => {
       await renderSession();
@@ -711,7 +706,7 @@ describe.each([
 ])(
   "an added Exercise's blank set, in $language",
   ({ addExercise, finish, locales, loggedSet1, lungeRow, oneUnlogged }) => {
-    const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
+    const ADD_SET = "POST /v1/workout-exercises/{id}/sets";
 
     /** The rows with a ✓ to log: the seeded Squat's sets are all logged. */
     const unloggedRows = () => screen.queryAllByTestId(UNLOGGED_ROW);
@@ -870,7 +865,7 @@ describe("removing an Exercise from a Workout Session", () => {
     await removeFirst();
 
     expect(lastRequestTo(REMOVE_EXERCISE)).toMatchObject({
-      path: "/v1/workout-session-exercises/s1-e1",
+      path: "/v1/workout-exercises/s1-e1",
       route: REMOVE_EXERCISE,
     });
     expect(backend.exercises).toEqual([
@@ -889,7 +884,7 @@ describe("removing an Exercise from a Workout Session", () => {
     });
   });
 
-  it.each(failuresWith("session_finished"))(
+  it.each(failures)(
     "says so in an alert when %s, removing nothing",
     async (_, failure, message) => {
       await renderSession();
@@ -931,7 +926,7 @@ describe("replacing an Exercise in a Workout Session", () => {
 
     expect(lastRequestTo(REPLACE_EXERCISE)).toMatchObject({
       body: { exercise_slug: "lunge" },
-      path: "/v1/workout-session-exercises/s1-e1",
+      path: "/v1/workout-exercises/s1-e1",
       route: REPLACE_EXERCISE,
     });
     expect(backend.exercises).toEqual([
@@ -1009,7 +1004,7 @@ describe("replacing an Exercise in a Workout Session", () => {
     expect(sentAnalytics.events()).toHaveLength(1);
   });
 
-  it.each(failuresWith("session_finished"))(
+  it.each(failures)(
     "says so in an alert when %s, replacing nothing",
     async (_, failure, message) => {
       await renderSession();

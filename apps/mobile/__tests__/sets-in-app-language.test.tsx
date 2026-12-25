@@ -121,8 +121,8 @@ jest.mock("~/components/ui/dialog", () =>
   jest.requireActual("~/test-utils/dialog-stub")
 );
 
-const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
-const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
+const ADD_SET = "POST /v1/workout-exercises/{id}/sets";
+const LOG_SET = "PATCH /v1/workout-sets/{id}";
 
 let queryClient: QueryClient;
 

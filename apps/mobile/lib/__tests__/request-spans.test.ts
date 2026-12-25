@@ -90,7 +90,7 @@ describe("templateRequestSpans", () => {
           {}
         ),
         requestSpan(
-          "POST https://api.fitmeproject.com/v1/workout-session-exercises/0b5a4d3c-1e2f-4a5b-8c7d-9e0f1a2b3c4d/sets",
+          "POST https://api.fitmeproject.com/v1/workout-exercises/0b5a4d3c-1e2f-4a5b-8c7d-9e0f1a2b3c4d/sets",
           {}
         ),
       ],
@@ -100,7 +100,7 @@ describe("templateRequestSpans", () => {
       "POST https://api.fitmeproject.com/v1/workouts/{id}/exercises"
     );
     expect(logged.description).toBe(
-      "POST https://api.fitmeproject.com/v1/workout-session-exercises/{id}/sets"
+      "POST https://api.fitmeproject.com/v1/workout-exercises/{id}/sets"
     );
   });
 
