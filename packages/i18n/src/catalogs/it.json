@@ -187,11 +187,6 @@
         "gone": "Questo allenamento non è più disponibile.",
         "failed": "Impossibile caricare questo allenamento",
         "loading": "Caricamento dell'allenamento"
-      },
-      "workoutSession": {
-        "gone": "Questa sessione di allenamento non è più disponibile.",
-        "failed": "Impossibile caricare questa sessione di allenamento",
-        "loading": "Caricamento della sessione di allenamento"
       }
     },
     "proposal": {
@@ -1688,49 +1683,6 @@
     "toWorkout": "Vai all'allenamento"
   },
   "workoutExercise": {
-    "loadErrorTitle": "Impossibile caricare l'esercizio",
-    "howTo": "Come si fa?",
-    "guideHint": "Apre la guida dell'esercizio",
-    "tab": "{{exercise}}, serie registrate: {{logged, number}} su {{total, number}}"
-  },
-  "workoutSession": {
-    "finish": "Termina",
-    "loadErrorTitle": "Impossibile caricare l'allenamento",
-    "stats": {
-      "duration": "Durata",
-      "volume": "Volume",
-      "sets": "Serie",
-      "exercisesDone_one": "{{done, number}} di {{count, number}} esercizio completato",
-      "exercisesDone_many": "{{done, number}} di {{count, number}} esercizi completati",
-      "exercisesDone_other": "{{done, number}} di {{count, number}} esercizi completati"
-    },
-    "addExercise": "Aggiungi esercizio",
-    "picker": {
-      "addExercise": "Aggiungi {{name}}",
-      "replaceWith": "Sostituisci con {{name}}",
-      "close": "Chiudi",
-      "addTitle": "Aggiungi esercizio",
-      "replaceTitle": "Sostituisci esercizio"
-    },
-    "exercise": {
-      "openHint": "Apre l'esercizio",
-      "moreOptions": "Altre opzioni per {{name}}",
-      "replace": "Sostituisci",
-      "remove": "Rimuovi"
-    },
-    "editFailed": {
-      "addTitle": "Impossibile aggiungere l'esercizio",
-      "replaceTitle": "Impossibile sostituire l'esercizio",
-      "removeTitle": "Impossibile rimuovere l'esercizio",
-      "removeSetTitle": "Impossibile rimuovere la serie",
-      "libraryUnavailable": "La libreria degli esercizi non è disponibile al momento. Riprova.",
-      "sessionFinished": "Questo allenamento è già terminato.",
-      "rateLimited": "Troppe richieste: riprova tra {{seconds, number}} s.",
-      "generic": "Controlla la connessione e riprova."
-    },
-    "toWorkout": "Vai all'allenamento"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "Impossibile caricare l'esercizio",
     "howTo": "Come si fa?",
     "guideHint": "Apre la guida dell'esercizio",

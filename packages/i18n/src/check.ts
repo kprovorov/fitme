@@ -52,7 +52,7 @@ interface Entry {
   value: string | null;
 }
 
-const isCatalogSection = (value: CatalogValue): value is Catalog =>
+export const isCatalogSection = (value: CatalogValue): value is Catalog =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
 const isTranslation = (value: CatalogValue): value is string =>

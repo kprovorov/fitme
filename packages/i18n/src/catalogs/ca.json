@@ -187,11 +187,6 @@
         "gone": "Aquest entrenament ja no està disponible.",
         "failed": "No s'ha pogut carregar aquest entrenament",
         "loading": "S'està carregant l'entrenament"
-      },
-      "workoutSession": {
-        "gone": "Aquesta sessió d'entrenament ja no està disponible.",
-        "failed": "No s'ha pogut carregar aquesta sessió d'entrenament",
-        "loading": "S'està carregant la sessió d'entrenament"
       }
     },
     "proposal": {
@@ -1688,49 +1683,6 @@
     "toWorkout": "Ves a l'entrenament"
   },
   "workoutExercise": {
-    "loadErrorTitle": "No s'ha pogut carregar l'exercici",
-    "howTo": "Com es fa?",
-    "guideHint": "Obre la guia de l'exercici",
-    "tab": "{{exercise}}, sèries registrades: {{logged, number}} de {{total, number}}"
-  },
-  "workoutSession": {
-    "finish": "Acaba",
-    "loadErrorTitle": "No s'ha pogut carregar l'entrenament",
-    "stats": {
-      "duration": "Durada",
-      "volume": "Volum",
-      "sets": "Sèries",
-      "exercisesDone_one": "{{done, number}} d’{{count, number}} exercici completat",
-      "exercisesDone_other": "{{done, number}} de {{count, number}} exercicis completats",
-      "exercisesDone_many": "{{done, number}} de {{count, number}} exercicis completats"
-    },
-    "addExercise": "Afegeix un exercici",
-    "picker": {
-      "addExercise": "Afegeix {{name}}",
-      "replaceWith": "Substitueix per {{name}}",
-      "close": "Tanca",
-      "addTitle": "Afegeix un exercici",
-      "replaceTitle": "Substitueix l'exercici"
-    },
-    "exercise": {
-      "openHint": "Obre l'exercici",
-      "moreOptions": "Més opcions per a {{name}}",
-      "replace": "Substitueix",
-      "remove": "Elimina"
-    },
-    "editFailed": {
-      "addTitle": "No s'ha pogut afegir l'exercici",
-      "replaceTitle": "No s'ha pogut substituir l'exercici",
-      "removeTitle": "No s'ha pogut eliminar l'exercici",
-      "removeSetTitle": "No s'ha pogut eliminar la sèrie",
-      "libraryUnavailable": "La biblioteca d'exercicis no està disponible ara mateix. Torna-ho a provar.",
-      "sessionFinished": "Aquest entrenament ja ha acabat.",
-      "rateLimited": "Massa sol·licituds: torna-ho a provar d'aquí a {{seconds, number}} s.",
-      "generic": "Comprova la connexió i torna-ho a provar."
-    },
-    "toWorkout": "Ves a l'entrenament"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "No s'ha pogut carregar l'exercici",
     "howTo": "Com es fa?",
     "guideHint": "Obre la guia de l'exercici",

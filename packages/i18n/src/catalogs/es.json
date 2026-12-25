@@ -187,11 +187,6 @@
         "gone": "Este entrenamiento ya no está disponible.",
         "failed": "No se pudo cargar este entrenamiento",
         "loading": "Cargando entrenamiento"
-      },
-      "workoutSession": {
-        "gone": "Esta sesión de entrenamiento ya no está disponible.",
-        "failed": "No se pudo cargar esta sesión de entrenamiento",
-        "loading": "Cargando sesión de entrenamiento"
       }
     },
     "proposal": {
@@ -1688,49 +1683,6 @@
     "toWorkout": "Ir al entrenamiento"
   },
   "workoutExercise": {
-    "loadErrorTitle": "No se ha podido cargar el ejercicio",
-    "howTo": "¿Cómo se hace?",
-    "guideHint": "Abre la guía del ejercicio",
-    "tab": "{{exercise}}, series registradas: {{logged, number}} de {{total, number}}"
-  },
-  "workoutSession": {
-    "finish": "Terminar",
-    "loadErrorTitle": "No se ha podido cargar el entrenamiento",
-    "stats": {
-      "duration": "Duración",
-      "volume": "Volumen",
-      "sets": "Series",
-      "exercisesDone_one": "{{done, number}} de {{count, number}} ejercicio completado",
-      "exercisesDone_other": "{{done, number}} de {{count, number}} ejercicios completados",
-      "exercisesDone_many": "{{done, number}} de {{count, number}} ejercicios completados"
-    },
-    "addExercise": "Añadir ejercicio",
-    "picker": {
-      "addExercise": "Añadir {{name}}",
-      "replaceWith": "Sustituir por {{name}}",
-      "close": "Cerrar",
-      "addTitle": "Añadir ejercicio",
-      "replaceTitle": "Sustituir ejercicio"
-    },
-    "exercise": {
-      "openHint": "Abre el ejercicio",
-      "moreOptions": "Más opciones para {{name}}",
-      "replace": "Sustituir",
-      "remove": "Quitar"
-    },
-    "editFailed": {
-      "addTitle": "No se ha podido añadir el ejercicio",
-      "replaceTitle": "No se ha podido sustituir el ejercicio",
-      "removeTitle": "No se ha podido quitar el ejercicio",
-      "removeSetTitle": "No se ha podido quitar la serie",
-      "libraryUnavailable": "La biblioteca de ejercicios no está disponible ahora. Inténtalo de nuevo.",
-      "sessionFinished": "Este entrenamiento ya ha terminado.",
-      "rateLimited": "Demasiadas solicitudes: inténtalo de nuevo en {{seconds, number}} s.",
-      "generic": "Comprueba tu conexión e inténtalo de nuevo."
-    },
-    "toWorkout": "Ir al entrenamiento"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "No se ha podido cargar el ejercicio",
     "howTo": "¿Cómo se hace?",
     "guideHint": "Abre la guía del ejercicio",

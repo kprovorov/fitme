@@ -181,11 +181,6 @@
         "gone": "此训练已不可用。",
         "failed": "无法加载此训练",
         "loading": "正在加载训练"
-      },
-      "workoutSession": {
-        "gone": "此训练记录已不可用。",
-        "failed": "无法加载此训练记录",
-        "loading": "正在加载训练记录"
       }
     },
     "proposal": {
@@ -1568,47 +1563,6 @@
     "toWorkout": "前往训练"
   },
   "workoutExercise": {
-    "loadErrorTitle": "无法加载动作",
-    "howTo": "如何练习？",
-    "guideHint": "打开动作指南",
-    "tab": "{{exercise}}，已记录{{logged, number}}组，共{{total, number}}组"
-  },
-  "workoutSession": {
-    "finish": "结束",
-    "loadErrorTitle": "无法加载训练",
-    "stats": {
-      "duration": "时长",
-      "volume": "训练总量",
-      "sets": "组数",
-      "exercisesDone_other": "已完成{{done, number}}个动作，共{{count, number}}个"
-    },
-    "addExercise": "添加动作",
-    "picker": {
-      "addExercise": "添加{{name}}",
-      "replaceWith": "替换为{{name}}",
-      "close": "关闭",
-      "addTitle": "添加动作",
-      "replaceTitle": "替换动作"
-    },
-    "exercise": {
-      "openHint": "打开动作",
-      "moreOptions": "{{name}}的更多选项",
-      "replace": "替换",
-      "remove": "移除"
-    },
-    "editFailed": {
-      "addTitle": "无法添加动作",
-      "replaceTitle": "无法替换动作",
-      "removeTitle": "无法移除动作",
-      "removeSetTitle": "无法移除该组",
-      "libraryUnavailable": "动作库暂时不可用，请重试。",
-      "sessionFinished": "此训练已经结束。",
-      "rateLimited": "请求过于频繁，请在{{seconds, number}}秒后重试。",
-      "generic": "请检查网络连接后重试。"
-    },
-    "toWorkout": "前往训练"
-  },
-  "workoutSessionExercise": {
     "loadErrorTitle": "无法加载动作",
     "howTo": "如何练习？",
     "guideHint": "打开动作指南",
