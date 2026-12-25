@@ -124,7 +124,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 // Each test mounts the whole screen and logs a set.
 jest.setTimeout(30_000);
 
-const LOG_ROUTE = "PATCH /v1/workout-session-sets/{id}";
+const LOG_ROUTE = "PATCH /v1/workout-sets/{id}";
 
 /** The Workout Session Exercise screen's route, read for its params. */
 const ROUTE =

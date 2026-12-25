@@ -64,12 +64,12 @@ export interface DeleteWorkoutSessionExerciseVariables {
 
 /**
  * Removes an Exercise, with its sets, from an open Workout Session through
- * `DELETE /v1/workout-session-exercises/{id}`, leaving the others' `order`; the
+ * `DELETE /v1/workout-exercises/{id}`, leaving the others' `order`; the
  * screen re-reads the session. Rejects with an `ApiError`.
  */
 export const useDeleteWorkoutSessionExerciseMutation = createMutation({
   mutationFn: async ({ exerciseId }: DeleteWorkoutSessionExerciseVariables) => {
-    await publicApi().DELETE("/v1/workout-session-exercises/{id}", {
+    await publicApi().DELETE("/v1/workout-exercises/{id}", {
       params: { path: { id: exerciseId } },
     });
   },
@@ -84,7 +84,7 @@ export interface ReplaceWorkoutSessionExerciseVariables {
 
 /**
  * Replaces an open Workout Session's Exercise through
- * `PUT /v1/workout-session-exercises/{id}`, which checks its slug against the
+ * `PUT /v1/workout-exercises/{id}`, which checks its slug against the
  * Library and zeroes its sets' targets in the same transaction; the
  * screen re-reads the session. Rejects with an `ApiError`.
  */
@@ -93,7 +93,7 @@ export const useReplaceWorkoutSessionExerciseMutation = createMutation({
     exerciseId,
     data: { exercise_slug },
   }: ReplaceWorkoutSessionExerciseVariables) => {
-    await publicApi().PUT("/v1/workout-session-exercises/{id}", {
+    await publicApi().PUT("/v1/workout-exercises/{id}", {
       body: { exercise_slug },
       params: { path: { id: exerciseId } },
     });

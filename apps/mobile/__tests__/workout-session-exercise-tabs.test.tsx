@@ -130,7 +130,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
+const LOG_SET = "PATCH /v1/workout-sets/{id}";
 const READ = "GET /v1/workouts/{id}";
 const ADD = "POST /v1/workouts/{id}/exercises";
 

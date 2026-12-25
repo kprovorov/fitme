@@ -23,7 +23,7 @@ export interface UpdateWorkoutSessionExerciseSetVariables {
 export type SavedWorkoutSessionExerciseSet = WorkoutSessionSet;
 
 /**
- * Logs a set's reps and weight through `PATCH /v1/workout-session-sets/{id}`;
+ * Logs a set's reps and weight through `PATCH /v1/workout-sets/{id}`;
  * the API sets `logged_at`. Rejects with an `ApiError`.
  */
 /** Logging a set, whichever screen's row runs it. */
@@ -41,16 +41,13 @@ export const useUpdateWorkoutSessionExerciseSetMutation = createMutation<
     data,
     params: { setId },
   }: UpdateWorkoutSessionExerciseSetVariables): Promise<SavedWorkoutSessionExerciseSet> => {
-    const { data: logged } = await publicApi().PATCH(
-      "/v1/workout-session-sets/{id}",
-      {
-        body: {
-          reps_completed: data.reps_completed,
-          weight_completed: data.weight_completed,
-        },
-        params: { path: { id: setId } },
-      }
-    );
+    const { data: logged } = await publicApi().PATCH("/v1/workout-sets/{id}", {
+      body: {
+        reps_completed: data.reps_completed,
+        weight_completed: data.weight_completed,
+      },
+      params: { path: { id: setId } },
+    });
 
     if (!logged) {
       throw new ApiError("Public API answered without the logged set");
@@ -76,7 +73,7 @@ export interface CreateWorkoutSessionExerciseSetVariables {
 
 /**
  * Adds a set, logged with these reps and weight, after a Workout Session
- * Exercise's last one through `POST /v1/workout-session-exercises/{id}/sets`;
+ * Exercise's last one through `POST /v1/workout-exercises/{id}/sets`;
  * the API sets `logged_at` and `order`. Rejects with an `ApiError`.
  */
 export const useCreateWorkoutSessionExerciseSetMutation = createMutation<
@@ -89,7 +86,7 @@ export const useCreateWorkoutSessionExerciseSetMutation = createMutation<
     params: { exerciseId },
   }: CreateWorkoutSessionExerciseSetVariables): Promise<SavedWorkoutSessionExerciseSet> => {
     const { data: added } = await publicApi().POST(
-      "/v1/workout-session-exercises/{id}/sets",
+      "/v1/workout-exercises/{id}/sets",
       {
         body: {
           reps_completed: data.reps_completed,
@@ -113,12 +110,12 @@ export interface DeleteWorkoutSessionSetVariables {
 
 /**
  * Removes a set from an open Workout Session through
- * `DELETE /v1/workout-session-sets/{id}`, which answers 204 for a set that's
+ * `DELETE /v1/workout-sets/{id}`, which answers 204 for a set that's
  * already gone too. Rejects with an `ApiError`.
  */
 export const useDeleteWorkoutSessionSetMutation = createMutation({
   mutationFn: async ({ setId }: DeleteWorkoutSessionSetVariables) => {
-    await publicApi().DELETE("/v1/workout-session-sets/{id}", {
+    await publicApi().DELETE("/v1/workout-sets/{id}", {
       params: { path: { id: setId } },
     });
   },

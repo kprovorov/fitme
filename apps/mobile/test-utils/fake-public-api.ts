@@ -17,17 +17,17 @@
  * (`GET /v1/workouts/{id}`, 404 for another User's), deleting
  * (`DELETE /v1/workouts/{id}`), starting, finishing and
  * logging a set of a Workout Session, an Exercise's history
- * (`GET /v1/workout-session-exercises`), adding,
- * removing (`DELETE /v1/workout-session-exercises/{id}`) and replacing
- * (`PUT /v1/workout-session-exercises/{id}`) an Exercise of one, adding and
- * removing (`DELETE /v1/workout-session-sets/{id}`) a set of one, its Plan
+ * (`GET /v1/workout-exercises`), adding,
+ * removing (`DELETE /v1/workout-exercises/{id}`) and replacing
+ * (`PUT /v1/workout-exercises/{id}`) an Exercise of one, adding and
+ * removing (`DELETE /v1/workout-sets/{id}`) a set of one, its Plan
  * Update (`GET` and `POST /v1/workouts/{id}/plan-update`), and the
  * public `GET /v1/arnold/models` (answered whatever the bearer, like the
  * API's), and the new Library's Exercises (`GET /v1/exercises` and
  * `GET /v1/exercises/{slug}`, over what `serveExercises` in
  * `fake-exercises.ts` serves), and the User's notes: their Exercise notes
  * (`GET /v1/exercise-notes`, `PUT /v1/exercise-notes/{slug}`) and a logged
- * set's (`PUT /v1/workout-session-sets/{id}/note`), which every set answered
+ * set's (`PUT /v1/workout-sets/{id}/note`), which every set answered
  * carries as `note`, and entering a Creator code (`PUT /v1/creator-code`,
  * over `fake-creator-codes.ts`). Routes are named as templates (`Route`), each request keeping its
  * `path`. A route it doesn't implement answers 501 and fails the
@@ -1951,6 +1951,12 @@ const finishSession = (_body: RequestBody, sessionId: string): Response => {
   return json(200, { already_finished: false, data: sessionBody(session) });
 };
 
+/** The 409 of an edit to a finished Workout Session, or `null` while it's open. */
+const refuseFinished = (session: SessionRow) =>
+  session.finished_at === null
+    ? null
+    : error(409, "workout_finished", `Workout ${session.id} is finished`);
+
 /** `logSet`: only a set of an open Workout Session, with the server's time. */
 const logSet = (body: RequestBody, setId: string): Response => {
   const parsed = completedSetSchema.safeParse(body);
@@ -1970,15 +1976,13 @@ const logSet = (body: RequestBody, setId: string): Response => {
   const session = exercise && backend.session(exercise.workout_session_id);
 
   if (!(set && session)) {
-    return notFound("Workout Session set");
+    return notFound("Workout set");
   }
 
-  if (session.finished_at !== null) {
-    return error(
-      409,
-      "session_finished",
-      `Workout Session ${session.id} is finished`
-    );
+  const notOpen = refuseFinished(session);
+
+  if (notOpen) {
+    return notOpen;
   }
 
   Object.assign(set, {
@@ -2140,14 +2144,14 @@ const setSetNote = (body: RequestBody, setId: string): Response => {
   );
 
   if (!(set && exercise && ownSession(exercise.workout_session_id))) {
-    return notFound("Workout Session set");
+    return notFound("Workout set");
   }
 
   if (set.reps_completed === null) {
     return error(
       409,
       "set_not_logged",
-      `Workout Session set ${setId} has no reps logged; only a logged set can carry a note`
+      `Workout set ${setId} has no reps logged; only a logged set can carry a note`
     );
   }
 
@@ -2155,23 +2159,6 @@ const setSetNote = (body: RequestBody, setId: string): Response => {
 
   return json(200, { data: { ...setBody(set), weight_unit: weightUnit() } });
 };
-
-/**
- * The 409 of an edit to a finished Workout Session, or `null` while it's open:
- * `workout_finished` under `/v1/workouts`, `session_finished` under the old
- * paths of its Exercises and sets, as the API answers each (ADR 0036).
- */
-const refuseFinished = (
-  session: SessionRow,
-  code: "session_finished" | "workout_finished"
-) =>
-  session.finished_at === null
-    ? null
-    : error(
-        409,
-        code,
-        `${code === "workout_finished" ? "Workout" : "Workout Session"} ${session.id} is finished`
-      );
 
 /**
  * `addExerciseToWorkoutSession`: appends the Exercise, with no sets, after the
@@ -2198,7 +2185,7 @@ const addSessionExercise = (body: RequestBody, sessionId: string): Response => {
     return notFound("Workout");
   }
 
-  const notOpen = refuseFinished(session, "workout_finished");
+  const notOpen = refuseFinished(session);
 
   if (notOpen) {
     return notOpen;
@@ -2505,7 +2492,7 @@ const HISTORY_LIMITS = { default: 20, max: 50 } as const;
  * `getExerciseHistory`: a page of the User's history for one Exercise, newest
  * Workout Session first (by `started_at`; an Exercise added to the same one
  * twice keeps its place in it), each entry its Workout Session Exercise id,
- * its Workout Session's timestamps and its logged sets in order. A set counts
+ * its Workout Session under `workout` and its logged sets in order. A set counts
  * once its reps are logged, a bodyweight set (no weight) included; an entry
  * left with no counted set is out of the page and of `total`. `exercise_slug`
  * is required and never checked against the Library (an unknown one answers an
@@ -2562,11 +2549,6 @@ const listExerciseHistory = (
     .slice(offset, offset + limit)
     .map(({ exercise, session, sets }) => ({
       id: exercise.id,
-      session: {
-        finished_at: session.finished_at,
-        id: session.id,
-        started_at: session.started_at,
-      },
       sets: sets.map(({ id, order, ...set }) => ({
         id,
         order,
@@ -2576,6 +2558,11 @@ const listExerciseHistory = (
         weight_completed: set.weight_completed,
         weight_recommended: set.weight_recommended,
       })),
+      workout: {
+        finished_at: session.finished_at,
+        id: session.id,
+        started_at: session.started_at,
+      },
     }));
 
   return json(200, {
@@ -2598,7 +2585,7 @@ const removeSessionExercise = (_body: RequestBody, exerciseId: string) => {
     return new Response(null, { status: 204 });
   }
 
-  const notOpen = refuseFinished(session, "session_finished");
+  const notOpen = refuseFinished(session);
 
   if (notOpen) {
     return notOpen;
@@ -2638,10 +2625,10 @@ const replaceSessionExercise = (
   const session = exercise && backend.session(exercise.workout_session_id);
 
   if (!(exercise && session)) {
-    return notFound("Workout Session Exercise");
+    return notFound("Workout Exercise");
   }
 
-  const notOpen = refuseFinished(session, "session_finished");
+  const notOpen = refuseFinished(session);
 
   if (notOpen) {
     return notOpen;
@@ -2681,10 +2668,10 @@ const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
   const session = exercise && backend.session(exercise.workout_session_id);
 
   if (!session) {
-    return notFound("Workout Session Exercise");
+    return notFound("Workout Exercise");
   }
 
-  const notOpen = refuseFinished(session, "session_finished");
+  const notOpen = refuseFinished(session);
 
   if (notOpen) {
     return notOpen;
@@ -2732,7 +2719,7 @@ const removeSessionSet = (_body: RequestBody, setId: string): Response => {
     return new Response(null, { status: 204 });
   }
 
-  const notOpen = refuseFinished(session, "session_finished");
+  const notOpen = refuseFinished(session);
 
   if (notOpen) {
     return notOpen;
@@ -2958,38 +2945,38 @@ const ROUTES: {
   },
   {
     handler: listExerciseHistory,
-    path: /^\/v1\/workout-session-exercises$/u,
-    route: "GET /v1/workout-session-exercises",
+    path: /^\/v1\/workout-exercises$/u,
+    route: "GET /v1/workout-exercises",
   },
   {
     handler: removeSessionExercise,
-    path: /^\/v1\/workout-session-exercises\/(?<id>[^/]+)$/u,
-    route: "DELETE /v1/workout-session-exercises/{id}",
+    path: /^\/v1\/workout-exercises\/(?<id>[^/]+)$/u,
+    route: "DELETE /v1/workout-exercises/{id}",
   },
   {
     handler: replaceSessionExercise,
-    path: /^\/v1\/workout-session-exercises\/(?<id>[^/]+)$/u,
-    route: "PUT /v1/workout-session-exercises/{id}",
+    path: /^\/v1\/workout-exercises\/(?<id>[^/]+)$/u,
+    route: "PUT /v1/workout-exercises/{id}",
   },
   {
     handler: addSessionSet,
-    path: /^\/v1\/workout-session-exercises\/(?<id>[^/]+)\/sets$/u,
-    route: "POST /v1/workout-session-exercises/{id}/sets",
+    path: /^\/v1\/workout-exercises\/(?<id>[^/]+)\/sets$/u,
+    route: "POST /v1/workout-exercises/{id}/sets",
   },
   {
     handler: logSet,
-    path: /^\/v1\/workout-session-sets\/(?<id>[^/]+)$/u,
-    route: "PATCH /v1/workout-session-sets/{id}",
+    path: /^\/v1\/workout-sets\/(?<id>[^/]+)$/u,
+    route: "PATCH /v1/workout-sets/{id}",
   },
   {
     handler: removeSessionSet,
-    path: /^\/v1\/workout-session-sets\/(?<id>[^/]+)$/u,
-    route: "DELETE /v1/workout-session-sets/{id}",
+    path: /^\/v1\/workout-sets\/(?<id>[^/]+)$/u,
+    route: "DELETE /v1/workout-sets/{id}",
   },
   {
     handler: setSetNote,
-    path: /^\/v1\/workout-session-sets\/(?<id>[^/]+)\/note$/u,
-    route: "PUT /v1/workout-session-sets/{id}/note",
+    path: /^\/v1\/workout-sets\/(?<id>[^/]+)\/note$/u,
+    route: "PUT /v1/workout-sets/{id}/note",
   },
 ];
 

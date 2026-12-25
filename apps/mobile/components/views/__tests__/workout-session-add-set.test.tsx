@@ -32,7 +32,7 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
-const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
+const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
 
 const sessionSet = (
   order: number,

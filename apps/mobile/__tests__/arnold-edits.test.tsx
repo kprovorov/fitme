@@ -197,7 +197,7 @@ const SESSION_ID = "s1";
 const SET_ID = "s1-e1-s2";
 const SESSION_ROUTE = "GET /v1/workouts/{id}";
 const OPEN_SESSION_ROUTE = "GET /v1/workouts";
-const HISTORY_ROUTE = "GET /v1/workout-session-exercises";
+const HISTORY_ROUTE = "GET /v1/workout-exercises";
 
 const COMPOSER = "Message Arnold";
 const SEND = "Send message";

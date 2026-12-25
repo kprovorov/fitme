@@ -116,7 +116,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
+const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
 const SESSION_ROUTE = "GET /v1/workouts/{id}";
 
 // Each test mounts a whole screen and steps through many requests.

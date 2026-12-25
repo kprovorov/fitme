@@ -1,7 +1,7 @@
 /**
  * Swiping a set's row left removes it from an open Workout Session (FIT-808,
  * FIT-809), on the Workout Session screen and the Workout Session Exercise
- * screen: a saved set through `DELETE /v1/workout-session-sets/{id}`, shown
+ * screen: a saved set through `DELETE /v1/workout-sets/{id}`, shown
  * gone at once and back with an alert when that fails, and an added set not
  * logged yet on the phone only. A logged set asks first.
  *
@@ -143,9 +143,9 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const REMOVE_ROUTE = "DELETE /v1/workout-session-sets/{id}";
-const LOG_SET_ROUTE = "PATCH /v1/workout-session-sets/{id}";
-const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
+const REMOVE_ROUTE = "DELETE /v1/workout-sets/{id}";
+const LOG_SET_ROUTE = "PATCH /v1/workout-sets/{id}";
+const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
 const SESSION_ROUTE = "GET /v1/workouts/{id}";
 const FINISH_ROUTE = "POST /v1/workouts/{id}/finish";
 
@@ -394,7 +394,7 @@ describe.each([
       message: "Too many requests: please try again in 30 s.",
     },
     {
-      failure: { code: "session_finished", status: 409 },
+      failure: { code: "workout_finished", status: 409 },
       message: "This workout is already finished.",
     },
     {
@@ -1093,13 +1093,11 @@ describe("what follows a logged set's removal", () => {
 
   it("reads the Exercise history again", async () => {
     await mountExercise();
-    const reads = fakePublicApi.count("GET /v1/workout-session-exercises");
+    const reads = fakePublicApi.count("GET /v1/workout-exercises");
     await swipeFully(1);
     await answerAlert("Remove");
 
-    expect(fakePublicApi.count("GET /v1/workout-session-exercises")).toBe(
-      reads + 1
-    );
+    expect(fakePublicApi.count("GET /v1/workout-exercises")).toBe(reads + 1);
   });
 
   it("leaves nothing logged once the last logged set goes: Finish offers Discard", async () => {
