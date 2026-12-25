@@ -25,8 +25,8 @@ type OnboardingPaywallSource = Extract<
 >;
 
 interface LeaveOptions {
-  /** Whether they have Fitme Pro already, when the caller has just read it. */
-  isPro?: boolean;
+  /** The caller has just read that they have Fitme Pro. Otherwise it's read. */
+  isKnownPro?: boolean;
   /** Where the paywall says it was opened from. */
   source: OnboardingPaywallSource;
 }
@@ -64,7 +64,7 @@ export const useLeaveOnboarding = ({
     latestProfile.current = profile;
   }, [profile]);
 
-  const leave = async ({ isPro: knownPro, source }: LeaveOptions) => {
+  const leave = async ({ isKnownPro = false, source }: LeaveOptions) => {
     const userId = getClerk().user?.id;
 
     if (leaving.current || !userId) {
@@ -76,7 +76,7 @@ export const useLeaveOnboarding = ({
     leaving.current = true;
     setIsLeaving(true);
 
-    let isPro = knownPro ?? (await readIsPro(queryClient));
+    let isPro = isKnownPro || (await readIsPro(queryClient));
 
     if (!isPro && isSignedIn()) {
       await presentPaywall(source);

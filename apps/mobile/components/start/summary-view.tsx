@@ -133,9 +133,9 @@ interface SummaryViewProps {
   onAskForPromoCode: () => void;
   /**
    * Goes on, every change saved and no promo code to ask for: to the paywall,
-   * or past it for a User who has Fitme Pro already.
+   * or past it for a User known to have Fitme Pro already.
    */
-  onLeave: (isPro: boolean) => void;
+  onLeave: (isKnownPro: boolean) => void;
   /** The Profile with the changes not saved yet on top. */
   profile: Profile;
 }
@@ -148,11 +148,12 @@ interface SummaryViewProps {
  * made (`~/hooks/profile-changes`). Get my plan waits for what's still being
  * saved and for what comes next for this User, the promo code sheet, the
  * paywall or neither (`stepBeforeArnold`, a few seconds at most); opening a
- * wheel meanwhile takes it back. A failed save says so over
- * it, as the Profile form does (a rate limit gives the wait), with Try Again;
- * Get my plan tries again too, and goes on only once everything is saved. At
- * the accessibility text sizes the message would leave no room for the answers,
- * so it scrolls with them, brought into view as it appears.
+ * wheel meanwhile takes it back. From the paywall on, the answers can't be
+ * changed any more. A failed save says so over it, as the Profile form does (a
+ * rate limit gives the wait), with Try Again; Get my plan tries again too, and
+ * goes on only once everything is saved. At the accessibility text sizes the
+ * message would leave no room for the answers, so it scrolls with them, brought
+ * into view as it appears.
  */
 export const SummaryView = ({
   failure,
@@ -222,7 +223,14 @@ export const SummaryView = ({
 
   return (
     <View className="flex-1">
-      <View className="flex-1">
+      {/* On the way out the request has the answers as they are: a change
+          made now would be saved with nobody left to see it fail. */}
+      <View
+        accessibilityElementsHidden={isLeaving}
+        className="flex-1"
+        importantForAccessibility={isLeaving ? "no-hide-descendants" : "auto"}
+        pointerEvents={isLeaving ? "none" : "auto"}
+      >
         <ScrollView
           contentContainerClassName="gap-md px-sm pb-md"
           contentContainerStyle={{ paddingTop: insets.top + EDGE_GAP }}

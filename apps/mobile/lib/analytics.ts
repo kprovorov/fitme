@@ -73,9 +73,9 @@ type NoteTarget = "exercise" | "set";
 /**
  * Where the paywall was opened from (`~/lib/paywall`): Profile's or the
  * Subscription screen's upgrade, Create Plan's Ask Arnold, Arnold's send
- * gate (a message, a starter or the planner's), a turn Arnold refused, or a
- * Creator code accepted in onboarding's promo code step or the Subscription
- * screen's promo code sheet.
+ * gate (a message, a starter or the planner's), a turn Arnold refused, the
+ * new onboarding's way out, or a Creator code accepted in onboarding's promo
+ * code step or sheet or the Subscription screen's promo code sheet.
  */
 export type PaywallSource =
   | "arnold_refused_turn"

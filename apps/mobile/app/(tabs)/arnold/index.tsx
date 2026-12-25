@@ -409,6 +409,10 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     );
   });
 
+  // A request kept after a purchase is still waiting: whatever else Arnold
+  // refuses meanwhile, this User has just paid.
+  const hasJustPaid = useEffectEvent(() => kept !== null);
+
   useEffect(() => {
     const action = arnoldErrorAction(eveError);
 
@@ -448,7 +452,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       dropUnnamedCopies(refused.copies);
     }
 
-    if (action === "paywall") {
+    if (action === "paywall" && !hasJustPaid()) {
       // Arnold says no Pro after all: the app's own read stands again.
       forgetArnoldAccess(userId);
       void presentPaywall("arnold_refused_turn");

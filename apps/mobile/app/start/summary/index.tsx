@@ -71,8 +71,8 @@ const SummaryScreen = () => {
           failure={failure}
           isLeaving={isLeaving}
           onAskForPromoCode={askForPromoCode}
-          onLeave={(isPro) => {
-            void leave({ isPro, source: "onboarding" });
+          onLeave={(isKnownPro) => {
+            void leave({ isKnownPro, source: "onboarding" });
           }}
           profile={profile}
         />

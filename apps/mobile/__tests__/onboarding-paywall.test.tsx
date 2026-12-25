@@ -334,6 +334,7 @@ const answered = async () => {
 
 const LANGUAGES = [
   {
+    composer: "Message Arnold",
     description:
       "Come back anytime: tap Ask Arnold on the Workout tab and he’ll build your plan.",
     device: "en-US",
@@ -348,10 +349,12 @@ const LANGUAGES = [
       "- Place: Gym",
       "- Frequency: 4 days per week",
     ].join("\n"),
+    send: "Send message",
     title: "Your profile is saved",
     tryAgain: "Try Again",
   },
   {
+    composer: "Повідомлення для Arnold",
     description:
       "Повертайтеся будь-коли: торкніться «Запитати Arnold» на вкладці «Тренування», і він складе ваш план.",
     device: "uk-UA",
@@ -366,6 +369,7 @@ const LANGUAGES = [
       "- Місце: Спортзал",
       "- Частота: 4 дні на тиждень",
     ].join("\n"),
+    send: "Надіслати повідомлення",
     title: "Ваш профіль збережено",
     tryAgain: "Спробувати ще раз",
   },
@@ -551,6 +555,13 @@ describe("while the paywall is open", () => {
       screen.getByTestId("get-my-plan-button").props.accessibilityState
     ).toMatchObject({ busy: true });
 
+    // Too late to change an answer, for VoiceOver too.
+    expect(screen.queryByTestId("summary-age")).toBeNull();
+    await fireEvent.press(
+      screen.getByTestId("summary-age", { includeHiddenElements: true })
+    );
+    expect(shownScreen()).toBe("summary/index");
+
     await run(close);
     await settle(queryClient);
 
@@ -574,6 +585,32 @@ describe("while the paywall is open", () => {
 });
 
 describe("Fitme Pro that can't be read", () => {
+  it("is read again before the paywall opens", async () => {
+    fakeClerk.setUser({
+      creatorCode: { code: "TESTMIKE", name: "Mike" },
+      id: FAKE_USER_ID,
+    });
+    fakeRevenueCat.failReads();
+    await launch("/start/summary");
+    const save = fakePublicApi.pause(PATCH);
+    await fireEvent.press(screen.getByTestId("training-goal-menu"));
+    await fireEvent.press(
+      screen.getByRole("menuitem", { name: "Lose Weight" })
+    );
+    await fireEvent.press(screen.getByTestId("get-my-plan-button"));
+    await until(() => fakePublicApi.count(PATCH) === 1);
+
+    // RevenueCat answers again by the time the answers are saved.
+    await run(() => fakeRevenueCat.setPro("renewing"));
+    await run(save);
+    await settle(queryClient);
+
+    await expectArnoldAtWork(
+      ENGLISH.request.replace("Gain Muscle", "Lose Weight")
+    );
+    expect(fakeRevenueCat.paywalls).toBe(0);
+  });
+
   it("counts as not subscribed", async () => {
     fakeRevenueCat.failReads();
     await launch("/start/summary");
@@ -672,6 +709,27 @@ describe("the request handed to Arnold", () => {
     await expectArnoldAtWork();
     expect(fakeRevenueCat.paywalls).toBe(1);
     expect(paywallSources()).toEqual([{ source: "onboarding" }]);
+  });
+
+  it("opens none for a message typed while the request still waits either", async () => {
+    fakeArnold.failNextSend("pro-required");
+    await launch("/start/summary");
+    await getMyPlan();
+    await until(() => screen.queryByText(ENGLISH.failed) !== null);
+
+    fakeArnold.failNextSend("pro-required");
+    await fireEvent.changeText(
+      screen.getByPlaceholderText(ENGLISH.composer),
+      "Hi"
+    );
+    await fireEvent.press(screen.getByLabelText(ENGLISH.send));
+    await settle(queryClient);
+
+    // Back in the composer, with Try Again still there.
+    expect(screen.getByDisplayValue("Hi")).toBeTruthy();
+    expect(screen.getByText(ENGLISH.failed)).toBeTruthy();
+    expect(fakeRevenueCat.paywalls).toBe(1);
+    expect(sentTexts()).toEqual([]);
   });
 });
 

@@ -119,28 +119,15 @@ export const planRequestOf = ({
 export const planFormStartOf = (
   preferences: TrainingPreferences
 ): PlanFormStart => {
-  const { experience_level, frequency, goal, place, workout_duration } =
-    preferences;
+  const {
+    place = DEFAULT_PLACE,
+    workout_duration = DEFAULT_WORKOUT_DURATION,
+    ...answers
+  } = planRequestOf(preferences);
 
-  const start: PlanFormStart = {
-    place: place !== null && isPlace(place) ? place : DEFAULT_PLACE,
-    workout_duration:
-      workout_duration !== null && workout_duration > 0
-        ? nearestWorkoutDurationStep(workout_duration)
-        : DEFAULT_WORKOUT_DURATION,
+  return {
+    ...answers,
+    place,
+    workout_duration: nearestWorkoutDurationStep(workout_duration),
   };
-
-  if (goal !== null && isGoal(goal)) {
-    start.goal = goal;
-  }
-
-  if (experience_level !== null && isExperienceLevel(experience_level)) {
-    start.experience_level = experience_level;
-  }
-
-  if (frequency !== null && isFrequency(frequency)) {
-    start.frequency = frequency;
-  }
-
-  return start;
 };

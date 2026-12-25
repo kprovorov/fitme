@@ -8,7 +8,7 @@
  */
 import { useAuth } from "@clerk/expo";
 import type { TextRef } from "@rn-primitives/types";
-import { Redirect, router, useFocusEffect, useNavigation } from "expo-router";
+import { router, useFocusEffect, useNavigation } from "expo-router";
 import type { NativeStackNavigationProp } from "expo-router";
 import type { ParamListBase } from "expo-router/react-navigation";
 import { useCallback, useEffect, useRef } from "react";
@@ -53,20 +53,22 @@ const ProfileSavedSheet = () => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { isLoaded, isSignedIn } = useAuth();
+  const isOff = !isNewOnboardingOn();
   const isSignedOut = isLoaded && !isSignedIn;
   const title = useTitleFocus();
 
-  // The session ended under it: the tabs know where to go.
+  // The session ended under it, or a link opened it with the new onboarding
+  // off: the tabs know where to go.
   useFocusEffect(
     useCallback(() => {
-      if (isSignedOut) {
+      if (isOff || isSignedOut) {
         close();
       }
-    }, [isSignedOut])
+    }, [isOff, isSignedOut])
   );
 
-  if (!isNewOnboardingOn()) {
-    return <Redirect href="/" />;
+  if (isOff) {
+    return null;
   }
 
   return (
