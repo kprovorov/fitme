@@ -19,6 +19,12 @@ jest.mock("expo-router", () => ({
   Redirect: () => null,
 }));
 
+// The sheet it opens as onboarding closes has its own tests, on the real
+// router (`onboarding-paywall.test.tsx`).
+jest.mock("~/hooks/profile-saved", () => ({
+  useProfileSavedSheet: () => undefined,
+}));
+
 jest.mock("expo-router/native-tabs", () =>
   jest.requireActual("~/test-utils/native-tabs-stub")
 );
