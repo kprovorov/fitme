@@ -4,7 +4,7 @@ Inspected on 2026-10-13; the mobile analytics section was rewritten from the cod
 
 ## MCP connection
 
-Requests authenticate through Clerk; user tools read and write the caller's Fitme data. Tool results are returned to the connected client, including ChatGPT. For example, `get_profile` returns age, gender, height, weight, measurement system, units and training preferences (goal, place, experience level, workouts a week and workout length). Plan and workout tools return the requested training records.
+Requests authenticate through Clerk; user tools read and write the caller's Fitme data. Tool results are returned to the connected client, including ChatGPT. For example, `get_profile` returns age, gender, height, weight, measurement system, units and training preferences (goal, place, experience level, workouts a week and workout duration). Plan and workout tools return the requested training records.
 
 ### Usage analytics
 
@@ -105,7 +105,7 @@ Every event the app can send is in the wrapper's event map, `AnalyticsEvents` in
 | Workout Discarded | `logged_set_count`, `source` (`finish_alert` or `menu`) | `apps/mobile/hooks/discard-workout.ts` |
 | Workout Started | `plan_id`, `routine_id` (each left out once gone) | `apps/mobile/hooks/start-workout.ts` (a new Workout only, not a resume) |
 
-`exercise_id` holds a Workout Exercise's id and `weight_unit` the measurement system; the names are kept as they were in the history (ADR 0026), with two exceptions. `routine_id` and `routine_count` replaced `workout_id` and `workout_count` when a Plan's day became a Routine (ADR 0029). `workout_id` then came back as the id of the Workout itself, the one property in place of the two that named it before (ADR 0036): events up to 2026-12-09 hold a Routine's id under it, so a query on it starts after that day. Builds released before that change still send the two earlier properties.
+`exercise_id` holds a Workout Exercise's id and `weight_unit` the measurement system; the names are kept as they were in the history (ADR 0026), with two exceptions. `routine_id` and `routine_count` replaced `workout_id` and `workout_count` when a Plan's day became a Routine (ADR 0029). `workout_id` then came back as the id of the Workout itself, replacing `workout_session_id` (the Plan Update events) and `session_id` (the Exercise and set events) (ADR 0036): events up to 2026-12-09 hold a Routine's id under it, so a query on it starts after that day. Builds up to v2.12.1 still send the two replaced properties.
 
 The new onboarding is off in every released build (`isNewOnboardingOn` in `apps/mobile/lib/new-onboarding.ts`), so none of them sends `Profile Filled`'s training preferences or `Paywall Opened`'s `onboarding` source yet. A Plan Proposal's events carry counts only, never a name, an Exercise, a weight or any text of the Conversation. `Set Tracked` carries no reps and no weight, and no event in the map carries a set's reps, a weight or a note's text.
 
@@ -113,7 +113,7 @@ The new onboarding is off in every released build (`isNewOnboardingOn` in `apps/
 
 These come from PostHog's SDK, not from Fitme's code; the code only turns the first one on.
 
-- App lifecycle events: Application Installed, Updated, Opened, Became Active and Backgrounded (`captureAppLifecycleEvents: true` in `clientOptions`, `apps/mobile/lib/analytics.ts`).
+- App lifecycle events: Application Installed, Updated, Opened (also on a return from the background) and Backgrounded (`captureAppLifecycleEvents: true` in `clientOptions`, `apps/mobile/lib/analytics.ts`).
 - Device and app details on each event, such as the device's manufacturer and model, the system version and the device's locale. `expo-device` is a dependency of the app (`apps/mobile/package.json`) so the SDK can read the model; no Fitme file reads it for analytics. That the SDK attaches these fields, and which ones exactly, is the SDK's behaviour, not proven by Fitme's code.
 - A session id and an anonymous device id, generated and kept by the SDK. Its state (ids and the queue of unsent events) is kept in the app's MMKV storage (`customStorage` in `clientOptions`).
 

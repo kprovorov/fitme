@@ -29,7 +29,7 @@ The public upload source is `fitme/`. It contains only the portable manifests an
 
 ## Review cases and demo
 
-See [demo status](demo-status.md) for the connection and rehearsal evidence. The demo fixture uses Barbell Squat with synthetic 20 kg values. The live exercise catalog was checked on 2026-12-25: the exercise the October rehearsals knew as Barbell Back Squat is listed as Barbell Squat.
+See [demo status](demo-status.md) for the connection and rehearsal evidence. The demo fixture uses Barbell Squat with synthetic 20 kg values. The live Library was checked on 2026-12-25: the Exercise the October rehearsals knew as Barbell Back Squat is listed there as Barbell Squat.
 
 All five positive and three negative cases live in `fitme/plugin.json` under `extensions.com.openai.review.test_cases`. **All eight prompts were rehearsed in ChatGPT on 2026-10-14**, before the workout tools were renamed and the cases updated to match: the five supported flows returned their expected visible outcomes, and the three unsupported requests returned explicit refusals. The initial missing-profile blocker was resolved through mobile onboarding. See the status document for ids, evidence, and limits of these UI checks. The positive cases create, rename, log and finish a small demo workout, then inspect its history; run them in order on the dedicated account. Keep the account's profile set to metric and make sure it has the standard exercise catalog. Use a fresh account or clean up earlier demo plans to avoid duplicate-name ambiguity. Keep the account's credentials only in the portal's secure reviewer-access fields, never in this repo or the ZIP, and do not record a real user's private training data.
 

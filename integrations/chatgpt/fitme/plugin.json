@@ -76,7 +76,7 @@
         "demo_recording_url": "https://www.youtube.com/watch?v=IJZfwLEahac"
       },
       "publication": {
-        "release_notes": "The workout tools have shorter names that match the Fitme app: get_workout, list_workouts, start_workout, finish_workout, delete_workout, remove_set_from_workout and set_workout_set_note. They take a workoutId and answer with a workout, and they do exactly what the tools they replace did. The listing and review cases also say workout for a training and routine for a plan's training day.",
+        "release_notes": "The workout tools have shorter names that match the Fitme app: get_workout, list_workouts, start_workout, finish_workout, delete_workout, remove_set_from_workout and set_workout_set_note. Their inputs and answers use the same word: a workout's id is workoutId, and answers carry workout or workouts. Each does exactly what the tool it replaces did. The listing's description and the review cases say workout too.",
         "countries": [
           "AD",
           "AE",
