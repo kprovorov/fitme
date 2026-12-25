@@ -133,7 +133,7 @@ const McpPage = () => (
             ))}
           </Accordion>
           <p className="text-footnote text-muted-foreground">
-            Seven workout tools have new names:{" "}
+            Some tools have new names:{" "}
             <code className="text-mono-footnote">start_workout</code>, for
             example, was{" "}
             <code className="text-mono-footnote">start_workout_session</code>.
@@ -167,9 +167,10 @@ const McpPage = () => (
             active and appears in Fitme right away.
           </p>
           <p className="text-body text-muted-foreground">
-            When you train, it starts a routine, logs your actual sets, and
-            finishes the workout. That routine moves to the end of the rotation.
-            Later, exercise history can help answer “How has my squat gone?”
+            When you train, it starts a workout from a routine, logs your actual
+            sets, and finishes the workout. That routine moves to the end of the
+            rotation. Later, exercise history can help answer “How has my squat
+            gone?”
           </p>
         </div>
         <div className="flex flex-col gap-3">

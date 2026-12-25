@@ -13,7 +13,7 @@ const sourceFiles = [
   ...["app", "components", "lib"].flatMap((dir) =>
     readdirSync(path.join(siteDir, dir), { recursive: true })
       .map(String)
-      .filter((file) => /\.(?:mdx|ts|tsx)$/u.test(file))
+      .filter((file) => /\.(?:alt\.txt|mdx|ts|tsx)$/u.test(file))
       .map((file) => path.join(dir, file))
   ),
   path.join("public", "llms.txt"),

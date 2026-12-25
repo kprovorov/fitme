@@ -8,7 +8,7 @@ Arnold, the in-app AI, can read the user's profile, plan, and workout history. T
 
 Fitme also offers an authenticated remote Model Context Protocol (MCP) endpoint at https://mcp.fitmeproject.com. Its 25 tools cover the catalog, read-only profile, English exercise library, plans, workouts, exercise and set notes, and exercise history. Client setup requires HTTP MCP, OAuth 2.1, and admission by Clerk; availability depends on the client, plan, workspace, and version. Setup instructions are not a guarantee of interoperability with every AI client.
 
-MCP is separate from Arnold. It supports logging and removing planned sets, but not profile editing, adding sets or editing exercises during an open workout, plan updates after a workout, personal records, weekly goals, streaks, chat with Arnold, or Ukrainian library responses. Follow the MCP guide for authentication, user units, tool rules, and retry limitations.
+MCP is separate from Arnold. It supports logging and removing planned sets, but not profile editing, adding sets or editing exercises during an open workout, the plan updates the app offers after a workout, personal records, weekly goals, streaks, chat with Arnold, or Ukrainian library responses. Follow the MCP guide for authentication, user units, tool rules, and retry limitations.
 
 The privacy policy describes the existing Fitme app, including its data collection and service providers. Relative links below refer to pages on this website.
 

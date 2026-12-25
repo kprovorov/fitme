@@ -74,7 +74,11 @@ void test("every tool the guide names exists on the MCP server", () => {
   assert.ok(listedTools.length > 0, "the guide lists no tool");
   assert.ok(flowTools.length > 0, "the guide has no example flow");
   assert.deepEqual(
-    [...listedTools, ...flowTools].filter((name) => !serverTools.has(name)),
+    listedTools.filter((name) => !serverTools.has(name)),
+    []
+  );
+  assert.deepEqual(
+    flowTools.filter((name) => !listedTools.includes(name)),
     []
   );
 });
@@ -88,9 +92,11 @@ void test("the guide lists every tool of the MCP server once, by its new name", 
   );
 });
 
-void test("the guide says the earlier names still work for now", () => {
-  assert.match(
-    readFileSync(path.join(siteDir, "app", "mcp", "page.tsx"), "utf-8"),
-    /earlier names still work for now/u
+void test("the guide says the earlier names still work for as long as they do", () => {
+  assert.equal(
+    /earlier names\s+still work for now/iu.test(
+      readFileSync(path.join(siteDir, "app", "mcp", "page.tsx"), "utf-8")
+    ),
+    [...serverTools].some((name) => name.includes("workout_session"))
   );
 });
