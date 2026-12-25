@@ -150,15 +150,17 @@ audit:
     # postcss-selector-parser 6.0.10 under apps__site > @tailwindcss/typography
     # (FIT-415): typography 0.5.20, the latest, pins it exactly, so there is no
     # fixed path. A devDependency run only at build time over our own CSS, never
-    # a selector from outside. Drop the first once typography moves to >= 6.1.5
-    # and the second (quadratic selector parsing, FIT-1398) at >= 6.1.6.
+    # a selector from outside. Drop GHSA-rj75 once typography moves to >= 6.1.5
+    # and GHSA-67xj (quadratic selector parsing, FIT-1398) at >= 6.1.6.
     - GHSA-rj75-hqrm-r3gf
     - GHSA-67xj-gfww-g738
-    # parse5 7.3.0 (FIT-1398): only jsdom 26 and its types ask for it, which
-    # mobile's jest-expo > jest-environment-jsdom pins (^26.1.0; 30.5.2, the
-    # latest) and vitest shares as its optional peer. Tests only, over our own
-    # markup, never in the app binary or a deployed backend. Drop once
-    # jest-environment-jsdom is on a jsdom that takes parse5 >= 8.1.1.
+    # parse5 7.3.0, a crash on malformed surrogate pairs (FIT-1398): the fix is
+    # 8.1.1, with no fixed 7.x. Only jsdom 26 and its types ask for it, through
+    # mobile's jest-expo > jest-environment-jsdom (30.5.2, the latest, asks for
+    # jsdom ^26.1.0); vitest shares that jsdom as its optional peer. Tests only,
+    # and no suite uses a jsdom environment: never in the app binary or a
+    # deployed backend. Drop once jest-environment-jsdom is on a jsdom that
+    # takes parse5 >= 8.1.1.
     - GHSA-wp8c-jm64-5g84
     # esbuild 0.18.20 under packages__db > drizzle-kit > @esbuild-kit (FIT-415):
     # drizzle-kit 0.31.11, the latest, still pulls it. Its dev server's CORS
