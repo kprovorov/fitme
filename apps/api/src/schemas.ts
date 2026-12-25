@@ -159,30 +159,6 @@ export const SetNote = z.string().nullable().openapi({
   example: "Left shoulder clicked on rep 6",
 });
 
-/** One set of a Workout Session, shared by the Workout Session and set routes. */
-export const WorkoutSessionSet = z
-  .object({
-    id: Id,
-    logged_at: timestamp("When its result was logged").nullable(),
-    note: SetNote,
-    order: z.int().openapi({ example: 1 }),
-    reps_completed: z.int().nullable().openapi({ example: 8 }),
-    reps_recommended: z.int().nullable().openapi({ example: 8 }),
-    rest_recommended: z.int().nullable().openapi({
-      description: "Rest after the set, in seconds",
-      example: 90,
-    }),
-    weight_completed: z.number().nullable().openapi({
-      description: "In `weight_unit`",
-      example: 80.5,
-    }),
-    weight_recommended: z.number().nullable().openapi({
-      description: "In `weight_unit`",
-      example: 80,
-    }),
-  })
-  .openapi("WorkoutSessionSet");
-
 /** A set's result, as logging a set and adding one take it. */
 export const LoggedSet = z
   .strictObject({
@@ -202,38 +178,3 @@ export const LoggedSet = z
       }),
   })
   .openapi("LogWorkoutSessionSet");
-
-/** A set a write answers, with the User's weight unit. */
-export const WorkoutSessionSetResponse = z.object({
-  data: WorkoutSessionSet.extend({ weight_unit: WeightUnit }),
-});
-
-export const WorkoutSessionExercise = z
-  .object({
-    exercise_slug: z.string().openapi({
-      description: "The Library's key for the Exercise",
-      example: "barbell-bench-press",
-    }),
-    id: Id,
-    order: z.int().openapi({ example: 1 }),
-    sets: z.array(WorkoutSessionSet).openapi({ description: "In order" }),
-  })
-  .openapi("WorkoutSessionExercise");
-
-/** A Workout Session Exercise a write answers, with the User's weight unit. */
-export const WorkoutSessionExerciseResponse = z.object({
-  data: WorkoutSessionExercise.extend({ weight_unit: WeightUnit }),
-});
-
-/** The 409 of an edit to a finished Workout Session. */
-export const sessionFinished = (sessionId: string, finishedAt: string) =>
-  ({
-    error: {
-      code: "session_finished",
-      message: `Workout Session ${sessionId} was finished at ${finishedAt}; it can no longer be changed`,
-    },
-  }) as const;
-
-export const sessionFinishedResponse = errorResponse(
-  "`session_finished`: the Workout Session is finished; nothing was written"
-);

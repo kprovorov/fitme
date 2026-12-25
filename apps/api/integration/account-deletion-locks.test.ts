@@ -19,7 +19,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createApp } from "../src/create-app.js";
 import { createServicesFromEnv } from "../src/services.js";
-import { clerk, signedInAs } from "../src/test/harness.js";
+import {
+  clerk,
+  libraryExercise,
+  signedInAs,
+  switchableLibrary,
+} from "../src/test/harness.js";
+import { workoutPaths } from "../src/test/workout-paths.js";
 
 /**
  * A write racing an account deletion queues behind it instead of
@@ -30,6 +36,9 @@ import { clerk, signedInAs } from "../src/test/harness.js";
 const app = createApp({
   clerkJwtKey: clerk.jwtKey,
   createServices: createServicesFromEnv,
+  exerciseLibrary: switchableLibrary([libraryExercise("barbell-back-squat")], {
+    reportError: Promise.reject.bind(Promise),
+  }).exerciseLibrary,
   identifyUser: () => {},
   reportError: Promise.reject.bind(Promise),
 });
@@ -62,18 +71,60 @@ const lockWaitSeen = async (
   await lockWaitSeen(deadline);
 };
 
+const createProfile = () =>
+  withService((tx) =>
+    tx.insert(profiles).values({
+      age: 30,
+      gender: "male",
+      height: "180",
+      measurementSystem: "metric",
+      userId: user,
+      weight: "80",
+    })
+  );
+
+/**
+ * What a write answers when it's sent while an account deletion holds every
+ * User table, which then deletes the Profile row: a deadlock there if the
+ * write share-locked that row before asking for a table lock.
+ */
+const writeDuringDeletion = async (
+  method: string,
+  path: string,
+  body?: Record<string, string>
+) => {
+  await createProfile();
+
+  let started: Promise<Response> | undefined;
+  // deleteUserData's first step: every User table, in its order.
+  await withUserTablesLocked(async (tx) => {
+    started = Promise.resolve(
+      app.request(path, {
+        body: body && JSON.stringify(body),
+        headers: {
+          ...signedInAs(user),
+          ...(body && { "content-type": "application/json" }),
+        },
+        method,
+      })
+    );
+    await lockWaitSeen();
+    await tx.delete(profiles).where(eq(profiles.userId, user));
+  });
+
+  if (!started) {
+    throw new Error("The request was never sent");
+  }
+
+  const response = await started;
+  const text = await response.text();
+
+  return { body: text ? JSON.parse(text) : null, status: response.status };
+};
+
 describe("a write racing an account deletion against the local stack", () => {
   beforeAll(async () => {
     await withService(async (tx) => {
-      await tx.insert(profiles).values({
-        age: 30,
-        gender: "male",
-        height: "180",
-        measurementSystem: "metric",
-        userId: user,
-        weight: "80",
-      });
-
       const [plan] = await tx
         .insert(plans)
         .values({
@@ -92,8 +143,8 @@ describe("a write racing an account deletion against the local stack", () => {
 
       routineId = routine.id;
 
-      // A finished Workout Session with one logged set, for the note write.
-      const [session] = await tx
+      // A finished Workout with one logged set, for the note write.
+      const [workout] = await tx
         .insert(workouts)
         .values({
           finishedAt: "2026-10-01T11:00:00Z",
@@ -107,7 +158,7 @@ describe("a write racing an account deletion against the local stack", () => {
         .values({
           exerciseSlug: "barbell-back-squat",
           order: 1,
-          workoutId: session.id,
+          workoutId: workout.id,
         })
         .returning({ id: workoutExercises.id });
 
@@ -130,67 +181,49 @@ describe("a write racing an account deletion against the local stack", () => {
     await deleteTestUsers([user]);
   });
 
-  it("waits for the deletion's table locks before locking the Profile row", async () => {
-    let started: Promise<Response> | undefined;
-    // deleteUserData's first step: every User table, in its order.
-    await withUserTablesLocked(async (tx) => {
-      started = Promise.resolve(
-        app.request("/v1/workout-sessions", {
-          body: JSON.stringify({ routine_id: routineId }),
-          headers: { ...signedInAs(user), "content-type": "application/json" },
-          method: "POST",
-        })
+  // The Profile is gone by the time a write goes on, so weights are in kg.
+  it.each(workoutPaths)(
+    "waits for the deletion's table locks before locking the Profile row on every write under $base",
+    async ({ base }) => {
+      const started = await writeDuringDeletion("POST", base, {
+        routine_id: routineId,
+      });
+
+      const workout = `${base}/${started.body.data.id}`;
+
+      const added = await writeDuringDeletion("POST", `${workout}/exercises`, {
+        exercise_slug: "barbell-back-squat",
+      });
+
+      const finished = await writeDuringDeletion("POST", `${workout}/finish`);
+
+      const applied = await writeDuringDeletion(
+        "POST",
+        `${workout}/plan-update`
       );
-      await lockWaitSeen();
-      // Then it deletes the Profile row: a deadlock here if the request
-      // share-locked it before asking for a table lock.
-      await tx.delete(profiles).where(eq(profiles.userId, user));
-    });
 
-    if (!started) {
-      throw new Error("The request was never sent");
+      const deleted = await writeDuringDeletion("DELETE", workout);
+
+      const inKg = { data: { weight_unit: "kg" } };
+
+      expect({ added, applied, deleted, finished, started }).toMatchObject({
+        added: { body: inKg, status: 201 },
+        applied: { body: inKg, status: 200 },
+        deleted: { body: null, status: 204 },
+        finished: { body: { ...inKg, already_finished: false }, status: 200 },
+        started: { body: inKg, status: 201 },
+      });
     }
-
-    const response = await started;
-    // The Profile is gone by then: the Workout Session starts in kg.
-    expect(response.status).toBe(201);
-    const body = await response.json();
-    expect(body.data.weight_unit).toBe("kg");
-  });
+  );
 
   it("waits for them before locking the Profile row when it sets a set's note", async () => {
-    // The test above deleted the Profile: a new one for the row lock.
-    await withService((tx) =>
-      tx.insert(profiles).values({
-        age: 30,
-        gender: "male",
-        height: "180",
-        measurementSystem: "metric",
-        userId: user,
-        weight: "80",
-      })
+    const { body, status } = await writeDuringDeletion(
+      "PUT",
+      `/v1/workout-session-sets/${loggedSetId}/note`,
+      { note: "Felt heavy" }
     );
 
-    let started: Promise<Response> | undefined;
-    await withUserTablesLocked(async (tx) => {
-      started = Promise.resolve(
-        app.request(`/v1/workout-session-sets/${loggedSetId}/note`, {
-          body: JSON.stringify({ note: "Felt heavy" }),
-          headers: { ...signedInAs(user), "content-type": "application/json" },
-          method: "PUT",
-        })
-      );
-      await lockWaitSeen();
-      await tx.delete(profiles).where(eq(profiles.userId, user));
-    });
-
-    if (!started) {
-      throw new Error("The request was never sent");
-    }
-
-    const response = await started;
-    expect(response.status).toBe(200);
-    const body = await response.json();
+    expect(status).toBe(200);
     expect(body.data).toMatchObject({ note: "Felt heavy", weight_unit: "kg" });
   });
 });

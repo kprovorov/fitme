@@ -11,11 +11,15 @@ import {
   NOTE_REFUSALS,
   NoteText,
   rateLimitedResponse,
-  sessionFinished,
-  sessionFinishedResponse,
   unauthorizedResponse,
-  WorkoutSessionSetResponse,
 } from "../schemas.js";
+import { WORKOUT_SESSION_FAMILY } from "../workout-families.js";
+
+const {
+  finishedError: sessionFinished,
+  finishedResponse: sessionFinishedResponse,
+  WorkoutSetResponse: WorkoutSessionSetResponse,
+} = WORKOUT_SESSION_FAMILY;
 
 const logSetRoute = createRoute({
   description:
@@ -130,12 +134,12 @@ export const workoutSessionSets = new OpenAPIHono<ApiEnv>({
       );
     }
 
-    if (value.status === "session_finished") {
+    if (value.status === "workout_finished") {
       return c.json(
         {
           error: {
             code: "session_finished",
-            message: `Workout Session ${value.sessionId} was finished at ${value.finishedAt}; its sets can no longer be logged`,
+            message: `Workout Session ${value.workoutId} was finished at ${value.finishedAt}; its sets can no longer be logged`,
           },
         },
         409
@@ -152,10 +156,10 @@ export const workoutSessionSets = new OpenAPIHono<ApiEnv>({
   .openapi(removeSetRoute, async (c) => {
     const result = await c.var
       .getServices()
-      .removeSetFromWorkoutSession(c.req.valid("param").id);
+      .removeSetFromWorkout(c.req.valid("param").id);
 
-    if (result.status === "session_finished") {
-      return c.json(sessionFinished(result.sessionId, result.finishedAt), 409);
+    if (result.status === "workout_finished") {
+      return c.json(sessionFinished(result.workoutId, result.finishedAt), 409);
     }
 
     // Nothing removed reads the same whether it was already removed, never
@@ -169,7 +173,7 @@ export const workoutSessionSets = new OpenAPIHono<ApiEnv>({
 
     const { value, weightUnit } = await c.var
       .getServices()
-      .setWorkoutSessionSetNote({ note, setId: id });
+      .setWorkoutSetNote({ note, setId: id });
 
     if (value.status === "not_found") {
       return c.json(

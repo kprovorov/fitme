@@ -2,6 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 
 import type { ApiEnv } from "../auth.js";
 import { invalidRequest } from "../schemas.js";
+import { WORKOUT_FAMILY, WORKOUT_SESSION_FAMILY } from "../workout-families.js";
 import { arnoldModelsRoute } from "./arnold-models.js";
 import { clientConfig } from "./client-config.js";
 import { exerciseNotes } from "./exercise-notes.js";
@@ -12,7 +13,7 @@ import { profile } from "./profile.js";
 import { weeklyGoals } from "./weekly-goals.js";
 import { workoutSessionExercises } from "./workout-session-exercises.js";
 import { workoutSessionSets } from "./workout-session-sets.js";
-import { workoutSessions } from "./workout-sessions.js";
+import { workoutRoutes } from "./workouts.js";
 
 /** The global routes, served without a caller. */
 export const publicV1 = new OpenAPIHono({ defaultHook: invalidRequest });
@@ -40,4 +41,6 @@ userV1.route("/workout-session-exercises", workoutSessionExercises);
 
 userV1.route("/workout-session-sets", workoutSessionSets);
 
-userV1.route("/workout-sessions", workoutSessions);
+userV1.route("/workout-sessions", workoutRoutes(WORKOUT_SESSION_FAMILY));
+
+userV1.route("/workouts", workoutRoutes(WORKOUT_FAMILY));
