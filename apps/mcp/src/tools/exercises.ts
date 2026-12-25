@@ -15,6 +15,7 @@ import {
   EXERCISE_NOTE_NOTE,
   exerciseNoteFor,
   exerciseSlugSchema,
+  OLD_EXERCISE_NOTE_NOTE,
   requireLibrary,
 } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
@@ -93,7 +94,7 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
     "get_exercise",
     {
       annotations: READ_ONLY,
-      description: `Returns one Exercise from the Library by its slug, with its full details: the summary list_exercises gives (muscle groups, Equipment as ids, movement patterns, difficulty, thumbnail and video URLs; call list_equipment and list_muscle_groups for their names), plus \`short_description\`, \`long_description\`, the numbered \`steps\`, the \`common_mistakes\` and the \`benefits\`. It also carries \`exercise_note\`. ${EXERCISE_NOTE_NOTE}`,
+      description: `Returns one Exercise from the Library by its slug, with its full details: the summary list_exercises gives (muscle groups, Equipment as ids, movement patterns, difficulty, thumbnail and video URLs; call list_equipment and list_muscle_groups for their names), plus \`short_description\`, \`long_description\`, the numbered \`steps\`, the \`common_mistakes\` and the \`benefits\`. It also carries \`exercise_note\`. ${OLD_EXERCISE_NOTE_NOTE}`,
       inputSchema: { exerciseSlug: exerciseSlugSchema },
       title: "Get exercise",
     },
@@ -118,7 +119,7 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
     "get_exercise_history",
     {
       annotations: READ_ONLY,
-      description: `Returns the authenticated user's logged sets for one exercise (by its Exercise slug), newest workout session first. There is one entry per time the exercise appeared in a workout session (normally one per session; more if it was added to the same session twice), each with the session it belongs to and the routine and plan that session was started from (\`routine\` is null once that routine is gone). A set is included once its reps are logged, bodyweight sets included (those log no weight, so \`weight_completed\` is null); a set that was never logged is left out, and an entry left with no set is skipped. Each set also carries the targets it was given (\`reps_recommended\`, \`weight_recommended\`), both null for a set added during the session. \`limit\` counts entries, and \`total\` is how many the user has. ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
+      description: `Returns the authenticated user's logged sets for one exercise (by its Exercise slug), newest workout first. There is one entry per time the exercise appeared in a workout (normally one per workout; more if it was added to the same workout twice), each with the \`workout\` it belongs to (\`id\`, \`started_at\`, \`finished_at\`) and the routine and plan that workout was started from (\`routine\` is null once that routine is gone). A set is included once its reps are logged, bodyweight sets included (those log no weight, so \`weight_completed\` is null); a set that was never logged is left out, and an entry left with no set is skipped. Each set also carries the targets it was given (\`reps_recommended\`, \`weight_recommended\`), both null for a set added during the workout. \`limit\` counts entries, and \`total\` is how many the user has. ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
       inputSchema: {
         exerciseSlug: exerciseSlugSchema,
         limit: z

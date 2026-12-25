@@ -200,6 +200,13 @@ export interface SessionPage {
   total: number;
 }
 
+/** A page of `list_workouts`, the old `list_workout_sessions`' rows. */
+export interface WorkoutPage {
+  hasMore: boolean;
+  total: number;
+  workouts: SessionPage["sessions"];
+}
+
 /** A two-routine plan: Day A (both exercises), Day B (the second one). */
 export const planInput = (
   [first, second]: readonly [ExerciseRow, ExerciseRow],

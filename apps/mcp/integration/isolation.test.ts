@@ -25,6 +25,7 @@ import type {
   SessionDetail,
   SessionPage,
   TestUser,
+  WorkoutPage,
 } from "./setup.js";
 
 /**
@@ -144,6 +145,39 @@ describe("cross-user isolation against the local stack", () => {
         sessionId: session.id,
       })
     ).resolves.toBeTypeOf("string");
+  });
+
+  // The Workout tools do what the old session tools above do (ADR 0036)
+  it.each([
+    ["delete_workout", () => ({ workoutId: session.id })],
+    ["finish_workout", () => ({ workoutId: session.id })],
+    ["get_workout", () => ({ workoutId: session.id })],
+    ["remove_set_from_workout", () => ({ setId: ownerSetId() })],
+    [
+      "set_workout_set_note",
+      () => ({
+        expectedNote: OWNER_SET_NOTE,
+        note: "Hijacked",
+        setId: ownerSetId(),
+      }),
+    ],
+    ["start_workout", () => ({ routineId: plan.routines[1]?.id })],
+  ])(
+    "finds nothing of the owner's for another user in %s",
+    async (name, args) => {
+      await expect(callError(intruder, name, args())).resolves.toContain(
+        "not found"
+      );
+    }
+  );
+
+  it("lists none of the owner's workouts for another user", async () => {
+    await expect(
+      callOk<WorkoutPage>(intruder, "list_workouts")
+    ).resolves.toMatchObject({ total: 0, workouts: [] });
+    await expect(
+      callOk<WorkoutPage>(owner, "list_workouts")
+    ).resolves.toMatchObject({ total: 1, workouts: [{ id: session.id }] });
   });
 
   it("keeps each user's Exercise notes separate", async () => {

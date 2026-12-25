@@ -12,12 +12,12 @@ import {
   exerciseNote,
   LIBRARY_OUTAGE,
   noted,
-  servicesSession,
+  servicesWorkout,
   recordingReporter,
-  SESSION_ID,
   SQUAT,
   TEST_SUPABASE_URL,
   testLibrary,
+  WORKOUT_ID,
 } from "./harness.js";
 import type { ToolOutcome } from "./harness.js";
 
@@ -399,10 +399,8 @@ describe("get_exercise", () => {
 
 describe("get_exercise_history", () => {
   const entry = {
-    finished_at: "2026-10-01T11:00:00+00:00",
+    id: "we-1",
     plan: { id: "plan", name: "Plan" },
-    session_exercise_id: "wse-1",
-    session_id: SESSION_ID,
     sets: [
       {
         id: "s1",
@@ -425,14 +423,18 @@ describe("get_exercise_history", () => {
         weight_recommended: 75,
       },
     ],
-    started_at: "2026-10-01T10:00:00+00:00",
     routine: { id: "routine", name: "Day A" },
+    workout: {
+      finished_at: "2026-10-01T11:00:00+00:00",
+      id: WORKOUT_ID,
+      started_at: "2026-10-01T10:00:00+00:00",
+    },
   };
 
-  /** A pull-up session: logged reps, no weight, and no targets. */
+  /** A pull-up workout: logged reps, no weight, and no targets. */
   const bodyweightEntry = {
     ...entry,
-    session_exercise_id: "wse-2",
+    id: "we-2",
     sets: [
       {
         id: "s3",
@@ -451,7 +453,7 @@ describe("get_exercise_history", () => {
     const getExerciseHistory = vi
       .fn<UserServices["getExerciseHistory"]>()
       .mockResolvedValue(
-        noted({ entries: [servicesSession(entry)], total: 1 })
+        noted({ entries: [servicesWorkout(entry)], total: 1 })
       );
 
     const client = await connectWithServices({ getExerciseHistory });
@@ -480,7 +482,7 @@ describe("get_exercise_history", () => {
       .fn<UserServices["getExerciseHistory"]>()
       .mockResolvedValue(
         noted({
-          entries: [servicesSession(bodyweightEntry), servicesSession(entry)],
+          entries: [servicesWorkout(bodyweightEntry), servicesWorkout(entry)],
           total: 2,
         })
       );
@@ -504,7 +506,7 @@ describe("get_exercise_history", () => {
     const getExerciseHistory = vi
       .fn<UserServices["getExerciseHistory"]>()
       .mockResolvedValue(
-        noted({ entries: [servicesSession(entry)], total: 1 }, [
+        noted({ entries: [servicesWorkout(entry)], total: 1 }, [
           exerciseNote(SQUAT.slug, "Heels on plates"),
           exerciseNote(BENCH.slug, "Seat on hole 4"),
         ])
@@ -527,7 +529,7 @@ describe("get_exercise_history", () => {
       {
         getExerciseHistory: () =>
           Promise.resolve(
-            noted({ entries: [servicesSession(entry)], total: 1 }, [
+            noted({ entries: [servicesWorkout(entry)], total: 1 }, [
               exerciseNote(BENCH.slug, "Seat on hole 4"),
             ])
           ),
@@ -552,7 +554,7 @@ describe("get_exercise_history", () => {
     const client = await connectWithServices({
       getExerciseHistory: () =>
         Promise.resolve(
-          noted({ entries: [servicesSession(entry)], total: 1 }, [
+          noted({ entries: [servicesWorkout(entry)], total: 1 }, [
             exerciseNote(BENCH.slug, "Seat on hole 4"),
             exerciseNote("barbell-bench-press", "Old seat"),
           ])

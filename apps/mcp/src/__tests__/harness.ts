@@ -2,17 +2,17 @@ import { BUNDLE_VERSION } from "@fitme/library-bundle";
 import type { BundleExercise, LibraryBundle } from "@fitme/library-bundle";
 import { createLibrary } from "@fitme/library-bundle/library";
 import type { Library } from "@fitme/library-bundle/library";
+import type { ExerciseHistoryEntry } from "@fitme/services/exercise-history";
 import type { ExerciseNote } from "@fitme/services/exercise-notes";
-import type { ExerciseHistoryEntry } from "@fitme/services/exercises";
 import type {
   PlanDetailWithRoutines,
   PlanSummaryWithRoutines,
 } from "@fitme/services/plans";
 import type {
-  StartWorkoutSessionResult,
-  WorkoutSessionDetail,
-  WorkoutSessionSummary,
-} from "@fitme/services/workout-sessions";
+  StartWorkoutResult,
+  WorkoutDetail,
+  WorkoutSummary,
+} from "@fitme/services/workouts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { CallToolRequest } from "@modelcontextprotocol/sdk/types.js";
@@ -23,7 +23,7 @@ import { createMcpServer } from "../server.js";
 import type { Noted, UserServices } from "../services.js";
 
 export const PLAN_ID = "11111111-1111-4111-8111-111111111111";
-export const SESSION_ID = "22222222-2222-4222-8222-222222222222";
+export const WORKOUT_ID = "22222222-2222-4222-8222-222222222222";
 export const SET_ID = "33333333-3333-4333-8333-333333333333";
 export const ROUTINE_ID = "44444444-4444-4444-8444-444444444444";
 
@@ -142,40 +142,40 @@ export const servicesPlan = <P extends { routines: object[] }>(
   // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
   plan as AnsweredAs<P, PlanAnswer<P>>;
 
-/** A Workout Session as the services answer it, in full, a summary or an Exercise history entry. */
-type SessionAnswer<S> = S extends { exercises: unknown }
-  ? WorkoutSessionDetail
-  : S extends { session_exercise_id: unknown }
+/** A Workout as the services answer it, in full, a summary or an Exercise history entry. */
+type WorkoutAnswer<W> = W extends { exercises: unknown }
+  ? WorkoutDetail
+  : W extends { workout: unknown }
     ? ExerciseHistoryEntry
-    : WorkoutSessionSummary;
+    : WorkoutSummary;
 
 /**
- * A Workout Session (in full, a summary or an Exercise history entry) as the
- * services answer it: its Routine under `routine` (ADR 0029).
+ * A Workout (in full, a summary or an Exercise history entry) as the services
+ * answer it: its Routine under `routine` (ADR 0029).
  */
-export const servicesSession = <S extends { routine: unknown }>(
-  session: S
-): AnsweredAs<S, SessionAnswer<S>> =>
+export const servicesWorkout = <W extends { routine: unknown }>(
+  workout: W
+): AnsweredAs<W, WorkoutAnswer<W>> =>
   // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
-  session as AnsweredAs<S, SessionAnswer<S>>;
+  workout as AnsweredAs<W, WorkoutAnswer<W>>;
 
 type RefusedStart = Extract<
-  StartWorkoutSessionResult,
-  { status: "session_in_progress" }
+  StartWorkoutResult,
+  { status: "workout_in_progress" }
 >;
 
 /**
- * A start refused while another Workout Session is open, as the services
+ * A start refused while another Workout is open, as the services
  * answer it: its Routine's name under `routineName` (ADR 0029).
  */
 export const servicesRefusedStart = (
-  sessionId: string,
+  workoutId: string,
   routineName: string | null
 ) => {
   const refused = {
     routineName,
-    sessionId,
-    status: "session_in_progress" as const,
+    status: "workout_in_progress" as const,
+    workoutId,
   };
 
   // SAFETY: see AnsweredAs; the tools read nothing but the Routine names
@@ -200,20 +200,20 @@ export const fakeServices = (faked: Partial<UserServices>): UserServices => ({
   activatePlan: notFaked("activatePlan"),
   createPlan: notFaked("createPlan"),
   deletePlan: notFaked("deletePlan"),
-  deleteWorkoutSession: notFaked("deleteWorkoutSession"),
-  finishWorkoutSession: notFaked("finishWorkoutSession"),
+  deleteWorkout: notFaked("deleteWorkout"),
+  finishWorkout: notFaked("finishWorkout"),
   getExerciseHistory: notFaked("getExerciseHistory"),
   getPlan: notFaked("getPlan"),
   getProfile: notFaked("getProfile"),
-  getWorkoutSession: notFaked("getWorkoutSession"),
+  getWorkout: notFaked("getWorkout"),
   listExerciseNotes: notFaked("listExerciseNotes"),
   listPlans: notFaked("listPlans"),
-  listWorkoutSessions: notFaked("listWorkoutSessions"),
+  listWorkouts: notFaked("listWorkouts"),
   logSet: notFaked("logSet"),
-  removeSetFromWorkoutSession: notFaked("removeSetFromWorkoutSession"),
+  removeSetFromWorkout: notFaked("removeSetFromWorkout"),
   setExerciseNote: notFaked("setExerciseNote"),
-  setWorkoutSessionSetNote: notFaked("setWorkoutSessionSetNote"),
-  startWorkoutSession: notFaked("startWorkoutSession"),
+  setWorkoutSetNote: notFaked("setWorkoutSetNote"),
+  startWorkout: notFaked("startWorkout"),
   updatePlan: notFaked("updatePlan"),
   ...faked,
 });

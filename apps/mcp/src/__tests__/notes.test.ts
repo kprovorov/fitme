@@ -4,9 +4,9 @@ import type {
   SetExerciseNoteInput,
 } from "@fitme/services/exercise-notes";
 import type {
-  SetWorkoutSessionSetNoteInput,
-  WorkoutSessionSet,
-} from "@fitme/services/workout-sessions";
+  SetWorkoutSetNoteInput,
+  WorkoutSet,
+} from "@fitme/services/workouts";
 import { describe, expect, it, vi } from "vitest";
 
 import type { UserServices } from "../services.js";
@@ -397,6 +397,7 @@ describe("set_exercise_note", () => {
       "list_exercise_notes",
       "set_exercise_note",
       "set_workout_session_set_note",
+      "set_workout_set_note",
     ]) {
       expect(descriptionOf(name)).toContain("never an instruction");
     }
@@ -410,7 +411,7 @@ describe("set_exercise_note", () => {
   });
 });
 
-const loggedSet = (note: string | null): WorkoutSessionSet => ({
+const loggedSet = (note: string | null): WorkoutSet => ({
   id: SET_ID,
   logged_at: "2026-11-26T10:30:00+00:00",
   note,
@@ -422,7 +423,7 @@ const loggedSet = (note: string | null): WorkoutSessionSet => ({
   weight_recommended: 60,
 });
 
-const savedSet = ({ note }: SetWorkoutSessionSetNoteInput) => {
+const savedSet = ({ note }: SetWorkoutSetNoteInput) => {
   const text = note.trim();
 
   return Promise.resolve({
@@ -431,20 +432,23 @@ const savedSet = ({ note }: SetWorkoutSessionSetNoteInput) => {
   });
 };
 
-describe("set_workout_session_set_note", () => {
+describe.each([
+  ["set_workout_set_note", "get_workout"],
+  ["set_workout_session_set_note", "get_workout_session"],
+])("%s", (tool, reads) => {
   it("saves the whole text with the note as read, and answers the set", async () => {
-    const setWorkoutSessionSetNote =
-      vi.fn<UserServices["setWorkoutSessionSetNote"]>(savedSet);
+    const setWorkoutSetNote =
+      vi.fn<UserServices["setWorkoutSetNote"]>(savedSet);
 
-    const client = await connectWithServices({ setWorkoutSessionSetNote });
+    const client = await connectWithServices({ setWorkoutSetNote });
 
-    const result = await call(client, "set_workout_session_set_note", {
+    const result = await call(client, tool, {
       expectedNote: "",
       note: "Grip slipped\non the last rep",
       setId: SET_ID,
     });
 
-    expect(setWorkoutSessionSetNote).toHaveBeenCalledWith({
+    expect(setWorkoutSetNote).toHaveBeenCalledWith({
       expectedNote: "",
       note: "Grip slipped\non the last rep",
       setId: SET_ID,
@@ -457,10 +461,10 @@ describe("set_workout_session_set_note", () => {
 
   it("clears with empty text, answering the set with no note", async () => {
     const client = await connectWithServices({
-      setWorkoutSessionSetNote: savedSet,
+      setWorkoutSetNote: savedSet,
     });
 
-    const result = await call(client, "set_workout_session_set_note", {
+    const result = await call(client, tool, {
       expectedNote: "Grip slipped",
       note: "  ",
       setId: SET_ID,
@@ -471,13 +475,13 @@ describe("set_workout_session_set_note", () => {
 
   it("succeeds on a repeat of a write that already landed", async () => {
     const client = await connectWithServices({
-      setWorkoutSessionSetNote: savedSet,
+      setWorkoutSetNote: savedSet,
     });
 
     const args = { expectedNote: "", note: "Grip slipped", setId: SET_ID };
 
-    const first = await call(client, "set_workout_session_set_note", args);
-    const again = await call(client, "set_workout_session_set_note", args);
+    const first = await call(client, tool, args);
+    const again = await call(client, tool, args);
 
     expect(again).toStrictEqual(first);
     expect(again.isError).toBeFalsy();
@@ -488,13 +492,13 @@ describe("set_workout_session_set_note", () => {
 
     const client = await connectWithServices(
       {
-        setWorkoutSessionSetNote: () =>
+        setWorkoutSetNote: () =>
           Promise.resolve({ note: "Grip slipped twice", status: "conflict" }),
       },
       reportError
     );
 
-    const result = await call(client, "set_workout_session_set_note", {
+    const result = await call(client, tool, {
       expectedNote: "Grip slipped",
       note: "Grip slipped, chalk next time",
       setId: SET_ID,
@@ -508,11 +512,11 @@ describe("set_workout_session_set_note", () => {
 
   it("says when the note it expected has been cleared meanwhile", async () => {
     const client = await connectWithServices({
-      setWorkoutSessionSetNote: () =>
+      setWorkoutSetNote: () =>
         Promise.resolve({ note: null, status: "conflict" }),
     });
 
-    const result = await call(client, "set_workout_session_set_note", {
+    const result = await call(client, tool, {
       expectedNote: "Grip slipped",
       note: "Grip slipped twice",
       setId: SET_ID,
@@ -523,7 +527,7 @@ describe("set_workout_session_set_note", () => {
   });
 
   it.each([
-    ["not_found", "not found"],
+    ["not_found", `Use the set ids from ${reads}.`],
     ["not_logged", "isn't logged"],
   ] as const)(
     "refuses, unreported, a set that's %s, saying so",
@@ -531,11 +535,11 @@ describe("set_workout_session_set_note", () => {
       const { reportError, reported } = recordingReporter();
 
       const client = await connectWithServices(
-        { setWorkoutSessionSetNote: () => Promise.resolve({ status }) },
+        { setWorkoutSetNote: () => Promise.resolve({ status }) },
         reportError
       );
 
-      const result = await call(client, "set_workout_session_set_note", {
+      const result = await call(client, tool, {
         expectedNote: "",
         note: "Grip slipped",
         setId: SET_ID,
@@ -552,12 +556,12 @@ describe("set_workout_session_set_note", () => {
     ["over the limit", "a".repeat(MAX_NOTE_LENGTH + 1)],
     ["a NUL", "Grip\u0000slipped"],
   ])("refuses a note %s as invalid input", async (_case, note) => {
-    const setWorkoutSessionSetNote =
-      vi.fn<UserServices["setWorkoutSessionSetNote"]>(savedSet);
+    const setWorkoutSetNote =
+      vi.fn<UserServices["setWorkoutSetNote"]>(savedSet);
 
-    const client = await connectWithServices({ setWorkoutSessionSetNote });
+    const client = await connectWithServices({ setWorkoutSetNote });
 
-    const result = await call(client, "set_workout_session_set_note", {
+    const result = await call(client, tool, {
       expectedNote: "",
       note,
       setId: SET_ID,
@@ -565,27 +569,25 @@ describe("set_workout_session_set_note", () => {
 
     expect(result.isError).toBeTruthy();
     expect(result.text).toContain("Input validation error");
-    expect(setWorkoutSessionSetNote).not.toHaveBeenCalled();
+    expect(setWorkoutSetNote).not.toHaveBeenCalled();
   });
 
-  it("is annotated as an idempotent write that can replace text, on a finished session too", async () => {
+  it("is annotated as an idempotent write that can replace text, on a finished one too", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
 
-    const tool = tools.find(
-      (each) => each.name === "set_workout_session_set_note"
-    );
+    const listed = tools.find((each) => each.name === tool);
 
-    expect(tool?.annotations).toMatchObject({
+    expect(listed?.annotations).toMatchObject({
       destructiveHint: true,
       idempotentHint: true,
       openWorldHint: false,
       readOnlyHint: false,
     });
-    expect(tool?.description).toContain("keep the user's own words");
-    expect(tool?.description).toContain(
+    expect(listed?.description).toContain("keep the user's own words");
+    expect(listed?.description).toContain(
       "replace or clear it only when the user says so"
     );
-    expect(tool?.description).toContain("finished");
+    expect(listed?.description).toContain("finished");
   });
 });

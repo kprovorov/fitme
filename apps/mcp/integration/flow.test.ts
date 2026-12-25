@@ -3,7 +3,7 @@
 import { muscleGroups } from "@fitme/core";
 import type { MuscleGroup } from "@fitme/core";
 import { asUser, profiles } from "@fitme/db";
-import type { ExerciseHistoryPage } from "@fitme/services/exercises";
+import type { ExerciseHistoryPage } from "@fitme/services/exercise-history";
 import type { ProfileWithUnits } from "@fitme/services/profile";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -493,7 +493,6 @@ describe("plan and routine flow against the local stack", () => {
     expect(history.entries).toStrictEqual([
       expect.objectContaining({
         plan: { id: plan.id, name: plan.name },
-        session_id: session.id,
         sets: [
           expect.objectContaining({
             note: "Grip slipped\non rep 7",
@@ -501,6 +500,7 @@ describe("plan and routine flow against the local stack", () => {
             weight_completed: 62.5,
           }),
         ],
+        workout: expect.objectContaining({ id: session.id }),
       }),
     ]);
   });

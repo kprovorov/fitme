@@ -12,7 +12,7 @@ import {
   withServices,
 } from "./helpers.js";
 import {
-  EXERCISE_NOTE_NOTE,
+  OLD_EXERCISE_NOTE_NOTE,
   namedPlan,
   requireKnownSlugs,
   routineSlugs,
@@ -54,7 +54,7 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     "get_plan",
     {
       annotations: READ_ONLY,
-      description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout_session needs. ${ROUTINE_NOTE} ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
+      description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout_session needs. ${ROUTINE_NOTE} ${OLD_EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
       inputSchema: { planId: planIdSchema },
       title: "Get plan",
     },
