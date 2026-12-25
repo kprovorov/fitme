@@ -17,7 +17,7 @@ import { Text } from "~/components/ui/text";
 import WorkoutSessionSummaryView from "~/components/views/workout-session-summary-view";
 import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { useHeaderItemColors } from "~/hooks/header-item-colors";
-import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useWorkoutQuery } from "~/hooks/queries/workouts";
 import { isCelebration } from "~/lib/workout-summary";
 import type { SummaryParams } from "~/lib/workout-summary";
 
@@ -114,10 +114,8 @@ const WorkoutSessionSummaryScreen = () => {
     error,
     isError,
     refetch,
-  } = useWorkoutSessionQuery({
-    variables: {
-      sessionId: workoutId,
-    },
+  } = useWorkoutQuery({
+    variables: { workoutId },
   });
 
   const retry = useCallback(() => {

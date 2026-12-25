@@ -11,10 +11,10 @@ import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
 import {
   LIFETIME_TOTALS_QUERY_KEY,
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-  useWorkoutSessionHistoryQuery,
-  useWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
+  OPEN_WORKOUT_QUERY_KEY,
+  useWorkoutHistoryQuery,
+  useWorkoutQuery,
+} from "~/hooks/queries/workouts";
 import { measurementSystemOf } from "~/lib/profile";
 import { publicApi } from "~/lib/public-api";
 import { isStillWriteStarter } from "~/lib/write-answers";
@@ -24,7 +24,7 @@ import type { WriteStarter } from "~/lib/write-answers";
  * Every query whose answer carries a weight. Switching the measurement system
  * converts every stored height and weight on the server, so each of these is
  * in the old unit until it has been read again. Each key is a base key, which
- * matches every one of that query's variables, so a Plan or Workout Session of
+ * matches every one of that query's variables, so a Plan or Workout of
  * any id is covered. The Profile is not here: it holds the unit the Screens
  * taking their unit from it show, so the switch shows it first (the PATCH
  * answer, or the Profile read again when there was none), before asking for
@@ -35,11 +35,11 @@ const WEIGHED_QUERY_KEYS: QueryKey[] = [
   PLANS_QUERY_KEY,
   // A Plan's screen and the Routine screen, which picks its Routine from it.
   usePlanQuery.getKey(),
-  // The Workout Session screens, the Exercise screen and the Summary alike.
-  useWorkoutSessionQuery.getKey(),
-  // No weight of its own yet, but it answers from a Workout Session summary.
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-  useWorkoutSessionHistoryQuery.getKey(),
+  // The Workout screens, the Exercise screen and the Summary alike.
+  useWorkoutQuery.getKey(),
+  // No weight of its own yet, but it answers from a Workout summary.
+  OPEN_WORKOUT_QUERY_KEY,
+  useWorkoutHistoryQuery.getKey(),
   EXERCISE_HISTORY_QUERY_KEY,
   // Profile's Lifetime totals: their volume.
   LIFETIME_TOTALS_QUERY_KEY,
@@ -137,7 +137,7 @@ const consumePendingWeighedRefresh = (
  * left mislabelled by that. A sign-out clears every weighed query with it. A
  * collection only happens with no observer left, and a Screen that takes its
  * unit from the Profile is one (the sets tables, the Exercise history, Home),
- * so none is mounted; the Screens that don't (History, a Workout Session)
+ * so none is mounted; the Screens that don't (History, a Workout)
  * read their `weight_unit` from the same answer as their numbers, so those
  * two can never disagree.
  */

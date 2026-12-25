@@ -320,7 +320,7 @@ describe("wholePlanNumber", () => {
 describe("newPlanDraft", () => {
   const nameFor = (letter: string) => `Routine ${letter}`;
 
-  it("starts on one empty lettered Routine per weekly session", () => {
+  it("starts on one empty lettered Routine per workout a week", () => {
     const draft = newPlanDraft({
       frequency: 3,
       name: "Full body",

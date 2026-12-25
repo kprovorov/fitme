@@ -9,10 +9,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { Text } from "~/components/ui/text";
 import { shownExercise } from "~/hooks/queries/library";
 import type { ShownExercise } from "~/hooks/queries/library";
-import type {
-  WorkoutSession,
-  WorkoutSessionExercise,
-} from "~/hooks/queries/workout-sessions";
+import type { Workout, WorkoutExercise } from "~/hooks/queries/workouts";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 import { spokenPersonalRecords } from "~/lib/personal-records";
@@ -39,9 +36,9 @@ interface WorkoutSessionSummaryExerciseRowProps {
   planId: string | null;
   routineId: string | null;
   sessionId: string;
-  workoutSessionExercise: WorkoutSessionExercise;
+  workoutSessionExercise: WorkoutExercise;
   /** The unit the session's weights are in. */
-  weightUnit: WorkoutSession["weight_unit"];
+  weightUnit: Workout["weight_unit"];
 }
 
 /**

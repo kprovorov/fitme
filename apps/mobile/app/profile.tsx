@@ -10,8 +10,8 @@ import ProfileView from "~/components/profile/profile-view";
 import { useActivePlanQuery } from "~/hooks/queries/plans";
 import {
   LIFETIME_TOTALS_QUERY_KEY,
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-} from "~/hooks/queries/workout-sessions";
+  OPEN_WORKOUT_QUERY_KEY,
+} from "~/hooks/queries/workouts";
 
 const IS_E2E = process.env.EXPO_PUBLIC_E2E_ENABLED === "true";
 
@@ -44,7 +44,7 @@ const ProfileScreen = () => {
       // rests on: none is retried, so a failed one recovers here.
       queryClient.refetchQueries({ queryKey: LIFETIME_TOTALS_QUERY_KEY }),
       queryClient.refetchQueries({
-        queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+        queryKey: OPEN_WORKOUT_QUERY_KEY,
       }),
       queryClient.refetchQueries({ queryKey: useActivePlanQuery.getKey() }),
     ]);

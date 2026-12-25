@@ -7,9 +7,9 @@ import {
   useHiddenSets,
   withAddedSetsOf,
 } from "~/hooks/added-sets";
-import type { WorkoutSessionSet } from "~/hooks/queries/workout-sessions";
+import type { WorkoutSet } from "~/hooks/queries/workouts";
 
-/** A row of a Workout Session Exercise's sets table. */
+/** A row of a Workout Exercise's sets table. */
 export interface ShownSet {
   /** The set's id, or the added set's while it isn't saved. */
   id: string;
@@ -20,19 +20,19 @@ export interface ShownSet {
   number: number;
   order: number;
   /** `null` for an added set not logged yet. */
-  set: WorkoutSessionSet | null;
+  set: WorkoutSet | null;
 }
 
-const NO_SETS: readonly WorkoutSessionSet[] = [];
+const NO_SETS: readonly WorkoutSet[] = [];
 
 /**
- * The sets shown for a Workout Session Exercise, numbered by position: the
+ * The sets shown for a Workout Exercise, numbered by position: the
  * saved ones by their `order`, then the added ones not logged yet (none in a
- * finished Workout Session).
+ * finished Workout).
  */
 export const useShownSets = (
   exerciseId: string,
-  sets: readonly WorkoutSessionSet[] = NO_SETS,
+  sets: readonly WorkoutSet[] = NO_SETS,
   isReadOnly = false
 ): ShownSet[] => {
   const addedSets = useAddedSets(exerciseId);

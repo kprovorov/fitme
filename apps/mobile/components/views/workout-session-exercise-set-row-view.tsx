@@ -11,29 +11,25 @@ import { SET_NOTE_SENTRY_LABEL, SetNote } from "~/components/notes/set-note";
 import { SymbolImage } from "~/components/symbol-image";
 import type { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import { dropGoneAddedSet } from "~/hooks/added-sets";
-import { hasMovedOnFrom } from "~/hooks/ended-workout-session";
+import { hasMovedOnFrom } from "~/hooks/ended-workout";
 import { reportWorkoutSetTracked } from "~/hooks/finish-workout-suggestion";
 import { useNoteRateLimitWait } from "~/hooks/note-editing";
 import { useOpenSetNote } from "~/hooks/open-set-note";
 import {
-  useCreateWorkoutSessionExerciseSetMutation,
+  useCreateWorkoutExerciseSetMutation,
   useIsSavingSet,
-  useUpdateWorkoutSessionExerciseSetMutation,
-} from "~/hooks/queries/workout-session-exercise-sets";
-import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
-import {
-  useWorkoutSessionQuery,
-  WORKOUT_SESSION_QUERY_KEY,
-} from "~/hooks/queries/workout-sessions";
+  useUpdateWorkoutExerciseSetMutation,
+} from "~/hooks/queries/workout-exercise-sets";
+import type { SavedWorkoutExerciseSet } from "~/hooks/queries/workout-exercise-sets";
+import { useWorkoutQuery, WORKOUT_QUERY_KEY } from "~/hooks/queries/workouts";
 import type {
   PreviousSet,
-  WorkoutSession,
-  WorkoutSessionSet,
-} from "~/hooks/queries/workout-sessions";
-import { hasRefusingSessionEnded } from "~/hooks/refused-session-write";
+  Workout,
+  WorkoutSet,
+} from "~/hooks/queries/workouts";
+import { hasRefusingWorkoutEnded } from "~/hooks/refused-workout-write";
 import { analytics } from "~/lib/analytics";
 import { useI18n } from "~/lib/i18n";
-import { isWorkoutFinishedRefusal } from "~/lib/session-edit-failure";
 import {
   describeSetTarget,
   formatSetTarget,
@@ -41,6 +37,7 @@ import {
 } from "~/lib/set-inputs";
 import { showToast } from "~/lib/toast";
 import { cn } from "~/lib/utils";
+import { isWorkoutFinishedRefusal } from "~/lib/workout-edit-failure";
 import { signedInUserId } from "~/lib/write-answers";
 
 import WorkoutSessionExerciseSetForm, {
@@ -72,16 +69,16 @@ interface WorkoutSessionExerciseSetRowViewProps {
   /** The row's number: its position in the Exercise, never the stored `order`. */
   number: number;
   /** Called once logging a set not saved yet has created it. */
-  onSetCreated?: (set: SavedWorkoutSessionExerciseSet) => void;
+  onSetCreated?: (set: SavedWorkoutExerciseSet) => void;
   /**
    * Removes the row's set; swiping it left, or VoiceOver's action, calls it,
    * once the User has confirmed for a logged set. `logged` is whether it was
    * when the User acted, and `saved` what logging it on this row answered,
    * which the read may not have yet. None in a finished Workout Session.
    */
-  onRemove?: (logged: boolean, saved?: SavedWorkoutSessionExerciseSet) => void;
+  onRemove?: (logged: boolean, saved?: SavedWorkoutExerciseSet) => void;
   /** Called once a set is logged for the first time (not on edits). */
-  onSetLogged?: (set: SavedWorkoutSessionExerciseSet) => void;
+  onSetLogged?: (set: SavedWorkoutExerciseSet) => void;
   /**
    * What the User did in the set with this row's number last time, shown in
    * place of the target; the target shows without one.
@@ -95,11 +92,11 @@ interface WorkoutSessionExerciseSetRowViewProps {
   sessionId: string;
   /** The User's weight unit, for the second cell. */
   weightLabel: string | undefined;
-  workoutSessionExerciseSet: WorkoutSessionSet | null;
+  workoutSessionExerciseSet: WorkoutSet | null;
 }
 
 const getSetValues = (
-  set: WorkoutSessionSet | null,
+  set: WorkoutSet | null,
   initialValues: { reps: number; weight: number } | undefined
 ) => ({
   repsCompleted: set?.reps_completed ?? null,
@@ -114,7 +111,7 @@ const getSetValues = (
  */
 const formatComparedSet = (
   previousSet: PreviousSet | undefined,
-  set: WorkoutSessionSet | null,
+  set: WorkoutSet | null,
   weightLabel: string | undefined,
   i18n: ReturnType<typeof useI18n>
 ) => {
@@ -139,7 +136,7 @@ const formatComparedSet = (
  */
 const describeComparedSet = (
   previousSet: PreviousSet | undefined,
-  set: WorkoutSessionSet | null,
+  set: WorkoutSet | null,
   weightLabel: string | undefined,
   i18n: ReturnType<typeof useI18n>
 ) => {
@@ -309,7 +306,7 @@ const useLoggedSetNote = ({
   number: number;
   readOnly: boolean;
   savedSetId: string | null;
-  set: WorkoutSessionSet | null;
+  set: WorkoutSet | null;
 }) => {
   const { t } = useTranslation();
   const setId = isDone ? (set?.id ?? savedSetId) : null;
@@ -380,7 +377,7 @@ const useLoggedSetNote = ({
 const useSetSaveError = (
   exerciseId: string,
   exerciseName: string,
-  workoutSessionExerciseSet: WorkoutSessionSet | null,
+  workoutSessionExerciseSet: WorkoutSet | null,
   sessionId: string
 ) => {
   const { t } = useTranslation();
@@ -414,7 +411,7 @@ const useSetSaveError = (
   // the phone's own copy would keep its row.
   const dropIfRead = () => {
     const read = queryClient.getQueryState(
-      useWorkoutSessionQuery.getKey({ sessionId })
+      useWorkoutQuery.getKey({ workoutId: sessionId })
     );
 
     // A failed read, or one that never ran, leaves it invalidated.
@@ -427,7 +424,7 @@ const useSetSaveError = (
   // the row stays with its error.
   const rereadSession = async () => {
     await queryClient.invalidateQueries({
-      queryKey: useWorkoutSessionQuery.getKey({ sessionId }),
+      queryKey: useWorkoutQuery.getKey({ workoutId: sessionId }),
     });
     dropIfRead();
   };
@@ -444,8 +441,8 @@ const useSetSaveError = (
     // screens moved on, it reads finished, or its read was dropped as
     // gone), whatever the failure: no retry could land.
     if (!isShown.current) {
-      const read = queryClient.getQueryData<WorkoutSession>(
-        useWorkoutSessionQuery.getKey({ sessionId })
+      const read = queryClient.getQueryData<Workout>(
+        useWorkoutQuery.getKey({ workoutId: sessionId })
       );
 
       if (!read || read.finished_at || hasMovedOnFrom(queryClient, sessionId)) {
@@ -492,7 +489,7 @@ const useSetSaveError = (
       (isGone && !isShown.current)
     ) {
       void (async () => {
-        if (await hasRefusingSessionEnded(queryClient, sessionId, error)) {
+        if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
           return;
         }
 
@@ -501,8 +498,8 @@ const useSetSaveError = (
 
           // The Exercise removed (the User's own doing, on the cards): its
           // set went with it, which is no failure to report.
-          const read = queryClient.getQueryData<WorkoutSession>(
-            useWorkoutSessionQuery.getKey({ sessionId })
+          const read = queryClient.getQueryData<Workout>(
+            useWorkoutQuery.getKey({ workoutId: sessionId })
           );
 
           if (read && !read.exercises.some(({ id }) => id === exerciseId)) {
@@ -555,9 +552,7 @@ const WorkoutSessionExerciseSetRowView = ({
   const previousRepsCompleted = useRef<number | null>(null);
 
   // What the last save on this row answered.
-  const lastSaved = useRef<SavedWorkoutSessionExerciseSet | undefined>(
-    undefined
-  );
+  const lastSaved = useRef<SavedWorkoutExerciseSet | undefined>(undefined);
 
   // Whether the set is logged comes from the data, so a change made elsewhere
   // (a refetch, Arnold) shows up here. `justLogged` bridges the moment
@@ -597,15 +592,15 @@ const WorkoutSessionExerciseSetRowView = ({
 
   // Shared by both saves: the set is logged, so lock the row and refresh.
   const handleSaved = (
-    set: SavedWorkoutSessionExerciseSet,
+    set: SavedWorkoutExerciseSet,
     previousReps: number | null
   ) => {
     lastSaved.current = set;
     setSavedSetId(set.id);
     reportWorkoutSetTracked({
       previousRepsCompleted: previousReps,
-      sessionId,
       set,
+      workoutId: sessionId,
     });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSaveError(null);
@@ -614,7 +609,7 @@ const WorkoutSessionExerciseSetRowView = ({
     trackSetCompleted();
 
     void queryClient.invalidateQueries({
-      queryKey: WORKOUT_SESSION_QUERY_KEY,
+      queryKey: WORKOUT_QUERY_KEY,
     });
 
     void queryClient.invalidateQueries({
@@ -627,13 +622,13 @@ const WorkoutSessionExerciseSetRowView = ({
   };
 
   const { mutate: updateWorkoutSessionExerciseSet } =
-    useUpdateWorkoutSessionExerciseSetMutation({
+    useUpdateWorkoutExerciseSetMutation({
       onError: handleSaveError,
       onSuccess: (set) => handleSaved(set, previousRepsCompleted.current),
     });
 
   const { mutate: createWorkoutSessionExerciseSet } =
-    useCreateWorkoutSessionExerciseSetMutation({
+    useCreateWorkoutExerciseSetMutation({
       onError: handleSaveError,
       onSuccess: (set) => {
         handleSaved(set, null);

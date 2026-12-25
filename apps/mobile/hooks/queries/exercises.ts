@@ -7,12 +7,12 @@ import { publicApi } from "~/lib/public-api";
 /**
  * A page of the User's history for one Exercise, as
  * `GET /v1/workout-exercises` answers it: its entries newest Workout
- * Session first, and the `weight_unit` their weights are in.
+ * first, and the `weight_unit` their weights are in.
  */
 export type ExerciseHistoryPage =
   components["schemas"]["WorkoutExerciseHistoryPage"];
 
-/** One time the Exercise appeared in one of the User's Workout Sessions. */
+/** One time the Exercise appeared in one of the User's Workouts. */
 export type ExerciseHistoryEntry =
   components["schemas"]["WorkoutExerciseHistoryEntry"];
 
@@ -32,7 +32,7 @@ export interface ExerciseHistoryVariables {
 
 /**
  * One page of the User's history for an Exercise through
- * `GET /v1/workout-exercises`: every Workout Session it appeared in,
+ * `GET /v1/workout-exercises`: every Workout it appeared in,
  * newest first, with its logged sets (a bodyweight set, which logs no weight,
  * included) and their targets. Rejects with an `ApiError`.
  */
@@ -60,7 +60,7 @@ export const fetchExerciseHistory = async (
 /**
  * The User's history for an Exercise, a page of `EXERCISE_HISTORY_PAGE_SIZE`
  * entries at a time as the screen scrolls near its end, newest Workout
- * Session first. A failed refresh keeps the pages already read; with none
+ * first. A failed refresh keeps the pages already read; with none
  * read the view shows its load error, and a 429 the wait (it is never
  * retried, so the User waits it out).
  */

@@ -14,7 +14,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
 import type { ShownExercise } from "~/hooks/queries/library";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import type { Workout } from "~/hooks/queries/workouts";
 import { cn } from "~/lib/utils";
 
 /** The thumbnail's side and corner radius (Figma's `ExerciseTab`). */
@@ -190,7 +190,7 @@ interface ExerciseTabsProps {
   onAdd?: () => void;
   /** Switches to another Workout Session Exercise. */
   onSelect: (exerciseId: string) => void;
-  workoutSession: WorkoutSession;
+  workoutSession: Workout;
 }
 
 /**

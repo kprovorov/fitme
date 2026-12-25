@@ -22,11 +22,11 @@ import SummaryNextRoutine from "~/components/workout-sessions/summary-next-routi
 import SummaryRecords from "~/components/workout-sessions/summary-records";
 import SummaryThisWeek from "~/components/workout-sessions/summary-this-week";
 import { shownExercise, useExercises } from "~/hooks/queries/library";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import type { Workout } from "~/hooks/queries/workouts";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
 import { useI18n } from "~/lib/i18n";
-import { sessionPersonalRecords } from "~/lib/personal-records";
+import { workoutPersonalRecords } from "~/lib/personal-records";
 
 import WorkoutSessionSummaryExerciseRow from "./workout-session-summary-exercise-row";
 import WorkoutSessionSummaryStat from "./workout-session-summary-stat";
@@ -57,7 +57,7 @@ const heroTone = (
 interface WorkoutSessionSummaryViewProps {
   /** Opened by the app's own Finish: the celebration, else the History entry. */
   isCelebration: boolean;
-  workoutSession: WorkoutSession;
+  workoutSession: Workout;
 }
 
 /**
@@ -94,7 +94,7 @@ const WorkoutSessionSummaryView = ({
   // so they draw with the rest of the screen: the same rows History's
   // summaries carry. A first result is the baseline, so a first-ever session
   // earns none.
-  const records = sessionPersonalRecords(workoutSession);
+  const records = workoutPersonalRecords(workoutSession);
 
   const shownBySlug = useExercises([
     ...new Set([

@@ -49,7 +49,7 @@ import HomeView from "~/components/views/home-view";
 import { PlanUpdateSheetHost } from "~/components/workout-sessions/plan-update-sheet";
 import { closePlanUpdatePrompt } from "~/hooks/plan-update-prompt";
 import { useActivePlanQuery } from "~/hooks/queries/plans";
-import { useOpenWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
+import { useOpenWorkoutQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
@@ -379,7 +379,7 @@ jest.mock("~/components/ui/dialog", () => {
  */
 function HomeScreen() {
   const { data: plan } = useActivePlanQuery();
-  useOpenWorkoutSessionQuery();
+  useOpenWorkoutQuery();
 
   // This Week isn't what this suite checks: its values stay unread.
   return plan ? (

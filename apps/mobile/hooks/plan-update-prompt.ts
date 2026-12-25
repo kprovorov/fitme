@@ -3,14 +3,14 @@ import { useSyncExternalStore } from "react";
 import type { PlanUpdate } from "~/lib/plan-changes";
 
 /**
- * The "Update your plan?" question for a Workout Session that has just
+ * The "Update your plan?" question for a Workout that has just
  * finished. `onDone` opens its Summary, once the User has answered.
  */
 export interface PlanUpdatePrompt {
   onDone: () => void;
   /** What the Public API previewed, weights in its `weight_unit`. */
   preview: PlanUpdate;
-  sessionId: string;
+  workoutId: string;
 }
 
 let current: PlanUpdatePrompt | null = null;
@@ -33,7 +33,7 @@ const subscribe = (listener: () => void) => {
 const getSnapshot = () => current;
 
 /**
- * Asks the question. It lives outside the screen that finished the session:
+ * Asks the question. It lives outside the screen that finished the Workout:
  * the Routine card that finished it from Home is gone once the Plan refetches,
  * so `PlanUpdateSheetHost` (in the root layout) shows it.
  */
@@ -42,9 +42,9 @@ export const showPlanUpdatePrompt = (prompt: PlanUpdatePrompt): void => {
   emit();
 };
 
-/** Closes the question, if it's still the one for `sessionId`. */
-export const closePlanUpdatePrompt = (sessionId: string): void => {
-  if (current?.sessionId !== sessionId) {
+/** Closes the question, if it's still the one for `workoutId`. */
+export const closePlanUpdatePrompt = (workoutId: string): void => {
+  if (current?.workoutId !== workoutId) {
     return;
   }
 

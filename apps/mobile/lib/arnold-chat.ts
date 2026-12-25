@@ -264,7 +264,7 @@ const isEditTool = (toolName: string): toolName is ArnoldEditTool =>
  * The calls of the Conversation in which Arnold changed data the app reads
  * elsewhere, oldest first: a settled, successful call of one of
  * `ARNOLD_EDIT_TOOLS`, never one still running (a preliminary result), one
- * that failed, or its `{ error }` result (a finished Workout Session, a set
+ * that failed, or its `{ error }` result (a finished Workout, a set
  * already gone, a note that changed meanwhile), which changed nothing.
  */
 export const arnoldEdits = (messages: readonly ThreadMessage[]): ArnoldEdit[] =>

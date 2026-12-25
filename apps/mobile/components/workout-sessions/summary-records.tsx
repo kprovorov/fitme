@@ -6,7 +6,7 @@ import { SymbolImage } from "~/components/symbol-image";
 import { Card } from "~/components/ui/card";
 import { Separator } from "~/components/ui/separator";
 import { Text } from "~/components/ui/text";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import type { Workout } from "~/hooks/queries/workouts";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 import type { PersonalRecord } from "~/lib/personal-records";
@@ -29,7 +29,7 @@ interface SummaryRecordsProps {
   /** The session's records, in its Exercise order. */
   records: readonly PersonalRecord[];
   /** The unit the session's weights are in. */
-  weightUnit: WorkoutSession["weight_unit"];
+  weightUnit: Workout["weight_unit"];
 }
 
 /**

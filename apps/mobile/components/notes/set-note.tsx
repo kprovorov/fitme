@@ -7,12 +7,12 @@ import { AccessibilityInfo, Alert, Pressable, View } from "react-native";
 
 import { SET_NUMBER_COLUMN_CLASS } from "~/components/forms/workout-session-exercise-set-form";
 import { Text } from "~/components/ui/text";
-import { isSessionMovingOn } from "~/hooks/ending-workout-session";
-import { useSaveWorkoutSessionSetNoteMutation } from "~/hooks/mutations/workout-session-set-notes";
+import { isWorkoutMovingOn } from "~/hooks/ending-workout";
+import { useSaveWorkoutSetNoteMutation } from "~/hooks/mutations/workout-set-notes";
 import { useAskToDiscardNote } from "~/hooks/note-editing";
-import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
-import { hasRefusingSessionEnded } from "~/hooks/refused-session-write";
+import { useWorkoutQuery } from "~/hooks/queries/workouts";
+import type { Workout } from "~/hooks/queries/workouts";
+import { hasRefusingWorkoutEnded } from "~/hooks/refused-workout-write";
 import { useReportUnsavedNote } from "~/hooks/unsaved-notes";
 import {
   noteSaveFailureOf,
@@ -129,7 +129,7 @@ interface SetNoteEditorProps {
  * since the row may go with the read, and the session is read again; a 404
  * whose Workout Session has ended says nothing, its screens moving on. Cancel
  * and leaving with unsaved text ask first, but for its Workout Session's
- * screens moving on by themselves (`isSessionMovingOn`).
+ * screens moving on by themselves (`isWorkoutMovingOn`).
  */
 export const SetNoteEditor = ({
   note,
@@ -144,7 +144,7 @@ export const SetNoteEditor = ({
 }: SetNoteEditorProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { isPending, mutate } = useSaveWorkoutSessionSetNoteMutation();
+  const { isPending, mutate } = useSaveWorkoutSetNoteMutation();
   const [draft, setDraft] = useState(note ?? "");
   const [failure, setFailure] = useState<NoteSaveFailure | null>(null);
   const askToDiscard = useAskToDiscardNote();
@@ -159,11 +159,11 @@ export const SetNoteEditor = ({
   usePreventRemove(isChanged, ({ data, repeat }) => {
     // Finished, here (Finish moves on to its Summary) or elsewhere: unsaved
     // text goes, as the sets' unsaved input does.
-    const isFinished = !!queryClient.getQueryData<WorkoutSession>(
-      useWorkoutSessionQuery.getKey({ sessionId })
+    const isFinished = !!queryClient.getQueryData<Workout>(
+      useWorkoutQuery.getKey({ workoutId: sessionId })
     )?.finished_at;
 
-    if (isFinished || isSessionMovingOn(data.action)) {
+    if (isFinished || isWorkoutMovingOn(data.action)) {
       repeat();
     } else {
       askToDiscard(repeat);
@@ -190,7 +190,7 @@ export const SetNoteEditor = ({
   const refuse = useCallback(
     async (error: Error, shown: NoteSaveFailure) => {
       // Gone with its Workout Session: its screens move on, nothing to say.
-      if (await hasRefusingSessionEnded(queryClient, sessionId, error)) {
+      if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
         return;
       }
 
@@ -209,7 +209,7 @@ export const SetNoteEditor = ({
 
     setFailure(null);
     mutate(
-      { note: draft, sessionId, setId },
+      { note: draft, setId, workoutId: sessionId },
       {
         onError: (saveError) => {
           const shown = noteSaveFailureOf(saveError, "set");

@@ -19,7 +19,7 @@ import type { RefreshControlProps } from "react-native";
 import HomeScreen from "~/app/(tabs)/(home)/index";
 import HistoryScreen from "~/app/(tabs)/history/index";
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
-import { OPEN_WORKOUT_SESSION_QUERY_KEY } from "~/hooks/queries/workout-sessions";
+import { OPEN_WORKOUT_QUERY_KEY } from "~/hooks/queries/workouts";
 import {
   backend,
   FAKE_USER_ID,
@@ -192,9 +192,7 @@ describe("the Open Workout Session", () => {
     ).toBeTruthy();
     // One query answered all three, read through the Public API.
     expect(
-      queryClient
-        .getQueryCache()
-        .findAll({ queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY })
+      queryClient.getQueryCache().findAll({ queryKey: OPEN_WORKOUT_QUERY_KEY })
     ).toHaveLength(1);
     expect(fakePublicApi.count(LIST, IN_PROGRESS)).toBeGreaterThan(0);
   });
@@ -210,7 +208,7 @@ describe("the Open Workout Session", () => {
 
     await act(() =>
       queryClient.invalidateQueries({
-        queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+        queryKey: OPEN_WORKOUT_QUERY_KEY,
       })
     );
     await settle(queryClient);
@@ -237,7 +235,7 @@ describe("the Open Workout Session's failed reads", () => {
 
     await act(() =>
       queryClient.invalidateQueries({
-        queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+        queryKey: OPEN_WORKOUT_QUERY_KEY,
       })
     );
     await settle(queryClient);

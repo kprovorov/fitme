@@ -37,19 +37,16 @@ import SessionExerciseHeader from "~/components/workout-sessions/session-exercis
 import SessionUnavailable from "~/components/workout-sessions/session-unavailable";
 import { WorkoutSessionFinishSuggestion } from "~/components/workout-sessions/workout-session-finish-suggestion";
 import { useWithAddedSets, useWithoutRemovedSets } from "~/hooks/added-sets";
-import { useEndedWorkoutSession } from "~/hooks/ended-workout-session";
-import { isSessionMovingOn } from "~/hooks/ending-workout-session";
+import { useEndedWorkout } from "~/hooks/ended-workout";
+import { isWorkoutMovingOn } from "~/hooks/ending-workout";
 import {
   newPickerOpenerKey,
   useExerciseAddedListener,
 } from "~/hooks/exercise-picker-adds";
 import { useExercise, useExerciseDetailQuery } from "~/hooks/queries/library";
-import type { SavedWorkoutSessionExerciseSet } from "~/hooks/queries/workout-session-exercise-sets";
-import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
-import type {
-  WorkoutSession,
-  WorkoutSessionSet,
-} from "~/hooks/queries/workout-sessions";
+import type { SavedWorkoutExerciseSet } from "~/hooks/queries/workout-exercise-sets";
+import { useWorkoutQuery } from "~/hooks/queries/workouts";
+import type { Workout, WorkoutSet } from "~/hooks/queries/workouts";
 import { nextUnloggedSet, useShownSets } from "~/hooks/shown-sets";
 import type { ShownSet } from "~/hooks/shown-sets";
 import { UnsavedNotesProvider, useUnsavedNotes } from "~/hooks/unsaved-notes";
@@ -148,7 +145,7 @@ const useAddExercise = ({
 /** A Workout Session's Exercises, each with the sets it shows. */
 type ShownExercises = readonly {
   id: string;
-  sets: WorkoutSessionSet[];
+  sets: WorkoutSet[];
 }[];
 
 /**
@@ -177,11 +174,11 @@ const useRest = ({
   exerciseId: string;
   isFinished: boolean;
   shownSets: readonly ShownSet[];
-  workoutSession: WorkoutSession | undefined;
+  workoutSession: Workout | undefined;
 }) => {
   const [rest, setRest] = useState<Rest | null>(null);
   // The read a rest was started on, until the next one lands.
-  const [restReadOn, setRestReadOn] = useState<WorkoutSession | null>(null);
+  const [restReadOn, setRestReadOn] = useState<Workout | null>(null);
 
   // Its Exercises with the sets they show: blank added ones in, the ones
   // being removed out.
@@ -207,7 +204,7 @@ const useRest = ({
   const shownRest = isFinished ? null : rest;
 
   const handleSetLogged = useCallback(
-    (set: SavedWorkoutSessionExerciseSet, hasNextSet: boolean) => {
+    (set: SavedWorkoutExerciseSet, hasNextSet: boolean) => {
       if (
         isFinished ||
         !set.rest_recommended ||
@@ -282,13 +279,13 @@ const WorkoutSessionExerciseScreen = () => {
     isError,
     isFetching,
     refetch,
-  } = useWorkoutSessionQuery({
-    variables: { sessionId },
+  } = useWorkoutQuery({
+    variables: { workoutId: sessionId },
   });
 
   // Finished or deleted elsewhere: the session's screens move on, this one
   // included, as from the session screen.
-  useEndedWorkoutSession(sessionId);
+  useEndedWorkout(sessionId);
 
   const workoutSessionExercise = workoutSession?.exercises.find(
     ({ id }) => id === exerciseId
@@ -407,7 +404,7 @@ const WorkoutSessionExerciseScreen = () => {
             exerciseSlug={exercise.slug}
             key={workoutSessionExercise.exercise_slug}
             layout="inline"
-            leavesWithoutAsking={isSessionMovingOn}
+            leavesWithoutAsking={isWorkoutMovingOn}
           />
           <Card>
             <WorkoutSessionExerciseSetsTableView

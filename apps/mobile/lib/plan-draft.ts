@@ -538,7 +538,7 @@ const withSavedId = <TRow extends { id?: string; key: string }>(
  * The draft with the ids the save gave the rows it created, so the next Save
  * updates those rows in place instead of sending them with no id again —
  * which the whole-Plan save reads as "deleted, and a new one added",
- * cutting its Workout Sessions loose.
+ * cutting its Workouts loose.
  *
  * It matches by the draft's own `key`, not by position, so edits made while
  * the save was in flight (a reorder, a removal, another new row) keep what
@@ -647,7 +647,7 @@ export const addDraftRoutine = (draft: PlanDraft, name: string) => {
 
 /**
  * The draft a create starts from (the create sheet's name and frequency):
- * one empty Routine per weekly session, named by letter, and no detail set —
+ * one empty Routine per workout a week, named by letter, and no detail set —
  * the goal, place, experience level and Workout duration are the User's to
  * fill in or leave unset (ADR 0017). `weightUnit` is the User's own, so the
  * set rows label the targets they type.

@@ -44,7 +44,7 @@ import {
   THIS_WEEK_VOLUME_BAR,
   THIS_WEEK_VOLUME_CARD,
 } from "~/components/home/this-week-volume-card";
-import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
+import { useWorkoutHistoryQuery } from "~/hooks/queries/workouts";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import {
   EXERCISES_UNAVAILABLE,
@@ -604,7 +604,7 @@ describe("This Week on the Workout tab", () => {
       { status: "finished" }
     );
     await queryClient.invalidateQueries({
-      queryKey: useWorkoutSessionHistoryQuery.getKey(),
+      queryKey: useWorkoutHistoryQuery.getKey(),
     });
     await settle(queryClient);
 

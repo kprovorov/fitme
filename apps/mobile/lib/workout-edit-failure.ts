@@ -5,8 +5,8 @@ import type { TFunction } from "i18next";
 export const isWorkoutFinishedRefusal = (error: ApiError): boolean =>
   error.code === "workout_finished";
 
-/** What to tell the User after a failed edit of the Workout Session's Exercises. */
-export const sessionEditFailureMessage = (t: TFunction, error: unknown) => {
+/** What to tell the User after a failed edit of the Workout's Exercises. */
+export const workoutEditFailureMessage = (t: TFunction, error: unknown) => {
   if (error instanceof ApiError) {
     if (error.code === "library_unavailable") {
       return t("workout.editFailed.libraryUnavailable");

@@ -18,7 +18,7 @@ import { render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import WorkoutSessionSummaryScreen from "~/app/workouts/[workoutId]/summary";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import type { Workout } from "~/hooks/queries/workouts";
 import { i18n } from "~/lib/i18n";
 import {
   setDevice24HourClock,
@@ -28,7 +28,7 @@ import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import { InAppLanguage } from "~/test-utils/in-app-language";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
-const mockSessions: { current: WorkoutSession[] } = { current: [] };
+const mockSessions: { current: Workout[] } = { current: [] };
 
 // The Summary's route params: the celebration unless a test says otherwise.
 const mockParams: { current: Record<string, string> } = { current: {} };
@@ -53,8 +53,8 @@ jest.mock("expo-router", () => ({
   }),
 }));
 
-jest.mock("~/hooks/queries/workout-sessions", () => ({
-  useWorkoutSessionQuery: () => ({ data: mockSessions.current[0] }),
+jest.mock("~/hooks/queries/workouts", () => ({
+  useWorkoutQuery: () => ({ data: mockSessions.current[0] }),
 }));
 
 // This Week reads History and the Weekly goals, which this file doesn't
@@ -94,7 +94,7 @@ const exercise = (
   slug: string,
   order: number,
   sets: [number, number][]
-): WorkoutSession["exercises"][number] => ({
+): Workout["exercises"][number] => ({
   exercise_slug: slug,
   id: `wse-${slug}`,
   order,
@@ -116,8 +116,8 @@ const session = (
   id: string,
   start: Date,
   minutes: number,
-  exercises: WorkoutSession["exercises"]
-): WorkoutSession => {
+  exercises: Workout["exercises"]
+): Workout => {
   const finishedAt = new Date(start.getTime() + minutes * 60_000);
 
   return {

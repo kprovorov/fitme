@@ -11,7 +11,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import type { WorkoutSessionSet } from "~/hooks/queries/workout-sessions";
+import type { WorkoutSet } from "~/hooks/queries/workouts";
 import { sentAnalytics } from "~/test-utils/fake-analytics";
 import { backend, fakePublicApi } from "~/test-utils/fake-public-api";
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
@@ -36,8 +36,8 @@ const ADD_SET_ROUTE = "POST /v1/workout-exercises/{id}/sets";
 
 const sessionSet = (
   order: number,
-  values: Partial<WorkoutSessionSet>
-): WorkoutSessionSet => ({
+  values: Partial<WorkoutSet>
+): WorkoutSet => ({
   id: `s1-e1-s${order}`,
   logged_at: null,
   note: null,
@@ -50,7 +50,7 @@ const sessionSet = (
   ...values,
 });
 
-const renderTable = async (sets: WorkoutSessionSet[]) => {
+const renderTable = async (sets: WorkoutSet[]) => {
   backend.seed({
     exercises: [{ name: "Dumbbell Arnold Press", sets: [] }],
     id: "s1",

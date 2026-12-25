@@ -17,12 +17,12 @@ import {
 import { Card } from "~/components/ui/card";
 import WorkoutSessionHistoryRow from "~/components/views/workout-session-history-row";
 import {
-  useOpenWorkoutSessionQuery,
-  useWorkoutSessionHistoryQuery,
-  useWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
-import { openSessionPath } from "~/hooks/start-workout";
+  useOpenWorkoutQuery,
+  useWorkoutHistoryQuery,
+  useWorkoutQuery,
+} from "~/hooks/queries/workouts";
+import type { Workout } from "~/hooks/queries/workouts";
+import { openWorkoutPath } from "~/hooks/start-workout";
 
 /** The skeleton, in History's row shape: the date tile, the title, the stats. */
 const WorkoutSessionSkeleton = () => (
@@ -36,22 +36,22 @@ const WorkoutSessionSkeleton = () => (
 );
 
 /** Where a tap goes: an open Workout Session's own screen, else its Summary. */
-const hrefOf = (session: WorkoutSession) =>
+const hrefOf = (session: Workout) =>
   session.status === "finished"
     ? (`/workouts/${session.id}/summary` as const)
-    : openSessionPath(session);
+    : openWorkoutPath(session);
 
 /** The Workout Session as it is now: History's row on a card. */
-const WorkoutSessionCardBody = ({ session }: { session: WorkoutSession }) => {
+const WorkoutSessionCardBody = ({ session }: { session: Workout }) => {
   // The Personal records are the server's (ADR 0015), on the session's own
   // History entry, as the Workout Summary reads them; none until it's read.
   // History holds finished sessions only, so an open one isn't looked up.
-  const { data: history } = useWorkoutSessionHistoryQuery({
+  const { data: history } = useWorkoutHistoryQuery({
     enabled: session.status === "finished",
   });
 
   const records =
-    history?.sessions.find(({ id }) => id === session.id)?.personal_records ??
+    history?.workouts.find(({ id }) => id === session.id)?.personal_records ??
     [];
 
   return (
@@ -88,9 +88,9 @@ export const WorkoutSessionCard = ({ result }: ArnoldCardProps) => {
     error,
     isFetching,
     refetch,
-  } = useWorkoutSessionQuery({
+  } = useWorkoutQuery({
     enabled: sessionId !== null,
-    variables: { sessionId: sessionId ?? "" },
+    variables: { workoutId: sessionId ?? "" },
   });
 
   // An open session finished or discarded elsewhere (its own screens, the
@@ -98,7 +98,7 @@ export const WorkoutSessionCard = ({ result }: ArnoldCardProps) => {
   // is polled while one is open and read again after a finish or a discard:
   // read this one again then, so the card shows it finished, or gone.
   const isOpen = session?.status === "in_progress";
-  const { data: openSession } = useOpenWorkoutSessionQuery({ enabled: isOpen });
+  const { data: openSession } = useOpenWorkoutQuery({ enabled: isOpen });
 
   const stillOpen =
     openSession === undefined ? undefined : openSession?.id === sessionId;

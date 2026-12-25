@@ -19,13 +19,13 @@ import { useExercises } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
 import type { FullPlan, PlanRoutine } from "~/hooks/queries/plans";
 import {
-  useOpenWorkoutSessionQuery,
-  useOwnOpenWorkoutSession,
-} from "~/hooks/queries/workout-sessions";
+  useOpenWorkoutQuery,
+  useOwnOpenWorkout,
+} from "~/hooks/queries/workouts";
 import {
-  openSessionPath,
+  openWorkoutPath,
   useStartWorkout,
-  workoutSessionPath,
+  workoutPath,
 } from "~/hooks/start-workout";
 import { useI18n } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
@@ -59,7 +59,7 @@ const RoutineAction = ({
 
   const openSession = useCallback(
     (sessionId: string) => {
-      router.replace(workoutSessionPath(planId, routineId, sessionId));
+      router.replace(workoutPath(planId, routineId, sessionId));
     },
     [router, planId, routineId]
   );
@@ -69,7 +69,7 @@ const RoutineAction = ({
     openSession
   );
 
-  const ownOpenSession = useOwnOpenWorkoutSession(routineId);
+  const ownOpenSession = useOwnOpenWorkout(routineId);
 
   const continueWorkout = useCallback(() => {
     if (ownOpenSession) {
@@ -79,7 +79,7 @@ const RoutineAction = ({
 
   const continueBlocking = useCallback(() => {
     if (blockedBy) {
-      router.replace(openSessionPath(blockedBy));
+      router.replace(openWorkoutPath(blockedBy));
     }
   }, [router, blockedBy]);
 
@@ -256,7 +256,7 @@ const RoutineScreen = () => {
     error: openSessionError,
     isError: isOpenSessionError,
     refetch: refetchOpenSession,
-  } = useOpenWorkoutSessionQuery();
+  } = useOpenWorkoutQuery();
 
   const isOpenSessionKnown = openSession !== undefined;
   const openSessionFailed = isOpenSessionError && !isOpenSessionKnown;

@@ -6,29 +6,29 @@ import { useEffect, useRef } from "react";
 import { useExerciseNotesQuery } from "~/hooks/queries/exercise-notes";
 import { EXERCISE_HISTORY_QUERY_KEY } from "~/hooks/queries/exercises";
 import {
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-  WORKOUT_SESSION_QUERY_KEY,
-} from "~/hooks/queries/workout-sessions";
+  OPEN_WORKOUT_QUERY_KEY,
+  WORKOUT_QUERY_KEY,
+} from "~/hooks/queries/workouts";
 import { arnoldEdits } from "~/lib/arnold-chat";
 import type { ArnoldEditTool } from "~/lib/arnold-chat";
 
 const READS_WITH_THE_SET_REMOVED: readonly QueryKey[] = [
-  WORKOUT_SESSION_QUERY_KEY,
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
+  WORKOUT_QUERY_KEY,
+  OPEN_WORKOUT_QUERY_KEY,
   EXERCISE_HISTORY_QUERY_KEY,
 ];
 
 const READS_WITH_THE_SET_NOTE: readonly QueryKey[] = [
-  WORKOUT_SESSION_QUERY_KEY,
+  WORKOUT_QUERY_KEY,
   EXERCISE_HISTORY_QUERY_KEY,
 ];
 
 /**
  * The reads each Arnold edit makes stale, a set's two under each of their
  * tools' names (ADR 0036). A set removed changes the open
- * Workout Session and, since it may have been logged, Exercise history; an
+ * Workout and, since it may have been logged, Exercise history; an
  * Exercise note changes the notes list; a set's note changes the Workout
- * Session that holds the set (open or finished) and Exercise history, whose
+ * that holds the set (open or finished) and Exercise history, whose
  * sets carry their notes.
  */
 const READS_CHANGED_BY: Record<ArnoldEditTool, readonly QueryKey[]> = {
@@ -41,7 +41,7 @@ const READS_CHANGED_BY: Record<ArnoldEditTool, readonly QueryKey[]> = {
 
 /**
  * Reads again what Arnold changed (`ARNOLD_EDIT_TOOLS`: a set removed from
- * the open Workout Session, an Exercise note, a set's note), so the User sees
+ * the open Workout, an Exercise note, a set's note), so the User sees
  * it when they're back on the screen showing it. The reads are made stale
  * rather than refetched: a mounted screen reads again at once, and the next
  * one to open does too. A note editor that's open keeps its unsaved text,

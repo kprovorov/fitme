@@ -10,99 +10,99 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import {
-  closeDiscardedSession,
+  closeDiscardedWorkout,
   readsChangedByFinish,
-  replaceSessionWithSummary,
+  replaceWorkoutWithSummary,
   revokeEndingQuestion,
-} from "~/hooks/ending-workout-session";
+} from "~/hooks/ending-workout";
 import {
   discardingFilters,
   finishingFilters,
-  OPEN_WORKOUT_SESSION_QUERY_KEY,
-  useWorkoutSessionQuery,
-} from "~/hooks/queries/workout-sessions";
+  OPEN_WORKOUT_QUERY_KEY,
+  useWorkoutQuery,
+} from "~/hooks/queries/workouts";
 import { isStillWriteStarter, rememberWriteStarter } from "~/lib/write-answers";
 import type { WriteStarter } from "~/lib/write-answers";
 
-/** How often an open Workout Session on screen is read again. */
+/** How often an open Workout on screen is read again. */
 const POLL_MS = 30_000;
 
-/** What a mounted screen knows about the Workout Session it shows. */
+/** What a mounted screen knows about the Workout it shows. */
 interface Watch {
   /** The app's own Finish or Discard has ended it, and shows what comes next. */
   endedHere: boolean;
   hasMovedOn: boolean;
   /** Who was signed in when it was first shown open, `null` while it wasn't. */
   openFor: WriteStarter | null;
-  sessionId: string;
+  workoutId: string;
 }
 
 /**
- * The Workout Sessions each client has moved on from. Several screens of one
- * session may be mounted together (the session screen, an Exercise's, the
+ * The Workouts each client has moved on from. Several screens of one
+ * Workout may be mounted together (the Workout screen, an Exercise's, the
  * picker), each watching it: only the first to notice moves, once.
  */
 const movedOn = new WeakMap<QueryClient, Set<string>>();
 
-/** Whether a screen of the session has moved on from it on this client. */
+/** Whether a screen of the Workout has moved on from it on this client. */
 export const hasMovedOnFrom = (
   client: QueryClient,
-  sessionId: string
-): boolean => movedOn.get(client)?.has(sessionId) ?? false;
+  workoutId: string
+): boolean => movedOn.get(client)?.has(workoutId) ?? false;
 
-/** Claims moving on from the session, or answers false once a screen has. */
-const claimMoveOn = (client: QueryClient, sessionId: string): boolean => {
-  const sessions = movedOn.get(client) ?? new Set<string>();
+/** Claims moving on from the Workout, or answers false once a screen has. */
+const claimMoveOn = (client: QueryClient, workoutId: string): boolean => {
+  const workouts = movedOn.get(client) ?? new Set<string>();
 
-  if (sessions.has(sessionId)) {
+  if (workouts.has(workoutId)) {
     return false;
   }
 
-  sessions.add(sessionId);
-  movedOn.set(client, sessions);
+  workouts.add(workoutId);
+  movedOn.set(client, workouts);
 
   return true;
 };
 
 /**
  * How long one screen's read on a return to the foreground stands for the
- * others: the screens of a session mounted together each notice the same
- * return, in the same commit, and the session is read once.
+ * others: the screens of a Workout mounted together each notice the same
+ * return, in the same commit, and the Workout is read once.
  */
 const FOREGROUND_READ_SHARED_MS = 1000;
 
-/** When each client last read a session again on a return to the foreground. */
+/** When each client last read a Workout again on a return to the foreground. */
 const foregroundReads = new WeakMap<QueryClient, Map<string, number>>();
 
 /** Claims the read for this return, or answers false once a screen has. */
 const claimForegroundRead = (
   client: QueryClient,
-  sessionId: string
+  workoutId: string
 ): boolean => {
   const reads = foregroundReads.get(client) ?? new Map<string, number>();
   const now = Date.now();
-  const last = reads.get(sessionId);
+  const last = reads.get(workoutId);
 
   if (last !== undefined && now - last < FOREGROUND_READ_SHARED_MS) {
     return false;
   }
 
-  reads.set(sessionId, now);
+  reads.set(workoutId, now);
   foregroundReads.set(client, reads);
 
   return true;
 };
 
 /** Gives up a claim to move on that ended in nothing. */
-const releaseMoveOn = (client: QueryClient, sessionId: string): void => {
-  movedOn.get(client)?.delete(sessionId);
+const releaseMoveOn = (client: QueryClient, workoutId: string): void => {
+  movedOn.get(client)?.delete(workoutId);
 };
 
-const startWatch = (sessionId: string): Watch => ({
+const startWatch = (workoutId: string): Watch => ({
   endedHere: false,
   hasMovedOn: false,
   openFor: null,
-  sessionId,
+  workoutId,
 });
 
 /** Whether the app is in the foreground (under Control Center too). */
@@ -123,14 +123,14 @@ const useIsAppActive = (): boolean => {
 };
 
 /**
- * Moves a screen of a Workout Session on when the session ends elsewhere: the
- * job that closes a Forgotten Workout Session, an MCP client, another phone.
+ * Moves a screen of a Workout on when the Workout ends elsewhere: the
+ * job that closes a Forgotten Workout, an MCP client, another phone.
  *
- * While the session is open it's read again every 30 seconds, and whenever
+ * While the Workout is open it's read again every 30 seconds, and whenever
  * the app returns to the foreground (never in the background). Shown open and
  * then read finished, its screens are replaced by its Summary; read gone (the
  * API's 404), they close as after a discard. Neither says anything or asks
- * the Plan Update. Any other failed read changes nothing, and a session first
+ * the Plan Update. Any other failed read changes nothing, and a Workout first
  * shown finished stays as it is and is never polled.
  *
  * The app's own Finish and Discard go first: nothing is read or moved while
@@ -138,11 +138,11 @@ const useIsAppActive = (): boolean => {
  * next itself. Nothing is read or moved once the User it was shown to has
  * signed out.
  */
-export const useEndedWorkoutSession = (sessionId: string): void => {
+export const useEndedWorkout = (workoutId: string): void => {
   const queryClient = useQueryClient();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const finishing = useMemo(() => finishingFilters(sessionId), [sessionId]);
-  const discarding = useMemo(() => discardingFilters(sessionId), [sessionId]);
+  const finishing = useMemo(() => finishingFilters(workoutId), [workoutId]);
+  const discarding = useMemo(() => discardingFilters(workoutId), [workoutId]);
   const finishes = useIsMutating(finishing);
   const discards = useIsMutating(discarding);
   const isEnding = finishes + discards > 0;
@@ -159,7 +159,7 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
   const watch = useRef<Watch | null>(null);
 
   const { data, dataUpdatedAt, error, errorUpdatedAt, refetch } =
-    useWorkoutSessionQuery({ variables: { sessionId } });
+    useWorkoutQuery({ variables: { workoutId } });
 
   const isFinished = !!data?.finished_at;
   const isOpen = !!data && !isFinished;
@@ -168,8 +168,8 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
     isOpen && error instanceof ApiError && error.code === "not_found";
 
   useEffect(() => {
-    if (watch.current?.sessionId !== sessionId) {
-      watch.current = startWatch(sessionId);
+    if (watch.current?.workoutId !== workoutId) {
+      watch.current = startWatch(workoutId);
     }
 
     const watched = watch.current;
@@ -204,15 +204,15 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
 
     watched.hasMovedOn = true;
 
-    if (!claimMoveOn(queryClient, sessionId)) {
+    if (!claimMoveOn(queryClient, workoutId)) {
       return;
     }
 
     // A question about ending it may be open: answering it does nothing now.
-    revokeEndingQuestion(queryClient, sessionId);
+    revokeEndingQuestion(queryClient, workoutId);
 
     if (isFinished) {
-      replaceSessionWithSummary(navigation, sessionId);
+      replaceWorkoutWithSummary(navigation, workoutId);
 
       for (const filters of readsChangedByFinish()) {
         void queryClient.invalidateQueries(filters);
@@ -224,14 +224,14 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
     const close = async () => {
       // A read in flight was asked before the 404.
       await queryClient.cancelQueries({
-        queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+        queryKey: OPEN_WORKOUT_QUERY_KEY,
       });
 
       if (isStillWriteStarter(openFor)) {
-        closeDiscardedSession(queryClient, navigation, sessionId, [data]);
+        closeDiscardedWorkout(queryClient, navigation, workoutId, [data]);
       } else {
-        // Signed out meanwhile: another screen of the session may still try.
-        releaseMoveOn(queryClient, sessionId);
+        // Signed out meanwhile: another screen of the Workout may still try.
+        releaseMoveOn(queryClient, workoutId);
       }
     };
 
@@ -247,7 +247,7 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
     isOpen,
     navigation,
     queryClient,
-    sessionId,
+    workoutId,
   ]);
 
   const isPolling = isOpen && !isGone && !isEnding && isAppActive;
@@ -256,7 +256,7 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
   const readableAt = errorUpdatedAt + rateLimitedMs;
 
   // Back in the foreground: a read asked before the app left may be old, so
-  // it's cancelled and asked again, by one screen of the session. One still
+  // it's cancelled and asked again, by one screen of the Workout. One still
   // rate limited is the poll's to wait out.
   useEffect(() => {
     const returned = isAppActive && !wasAppActive.current;
@@ -268,7 +268,7 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
       !isEndingNow() &&
       (rateLimitedMs === 0 || Date.now() >= readableAt) &&
       isStillWriteStarter(watch.current?.openFor ?? undefined) &&
-      claimForegroundRead(queryClient, sessionId)
+      claimForegroundRead(queryClient, workoutId)
     ) {
       void refetch();
     }
@@ -280,11 +280,11 @@ export const useEndedWorkoutSession = (sessionId: string): void => {
     rateLimitedMs,
     readableAt,
     refetch,
-    sessionId,
+    workoutId,
   ]);
 
   // Counted from the last read, whoever asked for it, so several screens of
-  // the session share one request.
+  // the Workout share one request.
   const pollAt =
     Math.max(dataUpdatedAt, errorUpdatedAt) + Math.max(POLL_MS, rateLimitedMs);
 

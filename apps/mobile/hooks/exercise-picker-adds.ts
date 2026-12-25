@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 /**
  * The Exercises the Exercise picker adds, told to the Screen that opened it
- * ("+" on the Workout Session Exercise screen's tabs), so that Screen can
+ * ("+" on the Workout Exercise screen's tabs), so that Screen can
  * switch to the one added. The opener passes the picker a key of its own
  * (`newPickerOpenerKey`) as the `opener` route param and listens on it; the
  * picker reports each add it saved under that key. In memory only: a key
@@ -21,7 +21,7 @@ export const newPickerOpenerKey = (): string => {
 
 /**
  * Tells the Screen that opened the picker under `opener` that `exerciseId`,
- * a Workout Session Exercise, was added. Nothing without an opener.
+ * a Workout Exercise, was added. Nothing without an opener.
  */
 export const reportExerciseAdded = (
   opener: string | undefined,

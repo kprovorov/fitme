@@ -35,7 +35,7 @@ import {
   SUMMARY_RECORD_ROW,
   SUMMARY_RECORDS,
 } from "~/components/workout-sessions/summary-records";
-import { useWorkoutSessionHistoryQuery } from "~/hooks/queries/workout-sessions";
+import { useWorkoutHistoryQuery } from "~/hooks/queries/workouts";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
@@ -140,11 +140,11 @@ const TabsStub = () => <Slot />;
 
 /** History's rows, each opening its Workout Summary as History's does. */
 const HistoryStub = () => {
-  const { data } = useWorkoutSessionHistoryQuery();
+  const { data } = useWorkoutHistoryQuery();
 
   return (
     <View>
-      {data?.sessions.map((entry) => (
+      {data?.workouts.map((entry) => (
         <WorkoutSessionHistoryRow
           entry={entry}
           key={entry.id}

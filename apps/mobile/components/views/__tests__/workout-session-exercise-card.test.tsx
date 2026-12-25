@@ -4,10 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 
 import type { ShownExercise } from "~/hooks/queries/library";
-import type {
-  WorkoutSessionExercise,
-  WorkoutSessionSet,
-} from "~/hooks/queries/workout-sessions";
+import type { WorkoutExercise, WorkoutSet } from "~/hooks/queries/workouts";
 import { createTestQueryClient } from "~/test-utils/query-client";
 
 import WorkoutSessionExerciseCard from "../workout-session-exercise-card";
@@ -64,7 +61,7 @@ const BENCH: ShownExercise = {
 const BENCH_PRESS = /^Bench Press/u;
 const MENU = /^More options/u;
 
-const set = (order: number): WorkoutSessionSet => ({
+const set = (order: number): WorkoutSet => ({
   id: `set-${order}`,
   logged_at: null,
   note: null,
@@ -76,7 +73,7 @@ const set = (order: number): WorkoutSessionSet => ({
   weight_recommended: 45,
 });
 
-const SESSION_EXERCISE: WorkoutSessionExercise = {
+const SESSION_EXERCISE: WorkoutExercise = {
   exercise_slug: "bench-press",
   id: "wse-1",
   order: 1,

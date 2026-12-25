@@ -406,7 +406,7 @@ describe("a set's save failing after the Workout Session Exercise screen is left
       // A read noticing the finish, as a poll or a return to the app would.
       await act(async () => {
         await queryClient.refetchQueries({
-          queryKey: ["workout", { sessionId: "s1" }],
+          queryKey: ["workout", { workoutId: "s1" }],
         });
       });
       await until(() => pathname === SUMMARY);

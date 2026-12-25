@@ -15,7 +15,7 @@ import PlanDetailView, {
 import { Button } from "~/components/ui/button";
 import { usePlanActions } from "~/hooks/plan-actions";
 import { usePlanQuery, usePlanSummariesQuery } from "~/hooks/queries/plans";
-import { OPEN_WORKOUT_SESSION_QUERY_KEY } from "~/hooks/queries/workout-sessions";
+import { OPEN_WORKOUT_QUERY_KEY } from "~/hooks/queries/workouts";
 
 /** Space between the pinned Activate Plan and the bottom safe area. */
 const BOTTOM_GAP = 16;
@@ -71,7 +71,7 @@ const PlanScreen = () => {
       refetch(),
       refetchSummaries(),
       queryClient.refetchQueries({
-        queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
+        queryKey: OPEN_WORKOUT_QUERY_KEY,
       }),
     ]);
     setIsPulling(false);

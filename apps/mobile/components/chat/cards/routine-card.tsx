@@ -26,13 +26,13 @@ import { shownExercise, useExercises } from "~/hooks/queries/library";
 import { usePlanQuery } from "~/hooks/queries/plans";
 import type { PlanRoutine } from "~/hooks/queries/plans";
 import {
-  useOpenWorkoutSessionQuery,
-  useOwnOpenWorkoutSession,
-} from "~/hooks/queries/workout-sessions";
+  useOpenWorkoutQuery,
+  useOwnOpenWorkout,
+} from "~/hooks/queries/workouts";
 import {
-  openSessionPath,
+  openWorkoutPath,
   useStartWorkout,
-  workoutSessionPath,
+  workoutPath,
 } from "~/hooks/start-workout";
 import { useI18n } from "~/lib/i18n";
 
@@ -83,7 +83,7 @@ const RoutineCardBody = ({
   const i18n = useI18n();
 
   const openSession = (sessionId: string) => {
-    router.push(workoutSessionPath(planId, routine.id, sessionId));
+    router.push(workoutPath(planId, routine.id, sessionId));
   };
 
   // Start stays pressable while the open Workout Session is unknown (a
@@ -92,12 +92,12 @@ const RoutineCardBody = ({
   const { blockedBy, isStarting, startWorkout } = useStartWorkout(
     routine.id,
     openSession,
-    { onContinueBlocking: (open) => router.push(openSessionPath(open)) }
+    { onContinueBlocking: (open) => router.push(openWorkoutPath(open)) }
   );
 
-  const { isPending: isOpenSessionPending } = useOpenWorkoutSessionQuery();
+  const { isPending: isOpenSessionPending } = useOpenWorkoutQuery();
 
-  const ownOpenSession = useOwnOpenWorkoutSession(routine.id);
+  const ownOpenSession = useOwnOpenWorkout(routine.id);
 
   const exercises = routine.exercises.toSorted((a, b) => a.order - b.order);
 
@@ -133,7 +133,7 @@ const RoutineCardBody = ({
       return (
         <BlockedStart
           blockedBy={blockedBy}
-          onContinue={() => router.push(openSessionPath(blockedBy))}
+          onContinue={() => router.push(openWorkoutPath(blockedBy))}
         />
       );
     }

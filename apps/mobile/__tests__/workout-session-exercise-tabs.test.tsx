@@ -142,7 +142,7 @@ const DEADLIFT = `${SESSION}/exercises/s1-e3` as const;
 const SUMMARY = "/workouts/s1/summary";
 const PICKER = "/workouts/s1/exercise-picker";
 
-const SESSION_KEY = ["workout", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { workoutId: "s1" }];
 
 const SQUAT_TAB = "Squat, sets logged: 1 of 2";
 const BENCH_TAB = "Bench Press, sets logged: 0 of 2";

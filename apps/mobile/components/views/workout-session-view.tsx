@@ -5,22 +5,22 @@ import { useTranslation } from "react-i18next";
 import { Alert, View } from "react-native";
 
 import { useExercises } from "~/hooks/queries/library";
-import { useDeleteWorkoutSessionExerciseMutation } from "~/hooks/queries/workout-session-exercises";
-import { WORKOUT_SESSION_QUERY_KEY } from "~/hooks/queries/workout-sessions";
-import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import { useDeleteWorkoutExerciseMutation } from "~/hooks/queries/workout-exercises";
+import { WORKOUT_QUERY_KEY } from "~/hooks/queries/workouts";
+import type { Workout } from "~/hooks/queries/workouts";
 import {
-  hasRefusingSessionEnded,
-  mayMeanSessionEnded,
-} from "~/hooks/refused-session-write";
+  hasRefusingWorkoutEnded,
+  mayMeanWorkoutEnded,
+} from "~/hooks/refused-workout-write";
 import { analytics } from "~/lib/analytics";
-import { sessionEditFailureMessage } from "~/lib/session-edit-failure";
+import { workoutEditFailureMessage } from "~/lib/workout-edit-failure";
 
 import { Button } from "../ui/button";
 import WorkoutSessionExerciseCard from "./workout-session-exercise-card";
 
 interface WorkoutSessionViewProps {
   sessionId: string;
-  workoutSession: WorkoutSession;
+  workoutSession: Workout;
 }
 
 interface ExercisePickerParams {
@@ -47,17 +47,18 @@ const WorkoutSessionView = ({
   const rereadSession = useCallback(
     (_: unknown, error: Error | null) => {
       // One that may have ended is read again at once by the save itself.
-      if (!mayMeanSessionEnded(error)) {
+      if (!mayMeanWorkoutEnded(error)) {
         void queryClient.invalidateQueries({
-          queryKey: WORKOUT_SESSION_QUERY_KEY,
+          queryKey: WORKOUT_QUERY_KEY,
         });
       }
     },
     [queryClient]
   );
 
-  const { mutateAsync: deleteExercise } =
-    useDeleteWorkoutSessionExerciseMutation({ onSettled: rereadSession });
+  const { mutateAsync: deleteExercise } = useDeleteWorkoutExerciseMutation({
+    onSettled: rereadSession,
+  });
 
   const openPicker = useCallback(() => {
     router.push({
@@ -73,13 +74,13 @@ const WorkoutSessionView = ({
       });
     } catch (error) {
       // Finished or deleted meanwhile: its screens move on instead.
-      if (await hasRefusingSessionEnded(queryClient, sessionId, error)) {
+      if (await hasRefusingWorkoutEnded(queryClient, sessionId, error)) {
         return;
       }
 
       Alert.alert(
         t("workout.editFailed.removeTitle"),
-        sessionEditFailureMessage(t, error)
+        workoutEditFailureMessage(t, error)
       );
 
       return;

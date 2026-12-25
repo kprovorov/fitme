@@ -15,9 +15,9 @@ import { Badge } from "~/components/ui/badge";
 import { Text } from "~/components/ui/text";
 import { useExercises } from "~/hooks/queries/library";
 import type {
-  WorkoutSessionHistory,
-  WorkoutSessionHistoryEntry,
-} from "~/hooks/queries/workout-sessions";
+  WorkoutHistory,
+  WorkoutHistoryEntry,
+} from "~/hooks/queries/workouts";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useI18n } from "~/lib/i18n";
 import { spokenPersonalRecords } from "~/lib/personal-records";
@@ -33,7 +33,7 @@ const Chevron = () => (
 
 /** What the row reads of a Workout Session's History entry. */
 export type WorkoutSessionHistoryRowEntry = Pick<
-  WorkoutSessionHistoryEntry,
+  WorkoutHistoryEntry,
   | "finished_at"
   | "id"
   | "logged_set_count"
@@ -50,9 +50,9 @@ interface WorkoutSessionHistoryRowProps {
   /** Where a tap goes: its Workout Summary unless the caller says otherwise. */
   href?: Href;
   /** The unit the Personal records' weights are in, when not `weightUnit`. */
-  recordsWeightUnit?: WorkoutSessionHistory["weightUnit"];
+  recordsWeightUnit?: WorkoutHistory["weightUnit"];
   testID?: string;
-  weightUnit: WorkoutSessionHistory["weightUnit"];
+  weightUnit: WorkoutHistory["weightUnit"];
 }
 
 /**

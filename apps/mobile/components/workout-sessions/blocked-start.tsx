@@ -3,11 +3,11 @@ import { View } from "react-native";
 
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
-import type { OpenWorkoutSession } from "~/hooks/queries/workout-sessions";
+import type { OpenWorkout } from "~/hooks/queries/workouts";
 
 interface BlockedStartProps {
   /** Another Routine's open Workout Session, which Start waits on. */
-  blockedBy: OpenWorkoutSession;
+  blockedBy: OpenWorkout;
   /** Opens `blockedBy`'s Workout Session. */
   onContinue: () => void;
   size?: "default" | "lg";

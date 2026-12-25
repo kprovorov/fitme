@@ -19,7 +19,7 @@ export interface SavePlanVariables {
  * and a new one is created. Fires `Plan Edited` once the API has answered,
  * then reads every query the save can have changed again: each of them
  * carries a weight or a Plan (`invalidateWeighedQueries`: the Plan lists, the
- * active Plan, each Plan, the Workout Sessions, the open one, History and
+ * active Plan, each Plan, the Workouts, the open one, History and
  * each Exercise history), plus the Weekly goal, which follows the active
  * Plan's frequency, whether or not the call answered: a lost answer can
  * still have committed. Nothing is seeded, so what a screen shows next is
