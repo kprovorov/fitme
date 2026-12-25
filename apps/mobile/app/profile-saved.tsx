@@ -2,8 +2,8 @@
  * "Your profile is saved" (FIT-1335; the iOS Figma file, Onboarding v2 /
  * Paywall Declined / Profile Saved): the sheet over the Workout tab for a
  * User who left onboarding's paywall without subscribing, telling them their
- * answers are kept and that Ask Arnold is the way back. Onboarding opens it
- * as it closes (`~/hooks/leave-onboarding`) and nothing else does, so it
+ * answers are kept and that Ask Arnold is the way back. The tabs open it as
+ * onboarding closes (`~/hooks/profile-saved`) and nothing else does, so it
  * shows once. Got it, or a swipe, closes it. VoiceOver starts on the title.
  */
 import { useAuth } from "@clerk/expo";

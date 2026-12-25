@@ -119,6 +119,7 @@ const OnboardingPromoCodeSheet = () => {
 
   const { isLeaving, leave, release } = useLeaveOnboarding({
     isHeld: isClaimed,
+    isOverSummary: true,
     profile,
   });
 

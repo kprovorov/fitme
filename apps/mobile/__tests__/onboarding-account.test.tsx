@@ -31,7 +31,6 @@ import AuthLayout from "~/app/auth/_layout";
 import AuthWelcomeScreen from "~/app/auth/index";
 import RegisterScreen from "~/app/auth/register";
 import VerifyCodeScreen from "~/app/auth/verify-code";
-import ProfileSavedSheet from "~/app/profile-saved";
 import StartLayout from "~/app/start/_layout";
 import AccountScreen from "~/app/start/account";
 import AgeQuestionScreen from "~/app/start/age";
@@ -196,7 +195,6 @@ jest.mock("~/components/ui/picker", () =>
 const openBrowserAsync = jest.mocked(WebBrowser.openBrowserAsync);
 
 const HOME = "(tabs)/index";
-const PROFILE_SAVED = "profile-saved";
 const WELCOME = "start/index";
 const WEIGHT = "start/weight";
 const ACCOUNT = "start/account";
@@ -303,7 +301,6 @@ const launch = async ({ hold = true } = {}) => {
       "auth/register": RegisterScreen,
       "auth/verify-code": VerifyCodeScreen,
       profile: ProfileStub,
-      "profile-saved": ProfileSavedSheet,
       "start/_layout": StartLayout,
       "start/account": AccountScreen,
       "start/age": AgeQuestionScreen,
@@ -696,7 +693,7 @@ describe("the account step", () => {
 
     await press("Continue without a code");
 
-    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
+    expect(openScreens()).toEqual([HOME]);
     expect(landings()).toBe(1);
   });
 
@@ -714,7 +711,7 @@ describe("the account step", () => {
 
     await press("Continue without a code");
 
-    expect(openScreens()).toEqual([HOME, PROFILE_SAVED]);
+    expect(openScreens()).toEqual([HOME]);
     expect(landings()).toBe(1);
   });
 

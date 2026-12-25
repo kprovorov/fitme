@@ -35,6 +35,7 @@ import OnboardingPromoCodeSheet from "~/app/start/summary/promo-code";
 import AuthSync from "~/components/auth-sync";
 import Authenticated from "~/components/authenticated";
 import { Toaster } from "~/components/ui/toast";
+import { useProfileSavedSheet } from "~/hooks/profile-saved";
 import { useScreenEvents } from "~/hooks/screen-events";
 import { storage } from "~/lib/mmkv";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
@@ -222,14 +223,18 @@ let navigation: {
   getRootState: () => unknown;
 };
 
-const TabsLayout = () => (
-  <Authenticated>
-    <Tabs screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="arnold" />
-    </Tabs>
-  </Authenticated>
-);
+const TabsLayout = () => {
+  useProfileSavedSheet();
+
+  return (
+    <Authenticated>
+      <Tabs screenOptions={{ headerShown: false }}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="arnold" />
+      </Tabs>
+    </Authenticated>
+  );
+};
 
 const HomeStub = () => <Text>Workout tab</Text>;
 
@@ -405,8 +410,18 @@ const expectArnoldAtWork = async (request: string = ENGLISH.request) => {
   expect(screen.queryByText(ENGLISH.title)).toBeNull();
 };
 
-/** The Workout tab under the sheet, with nothing sent to Arnold. */
-const expectProfileSaved = (title: string = ENGLISH.title) => {
+/** The native stack says the tabs are back, onboarding's screens gone. */
+const tabsAppear = async () => {
+  await fireEvent(screen.getByText("Workout tab"), "appear");
+  await settle(queryClient);
+};
+
+/** The Workout tab, then the sheet over it, with nothing sent to Arnold. */
+const expectProfileSaved = async (title: string = ENGLISH.title) => {
+  // Not before: iOS drops a sheet presented while another is closing.
+  expect(rootScreens()).toEqual(["(tabs)"]);
+  await tabsAppear();
+
   expect(rootScreens()).toEqual(["(tabs)", "profile-saved"]);
   expect(screen.getByRole("heading", { name: title })).toBeTruthy();
   expect(sentTexts()).toEqual([]);
@@ -435,7 +450,7 @@ describe.each(STACKS)("Get my plan $name", ({ open }) => {
       await open();
       await getMyPlan();
 
-      expectProfileSaved();
+      await expectProfileSaved();
       expect(fakeRevenueCat.paywalls).toBe(1);
 
       await press("profile-saved-got-it");
@@ -503,7 +518,7 @@ describe("the paywall after the promo code sheet", () => {
     await openSheet();
     await press("promo-code-without");
 
-    expectProfileSaved();
+    await expectProfileSaved();
     expect(paywallSources()).toEqual([{ source: "onboarding" }]);
   });
 
@@ -513,7 +528,7 @@ describe("the paywall after the promo code sheet", () => {
     await acceptCode();
     await press("promo-code-continue");
 
-    expectProfileSaved();
+    await expectProfileSaved();
     expect(paywallSources()).toEqual([{ source: "onboarding_creator_code" }]);
   });
 
@@ -537,7 +552,7 @@ describe("the paywall after the promo code sheet", () => {
     await run(close);
     await settle(queryClient);
 
-    expectProfileSaved();
+    await expectProfileSaved();
     expect(fakeRevenueCat.paywalls).toBe(1);
   });
 });
@@ -565,7 +580,7 @@ describe("while the paywall is open", () => {
     await run(close);
     await settle(queryClient);
 
-    expectProfileSaved();
+    await expectProfileSaved();
     expect(fakeRevenueCat.paywalls).toBe(1);
   });
 
@@ -617,7 +632,7 @@ describe("Fitme Pro that can't be read", () => {
     await getMyPlan();
     await press("promo-code-without");
 
-    expectProfileSaved();
+    await expectProfileSaved();
     expect(sentTexts()).toEqual([]);
   });
 });
@@ -739,6 +754,7 @@ describe('"Your profile is saved"', () => {
   it("closes with a swipe, and doesn't come back", async () => {
     await launch("/start/summary");
     await getMyPlan();
+    await expectProfileSaved();
     await run(() => router.back());
     await settle(queryClient);
 
@@ -746,7 +762,7 @@ describe('"Your profile is saved"', () => {
 
     await run(() => router.navigate("/arnold"));
     await run(() => router.navigate("/"));
-    await settle(queryClient);
+    await tabsAppear();
 
     expect(rootScreens()).toEqual(["(tabs)"]);
     expect(
@@ -757,12 +773,27 @@ describe('"Your profile is saved"', () => {
   it("goes to Welcome when the session ends under it", async () => {
     await launch("/start/summary");
     await getMyPlan();
+    await expectProfileSaved();
     await run(() => signInAs(null));
     await settle(queryClient);
 
     expect(rootScreens()).not.toContain("profile-saved");
     expect(shownScreen()).toBe("index");
     expect(screen.queryByText("Workout tab")).toBeNull();
+  });
+
+  it("is never shown to whoever signs in next", async () => {
+    await launch("/start/summary");
+    await getMyPlan();
+    await run(() => signInAs(null));
+    await settle(queryClient);
+    fakeClerk.setUser({ id: "user_someone_else" });
+    await run(() => signInAs("user_someone_else"));
+    await run(() => router.dismissTo("/"));
+    await settle(queryClient);
+    await tabsAppear();
+
+    expect(rootScreens()).toEqual(["(tabs)"]);
   });
 
   it("isn't there with the new onboarding off", async () => {
@@ -793,7 +824,7 @@ describe.each(LANGUAGES)("after the paywall in $name", (language) => {
     await launch("/start/summary");
     await getMyPlan();
 
-    expectProfileSaved(language.title);
+    await expectProfileSaved(language.title);
     expect(screen.getByText(language.description)).toBeTruthy();
     expect(screen.getByText(language.gotIt)).toBeTruthy();
 
