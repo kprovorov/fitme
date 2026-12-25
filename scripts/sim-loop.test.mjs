@@ -250,7 +250,7 @@ void describe("seedPlanBody", () => {
 /**
  * A fake Public API over one User's rows, answering like `/v1`.
  *
- * @param {{ profile?: boolean, plan?: boolean, workouts?: number, open?: boolean }} [start] What the User already has.
+ * @param {{ profile?: boolean, plan?: boolean, finishedWorkouts?: number, open?: boolean }} [start] What the User already has.
  */
 const fakeApi = (start = {}) => {
   /** @type {string[]} */
@@ -258,7 +258,7 @@ const fakeApi = (start = {}) => {
   const plan = { id: "plan", routines: [{ id: "r1" }, { id: "r2" }] };
   let hasProfile = start.profile ?? false;
   let hasPlan = start.plan ?? false;
-  let workouts = start.workouts ?? 0;
+  let finishedWorkouts = start.finishedWorkouts ?? 0;
   let hasOpenWorkout = start.open ?? false;
   /** @type {unknown} */
   let createdPlan;
@@ -314,13 +314,13 @@ const fakeApi = (start = {}) => {
                 ],
               },
             ],
-            id: "workout",
+            id: "w1",
           },
         };
       }
 
       case "GET /v1/workouts?status=finished&limit=1": {
-        return { total: workouts };
+        return { total: finishedWorkouts };
       }
 
       case "POST /v1/workouts": {
@@ -340,7 +340,7 @@ const fakeApi = (start = {}) => {
                 ],
               },
             ],
-            id: "workout",
+            id: "w1",
           },
         };
       }
@@ -355,8 +355,8 @@ const fakeApi = (start = {}) => {
         return {};
       }
 
-      case "POST /v1/workouts/workout/finish": {
-        workouts += 1;
+      case "POST /v1/workouts/w1/finish": {
+        finishedWorkouts += 1;
 
         return {};
       }
@@ -376,7 +376,7 @@ void describe("seedData", () => {
 
     assert.deepEqual(await seedData(api.call), ["Profile", "Plan", "Workout"]);
     assert.ok(api.calls.includes("PATCH /v1/workout-sets/s2"));
-    assert.equal(api.calls.at(-1), "POST /v1/workouts/workout/finish");
+    assert.equal(api.calls.at(-1), "POST /v1/workouts/w1/finish");
   });
 
   void test("a rerun writes nothing", async () => {
@@ -396,11 +396,11 @@ void describe("seedData", () => {
 
     assert.deepEqual(await seedData(api.call), ["Workout"]);
     assert.ok(!api.calls.includes("POST /v1/workouts"));
-    assert.equal(api.calls.at(-1), "POST /v1/workouts/workout/finish");
+    assert.equal(api.calls.at(-1), "POST /v1/workouts/w1/finish");
   });
 
   void test("leaves what the User already has alone", async () => {
-    const api = fakeApi({ plan: true, profile: true, workouts: 3 });
+    const api = fakeApi({ finishedWorkouts: 3, plan: true, profile: true });
 
     assert.deepEqual(await seedData(api.call), []);
   });
