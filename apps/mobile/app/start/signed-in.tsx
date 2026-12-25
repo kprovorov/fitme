@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import type { TFunction } from "i18next";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { useSaveOnboardingAnswers } from "~/hooks/save-onboarding-answers";
 import type { SaveOnboardingAnswers } from "~/hooks/save-onboarding-answers";
-import { NEW_ONBOARDING_START } from "~/lib/new-onboarding";
+import { leaveForWelcome } from "~/lib/leave-for-welcome";
 import { profileSaveErrorMessage } from "~/lib/profile-errors";
 
 type Failure = Extract<SaveOnboardingAnswers, { status: "failed" }>;
@@ -41,7 +41,7 @@ const failureMessage = (t: TFunction, { error, step }: Failure) => {
  * new Profile and goes on to the summary, or fills an existing Profile's
  * empty ones and goes to the Workout tab (`useSaveOnboardingAnswers`); a
  * failed read or save says so with Try Again, the app's own load and save
- * errors. Signed out (a link), it's Welcome.
+ * errors. Signed out (a link, or the session ended), it's Welcome.
  */
 const SignedInScreen = () => {
   const { t } = useTranslation();
@@ -58,7 +58,7 @@ const SignedInScreen = () => {
   useEffect(() => {
     if (isSignedOut) {
       release();
-      router.replace(NEW_ONBOARDING_START);
+      leaveForWelcome();
     }
   }, [isSignedOut, release]);
 

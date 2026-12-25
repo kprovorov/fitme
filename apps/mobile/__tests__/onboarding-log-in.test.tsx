@@ -400,6 +400,14 @@ const goBack = async () => {
   await settle(queryClient);
 };
 
+/** The session ends elsewhere: signed out there, or the account deleted. */
+const endSession = async () => {
+  await act(async () => {
+    signInAs(null);
+    await Promise.resolve();
+  });
+};
+
 /** Signs in to the account that exists, from the account step or Log In. */
 const signInWith = async (way: Way, language: Language) => {
   if (way !== "email") {
@@ -948,7 +956,7 @@ describe("a User with no Profile", () => {
           await press("Continue");
         },
         under: [HOME, ...QUESTIONS],
-        welcome: [HOME, WELCOME],
+        left: [HOME, WELCOME],
       },
       {
         name: "questions Home opened, the last one answered from there",
@@ -966,7 +974,7 @@ describe("a User with no Profile", () => {
           await press("Continue");
         },
         under: [HOME, ...QUESTIONS],
-        welcome: [HOME, WELCOME],
+        left: [HOME, WELCOME],
       },
       {
         name: "Already registered, with every answer given before",
@@ -976,7 +984,7 @@ describe("a User with no Profile", () => {
           await logInFromWelcome("apple");
         },
         under: [HOME],
-        welcome: [HOME, WELCOME],
+        left: [HOME, WELCOME],
       },
       {
         name: "the account step",
@@ -985,7 +993,7 @@ describe("a User with no Profile", () => {
           await signInWith("apple", ENGLISH);
         },
         under: [WELCOME, ...QUESTIONS],
-        welcome: [WELCOME],
+        left: [WELCOME],
       },
       {
         name: "the account step, over the tabs a log-out left",
@@ -1000,7 +1008,7 @@ describe("a User with no Profile", () => {
           await signInWith("apple", ENGLISH);
         },
         under: [HOME, WELCOME, ...QUESTIONS],
-        welcome: [HOME, WELCOME],
+        left: [HOME, WELCOME],
       },
     ];
 
@@ -1030,6 +1038,15 @@ describe("a User with no Profile", () => {
           await fireEvent.press(screen.getByRole("button", { name: "Apply" }));
         },
       },
+      {
+        name: "the promo code sheet holding an accepted code",
+        over: [PROMO_SHEET],
+        show: async () => {
+          await press("Get my plan");
+          await type("Promo code", "TESTMIKE");
+          await press("Apply");
+        },
+      },
     ];
 
     it.each(
@@ -1043,19 +1060,16 @@ describe("a User with no Profile", () => {
       )
     )(
       "leaves only Welcome after $way, with $overlay open",
-      async ({ over, show, toSummary, under, welcome }) => {
+      async ({ left, over, show, toSummary, under }) => {
         await toSummary();
         await show();
         expect(openScreens()).toEqual([...under, SUMMARY, ...over]);
 
-        // Signed out elsewhere, or the account deleted.
-        await act(async () => {
-          signInAs(null);
-          await Promise.resolve();
-        });
+        // `until`, not `settle`: a code being checked never settles.
+        await endSession();
         await until(() => openScreens().at(-1) === WELCOME);
 
-        expect(openScreens()).toEqual(welcome);
+        expect(openScreens()).toEqual(left);
 
         // Going back finds the signed-out tabs at most, which are Welcome.
         await act(async () => {
@@ -1072,16 +1086,27 @@ describe("a User with no Profile", () => {
       "opens the one set of tabs when they log in again after $name",
       async ({ toSummary }) => {
         await toSummary();
-        await act(async () => {
-          signInAs(null);
-          await Promise.resolve();
-        });
+        await endSession();
         await settle(queryClient);
         await logInFromWelcome("apple");
 
         expect(openScreens()).toEqual([HOME]);
       }
     );
+  });
+
+  it("leaves only Welcome when the session ends on a failed save", async () => {
+    signInAs(FAKE_USER_ID);
+    answerUpToHeight();
+    await launch();
+    fakePublicApi.failNext("PUT /v1/profile", { status: 500 });
+    await press("Continue");
+    expect(openScreens()).toEqual([HOME, ...QUESTIONS, LANDING]);
+
+    await endSession();
+    await settle(queryClient);
+
+    expect(openScreens()).toEqual([HOME, WELCOME]);
   });
 
   it("never sees the questions after skipping today's onboarding", async () => {
