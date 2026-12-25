@@ -131,8 +131,8 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 );
 
 const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
-const READ = "GET /v1/workout-sessions/{id}";
-const ADD = "POST /v1/workout-sessions/{id}/exercises";
+const READ = "GET /v1/workouts/{id}";
+const ADD = "POST /v1/workouts/{id}/exercises";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
 const SESSION = `${ROUTINE}/workouts/s1` as const;
@@ -142,7 +142,7 @@ const DEADLIFT = `${SESSION}/exercises/s1-e3` as const;
 const SUMMARY = "/workouts/s1/summary";
 const PICKER = "/workouts/s1/exercise-picker";
 
-const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { sessionId: "s1" }];
 
 const SQUAT_TAB = "Squat, sets logged: 1 of 2";
 const BENCH_TAB = "Bench Press, sets logged: 0 of 2";

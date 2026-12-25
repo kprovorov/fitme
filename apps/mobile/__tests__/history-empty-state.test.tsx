@@ -87,9 +87,9 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
-const START = "POST /v1/workout-sessions";
+const START = "POST /v1/workouts";
 const ACTIVE_PLAN = "GET /v1/plans/active";
-const LIST = "GET /v1/workout-sessions";
+const LIST = "GET /v1/workouts";
 
 /** History's own reads of the list. */
 const FINISHED = { status: "finished" };

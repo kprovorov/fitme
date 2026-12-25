@@ -2,7 +2,7 @@
  * The athlete's training as the Scene content has it
  * (`scripts/marketing-content.mjs`' snapshot): the saved Plan as
  * `GET /v1/plans/{id}` answers it and the Workout Sessions as
- * `GET /v1/workout-sessions/{id}` does, seeded into the fake Public API's
+ * `GET /v1/workouts/{id}` does, seeded into the fake Public API's
  * rows as they are, ids and weights included, so the app reads them back
  * through the real routes. Previous sets aren't seeded: the fake works them
  * out from the rows by the API's rule, as the real one does.

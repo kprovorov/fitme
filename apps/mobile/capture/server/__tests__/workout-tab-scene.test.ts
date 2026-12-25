@@ -140,8 +140,8 @@ describe("the Workout tab Scene", () => {
 
     const [active, finished, open, goals] = await Promise.all([
       get(origin, "/v1/plans/active"),
-      get(origin, "/v1/workout-sessions?status=finished&limit=50"),
-      get(origin, "/v1/workout-sessions?status=in_progress&limit=1"),
+      get(origin, "/v1/workouts?status=finished&limit=50"),
+      get(origin, "/v1/workouts?status=in_progress&limit=1"),
       get(origin, "/v1/weekly-goals?time_zone=UTC"),
     ]);
 

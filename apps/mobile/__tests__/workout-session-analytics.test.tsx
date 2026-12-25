@@ -32,8 +32,8 @@ jest.mock("~/lib/clerk", () => ({
   >("~/test-utils/signed-in-user").getCurrentUserId,
 }));
 
-const START = "POST /v1/workout-sessions";
-const FINISH = "POST /v1/workout-sessions/{id}/finish";
+const START = "POST /v1/workouts";
+const FINISH = "POST /v1/workouts/{id}/finish";
 
 const workoutEvents = () =>
   sentAnalytics

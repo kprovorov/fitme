@@ -76,7 +76,7 @@ const saveSetNote = async (id: string, note: string) => {
 
 /** Each set's note in a Workout Session, as its read answers them. */
 const sessionNotes = async (id: string) => {
-  const { data } = await publicApi().GET("/v1/workout-sessions/{id}", {
+  const { data } = await publicApi().GET("/v1/workouts/{id}", {
     params: { path: { id } },
   });
 

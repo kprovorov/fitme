@@ -589,7 +589,7 @@ describe.each([
 
     expect(screen.getByTestId(ROUTINE_CARD)).toBeTruthy();
     expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
-    expect(fakePublicApi.count("GET /v1/workout-sessions/{id}")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workouts/{id}")).toBe(0);
   });
 
   it("starts the Routine of a show_workout result a saved Conversation holds", async () => {

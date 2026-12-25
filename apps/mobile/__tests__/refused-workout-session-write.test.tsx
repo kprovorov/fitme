@@ -1,6 +1,7 @@
 /**
  * A write refused because its Workout Session has ended elsewhere (FIT-818):
- * finished (409 `session_finished`) or gone (404). The session is read again
+ * finished (409 `workout_finished`, or `session_finished` from the paths of
+ * its Exercises and sets) or gone (404). The session is read again
  * at once rather than at the next poll, and its screens move on as they do
  * for a poll (FIT-813, FIT-816): the Summary, or closed as after a discard,
  * with no alert left over. A read that fails, and any other refusal, keep
@@ -130,11 +131,11 @@ jest.mock("~/components/ui/dropdown-menu", () => {
   };
 });
 
-const READ = "GET /v1/workout-sessions/{id}";
+const READ = "GET /v1/workouts/{id}";
 const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
 const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
 const REMOVE_SET = "DELETE /v1/workout-session-sets/{id}";
-const ADD_EXERCISE = "POST /v1/workout-sessions/{id}/exercises";
+const ADD_EXERCISE = "POST /v1/workouts/{id}/exercises";
 const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
 const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
 
@@ -144,7 +145,7 @@ const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const SUMMARY = "/workouts/s1/summary";
 const PICKER = "/workouts/s1/exercise-picker" as const;
 
-const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { sessionId: "s1" }];
 
 /** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";

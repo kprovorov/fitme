@@ -1064,7 +1064,7 @@ describe("the Plan screen's reads and writes", () => {
     seedActivePlan();
     seedOpenSession("routine-1", 60_000);
     fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       { status: 500 },
       { limit: "1", status: "in_progress" }
     );

@@ -4,15 +4,16 @@ import type { QueryClient } from "@tanstack/react-query";
 import { hasMovedOnFrom } from "~/hooks/ended-workout-session";
 import { useWorkoutSessionQuery } from "~/hooks/queries/workout-sessions";
 import type { WorkoutSession } from "~/hooks/queries/workout-sessions";
+import { isWorkoutFinishedRefusal } from "~/lib/session-edit-failure";
 
 /**
  * Whether a write's refusal may mean its Workout Session has ended: finished
- * (409 `session_finished`) or gone (404, which a set or an Exercise removed
- * elsewhere answers too).
+ * (`isWorkoutFinishedRefusal`) or gone (404, which a set or an Exercise
+ * removed elsewhere answers too).
  */
 export const mayMeanSessionEnded = (error: unknown): boolean =>
   error instanceof ApiError &&
-  (error.code === "session_finished" || error.code === "not_found");
+  (isWorkoutFinishedRefusal(error) || error.code === "not_found");
 
 /**
  * Reads the Workout Session again at once after a write it refused, rather

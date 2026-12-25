@@ -1,6 +1,6 @@
 import { ApiError } from "@fitme/api-client";
 /**
- * The fake Public API's `DELETE /v1/workout-sessions/{id}`, through the real
+ * The fake Public API's `DELETE /v1/workouts/{id}`, through the real
  * client, as discarding a Workout Session will reach it: a hard delete
  * answering 204 whether or not anything matched.
  */
@@ -10,7 +10,7 @@ import { publicApi } from "~/lib/public-api";
 import { fakeExercise, serveExercises } from "~/test-utils/fake-exercises";
 import { backend, fakePublicApi } from "~/test-utils/fake-public-api";
 
-const ROUTE = "DELETE /v1/workout-sessions/{id}";
+const ROUTE = "DELETE /v1/workouts/{id}";
 
 beforeEach(() => {
   backend.reset();
@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 const remove = (id: string) =>
-  publicApi().DELETE("/v1/workout-sessions/{id}", { params: { path: { id } } });
+  publicApi().DELETE("/v1/workouts/{id}", { params: { path: { id } } });
 
 const status = async (id: string) => {
   const { response } = await remove(id);
@@ -53,10 +53,10 @@ const status = async (id: string) => {
 };
 
 const read = (id: string) =>
-  publicApi().GET("/v1/workout-sessions/{id}", { params: { path: { id } } });
+  publicApi().GET("/v1/workouts/{id}", { params: { path: { id } } });
 
 const listed = async () => {
-  const { data } = await publicApi().GET("/v1/workout-sessions");
+  const { data } = await publicApi().GET("/v1/workouts");
 
   return data?.data.map(({ id }) => id);
 };
@@ -79,7 +79,7 @@ const failure = async (pending: Promise<unknown>) => {
   return null;
 };
 
-describe("the fake's DELETE /v1/workout-sessions/{id}", () => {
+describe("the fake's DELETE /v1/workouts/{id}", () => {
   it("deletes an open Workout Session, so its reads leave it out and another Routine starts", async () => {
     await expect(status("open")).resolves.toBe(204);
 
@@ -90,7 +90,7 @@ describe("the fake's DELETE /v1/workout-sessions/{id}", () => {
     expect(backend.sets.map(({ id }) => id)).toEqual(["finished-e1-s1"]);
     expect(backend.personalRecords).toHaveLength(1);
 
-    const started = await publicApi().POST("/v1/workout-sessions", {
+    const started = await publicApi().POST("/v1/workouts", {
       body: { routine_id: "day-b" },
     });
 

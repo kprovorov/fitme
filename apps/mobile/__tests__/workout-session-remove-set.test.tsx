@@ -146,8 +146,8 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 const REMOVE_ROUTE = "DELETE /v1/workout-session-sets/{id}";
 const LOG_SET_ROUTE = "PATCH /v1/workout-session-sets/{id}";
 const ADD_SET_ROUTE = "POST /v1/workout-session-exercises/{id}/sets";
-const SESSION_ROUTE = "GET /v1/workout-sessions/{id}";
-const FINISH_ROUTE = "POST /v1/workout-sessions/{id}/finish";
+const SESSION_ROUTE = "GET /v1/workouts/{id}";
+const FINISH_ROUTE = "POST /v1/workouts/{id}/finish";
 
 const REMOVE_FAILED = "Couldn't remove set";
 

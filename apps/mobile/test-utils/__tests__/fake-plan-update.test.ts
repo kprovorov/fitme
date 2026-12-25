@@ -128,10 +128,10 @@ const planUpdate = async (
   const params = { path: { id }, query };
 
   const { data } = apply
-    ? await publicApi().POST("/v1/workout-sessions/{id}/plan-update", {
+    ? await publicApi().POST("/v1/workouts/{id}/plan-update", {
         params,
       })
-    : await publicApi().GET("/v1/workout-sessions/{id}/plan-update", {
+    : await publicApi().GET("/v1/workouts/{id}/plan-update", {
         params,
       });
 
@@ -858,7 +858,7 @@ describe("the fake's Plan Update", () => {
     await publicApi().DELETE("/v1/workout-session-sets/{id}", {
       params: { path: { id: "session-1-e1-s2" } },
     });
-    await publicApi().POST("/v1/workout-sessions/{id}/finish", {
+    await publicApi().POST("/v1/workouts/{id}/finish", {
       params: { path: { id: "session-1" } },
     });
 

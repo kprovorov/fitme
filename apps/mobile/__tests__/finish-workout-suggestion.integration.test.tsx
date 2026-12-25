@@ -466,11 +466,11 @@ const ENTRY_ROUTES: EntryRoute[] = [
   },
 ];
 
-const START = "POST /v1/workout-sessions";
+const START = "POST /v1/workouts";
 const LOG_SET = "PATCH /v1/workout-session-sets/{id}";
 const ADD_SET = "POST /v1/workout-session-exercises/{id}/sets";
-const FINISH = "POST /v1/workout-sessions/{id}/finish";
-const READ_SESSION = "GET /v1/workout-sessions/{id}";
+const FINISH = "POST /v1/workouts/{id}/finish";
+const READ_SESSION = "GET /v1/workouts/{id}";
 
 /** What a set row shows when its save fails. */
 const SET_SAVE_ERROR = "Couldn't save this set. Try again.";
@@ -1009,7 +1009,7 @@ describe.each(ENTRY_ROUTES)(
       expect(fakePublicApi.count(FINISH)).toBe(1);
       expect(
         fakePublicApi.requests.find(({ route }) => route === FINISH)?.path
-      ).toBe("/v1/workout-sessions/s1/finish");
+      ).toBe("/v1/workouts/s1/finish");
       expect(backend.session("s1")?.finished_at).not.toBeNull();
       expect(isSuggestionShown()).toBe(false);
     });
@@ -1764,8 +1764,8 @@ describe("the Plan Update after finishing a Workout Session opened from Home", (
     ],
   };
 
-  const PREVIEW = "GET /v1/workout-sessions/{id}/plan-update";
-  const APPLY = "POST /v1/workout-sessions/{id}/plan-update";
+  const PREVIEW = "GET /v1/workouts/{id}/plan-update";
+  const APPLY = "POST /v1/workouts/{id}/plan-update";
   const SESSION = "played-1";
 
   const UPDATE = { name: "Update plan" } as const;

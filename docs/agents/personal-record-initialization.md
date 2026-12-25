@@ -10,4 +10,4 @@ Existing retained awards are never replaced or removed. The unique session/Exerc
 
 An approved operator should process Users individually and bound concurrency. The implementation retains one User's session ids in memory and performs the existing award queries for each session; it is intentionally atomic rather than a paged bulk job. Large histories can hold the User's finish/conversion locks for longer. A timeout rolls that User back, so diagnose it before retrying repeatedly. Do not disable locks, truncate History or raise production timeouts speculatively.
 
-After commit, the existing `listWorkoutSessions` → Public API `GET /v1/workout-sessions` → mobile History path reads the retained awards. Refresh an already mounted Screen to fetch them. No API contract or client rule engine is added.
+After commit, the existing `listWorkouts` → Public API `GET /v1/workouts` → mobile History path reads the retained awards. Refresh an already mounted Screen to fetch them. No API contract or client rule engine is added.

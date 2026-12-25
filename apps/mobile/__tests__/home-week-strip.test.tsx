@@ -325,7 +325,7 @@ describe("the week strip on the Workout tab", () => {
     seedActivePlan();
     seedWeek();
 
-    const release = fakePublicApi.pause("GET /v1/workout-sessions", {
+    const release = fakePublicApi.pause("GET /v1/workouts", {
       status: "finished",
     });
 
@@ -365,7 +365,7 @@ describe("the week strip on the Workout tab", () => {
     seedActivePlan();
     seedWeek();
     fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       { status: 500 },
       { status: "finished" }
     );

@@ -102,7 +102,7 @@ jest.mock("~/hooks/queries/workout-sessions", () => {
     FINISH_WORKOUT_SESSION_MUTATION_KEY,
     fetchPlanUpdate: (sessionId: string) =>
       mockPlanUpdate(sessionId, { apply: false }),
-    OPEN_WORKOUT_SESSION_QUERY_KEY: ["open-workout-session"],
+    OPEN_WORKOUT_SESSION_QUERY_KEY: ["open-workout"],
     seedWorkoutSession: (
       client: import("@tanstack/react-query").QueryClient,
       starter: import("~/lib/write-answers").WriteStarter | undefined,
@@ -112,7 +112,7 @@ jest.mock("~/hooks/queries/workout-sessions", () => {
       seedWriteAnswer(client, starter, {
         alsoInvalidate,
         answer: session,
-        queryKey: ["workout-session", { sessionId: session.id }],
+        queryKey: ["workout", { sessionId: session.id }],
       }),
     useApplyPlanUpdateMutation: createMutation({
       mutationFn: ({ sessionId }: { sessionId: string }) =>
@@ -127,11 +127,11 @@ jest.mock("~/hooks/queries/workout-sessions", () => {
       onMutate: (
         { sessionId }: { sessionId: string },
         { client }: { client: import("@tanstack/react-query").QueryClient }
-      ) => rememberWriteStarter(client, [["workout-session", { sessionId }]]),
+      ) => rememberWriteStarter(client, [["workout", { sessionId }]]),
     }),
     useWorkoutSessionQuery: createQuery({
       fetcher: () => mockFetchSession(),
-      queryKey: ["workout-session"],
+      queryKey: ["workout"],
     }),
   };
 });
@@ -276,7 +276,7 @@ describe("useFinishWorkoutSession", () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     await settled();
     expect(
-      queryClient.getQueryData(["workout-session", { sessionId: "session-1" }])
+      queryClient.getQueryData(["workout", { sessionId: "session-1" }])
     ).toEqual(finished);
   });
 
@@ -373,7 +373,7 @@ describe("useFinishWorkoutSession", () => {
     const setupWith = async (session: unknown) => {
       const setupResult = await setup();
       setupResult.queryClient.setQueryData(
-        ["workout-session", { sessionId: "session-1" }],
+        ["workout", { sessionId: "session-1" }],
         session
       );
 
@@ -510,7 +510,7 @@ describe("useFinishWorkoutSession", () => {
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
       const setupResult = await setup();
       setupResult.queryClient.setQueryData(
-        ["workout-session", { sessionId: "session-1" }],
+        ["workout", { sessionId: "session-1" }],
         { exercises: [{ sets: [{ reps_completed: 8 }] }], id: "session-1" }
       );
       await act(() =>
@@ -774,10 +774,10 @@ describe("useFinishWorkoutSession", () => {
       mockFinishRpc.mockResolvedValue({});
       mockPlanUpdate.mockResolvedValueOnce(CHANGES);
       const { queryClient, result } = await setup();
-      queryClient.setQueryData(
-        ["workout-session", { sessionId: "session-1" }],
-        { exercises: [{ sets: [{ reps_completed: null }] }], id: "session-1" }
-      );
+      queryClient.setQueryData(["workout", { sessionId: "session-1" }], {
+        exercises: [{ sets: [{ reps_completed: null }] }],
+        id: "session-1",
+      });
 
       await act(() => result.current.session.confirmFinish(mockDiscard));
       await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
@@ -857,22 +857,19 @@ describe("useFinishWorkoutSession", () => {
       async (unlogged, message) => {
         mockFinishRpc.mockResolvedValue({});
         const { queryClient, result, settled } = await setup();
-        queryClient.setQueryData(
-          ["workout-session", { sessionId: "session-1" }],
-          {
-            exercises: [
-              {
-                sets: [
-                  { reps_completed: 8 },
-                  ...Array.from({ length: unlogged }, () => ({
-                    reps_completed: null,
-                  })),
-                ],
-              },
-            ],
-            id: "session-1",
-          }
-        );
+        queryClient.setQueryData(["workout", { sessionId: "session-1" }], {
+          exercises: [
+            {
+              sets: [
+                { reps_completed: 8 },
+                ...Array.from({ length: unlogged }, () => ({
+                  reps_completed: null,
+                })),
+              ],
+            },
+          ],
+          id: "session-1",
+        });
 
         await act(() => result.current.session.confirmFinish(mockDiscard));
 

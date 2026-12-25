@@ -12,16 +12,16 @@
  * `{ data: null }` without one) and a Plan (`GET /v1/plans/{id}`), creating (`POST /v1/plans`), activating
  * (`POST /v1/plans/{id}/activate`) and deleting (`DELETE /v1/plans/{id}`) a
  * Plan, the seeded Weekly goal changes (`GET /v1/weekly-goals`), listing
- * (`GET /v1/workout-sessions`, the open Workout Session's
+ * (`GET /v1/workouts`, the open Workout Session's
  * `status=in_progress&limit=1` included), reading
- * (`GET /v1/workout-sessions/{id}`, 404 for another User's), deleting
- * (`DELETE /v1/workout-sessions/{id}`), starting, finishing and
+ * (`GET /v1/workouts/{id}`, 404 for another User's), deleting
+ * (`DELETE /v1/workouts/{id}`), starting, finishing and
  * logging a set of a Workout Session, an Exercise's history
  * (`GET /v1/workout-session-exercises`), adding,
  * removing (`DELETE /v1/workout-session-exercises/{id}`) and replacing
  * (`PUT /v1/workout-session-exercises/{id}`) an Exercise of one, adding and
  * removing (`DELETE /v1/workout-session-sets/{id}`) a set of one, its Plan
- * Update (`GET` and `POST /v1/workout-sessions/{id}/plan-update`), and the
+ * Update (`GET` and `POST /v1/workouts/{id}/plan-update`), and the
  * public `GET /v1/arnold/models` (answered whatever the bearer, like the
  * API's), and the new Library's Exercises (`GET /v1/exercises` and
  * `GET /v1/exercises/{slug}`, over what `serveExercises` in
@@ -510,7 +510,7 @@ export const backend = createFakeRows();
 
 /**
  * A route as `"<METHOD> <path>"`, its path parameters as `{id}`, e.g.
- * `"PATCH /v1/profile"` or `"POST /v1/workout-sessions/{id}/finish"`.
+ * `"PATCH /v1/profile"` or `"POST /v1/workouts/{id}/finish"`.
  */
 export type Route =
   `${"DELETE" | "GET" | "PATCH" | "POST" | "PUT"} /v1/${string}`;
@@ -531,7 +531,7 @@ export type Failure =
 /**
  * Query parameters a request must carry to match, e.g.
  * `{ status: "in_progress" }` for the open Workout Session's read of
- * `GET /v1/workout-sessions`; every request to the route without one.
+ * `GET /v1/workouts`; every request to the route without one.
  */
 export type QueryMatch = Record<string, string>;
 
@@ -544,7 +544,7 @@ const matchesQuery = (
 export interface ReceivedRequest {
   authorization: string | null;
   body: RequestBody;
-  /** The path as sent, e.g. `/v1/workout-sessions/s1/finish`. */
+  /** The path as sent, e.g. `/v1/workouts/s1/finish`. */
   path: string;
   /** The query string's parameters, e.g. `{ status: "in_progress" }`. */
   query: Record<string, string>;
@@ -1522,7 +1522,7 @@ const sessionPersonalRecords = (session: SessionRow) =>
         .map(({ workout_session_id: _session, ...record }) => record)
         .toSorted((a, b) => a.exercise_slug.localeCompare(b.exercise_slug));
 
-/** A Workout Session in full, as `GET /v1/workout-sessions/{id}` shows it. */
+/** A Workout Session in full, as `GET /v1/workouts/{id}` shows it. */
 const sessionBody = (session: SessionRow) => {
   const plan = backend.plans.find(({ id }) => id === session.plan_id);
 
@@ -1566,7 +1566,7 @@ const SUMMARY_LIMITS = { default: 20, max: 50 } as const;
 
 type TrainedExercise = components["schemas"]["TrainedExercise"];
 
-type WorkoutSessionSummary = components["schemas"]["WorkoutSessionSummary"];
+type WorkoutSummary = components["schemas"]["WorkoutSummary"];
 
 /**
  * A summary's `trained_exercises`, by the services' rule: each Exercise with
@@ -1640,7 +1640,7 @@ const listSessions = (
 
   const page = matching
     .slice(offset, offset + limit)
-    .map((session): WorkoutSessionSummary => {
+    .map((session): WorkoutSummary => {
       const { exercises, ...body } = sessionBody(session);
       const sets = exercises.flatMap((exercise) => exercise.sets);
       const { weight_unit: _unit, ...summary } = body;
@@ -1742,7 +1742,7 @@ const getSession = (_body: RequestBody, sessionId: string): Response => {
 
   return session
     ? json(200, { data: sessionBody(session) })
-    : notFound("Workout Session");
+    : notFound("Workout");
 };
 
 const findRoutine = (routineId: string) => {
@@ -1759,7 +1759,7 @@ const findRoutine = (routineId: string) => {
 
 /**
  * `startWorkoutSession`: resumes the Routine's open Workout Session (200),
- * refuses while another Routine's is open (409 `session_in_progress`; the
+ * refuses while another Routine's is open (409 `workout_in_progress`; the
  * User has at most one), or starts one copying the Routine's Exercises and
  * sets (201), as `backend.nestedPlan` shows them. The Routine comes as
  * `routine_id` only: `workout_id`, its old name, is 400 `invalid_request`.
@@ -1794,10 +1794,10 @@ const startSession = (body: RequestBody): Response => {
 
     return error(
       409,
-      "session_in_progress",
+      "workout_in_progress",
       openRoutine
-        ? `Routine "${openRoutine.routine.name}" is in progress (Workout Session ${open.id}); finish it before starting another`
-        : `Workout Session ${open.id} is in progress; finish it before starting another`
+        ? `Routine "${openRoutine.routine.name}" is in progress (Workout ${open.id}); finish it before starting another`
+        : `Workout ${open.id} is in progress; finish it before starting another`
     );
   }
 
@@ -1929,7 +1929,7 @@ const finishSession = (_body: RequestBody, sessionId: string): Response => {
   const session = backend.session(sessionId);
 
   if (!session) {
-    return notFound("Workout Session");
+    return notFound("Workout");
   }
 
   if (session.finished_at !== null) {
@@ -2156,14 +2156,21 @@ const setSetNote = (body: RequestBody, setId: string): Response => {
   return json(200, { data: { ...setBody(set), weight_unit: weightUnit() } });
 };
 
-/** The 409 of an edit to a finished Workout Session, or `null` while it's open. */
-const refuseFinished = (session: SessionRow) =>
+/**
+ * The 409 of an edit to a finished Workout Session, or `null` while it's open:
+ * `workout_finished` under `/v1/workouts`, `session_finished` under the old
+ * paths of its Exercises and sets, as the API answers each (ADR 0036).
+ */
+const refuseFinished = (
+  session: SessionRow,
+  code: "session_finished" | "workout_finished"
+) =>
   session.finished_at === null
     ? null
     : error(
         409,
-        "session_finished",
-        `Workout Session ${session.id} is finished`
+        code,
+        `${code === "workout_finished" ? "Workout" : "Workout Session"} ${session.id} is finished`
       );
 
 /**
@@ -2188,10 +2195,10 @@ const addSessionExercise = (body: RequestBody, sessionId: string): Response => {
   const session = backend.session(sessionId);
 
   if (!session) {
-    return notFound("Workout Session");
+    return notFound("Workout");
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(session, "workout_finished");
 
   if (notOpen) {
     return notOpen;
@@ -2439,7 +2446,7 @@ const planUpdate =
     const session = ownSession(sessionId);
 
     if (!session) {
-      return notFound("Workout Session");
+      return notFound("Workout");
     }
 
     const found = session.routine_id ? findRoutine(session.routine_id) : null;
@@ -2591,7 +2598,7 @@ const removeSessionExercise = (_body: RequestBody, exerciseId: string) => {
     return new Response(null, { status: 204 });
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(session, "session_finished");
 
   if (notOpen) {
     return notOpen;
@@ -2634,7 +2641,7 @@ const replaceSessionExercise = (
     return notFound("Workout Session Exercise");
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(session, "session_finished");
 
   if (notOpen) {
     return notOpen;
@@ -2677,7 +2684,7 @@ const addSessionSet = (body: RequestBody, exerciseId: string): Response => {
     return notFound("Workout Session Exercise");
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(session, "session_finished");
 
   if (notOpen) {
     return notOpen;
@@ -2725,7 +2732,7 @@ const removeSessionSet = (_body: RequestBody, setId: string): Response => {
     return new Response(null, { status: 204 });
   }
 
-  const notOpen = refuseFinished(session);
+  const notOpen = refuseFinished(session, "session_finished");
 
   if (notOpen) {
     return notOpen;
@@ -2905,49 +2912,49 @@ const ROUTES: {
   },
   {
     handler: listSessions,
-    path: /^\/v1\/workout-sessions$/u,
-    route: "GET /v1/workout-sessions",
+    path: /^\/v1\/workouts$/u,
+    route: "GET /v1/workouts",
   },
   {
     handler: startSession,
-    path: /^\/v1\/workout-sessions$/u,
-    route: "POST /v1/workout-sessions",
+    path: /^\/v1\/workouts$/u,
+    route: "POST /v1/workouts",
   },
   // Before `/{id}`, which `totals` would otherwise match.
   {
     handler: getTotals,
-    path: /^\/v1\/workout-sessions\/totals$/u,
-    route: "GET /v1/workout-sessions/totals",
+    path: /^\/v1\/workouts\/totals$/u,
+    route: "GET /v1/workouts/totals",
   },
   {
     handler: deleteSession,
-    path: /^\/v1\/workout-sessions\/(?<id>[^/]+)$/u,
-    route: "DELETE /v1/workout-sessions/{id}",
+    path: /^\/v1\/workouts\/(?<id>[^/]+)$/u,
+    route: "DELETE /v1/workouts/{id}",
   },
   {
     handler: getSession,
-    path: /^\/v1\/workout-sessions\/(?<id>[^/]+)$/u,
-    route: "GET /v1/workout-sessions/{id}",
+    path: /^\/v1\/workouts\/(?<id>[^/]+)$/u,
+    route: "GET /v1/workouts/{id}",
   },
   {
     handler: finishSession,
-    path: /^\/v1\/workout-sessions\/(?<id>[^/]+)\/finish$/u,
-    route: "POST /v1/workout-sessions/{id}/finish",
+    path: /^\/v1\/workouts\/(?<id>[^/]+)\/finish$/u,
+    route: "POST /v1/workouts/{id}/finish",
   },
   {
     handler: addSessionExercise,
-    path: /^\/v1\/workout-sessions\/(?<id>[^/]+)\/exercises$/u,
-    route: "POST /v1/workout-sessions/{id}/exercises",
+    path: /^\/v1\/workouts\/(?<id>[^/]+)\/exercises$/u,
+    route: "POST /v1/workouts/{id}/exercises",
   },
   {
     handler: planUpdate(false),
-    path: /^\/v1\/workout-sessions\/(?<id>[^/]+)\/plan-update$/u,
-    route: "GET /v1/workout-sessions/{id}/plan-update",
+    path: /^\/v1\/workouts\/(?<id>[^/]+)\/plan-update$/u,
+    route: "GET /v1/workouts/{id}/plan-update",
   },
   {
     handler: planUpdate(true),
-    path: /^\/v1\/workout-sessions\/(?<id>[^/]+)\/plan-update$/u,
-    route: "POST /v1/workout-sessions/{id}/plan-update",
+    path: /^\/v1\/workouts\/(?<id>[^/]+)\/plan-update$/u,
+    route: "POST /v1/workouts/{id}/plan-update",
   },
   {
     handler: listExerciseHistory,

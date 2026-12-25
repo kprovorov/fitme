@@ -1,5 +1,5 @@
 /**
- * The fake Public API's `GET /v1/workout-sessions`, through the real client:
+ * The fake Public API's `GET /v1/workouts`, through the real client:
  * each summary's `trained_exercises`, by the services' rule (positive-rep
  * sets only, a slug once with its sets added up, most sets first, ties by
  * slug, `[]` for none), and never another User's Workout Session.
@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 const trained = async () => {
-  const { data } = await publicApi().GET("/v1/workout-sessions");
+  const { data } = await publicApi().GET("/v1/workouts");
 
   return Object.fromEntries(
     (data?.data ?? []).map(({ id, trained_exercises }) => [
@@ -24,7 +24,7 @@ const trained = async () => {
   );
 };
 
-describe("GET /v1/workout-sessions trained_exercises", () => {
+describe("GET /v1/workouts trained_exercises", () => {
   it("counts only the sets with positive reps", async () => {
     backend.seed({
       exercises: [
@@ -83,7 +83,7 @@ describe("GET /v1/workout-sessions trained_exercises", () => {
       userId: "user_someone_else",
     });
 
-    const { data } = await publicApi().GET("/v1/workout-sessions");
+    const { data } = await publicApi().GET("/v1/workouts");
 
     expect(data?.data.map(({ id }) => id)).toEqual(["mine"]);
     expect(data?.total).toBe(1);

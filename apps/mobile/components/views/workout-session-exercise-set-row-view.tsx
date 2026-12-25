@@ -33,6 +33,7 @@ import type {
 import { hasRefusingSessionEnded } from "~/hooks/refused-session-write";
 import { analytics } from "~/lib/analytics";
 import { useI18n } from "~/lib/i18n";
+import { isWorkoutFinishedRefusal } from "~/lib/session-edit-failure";
 import {
   describeSetTarget,
   formatSetTarget,
@@ -487,7 +488,7 @@ const useSetSaveError = (
     // Summary without waiting for the next poll, and say nothing then. So
     // for a set gone once its row is: the session may be gone with it.
     if (
-      (error instanceof ApiError && error.code === "session_finished") ||
+      (error instanceof ApiError && isWorkoutFinishedRefusal(error)) ||
       (isGone && !isShown.current)
     ) {
       void (async () => {

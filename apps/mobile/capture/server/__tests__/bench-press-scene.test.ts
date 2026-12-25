@@ -92,12 +92,12 @@ afterEach(async () => {
   server = undefined;
 });
 
-/** The open session's bench press, as `GET /v1/workout-sessions/{id}` reads it. */
+/** The open session's bench press, as `GET /v1/workouts/{id}` reads it. */
 const benchEntry = async (fixture: FixtureServer) => {
   const { body } = await request(
     fixture,
     "GET",
-    `/v1/workout-sessions/${OPEN_SESSION_ID}`
+    `/v1/workouts/${OPEN_SESSION_ID}`
   );
 
   // SAFETY: the fake Public API's answer for a seeded session.

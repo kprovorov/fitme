@@ -333,8 +333,8 @@ describe.each([
     screen.getByTestId(LIFETIME_TOTALS_CARD).props.accessibilityLabel as string;
 
   const readsNothing = () => {
-    expect(fakePublicApi.count("GET /v1/workout-sessions/totals")).toBe(0);
-    expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workouts/totals")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workouts")).toBe(0);
   };
 
   it("sends the cards the build announces, the Lifetime totals among them", async () => {

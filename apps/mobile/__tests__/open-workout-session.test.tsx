@@ -105,7 +105,7 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
-const LIST = "GET /v1/workout-sessions";
+const LIST = "GET /v1/workouts";
 
 /** The open Workout Session's read of the list. */
 const IN_PROGRESS = { limit: "1", status: "in_progress" };

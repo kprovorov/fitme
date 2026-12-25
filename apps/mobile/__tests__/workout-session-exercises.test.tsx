@@ -1,7 +1,7 @@
 /**
  * Editing an open Workout Session's Exercises from its screen goes through
  * the Public API: adding an Exercise posts to
- * `/v1/workout-sessions/{id}/exercises` (FIT-310), removing and replacing one
+ * `/v1/workouts/{id}/exercises` (FIT-310), removing and replacing one
  * deletes and puts `/v1/workout-session-exercises/{id}` (FIT-312), and a
  * failed edit says what went wrong in an alert. Adding and replacing go
  * through the Exercise picker, its own route over the Workout Session
@@ -154,7 +154,7 @@ jest.mock("~/components/ui/dropdown-menu", () => {
   };
 });
 
-const ADD_EXERCISE = "POST /v1/workout-sessions/{id}/exercises";
+const ADD_EXERCISE = "POST /v1/workouts/{id}/exercises";
 const REMOVE_EXERCISE = "DELETE /v1/workout-session-exercises/{id}";
 const REPLACE_EXERCISE = "PUT /v1/workout-session-exercises/{id}";
 const PICKER = "/workouts/[workoutId]/exercise-picker";
@@ -244,8 +244,13 @@ const replaceFirstWithLunge = async () => {
   await settle();
 };
 
-/** A failed edit and the alert message it shows. */
-const failures: [string, Failure, string][] = [
+/**
+ * A failed edit and the alert message it shows, a finished Workout refused
+ * with `finished`: `/v1/workouts` and the old paths name it differently.
+ */
+const failuresWith = (
+  finished: "session_finished" | "workout_finished"
+): [string, Failure, string][] => [
   [
     "the Library is down",
     { code: "library_unavailable", status: 503 },
@@ -258,7 +263,7 @@ const failures: [string, Failure, string][] = [
   ],
   [
     "the Workout Session is already finished",
-    { code: "session_finished", status: 409 },
+    { code: finished, status: 409 },
     "This workout is already finished.",
   ],
   [
@@ -605,7 +610,7 @@ describe("adding an Exercise to a Workout Session", () => {
 
     expect(lastRequestTo(ADD_EXERCISE)).toMatchObject({
       body: { exercise_slug: "lunge" },
-      path: "/v1/workout-sessions/s1/exercises",
+      path: "/v1/workouts/s1/exercises",
       route: ADD_EXERCISE,
     });
     expect(backend.exercises.at(-1)).toMatchObject({
@@ -626,7 +631,7 @@ describe("adding an Exercise to a Workout Session", () => {
     });
   });
 
-  it.each(failures)(
+  it.each(failuresWith("workout_finished"))(
     "says so in an alert when %s, adding nothing",
     async (_, failure, message) => {
       await renderSession();
@@ -806,9 +811,7 @@ describe.each([
         expect.anything(),
         expect.anything()
       );
-      expect(fakePublicApi.count("POST /v1/workout-sessions/{id}/finish")).toBe(
-        0
-      );
+      expect(fakePublicApi.count("POST /v1/workouts/{id}/finish")).toBe(0);
     });
   }
 );
@@ -886,7 +889,7 @@ describe("removing an Exercise from a Workout Session", () => {
     });
   });
 
-  it.each(failures)(
+  it.each(failuresWith("session_finished"))(
     "says so in an alert when %s, removing nothing",
     async (_, failure, message) => {
       await renderSession();
@@ -1006,7 +1009,7 @@ describe("replacing an Exercise in a Workout Session", () => {
     expect(sentAnalytics.events()).toHaveLength(1);
   });
 
-  it.each(failures)(
+  it.each(failuresWith("session_finished"))(
     "says so in an alert when %s, replacing nothing",
     async (_, failure, message) => {
       await renderSession();

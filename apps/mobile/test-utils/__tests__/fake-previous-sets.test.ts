@@ -1,7 +1,7 @@
 /**
  * The fake Public API's Previous sets (`GLOSSARY.md`, ADR 0025) on
- * `GET /v1/workout-sessions/{id}`, `POST /v1/workout-sessions` and
- * `POST /v1/workout-sessions/{id}/finish`, through the real client: each
+ * `GET /v1/workouts/{id}`, `POST /v1/workouts` and
+ * `POST /v1/workouts/{id}/finish`, through the real client: each
  * Exercise's positive-rep sets, numbered by position, of its first appearance
  * in the User's most recent earlier-started Workout Session that has one with
  * a positive-rep set, in any Plan or Routine, never the session itself.
@@ -38,7 +38,7 @@ const weigh = (exerciseId: string, weights: (number | null)[]) => {
 
 /** Each Exercise's Previous sets, as the Workout Session's read answers them. */
 const previousOf = async (sessionId: string) => {
-  const { data } = await publicApi().GET("/v1/workout-sessions/{id}", {
+  const { data } = await publicApi().GET("/v1/workouts/{id}", {
     params: { path: { id: sessionId } },
   });
 
@@ -235,7 +235,7 @@ describe("the fake's Previous sets", () => {
       { number: 2, reps_completed: 4, weight_completed: 82.5 },
     ];
 
-    const started = await publicApi().POST("/v1/workout-sessions", {
+    const started = await publicApi().POST("/v1/workouts", {
       body: { routine_id: "w1" },
     });
 
@@ -244,10 +244,9 @@ describe("the fake's Previous sets", () => {
 
     const sessionId = started.data?.data.id ?? "";
 
-    const finished = await publicApi().POST(
-      "/v1/workout-sessions/{id}/finish",
-      { params: { path: { id: sessionId } } }
-    );
+    const finished = await publicApi().POST("/v1/workouts/{id}/finish", {
+      params: { path: { id: sessionId } },
+    });
 
     expect(finished.data?.data.exercises[0]?.previous_sets).toEqual(previous);
   });

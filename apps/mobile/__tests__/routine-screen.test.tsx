@@ -255,8 +255,8 @@ describe("the Routine screen", () => {
   });
 });
 
-const START = "POST /v1/workout-sessions";
-const LIST = "GET /v1/workout-sessions";
+const START = "POST /v1/workouts";
+const LIST = "GET /v1/workouts";
 
 /** The open Workout Session's read of the list. */
 const IN_PROGRESS = { limit: "1", status: "in_progress" };
@@ -468,7 +468,7 @@ describe("starting while another Routine is in progress", () => {
     mockRoutineId.current = "routine-2";
     await mount();
     // Another session was open, and finished again before the re-read.
-    fakePublicApi.failNext(START, { code: "session_in_progress", status: 409 });
+    fakePublicApi.failNext(START, { code: "workout_in_progress", status: 409 });
 
     await fireEvent.press(
       screen.getByRole("button", { name: "Start Workout" })

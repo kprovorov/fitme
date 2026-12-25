@@ -117,7 +117,7 @@ const SESSION = `${ROUTINE}/workouts/s1` as const;
 const EXERCISE = `${SESSION}/exercises/s1-e1` as const;
 const SUMMARY = "/workouts/s1/summary";
 
-const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { sessionId: "s1" }];
 
 const SETUP = "Seat on hole 4.\nFeet high.";
 

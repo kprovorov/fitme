@@ -115,8 +115,8 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const READ = "GET /v1/workout-sessions/{id}";
-const PLAN_UPDATE = "GET /v1/workout-sessions/{id}/plan-update";
+const READ = "GET /v1/workouts/{id}";
+const PLAN_UPDATE = "GET /v1/workouts/{id}/plan-update";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
 const SESSION = `${ROUTINE}/workouts/s1` as const;
@@ -126,7 +126,7 @@ const BARE_SESSION = "/workouts/s1";
 const SUMMARY = `${BARE_SESSION}/summary`;
 const PICKER = `${BARE_SESSION}/exercise-picker` as const;
 
-const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { sessionId: "s1" }];
 
 /** The Summary it lands on: the History entry, titled by its Routine. */
 const SUMMARY_TITLE = "Workout s1";

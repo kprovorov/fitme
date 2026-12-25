@@ -37,7 +37,7 @@ const status = async (id: string) => {
 
 /** The open Workout Session's sets, as its read answers them. */
 const shown = async () => {
-  const { data } = await publicApi().GET("/v1/workout-sessions/{id}", {
+  const { data } = await publicApi().GET("/v1/workouts/{id}", {
     params: { path: { id: "open" } },
   });
 

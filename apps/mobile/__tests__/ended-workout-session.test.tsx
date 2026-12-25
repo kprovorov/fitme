@@ -108,10 +108,10 @@ jest.mock("~/components/ui/dropdown-menu", () => ({
   DropdownMenu: () => null,
 }));
 
-const READ = "GET /v1/workout-sessions/{id}";
-const DELETE = "DELETE /v1/workout-sessions/{id}";
-const FINISH = "POST /v1/workout-sessions/{id}/finish";
-const PLAN_UPDATE = "GET /v1/workout-sessions/{id}/plan-update";
+const READ = "GET /v1/workouts/{id}";
+const DELETE = "DELETE /v1/workouts/{id}";
+const FINISH = "POST /v1/workouts/{id}/finish";
+const PLAN_UPDATE = "GET /v1/workouts/{id}/plan-update";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
 const SESSION = `${ROUTINE}/workouts/s1` as const;
@@ -120,7 +120,7 @@ const GUIDE = "/exercises/squat/guide";
 const BARE_SESSION = "/workouts/s1";
 const SUMMARY = `${BARE_SESSION}/summary`;
 
-const SESSION_KEY = ["workout-session", { sessionId: "s1" }];
+const SESSION_KEY = ["workout", { sessionId: "s1" }];
 
 const DONE = "Workout Complete!";
 const CONTINUE = "Continue";
@@ -139,7 +139,7 @@ const CHANGED_BY_FINISH = [
   ["plans", "x"],
   ["plan", "x"],
   ["exercise-history", "x"],
-  ["workout-sessions-history"],
+  ["workouts-history"],
   ["weekly-goals"],
   ["lifetime-totals"],
 ];
@@ -430,7 +430,7 @@ describe.each(NOTICES)("finished elsewhere, after %s", (_, notice) => {
     });
 
     expect(left).toEqual([]);
-    expect(queryClient.getQueryData(["open-workout-session"])).toBeNull();
+    expect(queryClient.getQueryData(["open-workout"])).toBeNull();
   });
 });
 
