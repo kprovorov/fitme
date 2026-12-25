@@ -1,12 +1,13 @@
 /**
  * Arnold's Routine card (ADR 0027, ADR 0029): the real Arnold screen over the
  * fake Arnold, whose turn calls `show_routine` (or, in a Conversation saved
- * before the app announced `routine`, `show_workout`), and the fake Public
- * API's Plans and Workout Sessions. Every send announces `routine` and never
- * `workout`. The card shows the Routine as it is now, read through its Plan,
- * in its four states; Start starts a Workout Session, Continue opens its own,
- * another Routine's open session blocks Start, and a tap opens the Routine
- * screen. Its text says Routine.
+ * before 2.11.0, `show_workout`, whose result carried a `plan_id`), and the
+ * fake Public API's Plans and Workout Sessions. That old result is never read
+ * as a Workout, which `show_workout` names now (ADR 0036). The card shows the
+ * Routine as it is now, read through its Plan, in its four states; Start
+ * starts a Workout Session, Continue opens its own, another Routine's open
+ * session blocks Start, and a tap opens the Routine screen. Its text says
+ * Routine.
  */
 import {
   afterEach,
@@ -40,6 +41,7 @@ import {
   ROUTINE_CARD,
   ROUTINE_CARD_MORE,
 } from "~/components/chat/cards/routine-card-result";
+import { WORKOUT_SESSION_CARD } from "~/components/chat/cards/workout-session-card-result";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { FAKE_ARNOLD_REPLY, fakeArnold } from "~/test-utils/fake-arnold";
@@ -245,7 +247,7 @@ const ANNOUNCED_CARDS = [
   "exercises",
   "routine",
   "plan",
-  "workout_session",
+  "workout",
   "profile",
   "exercise_history",
   "weekly_goal",
@@ -373,7 +375,7 @@ describe.each([
     return button;
   };
 
-  it("is announced as routine, never workout, in every send", async () => {
+  it("is announced as routine in every send, beside workout and never workout_session", async () => {
     await mount();
     await ask(showRoutine());
     await ask(showRoutine(UPPER_B));
@@ -575,6 +577,20 @@ describe.each([
       expect(screen.getByText(copy.gone)).toBeTruthy();
     }
   );
+
+  it("never reads a show_workout result with a plan_id as a Workout, even one with that id", async () => {
+    backend.seed({
+      exercises: [{ name: "Bench Press", sets: [5] }],
+      finished: true,
+      id: UPPER_A,
+    });
+    await mount();
+    await ask(showWorkout());
+
+    expect(screen.getByTestId(ROUTINE_CARD)).toBeTruthy();
+    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+    expect(fakePublicApi.count("GET /v1/workout-sessions/{id}")).toBe(0);
+  });
 
   it("starts the Routine of a show_workout result a saved Conversation holds", async () => {
     await mount();

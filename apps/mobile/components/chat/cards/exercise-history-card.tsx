@@ -23,7 +23,7 @@ import { useExerciseLookups } from "~/hooks/queries/library";
 import { useI18n } from "~/lib/i18n";
 import { recordResultText } from "~/lib/personal-records";
 
-/** A session's date: `Oct 29`, with the year once it's not this one. */
+/** A Workout's date: `Oct 29`, with the year once it's not this one. */
 const entryDate = (i18n: Translator, startedAt: string) => {
   const date = new Date(startedAt);
 
@@ -68,7 +68,7 @@ const ExerciseHistoryCardBody = ({
   const record = history.best_result;
 
   const entries = history.entries.map((entry) => {
-    const date = entryDate(i18n, entry.session.started_at);
+    const date = entryDate(i18n, entry.workout.started_at);
     const sets = formatCount(i18n, "sets", loggedSetsOf(entry).length);
     const best = bestSetOf(entry);
 

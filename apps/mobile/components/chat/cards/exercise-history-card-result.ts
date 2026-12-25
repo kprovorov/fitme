@@ -15,18 +15,28 @@ const HistorySet = z.object({
   weight_completed: z.number().nullable(),
 });
 
-const HistoryEntry = z.object({
-  id: z.string(),
-  session: z.object({
-    // A date it can't read would throw where the card formats it.
-    started_at: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
-  }),
-  sets: z.array(HistorySet),
+const HistoryWorkout = z.object({
+  // A date it can't read would throw where the card formats it.
+  started_at: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
 });
+
+const entryFields = { id: z.string(), sets: z.array(HistorySet) };
+
+/**
+ * One Workout's sets of the Exercise. An answer from before the app announced
+ * `workout` holds the Workout under `session` (ADR 0036), read here as the
+ * same entry, so the card knows one name.
+ */
+const HistoryEntry = z.union([
+  z.object({ ...entryFields, workout: HistoryWorkout }),
+  z
+    .object({ ...entryFields, session: HistoryWorkout })
+    .transform(({ session, ...entry }) => ({ ...entry, workout: session })),
+]);
 
 /**
  * What `show_exercise_history` answers (`readExerciseHistory` in
- * `apps/arnold`): the User's most recent sessions of one Exercise, newest
+ * `apps/arnold`): the User's most recent Workouts with one Exercise, newest
  * first, and their best result, every weight in `weight_unit`. Fields the
  * card doesn't draw are left out, so a newer Arnold adding one still draws.
  */

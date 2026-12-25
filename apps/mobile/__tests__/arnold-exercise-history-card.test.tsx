@@ -215,12 +215,12 @@ const entry = (
   sets: ReturnType<typeof set>[]
 ) => ({
   id,
-  session: {
+  sets,
+  workout: {
     finished_at: startedAt,
-    id: `session-${id}`,
+    id: `workout-${id}`,
     started_at: startedAt,
   },
-  sets,
 });
 
 /** What `show_exercise_history` answers for a Bench Press in kilograms. */
@@ -243,6 +243,22 @@ const benchHistory = (weightUnit: "kg" | "lbs" = "kg") => ({
   total: 2,
   weight_unit: weightUnit,
 });
+
+/**
+ * The same answer as Arnold gave it before the app announced `workout`, each
+ * entry's Workout under `session` (ADR 0036), as an older Conversation holds.
+ */
+const savedBenchHistory = () => {
+  const history = benchHistory();
+
+  return {
+    ...history,
+    entries: history.entries.map(({ workout, ...rest }) => ({
+      ...rest,
+      session: workout,
+    })),
+  };
+};
 
 /** A bodyweight Exercise: its sets log no weight, so there's no record. */
 const pushUpHistory = () => ({
@@ -499,7 +515,26 @@ describe.each([
     expect(entryTexts()[0]?.[1]).toBe(copy.mixedEntry);
   });
 
-  it("draws nothing for a session date it can't read", async () => {
+  it("draws a history saved with session as the same card, live and reopened", async () => {
+    serveExercises([benchPress()]);
+    await mount();
+    await ask(savedBenchHistory());
+
+    expect(entryTexts()).toEqual(copy.entries);
+    expect(
+      screen.getByTestId(EXERCISE_HISTORY_CARD).props.accessibilityLabel
+    ).toBe(copy.kgLabel);
+
+    await screen.unmount();
+    await mount();
+
+    await waitFor(() => {
+      expect(screen.getByTestId(EXERCISE_HISTORY_CARD)).toBeTruthy();
+    });
+    expect(entryTexts()).toEqual(copy.entries);
+  });
+
+  it("draws nothing for a Workout's date it can't read", async () => {
     await mount();
     await ask({
       ...benchHistory(),

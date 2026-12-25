@@ -7,6 +7,7 @@ import { ProfileCard } from "./profile-card";
 import { RoutineCard } from "./routine-card";
 import type { ArnoldCardRegistry } from "./types";
 import { WeeklyGoalCard } from "./weekly-goal-card";
+import { WorkoutOrRoutineCard } from "./workout-or-routine-card";
 import { WorkoutSessionCard } from "./workout-session-card";
 
 export type { ArnoldCardProps, ArnoldCardRegistry } from "./types";
@@ -20,7 +21,7 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
   show_exercises: { announced: true, Card: ExerciseCard },
   show_routine: { announced: true, Card: RoutineCard },
   show_plan: { announced: true, Card: PlanCard },
-  show_workout_session: { announced: true, Card: WorkoutSessionCard },
+  show_workout: { announced: true, Card: WorkoutOrRoutineCard },
   show_profile: { announced: true, Card: ProfileCard },
   show_exercise_history: { announced: true, Card: ExerciseHistoryCard },
   show_weekly_goal: { announced: true, Card: WeeklyGoalCard },
@@ -30,9 +31,7 @@ export const arnoldCardRegistry: ArnoldCardRegistry = {
     Card: PlanProposalCard,
     drawnWhile: "held",
   },
-  // The Routine card under its old name (ADR 0029): never announced, drawn
-  // for a result a Conversation saved before the app announced `routine`. The
-  // shared list's `workout` card, which has the same tool name, is a Workout's
-  // (ADR 0036), which this build doesn't draw or announce yet.
-  show_workout: { announced: false, Card: RoutineCard },
+  // The Workout card under its old name (ADR 0036): never announced, drawn
+  // for a result a Conversation saved before the app announced `workout`.
+  show_workout_session: { announced: false, Card: WorkoutSessionCard },
 };

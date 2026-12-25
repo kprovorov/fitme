@@ -1,10 +1,11 @@
 /**
- * Arnold's Workout Session card (ADR 0027, FIT-925): the real Arnold screen
- * over the fake Arnold, whose turn calls `show_workout_session`, and the fake
- * Public API's Workout Sessions. The card is History's row on a card, showing
- * the Workout Session as it is now in its four states, with the PR badge only
- * when it earned one; a tap opens its Workout Summary, or an open one's session
- * screen.
+ * Arnold's Workout card (ADR 0027, FIT-925): the real Arnold screen over the
+ * fake Arnold, whose turn calls `show_workout` (or, in a Conversation saved
+ * before the app announced `workout`, `show_workout_session`, ADR 0036), and
+ * the fake Public API's Workout Sessions. The card is History's row on a card,
+ * showing the Workout Session as it is now in its four states, with the PR
+ * badge only when it earned one; a tap opens its Workout Summary, or an open
+ * one's session screen.
  */
 import {
   afterEach,
@@ -34,6 +35,7 @@ import {
   ARNOLD_CARD_LOADING,
 } from "~/components/chat/cards/card-shell";
 import { ARNOLD_CARDS } from "~/components/chat/cards/lookup";
+import { ROUTINE_CARD } from "~/components/chat/cards/routine-card-result";
 import { WORKOUT_SESSION_CARD } from "~/components/chat/cards/workout-session-card-result";
 import { storage } from "~/lib/mmkv";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
@@ -220,11 +222,26 @@ const earnRecord = () => {
   });
 };
 
-const showSession = (sessionId = SESSION_ID): FakeToolCall => ({
-  input: { workout_session_id: sessionId },
-  name: "show_workout_session",
-  output: { workout_session_id: sessionId },
+type ToolOutput = Extract<FakeToolCall, { output: unknown }>["output"];
+
+const showWorkout = (): FakeToolCall => ({
+  input: { workout_id: SESSION_ID },
+  name: "show_workout",
+  output: { workout_id: SESSION_ID },
 });
+
+/** The same card under its old name, as an older Conversation holds it. */
+const showSession = (): FakeToolCall => ({
+  input: { workout_session_id: SESSION_ID },
+  name: "show_workout_session",
+  output: { workout_session_id: SESSION_ID },
+});
+
+/** Both tools, for what a result under either name draws. */
+const BOTH_NAMES = [
+  { call: showWorkout, tool: "show_workout" },
+  { call: showSession, tool: "show_workout_session" },
+];
 
 const { EXPO_PUBLIC_API_URL } = process.env;
 
@@ -318,47 +335,81 @@ describe.each([
     }
   };
 
-  it("announces itself in every send", async () => {
+  it("is announced as workout, never workout_session, in every send", async () => {
     seedSession();
     await mount();
+    await ask(showWorkout());
     await ask(showSession());
 
-    expect(fakeArnold.sent.at(-1)?.clientContext).toMatchObject({
-      cards: expect.arrayContaining(["workout_session"]),
-    });
-  });
+    expect(fakeArnold.sent).toHaveLength(2);
 
-  it("shows the session as History's row, outside Arnold's bubble, opening its Workout Summary", async () => {
-    seedSession();
-    await mount();
-    await ask(showSession());
-
-    const card = within(screen.getByTestId(ARNOLD_CARDS)).getByTestId(
-      WORKOUT_SESSION_CARD
-    );
-
-    expect(within(card).getByText(`Workout ${SESSION_ID}`)).toBeTruthy();
-    expect(within(card).queryByText(copy.record)).toBeNull();
-    expect(within(card).queryAllByRole("button")).toHaveLength(0);
-    expect(card.props.accessibilityRole).toBe("button");
-    expect(spaced(card.props.accessibilityLabel)).toBe(copy.label);
-
-    for (const bubble of screen.getAllByTestId(ARNOLD_BUBBLE)) {
-      expect(within(bubble).queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+    for (const { clientContext } of fakeArnold.sent) {
+      expect(clientContext).toMatchObject({
+        cards: expect.arrayContaining(["workout"]),
+      });
+      expect(clientContext).not.toMatchObject({
+        cards: expect.arrayContaining(["workout_session"]),
+      });
     }
-
-    await fireEvent.press(card);
-
-    expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
-      `/workouts/${SESSION_ID}/summary`,
-    ]);
   });
+
+  it.each<{ output: ToolOutput; result: string }>([
+    { output: {}, result: "no id" },
+    { output: { workout_id: 7 }, result: "an id that isn't text" },
+    { output: { plan_id: "plan-1" }, result: "a plan_id alone" },
+    {
+      output: { plan_id: null, workout_id: SESSION_ID },
+      result: "a plan_id it can't read",
+    },
+  ])(
+    "draws nothing for a show_workout result with $result",
+    async (malformed) => {
+      seedSession();
+      await mount();
+      await ask({ name: "show_workout", output: malformed.output });
+
+      expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+      expect(screen.queryByTestId(ROUTINE_CARD)).toBeNull();
+      expect(screen.queryByTestId(ARNOLD_CARD_GONE)).toBeNull();
+      expect(screen.queryByTestId(ARNOLD_CARD_LOADING)).toBeNull();
+      expect(fakePublicApi.count("GET /v1/workout-sessions/{id}")).toBe(0);
+    }
+  );
+
+  it.each(BOTH_NAMES)(
+    "shows a $tool result's Workout as History's row, outside Arnold's bubble, opening its Workout Summary",
+    async ({ call }) => {
+      seedSession();
+      await mount();
+      await ask(call());
+
+      const card = within(screen.getByTestId(ARNOLD_CARDS)).getByTestId(
+        WORKOUT_SESSION_CARD
+      );
+
+      expect(within(card).getByText(`Workout ${SESSION_ID}`)).toBeTruthy();
+      expect(within(card).queryByText(copy.record)).toBeNull();
+      expect(within(card).queryAllByRole("button")).toHaveLength(0);
+      expect(card.props.accessibilityRole).toBe("button");
+      expect(spaced(card.props.accessibilityLabel)).toBe(copy.label);
+
+      for (const bubble of screen.getAllByTestId(ARNOLD_BUBBLE)) {
+        expect(within(bubble).queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+      }
+
+      await fireEvent.press(card);
+
+      expect(pushedRoutes().map(({ pathname }) => pathname)).toEqual([
+        `/workouts/${SESSION_ID}/summary`,
+      ]);
+    }
+  );
 
   it("shows the PR badge, read by VoiceOver, for a session that earned a Personal record", async () => {
     seedSession();
     earnRecord();
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     const card = screen.getByTestId(WORKOUT_SESSION_CARD);
 
@@ -369,7 +420,7 @@ describe.each([
   it("opens an open Workout Session's own screen", async () => {
     seedSession({ finished: false });
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     const card = screen.getByTestId(WORKOUT_SESSION_CARD);
 
@@ -388,7 +439,7 @@ describe.each([
   it("says an open session discarded elsewhere is gone, once the open session is read again", async () => {
     seedSession({ finished: false });
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
 
@@ -404,7 +455,7 @@ describe.each([
     seedSession();
     const release = fakePublicApi.pause("GET /v1/workout-sessions/{id}");
     await mount();
-    await ask(showSession(), { settles: false });
+    await ask(showWorkout(), { settles: false });
 
     await waitFor(() => {
       expect(screen.getByTestId(ARNOLD_CARD_LOADING)).toBeTruthy();
@@ -424,7 +475,7 @@ describe.each([
 
   it("says a deleted session is gone, with nothing to open", async () => {
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     expect(screen.getByTestId(ARNOLD_CARD_GONE)).toBeTruthy();
     expect(screen.getByText(copy.gone)).toBeTruthy();
@@ -439,7 +490,7 @@ describe.each([
       userId: "user_someone_else",
     });
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     expect(screen.getByText(copy.gone)).toBeTruthy();
   });
@@ -447,7 +498,7 @@ describe.each([
   it("offers Try Again when the read of a session ended elsewhere fails", async () => {
     seedSession({ finished: false });
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
     fakePublicApi.failNext("GET /v1/workout-sessions/{id}", { status: 503 });
@@ -468,7 +519,7 @@ describe.each([
     seedSession();
     earnRecord();
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     // The measurement system switched after the session was read: History's
     // next read answers its records in pounds, the session's stays in kg.
@@ -492,7 +543,7 @@ describe.each([
     seedSession();
     fakePublicApi.failNext("GET /v1/workout-sessions/{id}", { status: 503 });
     await mount();
-    await ask(showSession());
+    await ask(showWorkout());
 
     const failed = screen.getByTestId(ARNOLD_CARD_FAILED);
 
@@ -505,22 +556,37 @@ describe.each([
     expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
   });
 
-  it("shows the session as it is now in a reopened Conversation, a deleted one as gone", async () => {
-    seedSession();
-    await mount();
-    await ask(showSession());
+  it.each(BOTH_NAMES)(
+    "shows a $tool result's Workout as it is now in a reopened Conversation, a deleted one as gone",
+    async ({ call }) => {
+      seedSession();
+      await mount();
+      await ask(call());
 
-    expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+      expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
 
-    await screen.unmount();
-    backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
-    await mount();
+      await screen.unmount();
+      await mount();
 
-    await waitFor(() => {
-      expect(screen.getByText(copy.gone)).toBeTruthy();
-    });
-    expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
-  });
+      await waitFor(() => {
+        expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
+      });
+      expect(
+        spaced(
+          screen.getByTestId(WORKOUT_SESSION_CARD).props.accessibilityLabel
+        )
+      ).toBe(copy.label);
+
+      await screen.unmount();
+      backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
+      await mount();
+
+      await waitFor(() => {
+        expect(screen.getByText(copy.gone)).toBeTruthy();
+      });
+      expect(screen.queryByTestId(WORKOUT_SESSION_CARD)).toBeNull();
+    }
+  );
 });
 
 describe("the Workout Session card on a British device", () => {
@@ -528,7 +594,7 @@ describe("the Workout Session card on a British device", () => {
     setDeviceLanguages(["en-GB"]);
     seedSession();
     await mount();
-    fakeArnold.callToolsNextTurn([showSession()]);
+    fakeArnold.callToolsNextTurn([showWorkout()]);
     const user = userEvent.setup();
     await user.type(screen.getByPlaceholderText("Message Arnold"), "Last one?");
     await user.press(screen.getByLabelText("Send message"));

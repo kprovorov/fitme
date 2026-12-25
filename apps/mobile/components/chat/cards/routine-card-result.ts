@@ -8,7 +8,8 @@ const ShownRoutine = z.object({ plan_id: z.string(), routine_id: z.string() });
 
 /**
  * What `show_workout` answered, the same card under its old name (ADR 0029):
- * a Conversation saved before the app announced `routine` still holds it.
+ * a Conversation saved before 2.11.0 still holds it. Its `plan_id` is what
+ * tells it from a Workout's result, which has the same name now (ADR 0036).
  */
 const ShownWorkout = z.object({ plan_id: z.string(), workout_id: z.string() });
 

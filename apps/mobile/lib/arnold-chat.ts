@@ -230,15 +230,19 @@ export const arnoldStatusOf = (
 
 /**
  * The Arnold tools whose success changes data the app reads elsewhere: the
- * open Workout Session's sets (`remove_set_from_workout_session`), an
- * Exercise note (`set_exercise_note`) and a set's note
- * (`set_workout_session_set_note`). Each answers `{ success: true }` once it
- * changed something, and an `{ error }` result when it changed nothing.
+ * open Workout's sets (`remove_set_from_workout`), an Exercise note
+ * (`set_exercise_note`) and a set's note (`set_workout_set_note`), the first
+ * and the last under their old names too, which a Conversation from before
+ * the app announced `workout` can still bring back (ADR 0036). Each answers
+ * `{ success: true }` once it changed something, and an `{ error }` result
+ * when it changed nothing.
  */
 export const ARNOLD_EDIT_TOOLS = [
+  "remove_set_from_workout",
   "remove_set_from_workout_session",
   "set_exercise_note",
   "set_workout_session_set_note",
+  "set_workout_set_note",
 ] as const;
 
 /** One of the Arnold tools whose success the app re-reads after. */
