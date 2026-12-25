@@ -27,7 +27,7 @@ const plan = (fields: Partial<DashboardData["plans"][number]> = {}) => ({
   ...fields,
 });
 
-const session = (fields: Partial<DashboardData["sessions"][number]> = {}) => ({
+const workout = (fields: Partial<DashboardData["workouts"][number]> = {}) => ({
   completed_rep_count: 64,
   exercise_count: 5,
   finished_at: "2026-10-21T11:00:00+00:00",
@@ -56,14 +56,14 @@ const api = (routes: Record<string, () => Response>) =>
     return Promise.resolve(route());
   });
 
-const serving = (plans: unknown[], sessions: unknown[]) =>
+const serving = (plans: unknown[], workouts: unknown[]) =>
   api({
     "/v1/plans": () => Response.json({ data: plans }),
-    "/v1/workout-sessions": () =>
+    "/v1/workouts": () =>
       Response.json({
-        data: sessions,
+        data: workouts,
         hasMore: false,
-        total: sessions.length,
+        total: workouts.length,
         weight_unit: "kg",
       }),
   });
@@ -92,8 +92,8 @@ const load = (fetch: PublicApiFetch, { apiUrl = API_URL } = {}) =>
   });
 
 describe("dashboard loading", () => {
-  it("reads the Plans and the recent Workout Sessions with the Clerk session token as the bearer", async () => {
-    const fetch = serving([plan()], [session()]);
+  it("reads the Plans and the recent Workouts with the Clerk session token as the bearer", async () => {
+    const fetch = serving([plan()], [workout()]);
 
     const result = await load(fetch);
 
@@ -104,7 +104,7 @@ describe("dashboard loading", () => {
     }
 
     expect(result.data.plans).toStrictEqual([plan()]);
-    expect(result.data.sessions).toStrictEqual([session()]);
+    expect(result.data.workouts).toStrictEqual([workout()]);
 
     for (const [, init] of fetch.mock.calls) {
       expect(new Headers(init.headers).get("Authorization")).toBe(
@@ -112,9 +112,11 @@ describe("dashboard loading", () => {
       );
     }
 
-    const paths = fetch.mock.calls.map(([url]) => url);
-    expect(paths).toContain(`${API_URL}/v1/plans`);
-    expect(paths).toContain(`${API_URL}/v1/workout-sessions?limit=10`);
+    // Exactly these two: an old path (ADR 0036) beside them fails here.
+    expect(fetch.mock.calls.map(([url]) => url).toSorted()).toStrictEqual([
+      `${API_URL}/v1/plans`,
+      `${API_URL}/v1/workouts?limit=10`,
+    ]);
   });
 
   it("shows the active Plan first, then the newest", async () => {
@@ -151,7 +153,7 @@ describe("dashboard loading", () => {
     const result = await load(
       api({
         "/v1/plans": () => errorResponse(500, "internal_error"),
-        "/v1/workout-sessions": () => Response.json({ data: [] }),
+        "/v1/workouts": () => Response.json({ data: [] }),
       })
     );
 
@@ -169,7 +171,7 @@ describe("dashboard loading", () => {
       api({
         "/v1/plans": () =>
           errorResponse(429, "rate_limited", { "Retry-After": "30" }),
-        "/v1/workout-sessions": () => Response.json({ data: [] }),
+        "/v1/workouts": () => Response.json({ data: [] }),
       })
     );
 
@@ -188,7 +190,7 @@ describe("dashboard loading", () => {
           new Response("<!doctype html><title>Sign in</title>", {
             headers: { "Content-Type": "text/html" },
           }),
-        "/v1/workout-sessions": () => Response.json({ data: [] }),
+        "/v1/workouts": () => Response.json({ data: [] }),
       })
     );
 
@@ -199,7 +201,7 @@ describe("dashboard loading", () => {
     const result = await load(
       api({
         "/v1/plans": () => Response.json({}),
-        "/v1/workout-sessions": () => Response.json({ data: [] }),
+        "/v1/workouts": () => Response.json({ data: [] }),
       })
     );
 
@@ -207,7 +209,7 @@ describe("dashboard loading", () => {
   });
 
   it("fails without sending a request when the API URL is unset", async () => {
-    const fetch = serving([plan()], [session()]);
+    const fetch = serving([plan()], [workout()]);
 
     const result = await load(fetch, { apiUrl: "" });
 
@@ -217,8 +219,8 @@ describe("dashboard loading", () => {
 });
 
 describe("dashboard view", () => {
-  it("renders the Plans and the recent Workout Sessions", async () => {
-    const result = await load(serving([plan()], [session()]));
+  it("renders the Plans and the recent Workouts", async () => {
+    const result = await load(serving([plan()], [workout()]));
 
     if (!result.ok) {
       throw new Error("Expected the read to succeed");
@@ -228,11 +230,12 @@ describe("dashboard view", () => {
 
     expect(markup).toContain("Full body");
     expect(markup).toContain("Three full-body days");
+    expect(markup).toContain("Recent workouts");
     expect(markup).toContain("Day A");
   });
 
-  it("names a Workout Session whose Routine is gone as deleted", async () => {
-    const result = await load(serving([], [session({ routine: null })]));
+  it("names a Workout whose Routine is gone as deleted", async () => {
+    const result = await load(serving([], [workout({ routine: null })]));
 
     if (!result.ok) {
       throw new Error("Expected the read to succeed");
@@ -275,7 +278,7 @@ describe("dashboard view", () => {
     ).toStrictEqual([]);
   });
 
-  it("renders the empty state without Plans or sessions", async () => {
+  it("renders the empty state without Plans or Workouts", async () => {
     const result = await load(serving([], []));
 
     if (!result.ok) {
@@ -288,40 +291,52 @@ describe("dashboard view", () => {
     expect(markup).toContain("Workouts you log in the Fitme app show up here.");
   });
 
-  it("renders the error state instead of crashing when the read failed", async () => {
-    const result = await load(
-      api({
-        "/v1/plans": () => errorResponse(500, "internal_error"),
-        "/v1/workout-sessions": () => Response.json({ data: [] }),
-      })
-    );
+  it.each(["/v1/plans", "/v1/workouts"])(
+    "renders the error state instead of crashing when %s failed",
+    async (path) => {
+      const result = await load(
+        api({
+          "/v1/plans": () => Response.json({ data: [] }),
+          "/v1/workouts": () => Response.json({ data: [] }),
+          [path]: () => errorResponse(500, "internal_error"),
+        })
+      );
 
-    if (result.ok) {
-      throw new Error("Expected the read to fail");
+      if (result.ok) {
+        throw new Error("Expected the read to fail");
+      }
+
+      const markup = renderToStaticMarkup(
+        <DashboardView error={result.error} />
+      );
+
+      expect(markup).toContain("Couldn&#x27;t load your training");
     }
+  );
 
-    const markup = renderToStaticMarkup(<DashboardView error={result.error} />);
+  it.each(["/v1/plans", "/v1/workouts"])(
+    "says how long to wait after a 429 from %s",
+    async (path) => {
+      const result = await load(
+        api({
+          "/v1/plans": () => Response.json({ data: [] }),
+          "/v1/workouts": () => Response.json({ data: [] }),
+          [path]: () =>
+            errorResponse(429, "rate_limited", { "Retry-After": "30" }),
+        })
+      );
 
-    expect(markup).toContain("Couldn&#x27;t load your training");
-  });
+      if (result.ok) {
+        throw new Error("Expected the read to fail");
+      }
 
-  it("says how long to wait after a 429", async () => {
-    const result = await load(
-      api({
-        "/v1/plans": () =>
-          errorResponse(429, "rate_limited", { "Retry-After": "30" }),
-        "/v1/workout-sessions": () => Response.json({ data: [] }),
-      })
-    );
+      const markup = renderToStaticMarkup(
+        <DashboardView error={result.error} />
+      );
 
-    if (result.ok) {
-      throw new Error("Expected the read to fail");
+      expect(markup).toContain("30 seconds");
     }
-
-    const markup = renderToStaticMarkup(<DashboardView error={result.error} />);
-
-    expect(markup).toContain("30 seconds");
-  });
+  );
 });
 
 describe("unexpected dashboard failures", () => {

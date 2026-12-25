@@ -11,17 +11,17 @@ import type { PublicApiForOptions } from "~/lib/public-api";
 export type DashboardPlan = components["schemas"]["PlanSummary"];
 
 /**
- * A Workout Session as `GET /v1/workout-sessions` lists it, its Routine under
+ * A Workout as `GET /v1/workouts` lists it (ADR 0036), its Routine under
  * `routine` (ADR 0029).
  */
-export type DashboardSession = components["schemas"]["WorkoutSessionSummary"];
+export type DashboardWorkout = components["schemas"]["WorkoutSummary"];
 
-/** How many of the User's latest Workout Sessions the dashboard lists. */
-const RECENT_SESSIONS_LIMIT = 10;
+/** How many of the User's latest Workouts the dashboard lists. */
+const RECENT_WORKOUTS_LIMIT = 10;
 
 export interface DashboardData {
   plans: DashboardPlan[];
-  sessions: DashboardSession[];
+  workouts: DashboardWorkout[];
 }
 
 export type DashboardResult =
@@ -60,9 +60,9 @@ const activeFirst = (plans: DashboardPlan[]): DashboardPlan[] =>
   );
 
 /**
- * The dashboard's data: the User's live Plans and their latest Workout
- * Sessions, read in parallel from `/v1` with their Clerk session token as the
- * bearer (ADR 0011). No Supabase, no service secret and no database access.
+ * The dashboard's data: the User's live Plans and their latest Workouts,
+ * read in parallel from `/v1` with their Clerk session token as the bearer
+ * (ADR 0011). No Supabase, no service secret and no database access.
  *
  * Every failure the Public API client raises — a non-2xx answer, a 429, a
  * network failure, an unset `PUBLIC_API_URL` — comes back as `ok: false` with
@@ -77,17 +77,17 @@ export const loadDashboard = async ({
   try {
     const api = publicApi({ apiUrl, fetch, getToken });
 
-    const [plans, sessions] = await Promise.all([
+    const [plans, workouts] = await Promise.all([
       api.GET("/v1/plans"),
-      api.GET("/v1/workout-sessions", {
-        params: { query: { limit: RECENT_SESSIONS_LIMIT } },
+      api.GET("/v1/workouts", {
+        params: { query: { limit: RECENT_WORKOUTS_LIMIT } },
       }),
     ]);
 
     return {
       data: {
         plans: activeFirst(listOf(plans.data?.data, "Plans")),
-        sessions: listOf(sessions.data?.data, "Workout Sessions"),
+        workouts: listOf(workouts.data?.data, "Workouts"),
       },
       ok: true,
     };
