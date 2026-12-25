@@ -396,6 +396,6 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     ).toBe("");
     // Every row still shows, named from its slug.
     expect(screen.getByText("Squat")).toBeTruthy();
-    expect(fakePublicApi.count("GET /v1/workout-sessions/{id}")).toBe(1);
+    expect(fakePublicApi.count("GET /v1/workouts/{id}")).toBe(1);
   });
 });

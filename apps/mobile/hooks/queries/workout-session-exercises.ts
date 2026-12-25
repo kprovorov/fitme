@@ -17,13 +17,13 @@ export interface CreateWorkoutSessionExercisesVariables {
 
 /** The Workout Session Exercise an add created, with its sets (none). */
 export type AddedWorkoutSessionExercise =
-  components["schemas"]["WorkoutSessionExercise"] & {
+  components["schemas"]["WorkoutExercise"] & {
     weight_unit: components["schemas"]["WeightUnit"];
   };
 
 /**
  * Appends an Exercise to an open Workout Session through
- * `POST /v1/workout-sessions/{id}/exercises`, which checks its slug against the
+ * `POST /v1/workouts/{id}/exercises`, which checks its slug against the
  * Library, and answers the Workout Session Exercise it created. That starts
  * with one blank set, the kind Add Set makes: on the phone until it's logged
  * (`~/hooks/added-sets`), and put there only while the User who added it is
@@ -37,13 +37,10 @@ export const useCreateWorkoutSessionExerciseMutation = createMutation({
   }: CreateWorkoutSessionExercisesVariables): Promise<AddedWorkoutSessionExercise> => {
     const userId = signedInUserId();
 
-    const { data } = await publicApi().POST(
-      "/v1/workout-sessions/{id}/exercises",
-      {
-        body: { exercise_slug },
-        params: { path: { id: sessionId } },
-      }
-    );
+    const { data } = await publicApi().POST("/v1/workouts/{id}/exercises", {
+      body: { exercise_slug },
+      params: { path: { id: sessionId } },
+    });
 
     if (!data) {
       throw new ApiError(

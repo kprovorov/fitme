@@ -590,7 +590,7 @@ describe("MeasurementSystemScreen", () => {
     // Neither shown nor read again for the next User.
     expect(queryClient.getQueryData(useProfileQuery.getKey())).toBeUndefined();
     expect(fakePublicApi.count(PROFILE_GET)).toBe(2);
-    expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workouts")).toBe(0);
     // The one fake account stands for the next User's here.
     backend.profiles = [];
     backend.seedProfile(FAKE_USER_ID, { measurement_system: "uk" });
@@ -636,7 +636,7 @@ describe("MeasurementSystemScreen", () => {
     expect(queryClient.getQueryData(useProfileQuery.getKey())).toMatchObject({
       measurement_system: "uk",
     });
-    expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workouts")).toBe(0);
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 

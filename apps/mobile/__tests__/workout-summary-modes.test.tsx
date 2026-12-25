@@ -442,7 +442,7 @@ describe("the celebration", () => {
   it("keeps a back item while its session can't be read, so it's never a dead end", async () => {
     logEverySet();
     finishSeeded();
-    fakePublicApi.failNext("GET /v1/workout-sessions/{id}", { status: 500 });
+    fakePublicApi.failNext("GET /v1/workouts/{id}", { status: 500 });
     await open(`${SUMMARY}?celebrate=true`);
 
     expect(screen.getByText("Couldn't Load Workout")).toBeTruthy();

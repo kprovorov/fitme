@@ -79,7 +79,7 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
-const START = "POST /v1/workout-sessions";
+const START = "POST /v1/workouts";
 
 // Any Finish button, and an elapsed time like 12:34.
 const FINISH = /^Finish/u;

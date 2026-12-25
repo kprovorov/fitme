@@ -3,7 +3,7 @@ import { formatCount, formatNumber, spokenUnit, unitName } from "@fitme/i18n";
 import type { Translator } from "@fitme/i18n";
 
 /**
- * The Public API's Plan Update (`GET /v1/workout-sessions/{id}/plan-update`)
+ * The Public API's Plan Update (`GET /v1/workouts/{id}/plan-update`)
  * as it answers it. Its contract still carries `add_sets` changes and
  * `set_removals`, which it never answers: read it through `exerciseChangesOf`.
  * Its Routine is under `routine` (ADR 0029).

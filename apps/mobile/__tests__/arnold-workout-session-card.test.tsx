@@ -372,7 +372,7 @@ describe.each([
       expect(screen.queryByTestId(ROUTINE_CARD)).toBeNull();
       expect(screen.queryByTestId(ARNOLD_CARD_GONE)).toBeNull();
       expect(screen.queryByTestId(ARNOLD_CARD_LOADING)).toBeNull();
-      expect(fakePublicApi.count("GET /v1/workout-sessions/{id}")).toBe(0);
+      expect(fakePublicApi.count("GET /v1/workouts/{id}")).toBe(0);
     }
   );
 
@@ -444,7 +444,7 @@ describe.each([
     expect(screen.getByTestId(WORKOUT_SESSION_CARD)).toBeTruthy();
 
     backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
-    await queryClient.invalidateQueries({ queryKey: ["open-workout-session"] });
+    await queryClient.invalidateQueries({ queryKey: ["open-workout"] });
     await settle(queryClient);
 
     expect(screen.getByText(copy.gone)).toBeTruthy();
@@ -453,7 +453,7 @@ describe.each([
 
   it("shows its skeleton while the session loads", async () => {
     seedSession();
-    const release = fakePublicApi.pause("GET /v1/workout-sessions/{id}");
+    const release = fakePublicApi.pause("GET /v1/workouts/{id}");
     await mount();
     await ask(showWorkout(), { settles: false });
 
@@ -501,8 +501,8 @@ describe.each([
     await ask(showWorkout());
 
     backend.sessions = backend.sessions.filter(({ id }) => id !== SESSION_ID);
-    fakePublicApi.failNext("GET /v1/workout-sessions/{id}", { status: 503 });
-    await queryClient.invalidateQueries({ queryKey: ["open-workout-session"] });
+    fakePublicApi.failNext("GET /v1/workouts/{id}", { status: 503 });
+    await queryClient.invalidateQueries({ queryKey: ["open-workout"] });
     await settle(queryClient);
 
     const failed = screen.getByTestId(ARNOLD_CARD_FAILED);
@@ -530,7 +530,7 @@ describe.each([
     }
 
     await queryClient.invalidateQueries({
-      queryKey: ["workout-sessions-history"],
+      queryKey: ["workouts-history"],
     });
     await settle(queryClient);
 
@@ -541,7 +541,7 @@ describe.each([
 
   it("fails with Try Again, which reads it again", async () => {
     seedSession();
-    fakePublicApi.failNext("GET /v1/workout-sessions/{id}", { status: 503 });
+    fakePublicApi.failNext("GET /v1/workouts/{id}", { status: 503 });
     await mount();
     await ask(showWorkout());
 

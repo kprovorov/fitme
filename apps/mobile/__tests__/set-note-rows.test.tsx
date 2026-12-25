@@ -111,7 +111,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
 );
 
 const SAVE = "PUT /v1/workout-session-sets/{id}/note";
-const READ = "GET /v1/workout-sessions/{id}";
+const READ = "GET /v1/workouts/{id}";
 
 const ROUTINE = "/plans/plan-1/routines/routine-1";
 const SESSION = `${ROUTINE}/workouts/s1` as const;
@@ -497,7 +497,7 @@ describe("a set's note on the Workout Session Exercise screen", () => {
       finished_at: "2026-10-08T11:00:00.000Z",
     });
     await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: ["workout-session"] });
+      await queryClient.invalidateQueries({ queryKey: ["workout"] });
     });
     await settle(queryClient);
 

@@ -74,13 +74,11 @@ describe("templateRequestSpans", () => {
 
   it("leaves a route without a variable segment alone", () => {
     const [span] = templateRequestSpans({
-      spans: [
-        requestSpan("GET https://api.fitmeproject.com/v1/workout-sessions", {}),
-      ],
+      spans: [requestSpan("GET https://api.fitmeproject.com/v1/workouts", {})],
     }).spans;
 
     expect(span.description).toBe(
-      "GET https://api.fitmeproject.com/v1/workout-sessions"
+      "GET https://api.fitmeproject.com/v1/workouts"
     );
   });
 
@@ -88,7 +86,7 @@ describe("templateRequestSpans", () => {
     const [added, logged] = templateRequestSpans({
       spans: [
         requestSpan(
-          "POST https://api.fitmeproject.com/v1/workout-sessions/0b5a4d3c-1e2f-4a5b-8c7d-9e0f1a2b3c4d/exercises",
+          "POST https://api.fitmeproject.com/v1/workouts/0b5a4d3c-1e2f-4a5b-8c7d-9e0f1a2b3c4d/exercises",
           {}
         ),
         requestSpan(
@@ -99,7 +97,7 @@ describe("templateRequestSpans", () => {
     }).spans;
 
     expect(added.description).toBe(
-      "POST https://api.fitmeproject.com/v1/workout-sessions/{id}/exercises"
+      "POST https://api.fitmeproject.com/v1/workouts/{id}/exercises"
     );
     expect(logged.description).toBe(
       "POST https://api.fitmeproject.com/v1/workout-session-exercises/{id}/sets"

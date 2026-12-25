@@ -114,7 +114,7 @@ const alertFinishOrDiscardFirst = (
  * it again, unless a newer read landed meanwhile), the open Workout Session
  * read is invalidated, then `onStarted` opens the session; all of it only
  * while the User who pressed Start is still signed in. A failure is the "Couldn't start workout" alert (the
- * wait on a 429), except a 409 `session_in_progress` (another Routine's
+ * wait on a 429), except a 409 `workout_in_progress` (another Routine's
  * session opened meanwhile), which re-reads the open Workout Session so
  * `blockedBy` shows it instead (still the alert if the re-read shows none).
  *
@@ -146,7 +146,7 @@ export const useStartWorkout = (
         return;
       }
 
-      if (error instanceof ApiError && error.code === "session_in_progress") {
+      if (error instanceof ApiError && error.code === "workout_in_progress") {
         await queryClient.invalidateQueries({
           queryKey: OPEN_WORKOUT_SESSION_QUERY_KEY,
         });

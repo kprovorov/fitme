@@ -102,7 +102,7 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
-const START = "POST /v1/workout-sessions";
+const START = "POST /v1/workouts";
 
 let queryClient = createTestQueryClient();
 

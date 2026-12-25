@@ -1,7 +1,7 @@
 /**
  * The Workout Session screen, the Workout Session Exercise screen and the
  * Workout Summary read the Workout Session through the Public API
- * (`GET /v1/workout-sessions/{id}`, FIT-543): what each shows,
+ * (`GET /v1/workouts/{id}`, FIT-543): what each shows,
  * where each links, the answers of Start and Finish shown with no second
  * read, and a failed read with and without one already shown.
  *
@@ -139,11 +139,11 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const READ = "GET /v1/workout-sessions/{id}";
-const START = "POST /v1/workout-sessions";
-const FINISH = "POST /v1/workout-sessions/{id}/finish";
-const PLAN_UPDATE = "GET /v1/workout-sessions/{id}/plan-update";
-const LIST = "GET /v1/workout-sessions";
+const READ = "GET /v1/workouts/{id}";
+const START = "POST /v1/workouts";
+const FINISH = "POST /v1/workouts/{id}/finish";
+const PLAN_UPDATE = "GET /v1/workouts/{id}/plan-update";
+const LIST = "GET /v1/workouts";
 const IN_PROGRESS = { status: "in_progress" };
 
 const SESSION_LOAD_ERROR = "Couldn't Load Workout";
@@ -324,7 +324,7 @@ describe("the Workout Session screen", () => {
     fakePublicApi.failNext(READ, "network");
 
     await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: ["workout-session"] });
+      await queryClient.invalidateQueries({ queryKey: ["workout"] });
     });
     await settle(queryClient);
 
@@ -402,7 +402,7 @@ describe("the Workout Session Exercise screen", () => {
     fakePublicApi.failNext(READ, { status: 500 });
 
     await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: ["workout-session"] });
+      await queryClient.invalidateQueries({ queryKey: ["workout"] });
     });
     await settle(queryClient);
 
@@ -503,7 +503,7 @@ describe("the Workout Summary", () => {
 describe("the Workout Summary's Personal records", () => {
   /** Finishes `s1` through the Public API, which awards its Personal records. */
   const finishSession = async () => {
-    await publicApi().POST("/v1/workout-sessions/{id}/finish", {
+    await publicApi().POST("/v1/workouts/{id}/finish", {
       params: { path: { id: "s1" } },
     });
   };
@@ -694,9 +694,7 @@ describe("start and Finish", () => {
     await fireEvent.press(screen.getByTestId("finish-workout-button"));
     await settle(queryClient);
 
-    expect(fakePublicApi.count("POST /v1/workout-sessions/{id}/finish")).toBe(
-      1
-    );
+    expect(fakePublicApi.count("POST /v1/workouts/{id}/finish")).toBe(1);
     // It replaces the session's screen with its Summary, celebrating.
     expect(
       pushedRoutes().map(({ params, pathname }) => ({ params, pathname }))
@@ -776,9 +774,7 @@ describe("a late Start or Finish answer", () => {
       await until(() => starting.state.status === "success");
       await settle(queryClient);
 
-      expect(
-        queryClient.getQueriesData({ queryKey: ["workout-session"] })
-      ).toEqual([]);
+      expect(queryClient.getQueriesData({ queryKey: ["workout"] })).toEqual([]);
       expect(fakePublicApi.count(LIST, IN_PROGRESS)).toBe(openReads);
       expect(pushedRoutes()).toEqual([]);
       expect(Alert.alert).not.toHaveBeenCalled();
@@ -1051,9 +1047,7 @@ describe("a late Start or Finish answer", () => {
       expect(Alert.alert).not.toHaveBeenCalled();
       expect(pushedRoutes()).toEqual([]);
       expect(fakePublicApi.count(LIST, IN_PROGRESS)).toBe(reads + 1);
-      expect(
-        queryClient.getQueryData(["open-workout-session"])
-      ).toBeUndefined();
+      expect(queryClient.getQueryData(["open-workout"])).toBeUndefined();
     }
   );
 });

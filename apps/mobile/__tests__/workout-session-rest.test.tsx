@@ -100,7 +100,7 @@ const BENCH = `${SESSION}/exercises/s1-e2` as const;
 
 const REST_SECONDS = 90;
 
-const READ = "GET /v1/workout-sessions/{id}";
+const READ = "GET /v1/workouts/{id}";
 
 // The rest timer's title, in either App language.
 const REST_LABEL = /^(Rest|Відпочинок)( · .*)?$/u;

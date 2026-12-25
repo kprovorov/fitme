@@ -561,7 +561,7 @@ describe("This Week on the Workout tab", () => {
     goalOf(4);
     seedWeek();
     fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       { status: 500 },
       { status: "finished" }
     );
@@ -599,7 +599,7 @@ describe("This Week on the Workout tab", () => {
     await mount();
 
     fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       { status: 500 },
       { status: "finished" }
     );
@@ -793,7 +793,7 @@ describe("Muscles Trained on the Workout tab", () => {
     serveTestExercises();
     seedMuscles();
     fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       { status: 500 },
       { status: "finished" }
     );
@@ -929,7 +929,7 @@ describe("This Week in Ukrainian", () => {
     goalOf(4);
     seedWeek();
     fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       { status: 500 },
       { status: "finished" }
     );
@@ -992,7 +992,7 @@ describe("This Week in Ukrainian", () => {
     );
 
     fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       { status: 500 },
       { status: "finished" }
     );

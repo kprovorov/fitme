@@ -303,7 +303,7 @@ describe("the Plan detail Scene", () => {
       const [byId, active, open] = await Promise.all([
         get(started.origin, `/v1/plans/${plan.id}`),
         get(started.origin, "/v1/plans/active"),
-        get(started.origin, "/v1/workout-sessions?status=in_progress&limit=1"),
+        get(started.origin, "/v1/workouts?status=in_progress&limit=1"),
       ]);
 
       expect(planSchema.parse(byId.data)).toEqual(plan);

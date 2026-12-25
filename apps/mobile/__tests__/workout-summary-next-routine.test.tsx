@@ -357,7 +357,7 @@ describe("waiting for the active Plan after the finish", () => {
     const releaseGoals = fakePublicApi.pause("GET /v1/weekly-goals");
 
     const releaseHistory = fakePublicApi.pause(
-      "GET /v1/workout-sessions",
+      "GET /v1/workouts",
       HISTORY_READ
     );
 

@@ -348,7 +348,7 @@ describe("switching the measurement system", () => {
     "keeps every cached number on %s",
     async (_name, failure, message) => {
       await mount();
-      const reads = fakePublicApi.count("GET /v1/workout-sessions");
+      const reads = fakePublicApi.count("GET /v1/workouts");
       fakePublicApi.failNext(PROFILE_PATCH, failure);
 
       await switchTo("us");
@@ -358,7 +358,7 @@ describe("switching the measurement system", () => {
         message
       );
       // Nothing was converted, so nothing is re-read.
-      expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(reads);
+      expect(fakePublicApi.count("GET /v1/workouts")).toBe(reads);
       expect(historyRow("200 kg")).toBeTruthy();
       expect(plannedSet("100 kg")).toBeTruthy();
     }
@@ -408,7 +408,7 @@ describe("switching the measurement system", () => {
       });
     }
 
-    const weighedReads = fakePublicApi.count("GET /v1/workout-sessions");
+    const weighedReads = fakePublicApi.count("GET /v1/workouts");
 
     resumeSwitch();
     await settle(queryClient);
@@ -419,7 +419,7 @@ describe("switching the measurement system", () => {
       "Couldn't Check Your Units",
       expect.any(String)
     );
-    expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(weighedReads);
+    expect(fakePublicApi.count("GET /v1/workouts")).toBe(weighedReads);
     expect(historyRow("200 kg")).toBeTruthy();
     expect(plannedSet("100 kg")).toBeTruthy();
     expect(screen.queryByText(CONVERTED_VOLUME)).toBeNull();
@@ -500,41 +500,35 @@ describe("switching the measurement system", () => {
       await switchUnchecked({ landed: true });
 
       await retryProfileRead();
-      const weighedReads = fakePublicApi.count("GET /v1/workout-sessions");
+      const weighedReads = fakePublicApi.count("GET /v1/workouts");
       await act(() => queryClient.refetchQueries({ queryKey: ["profile"] }));
       await settle(queryClient);
 
-      expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(
-        weighedReads
-      );
+      expect(fakePublicApi.count("GET /v1/workouts")).toBe(weighedReads);
     });
 
     it("refreshes nothing when a later Profile read shows the old system", async () => {
       await switchUnchecked({ landed: false });
-      const weighedReads = fakePublicApi.count("GET /v1/workout-sessions");
+      const weighedReads = fakePublicApi.count("GET /v1/workouts");
 
       await retryProfileRead();
 
       // The switch never landed, so nothing was converted to read again.
       expect(screen.getByTestId("picker-value")).toHaveTextContent("metric");
-      expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(
-        weighedReads
-      );
+      expect(fakePublicApi.count("GET /v1/workouts")).toBe(weighedReads);
       expect(historyRow("200 kg")).toBeTruthy();
       expect(plannedSet("100 kg")).toBeTruthy();
     });
 
     it("refreshes nothing for another User signed in since", async () => {
       await switchUnchecked({ landed: true });
-      const weighedReads = fakePublicApi.count("GET /v1/workout-sessions");
+      const weighedReads = fakePublicApi.count("GET /v1/workouts");
       signInAs("user_someone_else");
 
       await retryProfileRead();
 
       // Nothing cached is theirs to re-read.
-      expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(
-        weighedReads
-      );
+      expect(fakePublicApi.count("GET /v1/workouts")).toBe(weighedReads);
       expect(historyRow("200 kg")).toBeTruthy();
     });
   });

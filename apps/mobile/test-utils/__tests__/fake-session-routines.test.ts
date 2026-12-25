@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 const start = (body: unknown) =>
-  publicApi().POST("/v1/workout-sessions", { body: body as never });
+  publicApi().POST("/v1/workouts", { body: body as never });
 
 const failure = async (pending: Promise<unknown>) => {
   try {
@@ -69,25 +69,22 @@ describe("the fake's Workout Sessions under the Routine name", () => {
     const id = started.data?.data.id ?? "";
     const params = { params: { path: { id } } };
 
-    const read = await publicApi().GET("/v1/workout-sessions/{id}", params);
-    const list = await publicApi().GET("/v1/workout-sessions");
+    const read = await publicApi().GET("/v1/workouts/{id}", params);
+    const list = await publicApi().GET("/v1/workouts");
 
-    const open = await publicApi().GET("/v1/workout-sessions", {
+    const open = await publicApi().GET("/v1/workouts", {
       params: { query: { limit: 1, status: "in_progress" } },
     });
 
-    const finished = await publicApi().POST(
-      "/v1/workout-sessions/{id}/finish",
-      params
-    );
+    const finished = await publicApi().POST("/v1/workouts/{id}/finish", params);
 
     const preview = await publicApi().GET(
-      "/v1/workout-sessions/{id}/plan-update",
+      "/v1/workouts/{id}/plan-update",
       params
     );
 
     const applied = await publicApi().POST(
-      "/v1/workout-sessions/{id}/plan-update",
+      "/v1/workouts/{id}/plan-update",
       params
     );
 
@@ -110,14 +107,13 @@ describe("the fake's Workout Sessions under the Routine name", () => {
   it("names a gone Routine null under routine alone", async () => {
     backend.seed({ exercises: [], finished: true, id: "s1", routineId: null });
 
-    const read = await publicApi().GET("/v1/workout-sessions/{id}", {
+    const read = await publicApi().GET("/v1/workouts/{id}", {
       params: { path: { id: "s1" } },
     });
 
-    const preview = await publicApi().GET(
-      "/v1/workout-sessions/{id}/plan-update",
-      { params: { path: { id: "s1" } } }
-    );
+    const preview = await publicApi().GET("/v1/workouts/{id}/plan-update", {
+      params: { path: { id: "s1" } },
+    });
 
     for (const answered of [read.data?.data, preview.data?.data]) {
       expect(answered?.routine).toBeNull();

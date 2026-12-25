@@ -17,12 +17,12 @@ import {
 import type { SeedResult, WriteStarter } from "~/lib/write-answers";
 
 /**
- * A Workout Session in full, as `GET /v1/workout-sessions/{id}` answers it:
+ * A Workout Session in full, as `GET /v1/workouts/{id}` answers it:
  * its `plan` and `routine` (`null` once gone), its Exercises and their sets
  * in order (each with `logged_at`), and the `weight_unit` its weights are in.
  * Its Routine is under `routine` (ADR 0029).
  */
-export type WorkoutSession = components["schemas"]["WorkoutSession"];
+export type WorkoutSession = components["schemas"]["Workout"];
 
 /**
  * One Exercise of a `WorkoutSession`, by Exercise slug, with its sets and its
@@ -37,10 +37,10 @@ export type WorkoutSessionExercise = WorkoutSession["exercises"][number];
 export type PreviousSet = components["schemas"]["PreviousSet"];
 
 /** One set of a `WorkoutSessionExercise`, weights in the session's unit. */
-export type WorkoutSessionSet = components["schemas"]["WorkoutSessionSet"];
+export type WorkoutSessionSet = components["schemas"]["WorkoutSet"];
 
 /** Every query reading a Workout Session, each under its id. */
-export const WORKOUT_SESSION_QUERY_KEY = ["workout-session"];
+export const WORKOUT_SESSION_QUERY_KEY = ["workout"];
 
 /**
  * How long a Workout Session read (or a write's answer) is shown without
@@ -55,14 +55,14 @@ export interface GetWorkoutSessionVariables {
 }
 
 /**
- * The User's Workout Session through `GET /v1/workout-sessions/{id}`. A
+ * The User's Workout Session through `GET /v1/workouts/{id}`. A
  * missing or another User's one is the API's 404; like any other failure it
  * rejects with an `ApiError`.
  */
 export const fetchWorkoutSession = async (
   sessionId: string
 ): Promise<WorkoutSession> => {
-  const { data } = await publicApi().GET("/v1/workout-sessions/{id}", {
+  const { data } = await publicApi().GET("/v1/workouts/{id}", {
     params: { path: { id: sessionId } },
   });
 
@@ -119,7 +119,7 @@ export interface StartedWorkoutSession {
 }
 
 /**
- * Starts a Workout through `POST /v1/workout-sessions`, or resumes the
+ * Starts a Workout through `POST /v1/workouts`, or resumes the
  * Workout Session already open for it (the API answers 200 instead of 201,
  * told apart by `isNew`), and answers the session in full; `useStartWorkout`
  * shows it as the session's read, for the User who started it (its own
@@ -135,7 +135,7 @@ export const useCreateWorkoutSessionMutation = createMutation<
   mutationFn: async ({
     routineId,
   }: CreateWorkoutSessionVariables): Promise<StartedWorkoutSession> => {
-    const { data, response } = await publicApi().POST("/v1/workout-sessions", {
+    const { data, response } = await publicApi().POST("/v1/workouts", {
       body: { routine_id: routineId },
     });
 
@@ -158,19 +158,19 @@ export const useCreateWorkoutSessionMutation = createMutation<
 });
 
 /**
- * A Workout Session as `GET /v1/workout-sessions` summarises it, its Routine
+ * A Workout Session as `GET /v1/workouts` summarises it, its Routine
  * under `routine`, like `WorkoutSession`.
  */
-type WorkoutSessionSummary = components["schemas"]["WorkoutSessionSummary"];
+type WorkoutSessionSummary = components["schemas"]["WorkoutSummary"];
 
 /**
  * The User's one open Workout Session (ADR 0013), as `GET
- * /v1/workout-sessions` summarises it: its `started_at`, and its `plan` and
+ * /v1/workouts` summarises it: its `started_at`, and its `plan` and
  * `routine` (`null` once that Routine is gone).
  */
 export type OpenWorkoutSession = WorkoutSessionSummary;
 
-export const OPEN_WORKOUT_SESSION_QUERY_KEY = ["open-workout-session"];
+export const OPEN_WORKOUT_SESSION_QUERY_KEY = ["open-workout"];
 
 /** How often an open Workout Session is read again while it blocks Start. */
 export const OPEN_WORKOUT_SESSION_POLL_MS = 30_000;
@@ -187,7 +187,7 @@ export const openWorkoutSessionRefetchInterval = (
 
 /**
  * The User's open Workout Session, or `null` with none, read through `GET
- * /v1/workout-sessions?status=in_progress&limit=1`: a User has at most one
+ * /v1/workouts?status=in_progress&limit=1`: a User has at most one
  * (ADR 0013), so the first is the only one. It is the app's one answer to
  * "is this Routine's session open?" (the Workout tab's carousel, the Plan
  * screen's cards, the Routine screen's Start and History's empty card), and
@@ -195,7 +195,7 @@ export const openWorkoutSessionRefetchInterval = (
  */
 export const fetchOpenWorkoutSession =
   async (): Promise<OpenWorkoutSession | null> => {
-    const { data } = await publicApi().GET("/v1/workout-sessions", {
+    const { data } = await publicApi().GET("/v1/workouts", {
       params: { query: { limit: 1, status: "in_progress" } },
     });
 
@@ -236,7 +236,7 @@ export const useOwnOpenWorkoutSession = (
 };
 
 /**
- * The User's Lifetime totals, as `GET /v1/workout-sessions/totals` answers
+ * The User's Lifetime totals, as `GET /v1/workouts/totals` answers
  * them: their qualifying Workout Sessions' count, summed duration (seconds)
  * and volume, in `weight_unit`.
  */
@@ -245,13 +245,13 @@ export type LifetimeTotals = components["schemas"]["LifetimeTotalsResponse"];
 export const LIFETIME_TOTALS_QUERY_KEY = ["lifetime-totals"];
 
 /**
- * The User's Lifetime totals (`GET /v1/workout-sessions/totals`), which
+ * The User's Lifetime totals (`GET /v1/workouts/totals`), which
  * Profile shows. Never retried: a failure, a 429 included, shows "—" until
  * the next read. Rejects with an `ApiError`.
  */
 export const useLifetimeTotalsQuery = createQuery<LifetimeTotals>({
   fetcher: async () => {
-    const { data } = await publicApi().GET("/v1/workout-sessions/totals");
+    const { data } = await publicApi().GET("/v1/workouts/totals");
 
     if (!data) {
       throw new ApiError("Public API answered without Lifetime totals");
@@ -276,7 +276,7 @@ export interface FinishedWorkoutSession {
 }
 
 /**
- * Finishes a Workout Session through `POST /v1/workout-sessions/{id}/finish`,
+ * Finishes a Workout Session through `POST /v1/workouts/{id}/finish`,
  * which moves its Routine to the end of the Plan's rotation, and answers the
  * finished session in full; `useFinishWorkoutSession` shows it as the
  * session's read, for the User who started it (its own `onMutate` remembers
@@ -292,10 +292,9 @@ export const useFinishWorkoutSessionMutation = createMutation<
   mutationFn: async ({
     sessionId,
   }: FinishWorkoutSessionVariables): Promise<FinishedWorkoutSession> => {
-    const { data } = await publicApi().POST(
-      "/v1/workout-sessions/{id}/finish",
-      { params: { path: { id: sessionId } } }
-    );
+    const { data } = await publicApi().POST("/v1/workouts/{id}/finish", {
+      params: { path: { id: sessionId } },
+    });
 
     if (!data) {
       throw new ApiError("Public API answered without a Workout Session");
@@ -337,7 +336,7 @@ export const DISCARD_WORKOUT_SESSION_MUTATION_KEY = ["discard-workout-session"];
 
 /**
  * Discards an open Workout Session: reads it again, then, only while it's
- * open, deletes it through `DELETE /v1/workout-sessions/{id}`, which deletes
+ * open, deletes it through `DELETE /v1/workouts/{id}`, which deletes
  * a finished one too. Rejects with an `ApiError`.
  */
 export const useDiscardWorkoutSessionMutation = createMutation<
@@ -369,7 +368,7 @@ export const useDiscardWorkoutSessionMutation = createMutation<
       return { session, status: "finished" };
     }
 
-    await publicApi().DELETE("/v1/workout-sessions/{id}", {
+    await publicApi().DELETE("/v1/workouts/{id}", {
       params: { path: { id: sessionId } },
     });
 
@@ -409,7 +408,7 @@ const planUpdateOf = (
 
 /**
  * The Plan Update of a finished Workout Session (`GET
- * /v1/workout-sessions/{id}/plan-update`) as the API answers it: the
+ * /v1/workouts/{id}/plan-update`) as the API answers it: the
  * Exercise changes it made to its Routine, Exercises as slugs and weights in
  * `weight_unit`, without writing anything (`exerciseChangesOf` reads it).
  * Rejects with an `ApiError`.
@@ -417,10 +416,9 @@ const planUpdateOf = (
 export const fetchPlanUpdate = async (
   sessionId: string
 ): Promise<PlanUpdateAnswer> => {
-  const { data } = await publicApi().GET(
-    "/v1/workout-sessions/{id}/plan-update",
-    { params: { path: { id: sessionId } } }
-  );
+  const { data } = await publicApi().GET("/v1/workouts/{id}/plan-update", {
+    params: { path: { id: sessionId } },
+  });
 
   return planUpdateOf(data);
 };
@@ -431,7 +429,7 @@ export interface ApplyPlanUpdateVariables {
 
 /**
  * Applies the Plan Update in one transaction (`POST
- * /v1/workout-sessions/{id}/plan-update`) and answers what it applied. Once
+ * /v1/workouts/{id}/plan-update`) and answers what it applied. Once
  * applied there are no changes, so a retried apply never writes twice.
  * Rejects with an `ApiError`.
  */
@@ -440,10 +438,9 @@ export const useApplyPlanUpdateMutation = createMutation<
   ApplyPlanUpdateVariables
 >({
   mutationFn: async ({ sessionId }: ApplyPlanUpdateVariables) => {
-    const { data } = await publicApi().POST(
-      "/v1/workout-sessions/{id}/plan-update",
-      { params: { path: { id: sessionId } } }
-    );
+    const { data } = await publicApi().POST("/v1/workouts/{id}/plan-update", {
+      params: { path: { id: sessionId } },
+    });
 
     return planUpdateOf(data);
   },
@@ -474,7 +471,7 @@ const readHistoryPages = async (): Promise<
   let total: number | null = null;
 
   const readPage = async (offset: number): Promise<void> => {
-    const { data } = await publicApi().GET("/v1/workout-sessions", {
+    const { data } = await publicApi().GET("/v1/workouts", {
       params: {
         query: { limit: HISTORY_PAGE_SIZE, offset, status: "finished" },
       },
@@ -517,7 +514,7 @@ const readHistoryPages = async (): Promise<
 
 /**
  * Every finished Workout Session, newest start first, read through
- * `GET /v1/workout-sessions` page after page until none follow: month counts
+ * `GET /v1/workouts` page after page until none follow: month counts
  * and monthly totals need all of them, so no page size may cut them short.
  * A read that changed while it ran (a session finished or deleted between
  * two pages, or the measurement system changed) is read again, up to
@@ -541,7 +538,7 @@ export const fetchWorkoutSessionHistory =
   };
 
 /** History's read: every finished Workout Session. */
-export const WORKOUT_SESSION_HISTORY_QUERY_KEY = ["workout-sessions-history"];
+export const WORKOUT_SESSION_HISTORY_QUERY_KEY = ["workouts-history"];
 
 export const useWorkoutSessionHistoryQuery = createQuery<WorkoutSessionHistory>(
   {

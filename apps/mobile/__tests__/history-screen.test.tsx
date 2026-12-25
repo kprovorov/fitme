@@ -249,7 +249,7 @@ const finishHeavierPushDay = async () => {
 
   const finishedAt = session.finished_at;
   session.finished_at = null;
-  await publicApi().POST("/v1/workout-sessions/{id}/finish", {
+  await publicApi().POST("/v1/workouts/{id}/finish", {
     params: { path: { id: pushDay.id } },
   });
   // Its seeded 1 h 5 min, not the fake's finishing time
@@ -460,7 +460,7 @@ describe("the History tab", () => {
 
     await mount();
 
-    expect(fakePublicApi.count("GET /v1/workout-sessions", FINISHED)).toBe(2);
+    expect(fakePublicApi.count("GET /v1/workouts", FINISHED)).toBe(2);
     expect(screen.getByText("55 entries")).toBeTruthy();
     expect(stat("Workouts: 55 workouts")).toBeTruthy();
     expect(stat("Time: 55min")).toBeTruthy();
@@ -478,7 +478,7 @@ describe("the History tab", () => {
       });
     }
 
-    const route = "GET /v1/workout-sessions";
+    const route = "GET /v1/workouts";
     const resumeFirstPage = fakePublicApi.pause(route, FINISHED);
     const resumeSecondPage = fakePublicApi.pause(route, FINISHED);
     queryClient = createTestQueryClient();
@@ -526,11 +526,7 @@ describe("the History tab", () => {
 
   it("shows a load failure with a retry, then the History", async () => {
     seedEntry(pushDay);
-    fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
-      { status: 500 },
-      FINISHED
-    );
+    fakePublicApi.failNext("GET /v1/workouts", { status: 500 }, FINISHED);
     await mount();
 
     expect(
@@ -548,7 +544,7 @@ describe("the History tab", () => {
   });
 
   it("shows the loading state, never an empty History, while it loads", async () => {
-    const resume = fakePublicApi.pause("GET /v1/workout-sessions", FINISHED);
+    const resume = fakePublicApi.pause("GET /v1/workouts", FINISHED);
     queryClient = createTestQueryClient();
     await render(
       <QueryClientProvider client={queryClient}>

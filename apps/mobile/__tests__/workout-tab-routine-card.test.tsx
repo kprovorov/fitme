@@ -84,7 +84,7 @@ jest.mock("~/components/ui/button", () =>
   jest.requireActual("~/test-utils/button-stub")
 );
 
-const START = "POST /v1/workout-sessions";
+const START = "POST /v1/workouts";
 
 /** Eight Exercises the Library serves. */
 const SLUGS = ["a", "b", "c", "d", "e", "f", "g", "h"].map(

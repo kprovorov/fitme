@@ -389,7 +389,7 @@ describe.each([
 
   const readsNothing = () => {
     expect(fakePublicApi.count("GET /v1/weekly-goals")).toBe(0);
-    expect(fakePublicApi.count("GET /v1/workout-sessions")).toBe(0);
+    expect(fakePublicApi.count("GET /v1/workouts")).toBe(0);
   };
 
   it("announces itself in every send", async () => {

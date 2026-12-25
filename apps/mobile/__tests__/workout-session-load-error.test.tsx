@@ -99,7 +99,7 @@ jest.mock("~/components/ui/dropdown-menu", () =>
   jest.requireActual("~/test-utils/dropdown-menu-stub")
 );
 
-const READ = "GET /v1/workout-sessions/{id}";
+const READ = "GET /v1/workouts/{id}";
 const WARNING = "symbol:exclamationmark.triangle";
 
 // The session's one Exercise, which each screen names once read.

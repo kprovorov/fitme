@@ -431,9 +431,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     it("draws the records and the PR badges from the session's own read, History unread", async () => {
       await open(SUMMARY);
 
-      expect(
-        fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ)
-      ).toBe(0);
+      expect(fakePublicApi.count("GET /v1/workouts", HISTORY_READ)).toBe(0);
       expect(recordRows()).toHaveLength(3);
       // The Exercise rows' badges come from the same field.
       const bench = screen.getByLabelText(expected.benchExerciseRow);
@@ -541,11 +539,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
       weigh("s0-e1-s1", 80);
       // The celebration's This Week reads History; the records never wait
       // on it, so they show though it fails.
-      fakePublicApi.failNext(
-        "GET /v1/workout-sessions",
-        { status: 500 },
-        HISTORY_READ
-      );
+      fakePublicApi.failNext("GET /v1/workouts", { status: 500 }, HISTORY_READ);
       await finishInApp();
 
       expect(

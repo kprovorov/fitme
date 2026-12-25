@@ -1,7 +1,7 @@
 /**
  * The fake Public API's Personal records (ADR 0015) on the Workout Session in
- * full (`GET /v1/workout-sessions/{id}`, `POST /v1/workout-sessions` and
- * `POST /v1/workout-sessions/{id}/finish`), through the real client: the
+ * full (`GET /v1/workouts/{id}`, `POST /v1/workouts` and
+ * `POST /v1/workouts/{id}/finish`), through the real client: the
  * records the session earned when it was finished, by Exercise slug, weights
  * as the rows hold them; none while it's open.
  */
@@ -35,7 +35,7 @@ const weigh = (exerciseId: string, weights: (number | null)[]) => {
 };
 
 const read = (sessionId: string) =>
-  publicApi().GET("/v1/workout-sessions/{id}", {
+  publicApi().GET("/v1/workouts/{id}", {
     params: { path: { id: sessionId } },
   });
 
@@ -46,7 +46,7 @@ const recordsOf = async (sessionId: string) => {
 };
 
 const finish = (sessionId: string) =>
-  publicApi().POST("/v1/workout-sessions/{id}/finish", {
+  publicApi().POST("/v1/workouts/{id}/finish", {
     params: { path: { id: sessionId } },
   });
 
@@ -145,7 +145,7 @@ describe("the fake's Personal records on a Workout Session in full", () => {
       ],
     });
 
-    const started = await publicApi().POST("/v1/workout-sessions", {
+    const started = await publicApi().POST("/v1/workouts", {
       body: { routine_id: "w1" },
     });
 

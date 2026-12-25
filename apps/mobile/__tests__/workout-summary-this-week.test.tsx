@@ -499,9 +499,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
     expect(card()).toBeNull();
     expect(screen.queryByRole("header", { name: expected.heading })).toBeNull();
     // Every page of History, for nothing: never read without a goal.
-    expect(fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ)).toBe(
-      0
-    );
+    expect(fakePublicApi.count("GET /v1/workouts", HISTORY_READ)).toBe(0);
   });
 
   it("shows no card on the History entry", async () => {
@@ -510,9 +508,7 @@ describe.each(LANGUAGES)("in %s", (_language, deviceLanguages, expected) => {
 
     expect(card()).toBeNull();
     expect(fakePublicApi.count("GET /v1/weekly-goals")).toBe(0);
-    expect(fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ)).toBe(
-      0
-    );
+    expect(fakePublicApi.count("GET /v1/workouts", HISTORY_READ)).toBe(0);
   });
 });
 
@@ -527,10 +523,7 @@ describe("waiting for the reads after the finish", () => {
     await go(() => router.replace(ROUTINE));
     await go(() => router.push(SESSION));
 
-    const release = fakePublicApi.pause(
-      "GET /v1/workout-sessions",
-      HISTORY_READ
-    );
+    const release = fakePublicApi.pause("GET /v1/workouts", HISTORY_READ);
 
     await fireEvent.press(screen.getByTestId(FINISH_BUTTON));
     await until(
@@ -575,9 +568,7 @@ describe("waiting for the reads after the finish", () => {
 
     expect(card()).toBeNull();
     // Without a goal read since the finish, History isn't read again yet.
-    expect(fakePublicApi.count("GET /v1/workout-sessions", HISTORY_READ)).toBe(
-      1
-    );
+    expect(fakePublicApi.count("GET /v1/workouts", HISTORY_READ)).toBe(1);
 
     release();
     await settle(queryClient);
@@ -588,11 +579,7 @@ describe("waiting for the reads after the finish", () => {
   });
 
   it("shows no card when History's read fails", async () => {
-    fakePublicApi.failNext(
-      "GET /v1/workout-sessions",
-      { status: 500 },
-      HISTORY_READ
-    );
+    fakePublicApi.failNext("GET /v1/workouts", { status: 500 }, HISTORY_READ);
     await finishInApp();
 
     expect(screen.getByText("Workout Complete!")).toBeTruthy();
