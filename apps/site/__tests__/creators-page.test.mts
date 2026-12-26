@@ -1,7 +1,8 @@
 // The creators page (FIT-1219, ADR 0032): what the program is and an Apply
 // button to WinWinKit's hosted form. It says what the rules say and nothing
-// more, every Apply link sends `Creator Apply Clicked`, and it stays unlinked
-// and out of the sitemap until the program launches.
+// more, every Apply link sends `Creator Apply Clicked`, and anyone can find it
+// (FIT-1226): it's in the footer, the sitemap and llms.txt, while the pages
+// for a Creator's followers stay out of all three.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -124,14 +125,32 @@ void test("the event names where Apply sits and nothing about the visitor", () =
   assert.deepEqual(locations, [...new Set(used)].toSorted());
 });
 
-void test("the page isn't in the sitemap", () => {
-  assert.doesNotMatch(read(path.join("app", "sitemap.ts")), /\/creators/u);
+void test("the footer links to it on every page", () => {
+  const footerLinks =
+    /export const footerLinks = \[([\s\S]*?)\];/u.exec(
+      read(path.join("lib", "site.ts"))
+    )?.[1] ?? "";
+
+  assert.match(footerLinks, /href: "\/creators"/u);
+  assert.match(
+    read(path.join("components", "footer.tsx")),
+    /footerLinks\.map\(/u
+  );
+  assert.match(read(path.join("app", "layout.tsx")), /<Footer \/>/u);
 });
 
-void test("no other page links to it", () => {
-  const linking = siteFiles
-    .filter((file) => !file.startsWith(path.join("app", "creators")))
-    .filter((file) => /["'`(]\/creators["'`)/#?]/u.test(read(file)));
+void test("the sitemap has it and the rules, not the followers' pages", () => {
+  const sitemap = read(path.join("app", "sitemap.ts"));
 
-  assert.deepEqual(linking, []);
+  assert.match(sitemap, /path: "\/creators"/u);
+  assert.match(sitemap, /path: "\/creators\/terms"/u);
+  assert.doesNotMatch(sitemap, /\/with\b/u);
+});
+
+void test("llms.txt has it and the rules, not the followers' pages", () => {
+  const llms = read(path.join("public", "llms.txt"));
+
+  assert.match(llms, /\]\(\/creators\):/u);
+  assert.match(llms, /\]\(\/creators\/terms\):/u);
+  assert.doesNotMatch(llms, /\/with\b/u);
 });

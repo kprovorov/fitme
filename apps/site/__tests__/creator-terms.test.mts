@@ -1,8 +1,7 @@
 // The rules for Creators (FIT-1214, ADR 0032): the page says what the program
-// decided, and stays out of the sitemap and linked from the creators page
-// alone until the program launches.
+// decided. creators-page.test.mts holds where it can be found.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -52,32 +51,4 @@ void test("the page promises no free Fitme Pro and no minimum earnings", () => {
 
 void test("the page says when it was last changed", () => {
   assert.match(page, /updated="Last updated: \d{1,2} \w+ \d{4}"/u);
-});
-
-void test("the page isn't in the sitemap", () => {
-  assert.doesNotMatch(read(path.join("app", "sitemap.ts")), /\/creators/u);
-});
-
-const sourceFiles = (dir: string): string[] =>
-  readdirSync(path.join(siteDir, dir), { withFileTypes: true }).flatMap(
-    (entry) => {
-      const file = path.join(dir, entry.name);
-
-      if (entry.isDirectory()) {
-        return sourceFiles(file);
-      }
-
-      return /\.(?:tsx?|mdx?)$/u.test(entry.name) ? [file] : [];
-    }
-  );
-
-void test("no page but the creators page links to it", () => {
-  const creatorsPage = path.join("app", "creators", "page.tsx");
-
-  const linking = ["app", "components", "lib", "blog"]
-    .flatMap(sourceFiles)
-    .filter((file) => file !== pagePath && file !== creatorsPage)
-    .filter((file) => read(file).includes("/creators/terms"));
-
-  assert.deepEqual(linking, []);
 });

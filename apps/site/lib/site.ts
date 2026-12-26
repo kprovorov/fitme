@@ -64,6 +64,7 @@ export const footerLinks = [
   { href: "/blog", title: "Blog" },
   { href: "/plugins", title: "Plugins" },
   { href: "/mcp", title: "Fitme MCP" },
+  { href: "/creators", title: "Creator program" },
   { href: "/support", title: "App support" },
   { href: "/privacy", title: "App privacy policy" },
   { href: "/terms", title: "Terms of use" },

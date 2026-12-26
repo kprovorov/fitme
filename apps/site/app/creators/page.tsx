@@ -112,8 +112,8 @@ const DealCard = ({ children, icon, title }: DealCardProps) => (
 
 /**
  * The Creator program's page (FIT-1219, ADR 0032): what a Creator earns, what
- * their audience gets, how it works, and Apply to WinWinKit's form. Nothing
- * links here and it isn't in the sitemap until the program launches.
+ * their audience gets, how it works, and Apply to WinWinKit's form. In the
+ * footer, the sitemap and llms.txt (FIT-1226).
  */
 const CreatorsPage = () => (
   <>

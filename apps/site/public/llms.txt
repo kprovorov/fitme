@@ -25,6 +25,11 @@ The privacy policy describes the existing Fitme app, including its data collecti
 - [Fitme MCP guide](/mcp): Server endpoint, OAuth sign-in, 25 tools, workflows, security rules, and current limitations.
 - [AI client setup](/mcp#connect): Tabbed setup instructions for Claude Code, Claude web/Desktop, ChatGPT web, Cursor, Codex, and other clients.
 
+## Creator program
+
+- [Creator program](/creators): For people with a fitness audience: 20% of every Fitme Pro payment made by customers who use their code, how it works, who it's for, and how to apply. Fitme reviews each application.
+- [Rules for Creators](/creators/terms): What Creators earn, how payouts work, what isn't allowed, and how to tell an audience.
+
 ## Policies and support
 
 - [Privacy policy](/privacy): Owner-supplied app policy covering personal data, workout data, AI services, and analytics.
