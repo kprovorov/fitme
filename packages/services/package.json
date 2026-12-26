@@ -10,7 +10,6 @@
     "./delete-user-data": "./src/delete-user-data.ts",
     "./exercise-history": "./src/exercise-history.ts",
     "./exercise-notes": "./src/exercise-notes.ts",
-    "./exercises": "./src/exercises.ts",
     "./lifetime-totals": "./src/lifetime-totals.ts",
     "./personal-records": "./src/personal-records.ts",
     "./plan-proposals": "./src/plan-proposals.ts",
@@ -18,7 +17,6 @@
     "./plans": "./src/plans.ts",
     "./profile": "./src/profile.ts",
     "./weekly-goals": "./src/weekly-goals.ts",
-    "./workout-sessions": "./src/workout-sessions.ts",
     "./workouts": "./src/workouts.ts"
   },
   "scripts": {

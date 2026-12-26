@@ -474,7 +474,7 @@ describe("plan services", () => {
       expect(row?.deletedAt).not.toBeNull();
       expect(row?.isActive).toBeFalsy();
 
-      // its Routines stay, for the Workout Sessions linked to them
+      // its Routines stay, for the Workouts linked to them
       const remaining = await withService((tx) =>
         tx
           .select({ id: routines.id })

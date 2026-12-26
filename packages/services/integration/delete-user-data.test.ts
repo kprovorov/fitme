@@ -47,9 +47,9 @@ interface OwnedRows {
   routine: string;
   routineExercise: string;
   routineSet: string;
-  session: string;
-  sessionExercise: string;
-  sessionSet: string;
+  workout: string;
+  workoutExercise: string;
+  workoutSet: string;
 }
 
 const exerciseSlug = `test-squat-${runId}`;
@@ -93,7 +93,7 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       })
       .returning({ id: routineExerciseSets.id });
 
-    const [session] = await tx
+    const [workout] = await tx
       .insert(workouts)
       .values({
         planId: plan.id,
@@ -103,14 +103,14 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       })
       .returning({ id: workouts.id });
 
-    const [sessionExercise] = await tx
+    const [workoutExercise] = await tx
       .insert(workoutExercises)
-      .values({ exerciseSlug, order: 1, workoutId: session.id })
+      .values({ exerciseSlug, order: 1, workoutId: workout.id })
       .returning({ id: workoutExercises.id });
 
-    const [sessionSet] = await tx
+    const [workoutSet] = await tx
       .insert(workoutExerciseSets)
-      .values({ order: 1, workoutExerciseId: sessionExercise.id })
+      .values({ order: 1, workoutExerciseId: workoutExercise.id })
       .returning({ id: workoutExerciseSets.id });
 
     const [personalRecord] = await tx
@@ -121,7 +121,7 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
         reps: 5,
         userId,
         weight: "100",
-        workoutId: session.id,
+        workoutId: workout.id,
       })
       .returning({ id: personalRecords.id });
 
@@ -132,9 +132,9 @@ const seedUser = async (userId: string): Promise<OwnedRows> =>
       routine: routine.id,
       routineExercise: routineExercise.id,
       routineSet: routineSet.id,
-      session: session.id,
-      sessionExercise: sessionExercise.id,
-      sessionSet: sessionSet.id,
+      workout: workout.id,
+      workoutExercise: workoutExercise.id,
+      workoutSet: workoutSet.id,
     };
   });
 
@@ -162,9 +162,9 @@ const remaining = async (rows: OwnedRows) =>
     routine: await count(tx, routines, rows.routine),
     routineExercise: await count(tx, routineExercises, rows.routineExercise),
     routineSet: await count(tx, routineExerciseSets, rows.routineSet),
-    session: await count(tx, workouts, rows.session),
-    sessionExercise: await count(tx, workoutExercises, rows.sessionExercise),
-    sessionSet: await count(tx, workoutExerciseSets, rows.sessionSet),
+    workout: await count(tx, workouts, rows.workout),
+    workoutExercise: await count(tx, workoutExercises, rows.workoutExercise),
+    workoutSet: await count(tx, workoutExerciseSets, rows.workoutSet),
   }));
 
 const allRows = (present: 0 | 1) => ({
@@ -174,9 +174,9 @@ const allRows = (present: 0 | 1) => ({
   routine: present,
   routineExercise: present,
   routineSet: present,
-  session: present,
-  sessionExercise: present,
-  sessionSet: present,
+  workout: present,
+  workoutExercise: present,
+  workoutSet: present,
 });
 
 /**

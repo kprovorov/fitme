@@ -24,8 +24,8 @@ import { deleteTestUsers } from "./delete-test-users";
  * as the fitme login. Each case seeds a Workout, runs it through
  * preview, apply, then preview and apply again, and checks each answer and
  * the Routine's rows after it. The cases and expected values are those of the
- * dropped `workout_session_plan_changes` RPC's pgTAP suite, which the service
- * ported (FIT-339). Made-up Clerk-style User ids, unique per run.
+ * dropped Plan Update RPC's pgTAP suite, which the service ported (FIT-339).
+ * Made-up Clerk-style User ids, unique per run.
  */
 
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);

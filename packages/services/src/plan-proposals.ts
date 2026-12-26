@@ -26,7 +26,7 @@ import type {
  * details, the order of its Routines and every Routine, Routine Exercise and
  * set with its id and targets. Two reads of an unchanged Plan give the same
  * marker; any change to one of those gives another: a Plan editor save, a
- * Plan Update, a finished Workout Session's Routine moving to the end of the
+ * Plan Update, a finished Workout's Routine moving to the end of the
  * rotation.
  * Activation and the timestamps don't count, since they change no row of the
  * Plan a proposal is merged into.
@@ -465,7 +465,7 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
  * does; when the Plan's marker isn't the one the proposal was made from, it
  * answers `plan_changed` and writes nothing. Otherwise it merges the
  * proposal into the Plan and saves the result through `savePlan` in the same
- * transaction, so kept rows keep their ids and Workout Sessions. A
+ * transaction, so kept rows keep their ids and Workouts. A
  * missing, soft-deleted or another User's Plan is `not_found`; an id that
  * isn't the Plan's is `invalid_ids`, as `savePlan` answers them.
  *
