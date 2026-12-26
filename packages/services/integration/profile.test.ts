@@ -49,24 +49,24 @@ const newUser = (label: string) => {
 
 interface SeedOptions {
   height?: string;
+  /** A Workout set's completed weight; numeric(8,2). */
+  setWeightCompleted?: string;
   system: string;
   weight?: string;
-  /** A Workout set's completed weight; numeric(8,2). */
-  weightCompleted?: string;
 }
 
 /**
- * A User with a Profile, a Plan with one set, a finished Workout of
- * that Plan's Routine with two sets (one not logged), and a Workout
- * whose Routine is gone.
+ * A User with a Profile, a Plan with one set, a finished Workout of that
+ * Plan's Routine with two sets (one not logged), and a Workout whose Routine
+ * is gone.
  */
 const seedUser = async (
   userId: string,
   {
     height = "180",
+    setWeightCompleted = "57.5",
     system,
     weight = "100",
-    weightCompleted = "57.5",
   }: SeedOptions
 ) => {
   await withService(async (tx) => {
@@ -123,7 +123,7 @@ const seedUser = async (
       ])
       .returning({ id: workouts.id });
 
-    const exerciseRows = await tx
+    const workoutExerciseRows = await tx
       .insert(workoutExercises)
       .values(
         workoutRows.map(({ id }) => ({
@@ -135,10 +135,10 @@ const seedUser = async (
       .returning({ id: workoutExercises.id });
 
     await tx.insert(workoutExerciseSets).values(
-      exerciseRows.flatMap(({ id }) => [
+      workoutExerciseRows.flatMap(({ id }) => [
         {
           order: 1,
-          weightCompleted,
+          weightCompleted: setWeightCompleted,
           weightRecommended: "60",
           workoutExerciseId: id,
         },
@@ -565,8 +565,8 @@ describe("profile", () => {
       const userId = newUser("Overflow");
       // Past numeric(8,2) once converted, after the Profile and Plan sets were
       await seedUser(userId, {
+        setWeightCompleted: "500000",
         system: "metric",
-        weightCompleted: "500000",
       });
       const before = await storedValues(userId);
 

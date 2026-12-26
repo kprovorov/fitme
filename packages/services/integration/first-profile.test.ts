@@ -44,8 +44,8 @@ const newUser = (label: string) => {
 
 /**
  * A User with no Profile who logged in kilograms: a Plan with one set, a
- * finished Workout that earned a Personal record, and an open one
- * with a logged set and one still to do.
+ * finished Workout that earned a Personal record, and an open one with a
+ * logged set and one still to do.
  */
 const seedUserWithoutProfile = async (userId: string) => {
   await withUserTablesLocked(async (tx) => {
@@ -91,7 +91,7 @@ const seedUserWithoutProfile = async (userId: string) => {
       ])
       .returning({ id: workouts.id });
 
-    const exerciseRows = await tx
+    const workoutExerciseRows = await tx
       .insert(workoutExercises)
       .values(
         [finished, open].map(({ id }) => ({
@@ -103,7 +103,7 @@ const seedUserWithoutProfile = async (userId: string) => {
       .returning({ id: workoutExercises.id });
 
     await tx.insert(workoutExerciseSets).values(
-      exerciseRows.flatMap(({ id }) => [
+      workoutExerciseRows.flatMap(({ id }) => [
         {
           order: 1,
           repsCompleted: 5,

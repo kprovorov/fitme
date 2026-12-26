@@ -208,10 +208,10 @@ const converted = (column: AnyPgColumn, factor: SQL) =>
 
 /**
  * Converts the User's stored weights to another measurement system, in `tx`:
- * their Plans' set targets and their Workouts' recommended and
- * completed weights, and the weights of their Personal records. It finds
- * Workouts by their own `user_id`, so one whose Routine is gone (its Plan's
- * Routines replaced) is converted too.
+ * their Plans' set targets and their Workouts' recommended and completed
+ * weights, and the weights of their Personal records. It finds Workouts by
+ * their own `user_id`, so one whose Routine is gone (its Plan's Routines
+ * replaced) is converted too.
  */
 const convertStoredWeights = async (
   tx: Transaction,

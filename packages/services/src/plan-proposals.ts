@@ -465,9 +465,9 @@ const lockPlan = async (tx: Transaction, userId: string, planId: string) => {
  * does; when the Plan's marker isn't the one the proposal was made from, it
  * answers `plan_changed` and writes nothing. Otherwise it merges the
  * proposal into the Plan and saves the result through `savePlan` in the same
- * transaction, so kept rows keep their ids and Workouts. A
- * missing, soft-deleted or another User's Plan is `not_found`; an id that
- * isn't the Plan's is `invalid_ids`, as `savePlan` answers them.
+ * transaction, so kept rows keep their ids and Workouts. A missing,
+ * soft-deleted or another User's Plan is `not_found`; an id that isn't the
+ * Plan's is `invalid_ids`, as `savePlan` answers them.
  *
  * The answer counts what changed across the whole Plan: a new Routine's
  * Exercises and sets count as added, a removed one's as removed.
