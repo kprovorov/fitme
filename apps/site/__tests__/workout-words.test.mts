@@ -19,14 +19,11 @@ const sourceFiles = [
   path.join("public", "llms.txt"),
 ];
 
-const mcpPage = path.join("app", "mcp", "page.tsx");
 const privacyPage = path.join("app", "privacy", "page.mdx");
 
 const OTHER_SESSIONS = [
   // A terminal session of Claude Code
   { file: path.join("lib", "mcp.ts"), text: "outside a Claude Code session" },
-  // A tool's earlier name, served until ChatGPT approves the new ones
-  { file: mcpPage, text: "start_workout_session" },
   // The visit PostHog replays
   { file: privacyPage, text: "It also records Your session: a replay" },
   { file: privacyPage, text: "and records no session. Your visit" },

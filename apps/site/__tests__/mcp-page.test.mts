@@ -1,8 +1,7 @@
 // Routines have no Cover any more (ADR 0030), so the MCP page must not promise
 // one for a plan `create_plan` saves (FIT-1108). "Covers" as a verb ("Fitme MCP
-// covers plan management") is fine; a cover as a thing is not. And every tool
-// the guide names is one the MCP server registers, under its new name where it
-// has two (ADR 0036, FIT-1369).
+// covers plan management") is fine; a cover as a thing is not. And the guide
+// lists every tool the MCP server registers, and no other (FIT-1369).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -61,10 +60,9 @@ const serverTools = new Set(
   readdirSync(toolsDir)
     .filter((file) => file.endsWith(".ts"))
     .flatMap((file) => [
-      // `registerTool("get_plan", …)`, or the set note's two names, handed to
-      // the function that registers either
+      // `registerTool("get_plan", …)`
       ...readFileSync(path.join(toolsDir, file), "utf-8").matchAll(
-        /(?:registerTool\(\s*|^ {4}name: )"([a-z_]+)"/gmu
+        /registerTool\(\s*"([a-z_]+)"/gu
       ),
     ])
     .map(([, name]) => name)
@@ -83,20 +81,6 @@ void test("every tool the guide names exists on the MCP server", () => {
   );
 });
 
-void test("the guide lists every tool of the MCP server once, by its new name", () => {
-  assert.deepEqual(
-    listedTools.toSorted(),
-    [...serverTools]
-      .filter((name) => !name.includes("workout_session"))
-      .toSorted()
-  );
-});
-
-void test("the guide says the earlier names still work for as long as they do", () => {
-  assert.equal(
-    /earlier names\s+still work for now/iu.test(
-      readFileSync(path.join(siteDir, "app", "mcp", "page.tsx"), "utf-8")
-    ),
-    [...serverTools].some((name) => name.includes("workout_session"))
-  );
+void test("the guide lists every tool of the MCP server once", () => {
+  assert.deepEqual(listedTools.toSorted(), [...serverTools].toSorted());
 });

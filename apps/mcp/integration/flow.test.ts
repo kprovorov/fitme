@@ -23,7 +23,7 @@ import type {
   PlanDetail,
   PlanSummary,
   WorkoutDetail,
-  SessionPage,
+  WorkoutPage,
   WorkoutSet,
   TestUser,
 } from "./setup.js";
@@ -51,7 +51,7 @@ describe("plan and routine flow against the local stack", () => {
   let exercises: readonly [ExerciseRow, ExerciseRow];
   let plan: PlanDetail;
   let otherPlan: PlanDetail;
-  let session: WorkoutDetail;
+  let workout: WorkoutDetail;
 
   beforeAll(async () => {
     user = createTestUser("flow");
@@ -261,25 +261,25 @@ describe("plan and routine flow against the local stack", () => {
     ).toStrictEqual([plan.id]);
   });
 
-  it("starts a session from a routine and resumes it", async () => {
+  it("starts a workout from a routine and resumes it", async () => {
     const dayA = routineNamed(plan, "Day A");
 
-    const started = await callOk<{ resumed: boolean; session: WorkoutDetail }>(
+    const started = await callOk<{ resumed: boolean; workout: WorkoutDetail }>(
       client,
-      "start_workout_session",
+      "start_workout",
       { routineId: dayA.id }
     );
 
     expect(started.resumed).toBeFalsy();
-    ({ session } = started);
-    expect(session).toMatchObject({
+    ({ workout } = started);
+    expect(workout).toMatchObject({
       finished_at: null,
       plan: { id: plan.id, name: plan.name },
       status: "in_progress",
       routine: { id: dayA.id, name: "Day A" },
     });
     expect(
-      session.exercises.map((exercise) => [
+      workout.exercises.map((exercise) => [
         exercise.exercise_slug,
         exercise.name,
         exercise.sets.map((set) => [
@@ -300,29 +300,27 @@ describe("plan and routine flow against the local stack", () => {
       ])
     );
 
-    const resumed = await callOk<{ resumed: boolean; session: WorkoutDetail }>(
+    const resumed = await callOk<{ resumed: boolean; workout: WorkoutDetail }>(
       client,
-      "start_workout_session",
+      "start_workout",
       { routineId: dayA.id }
     );
 
-    expect(resumed).toStrictEqual({ resumed: true, session });
+    expect(resumed).toStrictEqual({ resumed: true, workout });
     // the Routine under its new name alone (ADR 0029)
-    expect(session).not.toHaveProperty("workout");
+    expect(workout).not.toHaveProperty("workout");
   });
 
-  it("refuses another Routine's start while a session is open, naming its Routine", async () => {
+  it("refuses another Routine's start while a workout is open, naming its Routine", async () => {
     await expect(
-      callError(client, "start_workout_session", {
+      callError(client, "start_workout", {
         routineId: routineNamed(plan, "Day B").id,
       })
-    ).resolves.toContain(
-      'A workout session of routine "Day A" is already in progress'
-    );
+    ).resolves.toContain('A workout of routine "Day A" is already in progress');
   });
 
   it("logs a set and overwrites it when logged again", async () => {
-    const setId = session.exercises[0]?.sets[0]?.id;
+    const setId = workout.exercises[0]?.sets[0]?.id;
     await callOk(client, "log_set", {
       repsCompleted: 5,
       setId,
@@ -341,7 +339,7 @@ describe("plan and routine flow against the local stack", () => {
       weight_completed: 62.5,
     });
 
-    // A plan set id is not a session set id.
+    // A plan set id is not a workout set id.
     await callError(client, "log_set", {
       repsCompleted: 1,
       setId: plan.routines[0]?.exercises[0]?.sets[0]?.id,
@@ -351,14 +349,14 @@ describe("plan and routine flow against the local stack", () => {
     expect(logged.logged_at).toStrictEqual(expect.any(String));
   });
 
-  it("lists the open session as in progress", async () => {
-    const open = await callOk<SessionPage>(client, "list_workout_sessions", {
+  it("lists the open workout as in progress", async () => {
+    const open = await callOk<WorkoutPage>(client, "list_workouts", {
       status: "in_progress",
     });
 
-    expect(open.sessions).toStrictEqual([
+    expect(open.workouts).toStrictEqual([
       expect.objectContaining({
-        id: session.id,
+        id: workout.id,
         logged_set_count: 1,
         set_count: 3,
         status: "in_progress",
@@ -366,17 +364,17 @@ describe("plan and routine flow against the local stack", () => {
     ]);
   });
 
-  it("finishes the session and rotates the routine", async () => {
+  it("finishes the workout and rotates the routine", async () => {
     const finished = await callOk<{
       alreadyFinished: boolean;
       rotated: boolean;
-      session: WorkoutDetail;
-    }>(client, "finish_workout_session", { sessionId: session.id });
+      workout: WorkoutDetail;
+    }>(client, "finish_workout", { workoutId: workout.id });
 
     expect(finished).toMatchObject({
       alreadyFinished: false,
       rotated: true,
-      session: { id: session.id, status: "finished" },
+      workout: { id: workout.id, status: "finished" },
     });
 
     const rotated = await callOk<PlanDetail>(client, "get_plan", {
@@ -390,52 +388,48 @@ describe("plan and routine flow against the local stack", () => {
 
     const again = await callOk<{ alreadyFinished: boolean; rotated: boolean }>(
       client,
-      "finish_workout_session",
-      { sessionId: session.id }
+      "finish_workout",
+      { workoutId: workout.id }
     );
 
     expect(again).toMatchObject({ alreadyFinished: true, rotated: false });
 
     const message = await callError(client, "log_set", {
       repsCompleted: 1,
-      setId: session.exercises[0]?.sets[1]?.id,
+      setId: workout.exercises[0]?.sets[1]?.id,
       weightCompleted: 1,
     });
 
     expect(message).toContain("finished");
   });
 
-  it("lists sessions by status and pages past the end", async () => {
-    const finished = await callOk<SessionPage>(
-      client,
-      "list_workout_sessions",
-      {
-        status: "finished",
-      }
-    );
+  it("lists workouts by status and pages past the end", async () => {
+    const finished = await callOk<WorkoutPage>(client, "list_workouts", {
+      status: "finished",
+    });
 
-    expect(finished.sessions.map((item) => item.id)).toStrictEqual([
-      session.id,
+    expect(finished.workouts.map((item) => item.id)).toStrictEqual([
+      workout.id,
     ]);
 
-    const open = await callOk<SessionPage>(client, "list_workout_sessions", {
+    const open = await callOk<WorkoutPage>(client, "list_workouts", {
       status: "in_progress",
     });
 
-    expect(open).toMatchObject({ sessions: [], total: 0 });
+    expect(open).toMatchObject({ workouts: [], total: 0 });
 
-    const pastEnd = await callOk<SessionPage>(client, "list_workout_sessions", {
+    const pastEnd = await callOk<WorkoutPage>(client, "list_workouts", {
       offset: 5,
     });
 
-    expect(pastEnd).toMatchObject({ hasMore: false, sessions: [], total: 1 });
+    expect(pastEnd).toMatchObject({ hasMore: false, workouts: [], total: 1 });
   });
 
-  it("notes a logged set of the finished session and refuses a stale write", async () => {
-    const loggedId = session.exercises[0]?.sets[0]?.id;
+  it("notes a logged set of the finished workout and refuses a stale write", async () => {
+    const loggedId = workout.exercises[0]?.sets[0]?.id;
 
     const setNote = (setId: string | undefined, note: string, expected = "") =>
-      call(client, "set_workout_session_set_note", {
+      call(client, "set_workout_set_note", {
         expectedNote: expected,
         note,
         setId,
@@ -462,17 +456,17 @@ describe("plan and routine flow against the local stack", () => {
   });
 
   it("refuses a note on an unlogged set and reads each set's note", async () => {
-    const unlogged = await call(client, "set_workout_session_set_note", {
+    const unlogged = await call(client, "set_workout_set_note", {
       expectedNote: "",
       note: "Skipped",
-      setId: session.exercises[0]?.sets[1]?.id,
+      setId: workout.exercises[0]?.sets[1]?.id,
     });
 
     expect(unlogged.isError).toBeTruthy();
     expect(unlogged.text).toContain("isn't logged");
 
-    const read = await callOk<WorkoutDetail>(client, "get_workout_session", {
-      sessionId: session.id,
+    const read = await callOk<WorkoutDetail>(client, "get_workout", {
+      workoutId: workout.id,
     });
 
     expect(read.exercises[0]?.sets.map((set) => set.note)).toStrictEqual([
@@ -500,12 +494,12 @@ describe("plan and routine flow against the local stack", () => {
             weight_completed: 62.5,
           }),
         ],
-        workout: expect.objectContaining({ id: session.id }),
+        workout: expect.objectContaining({ id: workout.id }),
       }),
     ]);
   });
 
-  it("replaces routines and keeps past sessions' logged sets", async () => {
+  it("replaces routines and keeps past workouts' logged sets", async () => {
     const input = planInput(exercises);
 
     const replaced = await callOk<PlanDetail>(client, "update_plan", {
@@ -534,8 +528,8 @@ describe("plan and routine flow against the local stack", () => {
     ]);
     plan = replaced;
 
-    const past = await callOk<WorkoutDetail>(client, "get_workout_session", {
-      sessionId: session.id,
+    const past = await callOk<WorkoutDetail>(client, "get_workout", {
+      workoutId: workout.id,
     });
 
     expect(past).toMatchObject({
@@ -549,10 +543,10 @@ describe("plan and routine flow against the local stack", () => {
     });
   });
 
-  it("removes a set from an open session, and from no finished one", async () => {
-    const { session: open } = await callOk<{ session: WorkoutDetail }>(
+  it("removes a set from an open workout, and from no finished one", async () => {
+    const { workout: open } = await callOk<{ workout: WorkoutDetail }>(
       client,
-      "start_workout_session",
+      "start_workout",
       { routineId: routineNamed(plan, "Day A").id }
     );
 
@@ -564,7 +558,7 @@ describe("plan and routine flow against the local stack", () => {
       weightCompleted: 50,
     });
 
-    const removed = await callOk(client, "remove_set_from_workout_session", {
+    const removed = await callOk(client, "remove_set_from_workout", {
       setId: first?.id,
     });
 
@@ -573,8 +567,7 @@ describe("plan and routine flow against the local stack", () => {
     // A repeat, and a plan set id.
     const refusals = await Promise.all(
       [first?.id, routineNamed(plan, "Day A").exercises[0]?.sets[0]?.id].map(
-        (setId) =>
-          callError(client, "remove_set_from_workout_session", { setId })
+        (setId) => callError(client, "remove_set_from_workout", { setId })
       )
     );
 
@@ -583,8 +576,8 @@ describe("plan and routine flow against the local stack", () => {
       expect.stringContaining("not found"),
     ]);
 
-    const current = await callOk<WorkoutDetail>(client, "get_workout_session", {
-      sessionId: open.id,
+    const current = await callOk<WorkoutDetail>(client, "get_workout", {
+      workoutId: open.id,
     });
 
     // The set left keeps its order, so the gap shows which one went.
@@ -593,28 +586,28 @@ describe("plan and routine flow against the local stack", () => {
       ...open.exercises.slice(1),
     ]);
 
-    const { session: finished } = await callOk<{ session: WorkoutDetail }>(
+    const { workout: finished } = await callOk<{ workout: WorkoutDetail }>(
       client,
-      "finish_workout_session",
-      { sessionId: open.id }
+      "finish_workout",
+      { workoutId: open.id }
     );
 
-    const message = await callError(client, "remove_set_from_workout_session", {
+    const message = await callError(client, "remove_set_from_workout", {
       setId: second?.id,
     });
 
     expect(message).toContain("finished");
     await expect(
-      callOk(client, "get_workout_session", { sessionId: open.id })
+      callOk(client, "get_workout", { workoutId: open.id })
     ).resolves.toStrictEqual(finished);
 
-    await callOk(client, "delete_workout_session", { sessionId: open.id });
+    await callOk(client, "delete_workout", { workoutId: open.id });
   });
 
-  it("finishes a session whose routine was replaced without rotating", async () => {
-    const { session: open } = await callOk<{ session: WorkoutDetail }>(
+  it("finishes a workout whose routine was replaced without rotating", async () => {
+    const { workout: open } = await callOk<{ workout: WorkoutDetail }>(
       client,
-      "start_workout_session",
+      "start_workout",
       { routineId: routineNamed(plan, "Day A").id }
     );
 
@@ -626,23 +619,23 @@ describe("plan and routine flow against the local stack", () => {
     const finished = await callOk<{
       alreadyFinished: boolean;
       rotated: boolean;
-      session: WorkoutDetail;
-    }>(client, "finish_workout_session", { sessionId: open.id });
+      workout: WorkoutDetail;
+    }>(client, "finish_workout", { workoutId: open.id });
 
     expect(finished).toMatchObject({
       alreadyFinished: false,
       rotated: false,
-      session: { id: open.id, status: "finished", routine: null },
+      workout: { id: open.id, status: "finished", routine: null },
     });
 
-    const deleted = await callOk(client, "delete_workout_session", {
-      sessionId: open.id,
+    const deleted = await callOk(client, "delete_workout", {
+      workoutId: open.id,
     });
 
-    await callError(client, "get_workout_session", { sessionId: open.id });
-    await callError(client, "delete_workout_session", { sessionId: open.id });
+    await callError(client, "get_workout", { workoutId: open.id });
+    await callError(client, "delete_workout", { workoutId: open.id });
 
-    expect(deleted).toStrictEqual({ deleted: true, sessionId: open.id });
+    expect(deleted).toStrictEqual({ deleted: true, workoutId: open.id });
   });
 
   it("soft-deletes a plan and hides it everywhere", async () => {
@@ -668,7 +661,7 @@ describe("plan and routine flow against the local stack", () => {
       name: "Revived",
       planId: otherPlan.id,
     });
-    await callError(client, "start_workout_session", {
+    await callError(client, "start_workout", {
       routineId: otherPlan.routines[0]?.id,
     });
 
@@ -705,7 +698,7 @@ describe("plan and routine flow against the local stack", () => {
     expect(stale.text).toContain("Seat on hole 4\nFeet up");
   });
 
-  it("shows the Exercise note with the plan and a session", async () => {
+  it("shows the Exercise note with the plan and a workout", async () => {
     const [first, second] = exercises;
     const note = "Seat on hole 4\nFeet up";
 
@@ -724,8 +717,8 @@ describe("plan and routine flow against the local stack", () => {
     expect(planNotes.get(first.slug)).toBe(note);
     expect(planNotes.get(second.slug)).toBeNull();
 
-    const past = await callOk<WorkoutDetail>(client, "get_workout_session", {
-      sessionId: session.id,
+    const past = await callOk<WorkoutDetail>(client, "get_workout", {
+      workoutId: workout.id,
     });
 
     expect(notesOf(past.exercises).get(first.slug)).toBe(note);

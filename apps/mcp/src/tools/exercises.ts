@@ -15,7 +15,6 @@ import {
   EXERCISE_NOTE_NOTE,
   exerciseNoteFor,
   exerciseSlugSchema,
-  OLD_EXERCISE_NOTE_NOTE,
   requireLibrary,
 } from "./library.js";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
@@ -94,7 +93,7 @@ export const registerExerciseTools = (server: McpServer, ctx: ToolContext) => {
     "get_exercise",
     {
       annotations: READ_ONLY,
-      description: `Returns one Exercise from the Library by its slug, with its full details: the summary list_exercises gives (muscle groups, Equipment as ids, movement patterns, difficulty, thumbnail and video URLs; call list_equipment and list_muscle_groups for their names), plus \`short_description\`, \`long_description\`, the numbered \`steps\`, the \`common_mistakes\` and the \`benefits\`. It also carries \`exercise_note\`. ${OLD_EXERCISE_NOTE_NOTE}`,
+      description: `Returns one Exercise from the Library by its slug, with its full details: the summary list_exercises gives (muscle groups, Equipment as ids, movement patterns, difficulty, thumbnail and video URLs; call list_equipment and list_muscle_groups for their names), plus \`short_description\`, \`long_description\`, the numbered \`steps\`, the \`common_mistakes\` and the \`benefits\`. It also carries \`exercise_note\`. ${EXERCISE_NOTE_NOTE}`,
       inputSchema: { exerciseSlug: exerciseSlugSchema },
       title: "Get exercise",
     },

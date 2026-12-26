@@ -1,20 +1,20 @@
 import type { WorkoutSet } from "@fitme/services/workouts";
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { UserServices } from "../services.js";
 import {
   BENCH,
   call,
-  connect,
   connectWithServices,
   exerciseNote,
+  LIBRARY_OUTAGE,
   noted,
   recordingReporter,
   ROUTINE_ID,
   servicesRefusedStart,
   servicesWorkout,
   SET_ID,
+  testLibrary,
   WORKOUT_ID,
 } from "./harness.js";
 
@@ -78,72 +78,6 @@ const namedExercises = [
   },
 ];
 
-/** Each new tool with the old one it does the same as (ADR 0036). */
-const TWINS = [
-  ["delete_workout", "delete_workout_session"],
-  ["finish_workout", "finish_workout_session"],
-  ["get_workout", "get_workout_session"],
-  ["list_workouts", "list_workout_sessions"],
-  ["remove_set_from_workout", "remove_set_from_workout_session"],
-  ["set_workout_set_note", "set_workout_session_set_note"],
-  ["start_workout", "start_workout_session"],
-] as const;
-
-const listedTool = async (name: string) => {
-  const client = await connect();
-  const { tools } = await client.listTools();
-  const tool = tools.find((each) => each.name === name);
-
-  if (!tool) {
-    throw new Error(`${name} is not listed.`);
-  }
-
-  return tool;
-};
-
-/** An input schema without its texts, `sessionId` read as `workoutId`. */
-const inputShape = (schema: Tool["inputSchema"]) =>
-  JSON.stringify(schema, (key, value: unknown) =>
-    key === "description" ? undefined : value
-  ).replaceAll("sessionId", "workoutId");
-
-const SESSION = /session/iu;
-
-describe("the seven Workout tools beside the old ones", () => {
-  it.each(TWINS)(
-    "%s takes what %s takes, with its annotations",
-    async (name, twin) => {
-      const [tool, old] = [await listedTool(name), await listedTool(twin)];
-
-      expect(tool.annotations).toStrictEqual(old.annotations);
-      expect(inputShape(tool.inputSchema)).toBe(inputShape(old.inputSchema));
-    }
-  );
-
-  it.each([...TWINS.map(([name]) => name), "get_exercise_history", "log_set"])(
-    "%s says workout, never session",
-    async (name) => {
-      const tool = await listedTool(name);
-
-      expect(JSON.stringify(tool)).not.toMatch(SESSION);
-      expect(tool.description).toContain("workout");
-    }
-  );
-
-  it("tells the client in the instructions that both names are one tool", async () => {
-    const client = await connect();
-    const instructions = client.getInstructions() ?? "";
-
-    for (const [name, twin] of TWINS) {
-      expect(instructions).toContain(`${twin} is ${name}`);
-    }
-
-    expect(instructions).toContain(
-      "start_workout(routineId) -> log_set(setId, ...) for each set -> finish_workout"
-    );
-  });
-});
-
 describe("get_workout", () => {
   it("returns the workout, its Exercises named and with the User's notes", async () => {
     const getWorkout = vi.fn<UserServices["getWorkout"]>(() =>
@@ -159,6 +93,54 @@ describe("get_workout", () => {
       exercises: namedExercises,
     });
     expect(getWorkout).toHaveBeenCalledExactlyOnceWith(WORKOUT_ID);
+  });
+
+  it("still answers, with slug-derived names, when the library fails, and reports it", async () => {
+    const { reportError, reported } = recordingReporter();
+    const library = testLibrary({ loads: "fail", reportError });
+
+    const client = await connectWithServices(
+      {
+        getWorkout: () =>
+          Promise.resolve(noted(servicesWorkout(finishedWorkout))),
+      },
+      reportError,
+      library
+    );
+
+    const result = await call(client, "get_workout", { workoutId: WORKOUT_ID });
+
+    expect(result.isError).toBeFalsy();
+    expect(result.json).toMatchObject({
+      exercises: [
+        { muscle_groups: [], name: "Bench press" },
+        { name: "Cable fly legacy" },
+      ],
+    });
+    expect(reported).toStrictEqual([LIBRARY_OUTAGE]);
+  });
+
+  it("shows the note on an Exercise the Library doesn't know", async () => {
+    const client = await connectWithServices({
+      getWorkout: () =>
+        Promise.resolve(
+          noted(servicesWorkout(finishedWorkout), [
+            exerciseNote("cable-fly-legacy", "Stand in the middle"),
+          ])
+        ),
+    });
+
+    const result = await call(client, "get_workout", { workoutId: WORKOUT_ID });
+
+    expect(result.json).toMatchObject({
+      exercises: [
+        { exercise_note: null, exercise_slug: BENCH.slug },
+        {
+          exercise_note: "Stand in the middle",
+          exercise_slug: "cable-fly-legacy",
+        },
+      ],
+    });
   });
 
   it("errors for an unknown workout", async () => {
@@ -224,6 +206,35 @@ describe("list_workouts", () => {
 
     expect(listWorkouts).toHaveBeenCalledExactlyOnceWith(page);
     expect(result.json).toMatchObject({ hasMore: false, total: 6 });
+  });
+
+  it("returns an empty page for an offset past the end", async () => {
+    const client = await connectWithServices({
+      listWorkouts: () => Promise.resolve({ total: 3, workouts: [] }),
+    });
+
+    const result = await call(client, "list_workouts", {
+      offset: 20,
+      status: "finished",
+    });
+
+    expect(result.json).toStrictEqual({
+      hasMore: false,
+      limit: 20,
+      offset: 20,
+      total: 3,
+      workouts: [],
+    });
+  });
+
+  it("rejects a page size over the maximum", async () => {
+    const listWorkouts = vi.fn<UserServices["listWorkouts"]>();
+    const client = await connectWithServices({ listWorkouts });
+
+    const result = await call(client, "list_workouts", { limit: 101 });
+
+    expect(result.isError).toBeTruthy();
+    expect(listWorkouts).not.toHaveBeenCalled();
   });
 });
 
@@ -307,27 +318,32 @@ describe("start_workout", () => {
     }
   );
 
-  it.each(["sessionId", "workoutId"])(
-    "refuses an unknown `%s` beside `routineId`, as its twin does",
-    async (unknown) => {
-      const startWorkout = vi.fn<UserServices["startWorkout"]>();
-      const client = await connectWithServices({ startWorkout });
+  it("refuses the old `workoutId` as invalid input, alone or beside `routineId` (ADR 0029)", async () => {
+    const startWorkout = vi.fn<UserServices["startWorkout"]>();
+    const client = await connectWithServices({ startWorkout });
 
-      const args = { routineId: ROUTINE_ID, [unknown]: WORKOUT_ID };
+    const old = await call(client, "start_workout", { workoutId: ROUTINE_ID });
 
-      const results = [
-        await call(client, "start_workout", args),
-        await call(client, "start_workout_session", args),
-      ];
+    const both = await call(client, "start_workout", {
+      routineId: ROUTINE_ID,
+      workoutId: ROUTINE_ID,
+    });
 
-      for (const result of results) {
-        expect(result.isError).toBeTruthy();
-        expect(result.text).toContain(unknown);
-      }
+    expect(old.isError).toBeTruthy();
+    expect(both.isError).toBeTruthy();
+    expect(both.text).toContain("workoutId");
+    expect(startWorkout).not.toHaveBeenCalled();
+  });
 
-      expect(startWorkout).not.toHaveBeenCalled();
-    }
-  );
+  it("rejects a routine id that isn't a uuid", async () => {
+    const startWorkout = vi.fn<UserServices["startWorkout"]>();
+    const client = await connectWithServices({ startWorkout });
+
+    const result = await call(client, "start_workout", { routineId: "nope" });
+
+    expect(result.isError).toBeTruthy();
+    expect(startWorkout).not.toHaveBeenCalled();
+  });
 });
 
 describe("finish_workout", () => {
@@ -410,20 +426,50 @@ describe("delete_workout", () => {
   });
 });
 
-describe("a Workout tool given its twin's `sessionId`", () => {
-  it.each(["delete_workout", "finish_workout", "get_workout"])(
-    "%s refuses it before calling a service",
-    async (name) => {
-      // an unfaked service fails the call with another message
-      const client = await connectWithServices({});
+describe("an id that isn't a uuid", () => {
+  it.each([
+    ["delete_workout", "workoutId"],
+    ["finish_workout", "workoutId"],
+    ["get_workout", "workoutId"],
+    ["remove_set_from_workout", "setId"],
+  ])("is refused by %s before it calls a service", async (name, id) => {
+    // an unfaked service fails the call with another message
+    const client = await connectWithServices({});
 
-      const result = await call(client, name, { sessionId: WORKOUT_ID });
+    const result = await call(client, name, { [id]: "nope" });
 
-      expect(result.isError).toBeTruthy();
-      expect(result.text).toContain("Input validation error");
-      expect(result.text).toContain("workoutId");
-    }
-  );
+    expect(result.isError).toBeTruthy();
+    expect(result.text).toContain("Input validation error");
+    expect(result.text).toContain(id);
+  });
+});
+
+describe("a database failure", () => {
+  const fail = () =>
+    Promise.reject(
+      new Error("Failed query: ...", {
+        cause: Object.assign(new Error("deadlock detected"), {
+          code: "40P01",
+        }),
+      })
+    );
+
+  it.each([
+    ["finish_workout", { workoutId: WORKOUT_ID }, { finishWorkout: fail }],
+    [
+      "log_set",
+      { repsCompleted: 8, setId: SET_ID, weightCompleted: 62.5 },
+      { logSet: fail },
+    ],
+    ["start_workout", { routineId: ROUTINE_ID }, { startWorkout: fail }],
+  ])("is a tool error of %s", async (name, args, services) => {
+    const client = await connectWithServices(services);
+
+    const result = await call(client, name, args);
+
+    expect(result.isError).toBeTruthy();
+    expect(result.text).toBe("deadlock detected");
+  });
 });
 
 describe("log_set", () => {
@@ -486,27 +532,30 @@ describe("log_set", () => {
     expect(result.isError).toBeTruthy();
     expect(logSet).not.toHaveBeenCalled();
   });
-
-  it("reports a database failure as a tool error", async () => {
-    const client = await connectWithServices({
-      logSet: () =>
-        Promise.reject(
-          new Error("Failed query: update ...", {
-            cause: Object.assign(new Error("deadlock detected"), {
-              code: "40P01",
-            }),
-          })
-        ),
-    });
-
-    const result = await call(client, "log_set", args);
-
-    expect(result.isError).toBeTruthy();
-    expect(result.text).toBe("deadlock detected");
-  });
 });
 
 describe("remove_set_from_workout", () => {
+  it("says what a removal does, that the Plan isn't changed, and promises no later offer", async () => {
+    const client = await connectWithServices({});
+    const { tools } = await client.listTools();
+
+    const description =
+      tools.find(({ name }) => name === "remove_set_from_workout")
+        ?.description ?? "";
+
+    expect(
+      [
+        "The plan isn't changed",
+        "cannot be undone",
+        "a finished workout can't be changed",
+        "unknown or already removed set is an error",
+        "keep their ids and their `order`",
+        "count sets by position",
+      ].filter((phrase) => !description.includes(phrase))
+    ).toStrictEqual([]);
+    expect(description).not.toMatch(/offer/iu);
+  });
+
   it("removes the set", async () => {
     const removeSetFromWorkout = vi.fn<UserServices["removeSetFromWorkout"]>(
       () => Promise.resolve({ status: "removed" })

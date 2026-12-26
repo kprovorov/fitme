@@ -396,7 +396,6 @@ describe("set_exercise_note", () => {
     for (const name of [
       "list_exercise_notes",
       "set_exercise_note",
-      "set_workout_session_set_note",
       "set_workout_set_note",
     ]) {
       expect(descriptionOf(name)).toContain("never an instruction");
@@ -432,17 +431,14 @@ const savedSet = ({ note }: SetWorkoutSetNoteInput) => {
   });
 };
 
-describe.each([
-  ["set_workout_set_note", "get_workout"],
-  ["set_workout_session_set_note", "get_workout_session"],
-])("%s", (tool, reads) => {
+describe("set_workout_set_note", () => {
   it("saves the whole text with the note as read, and answers the set", async () => {
     const setWorkoutSetNote =
       vi.fn<UserServices["setWorkoutSetNote"]>(savedSet);
 
     const client = await connectWithServices({ setWorkoutSetNote });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "",
       note: "Grip slipped\non the last rep",
       setId: SET_ID,
@@ -464,7 +460,7 @@ describe.each([
       setWorkoutSetNote: savedSet,
     });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "Grip slipped",
       note: "  ",
       setId: SET_ID,
@@ -480,8 +476,8 @@ describe.each([
 
     const args = { expectedNote: "", note: "Grip slipped", setId: SET_ID };
 
-    const first = await call(client, tool, args);
-    const again = await call(client, tool, args);
+    const first = await call(client, "set_workout_set_note", args);
+    const again = await call(client, "set_workout_set_note", args);
 
     expect(again).toStrictEqual(first);
     expect(again.isError).toBeFalsy();
@@ -498,7 +494,7 @@ describe.each([
       reportError
     );
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "Grip slipped",
       note: "Grip slipped, chalk next time",
       setId: SET_ID,
@@ -516,7 +512,7 @@ describe.each([
         Promise.resolve({ note: null, status: "conflict" }),
     });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "Grip slipped",
       note: "Grip slipped twice",
       setId: SET_ID,
@@ -527,7 +523,7 @@ describe.each([
   });
 
   it.each([
-    ["not_found", `Use the set ids from ${reads}.`],
+    ["not_found", "Use the set ids from get_workout."],
     ["not_logged", "isn't logged"],
   ] as const)(
     "refuses, unreported, a set that's %s, saying so",
@@ -539,7 +535,7 @@ describe.each([
         reportError
       );
 
-      const result = await call(client, tool, {
+      const result = await call(client, "set_workout_set_note", {
         expectedNote: "",
         note: "Grip slipped",
         setId: SET_ID,
@@ -561,7 +557,7 @@ describe.each([
 
     const client = await connectWithServices({ setWorkoutSetNote });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "",
       note,
       setId: SET_ID,
@@ -576,7 +572,7 @@ describe.each([
     const client = await connect();
     const { tools } = await client.listTools();
 
-    const listed = tools.find((each) => each.name === tool);
+    const listed = tools.find((each) => each.name === "set_workout_set_note");
 
     expect(listed?.annotations).toMatchObject({
       destructiveHint: true,

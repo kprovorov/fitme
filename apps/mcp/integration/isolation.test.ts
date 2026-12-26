@@ -23,7 +23,6 @@ import type {
   PlanDetail,
   PlanSummary,
   WorkoutDetail,
-  SessionPage,
   TestUser,
   WorkoutPage,
 } from "./setup.js";
@@ -42,9 +41,9 @@ describe("cross-user isolation against the local stack", () => {
   let ownerUserId: string;
   let exercises: readonly [ExerciseRow, ExerciseRow];
   let plan: PlanDetail;
-  let session: WorkoutDetail;
+  let workout: WorkoutDetail;
 
-  const ownerSetId = () => session.exercises[0]?.sets[0]?.id;
+  const ownerSetId = () => workout.exercises[0]?.sets[0]?.id;
 
   const asIntruder = <T>(fn: (tx: Transaction) => Promise<T>) =>
     asUser(intruderUser.userId, fn);
@@ -62,9 +61,9 @@ describe("cross-user isolation against the local stack", () => {
       "create_plan",
       planInput(exercises, "Owner plan")
     );
-    ({ session } = await callOk<{ session: WorkoutDetail }>(
+    ({ workout } = await callOk<{ workout: WorkoutDetail }>(
       owner,
-      "start_workout_session",
+      "start_workout",
       { routineId: plan.routines[0]?.id }
     ));
     await callOk(owner, "log_set", {
@@ -77,7 +76,7 @@ describe("cross-user isolation against the local stack", () => {
       expectedNote: "",
       note: OWNER_NOTE,
     });
-    await callOk(owner, "set_workout_session_set_note", {
+    await callOk(owner, "set_workout_set_note", {
       expectedNote: "",
       note: OWNER_SET_NOTE,
       setId: ownerSetId(),
@@ -89,9 +88,6 @@ describe("cross-user isolation against the local stack", () => {
       callOk<PlanSummary[]>(intruder, "list_plans")
     ).resolves.toStrictEqual([]);
     await expect(
-      callOk<SessionPage>(intruder, "list_workout_sessions")
-    ).resolves.toMatchObject({ sessions: [], total: 0 });
-    await expect(
       callOk(intruder, "get_exercise_history", {
         exerciseSlug: exercises[0].slug,
       })
@@ -102,10 +98,8 @@ describe("cross-user isolation against the local stack", () => {
 
     await callError(intruder, "get_plan", { planId: plan.id });
     await expect(
-      callError(intruder, "get_workout_session", {
-        sessionId: session.id,
-      })
-    ).resolves.toBeTypeOf("string");
+      callError(intruder, "get_workout", { workoutId: workout.id })
+    ).resolves.toContain("not found");
   });
 
   it("does not let another user change the owner's plan", async () => {
@@ -120,56 +114,30 @@ describe("cross-user isolation against the local stack", () => {
     await callError(intruder, "activate_plan", { planId: plan.id });
     await callError(intruder, "delete_plan", { planId: plan.id });
     await expect(
-      callError(intruder, "start_workout_session", {
+      callError(intruder, "start_workout", {
         routineId: plan.routines[1]?.id,
       })
-    ).resolves.toBeTypeOf("string");
+    ).resolves.toContain("not found");
   });
 
-  it("does not let another user change the owner's session", async () => {
+  it("does not let another user change the owner's workout", async () => {
     await callError(intruder, "log_set", {
       repsCompleted: 99,
       setId: ownerSetId(),
       weightCompleted: 999,
     });
     await expect(
-      callError(intruder, "remove_set_from_workout_session", {
+      callError(intruder, "remove_set_from_workout", {
         setId: ownerSetId(),
       })
     ).resolves.toContain("not found");
-    await callError(intruder, "finish_workout_session", {
-      sessionId: session.id,
-    });
     await expect(
-      callError(intruder, "delete_workout_session", {
-        sessionId: session.id,
-      })
-    ).resolves.toBeTypeOf("string");
+      callError(intruder, "finish_workout", { workoutId: workout.id })
+    ).resolves.toContain("not found");
+    await expect(
+      callError(intruder, "delete_workout", { workoutId: workout.id })
+    ).resolves.toContain("not found");
   });
-
-  // The Workout tools do what the old session tools above do (ADR 0036)
-  it.each([
-    ["delete_workout", () => ({ workoutId: session.id })],
-    ["finish_workout", () => ({ workoutId: session.id })],
-    ["get_workout", () => ({ workoutId: session.id })],
-    ["remove_set_from_workout", () => ({ setId: ownerSetId() })],
-    [
-      "set_workout_set_note",
-      () => ({
-        expectedNote: OWNER_SET_NOTE,
-        note: "Hijacked",
-        setId: ownerSetId(),
-      }),
-    ],
-    ["start_workout", () => ({ routineId: plan.routines[1]?.id })],
-  ])(
-    "finds nothing of the owner's for another user in %s",
-    async (name, args) => {
-      await expect(callError(intruder, name, args())).resolves.toContain(
-        "not found"
-      );
-    }
-  );
 
   it("lists none of the owner's workouts for another user", async () => {
     await expect(
@@ -177,7 +145,7 @@ describe("cross-user isolation against the local stack", () => {
     ).resolves.toMatchObject({ total: 0, workouts: [] });
     await expect(
       callOk<WorkoutPage>(owner, "list_workouts")
-    ).resolves.toMatchObject({ total: 1, workouts: [{ id: session.id }] });
+    ).resolves.toMatchObject({ total: 1, workouts: [{ id: workout.id }] });
   });
 
   it("keeps each user's Exercise notes separate", async () => {
@@ -239,13 +207,11 @@ describe("cross-user isolation against the local stack", () => {
       exercise_note: "Intruder's own note",
     });
 
-    const ownerSession = await callOk<WorkoutDetail>(
-      owner,
-      "get_workout_session",
-      { sessionId: session.id }
-    );
+    const ownerWorkout = await callOk<WorkoutDetail>(owner, "get_workout", {
+      workoutId: workout.id,
+    });
 
-    expect(ownerSession.exercises[0]).toMatchObject({
+    expect(ownerWorkout.exercises[0]).toMatchObject({
       exercise_note: OWNER_NOTE,
       exercise_slug: slug,
     });
@@ -253,7 +219,7 @@ describe("cross-user isolation against the local stack", () => {
 
   it("does not let another user note the owner's set", async () => {
     await expect(
-      callError(intruder, "set_workout_session_set_note", {
+      callError(intruder, "set_workout_set_note", {
         expectedNote: OWNER_SET_NOTE,
         note: "Hijacked",
         setId: ownerSetId(),
@@ -305,16 +271,16 @@ describe("cross-user isolation against the local stack", () => {
 
     expect(deletedSets).toStrictEqual([]);
 
-    const deletedSessions = await asIntruder((tx) =>
+    const deletedWorkouts = await asIntruder((tx) =>
       tx
         .delete(workouts)
-        .where(eq(workouts.id, session.id))
+        .where(eq(workouts.id, workout.id))
         .returning({ id: workouts.id })
     );
 
-    expect(deletedSessions).toStrictEqual([]);
+    expect(deletedWorkouts).toStrictEqual([]);
 
-    // A session of the intruder's own that points at the owner's routine.
+    // A workout of the intruder's own that points at the owner's routine.
     // 42501: rejected by the policy's WITH CHECK, not by anything else.
     await expect(
       asIntruder((tx) =>
@@ -357,7 +323,7 @@ describe("cross-user isolation against the local stack", () => {
     });
   });
 
-  it("leaves the owner's plan and session untouched", async () => {
+  it("leaves the owner's plan and workout untouched", async () => {
     // as created, but for the Exercise note the owner wrote since
     await expect(
       callOk(owner, "get_plan", { planId: plan.id })
@@ -373,8 +339,8 @@ describe("cross-user isolation against the local stack", () => {
       })),
     });
 
-    const current = await callOk<WorkoutDetail>(owner, "get_workout_session", {
-      sessionId: session.id,
+    const current = await callOk<WorkoutDetail>(owner, "get_workout", {
+      workoutId: workout.id,
     });
 
     expect(current).toMatchObject({
