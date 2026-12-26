@@ -1,4 +1,4 @@
-export const title = "A User has at most one open Workout Session";
+export const title = "A User has at most one open Workout";
 
 /** @param {{ rows: Record<string, string> }} v Model state. */
 export const state = (v) => {
@@ -14,9 +14,9 @@ export const state = (v) => {
   const describe = (status) => {
     const matches = [];
 
-    for (const s of Object.keys(v.rows)) {
-      if (v.rows[s] === status) {
-        matches.push(names[s]);
+    for (const w of Object.keys(v.rows)) {
+      if (v.rows[w] === status) {
+        matches.push(names[w]);
       }
     }
 
@@ -30,14 +30,14 @@ export const state = (v) => {
 export const step = (action) => {
   /** @type {Record<string, string>} */
   const labels = {
-    ReadOpen: "a caller checks for an open Workout Session",
-    Insert: "a writer inserts an uncommitted Workout Session",
+    ReadOpen: "a caller checks for an open Workout",
+    Insert: "a writer inserts an uncommitted Workout",
     Conflict: "the index refuses a conflicting insert",
     Commit: "an insertion commits",
     Rollback: "an insertion rolls back",
     Finish: "a finish commits",
     Delete: "a deletion commits",
-    RemoveRoutine: "a Routine is deleted, leaving its Workout Session",
+    RemoveRoutine: "a Routine is deleted, leaving its Workout",
     Done: "all writers have returned",
   };
 

@@ -7,13 +7,23 @@ import path from "node:path";
 // No connection string or project environment is used. This starts a fresh
 // local cluster, listening only on its private Unix socket, and stops it.
 /**
- * @param {string} indexSql Index definition to replay.
- * @param {string} out Directory for the isolated cluster and evidence.
- * @param {string} [routineColumn] Name of the session's Routine reference:
- *   the column a Routine-keyed declaration names (`workout_id` in the covered
- *   migration, which predates the Routine rename), `routine_id` otherwise.
+ * @param {object} options What to replay, and where.
+ * @param {string} options.indexSql The covered migration's index declaration,
+ *   on the table's name there, `workout_sessions`.
+ * @param {string} options.out Directory for the isolated cluster and evidence.
+ * @param {string[]} options.renameSql The swap migration's renames of that
+ *   table and index, run after the declaration.
+ * @param {string} [options.routineColumn] Name of the Workout's Routine
+ *   reference: the column a Routine-keyed declaration names (`workout_id` in
+ *   the covered migration, which predates the Routine rename), `routine_id`
+ *   otherwise.
  */
-export const replay = (indexSql, out, routineColumn = "routine_id") => {
+export const replay = ({
+  indexSql,
+  out,
+  renameSql,
+  routineColumn = "routine_id",
+}) => {
   if (!/^(?:routine_id|workout_id)$/u.test(routineColumn)) {
     throw new Error(`Unsupported Routine column: ${routineColumn}`);
   }
@@ -97,19 +107,26 @@ export const replay = (indexSql, out, routineColumn = "routine_id") => {
     sql(
       `CREATE TABLE public.workout_sessions (id integer PRIMARY KEY, user_id text NOT NULL, ${routineColumn} text, finished_at timestamptz); ${indexSql}`
     );
-    // Both preflight reads see empty; two raw writers then commit sessions of
-    // different Routines. This is a path allowed by the model's direct-insert actions.
+
+    for (const rename of renameSql) {
+      sql(rename);
+    }
+
+    // The index as the renames left it, then both preflight reads, which see
+    // empty; two raw writers then commit Workouts of different Routines. This
+    // is a path allowed by the model's direct-insert actions.
     evidence.push(
-      `Preflight A: ${sql("SELECT count(*) FROM workout_sessions;").trim()}`,
-      `Preflight B: ${sql("SELECT count(*) FROM workout_sessions;").trim()}`
+      sql(
+        "SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND indexname='workouts_one_open_per_user_idx';"
+      ).trim(),
+      `Preflight A: ${sql("SELECT count(*) FROM workouts;").trim()}`,
+      `Preflight B: ${sql("SELECT count(*) FROM workouts;").trim()}`
     );
-    sql("INSERT INTO workout_sessions VALUES (1, 'user1', 'routineA', NULL);");
+    sql("INSERT INTO workouts VALUES (1, 'user1', 'routineA', NULL);");
 
     const second = (() => {
       try {
-        sql(
-          "INSERT INTO workout_sessions VALUES (2, 'user1', 'routineB', NULL);"
-        );
+        sql("INSERT INTO workouts VALUES (2, 'user1', 'routineB', NULL);");
 
         return "committed";
       } catch (error) {
@@ -127,22 +144,20 @@ export const replay = (indexSql, out, routineColumn = "routine_id") => {
 
     const count = Number(
       sql(
-        "SELECT count(*) FROM workout_sessions WHERE user_id='user1' AND finished_at IS NULL;"
+        "SELECT count(*) FROM workouts WHERE user_id='user1' AND finished_at IS NULL;"
       ).trim()
     );
 
     violation ||= count > 1;
     evidence.push(`A commits; B ${second}; open for user1: ${count}`);
     // Replay TLC's shortest counterexample: an orphan is already open;
-    // a writer inserts a session for Routine A and commits it.
+    // a writer inserts a Workout from Routine A and commits it.
     sql(
-      "TRUNCATE workout_sessions; INSERT INTO workout_sessions VALUES (0, 'user1', NULL, NULL);"
+      "TRUNCATE workouts; INSERT INTO workouts VALUES (0, 'user1', NULL, NULL);"
     );
 
     try {
-      sql(
-        "INSERT INTO workout_sessions VALUES (3, 'user1', 'routineA', NULL);"
-      );
+      sql("INSERT INTO workouts VALUES (3, 'user1', 'routineA', NULL);");
     } catch (error) {
       if (
         !String(error.stderr).includes(
@@ -154,31 +169,29 @@ export const replay = (indexSql, out, routineColumn = "routine_id") => {
     }
 
     const orphanCount = Number(
-      sql(
-        "SELECT count(*) FROM workout_sessions WHERE finished_at IS NULL;"
-      ).trim()
+      sql("SELECT count(*) FROM workouts WHERE finished_at IS NULL;").trim()
     );
 
     violation ||= orphanCount > 1;
     evidence.push(
       `Orphan already open, another Routine starts; committed open rows: ${orphanCount}`
     );
-    sql("TRUNCATE workout_sessions;");
+    sql("TRUNCATE workouts;");
     sql(
-      "BEGIN; INSERT INTO workout_sessions VALUES (1, 'user1', 'routineA', NULL); ROLLBACK; INSERT INTO workout_sessions VALUES (2, 'user1', 'routineB', NULL);"
+      "BEGIN; INSERT INTO workouts VALUES (1, 'user1', 'routineA', NULL); ROLLBACK; INSERT INTO workouts VALUES (2, 'user1', 'routineB', NULL);"
     );
     evidence.push(
-      `Rollback releases key: ${sql("SELECT count(*) FROM workout_sessions;").trim()} row`
+      `Rollback releases key: ${sql("SELECT count(*) FROM workouts;").trim()} row`
     );
     sql(
-      "UPDATE workout_sessions SET finished_at=now(); INSERT INTO workout_sessions VALUES (3, 'user1', 'routineA', NULL);"
+      "UPDATE workouts SET finished_at=now(); INSERT INTO workouts VALUES (3, 'user1', 'routineA', NULL);"
     );
     evidence.push(
-      `Finish releases key: ${sql("SELECT count(*) FROM workout_sessions WHERE finished_at IS NULL;").trim()} open row`
+      `Finish releases key: ${sql("SELECT count(*) FROM workouts WHERE finished_at IS NULL;").trim()} open row`
     );
-    sql("INSERT INTO workout_sessions VALUES (4, 'user2', 'routineC', NULL);");
+    sql("INSERT INTO workouts VALUES (4, 'user2', 'routineC', NULL);");
     evidence.push(
-      `Another User starts: ${sql("SELECT count(*) FROM workout_sessions WHERE finished_at IS NULL;").trim()} total open rows`
+      `Another User starts: ${sql("SELECT count(*) FROM workouts WHERE finished_at IS NULL;").trim()} total open rows`
     );
   } finally {
     run("pg_ctl", ["-D", data, "-m", "immediate", "-w", "stop"]);

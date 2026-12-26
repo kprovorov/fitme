@@ -20,8 +20,9 @@ const userKey = /Index key: user/u;
 const routineKey = /Index key: routine/u;
 
 const unreviewedMigration =
-  /touches workout_sessions after the covered migration/u;
+  /touches the Workouts table after the covered migration/u;
 
+// The reviewed migrations, by scenario: each one is edited in turn.
 /** @type {Record<string, string>} */
 const editedMigrations = {
   "edited-policies": "20261124120000_personal_records_write_policies.sql",
@@ -31,10 +32,40 @@ const editedMigrations = {
   "edited-records": "20261031130000_personal_records.sql",
   "edited-routines-contract": "20261203120000_routines_contract.sql",
   "edited-routines-expand": "20261202120000_routines_expand.sql",
+  "edited-workouts-contract": "20261226210000_workouts_contract.sql",
+  "edited-workouts-expand": "20261224150000_workouts_expand.sql",
+  "edited-workouts-swap": "20261224200000_workouts_swap.sql",
 };
 
-for (const scenario of ["reviewed", ...Object.keys(editedMigrations), "new"]) {
-  void test(`migration guard: ${scenario} session reference`, () => {
+// New migrations, each naming the table or its index as it was called on that
+// date: workout_sessions until the Workout rename (ADR 0036), workouts since.
+/** @type {Record<string, { file: string, sql: string }>} */
+const newMigrations = {
+  "new-index-drop": {
+    file: "20270101120000_drop_open_workout_index.sql",
+    sql: "DROP INDEX public.workouts_one_open_per_user_idx;\n",
+  },
+  "new-index-drop-before-the-rename": {
+    file: "20261101120000_drop_session_index.sql",
+    sql: "DROP INDEX public.workout_sessions_one_open_per_user_idx;\n",
+  },
+  // Dated before the rename but written after it, so it runs out of order.
+  "new-index-drop-out-of-order": {
+    file: "20261101120000_drop_open_workout_index.sql",
+    sql: "DROP INDEX public.workouts_one_open_per_user_idx;\n",
+  },
+  "new-table-write": {
+    file: "20270101120000_reopen_workouts.sql",
+    sql: "UPDATE public.workouts SET finished_at = NULL;\n",
+  },
+};
+
+for (const scenario of [
+  "reviewed",
+  ...Object.keys(editedMigrations),
+  ...Object.keys(newMigrations),
+]) {
+  void test(`migration guard: ${scenario}`, () => {
     const scratch = mkdtempSync(path.join(tmpdir(), "fitme-migration-guard-"));
     let out;
 
@@ -47,17 +78,13 @@ for (const scenario of ["reviewed", ...Object.keys(editedMigrations), "new"]) {
       if (edited !== undefined) {
         const file = path.join(target, edited);
 
-        writeFileSync(
-          file,
-          `${readFileSync(file, "utf-8")}\nDROP INDEX public.workout_sessions_one_open_per_user_idx;\n`
-        );
+        writeFileSync(file, `${readFileSync(file, "utf-8")}\nSELECT 1;\n`);
       }
 
-      if (scenario === "new") {
-        writeFileSync(
-          path.join(target, "20261101120000_drop_session_index.sql"),
-          "DROP INDEX public.workout_sessions_one_open_per_user_idx;\n"
-        );
+      const added = newMigrations[scenario];
+
+      if (added !== undefined) {
+        writeFileSync(path.join(target, added.file), added.sql);
       }
 
       const result = spawnSync(
@@ -80,6 +107,9 @@ for (const scenario of ["reviewed", ...Object.keys(editedMigrations), "new"]) {
       } else {
         assert.equal(result.status, 1, result.stdout);
         assert.match(result.stderr, unreviewedMigration);
+        // Refused for this file, not for another one before it.
+        const refused = edited ?? added?.file;
+        assert.ok(refused !== undefined && result.stderr.includes(refused));
       }
     } finally {
       rmSync(scratch, { force: true, recursive: true });
@@ -91,8 +121,9 @@ for (const scenario of ["reviewed", ...Object.keys(editedMigrations), "new"]) {
   });
 }
 
-// The covered migration predates the Routine rename, so a Routine-keyed
-// declaration names workout_id there; routine_id is its name since.
+// The covered migration predates both renames: it calls the table
+// workout_sessions, and a Routine-keyed declaration names workout_id there;
+// routine_id is that column's name since.
 for (const column of ["workout_id", "routine_id"]) {
   void test(`index keyed by ${column} is the Routine key`, () => {
     const scratch = mkdtempSync(path.join(tmpdir(), "fitme-routine-key-"));

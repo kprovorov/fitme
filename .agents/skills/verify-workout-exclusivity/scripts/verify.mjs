@@ -20,17 +20,28 @@ const root = path.resolve(skill, "../../..");
 const migrationName = "20261029120000_one_open_session_per_user.sql";
 const migrationDir = "packages/supabase/supabase/migrations";
 
+// The Workout rename (ADR 0036). The covered migration calls the table
+// workout_sessions; the swap step renamed it and its index. Until the expand
+// step, workouts was a Plan's table or view, now routines.
+const expandName = "20261224150000_workouts_expand.sql";
+const swapName = "20261224200000_workouts_swap.sql";
+
 const checksum =
   "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 
 // Reviewed child tables, policies, and progress-cache triggers only read
-// sessions or follow their changes; they never write the parent or its index.
+// Workouts or follow their changes; they never write the parent or its index.
 // The Previous sets index (FIT-851) is a nonunique btree on the table: it
 // reserves no key and changes no row. The Routine expand and contract steps
 // (ADR 0029) add routine_id beside workout_id, kept equal by a trigger, then
 // drop workout_id: a nullable Routine reference, a nonunique index and a
-// policy, none of them the user_id key or finished_at. Pin the complete file
-// so an edit to any of these migrations requires review again.
+// policy, none of them the user_id key or finished_at. The Workout expand,
+// swap and contract steps (ADR 0036) put one-table views over the table, whose
+// writes reach the same index, rename the table and its index in place, which
+// keeps the index unique on the same key and predicate, then drop the views.
+// The cleanup function the swap replaces only finishes or deletes open rows,
+// and none of the three calls it. Pin the complete file so an edit to any
+// of these migrations requires review again.
 const reviewedMigrations = new Map([
   [
     "20261031130000_personal_records.sql",
@@ -56,6 +67,18 @@ const reviewedMigrations = new Map([
     "20261203120000_routines_contract.sql",
     "47c41dd22e42da4c35daec99c42cc63a75e586c72049b428b2a752bc886d9c43",
   ],
+  [
+    expandName,
+    "cc2b01b92240d8c902c94803c0860834ec7a517a38c0f684b6bba07569a0f81b",
+  ],
+  [
+    swapName,
+    "704fd6340b275b57f5756c244b39ba9d15e88412703fd30d26da2fa29985ebc6",
+  ],
+  [
+    "20261226210000_workouts_contract.sql",
+    "dbf14790129c14ca8ae3a173616e4ce694685a0fc28e61db8208c137d14a6528",
+  ],
 ]);
 
 const { values } = parseArgs({
@@ -67,17 +90,18 @@ const { values } = parseArgs({
 
 const sourceRoot = path.resolve(values["source-root"]);
 
-const source = readFileSync(
-  path.join(sourceRoot, migrationDir, migrationName),
-  "utf-8"
-);
+/** @param {string} name Migration file name. */
+const readMigration = (name) =>
+  readFileSync(path.join(sourceRoot, migrationDir, name), "utf-8");
 
-const uncommented = source
-  .replaceAll(/--[^\n]*/gu, "")
-  .replaceAll(/\/\*[\s\S]*?\*\//gu, "");
+/** @param {string} sql SQL whose comments go. */
+const withoutComments = (sql) =>
+  sql.replaceAll(/--[^\n]*/gu, "").replaceAll(/\/\*[\s\S]*?\*\//gu, "");
+
+const uncommented = withoutComments(readMigration(migrationName));
 
 // The covered migration predates the Routine rename (ADR 0029): its name for
-// a session's Routine reference is workout_id, which the contract step
+// a Workout's Routine reference is workout_id, which the contract step
 // replaced with routine_id. Either column is the Routine key.
 const declaration =
   /CREATE\s+(?<unique>UNIQUE\s+)?INDEX\s+workout_sessions_one_open_per_user_idx\s+ON\s+public\.workout_sessions\s*\(\s*(?<key>user_id|workout_id|routine_id)\s*\)\s+WHERE\s+finished_at\s+IS\s+NULL\s*;/iu.exec(
@@ -98,23 +122,25 @@ if (!/^\s*END\s*\$\$\s*;\s*$/iu.test(tail)) {
   );
 }
 
+const coveredNames =
+  /\bworkout_sessions\b|(?:workout_sessions|workouts)_one_open_per_user_idx/iu;
+
+const newTableName = /\bworkouts\b/iu;
+
 // A later migration that mentions this table requires review before this
-// historical declaration can be treated as the current database contract.
+// historical declaration can be treated as the current database contract. The
+// table's old name and both names of its index are looked for in all of them,
+// its new name only from the expand step on.
 for (const name of readdirSync(
   path.join(sourceRoot, migrationDir)
 ).toSorted()) {
   if (name > migrationName && name.endsWith(".sql")) {
-    const migration = readFileSync(
-      path.join(sourceRoot, migrationDir, name),
-      "utf-8"
-    );
-
-    const sql = migration
-      .replaceAll(/--[^\n]*/gu, "")
-      .replaceAll(/\/\*[\s\S]*?\*\//gu, "");
+    const migration = readMigration(name);
+    const sql = withoutComments(migration);
 
     if (
-      /\bworkout_sessions\b|workout_sessions_one_open_per_user_idx/iu.test(sql)
+      coveredNames.test(sql) ||
+      (name >= expandName && newTableName.test(sql))
     ) {
       if (
         reviewedMigrations.get(name) ===
@@ -124,11 +150,30 @@ for (const name of readdirSync(
       }
 
       throw new Error(
-        `${name} touches workout_sessions after the covered migration. Review its effect and update this guard.`
+        `${name} touches the Workouts table after the covered migration. Review its effect and update this guard.`
       );
     }
   }
 }
+
+// The replay runs the real renames, so its writes go to the table and index
+// under the names they have now.
+const swap = withoutComments(readMigration(swapName));
+
+const renameSql = [
+  /ALTER\s+TABLE\s+public\.workout_sessions\s+RENAME\s+TO\s+workouts\s*;/iu,
+  /ALTER\s+INDEX\s+public\.workout_sessions_one_open_per_user_idx\s+RENAME\s+TO\s+workouts_one_open_per_user_idx\s*;/iu,
+].map((pattern) => {
+  const statement = pattern.exec(swap)?.[0];
+
+  if (statement === undefined) {
+    throw new Error(
+      `${swapName} no longer renames the covered table or index as expected; recheck it before trusting this model.`
+    );
+  }
+
+  return statement;
+});
 
 const key = declaration.groups.key.toLowerCase();
 let keyMode = "none";
@@ -137,11 +182,11 @@ if (declaration.groups.unique) {
   keyMode = key === "user_id" ? "user" : "routine";
 }
 
-const out = mkdtempSync(path.join(tmpdir(), "fitme-session-proof-"));
+const out = mkdtempSync(path.join(tmpdir(), "fitme-workout-proof-"));
 
 writeFileSync(
-  path.join(out, "WorkoutSessions.tla"),
-  readFileSync(path.join(skill, "WorkoutSessions.tla"))
+  path.join(out, "Workouts.tla"),
+  readFileSync(path.join(skill, "Workouts.tla"))
 );
 
 writeFileSync(
@@ -161,7 +206,11 @@ for (const [name, twoUsers] of [
 
 writeFileSync(
   path.join(out, "source.json"),
-  JSON.stringify({ index: declaration[0], keyMode, sourceRoot }, null, 2)
+  JSON.stringify(
+    { index: declaration[0], keyMode, renames: renameSql, sourceRoot },
+    null,
+    2
+  )
 );
 
 console.log(`Index key: ${keyMode}; generated model/configs: ${out}`);
@@ -214,7 +263,7 @@ for (const name of ["same-user", "two-users"]) {
       `${name}.cfg`,
       "-metadir",
       `${name}-states`,
-      "WorkoutSessions.tla",
+      "Workouts.tla",
     ],
     { cwd: out, encoding: "utf-8", maxBuffer: 8 * 1024 * 1024, timeout: 60_000 }
   );
@@ -247,11 +296,12 @@ for (const name of ["same-user", "two-users"]) {
 
 // Replay the same property with the actual index SQL in isolated Postgres.
 // A failure must be witnessed in SQL as well as in the model.
-const sqlFailure = replay(
-  declaration[0],
+const sqlFailure = replay({
+  indexSql: declaration[0],
   out,
-  key === "user_id" ? undefined : key
-);
+  renameSql,
+  routineColumn: key === "user_id" ? undefined : key,
+});
 
 if (sqlFailure !== failed) {
   throw new Error(
