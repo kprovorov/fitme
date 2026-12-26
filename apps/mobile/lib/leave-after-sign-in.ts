@@ -70,13 +70,38 @@ export const isSigningInFromOnboarding = (): boolean => {
  * Whether any of the new onboarding's screens is in the stack, one just pushed
  * and not mounted yet included.
  */
-export const isNewOnboardingOpen = (): boolean => {
+const isNewOnboardingOpen = (): boolean => {
   // SAFETY: React Navigation's state is a NavigationState; only the route names it holds are read.
   const container = navigationRef.getRootState() as NavigationState | undefined;
 
   return (container?.routes ?? []).some(
     (layout) => layout.state?.routes.some(({ name }) => name === START) ?? false
   );
+};
+
+/**
+ * Runs `onClosed` once none of the new onboarding's screens is in the stack:
+ * at once, or when the last of them closes, answering then what stops
+ * waiting. Home can be mounted under them (the questions it opened, the tabs a
+ * log-out left), so asking only once would miss it (FIT-1405).
+ */
+export const onceNewOnboardingCloses = (
+  onClosed: () => void
+): (() => void) | undefined => {
+  if (!isNewOnboardingOpen()) {
+    onClosed();
+
+    return undefined;
+  }
+
+  const stopWaiting = navigationRef.addListener("state", () => {
+    if (!isNewOnboardingOpen()) {
+      stopWaiting();
+      onClosed();
+    }
+  });
+
+  return stopWaiting;
 };
 
 /** Whether onboarding's landing is open, saving the answers. */
