@@ -36,10 +36,6 @@ select is(
     'workout_exercise_sets',
     'workout_exercises',
     'workout_progress',
-    'workout_session_exercise_sets',
-    'workout_session_exercises',
-    'workout_session_progress',
-    'workout_sessions',
     'workouts'
   ],
   'every table and view in public is covered by this test'
@@ -82,7 +78,7 @@ select is_empty(
     ]) as p(privilege)
     where c.relnamespace = 'public'::regnamespace
       and c.relkind in ('r', 'p', 'v')
-      and c.relname not in ('arnold_sessions', 'exercise_notes', 'personal_record_initializations', 'personal_records', 'weekly_goal_changes', 'workout_progress', 'workout_session_progress')
+      and c.relname not in ('arnold_sessions', 'exercise_notes', 'personal_record_initializations', 'personal_records', 'weekly_goal_changes', 'workout_progress')
       and not has_table_privilege(r.role, c.oid, p.privilege)
   $$,
   'authenticated and service_role hold every privilege on the app tables and views'
@@ -181,15 +177,14 @@ select is_empty(
   'service_role holds every privilege on exercise_notes'
 );
 
--- workout_progress (20261101100000_workout_session_progress.sql) and
--- workout_session_progress, the view under its old name (ADR 0036): the
--- triggers alone write the counts, so both roles only read them
+-- workout_progress (20261101100000_workout_session_progress.sql): the triggers
+-- alone write the counts, so both roles only read them
 select is_empty(
   $$
     select c.relname, r.role
     from pg_catalog.pg_class c
     cross join unnest(array['authenticated', 'service_role']) as r(role)
-    where c.oid in ('public.workout_progress'::regclass, 'public.workout_session_progress'::regclass)
+    where c.oid = 'public.workout_progress'::regclass
       and array(select acl.privilege_type::text from aclexplode(c.relacl) acl
         where acl.grantee = r.role::regrole order by 1) is distinct from array['SELECT']
   $$,

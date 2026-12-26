@@ -94,15 +94,12 @@ update public.workout_exercises set workout_id = '13530000-0000-4000-8000-000000
   where id = '13530000-0000-4000-8000-000000000011';
 select is(pg_temp.workout_counts(), array[0, 2]::bigint[], 'an Exercise moved to another Workout takes its count along');
 
--- The same through the old names, for code deployed before the swap
-update public.workout_session_exercises
-  set workout_session_id = '13530000-0000-4000-8000-000000000001', "order" = 1
+update public.workout_exercises set workout_id = '13530000-0000-4000-8000-000000000001', "order" = 1
   where id = '13530000-0000-4000-8000-000000000011';
-select is(pg_temp.workout_counts(), array[1, 1]::bigint[], 'and back, moved through workout_session_exercises');
-update public.workout_session_exercise_sets
-  set workout_session_exercise_id = '13530000-0000-4000-8000-000000000012'
+select is(pg_temp.workout_counts(), array[1, 1]::bigint[], 'and back');
+update public.workout_exercise_sets set workout_exercise_id = '13530000-0000-4000-8000-000000000012'
   where id = '13530000-0000-4000-8000-000000000113';
-select is(pg_temp.workout_counts(), array[2, 0]::bigint[], 'as is a set moved through workout_session_exercise_sets');
+select is(pg_temp.workout_counts(), array[2, 0]::bigint[], 'as does a set moved to the first Workout''s other Exercise');
 
 delete from public.workout_exercise_sets where id = '13530000-0000-4000-8000-000000000111';
 delete from public.workout_exercises where id = '13530000-0000-4000-8000-000000000012';

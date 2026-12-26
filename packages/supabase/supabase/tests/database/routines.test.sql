@@ -6,7 +6,7 @@
 -- old names: no workout_id on a Workout and no trigger keeping it equal to
 -- routine_id, with workouts_all checking a Workout's Routine through
 -- routine_id. The names workouts, workout_exercises and workout_exercise_sets
--- are the training's since (ADR 0036, workouts_swap.test.sql).
+-- are the training's since (ADR 0036, workouts.test.sql).
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 

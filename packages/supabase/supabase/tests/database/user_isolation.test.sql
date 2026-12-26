@@ -3,7 +3,7 @@
 -- Run with `pnpm db test:db` (supabase test db).
 begin;
 
-select plan(37);
+select plan(41);
 
 -- ------------------------------------------------------------
 -- Schema: text User id, no link to Supabase Auth
@@ -131,12 +131,24 @@ select is_empty(
   'User B cannot update User A''s Workouts'
 );
 select is_empty(
+  $$update public.workout_exercises set exercise_slug = 'hijacked' returning id$$,
+  'User B cannot update User A''s Workout Exercises'
+);
+select is_empty(
   $$update public.workout_exercise_sets set reps_completed = 99 returning id$$,
   'User B cannot update User A''s Workout sets'
 );
 select is_empty(
   $$delete from public.routines returning id$$,
   'User B cannot delete User A''s Routines'
+);
+select is_empty(
+  $$delete from public.workout_exercise_sets returning id$$,
+  'User B cannot delete User A''s Workout sets'
+);
+select is_empty(
+  $$delete from public.workout_exercises returning id$$,
+  'User B cannot delete User A''s Workout Exercises'
 );
 
 -- ------------------------------------------------------------
@@ -172,6 +184,12 @@ select throws_ok(
     values ('user_2IsolationA000000000000', now())$$,
   '42501', null,
   'User B cannot create a Workout for User A'
+);
+select throws_ok(
+  $$insert into public.workout_exercises (workout_id, exercise_slug, "order")
+    values ('f1500000-0000-0000-0000-000000000001', 'intruder', 2)$$,
+  '42501', null,
+  'User B cannot add an Exercise to User A''s Workout'
 );
 select throws_ok(
   $$insert into public.workout_exercise_sets (workout_exercise_id, "order")

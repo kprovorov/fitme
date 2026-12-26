@@ -1,5 +1,5 @@
 -- At most one open Workout per User (ADR 0013, FIT-380): the partial
--- unique index startWorkoutSession inserts against, and the cleanup of
+-- unique index startWorkout inserts against, and the cleanup of
 -- 20261029120000_one_open_session_per_user.sql (its names since the swap,
 -- 20261224200000_workouts_swap.sql) run over seeded duplicates.
 -- Run with `pnpm db test:db` (supabase test db).
