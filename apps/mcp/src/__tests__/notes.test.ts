@@ -432,15 +432,13 @@ const savedSet = ({ note }: SetWorkoutSetNoteInput) => {
 };
 
 describe("set_workout_set_note", () => {
-  const tool = "set_workout_set_note";
-
   it("saves the whole text with the note as read, and answers the set", async () => {
     const setWorkoutSetNote =
       vi.fn<UserServices["setWorkoutSetNote"]>(savedSet);
 
     const client = await connectWithServices({ setWorkoutSetNote });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "",
       note: "Grip slipped\non the last rep",
       setId: SET_ID,
@@ -462,7 +460,7 @@ describe("set_workout_set_note", () => {
       setWorkoutSetNote: savedSet,
     });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "Grip slipped",
       note: "  ",
       setId: SET_ID,
@@ -478,8 +476,8 @@ describe("set_workout_set_note", () => {
 
     const args = { expectedNote: "", note: "Grip slipped", setId: SET_ID };
 
-    const first = await call(client, tool, args);
-    const again = await call(client, tool, args);
+    const first = await call(client, "set_workout_set_note", args);
+    const again = await call(client, "set_workout_set_note", args);
 
     expect(again).toStrictEqual(first);
     expect(again.isError).toBeFalsy();
@@ -496,7 +494,7 @@ describe("set_workout_set_note", () => {
       reportError
     );
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "Grip slipped",
       note: "Grip slipped, chalk next time",
       setId: SET_ID,
@@ -514,7 +512,7 @@ describe("set_workout_set_note", () => {
         Promise.resolve({ note: null, status: "conflict" }),
     });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "Grip slipped",
       note: "Grip slipped twice",
       setId: SET_ID,
@@ -537,7 +535,7 @@ describe("set_workout_set_note", () => {
         reportError
       );
 
-      const result = await call(client, tool, {
+      const result = await call(client, "set_workout_set_note", {
         expectedNote: "",
         note: "Grip slipped",
         setId: SET_ID,
@@ -559,7 +557,7 @@ describe("set_workout_set_note", () => {
 
     const client = await connectWithServices({ setWorkoutSetNote });
 
-    const result = await call(client, tool, {
+    const result = await call(client, "set_workout_set_note", {
       expectedNote: "",
       note,
       setId: SET_ID,
@@ -574,7 +572,7 @@ describe("set_workout_set_note", () => {
     const client = await connect();
     const { tools } = await client.listTools();
 
-    const listed = tools.find((each) => each.name === tool);
+    const listed = tools.find((each) => each.name === "set_workout_set_note");
 
     expect(listed?.annotations).toMatchObject({
       destructiveHint: true,

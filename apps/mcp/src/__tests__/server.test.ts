@@ -108,16 +108,39 @@ describe("tool registry", () => {
       destructiveHint: true,
       idempotentHint: true,
     });
-
-    for (const name of ["delete_workout", "remove_set_from_workout"]) {
-      expect(hints.get(name)).toMatchObject({
-        destructiveHint: true,
-        idempotentHint: false,
-      });
-    }
-
-    expect(hints.get("start_workout")?.idempotentHint).toBeFalsy();
   });
+
+  it.each([
+    ["delete_workout", { destructive: true, idempotent: false }],
+    ["finish_workout", { destructive: false, idempotent: true }],
+    ["remove_set_from_workout", { destructive: true, idempotent: false }],
+    ["set_workout_set_note", { destructive: true, idempotent: true }],
+    ["start_workout", { destructive: false, idempotent: false }],
+  ])("annotates %s as a write: %o", async (name, write) => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+
+    expect(tools.find((tool) => tool.name === name)?.annotations).toStrictEqual(
+      {
+        destructiveHint: write.destructive,
+        idempotentHint: write.idempotent,
+        openWorldHint: false,
+        readOnlyHint: false,
+      }
+    );
+  });
+
+  it.each(["get_workout", "list_workouts"])(
+    "annotates %s as a read",
+    async (name) => {
+      const client = await connect();
+      const { tools } = await client.listTools();
+
+      expect(
+        tools.find((tool) => tool.name === name)?.annotations?.readOnlyHint
+      ).toBeTruthy();
+    }
+  );
 });
 
 describe("catalog tools", () => {
@@ -126,7 +149,7 @@ describe("catalog tools", () => {
 
     const ping = await call(client, "ping");
     expect(ping.isError).toBeFalsy();
-    expect(ping.json).toMatchObject({ ok: true, version: "0.4.0" });
+    expect(ping.json).toMatchObject({ ok: true, version: "0.5.0" });
 
     const group = await call(client, "describe_muscle_group", {
       muscleGroup: "lower-back",

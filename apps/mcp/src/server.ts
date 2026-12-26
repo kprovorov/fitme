@@ -9,7 +9,7 @@ import { registerProfileTools } from "./tools/profile.js";
 import { registerWorkoutTools } from "./tools/workouts.js";
 
 export const SERVER_NAME = "fitme";
-export const SERVER_VERSION = "0.4.0";
+export const SERVER_VERSION = "0.5.0";
 
 const INSTRUCTIONS = `Fitme is a strength-training app. Catalog tools describe muscle groups and plan options; every other tool acts on the signed-in user's own data.
 A plan's training days are its routines; a workout is the training the user does from one.

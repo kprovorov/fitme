@@ -57,7 +57,7 @@ ChatGPT hides a tool name it hasn't seen until OpenAI has approved it, so renami
 3. While the version is in review, ChatGPT keeps using the earlier names and the new ones stay hidden. Nothing breaks if it's rejected.
 4. Only once the version is approved and published, and the new tools work in ChatGPT, are the earlier ones deleted from the server.
 
-Version `0.2.0` was such a version: seven workout tools got new names, and the server has since dropped the earlier ones (FIT-1384).
+Version `0.2.0` was such a version: seven workout tools got new names (FIT-1381), and the server dropped the earlier ones once the new ones were live in ChatGPT (FIT-1384).
 
 ## Rebuild the archive
 
