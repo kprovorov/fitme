@@ -49,22 +49,22 @@ const newUser = (label: string) => {
 
 interface SeedOptions {
   height?: string;
-  /** A Workout Session set's completed weight; numeric(8,2). */
-  sessionWeightCompleted?: string;
+  /** A Workout set's completed weight; numeric(8,2). */
+  setWeightCompleted?: string;
   system: string;
   weight?: string;
 }
 
 /**
- * A User with a Profile, a Plan with one set, a finished Workout Session of
- * that Plan's Routine with two sets (one not logged), and a Workout Session
- * whose Routine is gone.
+ * A User with a Profile, a Plan with one set, a finished Workout of that
+ * Plan's Routine with two sets (one not logged), and a Workout whose Routine
+ * is gone.
  */
 const seedUser = async (
   userId: string,
   {
     height = "180",
-    sessionWeightCompleted = "57.5",
+    setWeightCompleted = "57.5",
     system,
     weight = "100",
   }: SeedOptions
@@ -102,7 +102,7 @@ const seedUser = async (
       routineExerciseId: routineExercise.id,
     });
 
-    const sessions = await tx
+    const workoutRows = await tx
       .insert(workouts)
       .values([
         {
@@ -123,10 +123,10 @@ const seedUser = async (
       ])
       .returning({ id: workouts.id });
 
-    const sessionExercises = await tx
+    const workoutExerciseRows = await tx
       .insert(workoutExercises)
       .values(
-        sessions.map(({ id }) => ({
+        workoutRows.map(({ id }) => ({
           exerciseSlug,
           order: 1,
           workoutId: id,
@@ -135,10 +135,10 @@ const seedUser = async (
       .returning({ id: workoutExercises.id });
 
     await tx.insert(workoutExerciseSets).values(
-      sessionExercises.flatMap(({ id }) => [
+      workoutExerciseRows.flatMap(({ id }) => [
         {
           order: 1,
-          weightCompleted: sessionWeightCompleted,
+          weightCompleted: setWeightCompleted,
           weightRecommended: "60",
           workoutExerciseId: id,
         },
@@ -178,7 +178,7 @@ const storedValues = async (userId: string) =>
       .innerJoin(plans, eq(plans.id, routines.planId))
       .where(eq(plans.userId, userId));
 
-    const sessionSets = await tx
+    const workoutSets = await tx
       .select({
         linked: sql<boolean>`${workouts.routineId} is not null`,
         weightCompleted: workoutExerciseSets.weightCompleted,
@@ -193,7 +193,7 @@ const storedValues = async (userId: string) =>
       .where(eq(workouts.userId, userId))
       .orderBy(asc(workouts.startedAt), workoutExerciseSets.order);
 
-    return { planSets, profile, sessionSets };
+    return { planSets, profile, workoutSets };
   });
 
 /** The stored values `seedUser` leaves, in one system's units. */
@@ -237,7 +237,7 @@ const toMetric: Stored = {
 
 /** What `storedValues` reads for a User seeded by `seedUser`, once in `system`. */
 const storedAs = (system: MeasurementSystem, values: Stored) => {
-  const sessionSets = (linked: boolean) => [
+  const workoutSets = (linked: boolean) => [
     {
       linked,
       weightCompleted: values.completed,
@@ -255,7 +255,7 @@ const storedAs = (system: MeasurementSystem, values: Stored) => {
       measurementSystem: system,
       weight: values.weight,
     },
-    sessionSets: [...sessionSets(false), ...sessionSets(true)],
+    workoutSets: [...workoutSets(false), ...workoutSets(true)],
   };
 };
 
@@ -418,7 +418,7 @@ describe("profile", () => {
         weight: "98.50",
       });
       expect(after.planSets).toStrictEqual(before.planSets);
-      expect(after.sessionSets).toStrictEqual(before.sessionSets);
+      expect(after.workoutSets).toStrictEqual(before.workoutSets);
     });
 
     it("returns the Profile unchanged when nothing is given", async () => {
@@ -456,7 +456,7 @@ describe("profile", () => {
       await expect(storedValues(userId)).resolves.toStrictEqual({
         planSets: [{ weightRecommended: "132.28" }],
         profile: expectedProfile,
-        sessionSets: [
+        workoutSets: [
           // Its Routine is gone, but it's still the User's: converted too
           {
             linked: false,
@@ -565,7 +565,7 @@ describe("profile", () => {
       const userId = newUser("Overflow");
       // Past numeric(8,2) once converted, after the Profile and Plan sets were
       await seedUser(userId, {
-        sessionWeightCompleted: "500000",
+        setWeightCompleted: "500000",
         system: "metric",
       });
       const before = await storedValues(userId);

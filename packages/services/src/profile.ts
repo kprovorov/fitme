@@ -208,10 +208,10 @@ const converted = (column: AnyPgColumn, factor: SQL) =>
 
 /**
  * Converts the User's stored weights to another measurement system, in `tx`:
- * their Plans' set targets and their Workout Sessions' recommended and
- * completed weights, and the weights of their Personal records. It finds Workout Sessions by their own `user_id`, so a
- * session whose Routine is gone (its Plan's Routines replaced) is converted
- * too.
+ * their Plans' set targets and their Workouts' recommended and completed
+ * weights, and the weights of their Personal records. It finds Workouts by
+ * their own `user_id`, so one whose Routine is gone (its Plan's Routines
+ * replaced) is converted too.
  */
 const convertStoredWeights = async (
   tx: Transaction,
@@ -278,7 +278,7 @@ const convertStoredWeights = async (
  * units, or `null` without changing anything when they have no Profile.
  *
  * A new measurement system first converts every stored height and weight of
- * the User (the Profile's, their Plans' and their Workout Sessions'): metric
+ * the User (the Profile's, their Plans' and their Workouts'): metric
  * <-> us/uk multiplies by 2.20462 (kg -> lbs) and 0.393701 (cm -> in) or
  * divides by them, rounded to 2 decimals; us <-> uk only changes the system. The given height and weight
  * are then written as they are, in the new system's units. Everything commits
@@ -366,7 +366,7 @@ export type WholeProfile = Required<
  *
  * A User without a Profile logged every weight in kilograms, so creating
  * their first Profile in us or uk converts their stored weights from metric
- * (Plan set targets, Workout Session weights, Personal records), with the
+ * (Plan set targets, Workout weights, Personal records), with the
  * given height and weight saved as they are. Only the call that inserted the
  * Profile converts, so a repeat or a concurrent first call converts nothing
  * more.

@@ -26,10 +26,12 @@ import { deleteTestUsers } from "./delete-test-users";
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
 const owner = `user_svcExOwner${runId}`;
 const intruder = `user_svcExIntruder${runId}`;
+const midWorkout = `user_svcExMidWorkout${runId}`;
 const alphaSlug = `alpha-${runId}`;
 
 /** One set to seed: its logged reps (`null` = never logged) and weight. */
 interface SeedSet {
+  loggedAt?: string;
   reps: number | null;
   weight: number | null;
 }
@@ -43,12 +45,14 @@ interface SeededWorkout {
 
 /**
  * A Plan with one Routine and a Workout of it, holding one entry of
- * `alphaSlug` with the given sets, each with targets (8 reps at 70).
+ * `alphaSlug` with the given sets, each with targets (8 reps at 70). It's
+ * finished as it starts, or still open with `finishedAt` `null`.
  */
 const seedWorkout = async (
   userId: string,
   startedAt: string,
-  sets: SeedSet[]
+  sets: SeedSet[],
+  finishedAt: string | null = startedAt
 ): Promise<SeededWorkout> =>
   await withService(async (tx) => {
     const [plan] = await tx
@@ -75,7 +79,7 @@ const seedWorkout = async (
     const [workout] = await tx
       .insert(workouts)
       .values({
-        finishedAt: startedAt,
+        finishedAt,
         planId: plan.id,
         startedAt,
         userId,
@@ -96,7 +100,8 @@ const seedWorkout = async (
     // inserted out of order, to show the sets come back by `order`
     await tx.insert(workoutExerciseSets).values(
       sets
-        .map(({ reps, weight }, index) => ({
+        .map(({ loggedAt, reps, weight }, index) => ({
+          loggedAt,
           order: index + 1,
           repsCompleted: reps,
           repsRecommended: 8,
@@ -161,7 +166,7 @@ describe("exercise history", () => {
   });
 
   afterAll(async () => {
-    await deleteTestUsers([owner, intruder]);
+    await deleteTestUsers([owner, intruder, midWorkout]);
   });
 
   it("returns the User's entries newest first, with their logged sets in order and their targets", async () => {
@@ -291,6 +296,33 @@ describe("exercise history", () => {
           })
       )
     ).resolves.toStrictEqual({ entries: [], total: 0 });
+  });
+
+  it("shows an open Workout's logged sets, with no finish time", async () => {
+    const startedAt = "2026-10-06T10:00:00+00:00";
+    const loggedAt = "2026-10-06T10:05:00+00:00";
+
+    const open = await seedWorkout(
+      midWorkout,
+      startedAt,
+      [{ ...logged(8, 60), loggedAt }, unlogged],
+      null
+    );
+
+    await expect(history(midWorkout)).resolves.toMatchObject({
+      entries: [
+        {
+          id: open.workoutExerciseId,
+          sets: [{ logged_at: loggedAt, order: 1, reps_completed: 8 }],
+          workout: {
+            finished_at: null,
+            id: open.workoutId,
+            started_at: startedAt,
+          },
+        },
+      ],
+      total: 1,
+    });
   });
 
   it("shows a Workout whose Plan and Routine are gone without them", async () => {

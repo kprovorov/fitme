@@ -44,8 +44,8 @@ const newUser = (label: string) => {
 
 /**
  * A User with no Profile who logged in kilograms: a Plan with one set, a
- * finished Workout Session that earned a Personal record, and an open one
- * with a logged set and one still to do.
+ * finished Workout that earned a Personal record, and an open one with a
+ * logged set and one still to do.
  */
 const seedUserWithoutProfile = async (userId: string) => {
   await withUserTablesLocked(async (tx) => {
@@ -91,7 +91,7 @@ const seedUserWithoutProfile = async (userId: string) => {
       ])
       .returning({ id: workouts.id });
 
-    const sessionExercises = await tx
+    const workoutExerciseRows = await tx
       .insert(workoutExercises)
       .values(
         [finished, open].map(({ id }) => ({
@@ -103,7 +103,7 @@ const seedUserWithoutProfile = async (userId: string) => {
       .returning({ id: workoutExercises.id });
 
     await tx.insert(workoutExerciseSets).values(
-      sessionExercises.flatMap(({ id }) => [
+      workoutExerciseRows.flatMap(({ id }) => [
         {
           order: 1,
           repsCompleted: 5,
@@ -154,7 +154,7 @@ const storedValues = async (userId: string) =>
       .innerJoin(plans, eq(plans.id, routines.planId))
       .where(eq(plans.userId, userId));
 
-    const sessionSets = await tx
+    const workoutSets = await tx
       .select({
         weightCompleted: workoutExerciseSets.weightCompleted,
         weightRecommended: workoutExerciseSets.weightRecommended,
@@ -173,7 +173,7 @@ const storedValues = async (userId: string) =>
       .from(personalRecords)
       .where(eq(personalRecords.userId, userId));
 
-    return { planSets, profile, records, sessionSets };
+    return { planSets, profile, records, workoutSets };
   });
 
 /** The weights `seedUserWithoutProfile` stores, in one unit. */
@@ -198,7 +198,7 @@ const inPounds: Weights = {
 
 /** The weights `storedValues` reads for a seeded User, in one unit. */
 const weightsAs = ({ completed, plan, plan2 }: Weights) => {
-  const sessionSets = [
+  const workoutSets = [
     { weightCompleted: completed, weightRecommended: plan },
     { weightCompleted: null, weightRecommended: plan2 },
   ];
@@ -206,8 +206,8 @@ const weightsAs = ({ completed, plan, plan2 }: Weights) => {
   return {
     planSets: [{ weightRecommended: plan }],
     records: [{ weight: completed }],
-    // The finished Workout Session, then the open one
-    sessionSets: [...sessionSets, ...sessionSets],
+    // The finished Workout, then the open one
+    workoutSets: [...workoutSets, ...workoutSets],
   };
 };
 

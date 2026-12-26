@@ -299,7 +299,7 @@ export interface DeletedPlan {
 /**
  * Soft-deletes one of the User's Plans (the app's delete): it disappears from
  * `listPlans` and `getPlan`, and the `deactivate_deleted_plan` trigger clears
- * its active flag. Logged Workout Sessions are kept. Deleting a Plan that is
+ * its active flag. Logged Workouts are kept. Deleting a Plan that is
  * already soft-deleted changes nothing; `null` means the User has no such Plan.
  * Runs in `tx` from `asUser`.
  */
@@ -683,12 +683,12 @@ export interface PlanChanges extends Partial<PlanMetadata> {
  * soft-deleted or another User's). Only the given metadata fields change,
  * plus `updated_at`. Without `routines` the Routines and their
  * ids stay; with them every Routine is deleted and recreated from the list, in
- * array order (new ids; past Workout Sessions keep their logged sets but lose
+ * array order (new ids; past Workouts keep their logged sets but lose
  * the link to their Routine). Does not change which Plan is active.
  * Runs in `tx` from `asUser`, so it commits fully or not at all.
  *
  * The Plan row is locked first, by its UPDATE, before any Routine, the order
- * `finishWorkoutSession` takes its locks in. Exercise slugs
+ * `finishWorkout` takes its locks in. Exercise slugs
  * aren't checked.
  */
 export const updatePlan = async (
@@ -895,7 +895,7 @@ const keptIds = (rows: readonly { id?: string }[]) =>
 /**
  * Deletes the Plan's rows the save leaves out, parents first: a left-out
  * Routine takes its Routine Exercises and sets with it (a cascade), and its
- * Workout Sessions lose the link (`ON DELETE SET NULL`).
+ * Workouts lose the link (`ON DELETE SET NULL`).
  */
 const deleteLeftOut = async (
   tx: Transaction,
@@ -1108,7 +1108,7 @@ const saveSets = async (
  * Saves a whole Plan of the User (ADR 0016): its details, then each Routine,
  * Routine Exercise and set in the order sent. A row sent with its id is
  * updated in place, one sent without is created, and a row of the Plan the
- * body leaves out is deleted, its Workout Sessions keeping their logged sets
+ * body leaves out is deleted, its Workouts keeping their logged sets
  * but losing the link to a deleted Routine. Every
  * `order` comes from the array positions (1-based). An optional detail left
  * out is cleared. Doesn't change which Plan is active, and records the Weekly
@@ -1120,7 +1120,7 @@ const saveSets = async (
  * fully or not at all; the last save wins, with no version check.
  *
  * The Plan row is locked first, then its Routines, then its Routine
- * Exercises: the order `updatePlan` and `finishWorkoutSession` take theirs
+ * Exercises: the order `updatePlan` and `finishWorkout` take theirs
  * in. Exercise slugs aren't checked.
  */
 export const savePlan = async (

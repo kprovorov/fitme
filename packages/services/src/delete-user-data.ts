@@ -19,7 +19,7 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 
 /**
  * The User-owned tables: the roots, their children, arnold_sessions, then
- * weekly_goal_changes (which the Plan writes and finishing a Workout Session
+ * weekly_goal_changes (which the Plan writes and finishing a Workout
  * write last), then historical PR completion, then exercise_notes (whose
  * writes lock it alone, so last is the one place no other writer can take a
  * table after it). Every table that holds a User's rows must be here: a
