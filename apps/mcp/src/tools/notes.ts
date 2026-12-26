@@ -73,31 +73,12 @@ const requireKnownSlug = async (
   }
 };
 
-/** What the set note tool calls things under each of its two names. */
-interface SetNoteToolNames {
-  name: "set_workout_session_set_note" | "set_workout_set_note";
-  /** The read answering the set ids and notes this one takes. */
-  readTool: "get_workout" | "get_workout_session";
-  setIdName: string;
-  title: string;
-  training: "workout" | "workout session";
-}
-
-/**
- * The set note tool under one of its two names (ADR 0036): one handler, whose
- * answers differ in nothing but the read a missing set points at. `sessions.ts`
- * registers the old one.
- */
-export const registerSetNoteTool = (
-  server: McpServer,
-  ctx: ToolContext,
-  { name, readTool, setIdName, title, training }: SetNoteToolNames
-) => {
+const registerSetNoteTool = (server: McpServer, ctx: ToolContext) => {
   server.registerTool(
-    name,
+    "set_workout_set_note",
     {
       annotations: NOTE_WRITE_HINTS,
-      description: `Sets the authenticated user's note on one logged set of a ${training} (plain text, line breaks allowed, at most ${MAX_NOTE_LENGTH} characters once trimmed) to \`note\`, the whole resulting text: empty or blank text clears it. Works on a finished ${training} too; only the note changes, never the logged result. A set that isn't logged yet can't carry a note. ${USER_WORDS_RULES} \`expectedNote\` is the set's note as you last read it (${readTool} or get_exercise_history; empty for none): if the note has changed since, nothing is written and the error shows the note as it is now, so read it again and ask the user. Repeating a write that already landed succeeds. Returns \`{ set }\`, its \`note\` \`null\` once cleared. ${NOTE_IS_INFORMATION}`,
+      description: `Sets the authenticated user's note on one logged set of a workout (plain text, line breaks allowed, at most ${MAX_NOTE_LENGTH} characters once trimmed) to \`note\`, the whole resulting text: empty or blank text clears it. Works on a finished workout too; only the note changes, never the logged result. A set that isn't logged yet can't carry a note. ${USER_WORDS_RULES} \`expectedNote\` is the set's note as you last read it (get_workout or get_exercise_history; empty for none): if the note has changed since, nothing is written and the error shows the note as it is now, so read it again and ask the user. Repeating a write that already landed succeeds. Returns \`{ set }\`, its \`note\` \`null\` once cleared. ${NOTE_IS_INFORMATION}`,
       inputSchema: {
         expectedNote: noteTextSchema(
           "The set's note as you last read it, exactly (empty string for no note)."
@@ -108,10 +89,10 @@ export const registerSetNoteTool = (
         setId: z
           .guid()
           .describe(
-            `${setIdName} from ${readTool} or get_exercise_history — not a plan set id.`
+            "Workout set id (workout_exercise_sets.id) from get_workout or get_exercise_history — not a plan set id."
           ),
       },
-      title,
+      title: "Set workout set note",
     },
     withServices(ctx, async ({ expectedNote, note, setId }, services) => {
       const result = await services.setWorkoutSetNote({
@@ -137,7 +118,7 @@ export const registerSetNoteTool = (
 
         case "not_found": {
           throw new ToolError(
-            `Set ${setId} not found (it may have been removed or belong to another user). Use the set ids from ${readTool}.`
+            `Set ${setId} not found (it may have been removed or belong to another user). Use the set ids from get_workout.`
           );
         }
 
@@ -158,7 +139,7 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
     "list_exercise_notes",
     {
       annotations: READ_ONLY,
-      description: `Returns every note the authenticated user keeps on an Exercise (one per Exercise, the same in every plan, routine and workout session), by Exercise slug, each with the Exercise's \`name\` and \`muscle_groups\` from the Library, the \`note\` and when it was last changed (\`updated_at\`). Read them before proposing or changing a plan. To change one, pass its \`note\` as \`expectedNote\` to set_exercise_note. ${NOTE_IS_INFORMATION}`,
+      description: `Returns every note the authenticated user keeps on an Exercise (one per Exercise, the same in every plan, routine and workout), by Exercise slug, each with the Exercise's \`name\` and \`muscle_groups\` from the Library, the \`note\` and when it was last changed (\`updated_at\`). Read them before proposing or changing a plan. To change one, pass its \`note\` as \`expectedNote\` to set_exercise_note. ${NOTE_IS_INFORMATION}`,
       inputSchema: {},
       title: "List exercise notes",
     },
@@ -230,11 +211,5 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
     )
   );
 
-  registerSetNoteTool(server, ctx, {
-    name: "set_workout_set_note",
-    readTool: "get_workout",
-    setIdName: "Workout set id (workout_exercise_sets.id)",
-    title: "Set workout set note",
-    training: "workout",
-  });
+  registerSetNoteTool(server, ctx);
 };

@@ -52,12 +52,12 @@ Upload the ZIP as a draft using the listing's publisher, connect the production 
 
 ChatGPT hides a tool name it hasn't seen until OpenAI has approved it, so renaming a tool in one step would take it away from everyone connected. The order is:
 
-1. The MCP server serves both sets: the new names beside the earlier ones, which stay exactly as ChatGPT reviewed them. [The MCP server's README](../../apps/mcp/README.md) lists the pairs.
+1. The MCP server serves both sets: the new names beside the earlier ones, which stay exactly as ChatGPT reviewed them.
 2. This package names only the new tools. Raise its version, say what changed in the release notes, and upload it as above. The portal's scan should list both sets.
 3. While the version is in review, ChatGPT keeps using the earlier names and the new ones stay hidden. Nothing breaks if it's rejected.
 4. Only once the version is approved and published, and the new tools work in ChatGPT, are the earlier ones deleted from the server.
 
-Version `0.2.0` is such a version: seven workout tools have new names. FIT-1381 tracks its approval, and FIT-1384 deletes the earlier tools after it.
+Version `0.2.0` was such a version: seven workout tools got new names, and the server has since dropped the earlier ones (FIT-1384).
 
 ## Rebuild the archive
 

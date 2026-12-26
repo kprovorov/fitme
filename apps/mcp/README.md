@@ -14,7 +14,7 @@ The MCP endpoint is the root path: `POST /` (stateless, no session ids), served 
 
 ## Integration tests
 
-`integration/` runs the tools against a real Supabase stack instead of the fake services, so RLS and the services' queries are exercised for real. The Library is always the in-memory fake (`INTEGRATION_EXERCISES` in `integration/setup.ts`), never the network. Postgres doesn't check Exercise slugs (ADR 0010), so no Exercise is seeded. Each run creates fresh Users as made-up Clerk-style `user_…` ids, with no Clerk or Supabase Auth account, and runs the tools as them through `asUser` on the stack's Supavisor pooler (the vitest config reads its URL from `supabase status`; `FITME_DATABASE_URL` overrides it). It covers the main flow (create → get → update → activate → start session → log set → finish → list → delete) and checks that a second user can neither read nor change the first user's plans and sessions, through the tools or straight through table writes.
+`integration/` runs the tools against a real Supabase stack instead of the fake services, so RLS and the services' queries are exercised for real. The Library is always the in-memory fake (`INTEGRATION_EXERCISES` in `integration/setup.ts`), never the network. Postgres doesn't check Exercise slugs (ADR 0010), so no Exercise is seeded. Each run creates fresh Users as made-up Clerk-style `user_…` ids, with no Clerk or Supabase Auth account, and runs the tools as them through `asUser` on the stack's Supavisor pooler (the vitest config reads its URL from `supabase status`; `FITME_DATABASE_URL` overrides it). It covers the main flow (create → get → update → activate → start workout → log set → finish → list → delete) and checks that a second user can neither read nor change the first user's plans and workouts, through the tools or straight through table writes.
 
 ```bash
 pnpm db start                     # local stack
@@ -94,22 +94,6 @@ Weights are stored and returned in the user's unit (kg for the `metric` measurem
 | `list_exercise_notes` | The user's notes on Exercises, each with its Exercise's name. |
 | `set_exercise_note` | Set or clear the user's note on an Exercise. |
 | `set_workout_set_note` | Set or clear the user's note on a logged set, in an open or finished workout. |
-
-### The earlier names
-
-Seven workout tools are also listed under the names they had before a workout session was renamed to a workout ([ADR 0036](../../docs/adr/0036-a-workout-session-is-a-workout.md)). Each is the same tool: it takes and answers `sessionId`, `session` and `sessions` where the new one has `workoutId`, `workout` and `workouts`.
-
-| Tool                      | Earlier name                      |
-| ------------------------- | --------------------------------- |
-| `start_workout`           | `start_workout_session`           |
-| `get_workout`             | `get_workout_session`             |
-| `list_workouts`           | `list_workout_sessions`           |
-| `remove_set_from_workout` | `remove_set_from_workout_session` |
-| `finish_workout`          | `finish_workout_session`          |
-| `delete_workout`          | `delete_workout_session`          |
-| `set_workout_set_note`    | `set_workout_session_set_note`    |
-
-ChatGPT hides a new tool name until it has reviewed it, so the earlier names stay, exactly as it reviewed them (`src/__tests__/old-session-tools.json`), until it has approved the new ones. Then they are deleted (FIT-1384). `log_set` and `get_exercise_history` have one name.
 
 ## Connecting
 

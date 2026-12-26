@@ -16,7 +16,7 @@ import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./limits.js";
 
 const workoutIdSchema = z.guid().describe("Workout id (workouts.id).");
 
-export const routineIdSchema = z
+const routineIdSchema = z
   .guid()
   .describe(
     "Routine id (routines.id) of one of the user's plans, e.g. from get_plan."
@@ -34,7 +34,7 @@ const workoutNotFound = (workoutId: string) =>
 const setNotFound = (setId: string) =>
   `Set ${setId} not found. Use the set ids from get_workout (workout_exercise_sets.id).`;
 
-export const routineNotFound = (routineId: string) =>
+const routineNotFound = (routineId: string) =>
   `Routine ${routineId} not found (its plan may have been deleted or belong to another user, or update_plan replaced it — get_plan returns the current routine ids).`;
 
 const registerWorkoutReadTools = (server: McpServer, ctx: ToolContext) => {
@@ -126,8 +126,8 @@ const registerWorkoutWriteTools = (server: McpServer, ctx: ToolContext) => {
         readOnlyHint: false,
       },
       description: `Starts a workout from one of the routines of the user's plans (ids from get_plan / list_plans): the routine's exercises and recommended sets are copied into the workout. A user has at most one unfinished workout: if it's this routine's, that workout is returned instead (\`resumed: true\`); if it's another routine's, the start fails naming that routine, and nothing is written (finish or delete it first). Returns \`{ resumed, workout }\`, the workout as get_workout shows it; its set ids are what log_set and remove_set_from_workout need. Call finish_workout when done. ${EXERCISE_NOTE_NOTE}`,
-      // strict: an unknown id (`sessionId`, `workoutId`) is refused, never
-      // stripped, as its old twin does (ADR 0029)
+      // strict: an unknown id (an old `workoutId`) is refused, never stripped
+      // (ADR 0029)
       inputSchema: z.strictObject({
         routineId: routineIdSchema,
       }),

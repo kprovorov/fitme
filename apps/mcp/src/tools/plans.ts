@@ -12,7 +12,7 @@ import {
   withServices,
 } from "./helpers.js";
 import {
-  OLD_EXERCISE_NOTE_NOTE,
+  EXERCISE_NOTE_NOTE,
   namedPlan,
   requireKnownSlugs,
   routineSlugs,
@@ -25,11 +25,11 @@ const planMetadata = planSchemas.planMetadataShape;
 const planIdSchema = z.guid().describe("Plan id (plans.id).");
 
 /**
- * A plan's training days are its `routines` (ADR 0029); a workout is what the
- * user does, a workout session.
+ * A plan's training days are its `routines` (ADR 0029); a workout is the
+ * training itself (ADR 0036).
  */
 const ROUTINE_NOTE =
-  "A plan's training days are its `routines`; a workout session is the training the user does from one.";
+  "A plan's training days are its `routines`; a workout is the training the user does from one.";
 
 const planNotFound = (planId: string) =>
   `Plan ${planId} not found (it may have been deleted or belong to another user).`;
@@ -54,7 +54,7 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     "get_plan",
     {
       annotations: READ_ONLY,
-      description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout_session needs. ${ROUTINE_NOTE} ${OLD_EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
+      description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout needs. ${ROUTINE_NOTE} ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
       inputSchema: { planId: planIdSchema },
       title: "Get plan",
     },
@@ -110,7 +110,7 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
         openWorldHint: false,
         readOnlyHint: false,
       },
-      description: `Updates one of the user's plans. Pass only the fields to change. Without \`routines\`, only the given metadata fields are updated and routine ids stay the same. With \`routines\`, ALL existing routines are deleted and recreated from the array (send the complete list, not a diff; unknown Exercise slugs are rejected and nothing is saved): routine / exercise / set ids change, and past workout sessions keep their logged sets but lose the link to their routine. Does not change which plan is active. ${WEIGHT_UNIT_NOTE} Returns the updated plan in full, as get_plan shows it.`,
+      description: `Updates one of the user's plans. Pass only the fields to change. Without \`routines\`, only the given metadata fields are updated and routine ids stay the same. With \`routines\`, ALL existing routines are deleted and recreated from the array (send the complete list, not a diff; unknown Exercise slugs are rejected and nothing is saved): routine / exercise / set ids change, and past workouts keep their logged sets but lose the link to their routine. Does not change which plan is active. ${WEIGHT_UNIT_NOTE} Returns the updated plan in full, as get_plan shows it.`,
       // strict: an old `workouts` is refused, never stripped into an update
       // that changes nothing (ADR 0029)
       inputSchema: z.strictObject({
@@ -165,7 +165,7 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
         readOnlyHint: false,
       },
       description:
-        "Deletes one of the user's plans (soft delete, like the app: it disappears from list_plans/get_plan and is deactivated; logged workout sessions are kept). Deleting an already deleted plan is a no-op (`alreadyDeleted: true`).",
+        "Deletes one of the user's plans (soft delete, like the app: it disappears from list_plans/get_plan and is deactivated; logged workouts are kept). Deleting an already deleted plan is a no-op (`alreadyDeleted: true`).",
       inputSchema: { planId: planIdSchema },
       title: "Delete plan",
     },

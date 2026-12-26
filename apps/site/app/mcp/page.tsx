@@ -132,14 +132,6 @@ const McpPage = () => (
               </AccordionItem>
             ))}
           </Accordion>
-          <p className="text-footnote text-muted-foreground">
-            Some tools have new names:{" "}
-            <code className="text-mono-footnote">start_workout</code>, for
-            example, was{" "}
-            <code className="text-mono-footnote">start_workout_session</code>.
-            The earlier names still work for now, and ChatGPT may show those
-            until it approves the new ones.
-          </p>
         </div>
       </div>
     </Section>

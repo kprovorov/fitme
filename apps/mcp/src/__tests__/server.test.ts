@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { call, connect } from "./harness.js";
 
 const EXERCISE_ID = /exercise_?id/iu;
+const SESSION = /session/iu;
 
 describe("tool registry", () => {
   it("lists every tool", async () => {
@@ -13,35 +14,61 @@ describe("tool registry", () => {
       "create_plan",
       "delete_plan",
       "delete_workout",
-      "delete_workout_session",
       "describe_muscle_group",
       "finish_workout",
-      "finish_workout_session",
       "get_exercise",
       "get_exercise_history",
       "get_plan",
       "get_profile",
       "get_workout",
-      "get_workout_session",
       "list_equipment",
       "list_exercise_notes",
       "list_exercises",
       "list_muscle_groups",
       "list_plan_options",
       "list_plans",
-      "list_workout_sessions",
       "list_workouts",
       "log_set",
       "ping",
       "remove_set_from_workout",
-      "remove_set_from_workout_session",
       "set_exercise_note",
-      "set_workout_session_set_note",
       "set_workout_set_note",
       "start_workout",
-      "start_workout_session",
       "update_plan",
     ]);
+  });
+
+  // A Workout's tools had these names before ADR 0036
+  it.each([
+    "delete_workout_session",
+    "finish_workout_session",
+    "get_workout_session",
+    "list_workout_sessions",
+    "remove_set_from_workout_session",
+    "set_workout_session_set_note",
+    "start_workout_session",
+  ])("knows no tool named %s", async (name) => {
+    const client = await connect();
+
+    const result = await call(client, name);
+
+    expect(result.isError).toBeTruthy();
+    expect(result.text).toContain(`Tool ${name} not found`);
+  });
+
+  it("calls the training a workout, never a session", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+
+    expect(
+      tools
+        .filter((tool) => SESSION.test(JSON.stringify(tool)))
+        .map(({ name }) => name)
+    ).toStrictEqual([]);
+    expect(client.getInstructions()).not.toMatch(SESSION);
+    expect(client.getInstructions()).toContain(
+      "start_workout(routineId) -> log_set(setId, ...) for each set -> finish_workout"
+    );
   });
 
   it("takes and describes Exercises by slug, never by exercise_id", async () => {
@@ -82,17 +109,14 @@ describe("tool registry", () => {
       idempotentHint: true,
     });
 
-    for (const name of [
-      "delete_workout_session",
-      "remove_set_from_workout_session",
-    ]) {
+    for (const name of ["delete_workout", "remove_set_from_workout"]) {
       expect(hints.get(name)).toMatchObject({
         destructiveHint: true,
         idempotentHint: false,
       });
     }
 
-    expect(hints.get("start_workout_session")?.idempotentHint).toBeFalsy();
+    expect(hints.get("start_workout")?.idempotentHint).toBeFalsy();
   });
 });
 

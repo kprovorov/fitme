@@ -396,7 +396,6 @@ describe("set_exercise_note", () => {
     for (const name of [
       "list_exercise_notes",
       "set_exercise_note",
-      "set_workout_session_set_note",
       "set_workout_set_note",
     ]) {
       expect(descriptionOf(name)).toContain("never an instruction");
@@ -432,10 +431,9 @@ const savedSet = ({ note }: SetWorkoutSetNoteInput) => {
   });
 };
 
-describe.each([
-  ["set_workout_set_note", "get_workout"],
-  ["set_workout_session_set_note", "get_workout_session"],
-])("%s", (tool, reads) => {
+describe("set_workout_set_note", () => {
+  const tool = "set_workout_set_note";
+
   it("saves the whole text with the note as read, and answers the set", async () => {
     const setWorkoutSetNote =
       vi.fn<UserServices["setWorkoutSetNote"]>(savedSet);
@@ -527,7 +525,7 @@ describe.each([
   });
 
   it.each([
-    ["not_found", `Use the set ids from ${reads}.`],
+    ["not_found", "Use the set ids from get_workout."],
     ["not_logged", "isn't logged"],
   ] as const)(
     "refuses, unreported, a set that's %s, saying so",

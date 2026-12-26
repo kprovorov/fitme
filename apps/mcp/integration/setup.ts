@@ -200,11 +200,6 @@ export interface WorkoutPage {
   }[];
 }
 
-/** The same page as the old `list_workout_sessions` answers it. */
-export type SessionPage = Omit<WorkoutPage, "workouts"> & {
-  sessions: WorkoutPage["workouts"];
-};
-
 /** A two-routine plan: Day A (both exercises), Day B (the second one). */
 export const planInput = (
   [first, second]: readonly [ExerciseRow, ExerciseRow],
