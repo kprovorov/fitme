@@ -1,4 +1,4 @@
-------------------------- MODULE WorkoutSessions -------------------------
+----------------------------- MODULE Workouts -----------------------------
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS KeyMode, TwoUsers
@@ -6,29 +6,29 @@ VARIABLES rows, phase, routine
 
 vars == <<rows, phase, routine>>
 Writers == 1..3
-Sessions == 0..3
+Workouts == 0..3
 Owners == <<"user1", "user1", IF TwoUsers THEN "user2" ELSE "user1">>
 Routines == <<"routineA", "routineB", IF TwoUsers THEN "routineC" ELSE "routineA">>
-Owner(s) == IF s = 0 THEN "user1" ELSE Owners[s]
-OpenFor(u) == {s \in Sessions : rows[s] = "open" /\ Owner(s) = u}
+Owner(w) == IF w = 0 THEN "user1" ELSE Owners[w]
+OpenFor(u) == {w \in Workouts : rows[w] = "open" /\ Owner(w) = u}
 
 (* SQL NULLs are distinct in an ordinary unique index on the Routine column. *)
-SameKey(s, t) ==
-  CASE KeyMode = "user" -> Owner(s) = Owner(t)
-    [] KeyMode = "routine" -> routine[s] # "none"
-                               /\ routine[s] = routine[t]
+SameKey(w, t) ==
+  CASE KeyMode = "user" -> Owner(w) = Owner(t)
+    [] KeyMode = "routine" -> routine[w] # "none"
+                               /\ routine[w] = routine[t]
     [] OTHER -> FALSE
 
-Busy(t) == \E s \in Sessions \ {t} :
-  rows[s] \in {"pending", "open"} /\ SameKey(s, t)
+Busy(t) == \E w \in Workouts \ {t} :
+  rows[w] \in {"pending", "open"} /\ SameKey(w, t)
 
 Init ==
-  /\ rows \in [Sessions -> {"absent", "open"}]
+  /\ rows \in [Workouts -> {"absent", "open"}]
   /\ \A t \in Writers : rows[t] = "absent"
   /\ phase = [t \in Writers |-> "ready"]
-  /\ routine = [s \in Sessions |-> IF s = 0 THEN "none" ELSE Routines[s]]
+  /\ routine = [w \in Workouts |-> IF w = 0 THEN "none" ELSE Routines[w]]
 
-(* findOpenSession is a READ COMMITTED statement, not an insert lock. *)
+(* findOpenWorkout is a READ COMMITTED statement, not an insert lock. *)
 ReadOpen(t) ==
   /\ phase[t] = "ready"
   /\ phase' = [phase EXCEPT ![t] =
@@ -48,7 +48,7 @@ Insert(t) ==
    writer have the same no-write effect for this safety property. *)
 Conflict(t) ==
   /\ phase[t] \in {"ready", "readEmpty"}
-  /\ \E s \in Sessions \ {t} : rows[s] = "open" /\ SameKey(s, t)
+  /\ \E w \in Workouts \ {t} : rows[w] = "open" /\ SameKey(w, t)
   /\ phase' = [phase EXCEPT ![t] = "done"]
   /\ UNCHANGED <<rows, routine>>
 
@@ -66,21 +66,21 @@ Rollback(t) ==
 
 (* Only the commit that frees the key is observable to an insertion.
    Uncommitted finishes/deletes keep the old key; their rollbacks stutter. *)
-Finish(s) ==
-  /\ rows[s] = "open"
-  /\ rows' = [rows EXCEPT ![s] = "finished"]
+Finish(w) ==
+  /\ rows[w] = "open"
+  /\ rows' = [rows EXCEPT ![w] = "finished"]
   /\ UNCHANGED <<phase, routine>>
 
-Delete(s) ==
-  /\ rows[s] \in {"open", "finished"}
-  /\ rows' = [rows EXCEPT ![s] = "deleted"]
+Delete(w) ==
+  /\ rows[w] \in {"open", "finished"}
+  /\ rows' = [rows EXCEPT ![w] = "deleted"]
   /\ UNCHANGED <<phase, routine>>
 
-(* ON DELETE SET NULL can orphan an open session without finishing it. *)
-RemoveRoutine(s) ==
-  /\ rows[s] \in {"open", "finished"}
-  /\ routine[s] # "none"
-  /\ routine' = [routine EXCEPT ![s] = "none"]
+(* ON DELETE SET NULL can orphan an open Workout without finishing it. *)
+RemoveRoutine(w) ==
+  /\ rows[w] \in {"open", "finished"}
+  /\ routine[w] # "none"
+  /\ routine' = [routine EXCEPT ![w] = "none"]
   /\ UNCHANGED <<rows, phase>>
 
 Done ==
@@ -93,9 +93,9 @@ Next ==
   \/ \E t \in Writers : Conflict(t)
   \/ \E t \in Writers : Commit(t)
   \/ \E t \in Writers : Rollback(t)
-  \/ \E s \in Sessions : Finish(s)
-  \/ \E s \in Sessions : Delete(s)
-  \/ \E s \in Sessions : RemoveRoutine(s)
+  \/ \E w \in Workouts : Finish(w)
+  \/ \E w \in Workouts : Delete(w)
+  \/ \E w \in Workouts : RemoveRoutine(w)
   \/ Done
 
 OneOpenPerUser == \A u \in {Owners[t] : t \in Writers} \cup {"user1"} :

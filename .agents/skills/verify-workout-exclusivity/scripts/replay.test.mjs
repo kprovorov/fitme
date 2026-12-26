@@ -6,8 +6,14 @@ import test from "node:test";
 
 import { replay } from "./replay.mjs";
 
+// The covered migration's declaration, then the swap step's renames.
 const indexSql = `CREATE UNIQUE INDEX workout_sessions_one_open_per_user_idx
   ON public.workout_sessions (user_id) WHERE finished_at IS NULL;`;
+
+const renameSql = [
+  "ALTER TABLE public.workout_sessions RENAME TO workouts;",
+  "ALTER INDEX public.workout_sessions_one_open_per_user_idx RENAME TO workouts_one_open_per_user_idx;",
+];
 
 for (const scenario of ["host address", "service file"]) {
   void test(`SQL replay ignores inherited libpq ${scenario}`, () => {
@@ -27,7 +33,7 @@ for (const scenario of ["host address", "service file"]) {
 
     try {
       Object.assign(process.env, settings);
-      assert.equal(replay(indexSql, out), false);
+      assert.equal(replay({ indexSql, out, renameSql }), false);
     } finally {
       for (const [key, value] of Object.entries(before)) {
         if (value === undefined) {
@@ -59,7 +65,7 @@ void test("SQL replay starts without an inherited locale", () => {
       Reflect.deleteProperty(process.env, key);
     }
 
-    assert.equal(replay(indexSql, out), false);
+    assert.equal(replay({ indexSql, out, renameSql }), false);
   } finally {
     Object.assign(process.env, before);
     rmSync(out, { recursive: true, force: true });

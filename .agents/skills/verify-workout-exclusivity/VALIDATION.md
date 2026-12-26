@@ -1,4 +1,72 @@
-# Validation, 2026-12-10
+# Validation, 2026-12-26
+
+## Maintenance against current main
+
+**Outcome: updated after the Workout rename (ADR 0036, FIT-1375). A Workout Session is a Workout: `workout_sessions` is `workouts` and its unique index `workouts_one_open_per_user_idx`, renamed in place with the same key and predicate. The skill, model, scripts and coverage record now say Workout, the three rename migrations are reviewed and pinned, the guard knows the table under both names, and the replay runs the real renames before its writes. States, property and bounds are unchanged; no current-code exclusivity violation found within the stated bounds.**
+
+Audited source: `e8e52df6c02170f89a86f00c07e5c2e8fb36fc04`, equal to `origin/main` after `git fetch` on 2026-12-26, and the commit the checks ran on. Previous sync: `f37ceb9688598c8c2e29f3f521b9a7876cc98fcb` (239 commits). No product code or migration was changed. The skill was `verify-workout-session-exclusivity` until this validation; the older entries below keep the names of their time.
+
+Tools: Node 26.15.1, OpenJDK 27 (Temurin), TLC 1.7.4 (downloaded by the runner, pinned SHA-256 unchanged), PostgreSQL 17.11 (Homebrew on macOS).
+
+### Baseline
+
+The unchanged runner failed closed before any edit: `20261224150000_workouts_expand.sql touches workout_sessions after the covered migration`. That is drift in the verification, not a finding about the property. The mutation check couldn't run either, and three of its ten guard and Routine key tests failed for the same reason. No TLC or SQL result was produced.
+
+The old guard also had a gap that no migration has fallen into: it only knew the table by its old name, so once the three migrations were pinned, a later `DROP INDEX public.workouts_one_open_per_user_idx` would have passed it unseen.
+
+### Correspondence audit
+
+Every write to `workouts` outside tests is Drizzle's, in `packages/services/src`, and is still one of: the insert in `insertOrResume` (`ON CONFLICT (user_id) WHERE finished_at IS NULL`), `claimNow`, `claimForgotten`, `deleteWorkout`, `discardForgottenWorkout`, `deleteUserData` and the Plan Update's `plan_changes_applied_at` stamp. `workouts.ts` was compared with the `workout-sessions.ts` of the previous sync with the old names, comments and whitespace normalized: only local names, status names and line breaks differ. 35 of the 239 commits touch a covered file.
+
+| Commit | Change and correspondence decision |
+| --- | --- |
+| `f09e6f9d`: the previous resync, PR #990 | This skill only. No effect. |
+| `035009de`: FIT-1348, PR #1188 | `20261224150000_workouts_expand.sql`: `security_invoker` one-table views under the new names, so a write through `workouts` reached `workout_sessions` and its unique index, like any direct insert; `personal_records.workout_id` with its foreign key, unique constraint, check and a trigger, which write `personal_records` alone. A refused record rolls its finish back (a stutter). The unique index isn't named. Reviewed; pinned. |
+| `f3c7b207`: FIT-1353, PR #1194 | `20261224200000_workouts_swap.sql`: the table and the unique index are renamed (`ALTER TABLE … RENAME TO`, `ALTER INDEX … RENAME TO`), which changes neither key, uniqueness nor predicate; views take the old names. The four progress trigger functions and `close_extra_open_workouts()` are replaced with the same logic over the new names: the triggers write only the caches, and the cleanup only finishes or deletes open rows and isn't called. The `personal_records` write policies read `workouts`. No Workout row is written. Reviewed; pinned. |
+| `e8e52df6`: FIT-1358, PR #1229 | `20261226210000_workouts_contract.sql`: the old-name views, `personal_records.workout_session_id` and its trigger are dropped, and the columns inside five other indexes renamed. The unique index isn't touched. Reviewed; pinned. |
+| `f6948501`, `0c90677e`, `52dcd222`: FIT-1357, FIT-1359, FIT-1373 (PRs #1199, #1200, #1226) | The services under the new names: `startWorkout`, `findOpenWorkout`, `finishWorkout`, `finishWorkoutWith` (was `finishSession`), `openWorkoutOf`, `deleteWorkout`, `closeForgottenWorkout`. Locks, lock order and transactions as before; both claims still update only an open row of the User. The old names were aliases in between and are gone. |
+| `834043ab`, `76721711`, `aa316cc0`, `8172e623`: FIT-1360, FIT-1361, FIT-1362, FIT-1366 (PRs #1203, #1202, #1207, #1225) | `/v1/workouts` beside the old paths, over the same facade methods; MCP's Workout tools; Arnold's four Workout tools under two names over one implementation (`agent/lib/workouts.ts`, `open-workout.ts`). Start and finish each stay one `asUser` transaction. No new write. Named in the facades and read-only rows. |
+| `a93f60a4`: FIT-1363, PR #1201 | The job is `forgotten-workouts`: one transaction to list, one per close, as before. A schedule of a new name can overlap the old one's last run, which is more concurrent `Finish` / `Delete` callers. No effect. |
+| `6ccbac67`: PR #1228 | `awardPersonalRecords` inserts by named columns, inside the finish. No effect. |
+| `43fd37c9`: FIT-1299, PR #1150 | The first Profile in `us` or `uk` converts stored weights: child rows and Personal records only. No Workout row. No effect. |
+| `83e5be18`, `b3f61001`, `2cebd7e6`: Training preferences (PRs #1140, #1153, #1157) | Profile columns, their service and Arnold's Profile tools. No effect; the migration is named in the no-effect migrations. |
+| `556f1c9e`, `27d1fd58`, `d6236736`, `cf62b4c6`, `f195e2d1`, `ec736951`: Covers dropped (PRs #997, #998, #1000, #1003, #1004, #1022) | `savePlan` and `savePlanProposal` lose their Cover arguments and `routines.cover` goes; which Routines a save deletes is unchanged, so `RemoveRoutine` is reached as before. No effect; the migration is named in the no-effect migrations. |
+| `9b8caef5`, `4dea6f3e`, `1268ad3a`, `80f61223`, `8727e046`: the Library and dependencies (PRs #1008, #1009, #1013, #1021, #1072) | Exercise lookups, comments and version bumps. No effect. |
+| `3b7fd9d0`, `d2d1dcc0`, `30e7a5fc`, `b3e14233`, `1ae189ac`, `1b60116e`, `aa987c91`: docs (PRs #1168, #995, #1139, #1056, #1037, #1017, #1016) | ADR 0036 and the Workout, Discard and Forgotten Workout glossary entries: "At most one Workout per User can be open at a time", the same promise under the new name. ADR 0013 gains a note on the names; its decision is unchanged. No effect. |
+| The other 204 commits | None touches a covered file: the mobile app, i18n, the site and web, API routes, CI, marketing and tooling. No effect. |
+
+### What changed in the verification
+
+- The skill is `verify-workout-exclusivity`, with its `.claude/skills` link.
+- `Workouts.tla` (was `WorkoutSessions.tla`), `view.mjs`: the `Sessions` set is `Workouts`, and the labels say Workout. A rename only: the same states and transitions.
+- `scripts/verify.mjs`: pins the three Workout migrations; the guard also matches `workouts` and `workouts_one_open_per_user_idx` from the expand step on (before it `workouts` was a Plan's table or view); takes the table's and the index's `RENAME` statements from the swap migration, failing when they aren't there, and hands them to the replay.
+- `scripts/replay.mjs`: installs the covered declaration on `workout_sessions` as before, runs those two renames, records the index's resulting definition, and makes every write on `workouts`.
+- `scripts/mutation-check.mjs`: the same two mutations of the historical migration, which is never edited.
+- `scripts/verify.test.mjs`: three more edited-migration scenarios, and new migrations that drop the index under its old and its new name or write `workouts`. An edited file now gets a harmless statement, and each refusal must name the file, so a scenario can't pass on another one's refusal.
+
+### Results
+
+| Check | Outcome and result |
+| --- | --- |
+| One User, three insertion transactions, optional initial orphan | Updated: PASS, 2,360 distinct / 9,401 generated, queue exhausted |
+| Two Users, three insertion transactions, optional initial orphan | Updated: PASS, 2,770 distinct / 12,045 generated, queue exhausted |
+| Extracted actual index and renames, isolated PostgreSQL replay | Updated: PASS on `workouts`, the index `CREATE UNIQUE INDEX workouts_one_open_per_user_idx ON public.workouts USING btree (user_id) WHERE (finished_at IS NULL)` |
+| Migration guard and Routine key regressions | 15 of 15 (13 guard scenarios, 2 Routine key) |
+| Replay isolation regressions | 3 of 3 |
+| Scratch migration with `UNIQUE` removed | Expected failure, caught by TLC (34 distinct states in each config) and Postgres |
+| Scratch migration indexed by `workout_id` (the Routine column) | Expected failure, `KeyMode = "routine"`, caught by TLC (33 and 34 distinct) and Postgres |
+| Unmodified source after both mutations | PASS in both TLC configs and SQL |
+| `/statechart` | Run on all six configs. `OneOpenPerUser` and `NoDeadlock` hold in both passing ones, whose 2,360 and 2,770 states are over its 500-state chart budget, so it drew no chart. All four mutant configs have the same two-step path (below). |
+
+The state counts equal the previous validation's, as a renamed model must give. The two index mutations show the renamed check can still fail.
+
+Complementary evidence on the full migrated schema, run once by hand on this worktree's local Supabase stack (every migration applied, `20261226210000` the newest), not by the runner: `pg_indexes` gives the same definition of `workouts_one_open_per_user_idx` as the replay, character for character; the services' `workout-lifecycle`, `forgotten-workouts` and `workouts` integration suites pass (78 tests), concurrent starts included; and so do the pgTAP suites `one_open_workout_per_user` and `workouts` (32 tests).
+
+### Remaining limits
+
+As before. The runner still replays a minimal table, not the migrated schema: the views, triggers, policies and lock ordering of the three rename migrations are audited by reading them, and it never reads the TypeScript. Whether the hosted database has the migrations is not checked.
+
+## Previous validation, 2026-12-10
 
 ## Maintenance against current main
 
@@ -900,19 +968,19 @@ Each model has three insertions and at most one preexisting session. It includes
 
 ## Shortest counterexample for both broken variants
 
-The invariant `OneOpenPerUser` means one User cannot have two open Workout Sessions. In the scratch variants it breaks on this path:
+The invariant `OneOpenPerUser` means one User cannot have two open Workouts. In the scratch variants it breaks on this path:
 
-0. The User already has an open Workout Session whose Workout was deleted.
-1. A writer inserts another Workout Session, which is still uncommitted.
-2. That insertion commits. The same User now has two open Workout Sessions.
+0. The User already has an open Workout whose Routine was deleted.
+1. A writer inserts another Workout, which is still uncommitted.
+2. That insertion commits. The same User now has two open Workouts.
 
-The real SQL replay repeats this exact orphan-then-insert path. Both broken index variants allow two committed open rows; the current per-User index rejects the insertion. An additional replay starts with two empty preflight reads and then commits two different Workouts; only the broken variants permit both.
+The real SQL replay repeats this exact orphan-then-insert path. Both broken index variants allow two committed open rows; the current per-User index rejects the insertion. An additional replay starts with two empty preflight reads and then commits Workouts of two different Routines; only the broken variants permit both.
 
 The following is the `/statechart` output for either broken variant's same-User case (the two-User case has the same shortest path):
 
 ```mermaid
 ---
-title: "A User has at most one open Workout Session"
+title: "A User has at most one open Workout"
 ---
 stateDiagram-v2
   state "Legend" as legend {
@@ -925,7 +993,7 @@ stateDiagram-v2
   s1: Open: existing orphan#59; uncommitted: first writer
   s2: Open: existing orphan, first writer#59; uncommitted: none
   [*] --> s0
-  s0 --> s1: a writer inserts an uncommitted Workout Session
+  s0 --> s1: a writer inserts an uncommitted Workout
   s1 --> s2: an insertion commits
   classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
   class s0 bugPath
@@ -939,9 +1007,9 @@ The chart draws only the shortest bug path because the full state graph exceeds 
 ## Reproduce
 
 ```sh
-node .agents/skills/verify-workout-session-exclusivity/scripts/verify.mjs
-node .agents/skills/verify-workout-session-exclusivity/scripts/mutation-check.mjs
-node --test .agents/skills/verify-workout-session-exclusivity/scripts/replay.test.mjs
+node .agents/skills/verify-workout-exclusivity/scripts/verify.mjs
+node .agents/skills/verify-workout-exclusivity/scripts/mutation-check.mjs
+node --test .agents/skills/verify-workout-exclusivity/scripts/replay.test.mjs
 ```
 
 Follow `SKILL.md` to read fresh outputs with `/statechart`, review source/model correspondence, and interpret failures. For later drift, use `/maintain-formal-verification-skill`.

@@ -9,7 +9,7 @@ const scripts = import.meta.dirname;
 const root = path.resolve(scripts, "../../../..");
 const migrations = "packages/supabase/supabase/migrations";
 const file = "20261029120000_one_open_session_per_user.sql";
-const scratch = mkdtempSync(path.join(tmpdir(), "fitme-session-mutations-"));
+const scratch = mkdtempSync(path.join(tmpdir(), "fitme-workout-mutations-"));
 
 /** @type {Record<string, (source: string) => string>} */
 const variants = {
@@ -19,7 +19,8 @@ const variants = {
       "CREATE INDEX workout_sessions_one_open_per_user_idx"
     ),
   // The covered migration predates the Routine rename: its Routine column is
-  // workout_id, and applied migrations are never edited.
+  // workout_id. It predates the Workout rename too, so both variants match its
+  // workout_sessions. Applied migrations are never edited.
   "per-routine-index": (source) =>
     source.replace(
       "ON public.workout_sessions (user_id)",
