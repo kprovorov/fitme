@@ -193,17 +193,7 @@ export const awardPersonalRecords = async (
   });
 
   if (awards.length > 0) {
-    // Spelled out rather than Drizzle's insert, which names every column of the
-    // table, workout_session_id too: code that names it fails once the column
-    // is dropped (ADR 0036), so it has to be out of the deployed code first.
-    const rows = awards.map(
-      (award) =>
-        sql`(${award.userId}, ${award.workoutId}, ${award.exerciseSlug}, ${award.kind}, ${award.weight}, ${award.reps})`
-    );
-
-    await tx.execute(
-      sql`insert into ${personalRecords} (user_id, workout_id, exercise_slug, kind, weight, reps) values ${sql.join(rows, sql`, `)} on conflict do nothing`
-    );
+    await tx.insert(personalRecords).values(awards).onConflictDoNothing();
   }
 };
 
