@@ -122,14 +122,15 @@ if (!/^\s*END\s*\$\$\s*;\s*$/iu.test(tail)) {
   );
 }
 
-const oldNames =
-  /\bworkout_sessions\b|workout_sessions_one_open_per_user_idx/iu;
+const coveredNames =
+  /\bworkout_sessions\b|(?:workout_sessions|workouts)_one_open_per_user_idx/iu;
 
-const newNames = /\bworkouts\b|workouts_one_open_per_user_idx/iu;
+const newTableName = /\bworkouts\b/iu;
 
 // A later migration that mentions this table requires review before this
-// historical declaration can be treated as the current database contract. It
-// goes by its old name throughout, and by its new one from the expand step on.
+// historical declaration can be treated as the current database contract. The
+// table's old name and both names of its index are looked for in all of them,
+// its new name only from the expand step on.
 for (const name of readdirSync(
   path.join(sourceRoot, migrationDir)
 ).toSorted()) {
@@ -137,7 +138,10 @@ for (const name of readdirSync(
     const migration = readMigration(name);
     const sql = withoutComments(migration);
 
-    if (oldNames.test(sql) || (name >= expandName && newNames.test(sql))) {
+    if (
+      coveredNames.test(sql) ||
+      (name >= expandName && newTableName.test(sql))
+    ) {
       if (
         reviewedMigrations.get(name) ===
         createHash("sha256").update(migration).digest("hex")
@@ -159,8 +163,8 @@ const swap = withoutComments(readMigration(swapName));
 const renameSql = [
   /ALTER\s+TABLE\s+public\.workout_sessions\s+RENAME\s+TO\s+workouts\s*;/iu,
   /ALTER\s+INDEX\s+public\.workout_sessions_one_open_per_user_idx\s+RENAME\s+TO\s+workouts_one_open_per_user_idx\s*;/iu,
-].map((rename) => {
-  const statement = rename.exec(swap)?.[0];
+].map((pattern) => {
+  const statement = pattern.exec(swap)?.[0];
 
   if (statement === undefined) {
     throw new Error(

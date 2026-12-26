@@ -49,6 +49,11 @@ const newMigrations = {
     file: "20261101120000_drop_session_index.sql",
     sql: "DROP INDEX public.workout_sessions_one_open_per_user_idx;\n",
   },
+  // Dated before the rename but written after it, so it runs out of order.
+  "new-index-drop-out-of-order": {
+    file: "20261101120000_drop_open_workout_index.sql",
+    sql: "DROP INDEX public.workouts_one_open_per_user_idx;\n",
+  },
   "new-table-write": {
     file: "20270101120000_reopen_workouts.sql",
     sql: "UPDATE public.workouts SET finished_at = NULL;\n",
@@ -103,7 +108,8 @@ for (const scenario of [
         assert.equal(result.status, 1, result.stdout);
         assert.match(result.stderr, unreviewedMigration);
         // Refused for this file, not for another one before it.
-        assert.ok(result.stderr.includes(edited ?? added?.file ?? ""));
+        const refused = edited ?? added?.file;
+        assert.ok(refused !== undefined && result.stderr.includes(refused));
       }
     } finally {
       rmSync(scratch, { force: true, recursive: true });

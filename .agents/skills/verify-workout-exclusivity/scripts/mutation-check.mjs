@@ -11,6 +11,8 @@ const migrations = "packages/supabase/supabase/migrations";
 const file = "20261029120000_one_open_session_per_user.sql";
 const scratch = mkdtempSync(path.join(tmpdir(), "fitme-workout-mutations-"));
 
+// Both match the covered migration as it was applied, before the Workout and
+// the Routine rename; applied migrations are never edited.
 /** @type {Record<string, (source: string) => string>} */
 const variants = {
   "non-unique-index": (source) =>
@@ -18,9 +20,7 @@ const variants = {
       "CREATE UNIQUE INDEX workout_sessions_one_open_per_user_idx",
       "CREATE INDEX workout_sessions_one_open_per_user_idx"
     ),
-  // The covered migration predates the Routine rename: its Routine column is
-  // workout_id. It predates the Workout rename too, so both variants match its
-  // workout_sessions. Applied migrations are never edited.
+  // workout_id is the Routine column's name there.
   "per-routine-index": (source) =>
     source.replace(
       "ON public.workout_sessions (user_id)",

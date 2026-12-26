@@ -16,7 +16,7 @@ The old guard also had a gap that no migration has fallen into: it only knew the
 
 ### Correspondence audit
 
-Every write to `workouts` outside tests is Drizzle's, in `packages/services/src`, and is still one of: the insert in `insertOrResume` (`ON CONFLICT (user_id) WHERE finished_at IS NULL`), `claimNow`, `claimForgotten`, `deleteWorkout`, `discardForgottenWorkout`, `deleteUserData` and the Plan Update's `plan_changes_applied_at` stamp. `workouts.ts` was compared with the `workout-sessions.ts` of the previous sync with the old names, comments and whitespace normalized: only local names, status names and line breaks differ. 35 of the 239 commits touch a covered file.
+Every write to `workouts` by a deployed app is Drizzle's, in `packages/services/src`, and is still one of: the insert in `insertOrResume` (`ON CONFLICT (user_id) WHERE finished_at IS NULL`), `claimNow`, `claimForgotten`, `deleteWorkout`, `discardForgottenWorkout`, `deleteUserData` and the Plan Update's `plan_changes_applied_at` stamp. `workouts.ts` was compared with the `workout-sessions.ts` of the previous sync with the old names, comments and whitespace normalized: only local names, status names and line breaks differ. The one writer elsewhere is `marketing/screenshots/seed/seed.sql`, a script run by hand on a local stack, whose raw deletes and inserts meet the same index; it was there before and the coverage table now names it. 35 of the 239 commits touch a covered file.
 
 | Commit | Change and correspondence decision |
 | --- | --- |
@@ -39,10 +39,10 @@ Every write to `workouts` outside tests is Drizzle's, in `packages/services/src`
 
 - The skill is `verify-workout-exclusivity`, with its `.claude/skills` link.
 - `Workouts.tla` (was `WorkoutSessions.tla`), `view.mjs`: the `Sessions` set is `Workouts`, and the labels say Workout. A rename only: the same states and transitions.
-- `scripts/verify.mjs`: pins the three Workout migrations; the guard also matches `workouts` and `workouts_one_open_per_user_idx` from the expand step on (before it `workouts` was a Plan's table or view); takes the table's and the index's `RENAME` statements from the swap migration, failing when they aren't there, and hands them to the replay.
+- `scripts/verify.mjs`: pins the three Workout migrations; the guard also matches `workouts_one_open_per_user_idx` in any later migration, and `workouts` from the expand step on (before it, that was a Plan's table or view); takes the table's and the index's `RENAME` statements from the swap migration, failing when they aren't there, and hands them to the replay.
 - `scripts/replay.mjs`: installs the covered declaration on `workout_sessions` as before, runs those two renames, records the index's resulting definition, and makes every write on `workouts`.
 - `scripts/mutation-check.mjs`: the same two mutations of the historical migration, which is never edited.
-- `scripts/verify.test.mjs`: three more edited-migration scenarios, and new migrations that drop the index under its old and its new name or write `workouts`. An edited file now gets a harmless statement, and each refusal must name the file, so a scenario can't pass on another one's refusal.
+- `scripts/verify.test.mjs`: three more edited-migration scenarios, and new migrations that drop the index under its old and its new name, in and out of order, or write `workouts`. An edited file now gets a harmless statement, and each refusal must name the file, so a scenario can't pass on another one's refusal.
 
 ### Results
 
@@ -51,7 +51,7 @@ Every write to `workouts` outside tests is Drizzle's, in `packages/services/src`
 | One User, three insertion transactions, optional initial orphan | Updated: PASS, 2,360 distinct / 9,401 generated, queue exhausted |
 | Two Users, three insertion transactions, optional initial orphan | Updated: PASS, 2,770 distinct / 12,045 generated, queue exhausted |
 | Extracted actual index and renames, isolated PostgreSQL replay | Updated: PASS on `workouts`, the index `CREATE UNIQUE INDEX workouts_one_open_per_user_idx ON public.workouts USING btree (user_id) WHERE (finished_at IS NULL)` |
-| Migration guard and Routine key regressions | 15 of 15 (13 guard scenarios, 2 Routine key) |
+| Migration guard and Routine key regressions | 16 of 16 (14 guard scenarios, 2 Routine key) |
 | Replay isolation regressions | 3 of 3 |
 | Scratch migration with `UNIQUE` removed | Expected failure, caught by TLC (34 distinct states in each config) and Postgres |
 | Scratch migration indexed by `workout_id` (the Routine column) | Expected failure, `KeyMode = "routine"`, caught by TLC (33 and 34 distinct) and Postgres |
