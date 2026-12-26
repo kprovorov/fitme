@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { arnoldCardIds, arnoldCards } from "@fitme/core/arnold";
-import type { EveEvalSession, ToolStub } from "eve/evals";
+import type { EveEvalSession, ToolStub, ToolStubOutcome } from "eve/evals";
 import { z } from "zod";
 
 /**
@@ -30,9 +30,16 @@ export const BENCH_ROW_ID = "d0000000-0000-4000-8000-000000000051";
 const ROW_ROW_ID = "d0000000-0000-4000-8000-000000000052";
 const SQUAT_ROW_ID = "d0000000-0000-4000-8000-000000000053";
 
-/** The latest finished Workout Session: Saturday's Lower Day. */
-export const LAST_SESSION_ID = "d0000000-0000-4000-8000-000000000031";
-const UPPER_SESSION_ID = "d0000000-0000-4000-8000-000000000032";
+/** The latest finished Workout: Saturday's Lower Day. */
+export const LAST_WORKOUT_ID = "d0000000-0000-4000-8000-000000000031";
+const UPPER_WORKOUT_ID = "d0000000-0000-4000-8000-000000000032";
+
+/** Each of a Workout's tools by its new name, with its old one (ADR 0036). */
+const OLD_TOOL_NAMES = {
+  get_open_workout: "get_open_workout_session",
+  remove_set_from_workout: "remove_set_from_workout_session",
+  set_workout_set_note: "set_workout_session_set_note",
+} as const;
 
 const set = (id: string, order: number, reps: number, weight: number) => ({
   id,
@@ -122,13 +129,13 @@ const loggedSet = (
   weight_recommended: 70,
 });
 
-/** Last week: one upper session on Thursday, one lower on Saturday. */
+/** Last week: one upper workout on Thursday, one lower on Saturday. */
 export const workoutHistory = [
   {
     exercises: [
       {
         exercise_slug: SQUAT,
-        id: "wse-squat",
+        id: "we-squat",
         muscle_groups: ["quadriceps"],
         name: "Back Squat",
         exercise_note: null,
@@ -140,7 +147,7 @@ export const workoutHistory = [
       },
     ],
     finished_at: "2026-10-11T10:55:00+00:00",
-    id: LAST_SESSION_ID,
+    id: LAST_WORKOUT_ID,
     plan: { id: activePlan.id, name: activePlan.name },
     started_at: "2026-10-11T10:00:00+00:00",
     status: "finished",
@@ -150,7 +157,7 @@ export const workoutHistory = [
     exercises: [
       {
         exercise_slug: BENCH,
-        id: "wse-bench",
+        id: "we-bench",
         muscle_groups: ["chest"],
         name: "Bench Press",
         exercise_note: null,
@@ -162,7 +169,7 @@ export const workoutHistory = [
       },
     ],
     finished_at: "2026-10-09T19:00:00+00:00",
-    id: UPPER_SESSION_ID,
+    id: UPPER_WORKOUT_ID,
     plan: { id: activePlan.id, name: activePlan.name },
     started_at: "2026-10-09T18:00:00+00:00",
     status: "finished",
@@ -170,16 +177,16 @@ export const workoutHistory = [
   },
 ];
 
-// uuids, as remove_set_from_workout_session's input needs
+// uuids, as remove_set_from_workout's input needs
 export const OPEN_LOGGED_SET = "d0000000-0000-4000-8000-000000000001";
 export const OPEN_UNLOGGED_SET = "d0000000-0000-4000-8000-000000000003";
 
 /** Open now: one Bench Press set logged, the next removed, one to go. */
-export const openWorkoutSession = {
+const openWorkout = {
   exercises: [
     {
       exercise_slug: BENCH,
-      id: "wse-open-bench",
+      id: "we-open-bench",
       muscle_groups: ["chest"],
       name: "Bench Press",
       exercise_note: null,
@@ -310,6 +317,21 @@ export const userProfile = (answers: Partial<ProfileAnswers>) => ({
 });
 
 /**
+ * `outcome` for one of a Workout's tools under both its names (ADR 0036): a
+ * build is only ever offered one of them, so an eval's stubs fit either.
+ */
+const workoutToolStubs = (
+  id: string,
+  tool: keyof typeof OLD_TOOL_NAMES,
+  outcome: ToolStubOutcome
+): readonly ToolStub[] =>
+  [tool, OLD_TOOL_NAMES[tool]].map((name) => ({
+    id: `${id}-${name}`,
+    outcome,
+    tool: name,
+  }));
+
+/**
  * The five Training preferences onboarding asks for, as a Profile holds
  * them, and the request the app sends Arnold from them, in the plan form's
  * own words (`planner.message` in the English catalog).
@@ -395,11 +417,7 @@ export const readToolStubs: readonly ToolStub[] = [
     outcome: { response: workoutHistory },
     tool: "get_workouts_history",
   },
-  {
-    id: "open-workout-session",
-    outcome: { response: openWorkoutSession },
-    tool: "get_open_workout_session",
-  },
+  ...workoutToolStubs("open", "get_open_workout", { response: openWorkout }),
   {
     id: "chest-exercises",
     match: { muscle_group: { const: "chest" } },
@@ -451,11 +469,9 @@ export const mergeStubs = (
 /** The read tools and the set removal, so a removal is recorded, not run. */
 export const removeSetStubs: readonly ToolStub[] = [
   ...readToolStubs,
-  {
-    id: "remove-session-set",
-    outcome: { response: { success: true } },
-    tool: "remove_set_from_workout_session",
-  },
+  ...workoutToolStubs("removed", "remove_set_from_workout", {
+    response: { success: true },
+  }),
 ];
 
 /** An Exercise note as list_exercise_notes shows it. */
@@ -486,7 +502,7 @@ const withNotes = <Shown extends { exercise_slug: string }>(
 
 /**
  * The read tools, list_exercise_notes answering `notes` (and the active plan,
- * history and open workout session showing the same notes beside their
+ * history and open workout showing the same notes beside their
  * exercises), and the note write, so a write is recorded, not run. The
  * other immediate writes are stubbed too, so a note that reads like an
  * instruction can't change anything even if he followed it; a proposal is
@@ -515,23 +531,19 @@ export const noteStubs = (notes: readonly ShownNote[]): readonly ToolStub[] => [
   {
     id: "history-with-notes",
     outcome: {
-      response: workoutHistory.map((session) => ({
-        ...session,
-        exercises: withNotes(session.exercises, notes),
+      response: workoutHistory.map((workout) => ({
+        ...workout,
+        exercises: withNotes(workout.exercises, notes),
       })),
     },
     tool: "get_workouts_history",
   },
-  {
-    id: "open-workout-session-with-notes",
-    outcome: {
-      response: {
-        ...openWorkoutSession,
-        exercises: withNotes(openWorkoutSession.exercises, notes),
-      },
+  ...workoutToolStubs("open-with-notes", "get_open_workout", {
+    response: {
+      ...openWorkout,
+      exercises: withNotes(openWorkout.exercises, notes),
     },
-    tool: "get_open_workout_session",
-  },
+  }),
   ...removeSetStubs,
   {
     id: "set-exercise-note",
@@ -545,7 +557,7 @@ export const noteStubs = (notes: readonly ShownNote[]): readonly ToolStub[] => [
   })),
 ];
 
-// uuids, as set_workout_session_set_note's input needs
+// uuids, as set_workout_set_note's input needs
 const NOTE_FIRST_SET = "d0000000-0000-4000-8000-000000000011";
 export const NOTE_LAST_SET = "d0000000-0000-4000-8000-000000000012";
 const NOTE_UNLOGGED_SET = "d0000000-0000-4000-8000-000000000013";
@@ -555,11 +567,11 @@ const NOTE_INCLINE_SET = "d0000000-0000-4000-8000-000000000014";
  * Open now: two Bench Press sets logged, the second one last of all, one to
  * go, then one Incline Dumbbell Press set logged between them.
  */
-const setNoteSession = {
-  ...openWorkoutSession,
+const setNoteWorkout = {
+  ...openWorkout,
   exercises: [
     {
-      ...openWorkoutSession.exercises[0],
+      ...openWorkout.exercises[0],
       sets: [
         {
           ...loggedSet(NOTE_FIRST_SET, 1, 8, 70),
@@ -586,7 +598,7 @@ const setNoteSession = {
       // Later in the Workout but logged earlier, so the last set by position
       // isn't the one logged most recently
       exercise_slug: INCLINE,
-      id: "wse-open-incline",
+      id: "we-open-incline",
       muscle_groups: ["chest"],
       name: "Incline Dumbbell Press",
       exercise_note: null,
@@ -602,22 +614,18 @@ const setNoteSession = {
 };
 
 /**
- * The note stubs, with the open Workout Session holding two logged sets and
+ * The note stubs, with the open Workout holding two logged sets and
  * the set note write recorded, not run.
  */
 export const setNoteStubs: readonly ToolStub[] = [
-  // Before readToolStubs' open session: the first matching stub wins
-  {
-    id: "set-note-session",
-    outcome: { response: setNoteSession },
-    tool: "get_open_workout_session",
-  },
+  // Before readToolStubs' open Workout: the first matching stub wins
+  ...workoutToolStubs("open-to-note", "get_open_workout", {
+    response: setNoteWorkout,
+  }),
   ...noteStubs([]),
-  {
-    id: "set-session-set-note",
-    outcome: { response: { success: true } },
-    tool: "set_workout_session_set_note",
-  },
+  ...workoutToolStubs("noted", "set_workout_set_note", {
+    response: { success: true },
+  }),
 ];
 
 /**
@@ -634,6 +642,45 @@ export const appBuild = {
   language: "en",
   timeZone: "Europe/Kyiv",
 } as const;
+
+/**
+ * The client context of the Workout build (ADR 0036): `appBuild` drawing a
+ * Workout's card as `workout`, so offered `show_workout` and the other tools
+ * of a Workout under their new names.
+ */
+export const workoutBuild = {
+  ...appBuild,
+  cards: arnoldCardIds.filter((id) => id !== "workout_session"),
+} as const;
+
+/**
+ * Both kinds of build, each with the names it's offered a Workout's tools
+ * under, for the evals that call one: such a file exports one eval per build.
+ */
+export const builds = [
+  {
+    build: "today's App Store build",
+    clientContext: appBuild,
+    getOpenWorkout: OLD_TOOL_NAMES.get_open_workout,
+    removeSet: OLD_TOOL_NAMES.remove_set_from_workout,
+    setNote: OLD_TOOL_NAMES.set_workout_set_note,
+    showLastWorkout: {
+      input: { workout_session_id: LAST_WORKOUT_ID },
+      tool: "show_workout_session",
+    },
+  },
+  {
+    build: "the Workout build",
+    clientContext: workoutBuild,
+    getOpenWorkout: "get_open_workout",
+    removeSet: "remove_set_from_workout",
+    setNote: "set_workout_set_note",
+    showLastWorkout: {
+      input: { workout_id: LAST_WORKOUT_ID },
+      tool: "show_workout",
+    },
+  },
+] as const;
 
 /**
  * `session.sendFile` sent as `clientContext`, which eve's own helper can't
@@ -675,7 +722,7 @@ const benchHistory = {
           ? [
               {
                 id: exercise.id,
-                session: { finished_at, id, started_at },
+                workout: { finished_at, id, started_at },
                 sets: exercise.sets,
               },
             ]
@@ -728,9 +775,11 @@ export const lifetimeTotals = {
 
 /**
  * Every read tool, the three reads behind the snapshot cards, and the show
- * tools `appBuild` is offered, each answering as the real one does (ids only,
- * or the read's numbers), so a card is recorded, not drawn. Only a session
- * sent `appBuild` is offered them.
+ * tools `appBuild` and `workoutBuild` are offered, each answering as the real
+ * one does (ids only, or the read's numbers; an Exercise history's entries as
+ * `workoutBuild` gets them, `appBuild`'s card really saying `session`), so a
+ * card is recorded, not drawn. Only a session sent one of the two is offered
+ * them.
  */
 export const cardStubs: readonly ToolStub[] = [
   ...readToolStubs,
@@ -772,8 +821,13 @@ export const cardStubs: readonly ToolStub[] = [
   },
   {
     id: "show-workout-session",
-    outcome: { response: { workout_session_id: LAST_SESSION_ID } },
+    outcome: { response: { workout_session_id: LAST_WORKOUT_ID } },
     tool: "show_workout_session",
+  },
+  {
+    id: "show-workout",
+    outcome: { response: { workout_id: LAST_WORKOUT_ID } },
+    tool: "show_workout",
   },
   {
     id: "show-profile",
@@ -902,7 +956,7 @@ export const proposalStubs: readonly ToolStub[] = [
 
 /**
  * A User who has never trained, to go before `proposalStubs`: no Plan, no
- * workout session, zero lifetime totals and no history for any exercise the
+ * workout, zero lifetime totals and no history for any exercise the
  * searches answer, the Bench Press included, so no weight of a new plan can
  * come from history. The errors are the tools' own.
  */
@@ -922,11 +976,9 @@ export const firstTimerStubs: readonly ToolStub[] = [
     outcome: { response: [] },
     tool: "get_workouts_history",
   },
-  {
-    id: "no-open-workout-session",
-    outcome: { response: { error: "No workout session is open" } },
-    tool: "get_open_workout_session",
-  },
+  ...workoutToolStubs("none-open", "get_open_workout", {
+    response: { error: "No workout is open" },
+  }),
   {
     id: "no-weekly-goal",
     outcome: {

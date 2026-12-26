@@ -9,8 +9,8 @@ import { requireConversationOwner } from "./owner";
 import { shownWorkout } from "./workouts";
 
 /**
- * The owner's open Workout in full, or `null` when none is open: what
- * `get_open_workout` answers, under its old name too (ADR 0036).
+ * What `get_open_workout` answers, under its old name too (ADR 0036): the
+ * owner's open Workout in full, or an `{ error }` when none is open.
  */
 export const readOpenWorkout = async (ctx: ToolContext) => {
   const userId = requireConversationOwner(ctx.session.auth);
@@ -35,7 +35,7 @@ export const readOpenWorkout = async (ctx: ToolContext) => {
 
   // Finished or discarded between the two reads (READ COMMITTED) is not open.
   if (workout?.status !== "in_progress") {
-    return null;
+    return { error: "No workout is open" };
   }
 
   const [exercises] = await withExerciseDetails(

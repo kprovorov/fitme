@@ -13,9 +13,9 @@ import { requireConversationOwner } from "./owner";
 
 /**
  * What a Workout's tools do, once for the two names each is offered under
- * (ADR 0036): the tool files hold only what differs between the names, their
- * descriptions, inputs and every text that names the Workout. The open
- * Workout's read, which also needs the Exercise notes and the Library, is in
+ * (ADR 0036): the tool files hold only each name's definition, whose texts
+ * differ only in the tool names and id field they give. The open Workout's
+ * read, which also needs the Exercise notes and the Library, is in
  * `open-workout.ts`.
  */
 
@@ -32,28 +32,30 @@ export const shownWorkout = <W extends object, E>(
   exercises,
 });
 
-/** The id of the owner's Workout `id`, or `null` when they have none by it. */
-export const findWorkoutId = async (
+/**
+ * The id of the owner's Workout `id`, for its card. Throws when they have
+ * none by it: the app draws every successful result as a card.
+ */
+export const requireWorkoutId = async (
   ctx: ToolContext,
   id: string
-): Promise<string | null> => {
+): Promise<string> => {
   const userId = requireConversationOwner(ctx.session.auth);
 
   // RLS hides every other User's Workouts
   const workout = await asUser(userId, async (tx) => await getWorkout(tx, id));
 
-  return workout?.id ?? null;
+  if (!workout) {
+    throw new Error(
+      `No workout ${id} for the user: it doesn't exist or was deleted. Read get_workouts_history for the current workout ids.`
+    );
+  }
+
+  return workout.id;
 };
 
-/**
- * Removes a set of the owner's open Workout; `finishedError` is the refusal
- * for one of a finished Workout.
- */
-export const removeOpenWorkoutSet = async (
-  ctx: ToolContext,
-  setId: string,
-  { finishedError }: { finishedError: string }
-) => {
+/** Removes a set of the owner's open Workout. */
+export const removeOpenWorkoutSet = async (ctx: ToolContext, setId: string) => {
   const userId = requireConversationOwner(ctx.session.auth);
 
   const { status } = await asUser(
@@ -62,7 +64,7 @@ export const removeOpenWorkoutSet = async (
   );
 
   if (status === "workout_finished") {
-    return { error: finishedError };
+    return { error: "The workout is already finished; nothing was removed" };
   }
 
   // A re-run step repeats a removal that already committed

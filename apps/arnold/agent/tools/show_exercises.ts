@@ -17,7 +17,7 @@ export const MAX_SHOWN_EXERCISES = 8;
  * app draws every successful result as a card.
  */
 export const tool = defineTool({
-  description: `Show the user one or more exercises (up to ${MAX_SHOWN_EXERCISES}) as cards in the chat, each with its thumbnail, name, muscle groups, equipment and difficulty, opening the exercise's guide on tap. Pass exercise_slug values from search_exercises or from a plan or workout session you read; the card shows each exercise as the library has it, so don't repeat its details in your answer.`,
+  description: `Show the user one or more exercises (up to ${MAX_SHOWN_EXERCISES}) as cards in the chat, each with its thumbnail, name, muscle groups, equipment and difficulty, opening the exercise's guide on tap. Pass exercise_slug values from search_exercises or from a plan or workout you read; the card shows each exercise as the library has it, so don't repeat its details in your answer.`,
   async execute({ exercise_slugs }, ctx) {
     requireConversationOwner(ctx.session.auth);
 

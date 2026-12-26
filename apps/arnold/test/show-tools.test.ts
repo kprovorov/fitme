@@ -476,7 +476,6 @@ describe.each([
   {
     idField: "workout_id",
     name: "show_workout",
-    refusal: `No workout ${MISSING_ID} for the user`,
     run: (id: string) => {
       const input = { workout_id: id, ...userIdFields };
 
@@ -489,7 +488,6 @@ describe.each([
   {
     idField: "workout_session_id",
     name: "show_workout_session",
-    refusal: `No workout session ${MISSING_ID} for the user`,
     run: (id: string) => {
       const input = { workout_session_id: id, ...userIdFields };
 
@@ -499,7 +497,7 @@ describe.each([
       );
     },
   },
-])("$name", ({ idField, refusal, run }) => {
+])("$name", ({ idField, run }) => {
   beforeEach(setUp);
 
   it("answers the Workout's id and nothing else, read as the session's User", async () => {
@@ -525,7 +523,9 @@ describe.each([
     // RLS hides another User's, so getWorkout answers null
     workouts.getWorkout.mockResolvedValue(null);
 
-    await expect(run(MISSING_ID)).rejects.toThrow(refusal);
+    await expect(run(MISSING_ID)).rejects.toThrow(
+      `No workout ${MISSING_ID} for the user`
+    );
     expect(db.asUser).toHaveBeenCalledWith("user_alice", expect.any(Function));
   });
 
