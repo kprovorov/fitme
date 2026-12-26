@@ -796,6 +796,47 @@ describe("filling an existing Profile's empty answers", () => {
     expect(sentAnalytics.screens()).not.toContain("/start/signed-in");
   });
 
+  describe("with the Profile read before Welcome closes", () => {
+    /**
+     * Signed in with the Profile read while Welcome is still open, then on to
+     * the tabs: Home mounts with the Profile there, as Welcome is closing.
+     * Under Jest the stack Home reads then still holds Welcome (expo-router
+     * updates it in a passive effect here, before Home's effects on a device).
+     */
+    const readProfileThenLeaveWelcome = async () => {
+      answerUpToHeight();
+      await launch();
+      await act(async () => {
+        signInAs(FAKE_USER_ID);
+        await Promise.resolve();
+      });
+      await settle(queryClient);
+      expect(openScreens()).toEqual([WELCOME]);
+      expect(fakePublicApi.count("GET /v1/profile")).toBeGreaterThan(0);
+
+      await press(ENGLISH.alreadyRegistered);
+      expect(openScreens()).toEqual([HOME]);
+    };
+
+    it("drops the answers of a full Profile once Welcome has closed", async () => {
+      backend.seedProfile(FAKE_USER_ID, FULL_PROFILE);
+      await readProfileThenLeaveWelcome();
+
+      expect(fills()).toBe(0);
+      expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+      expect(sentAnalytics.screens()).not.toContain("/start/signed-in");
+    });
+
+    it("still fills an empty answer first", async () => {
+      backend.seedProfile(FAKE_USER_ID, { ...FULL_PROFILE, goal: null });
+      await readProfileThenLeaveWelcome();
+
+      expect(fills()).toBe(1);
+      expect(lastFill()).toEqual({ goal: "strength-performance" });
+      expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+    });
+  });
+
   it("fills them at the next launch when the app closed on a failure", async () => {
     backend.seedProfile(FAKE_USER_ID, { ...FULL_PROFILE, goal: null });
     await answerToAccount();
@@ -873,6 +914,24 @@ describe("signing in over the tabs a log-out left", () => {
       sentAnalytics.screens().filter((name) => name === "/start/signed-in")
     ).toHaveLength(1);
     expect(openScreens()).toEqual([HOME]);
+    expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+  });
+
+  it("drops the answers of a full Profile read before Welcome closes", async () => {
+    // The gap filled on another phone.
+    Object.assign(backend.profile(FAKE_USER_ID) ?? {}, FULL_PROFILE);
+    await act(async () => {
+      signInAs(FAKE_USER_ID);
+      await Promise.resolve();
+    });
+    await settle(queryClient);
+    expect(openScreens()).toEqual([HOME, WELCOME]);
+    expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
+
+    await press(ENGLISH.alreadyRegistered);
+
+    expect(openScreens()).toEqual([HOME]);
+    expect(fills()).toBe(0);
     expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
   });
 });
@@ -1144,6 +1203,33 @@ describe("a User with no Profile", () => {
 
     expect(openScreens()).toEqual([HOME, GOAL, "start/experience"]);
     expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
+  });
+
+  it("drops the answers once they leave the questions, a Profile there by then", async () => {
+    signInAs(FAKE_USER_ID);
+    updateOnboardingDraft(FAKE_USER_ID, (current) =>
+      withAnswer(current, "goal", "muscle-gain", { confirmed: true })
+    );
+    await launch();
+
+    // Created on another phone, with no goal.
+    backend.seedProfile(FAKE_USER_ID);
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["profile"] });
+    });
+    await settle(queryClient);
+
+    await goBack();
+    expect(openScreens()).toEqual([HOME, GOAL]);
+    expect(readOnboardingDraft(FAKE_USER_ID)).not.toBeNull();
+
+    await goBack();
+    expect(openScreens()).toEqual([HOME]);
+    expect(readOnboardingDraft(FAKE_USER_ID)).toBeNull();
+
+    await relaunch();
+    expect(fills()).toBe(0);
+    expect(profile()).toMatchObject({ goal: null });
   });
 
   it("never fills in later what they left Not Set in Edit Profile", async () => {
