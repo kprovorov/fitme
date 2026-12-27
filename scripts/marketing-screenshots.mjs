@@ -1168,6 +1168,6 @@ const main = (args) => {
   return 0;
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   process.exitCode = await main(process.argv.slice(2));
 }

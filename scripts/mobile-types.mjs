@@ -117,7 +117,7 @@ export const writeTypedRoutes = (mobileDir, generate = runExpoCustomize) => {
   }
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: { routes: { default: false, type: "boolean" } },
