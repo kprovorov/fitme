@@ -21,7 +21,7 @@
           "progressive",
           "overload"
         ],
-        "releaseNotes": "A new Workout tab: see the days you trained and your streak in a week strip, the muscles you hit this week, and routine cards with every exercise, time and muscle group at a glance.\n\nGot a creator's promo code? Add it in onboarding or in Subscription.\n\nPlus fixes for exercise videos and set logging.",
+        "releaseNotes": "New Exercise tabs let you jump between exercises during a workout.\n\nSave your training preferences in Edit Profile so new plans and Arnold start from them.\n\nBug fixes and improvements",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -47,7 +47,7 @@
           "жим",
           "ші"
         ],
-        "releaseNotes": "Нова вкладка «Тренування»: дні тренувань і кількість тижнів поспіль у смузі тижня, м’язи, які ви пропрацювали цього тижня, і картки комплексів, де одразу видно кожну вправу, час і групи м’язів.\n\nМаєте промокод від блогера? Додайте його під час першого налаштування або в розділі «Підписка».\n\nА ще ми виправили відео вправ і запис підходів.",
+        "releaseNotes": "Нові вкладки вправ дають змогу швидко переходити між вправами під час тренування.\n\nЗбережіть свої тренувальні вподобання в розділі «Редагувати профіль», і нові плани та Arnold одразу їх враховуватимуть.\n\nВиправлення помилок і покращення",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -71,7 +71,7 @@
           "pull",
           "legs"
         ],
-        "releaseNotes": "Nueva pestaña Entreno: mira los días que has entrenado y tu racha en una franja semanal, los músculos que has trabajado esta semana y tarjetas de rutina con cada ejercicio, el tiempo y los grupos musculares de un vistazo.\n\n¿Tienes un código promocional de un creador? Añádelo al configurar la app o en Suscripción.\n\nAdemás, correcciones en los vídeos de ejercicios y el registro de series.",
+        "releaseNotes": "Las nuevas pestañas de ejercicios te permiten saltar de un ejercicio a otro durante el entrenamiento.\n\nGuarda tus preferencias de entrenamiento en Editar perfil para que los nuevos planes y Arnold partan de ellas.\n\nCorrecciones de errores y mejoras",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -96,7 +96,7 @@
           "legs",
           "fullbody"
         ],
-        "releaseNotes": "Nova pestanya Entrena: mira els dies que has entrenat i la teva ratxa en una franja setmanal, els músculs que has treballat aquesta setmana i targetes de rutina amb cada exercici, el temps i els grups musculars d’un cop d’ull.\n\nTens un codi promocional d’un creador? Afegeix-lo en configurar l’app o a Subscripció.\n\nA més, correccions als vídeos d’exercicis i al registre de sèries.",
+        "releaseNotes": "Les noves pestanyes d’exercicis et permeten saltar d’un exercici a un altre durant l’entrenament.\n\nDesa les teves preferències d’entrenament a Edita el perfil perquè els plans nous i Arnold en parteixin.\n\nCorreccions d’errors i millores",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -118,7 +118,7 @@
           "übungen",
           "hypertrophie"
         ],
-        "releaseNotes": "Ein neuer Training-Tab: Sieh deine Trainingstage und deine Serie in einer Wochenleiste, die Muskeln, die du diese Woche trainiert hast, und Routine-Karten mit jeder Übung, der Zeit und den Muskelgruppen auf einen Blick.\n\nDu hast einen Promo-Code von einem Creator? Füge ihn bei der Einrichtung oder unter Abo hinzu.\n\nAußerdem Fehlerbehebungen bei Übungsvideos und der Satzerfassung.",
+        "releaseNotes": "Mit den neuen Übungs-Tabs wechselst du während des Trainings schnell zwischen Übungen.\n\nSpeichere deine Trainingsvorlieben unter „Profil bearbeiten“, damit neue Pläne und Arnold darauf aufbauen.\n\nFehlerbehebungen und Verbesserungen",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -145,7 +145,7 @@
           "pull",
           "legs"
         ],
-        "releaseNotes": "Nouvel onglet Entraînement : vois tes jours d’entraînement et tes semaines d’affilée dans un bandeau de la semaine, les muscles travaillés cette semaine et des cartes de routine avec chaque exercice, la durée et les groupes musculaires d’un coup d’œil.\n\nUn créateur t’a donné un code promo ? Ajoute-le pendant la configuration ou dans Abonnement.\n\nEt des corrections pour les vidéos d’exercices et le suivi des séries.",
+        "releaseNotes": "Les nouveaux onglets d’exercices te permettent de passer d’un exercice à l’autre pendant ta séance.\n\nEnregistre tes préférences d’entraînement dans Modifier le profil : les nouveaux programmes et Arnold partiront de là.\n\nCorrections de bugs et améliorations",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -170,7 +170,7 @@
           "pull",
           "legs"
         ],
-        "releaseNotes": "Una nuova tab Allenamento: vedi i tuoi giorni di allenamento e le settimane di fila in una barra della settimana, i muscoli allenati questa settimana e le schede con ogni esercizio, il tempo e i gruppi muscolari a colpo d’occhio.\n\nHai un codice promozionale di un creator? Aggiungilo durante la configurazione o in Abbonamento.\n\nInoltre, correzioni per i video degli esercizi e la registrazione delle serie.",
+        "releaseNotes": "Con le nuove tab degli esercizi passi da un esercizio all’altro durante l’allenamento.\n\nSalva le tue preferenze di allenamento in Modifica profilo: i nuovi piani e Arnold partiranno da lì.\n\nCorrezioni di bug e miglioramenti",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -199,7 +199,7 @@
           "分割",
           "プログラム"
         ],
-        "releaseNotes": "新しいワークアウトタブ：週間バーでトレーニングした日と連続週数を、今週鍛えた筋肉を、そしてメニューのカードで全種目、時間、筋肉部位をひと目で確認できます。\n\nクリエイターのプロモコードをお持ちですか？初期設定または「サブスクリプション」で追加できます。\n\nほかにも、種目の動画とセット記録の不具合を修正しました。",
+        "releaseNotes": "新しい種目タブで、ワークアウト中に種目をすばやく切り替えられます。\n\n「プロフィールを編集」でトレーニングの希望を保存すると、新しいプランやArnoldの提案に最初から反映されます。\n\n不具合の修正と改善",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -227,7 +227,7 @@
           "pt",
           "오운완"
         ],
-        "releaseNotes": "새로운 운동 탭: 주간 바에서 운동한 날과 연속 기록을, 이번 주에 운동한 근육을, 그리고 루틴 카드에서 모든 종목, 시간, 근육 부위를 한눈에 확인하세요.\n\n크리에이터의 프로모션 코드가 있나요? 처음 설정할 때나 구독 화면에서 추가할 수 있어요.\n\n종목 영상과 세트 기록 관련 문제도 수정했어요.",
+        "releaseNotes": "새로운 종목 탭으로 운동 중에 종목 사이를 바로 이동할 수 있어요.\n\n프로필 편집에서 선호하는 운동 방식을 저장하면 새 계획과 Arnold가 이를 바탕으로 시작해요.\n\n버그 수정 및 개선",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -251,7 +251,7 @@
           "pull",
           "legs"
         ],
-        "releaseNotes": "Een nieuw tabblad Training: zie de dagen dat je trainde en je weken op rij in een weekbalk, de spieren die je deze week trainde en routinekaarten met elke oefening, tijd en spiergroep in één oogopslag.\n\nEen promocode van een creator gekregen? Voeg hem toe tijdens het instellen of bij Abonnement.\n\nPlus verbeteringen voor oefenvideo’s en het loggen van sets.",
+        "releaseNotes": "Met de nieuwe oefeningtabbladen spring je tijdens je training van de ene oefening naar de andere.\n\nSla je trainingsvoorkeuren op in Profiel bewerken, zodat nieuwe schema’s en Arnold daarvan uitgaan.\n\nBugfixes en verbeteringen",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -276,7 +276,7 @@
           "masa",
           "ciężary"
         ],
-        "releaseNotes": "Nowa zakładka Trening: zobacz dni z treningiem i serię tygodni na pasku tygodnia, mięśnie trenowane w tym tygodniu oraz karty zestawów z każdym ćwiczeniem, czasem i grupą mięśni w jednym miejscu.\n\nMasz kod promocyjny od twórcy? Dodaj go podczas konfiguracji lub w sekcji Subskrypcja.\n\nDo tego poprawki filmów z ćwiczeniami i zapisu serii.",
+        "releaseNotes": "Nowe karty ćwiczeń pozwalają szybko przechodzić między ćwiczeniami podczas treningu.\n\nZapisz swoje preferencje treningowe w sekcji Edytuj profil, a nowe plany i Arnold będą z nich korzystać od początku.\n\nPoprawki błędów i ulepszenia",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -301,7 +301,7 @@
           "séries",
           "pesos"
         ],
-        "releaseNotes": "Nova aba Treino: veja os dias em que você treinou e sua sequência em uma faixa da semana, os músculos trabalhados nesta semana e cartões de rotina com cada exercício, tempo e grupo muscular de relance.\n\nTem um código promocional de um criador? Adicione na configuração inicial ou em Assinatura.\n\nE ainda correções nos vídeos dos exercícios e no registro de séries.",
+        "releaseNotes": "As novas abas de exercícios permitem pular de um exercício para outro durante o treino.\n\nSalve suas preferências de treino em Editar perfil para que os novos planos e o Arnold partam delas.\n\nCorreções de bugs e melhorias",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -325,7 +325,7 @@
           "fitness",
           "registo"
         ],
-        "releaseNotes": "Novo separador Treino: vê os dias em que treinaste e a tua sequência numa faixa da semana, os músculos trabalhados esta semana e cartões de rotina com cada exercício, tempo e grupo muscular de relance.\n\nTens um código promocional de um criador? Adiciona-o na configuração inicial ou em Subscrição.\n\nE ainda correções nos vídeos dos exercícios e no registo de séries.",
+        "releaseNotes": "Os novos separadores de exercícios permitem-te saltar de um exercício para outro durante o treino.\n\nGuarda as tuas preferências de treino em Editar perfil para que os novos planos e o Arnold partam delas.\n\nCorreções de erros e melhorias",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -351,7 +351,7 @@
           "打卡",
           "私教"
         ],
-        "releaseNotes": "全新「训练」标签页：在周概览条中查看你训练过的日子和连续周数，查看本周练过的肌群，训练模板卡片还能一眼看到每个动作、时间和肌群。\n\n有创作者的优惠码？可在初始设置中或「订阅」里添加。\n\n此外，修复了动作视频和训练组记录的问题。",
+        "releaseNotes": "全新动作标签页，让你在训练中快速切换动作。\n\n在「编辑个人资料」中保存你的训练偏好，新计划和Arnold都会以此为起点。\n\n错误修复和改进",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
@@ -376,7 +376,7 @@
           "進步",
           "訓練"
         ],
-        "releaseNotes": "全新「訓練」標籤頁：在週概覽列中查看你訓練過的日子和連續週數，查看本週練過的肌群，訓練模板卡片還能一眼看到每個動作、時間和肌群。\n\n有創作者的優惠碼？可在初始設定中或「訂閱」裡新增。\n\n此外，修正了動作影片和訓練組記錄的問題。",
+        "releaseNotes": "全新動作標籤頁，讓你在訓練中快速切換動作。\n\n在「編輯個人資料」中儲存你的訓練偏好，新計畫和Arnold都會以此為起點。\n\n錯誤修正與改進",
         "marketingUrl": "https://fitmeproject.com",
         "supportUrl": "https://fitmeproject.com/support",
         "privacyPolicyUrl": "https://fitmeproject.com/privacy"
