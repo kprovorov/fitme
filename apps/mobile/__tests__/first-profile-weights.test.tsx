@@ -15,6 +15,7 @@ import HistoryScreen from "~/app/(tabs)/history/index";
 import EditProfileScreen from "~/app/edit-profile";
 import OnboardingProfileScreen from "~/app/onboarding/profile";
 import RoutineScreen from "~/app/plans/[planId]/routines/[routineId]/index";
+import { publicApi } from "~/lib/public-api";
 import { setDeviceLanguages } from "~/test-utils/device-locales";
 import { fakeClerk } from "~/test-utils/fake-clerk";
 import {
@@ -296,6 +297,31 @@ describe.each(SCREENS)(
       expect(backend.profile(FAKE_USER_ID)?.measurement_system).toBe("us");
       expectKilograms();
 
+      await act(() => queryClient.refetchQueries({ queryKey: ["profile"] }));
+      await settle(queryClient);
+
+      expectPounds();
+    });
+
+    it("shows them in pounds when the save lands after the Profile was read again", async () => {
+      await mount(ProfileScreen);
+      fakePublicApi.failNext(PROFILE_PUT, "network");
+
+      // The connection dropped with the save still on its way: the read after
+      // the failure finds no Profile yet.
+      await save();
+      expect(backend.profile(FAKE_USER_ID)).toBeUndefined();
+      expectKilograms();
+
+      await publicApi().PUT("/v1/profile", {
+        body: {
+          age: 25,
+          gender: "male",
+          height: 70,
+          measurement_system: "us",
+          weight: 176,
+        },
+      });
       await act(() => queryClient.refetchQueries({ queryKey: ["profile"] }));
       await settle(queryClient);
 

@@ -699,7 +699,7 @@ describe("saving the answers", () => {
         id: "workout-1",
         plan_id: null,
         routine_id: null,
-        routineName: null,
+        routineName: "Leg Day",
         started_at: "2026-12-01T09:00:00.000Z",
       });
       backend.exercises.push({

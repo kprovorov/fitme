@@ -186,7 +186,7 @@ const convertsStoredWeights = ({
  * saved in, and nothing when it never does (`rememberPendingWeighedRefresh`).
  * Call it before showing, or reading, that Profile.
  */
-const awaitConvertedWeights = (
+const refreshWeightsOnceShown = (
   client: QueryClient,
   data: StoreProfileData,
   starter: WriteStarter | undefined
@@ -203,7 +203,7 @@ const showSavedProfile = async (
   data: StoreProfileData,
   starter: WriteStarter | undefined
 ) => {
-  awaitConvertedWeights(client, data, starter);
+  refreshWeightsOnceShown(client, data, starter);
   await seedProfile(client, saved, starter);
 };
 
@@ -220,7 +220,7 @@ const readAfterFailedSave = (
     return;
   }
 
-  awaitConvertedWeights(client, data, starter);
+  refreshWeightsOnceShown(client, data, starter);
   void client.invalidateQueries({ queryKey: useProfileQuery.getKey() });
 };
 

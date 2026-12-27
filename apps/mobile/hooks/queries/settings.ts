@@ -74,9 +74,9 @@ interface PendingWeighedRefresh {
 }
 
 /**
- * The switch awaiting a Profile read, per query cache, with the subscription
- * watching for one. There is at most one: a second switch replaces it, and
- * the app has one cache, so this is one pending refresh in all.
+ * The conversion awaiting a Profile read, per query cache, with the
+ * subscription watching for one. There is at most one: a second replaces it,
+ * and the app has one cache, so this is one pending refresh in all.
  */
 const pendingWeighedRefreshes = new WeakMap<
   QueryClient,
@@ -96,12 +96,13 @@ const forgetPendingWeighedRefresh = (client: QueryClient): void => {
 };
 
 /**
- * What a Profile that has just landed says about the pending switch: once it
- * shows the system that switch asked for, the conversion did commit, so every
- * weighed query is read again (the refresh the switch itself couldn't run).
- * It runs at most once, whatever lands next, and only for the User who asked:
- * signing out clears the cache but not a flag, and the next User's Profile is
- * no evidence about theirs.
+ * What a Profile that has just landed says about the pending conversion: once
+ * it shows the system asked for, the conversion did commit, so every weighed
+ * query is read again. It runs at most once, whichever system the Profile
+ * shows, and only for the User who asked: signing out clears the cache but
+ * not a flag, and the next User's Profile is no evidence about theirs. No
+ * Profile says nothing yet: a first one's save can still land after a read
+ * that found none (its connection dropped on the way), so it's waited for.
  */
 const consumePendingWeighedRefresh = (
   client: QueryClient,
@@ -114,30 +115,32 @@ const consumePendingWeighedRefresh = (
   }
 
   const { starter, system } = kept.pending;
-  forgetPendingWeighedRefresh(client);
+  const isTheirs = isStillWriteStarter(starter);
 
-  if (!isStillWriteStarter(starter)) {
+  if (isTheirs && profile === null) {
     return;
   }
 
-  if (measurementSystemOf(profile) === system) {
+  forgetPendingWeighedRefresh(client);
+
+  if (isTheirs && measurementSystemOf(profile) === system) {
     void invalidateWeighedQueries(client);
   }
 };
 
 /**
- * Remembers a switch to `system` whose answer couldn't be checked, so the
- * next Profile read that lands can finish what it couldn't: confirm the
- * conversion and re-read every weight. Call it before dropping the Profile,
- * so the read that dropping it starts is already being watched for. A first
- * Profile's save calls it too, before its answer is shown as the Profile
- * (which counts as a read) or, failed, before the Profile is read again.
+ * Remembers a conversion of every weight to `system`, so the next Profile
+ * that lands confirms it and has every weight read again. A switch whose
+ * answer couldn't be checked calls it before dropping the Profile, so the
+ * read that dropping it starts is already being watched for; a first
+ * Profile's save before its answer is shown as the Profile (which counts as
+ * a read) or, failed, before the Profile is read again.
  *
  * It watches the Profile query itself rather than any one Screen: the Screen
  * that switched can be gone by then, and the read that confirms it is
  * whichever Screen asks next.
  *
- * The Profile leaving the cache drops the switch unconsumed, and nothing is
+ * The Profile leaving the cache drops it unconsumed, and nothing is
  * left mislabelled by that. A sign-out clears every weighed query with it. A
  * collection only happens with no observer left, and a Screen that takes its
  * unit from the Profile is one (the sets tables, the Exercise history, Home),

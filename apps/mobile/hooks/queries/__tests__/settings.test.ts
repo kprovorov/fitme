@@ -112,6 +112,18 @@ describe("a switch whose answer couldn't be checked", () => {
     expect(isWeighedQueryStale()).toBe(true);
   });
 
+  it("waits past a read that finds no Profile, which a first one's save can still follow", () => {
+    seedWeighedQuery();
+    rememberSwitchToPounds();
+
+    client.setQueryData(useProfileQuery.getKey(), null);
+    expect(isWeighedQueryStale()).toBe(false);
+
+    profileRead("us");
+
+    expect(isWeighedQueryStale()).toBe(true);
+  });
+
   it("is consumed by the first Profile read, whichever system it shows", () => {
     profileRead("metric");
     seedWeighedQuery();
