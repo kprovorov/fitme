@@ -3,8 +3,10 @@ import type { Gender, MeasurementSystem } from "@fitme/core";
 import type { QueryClient } from "@tanstack/react-query";
 import { createMutation } from "react-query-kit";
 
+import { rememberProfileWrite, seedProfile } from "~/hooks/profile-writes";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
+import { rememberPendingWeighedRefresh } from "~/hooks/queries/settings";
 import { getClerk } from "~/lib/clerk";
 import { withProfileChange } from "~/lib/profile-change";
 import { publicApi } from "~/lib/public-api";
@@ -17,7 +19,7 @@ import type {
   TrainingPreferenceChanges,
   TrainingPreferences,
 } from "~/lib/training-preferences";
-import { rememberWriteStarter, seedWriteAnswer } from "~/lib/write-answers";
+import { isStillWriteStarter } from "~/lib/write-answers";
 import type { WriteStarter } from "~/lib/write-answers";
 
 const EDITABLE_FIELDS = ["age", "gender", "height", "weight"] as const;
@@ -170,30 +172,64 @@ const saveProfile = async ({
 };
 
 /**
- * The Profile query shows a write's answer as is: no second read, unless
- * something newer landed in it since the write started (a unit switch that
- * finished meanwhile), when it's read again instead (`seedWriteAnswer`).
+ * Whether a save creates a first Profile in us or uk. Every weight logged
+ * without a Profile is in kilograms, so the server converts them all with it
+ * (FIT-1299), and each one on screen has to be read again.
  */
-export const seedProfile = (
-  client: QueryClient,
-  profile: Profile,
-  starter: WriteStarter | undefined
-) =>
-  seedWriteAnswer(client, starter, {
-    answer: profile,
-    queryKey: useProfileQuery.getKey(),
-  });
+const convertsStoredWeights = ({
+  measurementSystem,
+  profile,
+}: StoreProfileData): boolean => !profile && measurementSystem !== "metric";
 
-/** A Profile write's `onMutate`: the starter `seedProfile` checks against. */
-export const rememberProfileWrite = (
-  _variables: StoreProfileData | ProfileChange | MeasurementSystem | undefined,
-  { client }: { client: QueryClient }
-) => rememberWriteStarter(client, [useProfileQuery.getKey()]);
+/**
+ * Has every weight read again once the Profile shows the system `data` was
+ * saved in, and nothing when it never does (`rememberPendingWeighedRefresh`).
+ * Call it before showing, or reading, that Profile.
+ */
+const awaitConvertedWeights = (
+  client: QueryClient,
+  data: StoreProfileData,
+  starter: WriteStarter | undefined
+) => {
+  if (convertsStoredWeights(data) && isStillWriteStarter(starter)) {
+    rememberPendingWeighedRefresh(client, data.measurementSystem, starter);
+  }
+};
+
+/** Shows a save's answer as the Profile, then any weight it converted. */
+const showSavedProfile = async (
+  client: QueryClient,
+  saved: Profile,
+  data: StoreProfileData,
+  starter: WriteStarter | undefined
+) => {
+  awaitConvertedWeights(client, data, starter);
+  await seedProfile(client, saved, starter);
+};
+
+/**
+ * A failed save may still have saved the Profile (the answer lost, or only
+ * the name refused), so it's read again, with any weight that converted.
+ */
+const readAfterFailedSave = (
+  client: QueryClient,
+  data: StoreProfileData,
+  starter: WriteStarter | undefined
+) => {
+  if (!isStillWriteStarter(starter)) {
+    return;
+  }
+
+  awaitConvertedWeights(client, data, starter);
+  void client.invalidateQueries({ queryKey: useProfileQuery.getKey() });
+};
 
 /**
  * Onboarding's save: `saveProfile`, whose answer then shows as the Profile.
  * Seeded in the mutation's own `onMutate` and `onSuccess` (a hook-level one
- * would replace it), so a screen passes its `onSuccess` to `mutate`.
+ * would replace it), so a screen passes its `onSuccess` to `mutate`. A failed
+ * first Profile in us or uk is read again in its own `onSettled`, since it
+ * may have been saved, and every weight converted with it.
  */
 export const useStoreProfileMutation = createMutation<
   Profile,
@@ -203,8 +239,13 @@ export const useStoreProfileMutation = createMutation<
 >({
   mutationFn: saveProfile,
   onMutate: rememberProfileWrite,
-  onSuccess: async (profile, _variables, starter, { client }) => {
-    await seedProfile(client, profile, starter);
+  onSettled: (_profile, error, data, starter, { client }) => {
+    if (error && convertsStoredWeights(data)) {
+      readAfterFailedSave(client, data, starter);
+    }
+  },
+  onSuccess: async (profile, data, starter, { client }) => {
+    await showSavedProfile(client, profile, data, starter);
   },
 });
 
@@ -220,8 +261,9 @@ export interface UpdateProfileData extends StoreProfileData {
  * as they are (only while the User who submitted the form is still signed
  * in, and only when one changed); the Profile's answer then shows as the
  * Profile. If the name fails after the Profile was saved, nothing is seeded:
- * the screen reads the Profile again. Seeded in the mutation's own
- * `onMutate` and `onSuccess`, so a screen passes its `onSuccess` to `mutate`.
+ * the Profile is read again, as after any failure. All in the mutation's own
+ * `onMutate`, `onSuccess` and `onSettled`, so a screen passes its `onSuccess`
+ * to `mutate`.
  */
 export const useUpdateProfileMutation = createMutation<
   Profile,
@@ -253,8 +295,13 @@ export const useUpdateProfileMutation = createMutation<
     return saved;
   },
   onMutate: rememberProfileWrite,
-  onSuccess: async (profile, _variables, starter, { client }) => {
-    await seedProfile(client, profile, starter);
+  onSettled: (_profile, error, data, starter, { client }) => {
+    if (error) {
+      readAfterFailedSave(client, data, starter);
+    }
+  },
+  onSuccess: async (profile, data, starter, { client }) => {
+    await showSavedProfile(client, profile, data, starter);
   },
 });
 

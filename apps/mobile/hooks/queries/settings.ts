@@ -4,7 +4,7 @@ import { hashKey } from "@tanstack/react-query";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { createMutation } from "react-query-kit";
 
-import { rememberProfileWrite } from "~/hooks/mutations/profiles";
+import { rememberProfileWrite } from "~/hooks/profile-writes";
 import { EXERCISE_HISTORY_QUERY_KEY } from "~/hooks/queries/exercises";
 import { PLANS_QUERY_KEY, usePlanQuery } from "~/hooks/queries/plans";
 import { useProfileQuery } from "~/hooks/queries/profiles";
@@ -60,11 +60,13 @@ export const invalidateWeighedQueries = async (
 };
 
 /**
- * A measurement system switch whose answer couldn't be checked (FIT-553):
- * the system it asked for, and the `WriteStarter` naming the User who asked.
- * The Profile is dropped in that case, so the weighed queries are left in the
- * old unit on purpose, with their numbers unconverted; the next Profile read
- * that succeeds is what says whether the conversion committed after all.
+ * A measurement system switch whose answer couldn't be checked (FIT-553), or
+ * a first Profile in us or uk (FIT-1409), which converts the weights logged
+ * in kilograms without one: the system it asked for, and the `WriteStarter`
+ * naming the User who asked. An unchecked switch drops the Profile, so the
+ * weighed queries are left in the old unit on purpose, with their numbers
+ * unconverted; the next Profile read that succeeds is what says whether the
+ * conversion committed after all.
  */
 interface PendingWeighedRefresh {
   starter: WriteStarter | undefined;
@@ -127,7 +129,9 @@ const consumePendingWeighedRefresh = (
  * Remembers a switch to `system` whose answer couldn't be checked, so the
  * next Profile read that lands can finish what it couldn't: confirm the
  * conversion and re-read every weight. Call it before dropping the Profile,
- * so the read that dropping it starts is already being watched for.
+ * so the read that dropping it starts is already being watched for. A first
+ * Profile's save calls it too, before its answer is shown as the Profile
+ * (which counts as a read) or, failed, before the Profile is read again.
  *
  * It watches the Profile query itself rather than any one Screen: the Screen
  * that switched can be gone by then, and the read that confirms it is
