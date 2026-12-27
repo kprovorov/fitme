@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "pnpm exec ultracite fix --hook",
+            "command": "node \"$(git rev-parse --show-toplevel)/.claude/hooks/format-edited-file.mjs\"",
             "type": "command"
           }
         ],
