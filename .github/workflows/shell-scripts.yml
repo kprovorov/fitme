@@ -4,8 +4,9 @@ name: Shell Scripts
 # Node helpers they call. Only on pull requests touching them, since the parse
 # check needs a macOS runner. The project skills too: scripts/skills-links.test.mjs
 # checks every .agents/skills/<name> has its .claude/skills/<name> symlink. And
-# the shell-rule hook (.claude/hooks), whose tests nothing else runs. And the
-# Node and pnpm pins: scripts/version-pins.test.mjs checks the manifests, the
+# the Claude Code hooks (.claude/hooks), whose tests nothing else runs, and the
+# pre-commit hook, which scripts/pre-commit.test.mjs runs. And the Node
+# and pnpm pins: scripts/version-pins.test.mjs checks the manifests, the
 # lockfile and the mobile EAS profile agree, so a change to any of them runs it.
 on:
   pull_request:
@@ -16,6 +17,7 @@ on:
       - .agents/skills/**
       - .claude/skills/**
       - .claude/hooks/**
+      - .husky/**
       - package.json
       - apps/*/package.json
       - packages/*/package.json
@@ -55,7 +57,7 @@ jobs:
       - name: Node helpers (node:test)
         run: node --test scripts/*.test.mjs
 
-  # No install on purpose: the hook runs in a fresh worktree before
+  # No install on purpose: the shell-rule hook runs in a fresh worktree before
   # `pnpm install`, so it may import Node's own modules only, and its tests
   # running here with no node_modules prove it (FIT-992).
   hooks:
@@ -70,9 +72,9 @@ jobs:
         with:
           node-version-file: package.json
 
-      - name: Shell-rule hook (node:test)
+      - name: Claude Code hooks (node:test)
         timeout-minutes: 5
-        run: node --test .claude/hooks/shell-rules.test.mjs
+        run: node --test .claude/hooks/*.test.mjs
 
   # The scripts run under the bash 3.2 macOS ships as /bin/bash, which rejects
   # some things bash 5 accepts (see AGENTS.md, Shell), so Linux can't check this.

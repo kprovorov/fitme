@@ -7,8 +7,9 @@ else
 fi
 
 # A conflict marker left in the staged changes fails the commit (AGENTS.md
-# Git: resolve each conflict hunk by hand).
-markers=$(git diff --cached --no-color -U0 | grep -E '^\+(<<<<<<<|>>>>>>>|\|\|\|\|\|\|\|)( |$)' || true)
+# Git: resolve each conflict hunk by hand). The format-on-edit hook leaves a
+# file with any of the same markers alone (.claude/hooks/format-edited-file.mjs).
+markers=$(git diff --cached --no-color -U0 | grep -E '^\+((<<<<<<<|>>>>>>>|\|\|\|\|\|\|\|)( |$)|=======$)' || true)
 if [ -n "$markers" ]; then
   echo "error: conflict markers in the staged changes:" >&2
   echo "$markers" >&2
