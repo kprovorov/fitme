@@ -207,6 +207,6 @@ const main = ([checkout, output]) => {
   return 0;
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   process.exitCode = main(process.argv.slice(2));
 }

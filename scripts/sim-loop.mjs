@@ -1459,7 +1459,7 @@ const COMMANDS = {
       : 1,
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   const [command = "", ...args] = process.argv.slice(2);
   const run = COMMANDS[command];
 

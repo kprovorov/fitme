@@ -94,6 +94,6 @@ const run = ([output, checkout, main]) => {
   return 0;
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   process.exitCode = run(process.argv.slice(2));
 }

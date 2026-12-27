@@ -48,7 +48,7 @@ export const pruneHookStubs = (huskyDir) => {
   return pruned;
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   const huskyDir =
     process.argv[2] ?? fileURLToPath(new URL("../.husky", import.meta.url));
 
