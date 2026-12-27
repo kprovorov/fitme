@@ -4,8 +4,9 @@ name: Shell Scripts
 # Node helpers they call. Only on pull requests touching them, since the parse
 # check needs a macOS runner. The project skills too: scripts/skills-links.test.mjs
 # checks every .agents/skills/<name> has its .claude/skills/<name> symlink. And
-# the Claude Code hooks (.claude/hooks), whose tests nothing else runs, and the
-# pre-commit hook, which scripts/pre-commit.test.mjs runs. And the Node
+# the Claude Code hooks (.claude/hooks), whose tests nothing else runs, Codex's
+# (.codex/hooks.json), which runs one of them, and the pre-commit hook, which
+# scripts/pre-commit.test.mjs runs. And the Node
 # and pnpm pins: scripts/version-pins.test.mjs checks the manifests, the
 # lockfile and the mobile EAS profile agree, so a change to any of them runs it.
 on:
@@ -17,6 +18,7 @@ on:
       - .agents/skills/**
       - .claude/skills/**
       - .claude/hooks/**
+      - .codex/**
       - .husky/**
       - package.json
       - apps/*/package.json
@@ -72,7 +74,7 @@ jobs:
         with:
           node-version-file: package.json
 
-      - name: Claude Code hooks (node:test)
+      - name: Claude Code and Codex hooks (node:test)
         timeout-minutes: 5
         run: node --test .claude/hooks/*.test.mjs
 
