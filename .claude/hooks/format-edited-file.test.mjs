@@ -277,6 +277,16 @@ void describe("the PostToolUse format hook after a Codex patch", () => {
     assert.ok(patchedFiles(received).includes("a.md"));
   });
 
+  void test("leaves a moved file with markers alone when it's the only one", () => {
+    const { received } = runCodexHook({ "new.md": CONFLICTED }, [
+      "*** Update File: old.md",
+      "*** Move to: new.md",
+      "+- one",
+    ]);
+
+    assert.ok(!patchedFiles(received).includes("new.md"));
+  });
+
   void test("formats a moved file without markers", () => {
     const { formatter } = runCodexHook({ "new.md": CLEAN }, [
       "*** Update File: old.md",

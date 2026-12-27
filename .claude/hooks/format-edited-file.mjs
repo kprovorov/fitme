@@ -44,8 +44,8 @@ const hasConflictMarker = (file) => {
  */
 const formatterInput = (payload) => {
   try {
-    const input = JSON.parse(payload);
-    const { command: patch, file_path: editedFile } = input.tool_input;
+    const hookInput = JSON.parse(payload);
+    const { command: patch, file_path: editedFile } = hookInput.tool_input;
 
     if (editedFile !== undefined) {
       return hasConflictMarker(editedFile) ? null : payload;
@@ -70,8 +70,8 @@ const formatterInput = (payload) => {
     );
 
     return JSON.stringify({
-      ...input,
-      tool_input: { ...input.tool_input, command },
+      ...hookInput,
+      tool_input: { ...hookInput.tool_input, command },
     });
   } catch {
     // Not an input of either shape: ultracite's to read.

@@ -6,9 +6,9 @@ name: Shell Scripts
 # checks every .agents/skills/<name> has its .claude/skills/<name> symlink. And
 # the Claude Code hooks (.claude/hooks), whose tests nothing else runs, Codex's
 # (.codex/hooks.json), which runs one of them, and the pre-commit hook, which
-# scripts/pre-commit.test.mjs runs. And the Node
-# and pnpm pins: scripts/version-pins.test.mjs checks the manifests, the
-# lockfile and the mobile EAS profile agree, so a change to any of them runs it.
+# scripts/pre-commit.test.mjs runs. And the Node and pnpm pins:
+# scripts/version-pins.test.mjs checks the manifests, the lockfile and the
+# mobile EAS profile agree, so a change to any of them runs it.
 on:
   pull_request:
     paths:
