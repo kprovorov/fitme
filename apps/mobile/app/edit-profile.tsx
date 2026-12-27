@@ -2,7 +2,6 @@ import { useUser } from "@clerk/expo";
 import { rateLimitedFor } from "@fitme/api-client";
 import type { MeasurementSystem } from "@fitme/core";
 import * as Sentry from "@sentry/react-native";
-import { useQueryClient } from "@tanstack/react-query";
 import { useLocales } from "expo-localization";
 import { router, Stack } from "expo-router";
 import { useCallback } from "react";
@@ -89,7 +88,6 @@ const ProfilePhoto = ({
 };
 
 const EditProfileScreen = () => {
-  const queryClient = useQueryClient();
   const { t } = useTranslation(undefined, { i18n });
 
   const { isLoaded: isUserLoaded, user } = useUser();
@@ -122,19 +120,14 @@ const EditProfileScreen = () => {
     isPending,
     error,
   } = useUpdateProfileMutation({
-    // A success shows the answer as the Profile (the mutation seeds it). A
-    // failure doesn't prove nothing was saved: the Profile may be saved even
-    // if the name is not, or the answer was lost after the save, so it's
-    // read again. Clerk's user hook picks up the new name by itself.
+    // The mutation shows the answer as the Profile, and reads it again after
+    // a failure, which doesn't prove nothing was saved. Clerk's user hook
+    // picks up the new name by itself.
     onError: (e) => {
       // Too many requests is the User's to wait out, not a bug.
       if (rateLimitedFor(e) === null) {
         Sentry.captureException(e);
       }
-
-      void queryClient.invalidateQueries({
-        queryKey: useProfileQuery.getKey(),
-      });
     },
   });
 

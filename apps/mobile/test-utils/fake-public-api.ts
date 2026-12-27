@@ -632,6 +632,28 @@ const convertPlanSets = (factor: number) => {
   }
 };
 
+/**
+ * Every stored weight of the User but the Profile's own: their Workouts' sets,
+ * their Personal records and their Plans' set targets.
+ */
+const convertStoredWeights = (factor: number) => {
+  for (const set of backend.sets) {
+    if (set.weight_completed !== null) {
+      set.weight_completed = round2(set.weight_completed * factor);
+    }
+
+    if (set.weight_recommended !== null) {
+      set.weight_recommended = round2(set.weight_recommended * factor);
+    }
+  }
+
+  for (const record of backend.personalRecords) {
+    record.weight = round2(record.weight * factor);
+  }
+
+  convertPlanSets(factor);
+};
+
 /** Every stored height and weight of the User, as the API converts them. */
 const convert = (profile: ProfileRow, to: MeasurementSystem) => {
   if (isImperial(profile.measurement_system) === isImperial(to)) {
@@ -647,21 +669,7 @@ const convert = (profile: ProfileRow, to: MeasurementSystem) => {
   profile.weight =
     profile.weight === null ? null : round2(profile.weight * weight);
 
-  for (const set of backend.sets) {
-    if (set.weight_completed !== null) {
-      set.weight_completed = round2(set.weight_completed * weight);
-    }
-
-    if (set.weight_recommended !== null) {
-      set.weight_recommended = round2(set.weight_recommended * weight);
-    }
-  }
-
-  for (const record of backend.personalRecords) {
-    record.weight = round2(record.weight * weight);
-  }
-
-  convertPlanSets(weight);
+  convertStoredWeights(weight);
 };
 
 const hasAtMostBodyDecimals = (value: number) => {
@@ -876,7 +884,9 @@ const patchProfile = (body: RequestBody): Response => {
  * `PUT /v1/profile`: gender, age, height, weight and the measurement system
  * required, the Training preferences optional, with the PATCH bounds; creates
  * the Profile (201, a Training preference left out empty) or replaces it as a
- * PATCH with the fields it sends would (200, one left out kept).
+ * PATCH with the fields it sends would (200, one left out kept). Without a
+ * Profile every weight was logged in kilograms, so a first one in us or uk
+ * converts what's stored, its own height and weight saved as sent.
  */
 const putProfile = (body: RequestBody): Response => {
   if (
@@ -913,6 +923,10 @@ const putProfile = (body: RequestBody): Response => {
   };
 
   backend.profiles.push(created);
+
+  if (isImperial(created.measurement_system)) {
+    convertStoredWeights(WEIGHT_FACTOR);
+  }
 
   return json(201, { data: profileBody(created) });
 };

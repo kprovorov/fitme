@@ -13,8 +13,15 @@
  * after it. In English and Ukrainian.
  */
 import type { MeasurementSystem } from "@fitme/core";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
+import { QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router, Slot, Stack, useNavigationContainerRef } from "expo-router";
@@ -39,6 +46,7 @@ import WeightQuestionScreen from "~/app/start/weight";
 import Authenticated from "~/components/authenticated";
 import { useOpenOnboarding } from "~/hooks/open-onboarding";
 import { useProfileQuery } from "~/hooks/queries/profiles";
+import { useLifetimeTotalsQuery } from "~/hooks/queries/workouts";
 import { useScreenEvents } from "~/hooks/screen-events";
 import { storage } from "~/lib/mmkv";
 import { overrideNewOnboarding } from "~/lib/new-onboarding";
@@ -653,6 +661,102 @@ describe("saving the answers", () => {
       weight: 176,
     });
     expect(profileFilled()[0]?.properties).toMatchObject({ weight_unit: "us" });
+  });
+
+  describe("with weights logged in kilograms before there was a Profile", () => {
+    let unwatch: (() => void) | undefined;
+
+    /** Follows the Lifetime totals, as a screen under onboarding does. */
+    const watchTotals = async () => {
+      const totals = new QueryObserver(
+        queryClient,
+        useLifetimeTotalsQuery.getOptions()
+      );
+
+      unwatch = totals.subscribe(() => undefined);
+      await act(() => totals.refetch());
+
+      return () => totals.getCurrentResult().data;
+    };
+
+    /** Opens the landing with us answers, its save held until it's resumed. */
+    const launchHeld = async () => {
+      signedUp();
+      answerUpToHeight(FAKE_USER_ID, "us", 70);
+      updateOnboardingDraft(FAKE_USER_ID, (current) =>
+        withAnswer(current, "weight", 176, { confirmed: true })
+      );
+      const resume = fakePublicApi.pause("PUT /v1/profile");
+      await launch("/start/signed-in", { settles: false });
+      await untilAsked("PUT /v1/profile");
+
+      return resume;
+    };
+
+    beforeEach(() => {
+      backend.workouts.push({
+        finished_at: "2026-12-01T09:30:00.000Z",
+        id: "workout-1",
+        plan_id: null,
+        routine_id: null,
+        routineName: "Leg Day",
+        started_at: "2026-12-01T09:00:00.000Z",
+      });
+      backend.exercises.push({
+        exercise_slug: "barbell-back-squat",
+        id: "exercise-1",
+        order: 1,
+        workout_id: "workout-1",
+      });
+      backend.sets.push({
+        id: "set-1",
+        logged_at: "2026-12-01T09:10:00.000Z",
+        order: 1,
+        reps_completed: 4,
+        reps_recommended: 4,
+        rest_recommended: null,
+        weight_completed: 50,
+        weight_recommended: 50,
+        workout_exercise_id: "exercise-1",
+      });
+    });
+
+    afterEach(() => unwatch?.());
+
+    it("reads them again in pounds once a us Profile is saved", async () => {
+      const resume = await launchHeld();
+      const totals = await watchTotals();
+      expect(totals()).toMatchObject({
+        data: { volume: 200 },
+        weight_unit: "kg",
+      });
+
+      resume();
+      await settle(queryClient);
+
+      expect(openScreens()).toEqual([SUMMARY]);
+      expect(totals()).toMatchObject({
+        data: { volume: 440.92 },
+        weight_unit: "lbs",
+      });
+    });
+
+    it("reads them again when the save's answer was lost", async () => {
+      fakePublicApi.failNext("PUT /v1/profile", "lost");
+      const resume = await launchHeld();
+      const totals = await watchTotals();
+
+      resume();
+      await settle(queryClient);
+      await press("Try Again");
+
+      expect(totals()).toMatchObject({
+        data: { volume: 440.92 },
+        weight_unit: "lbs",
+      });
+      expect(saves()).toBe(1);
+      expect(openScreens()).toEqual([SUMMARY]);
+    });
   });
 
   it("leaves out a training answer only picked, never confirmed", async () => {

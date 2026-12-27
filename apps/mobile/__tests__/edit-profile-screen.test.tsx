@@ -20,7 +20,7 @@ import { useCallback } from "react";
 import { Pressable, Text } from "react-native";
 
 import EditProfileScreen from "~/app/edit-profile";
-import { rememberProfileWrite, seedProfile } from "~/hooks/mutations/profiles";
+import { rememberProfileWrite, seedProfile } from "~/hooks/profile-writes";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useUpdateMeasurementSystemMutation } from "~/hooks/queries/settings";
 import { i18n } from "~/lib/i18n";

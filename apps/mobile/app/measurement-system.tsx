@@ -13,7 +13,7 @@ import { AlertDialog } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import { ErrorMessage } from "~/components/ui/error-message";
 import { RadioGroup } from "~/components/ui/radio-group";
-import { seedProfile } from "~/hooks/mutations/profiles";
+import { seedProfile } from "~/hooks/profile-writes";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { Profile } from "~/hooks/queries/profiles";
 import {
