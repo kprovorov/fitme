@@ -28,6 +28,15 @@ export const ONE_PROPOSAL_PER_STEP =
   "Only one plan proposal can wait for the user at a time, and this response already made one. Put every change in that one proposal; this one wasn't shown.";
 
 /**
+ * What the model reads once an accepted proposal is saved, in place of the
+ * `{ changes, plan_id }` the app draws its card from: those counts alone don't
+ * say the User accepted or that anything was saved, so the model took them for
+ * a proposal it had just made and asked the User to accept it (FIT-1424).
+ */
+const savedForModel = (planId: string) =>
+  `The user accepted this proposal and it's saved (plan_id ${planId}). It's no longer waiting for them.`;
+
+/**
  * Creates the new Plan a proposal holds, as the owner, and makes it the
  * active Plan, no Routine with a Cover (ADR 0030). The request key is the
  * held call's own, so a re-run of this call answers the Plan its first run
@@ -182,6 +191,10 @@ export const createProposePlan = () => {
       }
     },
     inputSchema: planProposalInputSchema,
+    toModelOutput: ({ plan_id }) => ({
+      type: "text",
+      value: savedForModel(plan_id),
+    }),
   });
 };
 

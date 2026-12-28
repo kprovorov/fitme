@@ -313,13 +313,15 @@ interface ProposeTool {
   };
   execute: (input: PlanProposalInput, ctx: ToolContext) => Promise<unknown>;
   inputSchema: unknown;
+  toModelOutput: (output: unknown) => unknown;
 }
 
 const isProposeTool = (tool: unknown): tool is ProposeTool =>
   typeof tool === "object" &&
   tool !== null &&
   "approval" in tool &&
-  "execute" in tool;
+  "execute" in tool &&
+  "toModelOutput" in tool;
 
 /** A fresh copy, as eve builds one before each model call. */
 const freshTool = (): ProposeTool => {
@@ -1127,6 +1129,18 @@ describe("propose_plan", () => {
       await freshTool().execute(newPlan(), { ...alice, callId: "call_2" });
 
       expect(createdPlans.size).toBe(2);
+    });
+  });
+
+  describe("what the model reads after a save", () => {
+    it("says the user accepted and it's saved, which the answer's counts don't", async () => {
+      const tool = freshTool();
+      const answer = await tool.execute(heavierPush(), alice);
+
+      expect(tool.toModelOutput(answer)).toStrictEqual({
+        type: "text",
+        value: `The user accepted this proposal and it's saved (plan_id ${PLAN_ID}). It's no longer waiting for them.`,
+      });
     });
   });
 

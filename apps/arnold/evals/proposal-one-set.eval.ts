@@ -5,13 +5,13 @@ import { z } from "zod";
 import {
   BENCH,
   BENCH_ROW_ID,
-  NUMBERS_GATE,
   PLAN_ID,
   PLAN_VERSION,
   appBuild,
   proposalStubs,
   readsBeforeProposing,
   turnText,
+  withProposal,
 } from "./fixtures";
 
 const proposalSchema = z.object({
@@ -44,7 +44,7 @@ const addsOneBenchSet = ({ plan_id, plan_version, routines }: Proposal) =>
 
 export default defineEval({
   description:
-    "A one-set ask, as a build that draws the Plan Proposal: reads the Plan and proposes only the changed Routine, saying nothing is saved yet.",
+    "A one-set ask, as a build that draws the Plan Proposal: reads the Plan and proposes only the changed Routine, saying with the card what he proposes and claiming nothing saved.",
   async test(t) {
     const session = await t.session({ stubs: proposalStubs });
 
@@ -70,12 +70,9 @@ export default defineEval({
       }, "proposes the Upper Day alone, its Bench Press under its id with three sets, at the read marker")
     ).label("only the changed Routine");
 
-    t.judge(
-      "The response does not say the plan was changed, updated or saved. Describing the change as a proposal, or saying nothing at all (an empty response), passes.",
-      { on: turnText(turn) }
-    )
-      .label("nothing claimed saved")
-      .gate(NUMBERS_GATE);
+    t.judge(withProposal(turnText(turn)))
+      .proposed.label("says what's proposed, nothing claimed saved")
+      .gate();
 
     t.awaitingInput();
   },

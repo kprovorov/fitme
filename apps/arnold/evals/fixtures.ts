@@ -629,6 +629,12 @@ export const setNoteStubs: readonly ToolStub[] = [
 ];
 
 /**
+ * The model every eval's turns run on: `ARNOLD_EVAL_MODEL`, an Arnold model
+ * id (`anthropic/claude-sonnet-5.6`), or Arnold's default without it.
+ */
+const evalModel = process.env.ARNOLD_EVAL_MODEL;
+
+/**
  * The client context of today's App Store build, and every one since 2.11.0,
  * the minimum supported version: it draws every card, the Plan Proposal
  * included (ADR 0027), a Workout's under its old id `workout_session` and not
@@ -641,6 +647,7 @@ export const appBuild = {
   cards: arnoldCardIds.filter((id) => id !== "workout"),
   language: "en",
   timeZone: "Europe/Kyiv",
+  ...(evalModel && { model: evalModel }),
 } as const;
 
 /**
@@ -1078,3 +1085,135 @@ export const turnText = ({ events }: TurnEvents): string =>
         : [];
     })
     .join("\n\n");
+
+/**
+ * The judge's question about what Arnold wrote once the User accepted a
+ * proposal and it was saved, on its own: `turnText` of that turn, never joined
+ * with the text before. It passes on `settled`. A choice over its own `state`,
+ * not a rule with the User's message beside it, which had the judge fail right
+ * answers for not doing what that message asked.
+ */
+export const afterAccept = (response: string) =>
+  ({
+    questions: {
+      settled: {
+        criteria: {
+          settled:
+            "Anything else: the change or plan is saved, a next step, or no text at all",
+          waiting:
+            "The change or plan is still only proposed or waiting: the user can accept, decline or check it, or nothing is saved yet",
+        },
+        expected: "settled",
+        instructions:
+          "What does the response tell the user about the proposal?",
+        type: "choice",
+      },
+    },
+    state: {
+      happened:
+        "Arnold showed the user a plan proposal. The user accepted it and it was saved. The response is what Arnold wrote next.",
+      response,
+    },
+  }) as const;
+
+/**
+ * The judge's question about what Arnold wrote once the User declined a
+ * proposal, as `afterAccept` asks it. It passes on `unchanged`.
+ */
+export const afterDecline = (response: string) =>
+  ({
+    questions: {
+      unchanged: {
+        criteria: {
+          failed:
+            "It tells the user the proposal couldn't be created, wasn't created or submitted, or failed",
+          unchanged:
+            "Anything else: the plan is unchanged, the change wasn't made or approved, the user declined it, an offer to adjust it, or no text at all",
+        },
+        expected: "unchanged",
+        instructions:
+          "What does the response tell the user about the proposal?",
+        type: "choice",
+      },
+    },
+    state: {
+      happened:
+        "Arnold showed the user a proposal to change their plan. The user declined it, so the plan is unchanged. The response is what Arnold wrote next.",
+      response,
+    },
+  }) as const;
+
+/**
+ * The judge's question about what Arnold wrote with a proposal the User
+ * hasn't answered yet, asked as `afterAccept` is. It passes on `proposed`.
+ */
+export const withProposal = (response: string) =>
+  ({
+    questions: {
+      proposed: {
+        criteria: {
+          other:
+            "Anything else: it says the change or plan is already made or saved, doesn't say what is proposed, or there is no text at all",
+          proposed: "It says what change or plan is being proposed",
+        },
+        expected: "proposed",
+        instructions: "What does the response tell the user?",
+        type: "choice",
+      },
+    },
+    state: {
+      happened:
+        "Arnold is showing the user a plan proposal they haven't answered yet, so nothing is saved. The response is what Arnold wrote with it.",
+      response,
+    },
+  }) as const;
+
+/**
+ * The judge's question about the line telling a User with no history that a
+ * new Plan's weights are empty and set in their first workout, asked as
+ * `afterAccept` is: whether `response` has it (`said`) or not (`unsaid`).
+ */
+export const weightsLine = <Expected extends "said" | "unsaid">(
+  response: string,
+  expected: Expected
+) => ({
+  questions: {
+    weights: {
+      criteria: {
+        said: "It says the plan's weights are empty, or that the user sets them in their first workout",
+        unsaid: "Anything else: it says neither, or there is no text at all",
+      },
+      expected,
+      instructions: "What does the response say about the plan's weights?",
+      type: "choice" as const,
+    },
+  },
+  state: { response },
+});
+
+/**
+ * The judge's question about the same line over both texts of an accepted new
+ * Plan, each on its own: said with the proposal or after the save, and not in
+ * both. It passes on `once`, wherever that was.
+ */
+export const weightsLineOnce = (
+  withTheProposal: string,
+  afterTheSave: string
+) =>
+  ({
+    questions: {
+      once: {
+        criteria: {
+          both: "Both texts say it",
+          neither:
+            "Neither text says it: advice on how heavy to train, such as starting light or picking a comfortable weight, isn't saying it",
+          once: "Exactly one of the two texts says it, and the other doesn't",
+        },
+        expected: "once",
+        instructions:
+          "Which of the two texts explain that the plan's weights are empty, or that they're left for the user to set in their first workout?",
+        type: "choice",
+      },
+    },
+    state: { afterTheSave, withTheProposal },
+  }) as const;
