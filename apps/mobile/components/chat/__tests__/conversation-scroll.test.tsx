@@ -1,7 +1,15 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import { act, render } from "@testing-library/react-native";
+import { HeaderHeightContext } from "expo-router/react-navigation";
 import type { ReactElement, ReactNode, Ref } from "react";
-import type { LayoutChangeEvent } from "react-native";
+import type { LayoutChangeEvent, NativeScrollEvent } from "react-native";
 
 import { ChatProvider } from "../chat-context";
 import type { ChatContextValue } from "../chat-context";
@@ -18,6 +26,9 @@ interface ListProps {
   }>;
   onContentSizeChange: (width: number, height: number) => void;
   onLayout: (event: LayoutChangeEvent) => void;
+  onReady: () => void;
+  onScrollBeginDrag: () => void;
+  onScrollEndDrag: (event: { nativeEvent: NativeScrollEvent }) => void;
   ref?: Ref<unknown>;
 }
 
@@ -92,9 +103,17 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 
-jest.mock("react-native-keyboard-controller", () =>
-  jest.requireActual("react-native-keyboard-controller/jest")
-);
+interface KeyboardHandler {
+  onEnd: (event: { height: number }) => void;
+}
+
+const mockKeyboardHandlers: KeyboardHandler[] = [];
+
+jest.mock("react-native-keyboard-controller", () => ({
+  useKeyboardHandler: (handler: KeyboardHandler) => {
+    mockKeyboardHandlers.push(handler);
+  },
+}));
 
 jest.mock("react-native-worklets", () =>
   jest.requireActual("react-native-worklets/lib/module/mock")
@@ -169,6 +188,7 @@ const layOut = async (messages: number, spacer: number) => {
 
 beforeEach(() => {
   listProps.length = 0;
+  mockKeyboardHandlers.length = 0;
 });
 
 describe("the Conversation's list", () => {
@@ -231,5 +251,146 @@ describe("the Conversation's list", () => {
     );
 
     expect(mockRenderReads).toEqual([]);
+  });
+});
+
+// Measured on an iPhone 18 Pro (iOS 27.2): an 874 pt list resting at offset
+// -116, the header's height. Jest lays nothing out, so these hold the decision
+// alone (FIT-1436).
+describe("the end of a Conversation that nearly fills the screen", () => {
+  const HEADER = 116;
+  const VIEWPORT = 874;
+  const KEYBOARD = 328;
+  /** The composer over the safe area, then over the keyboard. */
+  const COVERED = 102;
+  const COVERED_BY_KEYBOARD = 68 + KEYBOARD;
+
+  const settle = (update: () => void) =>
+    act(() => {
+      update();
+      jest.advanceTimersByTime(20);
+    });
+
+  /** The messages' height leaves `room` over what covers the end. */
+  const layOutLeaving = (room: number, covered: number) =>
+    settle(() => {
+      const props = listProps.at(-1);
+      const content = VIEWPORT - covered;
+      const spacer = Math.max(0, room);
+
+      props?.onLayout(layoutOf(VIEWPORT));
+      props?.ListFooterComponent.props.onSpacerLayout(layoutOf(spacer));
+      props?.onContentSizeChange(402, content - room + spacer);
+    });
+
+  const settleKeyboard = (height: number) =>
+    settle(() => mockKeyboardHandlers.at(-1)?.onEnd({ height }));
+
+  const open = async (headerHeight = HEADER) => {
+    await render(
+      <HeaderHeightContext value={headerHeight}>
+        {conversation(0)}
+      </HeaderHeightContext>
+    );
+    await settle(() => listProps.at(-1)?.onReady());
+    // Ready before anything is laid out, which only happens here.
+    mockScrollToEnd.mockClear();
+  };
+
+  const drag = (y: number) =>
+    settle(() => {
+      const props = listProps.at(-1);
+
+      props?.onScrollBeginDrag();
+      props?.onScrollEndDrag({
+        nativeEvent: {
+          contentInset: { bottom: COVERED, left: 0, right: 0, top: 0 },
+          contentOffset: { x: 0, y },
+          contentSize: { height: VIEWPORT - COVERED, width: 402 },
+          layoutMeasurement: { height: VIEWPORT, width: 402 },
+          targetContentOffset: { x: 0, y: -HEADER },
+          zoomScale: 1,
+        },
+      });
+    });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it.each([
+    { room: 225, scrolls: false },
+    { room: 125, scrolls: false },
+    { room: HEADER, scrolls: false },
+    { room: HEADER - 1, scrolls: true },
+    { room: 104, scrolls: true },
+    { room: 62, scrolls: true },
+    { room: 0, scrolls: true },
+    { room: -1, scrolls: true },
+  ])(
+    "with $room pt left under the header, goes to its end: $scrolls",
+    async ({ room, scrolls }) => {
+      await open();
+      await settleKeyboard(KEYBOARD);
+      mockScrollToEnd.mockClear();
+      await layOutLeaving(room, COVERED_BY_KEYBOARD);
+
+      expect(mockScrollToEnd).toHaveBeenCalledTimes(scrolls ? 1 : 0);
+    }
+  );
+
+  it("goes by what fits with the keyboard closed too", async () => {
+    await open();
+    await layOutLeaving(139, COVERED);
+
+    expect(mockScrollToEnd).not.toHaveBeenCalled();
+
+    await layOutLeaving(39, COVERED);
+
+    expect(mockScrollToEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("fits down to the composer where no header lies over the list", async () => {
+    await open(0);
+    await layOutLeaving(0, COVERED);
+
+    expect(mockScrollToEnd).not.toHaveBeenCalled();
+  });
+
+  it("comes back to its end after a drag down, with nothing further up to read", async () => {
+    await open();
+    await layOutLeaving(39, COVERED);
+    mockScrollToEnd.mockClear();
+    await drag(-151);
+
+    expect(mockScrollToEnd.mock.calls).toEqual([[{ animated: true }]]);
+  });
+
+  it("stays where the User dragged it when there is more to read", async () => {
+    await open();
+    await layOutLeaving(-400, COVERED);
+    mockScrollToEnd.mockClear();
+    await drag(-100);
+    await layOutLeaving(-420, COVERED);
+
+    expect(mockScrollToEnd).not.toHaveBeenCalled();
+  });
+
+  it("comes back to its end once a drag has taken the keyboard away", async () => {
+    await open();
+    await settleKeyboard(KEYBOARD);
+    await layOutLeaving(
+      39 - (COVERED_BY_KEYBOARD - COVERED),
+      COVERED_BY_KEYBOARD
+    );
+    await drag(-100);
+    mockScrollToEnd.mockClear();
+    await settleKeyboard(0);
+
+    expect(mockScrollToEnd.mock.calls).toEqual([[{ animated: true }]]);
   });
 });

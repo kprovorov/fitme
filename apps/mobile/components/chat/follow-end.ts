@@ -64,9 +64,9 @@ export const useFollowEnd = ({
   /** Glide to the end (an answer streaming) rather than jump to it. */
   isAnimated: boolean;
   /**
-   * Everything fits over the composer, so there's no end to go to: a short
-   * Conversation rests under the header, where iOS puts it at an offset below
-   * 0, and any scroll would move it up from there.
+   * Everything fits between the header and the composer, so there's no end to
+   * go to: a short Conversation rests under the header, where iOS puts it at
+   * an offset below 0, and any scroll would move it up from there.
    */
   isShort: () => boolean;
   listRef: RefObject<Pick<LegendListRef, "scrollToEnd"> | null>;
@@ -244,11 +244,18 @@ export const INITIAL_COMPOSER_HEIGHT = 68;
  * that brings the list to it.
  */
 export const useConversationEnd = ({
+  headerInset,
   isAnimated,
   listRef,
   safeAreaBottom,
   sendCount,
 }: {
+  /**
+   * How far iOS moves the list down at rest to clear the header it scrolls
+   * under: its resting offset is this much below 0. 0 where the header takes
+   * its own room.
+   */
+  headerInset: number;
   isAnimated: boolean;
   listRef: RefObject<LegendListRef | null>;
   safeAreaBottom: number;
@@ -270,13 +277,23 @@ export const useConversationEnd = ({
     return composer + Math.max(safeAreaBottom, keyboard);
   }, [safeAreaBottom]);
 
-  // Without the spacer, which fills the room a short Conversation leaves and
-  // catches up with it a frame late.
-  const isShort = useCallback(() => {
+  /**
+   * The room the messages leave over the composer with the list at offset 0,
+   * below 0 when they don't fit. Without the spacer, which fills the room a
+   * short Conversation leaves and catches up with it a frame late.
+   */
+  const getRoomLeft = useCallback(() => {
     const { content, spacer, viewport } = heightsRef.current;
 
-    return content - spacer + getEndInset() <= viewport;
+    return viewport - getEndInset() - (content - spacer);
   }, [getEndInset]);
+
+  // At rest the messages start `headerInset` lower than at offset 0: with less
+  // room left than that, their end is behind the composer (FIT-1436).
+  const isShort = useCallback(
+    () => getRoomLeft() >= headerInset,
+    [getRoomLeft, headerInset]
+  );
 
   const {
     follow,
@@ -290,6 +307,26 @@ export const useConversationEnd = ({
     release,
   } = useFollowEnd({ isAnimated, isShort, listRef });
 
+  /**
+   * With the whole Conversation in view at its end there's nothing to read
+   * further up, so the User can't have scrolled away from it: a drag down, or
+   * the one that takes the keyboard away, only left the end behind the
+   * composer.
+   */
+  const followIfAllFits = useCallback(() => {
+    if (getRoomLeft() >= 0) {
+      follow();
+    }
+  }, [follow, getRoomLeft]);
+
+  const onScrollEndDrag = useCallback(
+    (event: ScrollEvent) => {
+      onDragEnd(event);
+      followIfAllFits();
+    },
+    [followIfAllFits, onDragEnd]
+  );
+
   // The list only sees the `contentInset` of its first render, since
   // Reanimated then sets it on the native view, so it's told each one that
   // settles. Its end and the native one must agree, or a scroll to it never
@@ -299,6 +336,7 @@ export const useConversationEnd = ({
     onEndMoved();
   }, [getEndInset, listRef, onEndMoved]);
 
+  // Again whenever the header's height settles, since what fits depends on it.
   useLayoutEffect(reportEndInset, [reportEndInset]);
 
   // Whatever the User sends (typed, a starter prompt, a request another
@@ -331,9 +369,11 @@ export const useConversationEnd = ({
         // A short Conversation too: it moves up under the header, out of the
         // way of the keyboard.
         follow({ evenIfShort: true });
+      } else {
+        followIfAllFits();
       }
     },
-    [follow, reportEndInset]
+    [follow, followIfAllFits, reportEndInset]
   );
 
   const onContentLaidOut = useCallback(
@@ -360,7 +400,7 @@ export const useConversationEnd = ({
       onMomentumScrollEnd: onMomentumEnd,
       onReady,
       onScrollBeginDrag: release,
-      onScrollEndDrag: onDragEnd,
+      onScrollEndDrag,
       onScrollToTop: release,
       onTouchCancel: onTouchEnd,
       onTouchEnd,
