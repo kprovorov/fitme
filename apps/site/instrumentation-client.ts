@@ -1,34 +1,43 @@
 import { resolveObservabilityConfig, scrubEvent } from "@fitme/observability";
 import { browserTracingIntegration, init } from "@sentry/nextjs";
 import { posthog } from "posthog-js";
+import type { PostHogConfig } from "posthog-js";
 
+import { isCookieBannerOn } from "@/lib/cookie-banner-flag";
 import { followCookiebotConsent } from "@/lib/cookie-consent";
+import { startPostHogOnCookieChoice } from "@/lib/posthog-cookie-choice";
+import { postHogKey } from "@/lib/posthog-key";
 import { ignoredBrowserErrors, ignoredScriptUrls } from "@/lib/sentry-filters";
 
-// Product analytics only from a production deployment with a key (ADR 0026,
-// the mobile app's rule): a preview, a local build or one without a key never
-// starts PostHog, so nothing reaches the production project from them. A
-// posthog-js call made without init does nothing (its warning is debug-only).
-const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
+// Product analytics only from a production deployment. A posthog-js call made
+// without init does nothing (its warning is debug-only).
+const posthogKey = postHogKey();
 
-if (posthogKey !== "" && process.env.NEXT_PUBLIC_VERCEL_ENV === "production") {
-  posthog.init(posthogKey, {
+if (posthogKey !== "") {
+  const config: Partial<PostHogConfig> = {
     api_host: "/ingest",
     // Sentry reports the site's errors; PostHog doesn't report them again
     capture_exceptions: false,
-    // Nothing is captured or stored until the visitor answers Cookiebot's
-    // banner; declining statistics counts them cookieless (the project's
-    // cookieless server hash mode is on)
+    // Nothing is captured or stored until the Visitor answers the cookie
+    // banner; rejecting counts them cookieless (the project's cookieless
+    // server hash mode is on)
     cookieless_mode: "on_reject",
     // Replay, console logs and heatmaps follow the PostHog project's settings,
     // shared with the app; the privacy policy (/privacy) says all three are
-    // on, so update it if one is turned off
+    // on, so update it if one is turned off. On our own banner, heatmaps
+    // follow the Cookie choice instead
     defaults: "2025-05-24",
     ui_host: "https://us.posthog.com",
-  });
-  // Cookiebot, loaded by GTM, owns the choice: PostHog follows its statistics
-  // consent, on load and on every change
-  followCookiebotConsent(globalThis.window, posthog);
+  };
+
+  if (isCookieBannerOn()) {
+    startPostHogOnCookieChoice(posthogKey, config);
+  } else {
+    posthog.init(posthogKey, config);
+    // Cookiebot, loaded by GTM, owns the choice: PostHog follows its
+    // statistics consent, on load and on every change
+    followCookiebotConsent(globalThis.window, posthog);
+  }
 }
 
 // Browser errors and page-load traces to fitme-site. next.config.ts inlines
