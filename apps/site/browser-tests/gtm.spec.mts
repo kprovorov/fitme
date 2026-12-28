@@ -15,10 +15,14 @@ declare global {
 
 test.use({ cookieBanner: true });
 
+const isGtmHost = (hostname: string) =>
+  hostname === "googletagmanager.com" ||
+  hostname.endsWith(".googletagmanager.com");
+
 /** What was asked of Google Tag Manager so far. */
 const gtmRequests = ({ requests }: Visitor) =>
   requests
-    .filter(({ url }) => url.hostname.endsWith("googletagmanager.com"))
+    .filter(({ url }) => isGtmHost(url.hostname))
     .map(({ url }) => `${url.pathname}${url.search}`);
 
 const LOADED_ONCE = ["/gtm.js?id=GTM-MADEUP"];
