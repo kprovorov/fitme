@@ -7,7 +7,7 @@ import { openCookieBanner } from "@/lib/cookie-choice";
 import { cookieSettingsHref, openCookieSettings } from "@/lib/cookie-consent";
 
 /**
- * The footer's way to change or withdraw a cookie choice, on every page:
+ * The footer's way to change or withdraw a Cookie choice, on every page:
  * opens our banner again, or Cookiebot's while that one asks. While Cookiebot is
  * still loading or blocked it's a plain link to the privacy policy's Cookie
  * Settings button, which says how to get the banner back.

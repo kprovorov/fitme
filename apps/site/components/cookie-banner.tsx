@@ -97,7 +97,8 @@ const CookieBanner = () => {
     banner.current?.focus();
 
     return () => {
-      // Focus was in the banner, so it went with it. Elsewhere, it stays
+      // Nothing has focus once the control in the banner that had it is gone.
+      // A control elsewhere keeps it
       if (document.activeElement === document.body) {
         request.opener.focus();
       }

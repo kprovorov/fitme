@@ -37,9 +37,22 @@ const browse = async (page: Page) => {
   // PostHog takes the pointer's place once it has rested for half a second
   await page.waitForTimeout(600);
   await page.getByRole("contentinfo").getByText("Support").click();
-  await page.waitForURL("**/support");
+  // A page that was brought back never tells Playwright it has loaded
+  await page.waitForURL("**/support", { waitUntil: "commit" });
   await page.mouse.move(200, 200);
 };
+
+/** The footer's way back to the banner. */
+const footerLink = (page: Page) =>
+  page.getByRole("contentinfo").getByRole("link", { name: "Cookie settings" });
+
+/** Notes on <html> that this is still the page that was loaded. */
+const markPage = (page: Page) =>
+  page.evaluate(() => {
+    document.documentElement.dataset.sameLoad = "true";
+  });
+
+const markedPage = (page: Page) => page.locator("html[data-same-load]");
 
 const postHogCookies = async (context: BrowserContext) => {
   const cookies = await context.cookies();
@@ -55,16 +68,14 @@ const postHogEntries = (page: Page) =>
     )
   );
 
-/**
- * The events sent to PostHog, and everyone it was told about, by the id it gave
- * them. With `after`, only what was sent after that many.
- */
+/** The events sent to PostHog; with `after`, only those after that many. */
 const names = (visitor: Visitor, after = 0) =>
   visitor
     .postHogEvents()
     .slice(after)
     .map(({ event }) => event);
 
+/** Everyone PostHog was told about, by the id it gave them. */
 const ids = (visitor: Visitor, after = 0) => [
   ...new Set(
     visitor
@@ -73,6 +84,14 @@ const ids = (visitor: Visitor, after = 0) => [
       .map(({ properties }) => properties.distinct_id)
   ),
 ];
+
+/** The events sent about one page. */
+const namesOn = (visitor: Visitor, pathname: string) =>
+  visitor
+    .postHogEvents()
+    .flatMap(({ event, properties }) =>
+      properties.$pathname === pathname ? [event] : []
+    );
 
 const optIns = (visitor: Visitor) =>
   visitor.postHogEvents().filter(({ event }) => event === "$opt_in");
@@ -94,12 +113,15 @@ export {
   banner,
   browse,
   choice,
-  DAY_MS,
   daysAgo,
+  footerLink,
   gtmRequests,
   GTM_LOADED,
   ids,
+  markedPage,
+  markPage,
   names,
+  namesOn,
   optIns,
   postHogCookies,
   postHogEntries,

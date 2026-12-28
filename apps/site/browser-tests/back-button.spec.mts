@@ -9,10 +9,14 @@ import {
   banner,
   browse,
   choice,
+  footerLink,
   GTM_LOADED,
   gtmRequests,
   ids,
+  markedPage,
+  markPage,
   names,
+  namesOn,
   optIns,
   postHogCookies,
   postHogEntries,
@@ -21,24 +25,16 @@ import { test } from "./visitor.mts";
 
 test.use({ channel: "chromium", cookieBanner: true });
 
-const openSettings = (page: Page) =>
-  page
-    .getByRole("contentinfo")
-    .getByRole("link", { name: "Cookie settings" })
-    .click();
-
 /** Notes whether the page is brought back as it was left, on <html> and beyond it. */
-const noteReturn = (page: Page) =>
-  page.evaluate(() => {
-    const { dataset } = document.documentElement;
-    dataset.sameLoad = "true";
+const noteReturn = async (page: Page) => {
+  await markPage(page);
+  await page.evaluate(() => {
     window.addEventListener("pageshow", (event) => {
       // For a page that then reloads, which leaves nothing on <html>
       sessionStorage.setItem("wasBroughtBack", String(event.persisted));
     });
   });
-
-const markedPage = (page: Page) => page.locator("html[data-same-load]");
+};
 
 const goBack = async (page: Page) => {
   await page.goBack({ waitUntil: "commit" });
@@ -61,8 +57,10 @@ test("a page left while asking follows a rejection given since", async ({
 
   await expect(banner(page)).toHaveCount(0);
   await expect(markedPage(page)).toHaveCount(1);
+  await browse(page);
   await page.goto("about:blank");
   await visitor.openTab("/mcp");
+  expect(namesOn(visitor, "/support")).toContain("$autocapture");
   expect(ids(visitor)).toEqual(["$posthog_cookieless"]);
   expect(gtmRequests(visitor)).toEqual([]);
   expect(await postHogCookies(context)).toEqual([]);
@@ -84,8 +82,10 @@ test("a page left while asking follows an acceptance given since", async ({
     .poll(() => gtmRequests(visitor))
     .toEqual([GTM_LOADED, GTM_LOADED]);
   await expect(markedPage(page)).toHaveCount(1);
+  await browse(page);
   await page.goto("about:blank");
   await visitor.openTab("/mcp");
+  expect(namesOn(visitor, "/support")).toContain("$autocapture");
   expect(optIns(visitor)).toHaveLength(1);
   expect(ids(visitor)).toHaveLength(1);
 });
@@ -110,9 +110,9 @@ test("a banner left open is closed, since the answer is known", async ({
   await visitor.store({ localStorage: choice("denied") });
   await visitor.open(page, "/support");
   await noteReturn(page);
-  await openSettings(page);
+  await footerLink(page).click();
   await visitor.open(page, "/creators");
-  await openSettings(page);
+  await footerLink(page).click();
   await answer(page, "Reject");
   await goBack(page);
 
@@ -129,7 +129,7 @@ test("a page left after Accept runs nothing once that's withdrawn", async ({
   await visitor.open(page, "/support");
   await noteReturn(page);
   await visitor.open(page, "/creators");
-  await openSettings(page);
+  await footerLink(page).click();
   await answer(page, "Reject");
   await expect.poll(() => postHogCookies(context)).toEqual([]);
   await page.waitForLoadState("networkidle");
@@ -160,11 +160,11 @@ test("a withdrawn identifier doesn't come back with a later Accept", async ({
   await visitor.open(page, "/support");
   await noteReturn(page);
   await visitor.open(page, "/creators");
-  await openSettings(page);
+  await footerLink(page).click();
   await answer(page, "Reject");
   await page.waitForLoadState("load");
   await expect(banner(page)).toHaveCount(0);
-  await openSettings(page);
+  await footerLink(page).click();
   await answer(page, "Accept");
   await expect.poll(() => optIns(visitor)).toHaveLength(2);
   const before = names(visitor).length;

@@ -1,52 +1,71 @@
 // "Cookie settings" (FIT-1432, ADR 0037): a Visitor changes their Cookie choice
 // as easily as they gave it, and every tab they have open follows.
 import { expect } from "playwright/test";
-import type { Page } from "playwright/test";
+import type { BrowserContext, Page } from "playwright/test";
+import { z } from "zod";
 
 import {
   answer,
   banner,
   browse,
   choice,
+  footerLink,
   GTM_LOADED,
   gtmRequests,
   ids,
+  markedPage,
+  markPage,
   names,
+  namesOn,
   optIns,
   postHogCookies,
   postHogEntries,
+  STORAGE_KEY,
   storedChoice,
 } from "./cookies.mts";
 import { test } from "./visitor.mts";
 
 test.use({ contextOptions: { reducedMotion: "reduce" }, cookieBanner: true });
 
-const footerLink = (page: Page) =>
-  page.getByRole("contentinfo").getByRole("link", { name: "Cookie settings" });
-
 const policyButton = (page: Page) =>
   page.getByRole("main").getByRole("button", { name: "Cookie Settings" });
+
+const IdentitySchema = z.object({ distinct_id: z.string() });
 
 /** Each way back to the banner, on a page that has it. */
 const WAYS = [
   { address: "/", control: footerLink, name: "the footer link" },
-  { address: "/no-such-page", control: footerLink, name: "a missing page's" },
-  { address: "/privacy", control: footerLink, name: "the policy's footer" },
+  {
+    address: "/no-such-page",
+    control: footerLink,
+    name: "a missing page's footer link",
+  },
+  {
+    address: "/privacy",
+    control: footerLink,
+    name: "the policy's footer link",
+  },
   { address: "/privacy", control: policyButton, name: "the policy's button" },
 ];
-
-/** Notes on <html> that this is still the page that was loaded. */
-const markPage = (page: Page) =>
-  page.evaluate(() => {
-    document.documentElement.dataset.sameLoad = "true";
-  });
-
-const markedPage = (page: Page) => page.locator("html[data-same-load]");
 
 /** Waits until the page has loaded again, and asks for nothing more. */
 const expectReload = async (page: Page) => {
   await expect(markedPage(page)).toHaveCount(0);
   await page.waitForLoadState("networkidle");
+};
+
+/** Who PostHog's cookie says the Visitor is. */
+const identifiers = async (context: BrowserContext) => {
+  const cookies = await context.cookies();
+
+  return cookies.flatMap(({ name, value }) =>
+    name.startsWith("ph_")
+      ? [
+          IdentitySchema.parse(JSON.parse(decodeURIComponent(value)))
+            .distinct_id,
+        ]
+      : []
+  );
 };
 
 for (const { address, control, name } of WAYS) {
@@ -230,6 +249,41 @@ test("Accept to Reject reloads the page with nothing left running", async ({
   await expect(banner(tab)).toHaveCount(0);
 });
 
+test("an acceptance that ran out while the page was open starts over", async ({
+  context,
+  page,
+  visitor,
+}) => {
+  const runsOut = new Date(Date.now() + 5000);
+  const at = new Date(runsOut);
+  at.setUTCFullYear(at.getUTCFullYear() - 1);
+  await visitor.store({
+    localStorage: {
+      [STORAGE_KEY]: JSON.stringify({
+        analytics: "granted",
+        at: at.toISOString(),
+        version: 1,
+      }),
+    },
+  });
+  await visitor.open(page, "/support");
+  const [known] = await identifiers(context);
+  expect(known).toBeDefined();
+  await markPage(page);
+  await page.waitForTimeout(Math.max(0, runsOut.getTime() - Date.now()));
+  await footerLink(page).click();
+  await expectReload(page);
+
+  await expect(banner(page)).toBeVisible();
+  expect(await identifiers(context)).toEqual([]);
+
+  // Accepted anew, with proof of its own and under another identifier
+  const proofs = optIns(visitor).length;
+  await answer(page, "Accept");
+  await expect.poll(() => optIns(visitor)).toHaveLength(proofs + 1);
+  expect(optIns(visitor).at(-1)?.properties.distinct_id).not.toBe(known);
+});
+
 test("with storage blocked, Accept to Reject leaves nothing running", async ({
   context,
   page,
@@ -322,10 +376,12 @@ test("Reject in one tab applies in the others", async ({
 
   await expect(banner(page)).toHaveCount(0);
   await other.close();
+  await page.bringToFront();
+  await browse(page);
   await page.goto("about:blank");
   await visitor.openTab("/mcp");
 
-  expect(names(visitor)).toContain("$pageview");
+  expect(namesOn(visitor, "/support")).toContain("$autocapture");
   expect(ids(visitor)).toEqual(["$posthog_cookieless"]);
   expect(gtmRequests(visitor)).toEqual([]);
   expect(await postHogCookies(context)).toEqual([]);
