@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Client } from "@modelcontextprotocol/client";
 import type { JSONType } from "zod";
 
 import {

@@ -435,7 +435,7 @@ importers:
         version: 1.0.9(hono@5.0.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@clerk/mcp-tools':
         specifier: ^1.2.1
-        version: 1.2.1(@clerk/backend@3.41.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@clerk/nextjs@7.15.3(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(@opentelemetry/api@1.9.1)(express@5.2.1(supports-color@10.2.2))(hono@5.0.5)(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(pg@8.23.1)
+        version: 1.2.1(@clerk/backend@3.41.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@clerk/nextjs@7.15.3(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.6.0)(@opentelemetry/api@1.9.1)(express@5.2.1(supports-color@10.2.2))(hono@5.0.5)(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(pg@8.23.1)
       '@fitme/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -454,12 +454,12 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.13
         version: 2.1.13(hono@5.0.5)
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.32.3
-        version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
+      '@modelcontextprotocol/server':
+        specifier: ^2.6.0
+        version: 2.6.0
       '@posthog/mcp':
         specifier: 1.16.3
-        version: 1.16.3(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(posthog-node@6.13.4(@opentelemetry/api@1.9.1))
+        version: 1.16.3(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.6.0)(posthog-node@6.13.4(@opentelemetry/api@1.9.1))
       '@sentry/node':
         specifier: ^11.29.0
         version: 11.29.0(rollup@4.68.3)
@@ -488,6 +488,9 @@ importers:
       '@fitme/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
+      '@modelcontextprotocol/client':
+        specifier: ^2.6.0
+        version: 2.6.0
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -3347,6 +3350,14 @@ packages:
   '@mixmark-io/domino@2.2.0':
     resolution: {integrity: sha512-Y28PR25bHXUg88kCV7nivXrP2Nj2RueZ3/l/jdx6J9f8J4nsEGcgX0Qe6lt7Pa+J79+kPiJU3LguR6O/6zrLOw==}
 
+  '@modelcontextprotocol/client@2.6.0':
+    resolution: {integrity: sha512-I7lOxh0EitQQ8NkzuA7uQ5iF2adnJerxi0TVoLm5ARl7SnlrzpxeO6oH5QjedITWgndGT/j1gJJeUDLbqPOY3A==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/core@2.6.0':
+    resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
+    engines: {node: '>=20'}
+
   '@modelcontextprotocol/sdk@1.32.3':
     resolution: {integrity: sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w==}
     engines: {node: '>=18'}
@@ -3356,6 +3367,10 @@ packages:
     peerDependenciesMeta:
       '@cfworker/json-schema':
         optional: true
+
+  '@modelcontextprotocol/server@2.6.0':
+    resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
+    engines: {node: '>=20'}
 
   '@mongodb-js/zstd@7.0.0':
     resolution: {integrity: sha512-mQ2s0pYYiav+tzCDR05Zptem8Ey2v8s11lri5RKGhTtL4COVCvVCk5vtyRYNT+9L8qSfyOqqefF9UtnW8mC5jA==}
@@ -13567,13 +13582,14 @@ snapshots:
       - react
       - react-dom
 
-  '@clerk/mcp-tools@1.2.1(@clerk/backend@3.41.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@clerk/nextjs@7.15.3(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(@opentelemetry/api@1.9.1)(express@5.2.1(supports-color@10.2.2))(hono@5.0.5)(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(pg@8.23.1)':
+  '@clerk/mcp-tools@1.2.1(@clerk/backend@3.41.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@clerk/nextjs@7.15.3(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.6.0)(@opentelemetry/api@1.9.1)(express@5.2.1(supports-color@10.2.2))(hono@5.0.5)(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(pg@8.23.1)':
     dependencies:
       zod: 4.6.7
     optionalDependencies:
       '@clerk/backend': 3.41.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@clerk/nextjs': 7.15.3(next@16.5.3(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@modelcontextprotocol/sdk': 1.32.3(supports-color@10.2.2)(zod@4.6.7)
+      '@modelcontextprotocol/server': 2.6.0
       '@opentelemetry/api': 1.9.1
       express: 5.2.1(supports-color@10.2.2)
       hono: 5.0.5
@@ -14959,6 +14975,21 @@ snapshots:
 
   '@mixmark-io/domino@2.2.0': {}
 
+  '@modelcontextprotocol/client@2.6.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.6.0
+      '@opentelemetry/api': 1.9.1
+      cross-spawn: 7.1.2
+      eventsource: 3.0.7
+      eventsource-parser: 3.1.1
+      jose: 6.3.1
+      pkce-challenge: 5.0.1
+      zod: 4.6.7
+
+  '@modelcontextprotocol/core@2.6.0':
+    dependencies:
+      zod: 4.6.7
+
   '@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@3.25.76)':
     dependencies:
       '@hono/node-server': 2.1.13(hono@5.0.5)
@@ -15002,6 +15033,13 @@ snapshots:
       zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
       - supports-color
+    optional: true
+
+  '@modelcontextprotocol/server@2.6.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.6.0
+      '@opentelemetry/api': 1.9.1
+      zod: 4.6.7
 
   '@mongodb-js/zstd@7.0.0':
     dependencies:
@@ -15669,12 +15707,13 @@ snapshots:
     dependencies:
       '@posthog/types': 1.430.2
 
-  '@posthog/mcp@1.16.3(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(posthog-node@6.13.4(@opentelemetry/api@1.9.1))':
+  '@posthog/mcp@1.16.3(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.6.0)(posthog-node@6.13.4(@opentelemetry/api@1.9.1))':
     dependencies:
       '@posthog/core': 1.74.3
       posthog-node: 6.13.4(@opentelemetry/api@1.9.1)
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.3(supports-color@10.2.2)(zod@4.6.7)
+      '@modelcontextprotocol/server': 2.6.0
 
   '@posthog/types@1.430.2': {}
 
@@ -24616,6 +24655,7 @@ snapshots:
   zod-to-json-schema@3.25.2(zod@4.6.7):
     dependencies:
       zod: 4.6.7
+    optional: true
 
   zod@3.25.76: {}
 

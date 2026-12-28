@@ -1,14 +1,11 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   DEFAULT_MAX_REQUEST_BODY_SIZE,
-  MAX_BATCH_SIZE,
-} from "@modelcontextprotocol/sdk/server/requestBody.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import {
   LATEST_PROTOCOL_VERSION,
+  McpServer,
   SUPPORTED_PROTOCOL_VERSIONS,
-} from "@modelcontextprotocol/sdk/types.js";
-import type { JSONRPCRequest } from "@modelcontextprotocol/sdk/types.js";
+  WebStandardStreamableHTTPServerTransport,
+} from "@modelcontextprotocol/server";
+import type { JSONRPCRequest } from "@modelcontextprotocol/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockInstance } from "vitest";
 
@@ -21,6 +18,7 @@ import {
   METADATA_URL,
   callTool,
   clerkToken,
+  envelope,
   initialize,
   listTools,
   readMessage,
@@ -33,6 +31,9 @@ import {
   verifiedTokens,
 } from "./http-harness.js";
 import type { TestApp } from "./http-harness.js";
+
+// The SDK transport's limit, which it no longer exports
+const MAX_BATCH_SIZE = 100;
 
 const PLAIN_TEXT = /^text\/plain/u;
 const FIXTURE_SLUG = /^example-/u;
@@ -89,8 +90,10 @@ const createTestApp = () => {
   return { app, identifiedUserIds, reported, servicesUserIds };
 };
 
-// A revision no SDK will ever support (a client on 2026-07-28 today)
-const UNSUPPORTED_VERSION = "9999-12-31";
+// Versions no SDK will ever support: one an older client names, and one a
+// client newer than the SDK does
+const UNSUPPORTED_VERSION = "2025-01-01";
+const UNSUPPORTED_NEWER_VERSION = "9999-12-31";
 
 const toolsListOn = (version: string) =>
   new Request("http://localhost/", {
@@ -119,20 +122,22 @@ const transportAnswer = async (request: Request) => {
   }
 };
 
-const oversizedBatch = () =>
+const OVERSIZED_BATCH = JSON.stringify(
+  Array.from({ length: MAX_BATCH_SIZE + 1 }, (_, id) => ({
+    id,
+    jsonrpc: "2.0",
+    method: "tools/list",
+  }))
+);
+
+const oversizedBatch = (version: string) =>
   new Request("http://localhost/", {
-    body: JSON.stringify(
-      Array.from({ length: MAX_BATCH_SIZE + 1 }, (_, id) => ({
-        id,
-        jsonrpc: "2.0",
-        method: "tools/list",
-      }))
-    ),
+    body: OVERSIZED_BATCH,
     headers: {
       Accept: "application/json, text/event-stream",
       Authorization: `Bearer ${clerkToken("user_alice")}`,
       "Content-Type": "application/json",
-      "Mcp-Protocol-Version": UNSUPPORTED_VERSION,
+      "Mcp-Protocol-Version": version,
     },
     method: "POST",
   });
@@ -202,6 +207,25 @@ describe("mcp app", () => {
       expect(response.status).toBe(401);
       expect(response.headers.get("WWW-Authenticate")).toBe(
         `Bearer resource_metadata="${METADATA_URL}"`
+      );
+    });
+
+    it("lets a browser client send every header a 2026-07-28 request carries", async () => {
+      const { app } = createTestApp();
+
+      const response = await requestMethod(app, "OPTIONS", undefined, {
+        "Access-Control-Request-Method": "POST",
+        Origin: "https://example.com",
+      });
+
+      expect(
+        response.headers.get("Access-Control-Allow-Headers")?.split(",")
+      ).toStrictEqual(
+        expect.arrayContaining([
+          "Mcp-Protocol-Version",
+          "Mcp-Method",
+          "Mcp-Name",
+        ])
       );
     });
 
@@ -501,6 +525,52 @@ describe("mcp app", () => {
       ]);
     });
 
+    // What the SDK's version 1 answered: older clients cache the list
+    it("lists each tool to an older client as before: a draft-07 schema and no task support", async () => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      const message = await readMessage(
+        await listTools(app, clerkToken("user_alice"))
+      );
+
+      const listed = expect.objectContaining({
+        execution: { taskSupport: "forbidden" },
+        inputSchema: expect.objectContaining({
+          $schema: "http://json-schema.org/draft-07/schema#",
+          type: "object",
+        }),
+      });
+
+      expect(message).toMatchObject({
+        result: { tools: Array.from({ length: 25 }, () => listed) },
+      });
+      expect(message).toMatchObject({
+        result: {
+          tools: expect.arrayContaining([
+            {
+              annotations: {
+                destructiveHint: false,
+                idempotentHint: true,
+                openWorldHint: false,
+                readOnlyHint: true,
+              },
+              description:
+                "Health check that returns the server name and version.",
+              execution: { taskSupport: "forbidden" },
+              inputSchema: {
+                $schema: "http://json-schema.org/draft-07/schema#",
+                properties: {},
+                type: "object",
+              },
+              name: "ping",
+              title: "Ping",
+            },
+          ]),
+        },
+      });
+    });
+
     it("stays stateless: no Mcp-Session-Id is sent, and none is needed", async () => {
       signInAs("user_alice");
       const { app } = createTestApp();
@@ -646,27 +716,29 @@ describe("mcp app", () => {
       }
     );
 
-    // `refuseNonPost` runs before `answerUnsupportedProtocolVersion` (FIT-561):
-    // the client that opened these streams is the one negotiating a newer
-    // revision, and the spec tells it to expect a 405 for the stream, not a
-    // version error.
-    it("answers GET with 405 even on an unsupported protocol version", async () => {
-      signInAs("user_alice");
-      const { app, reported } = createTestApp();
+    // `refuseNonPost` runs before any version is checked (FIT-561): the client
+    // that opened these streams is the one negotiating a newer version, and
+    // the spec tells it to expect a 405 for the stream, not a version error.
+    it.each(["2026-07-28", UNSUPPORTED_NEWER_VERSION])(
+      "answers GET with 405 on %s too",
+      async (version) => {
+        signInAs("user_alice");
+        const { app, reported } = createTestApp();
 
-      const response = await requestMethod(
-        app,
-        "GET",
-        clerkToken("user_alice"),
-        {
-          "Mcp-Protocol-Version": "2026-07-28",
-        }
-      );
+        const response = await requestMethod(
+          app,
+          "GET",
+          clerkToken("user_alice"),
+          {
+            "Mcp-Protocol-Version": version,
+          }
+        );
 
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("POST");
-      expect(reported).toStrictEqual([]);
-    });
+        expect(response.status).toBe(405);
+        expect(response.headers.get("Allow")).toBe("POST");
+        expect(reported).toStrictEqual([]);
+      }
+    );
   });
 
   describe("protocol version", () => {
@@ -710,9 +782,11 @@ describe("mcp app", () => {
       signInAs("user_alice");
       const { app } = createTestApp();
 
-      const expected = await transportAnswer(oversizedBatch());
+      const expected = await transportAnswer(
+        oversizedBatch(UNSUPPORTED_VERSION)
+      );
 
-      const response = await app.request(oversizedBatch());
+      const response = await app.request(oversizedBatch(UNSUPPORTED_VERSION));
 
       await expect(response.json()).resolves.toStrictEqual(
         await expected.json()
@@ -734,12 +808,41 @@ describe("mcp app", () => {
       );
     });
 
+    // Unlike an unknown tool, which is a result the model can recover from
     it.each([
-      ["alone", (request: JSONRPCRequest) => request],
-      ["in a batch", (request: JSONRPCRequest) => [request]],
+      ["no tool name", {}],
+      ["arguments that aren't an object", { arguments: "x", name: "ping" }],
+    ])("answers a call with %s as a JSON-RPC error", async (_, params) => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      const response = await rpc(
+        app,
+        { method: "tools/call", params },
+        clerkToken("user_alice")
+      );
+
+      const answer = await response.json();
+      expect(answer).toHaveProperty("error.code");
+      expect(answer).not.toHaveProperty("result");
+    });
+
+    it.each([
+      ["alone", UNSUPPORTED_VERSION, (request: JSONRPCRequest) => request],
+      [
+        "in a batch",
+        UNSUPPORTED_VERSION,
+        (request: JSONRPCRequest) => [request],
+      ],
+      ["alone", "2026-07-28", (request: JSONRPCRequest) => request],
+      [
+        "alone",
+        UNSUPPORTED_NEWER_VERSION,
+        (request: JSONRPCRequest) => request,
+      ],
     ])(
-      "lets the SDK negotiate an initialize request %s, whatever the header says",
-      async (_, wrap) => {
+      "lets the SDK negotiate an initialize request %s, whatever the header says (%s)",
+      async (_, version, wrap) => {
         signInAs("user_alice");
         const { app } = createTestApp();
 
@@ -752,7 +855,7 @@ describe("mcp app", () => {
               params: {
                 capabilities: {},
                 clientInfo: { name: "test", version: "0.0.0" },
-                protocolVersion: UNSUPPORTED_VERSION,
+                protocolVersion: version,
               },
             })
           ),
@@ -760,7 +863,7 @@ describe("mcp app", () => {
             Accept: "application/json, text/event-stream",
             Authorization: `Bearer ${clerkToken("user_alice")}`,
             "Content-Type": "application/json",
-            "Mcp-Protocol-Version": UNSUPPORTED_VERSION,
+            "Mcp-Protocol-Version": version,
           },
           method: "POST",
         });
@@ -848,19 +951,58 @@ describe("mcp app", () => {
       expect(reported).toStrictEqual([]);
     });
 
+    it.each([
+      [
+        "a version newer than the SDK",
+        "unsupported_protocol_version",
+        UNSUPPORTED_NEWER_VERSION,
+        { _meta: envelope(UNSUPPORTED_NEWER_VERSION) },
+      ],
+      [
+        "a 2026-07-28 request that doesn't say so in its body",
+        "invalid_envelope",
+        "2026-07-28",
+        {},
+      ],
+      [
+        "a 2026-07-28 request lacking its Mcp-Method header",
+        "header_mismatch",
+        "2026-07-28",
+        { _meta: envelope() },
+      ],
+    ])("logs %s as %s", async (_, reason, version, params) => {
+      signInAs("user_alice");
+      const { app, reported } = createTestApp();
+
+      const response = await app.request(
+        post(
+          JSON.stringify({
+            id: 1,
+            jsonrpc: "2.0",
+            method: "tools/list",
+            params,
+          }),
+          { "Mcp-Protocol-Version": version }
+        )
+      );
+
+      expect(response.status).toBe(400);
+      expect(loggedLines()).toStrictEqual([
+        {
+          event: BAD_REQUEST_EVENT,
+          protocol_version: version,
+          reason,
+          user_agent: CLIENT,
+        },
+      ]);
+      expect(reported).toStrictEqual([]);
+    });
+
     it("logs a batch over the transport's limit", async () => {
       signInAs("user_alice");
       const { app } = createTestApp();
 
-      const batch = JSON.stringify(
-        Array.from({ length: MAX_BATCH_SIZE + 1 }, (_, id) => ({
-          id,
-          jsonrpc: "2.0",
-          method: "tools/list",
-        }))
-      );
-
-      const response = await app.request(post(batch));
+      const response = await app.request(post(OVERSIZED_BATCH));
 
       expect(response.status).toBe(400);
       expect(loggedLines()).toStrictEqual([
@@ -887,6 +1029,56 @@ describe("mcp app", () => {
         },
       ]);
     });
+
+    // The body is what's wrong, whatever version the header names
+    it.each([
+      ["a body that isn't JSON", "invalid_json", "{not json"],
+      ["an empty body", "invalid_json", ""],
+      ["a batch over the limit", "batch_too_large", OVERSIZED_BATCH],
+    ])("logs %s on an unsupported version as %s", async (_, reason, body) => {
+      signInAs("user_alice");
+      const { app } = createTestApp();
+
+      const response = await app.request(
+        post(body, { "Mcp-Protocol-Version": UNSUPPORTED_VERSION })
+      );
+
+      expect(response.status).toBe(400);
+      expect(loggedLines()).toStrictEqual([
+        { event: BAD_REQUEST_EVENT, reason, user_agent: CLIENT },
+      ]);
+    });
+
+    it.each([
+      ["a body that isn't JSON", "invalid_json", "{not json"],
+      ["an empty body", "invalid_json", ""],
+      ["a batch", "transport_other", `[${toolsList}]`],
+      ["a batch over the limit", "transport_other", OVERSIZED_BATCH],
+      [
+        "a posted response",
+        "transport_other",
+        JSON.stringify({ id: 1, jsonrpc: "2.0", result: {} }),
+      ],
+    ])(
+      "never tells a 2026-07-28 client sending %s that its version is unsupported",
+      async (_, reason, body) => {
+        signInAs("user_alice");
+        const { app, reported } = createTestApp();
+
+        const response = await app.request(
+          post(body, { "Mcp-Protocol-Version": "2026-07-28" })
+        );
+
+        expect(response.status).toBe(400);
+        await expect(response.text()).resolves.not.toContain(
+          "nsupported protocol"
+        );
+        expect(loggedLines()).toStrictEqual([
+          { event: BAD_REQUEST_EVENT, reason, user_agent: CLIENT },
+        ]);
+        expect(reported).toStrictEqual([]);
+      }
+    );
 
     it("logs any other 400 the transport answers", async () => {
       signInAs("user_alice");
@@ -924,7 +1116,7 @@ describe("mcp app", () => {
 
       await app.request(
         post(toolsList, {
-          "Mcp-Protocol-Version": "9".repeat(500),
+          "Mcp-Protocol-Version": "1".repeat(500),
           "User-Agent": "u".repeat(500),
         })
       );
@@ -932,7 +1124,7 @@ describe("mcp app", () => {
       expect(loggedLines()).toStrictEqual([
         {
           event: BAD_REQUEST_EVENT,
-          protocol_version: "9".repeat(64),
+          protocol_version: "1".repeat(64),
           reason: "unsupported_protocol_version",
           user_agent: "u".repeat(256),
         },

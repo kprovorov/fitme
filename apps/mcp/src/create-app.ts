@@ -26,7 +26,6 @@ import type { ReportError } from "./context.js";
 import { libraryFromEnv } from "./library.js";
 import type { Library } from "./library.js";
 import { mcpHandler } from "./mcp-handler.js";
-import { answerUnsupportedProtocolVersion } from "./protocol-version.js";
 import { createMcpServer } from "./server.js";
 import type { ServicesFactory } from "./services.js";
 
@@ -64,9 +63,9 @@ export interface CreateAppOptions {
  * SDK transport would answer a GET with a keep-alive stream nothing ever
  * closes, which held the Vercel function open until its 300 s timeout
  * (FIT-469). It answers directly rather than throwing an `HTTPException`,
- * which would lose the `Allow` header in `onError`, and runs before
- * `answerUnsupportedProtocolVersion`, so a client on a newer revision gets the
- * 405 the spec tells it to expect for the stream rather than a version error.
+ * which would lose the `Allow` header in `onError`, and before any version is
+ * checked, so a client on a version the server doesn't know gets the 405 the
+ * spec tells it to expect for the stream rather than a version error.
  */
 const refuseNonPost: MiddlewareHandler = async (c, next) => {
   if (c.req.method === "POST") {
@@ -116,6 +115,9 @@ export const createApp = ({
         "Accept",
         "Mcp-Session-Id",
         "Mcp-Protocol-Version",
+        // Sent with every 2026-07-28 request
+        "Mcp-Method",
+        "Mcp-Name",
       ],
       exposeHeaders: ["Mcp-Session-Id", "WWW-Authenticate"],
       origin: "*",
@@ -149,16 +151,15 @@ export const createApp = ({
 
       await next();
     },
-    refuseNonPost,
-    answerUnsupportedProtocolVersion
+    refuseNonPost
   );
 
-  // Stateless Streamable HTTP answering in JSON: a fresh server and transport
-  // per request, so the process can scale without sticky sessions.
+  // Stateless Streamable HTTP answering in JSON: a fresh server per request,
+  // so the process can scale without sticky sessions.
   app.post(
     "/",
     mcpHandler<{ Variables: AuthVariables }>(
-      (c) =>
+      (c, era) =>
         createMcpServer({
           context: createToolContext({
             createServices,
@@ -166,6 +167,7 @@ export const createApp = ({
             reportError,
             user: c.get("clerkUser"),
           }),
+          era,
         }),
       analytics
         ? (server, c) => analytics.instrument(server, c.get("clerkUser").userId)

@@ -53,7 +53,7 @@ describe("tool registry", () => {
     const result = await call(client, name);
 
     expect(result.isError).toBeTruthy();
-    expect(result.text).toContain(`Tool ${name} not found`);
+    expect(result.text).toBe(`MCP error -32602: Tool ${name} not found`);
   });
 
   it("calls the training a workout, never a session", async () => {

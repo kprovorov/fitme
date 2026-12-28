@@ -5,7 +5,7 @@ import type { MuscleGroup } from "@fitme/core";
 import { asUser, profiles } from "@fitme/db";
 import type { ExerciseHistoryPage } from "@fitme/services/exercise-history";
 import type { ProfileWithUnits } from "@fitme/services/profile";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Client } from "@modelcontextprotocol/client";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { call } from "../src/__tests__/harness.js";

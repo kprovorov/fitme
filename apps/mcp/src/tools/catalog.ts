@@ -10,7 +10,7 @@ import {
   muscleGroupToName,
   places,
 } from "@fitme/core";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { asJson, READ_ONLY } from "./helpers.js";
@@ -27,7 +27,7 @@ export const registerCatalogTools = (server: McpServer, info: ServerInfo) => {
     {
       annotations: READ_ONLY,
       description: "Health check that returns the server name and version.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       title: "Ping",
     },
     () => asJson({ name: info.name, ok: true, version: info.version })
@@ -39,7 +39,7 @@ export const registerCatalogTools = (server: McpServer, info: ServerInfo) => {
       annotations: READ_ONLY,
       description:
         "Lists every muscle group Fitme exercises can target; these ids are the ones an Exercise's `muscle_groups` and `secondary_muscle_groups` carry and list_exercises filters by.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       title: "List muscle groups",
     },
     () =>
@@ -52,7 +52,7 @@ export const registerCatalogTools = (server: McpServer, info: ServerInfo) => {
       annotations: READ_ONLY,
       description:
         "Lists every piece of Equipment a Fitme Exercise can need; `bodyweight` means the body is the load (a pull-up is `bodyweight` and `pull_up_bar`). These ids are the ones an Exercise's `equipment` carries and list_exercises filters by.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       title: "List equipment",
     },
     () => asJson(equipment.map((id) => ({ id, name: equipmentToName(id) })))
@@ -64,7 +64,7 @@ export const registerCatalogTools = (server: McpServer, info: ServerInfo) => {
       annotations: READ_ONLY,
       description:
         "Lists the goals, training places and experience levels a Fitme plan can be generated with.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       title: "List plan options",
     },
     () =>
@@ -83,7 +83,7 @@ export const registerCatalogTools = (server: McpServer, info: ServerInfo) => {
     {
       annotations: READ_ONLY,
       description: "Returns the display name for a muscle group id.",
-      inputSchema: { muscleGroup: z.enum(muscleGroups) },
+      inputSchema: z.object({ muscleGroup: z.enum(muscleGroups) }),
       title: "Describe muscle group",
     },
     ({ muscleGroup }) =>

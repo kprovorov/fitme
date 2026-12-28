@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { instrument } from "@posthog/mcp";
 import type { BeforeSendFn, MCPAnalyticsOptions } from "@posthog/mcp";
 import { PostHog } from "posthog-node";
@@ -9,19 +9,23 @@ import { PostHog } from "posthog-node";
  * analytics SDK, carrying metadata only. ADR 0028 says why every option below
  * that touches content or the tool contract is off.
  *
- * At `initialize` the SDK also answers with an `Mcp-Session-Id` header: a
- * token carrying a session id and the Third-party app's name and version
- * (and the protocol version), nothing about the User. The server builds a
- * fresh instance per request, so the one serving a later tool call never saw
- * the handshake; the client replays the header, and the SDK reads the app and
- * the session back from it. The server stores nothing and checks no session,
- * so a request without the header, or with one that isn't such a token, is
- * served as any other, its event in a session of its own. The token is
- * unsigned (the SDK's design): a client can forge one, but it only holds what
- * the client already reports about itself at `initialize`. A tool call
- * naming its conversation in `_meta` (ChatGPT's `openai/session`, Claude's
+ * For a client before protocol 2026-07-28, the SDK also answers `initialize`
+ * with an `Mcp-Session-Id` header: a token carrying a session id and the
+ * Third-party app's name and version (and the protocol version), nothing
+ * about the User. The server builds a fresh instance per request, so the one
+ * serving a later tool call never saw the handshake; the client replays the
+ * header, and the SDK reads the app and the session back from it. The server
+ * stores nothing and checks no session, so a request without the header, or
+ * with one that isn't such a token, is served as any other, its event in a
+ * session of its own. The token is unsigned (the SDK's design): a client can
+ * forge one, but it only holds what the client already reports about itself
+ * at `initialize`. A tool call naming its conversation in `_meta` (ChatGPT's `openai/session`, Claude's
  * `com.anthropic/session`) takes its session from that first, as
  * `$mcp_session_source` says.
+ *
+ * A 2026-07-28 client makes no handshake and holds no session: each request
+ * names its app and version itself, so there's no `$mcp_initialize` event and
+ * no header, and a call naming no conversation is a session of its own.
  */
 
 // The project lives on US Cloud (ADR 0026): the host is fixed

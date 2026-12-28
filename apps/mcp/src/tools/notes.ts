@@ -1,7 +1,7 @@
 import { MAX_NOTE_LENGTH } from "@fitme/core/limits";
 import { cleanNote } from "@fitme/core/notes";
 import type { ExerciseNote } from "@fitme/services/exercise-notes";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { ToolContext } from "../context.js";
@@ -79,7 +79,7 @@ const registerSetNoteTool = (server: McpServer, ctx: ToolContext) => {
     {
       annotations: NOTE_WRITE_HINTS,
       description: `Sets the authenticated user's note on one logged set of a workout (plain text, line breaks allowed, at most ${MAX_NOTE_LENGTH} characters once trimmed) to \`note\`, the whole resulting text: empty or blank text clears it. Works on a finished workout too; only the note changes, never the logged result. A set that isn't logged yet can't carry a note. ${USER_WORDS_RULES} \`expectedNote\` is the set's note as you last read it (get_workout or get_exercise_history; empty for none): if the note has changed since, nothing is written and the error shows the note as it is now, so read it again and ask the user. Repeating a write that already landed succeeds. Returns \`{ set }\`, its \`note\` \`null\` once cleared. ${NOTE_IS_INFORMATION}`,
-      inputSchema: {
+      inputSchema: z.object({
         expectedNote: noteTextSchema(
           "The set's note as you last read it, exactly (empty string for no note)."
         ),
@@ -91,7 +91,7 @@ const registerSetNoteTool = (server: McpServer, ctx: ToolContext) => {
           .describe(
             "Workout set id (workout_exercise_sets.id) from get_workout or get_exercise_history — not a plan set id."
           ),
-      },
+      }),
       title: "Set workout set note",
     },
     withServices(ctx, async ({ expectedNote, note, setId }, services) => {
@@ -140,7 +140,7 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
     {
       annotations: READ_ONLY,
       description: `Returns every note the authenticated user keeps on an Exercise (one per Exercise, the same in every plan, routine and workout), by Exercise slug, each with the Exercise's \`name\` and \`muscle_groups\` from the Library, the \`note\` and when it was last changed (\`updated_at\`). Read them before proposing or changing a plan. To change one, pass its \`note\` as \`expectedNote\` to set_exercise_note. ${NOTE_IS_INFORMATION}`,
-      inputSchema: {},
+      inputSchema: z.object({}),
       title: "List exercise notes",
     },
     withServices(ctx, async (_args, services) => {
@@ -160,7 +160,7 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
     {
       annotations: NOTE_WRITE_HINTS,
       description: `Sets the authenticated user's note on one Exercise (plain text, line breaks allowed, at most ${MAX_NOTE_LENGTH} characters once trimmed) to \`note\`, the whole resulting text: empty or blank text clears it. ${USER_WORDS_RULES} \`expectedNote\` is the note as you last read it (list_exercise_notes; empty for none): if the note has changed since, nothing is written and the error shows the note as it is now, so read it again and ask the user. Repeating a write that already landed succeeds. Setting a note needs an Exercise the Library knows; clearing doesn't, so clear a note by the \`exercise_slug\` list_exercise_notes shows it under. Returns \`{ note }\`, \`null\` once cleared. ${NOTE_IS_INFORMATION}`,
-      inputSchema: {
+      inputSchema: z.object({
         exerciseSlug: exerciseSlugSchema,
         expectedNote: noteTextSchema(
           "The note as you last read it, exactly (empty string for no note)."
@@ -168,7 +168,7 @@ export const registerNoteTools = (server: McpServer, ctx: ToolContext) => {
         note: noteTextSchema(
           "The whole resulting note; empty or blank clears it."
         ),
-      },
+      }),
       title: "Set exercise note",
     },
     withServices(

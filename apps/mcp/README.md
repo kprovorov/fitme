@@ -10,7 +10,7 @@ pnpm mcp test           # vitest (in-memory MCP client + Hono app, fake services
 pnpm mcp test:integration  # vitest against a running Supabase stack (see below)
 ```
 
-The MCP endpoint is the root path: `POST /` (stateless, no session ids), served by the app's own handler (`src/mcp-handler.ts`): a fresh server and web-standard Streamable HTTP transport per request, answering in JSON (`Content-Type: application/json`, one JSON-RPC message per answer, or a 202 with no body for a `POST` of notifications only), never an event stream. Every other method answers 405 with `Allow: POST`: with no server-initiated SSE stream and no sessions there is nothing for a `GET` or `DELETE` to do, and the SDK's `GET` stream never ended (FIT-469). `GET /health` for liveness, `GET /.well-known/oauth-protected-resource` for OAuth discovery; those two are the only public routes.
+The MCP endpoint is the root path: `POST /` (stateless, no session ids), served by the app's own handler (`src/mcp-handler.ts`) with a fresh server per request. It serves protocol `2026-07-28` (no `initialize`: every request says its version and client in its body) and the versions before it, from the same tools, answering in JSON (`Content-Type: application/json`, one JSON-RPC message per answer, or a 202 with no body for a `POST` of notifications only), never an event stream. Every other method answers 405 with `Allow: POST`: with no server-initiated SSE stream and no sessions there is nothing for a `GET` or `DELETE` to do, and the SDK's `GET` stream never ended (FIT-469). `subscriptions/listen`, a `2026-07-28` client's stream of changes, is refused in JSON for the same reason. `GET /health` for liveness, `GET /.well-known/oauth-protected-resource` for OAuth discovery; those two are the only public routes.
 
 ## Integration tests
 
@@ -51,7 +51,7 @@ The MCP endpoint fails closed: without `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KE
 The server implements the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization) (OAuth 2.1). It is the protected resource; the authorization server is Clerk. MCP clients identify themselves with a Client ID Metadata Document (no dynamic client registration), sign the User in on Clerk's hosted sign-in and consent screen, and refresh tokens there. Auth uses `@clerk/hono` (`clerkMiddleware`, `getAuth` with `acceptsToken: "oauth_token"`) and `@clerk/mcp-tools/hono` (`generateProtectedResourceMetadata`); see `src/auth.ts`. The MCP requests themselves go through the app's own handler (`src/mcp-handler.ts`), not Clerk's.
 
 1. `GET /.well-known/oauth-protected-resource` returns the resource URL and `authorization_servers: ["https://<clerk frontend API>"]` (RFC 9728), derived from `CLERK_PUBLISHABLE_KEY`.
-2. Every request to the MCP endpoint (`initialize`, `tools/list`, `tools/call`, catalog tools included) without a bearer token gets **HTTP 401** with `WWW-Authenticate: Bearer resource_metadata="…"`, so the client starts OAuth.
+2. Every request to the MCP endpoint (`initialize`, `server/discover`, `tools/list`, `tools/call`, catalog tools included) without a bearer token gets **HTTP 401** with `WWW-Authenticate: Bearer resource_metadata="…"`, so the client starts OAuth.
 3. A token Clerk rejects (expired, revoked, not an OAuth access token, another instance) gets **HTTP 401** with `WWW-Authenticate: Bearer error="invalid_token", …, resource_metadata="…"`, so the client refreshes it or signs in again.
 
 Clerk OAuth access tokens are JWTs verified locally against the instance's JWKS. They carry no `aud`, so there is no audience check, and no custom scopes are required. After Clerk verifies a token, every user tool runs a `@fitme/services` function inside `asUser` with the verified Clerk User id ([ADR 0003](../../docs/adr/0003-apps-reach-postgres-through-asuser-and-withservice.md)), so all reads and writes go through RLS. Tools never accept a user id.
@@ -105,7 +105,7 @@ claude mcp add --transport http fitme https://mcp.fitmeproject.com
 
 The Clerk instance must admit the client (CIMD allowlist, or a manually created Clerk OAuth application whose credentials the client is given).
 
-Raw HTTP, with a Clerk OAuth access token:
+Raw HTTP, with a Clerk OAuth access token (as a client before `2026-07-28`, which needs no handshake here):
 
 ```bash
 curl -s http://localhost:3002/ \

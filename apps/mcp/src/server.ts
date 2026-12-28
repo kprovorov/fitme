@@ -1,6 +1,8 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import type { ProtocolEra } from "@modelcontextprotocol/server";
 
 import type { ToolContext } from "./context.js";
+import { answerAsBefore } from "./older-clients.js";
 import { registerCatalogTools } from "./tools/catalog.js";
 import { registerExerciseTools } from "./tools/exercises.js";
 import { registerNoteTools } from "./tools/notes.js";
@@ -20,19 +22,35 @@ Weights are in the user's unit (kg for metric, lbs for us/uk) and are never conv
 export interface CreateMcpServerOptions {
   /** The request's caller; the HTTP layer builds it from a verified token. */
   context: ToolContext;
+  /**
+   * The client's kind: `modern` for protocol 2026-07-28, `legacy` (the
+   * default) for the versions before it. Both get the same tools.
+   */
+  era?: ProtocolEra;
 }
 
 /**
- * Builds a fresh MCP server. The HTTP transport runs stateless, so a new
+ * Builds a fresh MCP server. The HTTP endpoint is stateless, so a new
  * instance is created for every request, carrying that request's caller.
  */
 export const createMcpServer = ({
   context: ctx,
+  era = "legacy",
 }: CreateMcpServerOptions): McpServer => {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
-    { instructions: INSTRUCTIONS }
+    {
+      // The tools never change while the server runs, which a 2026-07-28
+      // client is told, so it never asks for a stream of changes. An older
+      // client can't open one (a GET is a 405), and keeps the answer it had
+      capabilities: { tools: { listChanged: era === "legacy" } },
+      instructions: INSTRUCTIONS,
+    }
   );
+
+  if (era === "legacy") {
+    answerAsBefore(server);
+  }
 
   registerCatalogTools(server, { name: SERVER_NAME, version: SERVER_VERSION });
   registerExerciseTools(server, ctx);

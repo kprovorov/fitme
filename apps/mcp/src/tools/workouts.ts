@@ -1,5 +1,5 @@
 import { MAX_REPS, MAX_WEIGHT } from "@fitme/core/limits";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { ToolContext } from "../context.js";
@@ -43,7 +43,7 @@ const registerWorkoutReadTools = (server: McpServer, ctx: ToolContext) => {
     {
       annotations: READ_ONLY,
       description: `Returns a workout with the routine it was started from and its plan (id, name; \`routine\` is null once that routine is gone), and its exercises in order, each with the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library and its sets in order. Each set's \`id\` is the \`setId\` that log_set and remove_set_from_workout need; its \`order\` can have gaps where sets were removed, so count sets by position; \`reps_completed\` / \`weight_completed\` / \`logged_at\` are null until the set is logged. ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
-      inputSchema: { workoutId: workoutIdSchema },
+      inputSchema: z.object({ workoutId: workoutIdSchema }),
       title: "Get workout",
     },
     withServices(ctx, async ({ workoutId }, services) => {
@@ -65,7 +65,7 @@ const registerWorkoutReadTools = (server: McpServer, ctx: ToolContext) => {
       annotations: READ_ONLY,
       description:
         "Lists the user's workouts, newest first, with the names of the routine each was started from and its plan, and how many sets were logged. Filter by status to find an in-progress workout to resume. Returns `total` and `hasMore`; an offset past the end returns an empty page. Use get_workout for the sets.",
-      inputSchema: {
+      inputSchema: z.object({
         limit: z
           .number()
           .int()
@@ -85,7 +85,7 @@ const registerWorkoutReadTools = (server: McpServer, ctx: ToolContext) => {
           .enum(["all", "in_progress", "finished"])
           .default("all")
           .describe("`in_progress` = not finished yet."),
-      },
+      }),
       title: "List workouts",
     },
     withServices(ctx, async ({ limit, offset, status }, services) => {
@@ -166,7 +166,7 @@ const registerWorkoutWriteTools = (server: McpServer, ctx: ToolContext) => {
         readOnlyHint: false,
       },
       description: `Records what the user actually did for one set of an in-progress workout: sets reps_completed, weight_completed and logged_at (now). Logging the same set again overwrites the previous values. ${WEIGHT_UNIT_NOTE} Use 0 for bodyweight exercises.`,
-      inputSchema: {
+      inputSchema: z.object({
         repsCompleted: z
           .number()
           .int()
@@ -179,7 +179,7 @@ const registerWorkoutWriteTools = (server: McpServer, ctx: ToolContext) => {
           .min(0)
           .max(MAX_WEIGHT)
           .describe("Weight used, in the user's unit (kg or lbs)."),
-      },
+      }),
       title: "Log set",
     },
     withServices(ctx, async (input, services) => {
@@ -210,7 +210,7 @@ const registerWorkoutWriteTools = (server: McpServer, ctx: ToolContext) => {
       },
       description:
         "Permanently removes one set, logged or not, from an open (in-progress) workout; a finished workout can't be changed. This cannot be undone; removing an unknown or already removed set is an error. The plan isn't changed, now or after the workout is finished. The other sets keep their ids and their `order`, so a removed set leaves a gap in `order`: count sets by position.",
-      inputSchema: { setId: workoutSetIdSchema },
+      inputSchema: z.object({ setId: workoutSetIdSchema }),
       title: "Remove set from workout",
     },
     withServices(ctx, async ({ setId }, services) => {
@@ -240,7 +240,7 @@ const registerWorkoutWriteTools = (server: McpServer, ctx: ToolContext) => {
         readOnlyHint: false,
       },
       description: `Marks an in-progress workout as finished and moves its routine to the end of the plan's rotation, so the next routine comes up (\`rotated: true\`). Rotation is skipped (\`rotated: false\`) when the workout's routine no longer exists, e.g. after update_plan replaced the routines. Calling it on an already finished workout changes nothing (\`alreadyFinished: true\`). Returns \`{ alreadyFinished, rotated, workout }\`, the workout as get_workout shows it. ${EXERCISE_NOTE_NOTE}`,
-      inputSchema: { workoutId: workoutIdSchema },
+      inputSchema: z.object({ workoutId: workoutIdSchema }),
       title: "Finish workout",
     },
     withServices(ctx, async ({ workoutId }, services) => {
@@ -272,7 +272,7 @@ const registerWorkoutWriteTools = (server: McpServer, ctx: ToolContext) => {
       },
       description:
         "Permanently deletes a workout and all of its logged sets (e.g. to discard a workout started by mistake). This cannot be undone; deleting an unknown or already deleted workout is an error.",
-      inputSchema: { workoutId: workoutIdSchema },
+      inputSchema: z.object({ workoutId: workoutIdSchema }),
       title: "Delete workout",
     },
     withServices(ctx, async ({ workoutId }, services) => {
