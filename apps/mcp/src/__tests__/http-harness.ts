@@ -1,7 +1,7 @@
 import type {
   CallToolRequest,
   JSONRPCRequest,
-} from "@modelcontextprotocol/sdk/types.js";
+} from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { expect, vi } from "vitest";
 import { z } from "zod";
@@ -134,6 +134,46 @@ export const rpc = (
       headers,
       method: "POST",
     })
+  );
+};
+
+/** The Third-party app a 2026-07-28 request names in its own body. */
+const CLIENT_2026 = { name: "test", version: "0.0.0" };
+
+/** What every 2026-07-28 request says about itself in `params._meta`. */
+export const envelope = (
+  version = "2026-07-28",
+  clientInfo: typeof CLIENT_2026 = CLIENT_2026
+) => ({
+  "io.modelcontextprotocol/clientCapabilities": {},
+  "io.modelcontextprotocol/clientInfo": clientInfo,
+  "io.modelcontextprotocol/protocolVersion": version,
+});
+
+/** A request as a client on protocol 2026-07-28 sends it. */
+export const rpc2026 = (
+  app: TestApp,
+  { method, params = {} }: Pick<JSONRPCRequest, "method" | "params">,
+  token?: string,
+  extraHeaders: Record<string, string> = {}
+): Promise<Response> => {
+  const headers: Record<string, string> = {
+    "Mcp-Method": method,
+    "Mcp-Protocol-Version": "2026-07-28",
+  };
+
+  if (typeof params.name === "string") {
+    headers["Mcp-Name"] = params.name;
+  }
+
+  return rpc(
+    app,
+    {
+      method,
+      params: { ...params, _meta: { ...envelope(), ...params._meta } },
+    },
+    token,
+    { ...headers, ...extraHeaders }
   );
 };
 

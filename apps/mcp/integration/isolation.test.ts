@@ -6,7 +6,7 @@ import {
   workouts,
 } from "@fitme/db";
 import type { Transaction } from "@fitme/db";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Client } from "@modelcontextprotocol/client";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 

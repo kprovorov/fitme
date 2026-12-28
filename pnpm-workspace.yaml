@@ -31,17 +31,19 @@ overrides:
   # version.
   "@vercel/cli-config>zod": 4.6.7
   "ultracite>zod": 4.6.7
-  # zod-to-json-schema (under MCP's @modelcontextprotocol/sdk) takes zod as a
-  # peer, which resolved to zod 3: open to GHSA-mrhx-c7xc-m3w5, with no fixed
+  # zod-to-json-schema (under version 1 of the MCP SDK,
+  # @modelcontextprotocol/sdk, which apps/mcp left for version 2 with FIT-1425
+  # but which its @posthog/mcp and @clerk/mcp-tools still list as an optional
+  # peer, so the lockfile keeps it) takes zod as a peer, which resolved to zod 3: open to GHSA-mrhx-c7xc-m3w5, with no fixed
   # 3.x (FIT-330). Keep it on the apps' zod 4; it reads schemas through
   # `zod/v3`, which zod 4 still ships. A parent that brings its own zod 3
   # still resolves zod 3: only mobile's expo-mcp and its @expo/mcp-tunnel do
   # (apps__mobile > expo-mcp > @expo/mcp-tunnel; @expo/cli has zod 3 in its
   # devDependencies only), which stays until expo-mcp moves to zod 4. Drop the
-  # line once the SDK no longer depends on it.
+  # line once neither lists that SDK.
   "zod-to-json-schema>zod": 4.6.7
-  # One hono 5 for the workspace (FIT-1072): MCP's @modelcontextprotocol/sdk
-  # 1.32 depends on hono ^4.11.4, which would leave a second copy nested under
+  # One hono 5 for the workspace (FIT-1072): @modelcontextprotocol/sdk 1.32
+  # (mobile's expo-mcp, and the optional peer above) depends on hono ^4.11.4, which would leave a second copy nested under
   # it. The SDK imports hono only in its examples (dist/*/examples); its
   # @hono/node-server takes hono ^4 || ^5. Drop the line once the SDK accepts
   # hono 5.

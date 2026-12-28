@@ -13,9 +13,8 @@ import type {
   WorkoutDetail,
   WorkoutSummary,
 } from "@fitme/services/workouts";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolRequest } from "@modelcontextprotocol/sdk/types.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import type { CallToolRequest } from "@modelcontextprotocol/server";
 import type { JSONType } from "zod";
 
 import type { ToolContext } from "../context.js";

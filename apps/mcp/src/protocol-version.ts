@@ -1,73 +1,103 @@
 import {
-  MAX_BATCH_SIZE,
-  readRequestBody,
-} from "@modelcontextprotocol/sdk/server/requestBody.js";
-import {
   isInitializeRequest,
+  isLegacyRequest,
+  readRequestBody,
   SUPPORTED_PROTOCOL_VERSIONS,
-} from "@modelcontextprotocol/sdk/types.js";
-import type { MiddlewareHandler } from "hono";
+} from "@modelcontextprotocol/server";
+import type { ProtocolEra } from "@modelcontextprotocol/server";
 
 /**
- * Whether the request is one to leave to the transport: a body holding an
- * `initialize` request (alone or in a batch), or one it answers itself. The
- * body is read within the transport's own size limit: one over it is the
- * transport's 413, a batch over its message limit its 400 (checked before any
- * message is), and anything that isn't JSON its parse error.
+ * The body's JSON, read from a clone and within the SDK's own size limit;
+ * `undefined` for one over it or one that isn't JSON, which the SDK answers.
  */
-const isForTransport = async (request: Request): Promise<boolean> => {
+const readJson = async (request: Request): Promise<unknown> => {
   try {
     const read = await readRequestBody(request.clone());
 
-    if (read.tooLarge) {
-      return true;
-    }
-
-    const body: unknown = JSON.parse(read.text);
-
-    if (Array.isArray(body) && body.length > MAX_BATCH_SIZE) {
-      return true;
-    }
-
-    const messages = Array.isArray(body) ? body : [body];
-
-    return messages.some((message) => isInitializeRequest(message));
+    return read.tooLarge ? undefined : JSON.parse(read.text);
   } catch {
-    return true;
+    return undefined;
   }
 };
 
+// The first version without a handshake. Versions are dates, which the SDK
+// too compares as text
+const FIRST_MODERN_VERSION = "2026-07-28";
+
+// The transport's own limit, which the SDK doesn't export; `app.test.ts` holds
+// the answers equal
+const MAX_BATCH_SIZE = 100;
+
+const versionHeader = (request: Request) =>
+  request.headers.get("mcp-protocol-version");
+
+const holdsInitialize = (body: unknown): boolean => {
+  const messages: unknown[] = Array.isArray(body) ? body : [body];
+
+  return messages.some((message) => isInitializeRequest(message));
+};
+
+/** How the endpoint serves a request. */
+export interface RequestEra {
+  era: ProtocolEra;
+  /**
+   * Whether an older client's version is what decides its answer: not for an
+   * `initialize`, which negotiates it, nor for a body the transport refuses
+   * before it looks at the version (not JSON, or a batch over its limit).
+   */
+  isVersionChecked: boolean;
+}
+
 /**
- * Answers a request whose `Mcp-Protocol-Version` the SDK doesn't support with
- * the transport's own 400, before the transport sees it. The transport raises
- * it through `onerror`, which Sentry's MCP integration reports as an unhandled
- * error, although it's the client's version negotiation: a client on a newer
- * revision (2026-07-28) tries it first and falls back on this answer. An
- * `initialize` request goes through: the SDK negotiates its version from the
- * body, whatever the header says.
+ * Which kind of client sent the request: `modern` for protocol 2026-07-28,
+ * whose every request says so in its body (the `_meta` envelope), `legacy`
+ * for the versions before it. The SDK decides, but for two: `initialize` is
+ * an older client's whatever the `Mcp-Protocol-Version` header says, since
+ * only they have it, and any other request whose header names 2026-07-28 or
+ * later is `modern` even when its body can't say so (not JSON, a batch), so
+ * its client is told what is wrong with the body, never that a version the
+ * server supports isn't.
  */
-export const answerUnsupportedProtocolVersion: MiddlewareHandler = async (
-  c,
-  next
-) => {
-  const version = c.req.header("mcp-protocol-version");
+export const eraOf = async (request: Request): Promise<RequestEra> => {
+  const body = await readJson(request);
 
-  const unsupported =
-    version !== undefined && !SUPPORTED_PROTOCOL_VERSIONS.includes(version);
+  if (holdsInitialize(body)) {
+    return { era: "legacy", isVersionChecked: false };
+  }
 
-  if (
-    !unsupported ||
-    (c.req.method === "POST" && (await isForTransport(c.req.raw)))
-  ) {
-    await next();
+  const isModern =
+    (versionHeader(request) ?? "") >= FIRST_MODERN_VERSION ||
+    !(await isLegacyRequest(request, body));
 
-    return;
+  return {
+    era: isModern ? "modern" : "legacy",
+    isVersionChecked:
+      body !== undefined &&
+      !(Array.isArray(body) && body.length > MAX_BATCH_SIZE),
+  };
+};
+
+/**
+ * The transport's own 400 for an older client whose `Mcp-Protocol-Version`
+ * the SDK doesn't support, or `undefined` for one it does. It is answered
+ * before the transport sees the request: the transport raises it through
+ * `onerror`, which Sentry's MCP integration reports as an unhandled error,
+ * although it's the client's version negotiation (FIT-561). A 2026-07-28
+ * client's version is the SDK handler's to check, which raises nothing.
+ */
+export const unsupportedVersionAnswer = (
+  request: Request
+): Response | undefined => {
+  const version = versionHeader(request);
+
+  if (version === null || SUPPORTED_PROTOCOL_VERSIONS.includes(version)) {
+    return undefined;
   }
 
   const message = `Bad Request: Unsupported protocol version: ${version} (supported versions: ${SUPPORTED_PROTOCOL_VERSIONS.join(", ")})`;
 
-  return c.json(
+  return Response.json(
     { error: { code: -32_000, message }, id: null, jsonrpc: "2.0" },
-    400
+    { status: 400 }
   );
 };

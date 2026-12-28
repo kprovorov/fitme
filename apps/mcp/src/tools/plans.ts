@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { ToolContext } from "../context.js";
@@ -40,7 +40,7 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     {
       annotations: READ_ONLY,
       description: `Lists the authenticated user's training plans, newest first, with a summary of each plan's routines (id, name, order, exercise count). Routines are in rotation order: the first one is up next. \`is_active\` marks the plan the app is following. Use get_plan for exercises and sets. ${ROUTINE_NOTE}`,
-      inputSchema: {},
+      inputSchema: z.object({}),
       title: "List plans",
     },
     withServices(ctx, async (_args, services) => {
@@ -55,7 +55,7 @@ const registerPlanReadTools = (server: McpServer, ctx: ToolContext) => {
     {
       annotations: READ_ONLY,
       description: `Returns one of the user's plans in full: routines in rotation order (first = next up), each with its exercises (routine_exercises.id, the Exercise's \`exercise_slug\`, \`name\` and \`muscle_groups\` from the Library) and recommended sets. Routine ids are what start_workout needs. ${ROUTINE_NOTE} ${EXERCISE_NOTE_NOTE} ${WEIGHT_UNIT_NOTE}`,
-      inputSchema: { planId: planIdSchema },
+      inputSchema: z.object({ planId: planIdSchema }),
       title: "Get plan",
     },
     withServices(ctx, async ({ planId }, services) => {
@@ -166,7 +166,7 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
       },
       description:
         "Deletes one of the user's plans (soft delete, like the app: it disappears from list_plans/get_plan and is deactivated; logged workouts are kept). Deleting an already deleted plan is a no-op (`alreadyDeleted: true`).",
-      inputSchema: { planId: planIdSchema },
+      inputSchema: z.object({ planId: planIdSchema }),
       title: "Delete plan",
     },
     withServices(ctx, async ({ planId }, services) =>
@@ -187,7 +187,7 @@ const registerPlanWriteTools = (server: McpServer, ctx: ToolContext) => {
       },
       description:
         "Makes one of the user's plans the active plan (the one the app follows); every other plan is deactivated. Returns the plan summary (same shape as list_plans).",
-      inputSchema: { planId: planIdSchema },
+      inputSchema: z.object({ planId: planIdSchema }),
       title: "Activate plan",
     },
     withServices(ctx, async ({ planId }, services) =>

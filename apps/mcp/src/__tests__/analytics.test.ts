@@ -1,3 +1,4 @@
+import type { JSONRPCRequest } from "@modelcontextprotocol/server";
 import { PostHog } from "posthog-node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,12 +19,14 @@ import {
 import {
   callTool,
   clerkToken,
+  envelope,
   initialize,
   listTools,
   readMessage,
   readToolResult,
   requestMethod,
   rpc,
+  rpc2026,
   signInAs,
   stubAppEnv,
 } from "./http-harness.js";
@@ -564,6 +567,119 @@ describe("MCP usage analytics", () => {
         ]);
       }
     );
+  });
+
+  // 2026-07-28 has no initialize and no session header: every request names
+  // its client itself
+  describe("on protocol 2026-07-28", () => {
+    const logSet2026 = (
+      app: TestApp,
+      meta: NonNullable<JSONRPCRequest["params"]>["_meta"] = {},
+      headers: Record<string, string> = {}
+    ) =>
+      rpc2026(
+        app,
+        {
+          method: "tools/call",
+          params: { _meta: meta, arguments: LOG_SET_ARGS, name: "log_set" },
+        },
+        TOKEN,
+        headers
+      );
+
+    it("sends a tool call with the Third-party app and version its own request names, and answers with no session header", async () => {
+      const { app, client } = createAnalyticsApp();
+
+      const response = await logSet2026(app, envelope("2026-07-28", CHATGPT));
+      await client.flushed();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Mcp-Session-Id")).toBeNull();
+      expect(client.captured).toStrictEqual([
+        expect.objectContaining({
+          distinctId: "user_alice",
+          event: "$mcp_tool_call",
+          properties: expect.objectContaining({
+            $mcp_client_name: "openai-mcp",
+            $mcp_client_version: "1.0.0",
+            $mcp_input_keys: ["repsCompleted", "setId", "weightCompleted"],
+            $mcp_is_error: false,
+            $mcp_protocol_version: "2026-07-28",
+            $mcp_session_source: "generated",
+            $mcp_tool_name: "log_set",
+          }),
+        }),
+      ]);
+      expect(
+        Object.keys(client.captured[0]?.properties ?? {}).filter(
+          (name) => !(name.startsWith("$mcp_") || name === "$session_id")
+        )
+      ).toStrictEqual([]);
+    });
+
+    it("sends no argument value, no result and nothing off the list", async () => {
+      const { app, client } = createAnalyticsApp();
+
+      await logSet2026(app);
+      await client.flushed();
+
+      const sent = JSON.stringify(client.captured);
+
+      expect(client.captured).toHaveLength(1);
+      expect(
+        [SET_ID, String(WEIGHT), NOTE].filter((value) => sent.includes(value))
+      ).toStrictEqual([]);
+      expect(client.captured[0]?.properties).not.toHaveProperty(
+        "$mcp_client_capabilities"
+      );
+    });
+
+    it("groups the calls of one conversation by the id in _meta", async () => {
+      const { app, client } = createAnalyticsApp();
+
+      const conversation = (id: string) =>
+        logSet2026(
+          app,
+          { "com.anthropic/session": id },
+          { "User-Agent": "Claude-User" }
+        );
+
+      await conversation("conv-abc");
+      await conversation("conv-abc");
+      await conversation("conv-xyz");
+      await client.flushed(3);
+
+      const [first, second, other] = client.captured.map(
+        ({ properties }) => properties
+      );
+
+      expect(first?.$mcp_session_source).toBe("client_metadata");
+      expect(second?.$session_id).toBe(first?.$session_id);
+      expect(other?.$session_id).not.toBe(first?.$session_id);
+      expect(JSON.stringify(client.captured)).not.toContain("conv-abc");
+    });
+
+    it("sends no event for discovery or the tool list, and leaves every answer as it is without analytics", async () => {
+      const send = async (app: TestApp) => [
+        await answerOf(
+          await rpc2026(app, { method: "server/discover" }, TOKEN)
+        ),
+        await answerOf(await rpc2026(app, { method: "tools/list" }, TOKEN)),
+        await answerOf(await logSet2026(app)),
+      ];
+
+      const { app, client } = createAnalyticsApp();
+
+      const on = await send(app);
+      const off = await send(createAnalyticsApp({ analytics: null }).app);
+      await client.flushed(3);
+
+      expect(on.map(({ status }) => status)).toStrictEqual([200, 200, 200]);
+      expect(on).toStrictEqual(off);
+      expect(client.captured.map(({ event }) => event)).toStrictEqual([
+        "$mcp_tool_call",
+      ]);
+    });
   });
 
   it("sends the deployment's commit as the server build", async () => {

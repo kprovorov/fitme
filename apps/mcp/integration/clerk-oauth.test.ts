@@ -1,6 +1,9 @@
-import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+  UnauthorizedError,
+} from "@modelcontextprotocol/client";
+import type { VersionNegotiationMode } from "@modelcontextprotocol/client";
 import { decodeJwt } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -26,8 +29,17 @@ describe.skipIf(!secretKey)("clerk OAuth flow end to end", () => {
   const users: ClerkTestUser[] = [];
   const clients: Client[] = [];
 
-  /** Runs the OAuth flow for `user` and connects with the token it yields. */
-  const signIn = async (user: ClerkTestUser) => {
+  /**
+   * Runs the OAuth flow for `user` and connects with the token it yields, on
+   * 2026-07-28 (`auto`, tried first) or a version before it (`legacy`).
+   */
+  const signIn = async (user: ClerkTestUser, mode: VersionNegotiationMode) => {
+    const newClient = () =>
+      new Client(
+        { name: "integration", version: "0.0.0" },
+        { versionNegotiation: { mode } }
+      );
+
     if (!app) {
       throw new Error("No OAuth application.");
     }
@@ -46,9 +58,7 @@ describe.skipIf(!secretKey)("clerk OAuth flow end to end", () => {
     let error: unknown;
 
     try {
-      await new Client({ name: "integration", version: "0.0.0" }).connect(
-        transport
-      );
+      await newClient().connect(transport);
     } catch (error_) {
       error = error_;
     }
@@ -59,13 +69,13 @@ describe.skipIf(!secretKey)("clerk OAuth flow end to end", () => {
       });
     }
 
-    if (!provider.code) {
+    if (!provider.callbackParams) {
       throw new Error("The OAuth flow returned no code.");
     }
 
-    await transport.finishAuth(provider.code);
+    await transport.finishAuth(provider.callbackParams);
 
-    const client = new Client({ name: "integration", version: "0.0.0" });
+    const client = newClient();
     await client.connect(
       new StreamableHTTPClientTransport(server.url, { authProvider: provider })
     );
@@ -146,7 +156,7 @@ describe.skipIf(!secretKey)("clerk OAuth flow end to end", () => {
       throw new Error("The OAuth test users were not created.");
     }
 
-    const { client, provider } = await signIn(owner);
+    const { client, provider } = await signIn(owner, "auto");
 
     const accessToken = provider.tokens()?.access_token;
     expect({
@@ -175,9 +185,18 @@ describe.skipIf(!secretKey)("clerk OAuth flow end to end", () => {
     const plans = await callOk<PlanSummary[]>(client, "list_plans");
     expect(plans.map(({ id }) => id)).toStrictEqual([plan.id]);
 
-    const { client: otherClient } = await signIn(other);
+    const { client: otherClient } = await signIn(other, "legacy");
     const otherPlans = await callOk<PlanSummary[]>(otherClient, "list_plans");
     await callError(otherClient, "get_plan", { planId: plan.id });
-    expect(otherPlans).toStrictEqual([]);
+    // The whole flow ran on both kinds of client
+    expect({
+      otherPlans,
+      versions: [client, otherClient].map((signedIn) =>
+        signedIn.getNegotiatedProtocolVersion()
+      ),
+    }).toStrictEqual({
+      otherPlans: [],
+      versions: ["2026-07-28", "2025-11-25"],
+    });
   });
 });

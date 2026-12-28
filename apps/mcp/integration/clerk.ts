@@ -4,12 +4,12 @@ import type { AddressInfo } from "node:net";
 import { promisify } from "node:util";
 
 import { serve } from "@hono/node-server";
-import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import type {
   OAuthClientInformationMixed,
   OAuthClientMetadata,
+  OAuthClientProvider,
   OAuthTokens,
-} from "@modelcontextprotocol/sdk/shared/auth.js";
+} from "@modelcontextprotocol/client";
 
 import { createApp } from "../src/create-app.js";
 import { integrationLibrary } from "./setup.js";
@@ -329,7 +329,8 @@ export const clerkDev = (secretKey: string) => {
  */
 export class HeadlessOAuthProvider implements OAuthClientProvider {
   authorizationUrl?: URL;
-  code?: string;
+  /** The redirect's parameters: the code, and the issuer the client checks. */
+  callbackParams?: URLSearchParams;
   #codeVerifier?: string;
   #tokens?: OAuthTokens;
   readonly #app: ClerkOAuthApp;
@@ -373,9 +374,8 @@ export class HeadlessOAuthProvider implements OAuthClientProvider {
   async redirectToAuthorization(authorizationUrl: URL) {
     this.authorizationUrl = authorizationUrl;
     const callback = await this.#approve(authorizationUrl);
-    const code = callback.searchParams.get("code");
 
-    if (!code) {
+    if (!callback.searchParams.has("code")) {
       throw new Error(`Clerk redirected without a code: ${callback.search}`);
     }
 
@@ -386,7 +386,7 @@ export class HeadlessOAuthProvider implements OAuthClientProvider {
       throw new Error("Clerk returned a different OAuth state.");
     }
 
-    this.code = code;
+    this.callbackParams = callback.searchParams;
   }
 
   saveCodeVerifier(codeVerifier: string) {
