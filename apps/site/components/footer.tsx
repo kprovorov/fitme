@@ -14,7 +14,9 @@ const footerLinkClassName =
   "text-subhead text-foreground hover:text-primary inline-flex min-h-11 items-center transition-colors";
 
 const Footer = () => (
-  <footer className="bg-card w-full border-t pt-16 pb-10">
+  // Its end is the page's: it leaves room for the cookie banner while that
+  // shows, and none without the variable (components/cookie-banner.tsx)
+  <footer className="bg-card w-full border-t pt-16 pb-10 after:block after:h-(--cookie-banner-height)">
     <Container>
       <div className="flex flex-col gap-12">
         <div className="flex flex-col justify-between gap-10 lg:flex-row">

@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 
 // Figma's `Card` set (Components page): the filled card (no stroke), the
 // outlined card and the highlighted card with a lime stroke (the This Week
-// card's reached look). The card owns its padding and the gap between its
+// card's reached look). `bordered` is the site's own: filled with a thin
+// stroke, for one floating over a surface of the same color (the cookie
+// banner over the footer). The card owns its padding and the gap between its
 // blocks (`size`), and `raised` lifts one floating over a screenshot.
 const cardVariants = cva("rounded-card flex flex-col", {
   defaultVariants: { raised: false, size: "default", variant: "default" },
@@ -18,6 +20,7 @@ const cardVariants = cva("rounded-card flex flex-col", {
       sm: "gap-3 p-4",
     },
     variant: {
+      bordered: "bg-card text-card-foreground border-border border",
       default: "bg-card text-card-foreground",
       highlighted: "bg-card text-card-foreground border-primary border",
       outline: "border-border border bg-transparent",

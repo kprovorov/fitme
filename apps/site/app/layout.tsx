@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Nunito_Sans } from "next/font/google";
 
+import { CookieBanner } from "@/components/cookie-banner";
 import Footer from "@/components/footer";
 import Header from "@/components/header";
 import { siteUrl } from "@/lib/site";
@@ -70,6 +71,8 @@ const RootLayout = ({
       >
         Skip to content
       </a>
+      {/* Early, so a keyboard or screen reader reaches it before the page */}
+      <CookieBanner />
       <Header />
       <main className="flex min-h-screen w-full flex-col" id="main-content">
         {children}
