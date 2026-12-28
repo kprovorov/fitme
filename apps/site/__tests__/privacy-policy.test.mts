@@ -1,7 +1,7 @@
 // The privacy policy names every tool fitmeproject.com loads (FIT-1064): a
-// tool added to the site's layout or its browser instrumentation fails this
-// until the policy describes it, and the policy offers the way to change the
-// cookie choice.
+// tool added to the site's layout, its GTM loader or its browser
+// instrumentation fails this until the policy describes it, and the policy
+// offers the way to change the cookie choice.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -29,7 +29,13 @@ const policy = between(
   "### Use of Your Personal Data"
 );
 
-const loaded = `${read(path.join("app", "layout.tsx"))}\n${read("instrumentation-client.ts")}`;
+const loaded = [
+  path.join("app", "layout.tsx"),
+  path.join("components", "tag-manager.tsx"),
+  "instrumentation-client.ts",
+]
+  .map(read)
+  .join("\n");
 
 /** Each tool the site can load, by the import that loads it, and its name. */
 const TOOLS = [
