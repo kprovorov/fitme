@@ -9,6 +9,7 @@ import type {
   LegendListRef,
 } from "@legendapp/list/react-native";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import {
   createContext,
   use,
@@ -283,6 +284,7 @@ export const Conversation = ({
 
   const listRef = useRef<LegendListRef>(null);
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
 
   // -- Keyboard tracking --------------------------------------------------
 
@@ -318,6 +320,8 @@ export const Conversation = ({
     onViewportLaidOut,
     scrollToBottom,
   } = useConversationEnd({
+    // Only the glass header lies over the list.
+    headerInset: IS_GLASS ? headerHeight : 0,
     isAnimated: isGenerating,
     listRef,
     safeAreaBottom: insets.bottom,
