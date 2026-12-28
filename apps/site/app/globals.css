@@ -58,6 +58,9 @@
 @layer base {
   :root {
     color-scheme: dark;
+    /* Scrolling to a focused control stops above the cookie banner while it
+       shows, which sets this height (components/cookie-banner.tsx) */
+    scroll-padding-bottom: var(--cookie-banner-height, auto);
   }
   * {
     @apply border-border;
