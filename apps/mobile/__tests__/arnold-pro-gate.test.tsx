@@ -24,7 +24,7 @@ import {
   userEvent,
   waitFor,
 } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
 import { Toaster } from "~/components/ui/toast";
@@ -65,30 +65,45 @@ jest.mock("react-native-gesture-handler", () =>
   jest.requireActual("~/test-utils/gesture-handler-stub")
 );
 
+/** Every scroll to the end the Conversation asked its list for. */
+const mockScrollToEnd = jest.fn();
+
 // The list renders its rows without layout.
 jest.mock("@legendapp/list/react-native", () => {
   const { View } =
     jest.requireActual<typeof import("react-native")>("react-native");
+
+  const { useImperativeHandle } =
+    jest.requireActual<typeof import("react")>("react");
 
   return {
     LegendList: <T,>({
       data,
       keyExtractor,
       ListFooterComponent,
+      ref,
       renderItem,
     }: {
       data: readonly T[];
       keyExtractor: (item: T) => string;
       ListFooterComponent: ReactNode;
+      ref?: Ref<unknown>;
       renderItem: (info: { item: T }) => ReactNode;
-    }) => (
-      <View>
-        {data.map((item) => (
-          <View key={keyExtractor(item)}>{renderItem({ item })}</View>
-        ))}
-        {ListFooterComponent}
-      </View>
-    ),
+    }) => {
+      useImperativeHandle(ref, () => ({
+        reportContentInset: () => undefined,
+        scrollToEnd: mockScrollToEnd,
+      }));
+
+      return (
+        <View>
+          {data.map((item) => (
+            <View key={keyExtractor(item)}>{renderItem({ item })}</View>
+          ))}
+          {ListFooterComponent}
+        </View>
+      );
+    },
   };
 });
 
@@ -463,6 +478,8 @@ describe.each([
       expect(fakeArnold.sent.map(({ text }) => text)).toEqual([
         "Build me a plan",
       ]);
+      // The Conversation moves to it, wherever it was scrolled to.
+      expect(mockScrollToEnd.mock.calls).toEqual([[{ animated: true }]]);
       expect(sentAnalytics.events()).toEqual([MESSAGE_SENT]);
     });
 

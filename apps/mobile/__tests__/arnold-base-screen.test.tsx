@@ -24,7 +24,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { AccessibilityInfo, Alert } from "react-native";
 import type { AlertButton } from "react-native";
 
@@ -74,30 +74,45 @@ jest.mock("react-native-gesture-handler", () =>
   jest.requireActual("~/test-utils/gesture-handler-stub")
 );
 
+/** Every scroll to the end the Conversation asked its list for. */
+const mockScrollToEnd = jest.fn();
+
 // The list renders its rows without layout.
 jest.mock("@legendapp/list/react-native", () => {
   const { View } =
     jest.requireActual<typeof import("react-native")>("react-native");
+
+  const { useImperativeHandle } =
+    jest.requireActual<typeof import("react")>("react");
 
   return {
     LegendList: <T,>({
       data,
       keyExtractor,
       ListFooterComponent,
+      ref,
       renderItem,
     }: {
       data: readonly T[];
       keyExtractor: (item: T) => string;
       ListFooterComponent: ReactNode;
+      ref?: Ref<unknown>;
       renderItem: (info: { item: T }) => ReactNode;
-    }) => (
-      <View>
-        {data.map((item) => (
-          <View key={keyExtractor(item)}>{renderItem({ item })}</View>
-        ))}
-        {ListFooterComponent}
-      </View>
-    ),
+    }) => {
+      useImperativeHandle(ref, () => ({
+        reportContentInset: () => undefined,
+        scrollToEnd: mockScrollToEnd,
+      }));
+
+      return (
+        <View>
+          {data.map((item) => (
+            <View key={keyExtractor(item)}>{renderItem({ item })}</View>
+          ))}
+          {ListFooterComponent}
+        </View>
+      );
+    },
   };
 });
 
@@ -912,6 +927,28 @@ describe.each([
     await settle(queryClient);
 
     expect(starters()).toEqual(copy.starters);
+  });
+
+  // Where the list then rests is a simulator's to show: Jest lays nothing out.
+  it("moves the Conversation to a starter's message, and to a typed one", async () => {
+    await mount();
+
+    expect(mockScrollToEnd).not.toHaveBeenCalled();
+
+    const [first] = copy.starters;
+    await start(first ?? "");
+
+    expect(mockScrollToEnd.mock.calls).toEqual([[{ animated: true }]]);
+
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText(copy.composer), "Hi");
+    await user.press(screen.getByLabelText(copy.send));
+    await waitFor(() => {
+      expect(screen.getAllByText(FAKE_ARNOLD_REPLY)).toHaveLength(2);
+    });
+    await settle(queryClient);
+
+    expect(mockScrollToEnd).toHaveBeenCalledTimes(2);
   });
 
   it("is gone once a typed message is sent, as with a starter", async () => {
