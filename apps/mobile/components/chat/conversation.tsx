@@ -309,15 +309,13 @@ export const Conversation = ({
   // -- Auto-scroll ---------------------------------------------------------
 
   const {
+    listHandlers,
     onComposerSettled,
     onContentLaidOut,
     onKeyboardSettled,
-    onReady,
     onScrolled,
-    onScrollSettled,
     onSpacerLayout,
     onViewportLaidOut,
-    release,
     scrollToBottom,
   } = useConversationEnd({
     isAnimated: isGenerating,
@@ -526,6 +524,7 @@ export const Conversation = ({
           showOnSwipeUp
         >
           <AnimatedLegendList
+            {...listHandlers}
             animatedProps={listAnimatedProps}
             automaticallyAdjustsScrollIndicatorInsets={false}
             contentContainerStyle={LIST_CONTENT_STYLE}
@@ -547,12 +546,7 @@ export const Conversation = ({
             maintainVisibleContentPosition
             onContentSizeChange={onContentSizeChange}
             onLayout={onScrollViewLayout}
-            onMomentumScrollEnd={onScrollSettled}
-            onReady={onReady}
             onScroll={onScroll}
-            onScrollBeginDrag={release}
-            onScrollEndDrag={onScrollSettled}
-            onScrollToTop={release}
             recycleItems={false}
             ref={listRef}
             renderItem={renderItem}

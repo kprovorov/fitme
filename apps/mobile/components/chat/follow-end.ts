@@ -74,6 +74,12 @@ export const useFollowEnd = ({
   const isFollowingRef = useRef(true);
   // Until the list has placed its first messages, the placement is its own.
   const isReadyRef = useRef(false);
+  // A finger is down: the list is the User's, whether or not they drag it.
+  const isTouchedRef = useRef(false);
+  // The end moved meanwhile.
+  const isScrollOwedRef = useRef(false);
+  // A drag was let go with no target offset, so where its momentum ends says.
+  const isMomentumPendingRef = useRef(false);
   const frameRef = useRef<number | null>(null);
   const lastEventRef = useRef<NativeScrollEvent | null>(null);
   const isScreenReaderOnRef = useScreenReaderRef();
@@ -105,6 +111,12 @@ export const useFollowEnd = ({
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
 
+      if (isTouchedRef.current) {
+        isScrollOwedRef.current = true;
+
+        return;
+      }
+
       if (isFollowingRef.current && !isShort()) {
         void listRef.current?.scrollToEnd({ animated: isAnimatedRef.current });
       }
@@ -120,6 +132,7 @@ export const useFollowEnd = ({
   const follow = useCallback(
     ({ evenIfShort = false }: { evenIfShort?: boolean } = {}) => {
       isFollowingRef.current = true;
+      isMomentumPendingRef.current = false;
 
       if (evenIfShort || !isShort()) {
         void listRef.current?.scrollToEnd({ animated: true });
@@ -130,20 +143,59 @@ export const useFollowEnd = ({
 
   const release = useCallback(() => {
     isFollowingRef.current = false;
+    isMomentumPendingRef.current = false;
   }, []);
 
   /**
-   * A drag or its momentum came to rest: followed again if that's at the end.
-   * It never releases, since the list's own scrolls end here too.
+   * Following waits for a finger to lift. A scroll sent as the User starts to
+   * drag reaches the native list after the drag has begun, and carries it back
+   * to the end from under them.
    */
-  const onScrollSettled = useCallback(({ nativeEvent }: ScrollEvent) => {
-    // A flick is judged by where it will land, not where the finger left it.
-    const y = nativeEvent.targetContentOffset?.y ?? nativeEvent.contentOffset.y;
+  const onTouchStart = useCallback(() => {
+    isTouchedRef.current = true;
+  }, []);
 
-    if (distanceFromEnd(nativeEvent, y) <= END_THRESHOLD) {
+  // A drag takes the touch over, which ends it here too: by the next frame it
+  // has released the list.
+  const onTouchEnd = useCallback(() => {
+    isTouchedRef.current = false;
+
+    if (isScrollOwedRef.current) {
+      isScrollOwedRef.current = false;
+      onEndMoved();
+    }
+  }, [onEndMoved]);
+
+  const followIfAtEnd = useCallback((event: NativeScrollEvent, y: number) => {
+    if (distanceFromEnd(event, y) <= END_THRESHOLD) {
       isFollowingRef.current = true;
     }
   }, []);
+
+  /** A drag let go at the end, or flicked to land there, follows it again. */
+  const onDragEnd = useCallback(
+    ({ nativeEvent }: ScrollEvent) => {
+      const target = nativeEvent.targetContentOffset;
+
+      isMomentumPendingRef.current = target === undefined;
+      followIfAtEnd(nativeEvent, (target ?? nativeEvent.contentOffset).y);
+    },
+    [followIfAtEnd]
+  );
+
+  /**
+   * The list's own scrolls end here too, so it only counts for a drag that
+   * didn't say where it would land, and for a screen reader, which has none.
+   */
+  const onMomentumEnd = useCallback(
+    ({ nativeEvent }: ScrollEvent) => {
+      if (isMomentumPendingRef.current || isScreenReaderOnRef.current) {
+        isMomentumPendingRef.current = false;
+        followIfAtEnd(nativeEvent, nativeEvent.contentOffset.y);
+      }
+    },
+    [followIfAtEnd, isScreenReaderOnRef]
+  );
 
   /**
    * A screen reader scrolls with no drag to tell it by. With one on, an offset
@@ -170,10 +222,13 @@ export const useFollowEnd = ({
 
   return {
     follow,
+    onDragEnd,
     onEndMoved,
+    onMomentumEnd,
     onReady,
     onScrolled,
-    onScrollSettled,
+    onTouchEnd,
+    onTouchStart,
     release,
   };
 };
@@ -221,8 +276,17 @@ export const useConversationEnd = ({
     return content - spacer + getEndInset() <= viewport;
   }, [getEndInset]);
 
-  const { follow, onEndMoved, onReady, onScrolled, onScrollSettled, release } =
-    useFollowEnd({ isAnimated, isShort, listRef });
+  const {
+    follow,
+    onDragEnd,
+    onEndMoved,
+    onMomentumEnd,
+    onReady,
+    onScrolled,
+    onTouchEnd,
+    onTouchStart,
+    release,
+  } = useFollowEnd({ isAnimated, isShort, listRef });
 
   // The list only sees the `contentInset` of its first render, since
   // Reanimated then sets it on the native view, so it's told each one that
@@ -289,15 +353,23 @@ export const useConversationEnd = ({
   const scrollToBottom = useCallback(() => follow(), [follow]);
 
   return {
+    /** The list's own props. */
+    listHandlers: {
+      onMomentumScrollEnd: onMomentumEnd,
+      onReady,
+      onScrollBeginDrag: release,
+      onScrollEndDrag: onDragEnd,
+      onScrollToTop: release,
+      onTouchCancel: onTouchEnd,
+      onTouchEnd,
+      onTouchStart,
+    },
     onComposerSettled,
     onContentLaidOut,
     onKeyboardSettled,
-    onReady,
     onScrolled,
-    onScrollSettled,
     onSpacerLayout,
     onViewportLaidOut,
-    release,
     scrollToBottom,
   };
 };

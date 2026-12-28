@@ -96,7 +96,7 @@ describe("following the Conversation's end", () => {
     // LegendList makes up for a card above that shrank, with no drag.
     end.onScrolled(scrollEvent(END));
     end.onScrolled(scrollEvent(END - 116));
-    end.onScrollSettled(scrollEvent(END - 116));
+    end.onMomentumEnd(scrollEvent(END - 116));
     end.onEndMoved();
     nextFrame();
 
@@ -108,13 +108,13 @@ describe("following the Conversation's end", () => {
     scrollToEnd.mockClear();
 
     end.release();
-    end.onScrollSettled(scrollEvent(END - 400));
+    end.onDragEnd(scrollEvent(END - 400));
     end.onEndMoved();
     nextFrame();
 
     expect(scrollToEnd).not.toHaveBeenCalled();
 
-    end.onScrollSettled(scrollEvent(END - 10));
+    end.onDragEnd(scrollEvent(END - 10));
     end.onEndMoved();
     nextFrame();
 
@@ -126,11 +126,69 @@ describe("following the Conversation's end", () => {
     scrollToEnd.mockClear();
 
     end.release();
-    end.onScrollSettled(scrollEvent(END - 20, { target: END - 900 }));
+    end.onDragEnd(scrollEvent(END - 20, { target: END - 900 }));
     end.onEndMoved();
     nextFrame();
 
     expect(scrollToEnd).not.toHaveBeenCalled();
+  });
+
+  it("isn't followed again by its own scroll ending after the User let go", async () => {
+    const end = await openConversation({ isAnimated: true });
+    scrollToEnd.mockClear();
+
+    // Sent just before the drag began, it carries the list over the drag.
+    end.release();
+    end.onDragEnd(scrollEvent(END - 86, { target: END - 344 }));
+    end.onMomentumEnd(scrollEvent(END));
+    end.onEndMoved();
+    nextFrame();
+
+    expect(scrollToEnd).not.toHaveBeenCalled();
+  });
+
+  it("follows again where a drag's momentum ends, when it didn't say where", async () => {
+    const end = await openConversation();
+    scrollToEnd.mockClear();
+
+    end.release();
+    end.onDragEnd(scrollEvent(END - 300));
+    end.onMomentumEnd(scrollEvent(END));
+    end.onEndMoved();
+    nextFrame();
+
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a finger to lift, and stays released if that was a drag", async () => {
+    const end = await openConversation();
+    scrollToEnd.mockClear();
+
+    // A tap with nothing moving scrolls nothing.
+    end.onTouchStart();
+    end.onTouchEnd();
+    nextFrame();
+    end.onTouchStart();
+    end.onEndMoved();
+    nextFrame();
+
+    expect(scrollToEnd).not.toHaveBeenCalled();
+
+    // The end moved while it was down.
+    end.onTouchEnd();
+    nextFrame();
+
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+
+    // A drag takes the touch over in the same frame.
+    end.onTouchStart();
+    end.onEndMoved();
+    nextFrame();
+    end.onTouchEnd();
+    end.release();
+    nextFrame();
+
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
   });
 
   it("goes to the end and follows it again when asked to, wherever it was", async () => {
