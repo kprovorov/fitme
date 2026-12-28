@@ -21,7 +21,12 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import type { LayoutChangeEvent, ViewStyle } from "react-native";
+import type {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ViewStyle,
+} from "react-native";
 import { useKeyboardHandler } from "react-native-keyboard-controller";
 import Animated, {
   createAnimatedComponent,
@@ -42,6 +47,11 @@ import { KeyboardGestureArea } from "../tw";
 import { ArnoldToolCards } from "./cards/arnold-cards";
 import { useChatContext } from "./chat-context";
 import type { ChatContextValue } from "./chat-context";
+import {
+  END_THRESHOLD,
+  INITIAL_COMPOSER_HEIGHT,
+  useConversationEnd,
+} from "./follow-end";
 import { Message, MessageResponse, UserMessageBody } from "./message";
 import { messageText } from "./message-text";
 import { StreamingAnswer, StreamingStatus } from "./streaming-message";
@@ -235,9 +245,11 @@ const ConversationMessage = ({
  */
 const ConversationFooter = ({
   emptyState,
+  onSpacerLayout,
   spacerStyle,
 }: {
   emptyState: ReactNode;
+  onSpacerLayout: (e: LayoutChangeEvent) => void;
   spacerStyle: AnimatedStyle<ViewStyle>;
 }) => {
   const { messages, status } = useChatContext();
@@ -245,7 +257,7 @@ const ConversationFooter = ({
   return (
     <>
       <StreamingStatus />
-      <Animated.View style={spacerStyle}>
+      <Animated.View onLayout={onSpacerLayout} style={spacerStyle}>
         {!messages.length && !status && emptyState}
       </Animated.View>
     </>
@@ -264,6 +276,7 @@ export const Conversation = ({
     messages,
     isGenerating,
     onOpenAttachment,
+    sendCount,
     streamingStore,
     userMessage,
   } = useChatContext();
@@ -283,8 +296,11 @@ export const Conversation = ({
 
   // -- Layout bookkeeping --------------------------------------------------
 
-  const [composerOffsetHeight, setComposerOffsetHeight] = useState(68);
-  const composerHeight = useSharedValue(68);
+  const [composerOffsetHeight, setComposerOffsetHeight] = useState(
+    INITIAL_COMPOSER_HEIGHT
+  );
+
+  const composerHeight = useSharedValue(INITIAL_COMPOSER_HEIGHT);
   const scrollViewHeight = useSharedValue(0);
   const totalContentHeight = useSharedValue(0);
   const currentFooterHeight = useSharedValue(0);
@@ -292,9 +308,25 @@ export const Conversation = ({
 
   // -- Auto-scroll ---------------------------------------------------------
 
+  const {
+    onComposerSettled,
+    onContentLaidOut,
+    onKeyboardSettled,
+    onReady,
+    onScrolled,
+    onScrollSettled,
+    onSpacerLayout,
+    onViewportLaidOut,
+    release,
+    scrollToBottom,
+  } = useConversationEnd({
+    isAnimated: isGenerating,
+    listRef,
+    safeAreaBottom: insets.bottom,
+    sendCount,
+  });
+
   const scrollY = useSharedValue(0);
-  const lastContentHeight = useSharedValue(0);
-  const SCROLL_THRESHOLD = 50;
 
   const bottomInset = useDerivedValue(() => {
     const keyboard = Math.abs(keyboardHeight.get());
@@ -310,7 +342,7 @@ export const Conversation = ({
       return true;
     }
 
-    return maxScrollY - scrollY.get() <= SCROLL_THRESHOLD;
+    return maxScrollY - scrollY.get() <= END_THRESHOLD;
   });
 
   const shouldShowScrollButton = useDerivedValue(() => {
@@ -329,54 +361,35 @@ export const Conversation = ({
   const onScrollViewLayout = useCallback(
     (e: LayoutChangeEvent) => {
       scrollViewHeight.set(e.nativeEvent.layout.height);
+      onViewportLaidOut(e.nativeEvent.layout.height);
     },
-    [scrollViewHeight]
+    [onViewportLaidOut, scrollViewHeight]
   );
 
   const onScroll = useCallback(
-    (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.set(event.nativeEvent.contentOffset.y);
+      onScrolled(event);
     },
-    [scrollY]
+    [onScrolled, scrollY]
   );
 
   const onContentSizeChange = useCallback(
     (_width: number, height: number) => {
-      const wasAtBottom = isAtBottom.get();
-      const heightIncreased = height > lastContentHeight.get();
-
       totalContentHeight.set(height);
-      lastContentHeight.set(height);
       // Derive message-only height by subtracting the last known footer height.
       // This is stable: when the footer resizes, totalContent changes but
       // messagesOnly stays the same, breaking the feedback loop.
       messagesOnlyHeight.set(height - currentFooterHeight.get());
-
-      if (wasAtBottom && heightIncreased && listRef.current) {
-        requestAnimationFrame(() => {
-          void listRef.current?.scrollToEnd({
-            animated: true,
-            viewOffset: -bottomInset.get(),
-          });
-        });
-      }
+      onContentLaidOut(height);
     },
     [
-      bottomInset,
       currentFooterHeight,
-      isAtBottom,
-      lastContentHeight,
       messagesOnlyHeight,
+      onContentLaidOut,
       totalContentHeight,
     ]
   );
-
-  const scrollToBottom = useCallback(() => {
-    void listRef.current?.scrollToEnd({
-      animated: true,
-      viewOffset: -bottomInset.get(),
-    });
-  }, [bottomInset]);
 
   useKeyboardHandler(
     {
@@ -387,9 +400,7 @@ export const Conversation = ({
         keyboardHeightForInset.set(withTiming(e.height, { duration: 250 }));
         wasInteractive.set(false);
 
-        if (shouldScroll) {
-          scheduleOnRN(scrollToBottom);
-        }
+        scheduleOnRN(onKeyboardSettled, e.height, shouldScroll);
       },
       onInteractive: (e) => {
         "worklet";
@@ -413,7 +424,7 @@ export const Conversation = ({
         }
       },
     },
-    [scrollToBottom]
+    [onKeyboardSettled]
   );
 
   // -- Animated styles -----------------------------------------------------
@@ -471,8 +482,9 @@ export const Conversation = ({
       const h = e.nativeEvent.layout.height;
       composerHeight.set(h);
       setComposerOffsetHeight(h);
+      onComposerSettled(h);
     },
-    [composerHeight]
+    [composerHeight, onComposerSettled]
   );
 
   // -- Message rendering ---------------------------------------------------
@@ -528,13 +540,19 @@ export const Conversation = ({
             ListFooterComponent={
               <ConversationFooter
                 emptyState={emptyState}
+                onSpacerLayout={onSpacerLayout}
                 spacerStyle={footerSpacerStyle}
               />
             }
             maintainVisibleContentPosition
             onContentSizeChange={onContentSizeChange}
             onLayout={onScrollViewLayout}
+            onMomentumScrollEnd={onScrollSettled}
+            onReady={onReady}
             onScroll={onScroll}
+            onScrollBeginDrag={release}
+            onScrollEndDrag={onScrollSettled}
+            onScrollToTop={release}
             recycleItems={false}
             ref={listRef}
             renderItem={renderItem}

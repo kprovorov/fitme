@@ -50,6 +50,11 @@ export interface ChatContextValue {
   onSend: () => void;
   /** Cancels the turn that's running: Send is Stop while a turn runs. */
   onStop: () => void;
+  /**
+   * How many messages this screen has sent, counted as each send starts: a
+   * change brings the Conversation to its end, wherever it was scrolled to.
+   */
+  sendCount: number;
   setInput: (value: string) => void;
   /**
    * What Arnold is doing while a tool runs, in the App language ("Reading

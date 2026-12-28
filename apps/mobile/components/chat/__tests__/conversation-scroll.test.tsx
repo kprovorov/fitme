@@ -1,6 +1,7 @@
-import { describe, expect, it, jest } from "@jest/globals";
-import { render } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { act, render } from "@testing-library/react-native";
+import type { ReactElement, ReactNode, Ref } from "react";
+import type { LayoutChangeEvent } from "react-native";
 
 import { ChatProvider } from "../chat-context";
 import type { ChatContextValue } from "../chat-context";
@@ -12,18 +13,34 @@ interface ListProps {
     contentInset: { top: number };
   };
   contentContainerStyle: { paddingTop: number };
-  ListFooterComponent: ReactNode;
+  ListFooterComponent: ReactElement<{
+    onSpacerLayout: (event: LayoutChangeEvent) => void;
+  }>;
+  onContentSizeChange: (width: number, height: number) => void;
+  onLayout: (event: LayoutChangeEvent) => void;
+  ref?: Ref<unknown>;
 }
 
 const listProps: ListProps[] = [];
+const mockScrollToEnd = jest.fn();
+const mockReportContentInset = jest.fn();
 
-jest.mock("@legendapp/list/react-native", () => ({
-  LegendList: (props: ListProps) => {
-    listProps.push(props);
+jest.mock("@legendapp/list/react-native", () => {
+  const { useImperativeHandle } =
+    jest.requireActual<typeof import("react")>("react");
 
-    return props.ListFooterComponent;
-  },
-}));
+  return {
+    LegendList: ({ ref, ...props }: ListProps) => {
+      listProps.push(props);
+      useImperativeHandle(ref, () => ({
+        reportContentInset: mockReportContentInset,
+        scrollToEnd: mockScrollToEnd,
+      }));
+
+      return props.ListFooterComponent;
+    },
+  };
+});
 
 // Every read of a shared value outside a worklet. The list is a stand-in that
 // calls none of its callbacks, so what's left is React rendering.
@@ -122,11 +139,68 @@ const chat: ChatContextValue = {
   messages: [],
   onSend: () => undefined,
   onStop: () => undefined,
+  sendCount: 0,
   setInput: () => undefined,
   streamingStore: createStreamingStore(),
 };
 
+const conversation = (sendCount: number) => (
+  <ChatProvider value={{ ...chat, sendCount }}>
+    <Conversation emptyState={null} />
+  </ChatProvider>
+);
+
+const layoutOf = (height: number) =>
+  // SAFETY: the Conversation reads the height alone.
+  ({
+    nativeEvent: { layout: { height, width: 400, x: 0, y: 0 } },
+  }) as LayoutChangeEvent;
+
+/** Lays the list out: its messages, and the spacer filling what they leave. */
+const layOut = async (messages: number, spacer: number) => {
+  const props = listProps.at(-1);
+
+  await act(() => {
+    props?.onLayout(layoutOf(800));
+    props?.ListFooterComponent.props.onSpacerLayout(layoutOf(spacer));
+    props?.onContentSizeChange(400, messages + spacer);
+  });
+};
+
+beforeEach(() => {
+  listProps.length = 0;
+});
+
 describe("the Conversation's list", () => {
+  // Its end is the native scroll view's: over the composer (68) and the safe
+  // area (34). A list that thinks otherwise never finishes a scroll to it, and
+  // takes every tap meanwhile (FIT-948).
+  it("is told what covers its end", async () => {
+    await render(conversation(0));
+
+    expect(mockReportContentInset).toHaveBeenLastCalledWith({ bottom: 102 });
+  });
+
+  it("goes to its end once for each message sent", async () => {
+    const { rerender } = await render(conversation(0));
+    await layOut(2000, 0);
+
+    expect(mockScrollToEnd).not.toHaveBeenCalledWith({ animated: true });
+
+    await rerender(conversation(1));
+    await rerender(conversation(1));
+
+    expect(mockScrollToEnd.mock.calls).toEqual([[{ animated: true }]]);
+  });
+
+  it("doesn't move a short Conversation when a message is sent", async () => {
+    const { rerender } = await render(conversation(0));
+    await layOut(300, 398);
+    await rerender(conversation(1));
+
+    expect(mockScrollToEnd).not.toHaveBeenCalled();
+  });
+
   // Jest can't drive UIKit's scroll view, so this holds the layout that keeps
   // the resting offset at 0: why it matters is in conversation.tsx (FIT-948).
   it("keeps the room above the first message inside its content, never as a top inset", async () => {

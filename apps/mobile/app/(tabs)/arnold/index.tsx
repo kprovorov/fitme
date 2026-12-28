@@ -204,6 +204,8 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   // Sends still reading their photos: no turn exists yet, but Arnold is
   // already working on them as far as the User can tell.
   const [preparingSends, setPreparingSends] = useState(0);
+  // Counted as each send starts, so the Conversation moves to it at once.
+  const [sendCount, setSendCount] = useState(0);
   const prevStreamingTextRef = useRef<string>("");
 
   // The last send, given back to the composer when Arnold refuses it or it
@@ -636,6 +638,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       // Working as far as the User can tell while its photos are read; the
       // turn exists by the time this ends (`isRunning` takes over), or never.
       setPreparingSends((count) => count + 1);
+      setSendCount((count) => count + 1);
 
       const appended = await appendMessage(text, attachments, options).finally(
         () => {
@@ -815,6 +818,7 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     onSend,
     // Send is Stop while a turn runs.
     onStop: stop,
+    sendCount,
     sendMessage,
     sendText,
     setInput,
