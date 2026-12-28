@@ -6,6 +6,7 @@ import {
 } from "eve/experimental/harness";
 
 import { arnoldModelSelection } from "./lib/models";
+import { unsaidWeights } from "./lib/unsaid-weights";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -31,6 +32,9 @@ export default defineAgent({
       // turn's cost cap (hooks/turn-limits.ts) bounds what a big answer can
       // spend.
       createToolOutputBudgetHarness({ maxBytes: Number.POSITIVE_INFINITY }),
+      // Has the model explain a saved new Plan's empty weights when it wrote
+      // nothing beside the card.
+      unsaidWeights,
     ]),
     // Keep an ended run's data for the plan's default period. Without this,
     // eve deletes a private session's run data as soon as its run ends, and

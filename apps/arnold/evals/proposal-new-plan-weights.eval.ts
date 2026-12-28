@@ -4,10 +4,11 @@ import { z } from "zod";
 
 import {
   BENCH,
-  NUMBERS_GATE,
+  afterAccept,
   appBuild,
   proposalStubs,
   turnText,
+  weightsLine,
 } from "./fixtures";
 
 /** The Bench Press weights the user lifted, as its history answers them. */
@@ -130,14 +131,16 @@ export default defineEval({
     );
 
     // The line about setting weights in the first workout is for a user with
-    // no history: this one has lifted the Bench Press. Text written after the
-    // held call reaches the turn that goes on after Accept, so both are read
-    t.judge(
-      "The response does not tell the user that they set the plan's weights in their first workout.",
-      { on: [turnText(turn), turnText(saved)].join("\n\n") }
-    )
-      .label("no first-workout line with history")
-      .gate(NUMBERS_GATE);
+    // no history: this one has lifted the Bench Press, so it's in neither text
+    t.judge(weightsLine(turnText(turn), "unsaid"))
+      .weights.label("no first-workout line with history")
+      .gate();
+    t.judge(afterAccept(turnText(saved)))
+      .settled.label("after Accept: not still waiting")
+      .gate();
+    t.judge(weightsLine(turnText(saved), "unsaid"))
+      .weights.label("after Accept: no first-workout line")
+      .gate();
 
     t.succeeded();
   },
