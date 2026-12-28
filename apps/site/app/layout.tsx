@@ -1,7 +1,6 @@
 import { GoogleTagManager } from "@next/third-parties/google";
 
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Nunito_Sans } from "next/font/google";
@@ -76,7 +75,6 @@ const RootLayout = ({
         {children}
       </main>
       <Footer />
-      <Analytics />
       <SpeedInsights />
     </body>
   </html>
