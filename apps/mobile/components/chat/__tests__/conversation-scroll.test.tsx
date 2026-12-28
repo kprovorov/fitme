@@ -163,10 +163,15 @@ const chat: ChatContextValue = {
   streamingStore: createStreamingStore(),
 };
 
-const conversation = (sendCount: number) => (
-  <ChatProvider value={{ ...chat, sendCount }}>
-    <Conversation emptyState={null} />
-  </ChatProvider>
+// Measured on an iPhone 18 Pro (iOS 27.2).
+const HEADER = 116;
+
+const conversation = (sendCount: number, headerHeight = HEADER) => (
+  <HeaderHeightContext value={headerHeight}>
+    <ChatProvider value={{ ...chat, sendCount }}>
+      <Conversation emptyState={null} />
+    </ChatProvider>
+  </HeaderHeightContext>
 );
 
 const layoutOf = (height: number) =>
@@ -226,11 +231,7 @@ describe("the Conversation's list", () => {
   it("keeps the room above the first message inside its content, never as a top inset", async () => {
     listProps.length = 0;
 
-    await render(
-      <ChatProvider value={chat}>
-        <Conversation emptyState={null} />
-      </ChatProvider>
-    );
+    await render(conversation(0));
 
     const props = listProps.at(-1);
 
@@ -244,11 +245,7 @@ describe("the Conversation's list", () => {
   it("reads no shared value while React renders it", async () => {
     mockRenderReads.length = 0;
 
-    await render(
-      <ChatProvider value={chat}>
-        <Conversation emptyState={null} />
-      </ChatProvider>
-    );
+    await render(conversation(0));
 
     expect(mockRenderReads).toEqual([]);
   });
@@ -258,7 +255,6 @@ describe("the Conversation's list", () => {
 // -116, the header's height. Jest lays nothing out, so these hold the decision
 // alone (FIT-1436).
 describe("the end of a Conversation that nearly fills the screen", () => {
-  const HEADER = 116;
   const VIEWPORT = 874;
   const KEYBOARD = 328;
   /** The composer over the safe area, then over the keyboard. */
@@ -287,11 +283,7 @@ describe("the end of a Conversation that nearly fills the screen", () => {
     settle(() => mockKeyboardHandlers.at(-1)?.onEnd({ height }));
 
   const open = async (headerHeight = HEADER) => {
-    await render(
-      <HeaderHeightContext value={headerHeight}>
-        {conversation(0)}
-      </HeaderHeightContext>
-    );
+    await render(conversation(0, headerHeight));
     await settle(() => listProps.at(-1)?.onReady());
     // Ready before anything is laid out, which only happens here.
     mockScrollToEnd.mockClear();
