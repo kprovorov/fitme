@@ -165,7 +165,7 @@ test("a stored acceptance sets Consent Mode before GTM starts", async ({
 test.describe("with the flag off", () => {
   test.use({ cookieBanner: false });
 
-  // Proves the test above can fail too
+  // Proves the tests that nothing is asked of Google can fail
   test("GTM loads for everyone", async ({ page, visitor }) => {
     await visitor.open(page, "/");
 

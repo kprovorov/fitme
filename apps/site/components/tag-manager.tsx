@@ -34,9 +34,9 @@ gtag("consent", "default", {
  * loads Cookiebot, which sets Consent Mode itself.
  */
 const TagManager = () => {
-  const isLoading = useSyncExternalStore(onCookieChoiceChange, mayLoad, never);
+  const shouldLoad = useSyncExternalStore(onCookieChoiceChange, mayLoad, never);
 
-  if (!isLoading) {
+  if (!shouldLoad) {
     return null;
   }
 
