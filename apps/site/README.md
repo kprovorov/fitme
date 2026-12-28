@@ -5,6 +5,7 @@ Marketing site for Fitme (fitmeproject.com): landing page, plugins, MCP guide, b
 ```bash
 scripts/with-dev-env.sh Site -- pnpm dev:site   # next dev on :3001, with Infisical dev's /Site values (from the repo root)
 pnpm site build      # next build
+scripts/with-check-lock.sh pnpm site test:browser   # builds it as production and tests it in a real browser (browser-tests/)
 ```
 
 `.env.example` lists the variables it reads; their values come from Infisical `dev` `/Site` (see [Secrets](../../docs/agents/secrets.md)).

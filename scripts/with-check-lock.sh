@@ -17,6 +17,7 @@
 # FITME_CHECK_WORKERS   how many workers a test run has, and how many cores tsc
 #                       and tsgolint use (default 2): exported as
 #                       VITEST_MAX_WORKERS and GOMAXPROCS, and read by
+#                       apps/site/playwright.config.ts and
 #                       apps/mobile/jest.config.js, which also bounds each
 #                       worker's memory then. That config and
 #                       apps/arnold/vitest.config.ts also give a test 20 s

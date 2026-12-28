@@ -7,6 +7,7 @@
     "dev": "next dev --port 3001",
     "start": "next start",
     "test": "node --test \"__tests__/*.test.mts\"",
+    "test:browser": "playwright test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -40,6 +41,7 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "~19.3.0",
+    "playwright": "^1.66.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3"
   },
