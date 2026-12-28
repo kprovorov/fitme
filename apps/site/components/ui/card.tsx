@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 // card's reached look). `bordered` is the site's own: filled with a thin
 // stroke, for one floating over a surface of the same color (the cookie
 // banner over the footer). The card owns its padding and the gap between its
-// blocks (`size`), and `raised` lifts one floating over a screenshot.
+// blocks (`size`), and `raised` lifts one floating over
+// a screenshot or the page.
 const cardVariants = cva("rounded-card flex flex-col", {
   defaultVariants: { raised: false, size: "default", variant: "default" },
   variants: {

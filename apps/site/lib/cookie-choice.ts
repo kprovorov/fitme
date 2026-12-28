@@ -96,7 +96,7 @@ const saveCookieChoice = (analytics: CookieAnswer) => {
   }
 };
 
-/** Calls `listener` after each change; answers a function that stops it. */
+/** Calls `listener` after each change on this page; answers a function that stops it. */
 const onCookieChoiceChange = (listener: () => void) => {
   listeners.add(listener);
 

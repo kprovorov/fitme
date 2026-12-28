@@ -17,10 +17,21 @@ const hasToAsk = () => isCookieBannerOn() && readCookieChoice() === null;
 /** The server can't know the answer, so no page is served with the banner. */
 const never = () => false;
 
+/** Whether any of a control is on screen and below the banner's top edge. */
+const isBehind = (control: Element, banner: HTMLElement) => {
+  const { bottom, top } = control.getBoundingClientRect();
+
+  return (
+    top < window.innerHeight &&
+    bottom > window.innerHeight - banner.offsetHeight
+  );
+};
+
 /**
  * Keeps the end of the page and the focused control clear of the banner while
  * it shows: its height is `--cookie-banner-height` on <html>, which the footer
- * leaves room for and scrolling to a control stops above (app/globals.css).
+ * leaves room for and scrolling to a control stops above (app/globals.css). A
+ * control focused before the banner showed or grew over it is scrolled clear.
  */
 const leaveRoom = (banner: HTMLElement | null) => {
   if (banner === null) {
@@ -31,6 +42,17 @@ const leaveRoom = (banner: HTMLElement | null) => {
 
   const observer = new ResizeObserver(() => {
     style.setProperty("--cookie-banner-height", `${banner.offsetHeight}px`);
+
+    const focused = document.activeElement;
+
+    if (
+      focused !== null &&
+      focused !== document.body &&
+      !banner.contains(focused) &&
+      isBehind(focused, banner)
+    ) {
+      focused.scrollIntoView({ block: "nearest" });
+    }
   });
 
   observer.observe(banner);
@@ -44,7 +66,8 @@ const leaveRoom = (banner: HTMLElement | null) => {
 /**
  * Asks a Visitor with no Cookie choice about cookies (ADR 0037), over the
  * bottom of every page until they answer. It doesn't block the page or take
- * focus. Its text says what each answer does: when a tool or purpose is added,
+ * focus, and on a screen too short for it (zoomed in) it scrolls inside, so
+ * some of the page still shows between it and the header. Its text says what each answer does: when a tool or purpose is added,
  * change it and raise `COOKIE_BANNER_VERSION`.
  */
 const CookieBanner = () => {
@@ -57,7 +80,7 @@ const CookieBanner = () => {
   return (
     <section
       aria-labelledby="cookie-banner-title"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] overflow-y-auto p-3 transition duration-700 ease-out motion-reduce:transition-none sm:p-8 starting:translate-y-6 starting:opacity-0"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 max-h-[calc(100dvh-8rem)] overflow-y-auto p-3 transition duration-300 ease-out sm:p-8 starting:opacity-0 motion-safe:starting:translate-y-6"
       ref={leaveRoom}
     >
       <Card
@@ -84,7 +107,7 @@ const CookieBanner = () => {
           </p>
         </div>
         {/* The same size and style on purpose: neither answer is pushed */}
-        <div className="flex gap-3 sm:justify-end sm:px-2 sm:pb-2">
+        <div className="flex gap-3 pt-1 sm:justify-end sm:px-2 sm:pt-2 sm:pb-2">
           <Button
             className="min-w-28 flex-1 sm:flex-none"
             onClick={() => saveCookieChoice("denied")}

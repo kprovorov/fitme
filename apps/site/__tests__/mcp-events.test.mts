@@ -58,10 +58,13 @@ void test("the tracking plan's clients are exactly the setup tabs", () => {
 });
 
 void test("the tracking plan's blocks are exactly the page's snippets", () => {
+  // scrollIntoView's `block` is a scroll position, not a snippet
   const blocks = sourceFiles.flatMap((file) =>
-    [...read(file).matchAll(/\bblock(?:: |=\{?)["']([a-z_]+)["']/gu)].map(
-      ([, block]) => block
-    )
+    [
+      ...read(file).matchAll(
+        /(?<!scrollIntoView\(\{ )\bblock(?:: |=\{?)["']([a-z_]+)["']/gu
+      ),
+    ].map(([, block]) => block)
   );
 
   assert.ok(blocks.length > 0);

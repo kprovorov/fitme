@@ -17,6 +17,8 @@ const PAGES = [
   "/",
   "/privacy",
   "/blog",
+  "/blog/ai-workout-planners-vs-fixed-programs-which-helps-you-track-and-adapt-progress",
+  "/plugins",
   "/mcp",
   "/creators",
   "/with/testmike",
@@ -58,6 +60,14 @@ test.describe("with the flag off", () => {
     await visitor.open(page, "/");
 
     await expect(banner(page)).toHaveCount(0);
+
+    // Nor any room left for one
+    const room = await page.getByRole("contentinfo").evaluate((footer) => ({
+      footer: getComputedStyle(footer, "::after").height,
+      scroll: getComputedStyle(document.documentElement).scrollPaddingBottom,
+    }));
+
+    expect(room).toEqual({ footer: "0px", scroll: "auto" });
   });
 });
 
@@ -229,6 +239,12 @@ const PHONE = { height: 568, width: 320 };
 
 const DESKTOP = { height: 800, width: 1280 };
 
+/** A phone on its side, and a 1280 px wide window zoomed to 400%. */
+const SHORT = [
+  { height: 320, width: 568 },
+  { height: 256, width: 320 },
+];
+
 for (const viewport of [PHONE, DESKTOP]) {
   test.describe(`at ${viewport.width} px`, () => {
     test.use({ viewport });
@@ -292,6 +308,12 @@ for (const viewport of [PHONE, DESKTOP]) {
         .click();
       await page.waitForURL("**/privacy");
     });
+  });
+}
+
+for (const viewport of [PHONE, DESKTOP, ...SHORT]) {
+  test.describe(`at ${viewport.width} × ${viewport.height} px`, () => {
+    test.use({ viewport });
 
     test("no control is focused behind it", async ({ page, visitor }) => {
       await visitor.open(page, "/");
@@ -343,6 +365,54 @@ for (const viewport of [PHONE, DESKTOP]) {
   });
 }
 
+test("a control focused before the banner shows is moved clear of it", async ({
+  page,
+}) => {
+  // The page's scripts are held back: it shows, and works, before they run
+  const scripts = "**/_next/static/**/*.js*";
+  await page.route(scripts, () => {});
+  await page.goto("/", { waitUntil: "commit" });
+  const control = page.getByRole("main").getByText("See how it works");
+  await control.focus();
+  const before = await control.boundingBox();
+  // Playwright lets every request it still holds go on
+  await page.unroute(scripts);
+  await expect(banner(page)).toBeVisible();
+
+  const bar = await banner(page).boundingBox();
+  // It was where the banner is now
+  expect(before && bar && before.y + before.height > bar.y).toBe(true);
+  await expect(control).toBeFocused();
+  await expect
+    .poll(async () => {
+      const box = await control.boundingBox();
+
+      return box && bar && box.y + box.height < bar.y + 1;
+    })
+    .toBe(true);
+});
+
+test("the room left for the banner goes with it", async ({ page, visitor }) => {
+  const heightOf = () => page.evaluate(() => document.body.scrollHeight);
+  await visitor.open(page, "/support");
+  const asking = await heightOf();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  // Answered by keyboard: Reject, the first of the two
+  await page.keyboard.press("Space");
+  await expect(banner(page)).toHaveCount(0);
+  expect(await storedChoice(page)).toContain("denied");
+
+  await expect.poll(heightOf).toBeLessThan(asking);
+
+  const footerRoom = await page
+    .getByRole("contentinfo")
+    .evaluate((footer) => getComputedStyle(footer, "::after").height);
+
+  expect(footerRoom).toBe("0px");
+});
+
 test("both buttons work by keyboard, with a visible focus", async ({
   page,
   visitor,
@@ -379,4 +449,20 @@ test("both buttons work by keyboard, with a visible focus", async ({
   await page.keyboard.press("Enter");
   await expect(banner(page)).toHaveCount(0);
   expect(await storedChoice(page)).toContain("granted");
+});
+
+test("with storage full, the answer still closes the banner", async ({
+  context,
+  page,
+  visitor,
+}) => {
+  await context.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("The quota is exceeded", "QuotaExceededError");
+    };
+  });
+  await visitor.open(page, "/");
+  await banner(page).getByRole("button", { name: "Reject" }).click();
+
+  await expect(banner(page)).toHaveCount(0);
 });
