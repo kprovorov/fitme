@@ -47,9 +47,10 @@ node scripts/mobile-types.mjs --routes
 # The browser the web and site screenshot loop drives through the root
 # `playwright` devDependency. Cached outside the worktree, so after the first
 # worktree this is a no-op. Not fatal: only the screenshot loop and the site's
-# browser test need it.
+# browser test need it. Both the headless shell and the full Chromium, which
+# the browser test's back-button.spec.mts runs on.
 log "Playwright Chromium"
-pnpm exec playwright install chromium-headless-shell || warn "couldn't install Playwright's Chromium"
+pnpm exec playwright install chromium || warn "couldn't install Playwright's Chromium"
 
 # A thread deleted without settling never runs settle.sh, so its stack outlives
 # its worktree; sweep those before starting another one. Not fatal.

@@ -3,8 +3,8 @@
 import { expect } from "playwright/test";
 import type { Page } from "playwright/test";
 
+import { answer, choice, GTM_LOADED, gtmRequests } from "./cookies.mts";
 import { test } from "./visitor.mts";
-import type { Visitor } from "./visitor.mts";
 
 declare global {
   interface Window {
@@ -14,24 +14,6 @@ declare global {
 }
 
 test.use({ cookieBanner: true });
-
-const isGtmHost = (hostname: string) =>
-  hostname === "googletagmanager.com" ||
-  hostname.endsWith(".googletagmanager.com");
-
-/** What was asked of Google Tag Manager so far. */
-const gtmRequests = ({ requests }: Visitor) =>
-  requests
-    .filter(({ url }) => isGtmHost(url.hostname))
-    .map(({ url }) => `${url.pathname}${url.search}`);
-
-const LOADED_ONCE = ["/gtm.js?id=GTM-MADEUP"];
-
-const answer = (page: Page, name: "Accept" | "Reject") =>
-  page
-    .getByRole("region", { name: "Cookies on Fitme" })
-    .getByRole("button", { name })
-    .click();
 
 test("with no answer, nothing is asked of Google", async ({
   page,
@@ -63,7 +45,7 @@ test("Accept loads GTM once, without a page reload", async ({
     document.documentElement.dataset.samePage = "true";
   });
   await answer(page, "Accept");
-  await expect.poll(() => gtmRequests(visitor)).toEqual(LOADED_ONCE);
+  await expect.poll(() => gtmRequests(visitor)).toEqual([GTM_LOADED]);
 
   // Nor again on the next page, which the site opens without a full load
   await page.getByRole("contentinfo").getByText("Support").click();
@@ -71,34 +53,25 @@ test("Accept loads GTM once, without a page reload", async ({
   await page.waitForLoadState("networkidle");
 
   await expect(page.locator("html[data-same-page]")).toHaveCount(1);
-  expect(gtmRequests(visitor)).toEqual(LOADED_ONCE);
-});
-
-const daysAgo = (days: number) =>
-  new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-
-const accepted = (at: string) => ({
-  localStorage: {
-    "fitme.cookie-choice": JSON.stringify({
-      analytics: "granted",
-      at,
-      version: 1,
-    }),
-  },
+  expect(gtmRequests(visitor)).toEqual([GTM_LOADED]);
 });
 
 test("an acceptance already stored loads GTM on page load", async ({
   page,
   visitor,
 }) => {
-  await visitor.store(accepted(daysAgo(364)));
+  await visitor.store({
+    localStorage: choice("granted", { days: 364 }),
+  });
   await visitor.open(page, "/support");
 
-  expect(gtmRequests(visitor)).toEqual(LOADED_ONCE);
+  expect(gtmRequests(visitor)).toEqual([GTM_LOADED]);
 });
 
 test("an expired acceptance doesn't", async ({ page, visitor }) => {
-  await visitor.store(accepted(daysAgo(367)));
+  await visitor.store({
+    localStorage: choice("granted", { days: 367 }),
+  });
   await visitor.open(page, "/support");
 
   expect(gtmRequests(visitor)).toEqual([]);
@@ -160,7 +133,9 @@ test("a stored acceptance sets Consent Mode before GTM starts", async ({
   visitor,
 }) => {
   await noteDataLayer(page);
-  await visitor.store(accepted(daysAgo(1)));
+  await visitor.store({
+    localStorage: choice("granted", { days: 1 }),
+  });
   await visitor.open(page, "/");
 
   expect(await foundByGtm(page)).toEqual([CONSENT, START]);
@@ -173,7 +148,7 @@ test.describe("with the flag off", () => {
   test("GTM loads for everyone", async ({ page, visitor }) => {
     await visitor.open(page, "/");
 
-    expect(gtmRequests(visitor)).toEqual(LOADED_ONCE);
+    expect(gtmRequests(visitor)).toEqual([GTM_LOADED]);
   });
 
   test("the site sets no Consent Mode of its own", async ({

@@ -45,8 +45,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The headless shell, and the full Chromium the Back button's test needs.
       - name: Install the browser
-        run: pnpm --filter @fitme/site exec playwright install --with-deps chromium-headless-shell
+        run: pnpm --filter @fitme/site exec playwright install --with-deps chromium
 
       - name: Build the site and test it
         run: pnpm --filter @fitme/site test:browser

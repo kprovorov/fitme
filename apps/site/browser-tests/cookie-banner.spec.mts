@@ -1,16 +1,13 @@
 // Our own cookie banner (FIT-1429, ADR 0037): it asks a Visitor for their
 // Cookie choice and remembers it for 12 months.
 import { expect } from "playwright/test";
-import type { Page } from "playwright/test";
 import { z } from "zod";
 
+import { banner, daysAgo, STORAGE_KEY, storedChoice } from "./cookies.mts";
 import { test } from "./visitor.mts";
 
 // Its entrance would move it while it's measured
 test.use({ contextOptions: { reducedMotion: "reduce" }, cookieBanner: true });
-
-const banner = (page: Page) =>
-  page.getByRole("region", { name: "Cookies on Fitme" });
 
 /** One of each kind of page, a missing one too. */
 const PAGES = [
@@ -71,19 +68,12 @@ test.describe("with the flag off", () => {
   });
 });
 
-const STORAGE_KEY = "fitme.cookie-choice";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** The entry, and nothing else in it. */
 const StoredSchema = z.strictObject({
   analytics: z.enum(["denied", "granted"]),
   at: z.iso.datetime(),
   version: z.number(),
 });
-
-const storedChoice = (page: Page) =>
-  page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
 
 const answers = [
   { button: "Reject", analytics: "denied" },
@@ -133,9 +123,6 @@ test("scrolling and changing page don't answer it", async ({
   await expect(banner(page)).toBeVisible();
   expect(await storedChoice(page)).toBeNull();
 });
-
-const daysAgo = (days: number) =>
-  new Date(Date.now() - days * DAY_MS).toISOString();
 
 const choice = (
   over: { analytics?: string; at?: string; version?: number } = {}

@@ -18,6 +18,9 @@ export default defineConfig({
       // The browser finds no host but this machine, so a request the test
       // doesn't catch fails instead of reaching a service
       args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost"],
+      // Back can bring a page back as it was left, as it does for a Visitor
+      // (in the full Chromium only: browser-tests/back-button.spec.mts)
+      ignoreDefaultArgs: ["--disable-back-forward-cache"],
     },
     // A request made by a service worker could go past the test
     serviceWorkers: "block",

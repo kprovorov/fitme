@@ -23,10 +23,25 @@ const COOKIE_BANNER_VERSION = 1;
 
 const STORAGE_KEY = "fitme.cookie-choice";
 
-/** The choice a browser wouldn't store: it holds until the next page load. */
+/**
+ * The answer just given, until it's stored: for good in a browser that wouldn't
+ * store it, which holds it until the next page load.
+ */
 let unstored: CookieChoice | null = null;
 
-const listeners = new Set<() => void>();
+/** The choice this page runs on: the one PostHog and GTM were last told of. */
+let followed: CookieChoice | null = null;
+
+/** A press of "Cookie settings", and the control it was. */
+interface CookieSettingsRequest {
+  opener: HTMLElement;
+}
+
+let request: CookieSettingsRequest | null = null;
+
+const choiceListeners = new Set<() => void>();
+
+const bannerListeners = new Set<() => void>();
 
 const isCookieChoice = (value: unknown): value is CookieChoice =>
   typeof value === "object" &&
@@ -76,28 +91,132 @@ const readCookieChoice = (): CookieChoice | null => {
     : null;
 };
 
-/** Saves the Visitor's answer, dated now, and tells the page. */
-const saveCookieChoice = (analytics: CookieAnswer) => {
-  const choice: CookieChoice = {
-    analytics,
-    at: new Date().toISOString(),
-    version: COOKIE_BANNER_VERSION,
-  };
-
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
-    unstored = null;
-  } catch {
-    unstored = choice;
-  }
-
+const callAll = (listeners: ReadonlySet<() => void>) => {
   for (const listener of listeners) {
     listener();
   }
 };
 
-/** Calls `listener` after each change on this page; answers a function that stops it. */
-const onCookieChoiceChange = (listener: () => void) => {
+/**
+ * Whether a page running on `from` has to load again to follow `to`: once an
+ * acceptance was withdrawn, since GTM can't be unloaded, and once there's no
+ * choice left at all. A later acceptance than the page's own counts too: the one
+ * between them was withdrawn, and with it what PostHog knew the Visitor by.
+ */
+const needsReload = (from: CookieChoice | null, to: CookieChoice | null) =>
+  from !== null &&
+  (to === null || (from.analytics === "granted" && from.at !== to.at));
+
+/**
+ * Closes a banner opened from "Cookie settings" and has the page follow the
+ * Cookie choice as it is now. Answers whether the page has to load again.
+ */
+const follow = () => {
+  const previous = followed;
+  followed = readCookieChoice();
+  request = null;
+
+  if (previous?.at !== followed?.at) {
+    callAll(choiceListeners);
+  }
+
+  callAll(bannerListeners);
+
+  return needsReload(previous, followed);
+};
+
+const followAndReload = () => {
+  if (follow()) {
+    window.location.reload();
+  }
+};
+
+const storeAnswer = () => {
+  if (unstored === null) {
+    return;
+  }
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(unstored));
+    unstored = null;
+  } catch {
+    try {
+      // Full: the older answer mustn't come back on the next page load
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Blocked, so there's none
+    }
+  }
+};
+
+/**
+ * Takes the Visitor's answer: closes the banner, saves the answer, dated now,
+ * and has this page and every other open tab follow it, reloading them when an
+ * acceptance is withdrawn. The answer they already gave keeps its date.
+ */
+const saveCookieChoice = (analytics: CookieAnswer) => {
+  if (readCookieChoice()?.analytics !== analytics) {
+    unstored = {
+      analytics,
+      at: new Date().toISOString(),
+      version: COOKIE_BANNER_VERSION,
+    };
+  }
+
+  // Storing it is what tells the other tabs, so this one goes first: they find
+  // PostHog's consent and identifier already as this answer left them
+  const mustReload = follow();
+  storeAnswer();
+
+  if (mustReload) {
+    window.location.reload();
+  }
+};
+
+/**
+ * Opens the banner for a Visitor who may have answered already, from the
+ * control they pressed, which gets focus back once the banner closes.
+ */
+const openCookieBanner = (opener: HTMLElement) => {
+  request = { opener };
+  callAll(bannerListeners);
+};
+
+/** The press of "Cookie settings" the banner is open for, or `null`. */
+const readCookieSettingsRequest = () => request;
+
+const onStorage = ({ key }: StorageEvent) => {
+  // No key: everything was cleared
+  if (key === STORAGE_KEY || key === null) {
+    // Another tab's answer is newer than one this browser wouldn't store
+    unstored = null;
+    followAndReload();
+  }
+};
+
+const onPageShow = ({ persisted }: PageTransitionEvent) => {
+  // The browser's Back button brought the page back as it was left
+  if (persisted) {
+    followAndReload();
+  }
+};
+
+let isWatching = false;
+
+/** Notices answers given while this page wasn't the one being answered. */
+const watchOtherPages = () => {
+  if (isWatching) {
+    return;
+  }
+
+  isWatching = true;
+  followed = readCookieChoice();
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("pageshow", onPageShow);
+};
+
+const listen = (listeners: Set<() => void>, listener: () => void) => {
+  watchOtherPages();
   listeners.add(listener);
 
   return () => {
@@ -105,4 +224,23 @@ const onCookieChoiceChange = (listener: () => void) => {
   };
 };
 
-export { onCookieChoiceChange, readCookieChoice, saveCookieChoice };
+/**
+ * Calls `listener` after each change of the Cookie choice, made here, in
+ * another tab or before the page was brought back; answers a function that
+ * stops it.
+ */
+const onCookieChoiceChange = (listener: () => void) =>
+  listen(choiceListeners, listener);
+
+/** The same, and also as the banner is opened from "Cookie settings" or closed. */
+const onCookieBannerChange = (listener: () => void) =>
+  listen(bannerListeners, listener);
+
+export {
+  onCookieBannerChange,
+  onCookieChoiceChange,
+  openCookieBanner,
+  readCookieChoice,
+  readCookieSettingsRequest,
+  saveCookieChoice,
+};

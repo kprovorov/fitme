@@ -6,7 +6,11 @@ import { onCookieChoiceChange, readCookieChoice } from "@/lib/cookie-choice";
 /** The entry posthog-js keeps its own consent in, `1` or `0`: this, then the key. */
 const CONSENT_PREFIX = "__ph_opt_in_out_";
 
-const POSTHOG_ENTRY = /^(?:__)?ph_/u;
+/** What PostHog knows a Visitor by, their visit and the tab included. */
+const IDENTITY_ENTRY = /^ph_/u;
+
+/** Its own consent too. */
+const ANY_ENTRY = /^(?:__)?ph_/u;
 
 /** Whether PostHog's stored consent is already what the Visitor answered. */
 const postHogHoldsChoice = (key: string) => {
@@ -27,14 +31,14 @@ const postHogHoldsChoice = (key: string) => {
   }
 };
 
-/** Deletes what PostHog keeps in the browser's storage, its consent included. */
-const deletePostHogEntries = () => {
+/** Deletes what PostHog keeps in the browser's storage under these names. */
+const deletePostHogEntries = (names: RegExp) => {
   for (const name of ["localStorage", "sessionStorage"] as const) {
     try {
       const storage = window[name];
 
       for (const entry of Object.keys(storage)) {
-        if (POSTHOG_ENTRY.test(entry)) {
+        if (names.test(entry)) {
           storage.removeItem(entry);
         }
       }
@@ -70,6 +74,22 @@ const followCookieChoice = () => {
 };
 
 /**
+ * Follows an answer given since the page started. Accepted in another tab, this
+ * one goes on under the identifier PostHog stored there, so both count as one
+ * Visitor. That comes first, or PostHog stores this tab's own over it.
+ */
+const followNewCookieChoice = () => {
+  if (
+    readCookieChoice()?.analytics === "granted" &&
+    posthog.get_explicit_consent_status() === "granted"
+  ) {
+    posthog.persistence?.load(true);
+  }
+
+  followCookieChoice();
+};
+
+/**
  * Starts PostHog on the Visitor's Cookie choice (ADR 0037) and has it follow
  * every later answer. With none it sends and stores nothing; accepted, it sets
  * its cookie and records the visit; rejected, it counts without cookies or
@@ -85,7 +105,10 @@ const startPostHogOnCookieChoice = (
   const isSettled = postHogHoldsChoice(key);
 
   if (!isSettled) {
-    deletePostHogEntries();
+    deletePostHogEntries(ANY_ENTRY);
+  } else if (readCookieChoice()?.analytics === "denied") {
+    // Withdrawing leaves the tab's own identifier behind
+    deletePostHogEntries(IDENTITY_ENTRY);
   }
 
   posthog.init(key, {
@@ -102,7 +125,7 @@ const startPostHogOnCookieChoice = (
   }
 
   followCookieChoice();
-  onCookieChoiceChange(followCookieChoice);
+  onCookieChoiceChange(followNewCookieChoice);
 };
 
 export { startPostHogOnCookieChoice };
