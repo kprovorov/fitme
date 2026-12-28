@@ -1,5 +1,3 @@
-import { GoogleTagManager } from "@next/third-parties/google";
-
 import "./globals.css";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
@@ -8,6 +6,7 @@ import { IBM_Plex_Mono, Nunito_Sans } from "next/font/google";
 import { CookieBanner } from "@/components/cookie-banner";
 import Footer from "@/components/footer";
 import Header from "@/components/header";
+import { TagManager } from "@/components/tag-manager";
 import { siteUrl } from "@/lib/site";
 
 const nunitoSans = Nunito_Sans({
@@ -63,7 +62,7 @@ const RootLayout = ({
     className={`${nunitoSans.variable} ${plexMono.variable} motion-safe:scroll-smooth`}
     lang="en"
   >
-    <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID || ""} />
+    <TagManager />
     <body className="antialiased">
       <a
         className="bg-primary text-primary-foreground text-body-emphasized fixed -top-20 left-3 z-100 rounded-full px-4 py-2 focus:top-3"

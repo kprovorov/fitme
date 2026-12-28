@@ -29,7 +29,13 @@ const policy = between(
   "### Use of Your Personal Data"
 );
 
-const loaded = `${read(path.join("app", "layout.tsx"))}\n${read("instrumentation-client.ts")}`;
+const loaded = [
+  path.join("app", "layout.tsx"),
+  path.join("components", "tag-manager.tsx"),
+  "instrumentation-client.ts",
+]
+  .map(read)
+  .join("\n");
 
 /** Each tool the site can load, by the import that loads it, and its name. */
 const TOOLS = [
