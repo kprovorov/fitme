@@ -1,23 +1,68 @@
 import { useSyncExternalStore } from "react";
 
 /**
+ * Each hand-over's own id, counted up: the last one given out, and the last
+ * one a screen took. Neither the route's params nor the text can say that a
+ * request was taken (FIT-1437). The params come back after they're cleared:
+ * expo-router puts the ones a tab was first opened with back on its route
+ * each time a screen over it closes (`transitionEnd` in its `useScreens`).
+ * And the User may ask for the same twice.
+ */
+let lastHandOver = 0;
+let lastTakenHandOver = 0;
+
+/** The texts taken from a link, which has no id: each is sent once a run. */
+const takenLinks = new Set<string>();
+
+/**
  * How a screen hands Arnold a request: the Arnold tab with the message as
  * `initialMessage`, which the screen sends as the User's own (the plan form
- * does this). `afterPurchase` says it comes right after a purchase (the new
- * onboarding's paywall), so the screen keeps it until Arnold has taken it
- * and never answers it with a second paywall: whatever stops it going out
- * shows "Couldn't start your plan" with Try Again (FIT-1321).
+ * does this), and `handOver`, the id it's sent once by, so each call is one
+ * request, also with the same text. `afterPurchase` says it comes right after
+ * a purchase (the new onboarding's paywall), so the screen keeps it until
+ * Arnold has taken it and never answers it with a second paywall: whatever
+ * stops it going out shows "Couldn't start your plan" with Try Again
+ * (FIT-1321).
  */
 export const arnoldRequestRoute = (
   text: string,
   { afterPurchase = false }: { afterPurchase?: boolean } = {}
-) =>
-  ({
-    params: afterPurchase
-      ? { afterPurchase: "true", initialMessage: text }
-      : { initialMessage: text },
+) => {
+  lastHandOver += 1;
+  const params = { handOver: String(lastHandOver), initialMessage: text };
+
+  return {
+    params: afterPurchase ? { ...params, afterPurchase: "true" } : params,
     pathname: "/(tabs)/arnold",
-  }) as const;
+  } as const;
+};
+
+/**
+ * Takes the request the route's params hold, once: `false` for one taken
+ * before, which they still hold on every later render and mount. One with no
+ * `handOver` came from a link (a marketing Scene's).
+ */
+export const takeArnoldHandOver = (
+  handOver: string | undefined,
+  text: string
+): boolean => {
+  if (handOver === undefined) {
+    const isNew = !takenLinks.has(text);
+    takenLinks.add(text);
+
+    return isNew;
+  }
+
+  const id = Number(handOver);
+
+  if (!(id > lastTakenHandOver)) {
+    return false;
+  }
+
+  lastTakenHandOver = id;
+
+  return true;
+};
 
 /** The route param `arnoldRequestRoute` marks a request after a purchase with. */
 export const isAfterPurchaseParam = (value: string | undefined) =>
@@ -95,6 +140,53 @@ export const keepArnoldRequest = (owner: string, text: string) => {
     status: "waiting",
     text,
   });
+};
+
+/** A request handed over and not sent yet. */
+interface WaitingArnoldRequest {
+  id: number;
+  owner: string;
+  text: string;
+}
+
+/**
+ * The requests waiting to be sent, oldest first, in memory only: one handed
+ * over while a turn runs or the Conversation resumes goes out when that
+ * ends, whatever the route's params hold by then, a later request included.
+ */
+let waiting: readonly WaitingArnoldRequest[] = [];
+
+const setWaiting = (next: readonly WaitingArnoldRequest[]) => {
+  waiting = next;
+
+  for (const listener of listeners) {
+    listener();
+  }
+};
+
+/** Has `text` wait to be sent for `owner`, after what waits already. */
+export const queueArnoldRequest = (owner: string, text: string) => {
+  nextId += 1;
+  setWaiting([...waiting, { id: nextId, owner, text }]);
+};
+
+/** The next request to send for `owner`, or none. */
+export const useWaitingArnoldRequest = (owner: string) =>
+  useSyncExternalStore(subscribe, () =>
+    waiting.find((request) => request.owner === owner)
+  );
+
+/** Takes the waiting request `id` to send it, once: `false` if it's gone. */
+export const claimWaitingArnoldRequest = (id: number): boolean => {
+  const rest = waiting.filter((request) => request.id !== id);
+
+  if (rest.length === waiting.length) {
+    return false;
+  }
+
+  setWaiting(rest);
+
+  return true;
 };
 
 /** The request kept for `owner`, or none: another User's is never theirs. */
@@ -198,8 +290,19 @@ export const forgetArnoldAccess = (owner: string) => {
 export const useArnoldAccessConfirmed = (owner: string) =>
   useSyncExternalStore(subscribe, () => confirmedOwner === owner);
 
-/** On sign-out: whoever signs in next never meets either. */
-export const clearKeptArnoldRequest = () => {
+/**
+ * On sign-out: whoever signs in next never meets any of it, a request handed
+ * over that no screen had taken yet included.
+ */
+export const clearArnoldRequests = () => {
   confirmedOwner = null;
+  lastTakenHandOver = lastHandOver;
+  waiting = [];
   set(null);
+};
+
+/** For tests: a new run of the app, no link taken yet. */
+export const resetArnoldRequests = () => {
+  takenLinks.clear();
+  clearArnoldRequests();
 };

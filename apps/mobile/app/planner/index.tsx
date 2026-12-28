@@ -480,6 +480,8 @@ const PlannerScreen = () => {
 
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  // One request per form: a second tap while it closes sends nothing more.
+  const isHandedOver = useRef(false);
 
   return (
     <>
@@ -602,6 +604,11 @@ const PlannerScreen = () => {
                   label={t("planner.submit")}
                   onPress={() => {
                     void form.handleSubmit((data) => {
+                      if (isHandedOver.current) {
+                        return;
+                      }
+
+                      isHandedOver.current = true;
                       router.dismissTo(
                         arnoldRequestRoute(planRequestMessage(data, t))
                       );
