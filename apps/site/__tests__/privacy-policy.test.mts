@@ -35,7 +35,6 @@ const loaded = `${read(path.join("app", "layout.tsx"))}\n${read("instrumentation
 const TOOLS = [
   { importedFrom: "posthog-js", name: "PostHog" },
   { importedFrom: "@sentry/nextjs", name: "Sentry" },
-  { importedFrom: "@vercel/analytics", name: "Vercel Web Analytics" },
   { importedFrom: "@vercel/speed-insights", name: "Vercel Speed Insights" },
   { importedFrom: "@next/third-parties/google", name: "Google Tag Manager" },
 ];
