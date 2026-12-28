@@ -1,0 +1,62 @@
+name: Site Browser Test
+
+# The built site in a real browser (apps/site/browser-tests): what a Visitor
+# sees, what's stored and what gets sent. No secrets: the build's PostHog key
+# and GTM id are made up, and no request reaches either service.
+on:
+  pull_request:
+    paths:
+      - apps/site/**
+      # The workspace packages the site uses.
+      - packages/design-tokens/**
+      - packages/observability/**
+      - packages/typescript-config/**
+      # Versions and overrides: the site's dependencies, Node, pnpm, Playwright.
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/site-browser-test.yml
+
+permissions:
+  contents: read
+
+# A new push cancels the pull request's run still in progress.
+concurrency:
+  group: site-browser-test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browser
+        run: pnpm --filter @fitme/site exec playwright install --with-deps chromium-headless-shell
+
+      - name: Build the site and test it
+        run: pnpm --filter @fitme/site test:browser
+
+      # Opened with `pnpm exec playwright show-trace <trace.zip>`.
+      - name: Upload the failed tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-browser-test-traces
+          path: apps/site/test-results
+          if-no-files-found: ignore
+          retention-days: 7
