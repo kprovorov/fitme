@@ -20,6 +20,10 @@ A personal workout planner: a person signs up, fills in a fitness profile, build
 
 **User id**: The Clerk identifier of a User. The single key under which all User-owned data (Profile, Plans, Workouts, Conversations) is stored and authorised. _Avoid_: UUID, auth uid, sub
 
+**Visitor**: A person browsing the marketing site. The site has no sign-in, so a Visitor is never linked to a User, even when they are the same person. _Avoid_: User (for someone on the site), guest, anonymous user
+
+**Cookie choice**: A Visitor's answer to the cookie banner: accepted or rejected. A Visitor who hasn't answered has none, and can change it at any time. _Avoid_: Consent (only an accepted Cookie choice is one), opt-in, preferences, statistics
+
 ### Training
 
 **Plan**: A training programme of several Routines owned by one User, built by the User or by Arnold; a Plan doesn't record which. It always has a name and a training frequency; its goal, place, experience level and workout duration may be left unset. At most one Plan is active per User at a time. A deleted Plan is gone from the User's Plans for good; the Workouts done from it stay. _Avoid_: Archive (for deleting a Plan)
