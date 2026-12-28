@@ -33,6 +33,11 @@ const OTHER_SESSIONS = [
     file: path.join("components", "home", "every-set-counts.tsx"),
     text: "session-logging.png",
   },
+  // The browser's own name for it
+  {
+    file: path.join("lib", "posthog-cookie-choice.ts"),
+    text: "sessionStorage",
+  },
 ];
 
 const read = (file: string) => readFileSync(path.join(siteDir, file), "utf-8");
