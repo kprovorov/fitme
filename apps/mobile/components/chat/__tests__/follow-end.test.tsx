@@ -196,6 +196,7 @@ describe("following the Conversation's end", () => {
     scrollToEnd.mockClear();
 
     end.release();
+    end.onTouchStart();
     end.follow();
 
     expect(scrollToEnd.mock.calls).toEqual([[{ animated: true }]]);

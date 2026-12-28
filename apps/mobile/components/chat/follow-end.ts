@@ -133,6 +133,8 @@ export const useFollowEnd = ({
     ({ evenIfShort = false }: { evenIfShort?: boolean } = {}) => {
       isFollowingRef.current = true;
       isMomentumPendingRef.current = false;
+      // Should a touch ever end unheard, following isn't held up past this.
+      isTouchedRef.current = false;
 
       if (evenIfShort || !isShort()) {
         void listRef.current?.scrollToEnd({ animated: true });
