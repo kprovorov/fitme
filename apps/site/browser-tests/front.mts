@@ -10,7 +10,7 @@ import { gunzipSync } from "node:zlib";
 
 /** A request that was on its way to an outside service. */
 export interface CaughtRequest {
-  /** As text, unzipped; empty without one. */
+  /** As text, unzipped; empty without one, or for one that was cut off. */
   body: string;
   method: string;
   url: URL;
@@ -117,12 +117,11 @@ const startFront = async (onCaught: (request: CaughtRequest) => void) => {
       return;
     }
 
+    // Caught as it arrives: one cut off before its body is in still counts
+    const caught = { body: "", method: request.method ?? "GET", url };
+    onCaught(caught);
     const body = await buffer(request);
-    onCaught({
-      body: (isGzip(body) ? gunzipSync(body) : body).toString(),
-      method: request.method ?? "GET",
-      url,
-    });
+    caught.body = (isGzip(body) ? gunzipSync(body) : body).toString();
     await answerAsPostHog(url, response);
   };
 

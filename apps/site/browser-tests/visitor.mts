@@ -1,4 +1,4 @@
-import { expect, test as base } from "playwright/test";
+import { test as base } from "playwright/test";
 import type { Page } from "playwright/test";
 import { z } from "zod";
 
@@ -54,7 +54,7 @@ interface Stored {
 interface Visitor {
   /**
    * Opens a page in this tab and waits until PostHog has started there and
-   * read its config.
+   * the page asks for nothing more.
    */
   open: (page: Page, address: string) => Promise<void>;
   /** The same in another tab of the same browser. */
@@ -63,7 +63,9 @@ interface Visitor {
   postHogEvents: () => PostHogEvent[];
   /**
    * Every request caught so far on its way to an outside service, PostHog's
-   * config and scripts included. None of them got there.
+   * config and scripts included. None of them got there. One thing is stopped
+   * but not listed: a beacon to a host other than PostHog's, sent as a page is
+   * left.
    */
   requests: readonly CaughtRequest[];
   /**
@@ -78,6 +80,17 @@ interface Fixtures {
   front: { caught: CaughtRequest[]; origin: string };
   visitor: Visitor;
 }
+
+const open = async (page: Page, address: string) => {
+  // The quiet network is the point here: PostHog's config, and any script
+  // it starts from it (the recorder too), have landed
+  await Promise.all([
+    page.waitForResponse((response) =>
+      new URL(response.url()).pathname.startsWith(`${POSTHOG_PATH}array/`)
+    ),
+    page.goto(address, { waitUntil: "networkidle" }),
+  ]);
+};
 
 const test = base.extend<Fixtures>({
   baseURL: async ({ front }, provide) => {
@@ -119,20 +132,6 @@ const test = base.extend<Fixtures>({
     close();
   },
   visitor: async ({ context, front: { caught, origin } }, provide) => {
-    const setupRequests = () =>
-      caught.filter(
-        (request) =>
-          isPostHogSetup(request) && request.url.pathname.includes("web-vitals")
-      ).length;
-
-    const open = async (page: Page, address: string) => {
-      const before = setupRequests();
-      await page.goto(address);
-      // PostHog asks for this script once it has its config, whatever the
-      // Visitor's choice
-      await expect.poll(setupRequests).toBeGreaterThan(before);
-    };
-
     await provide({
       open,
       openTab: async (address) => {

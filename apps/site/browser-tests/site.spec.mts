@@ -1,6 +1,6 @@
 // The built site in a real browser (FIT-1427): what a Visitor sees, what's
-// stored in their browser and what leaves it. PostHog, Google and Sentry are
-// never reached (visitor.mts, front.mts).
+// stored in their browser and what leaves it. Nothing the browser sends reaches
+// PostHog, Google or Sentry (visitor.mts, front.mts).
 import { expect } from "playwright/test";
 import type { Page } from "playwright/test";
 
