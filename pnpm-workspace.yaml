@@ -127,6 +127,21 @@ patchedDependencies:
   # `fetch` option (1.22) doesn't replace it: a fetch of ours would have to wrap
   # every stream body to rename its read errors.
   eve@1.27.0: patches/eve@1.27.0.patch
+  # expo-router's NativeTabs hands the native tab bar the tab to select
+  # through `useDeferredValue` (build/native-tabs/NativeTabsView.shared.js), a
+  # low-priority render. That's fine for a tap in the tab bar, which native has
+  # already followed, but for a tab changed from JavaScript it's the only thing
+  # that moves native, and a streaming Arnold answer kept that render from ever
+  # running: "Get my plan!" closed onto the Workout tab while the router was on
+  # Arnold (FIT-1438). The patch only drops the deferral, so native is asked in
+  # the commit that moves the router. The deferral was there so a heavy tab
+  # doesn't hold up the switch (expo/expo#38841). A request older than the
+  # User's last tap in the tab bar, which must not take them back, native
+  # refuses: `rejectStaleNavStateUpdates` in apps/mobile/app/(tabs)/_layout.tsx.
+  # On a bump, make it again for the new version if that hook still defers
+  # (mobile's arnold-repeated-request "the tab a plan request opens" tests
+  # fail without it); drop it once it doesn't for a change made in JavaScript.
+  expo-router@58.1.1: patches/expo-router@58.1.1.patch
 
 # Advisories accepted for `pnpm audit`, each with its reason. Drop each line
 # once it no longer shows up.
