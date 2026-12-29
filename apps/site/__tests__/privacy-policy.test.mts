@@ -1,7 +1,6 @@
 // The privacy policy names every tool fitmeproject.com loads (FIT-1064): a
-// tool added to the site's layout, its GTM loader, its browser instrumentation
-// or what starts PostHog fails this until the policy describes it. The policy
-// also says what each Cookie choice does (ADR 0037) and offers the way to
+// new one joins TOOLS below and fails this until the policy describes it. The
+// policy also says what each Cookie choice does (ADR 0037) and offers the way to
 // change it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

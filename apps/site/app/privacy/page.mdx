@@ -157,23 +157,23 @@ When You visit fitmeproject.com, the website uses the tools below. The website h
 
 **Cookie banner**
 
-On Your first visit, the website asks whether You accept or reject cookies. It asks everyone, wherever they are. The banner is the website's own: it keeps Your answer, its date and the version of the banner in Your browser's local storage. Your answer lasts 12 months; then the website asks again. It asks sooner if We add a tool or a purpose that the banner did not mention.
+On Your first visit, wherever You are, the website asks whether You accept or reject cookies. If You already rejected them in the banner the website had before this one, that answer still counts and You are not asked again. The banner is the website's own: it keeps Your answer, its date and the version of the banner in Your browser's local storage. Your answer lasts 12 months; then the website asks again. It asks sooner if We add a tool or a purpose that the banner did not mention.
 
 When You accept, PostHog records it, with the date and the version of the banner, under the random identifier it gives Your browser (see below). This is Our proof of Your consent. We keep the text of every version.
 
 **Analytics (PostHog)**
 
-The website sends analytics to PostHog, the same service in the United States that the app's analytics use. Nothing about Your visit is sent to it before You answer the cookie banner. After that, PostHog records:
+The website sends analytics to PostHog, the same service in the United States that the app's analytics use. Before You answer the cookie banner, Your browser only fetches PostHog's settings and scripts, and PostHog records nothing about Your visit. After that, it records:
 
 - The pages You visit, the page You came from, and campaign details in the page address (such as utm_source)
 - What You click, including which App Store link You used and where on the page it was, and, on the MCP guide, which setup tab You chose and which code block You copied (never the code itself)
-- How fast pages load
+- How long You stay on a page and how fast pages load
 - Your browser, operating system, device type and screen size
 - An approximate location (country and city) worked out from Your IP address, which PostHog discards before it stores an event
 
 If You accept, PostHog also stores a random identifier in a cookie and in Your browser's storage, so that it recognizes You when You come back. PostHog's cookie lasts 365 days. If Your answer has run out when You come back, the website deletes the cookie and the identifier before it asks again. PostHog also records Your session: a replay of the pages as You saw them with Your mouse movements, scrolling and clicks, the messages Your browser's console shows, and where You click and how far You scroll, for heatmaps.
 
-If You reject, PostHog sets no cookie and stores no identifier. It only stores Your refusal and its time in Your browser. There is no recording and no heatmaps. PostHog still counts page views, clicks and how fast pages load, without cookies: it groups a day's events by a one-way hash of Your IP address and browser details that changes every day, and keeps neither.
+If You reject, PostHog sets no cookie and stores no identifier. It only stores Your refusal and its time in Your browser, and updates that time when You open a page. There is no recording and no heatmaps. PostHog still counts page views, clicks and how fast pages load, without cookies, and how long You stay on each page. It groups a day's events by a one-way hash of Your IP address and browser details that changes every day, and keeps neither.
 
 **Performance and errors**
 
