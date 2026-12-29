@@ -2,9 +2,7 @@ import { posthog } from "posthog-js";
 import type { PostHogConfig } from "posthog-js";
 
 import { onCookieChoiceChange, readCookieChoice } from "@/lib/cookie-choice";
-
-/** The entry posthog-js keeps its own consent in, `1` or `0`: this, then the key. */
-const CONSENT_PREFIX = "__ph_opt_in_out_";
+import { postHogConsentEntry } from "@/lib/posthog-key";
 
 /** What PostHog knows a Visitor by, their visit and the tab included. */
 const IDENTITY_ENTRY = /^ph_/u;
@@ -22,7 +20,7 @@ const postHogHoldsChoice = (key: string) => {
 
   try {
     return (
-      localStorage.getItem(`${CONSENT_PREFIX}${key}`) ===
+      localStorage.getItem(postHogConsentEntry(key)) ===
       (choice.analytics === "granted" ? "1" : "0")
     );
   } catch {

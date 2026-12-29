@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   answer,
   banner,
+  blockStorage,
   browse,
   choice,
   footerLink,
@@ -289,13 +290,7 @@ test("with storage blocked, Accept to Reject leaves nothing running", async ({
   page,
   visitor,
 }) => {
-  await context.addInitScript(() => {
-    Object.defineProperty(window, "localStorage", {
-      get: () => {
-        throw new DOMException("Access is denied", "SecurityError");
-      },
-    });
-  });
+  await blockStorage(context);
   await visitor.open(page, "/support");
   await answer(page, "Accept");
   await expect.poll(() => gtmRequests(visitor)).toEqual([GTM_LOADED]);

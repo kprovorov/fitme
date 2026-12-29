@@ -9,8 +9,10 @@ const STORAGE_KEY = "fitme.cookie-choice";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const daysAgo = (days: number) =>
-  new Date(Date.now() - days * DAY_MS).toISOString();
+/** In milliseconds, as PostHog and Cookiebot date an answer. */
+const timeAgo = (days: number) => Date.now() - days * DAY_MS;
+
+const daysAgo = (days: number) => new Date(timeAgo(days)).toISOString();
 
 /** A Cookie choice as the browser holds it, for `visitor.store`. */
 const choice = (
@@ -68,6 +70,43 @@ const postHogEntries = (page: Page) =>
     )
   );
 
+const KNOWN_ID = "019b0000-0000-7000-8000-000000000001";
+
+const identity = JSON.stringify({
+  $device_id: KNOWN_ID,
+  $user_state: "anonymous",
+  distinct_id: KNOWN_ID,
+});
+
+/** What PostHog keeps in the browser of a Visitor who accepted. */
+const accepted = {
+  cookies: { ph_phc_madeup_posthog: encodeURIComponent(identity) },
+  localStorage: {
+    __ph_opt_in_out_phc_madeup: "1",
+    ph_phc_madeup_posthog: identity,
+  },
+};
+
+/**
+ * Leaves the site, then comes back in another tab. PostHog sends what it still
+ * holds as a page is left, so once it has started there, everything is out.
+ */
+const comeBack = async (page: Page, visitor: Visitor) => {
+  await page.goto("about:blank");
+
+  return await visitor.openTab("/creators");
+};
+
+/** A browser that blocks storage throws on `localStorage` itself. */
+const blockStorage = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get: () => {
+        throw new DOMException("Access is denied", "SecurityError");
+      },
+    });
+  });
+
 /** The events sent to PostHog; with `after`, only those after that many. */
 const names = (visitor: Visitor, after = 0) =>
   visitor
@@ -109,15 +148,19 @@ const gtmRequests = ({ requests }: Visitor) =>
 const GTM_LOADED = "/gtm.js?id=GTM-MADEUP";
 
 export {
+  accepted,
   answer,
   banner,
+  blockStorage,
   browse,
   choice,
+  comeBack,
   daysAgo,
   footerLink,
   gtmRequests,
   GTM_LOADED,
   ids,
+  KNOWN_ID,
   markedPage,
   markPage,
   names,
@@ -127,4 +170,5 @@ export {
   postHogEntries,
   STORAGE_KEY,
   storedChoice,
+  timeAgo,
 };

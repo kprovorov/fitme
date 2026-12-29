@@ -1,13 +1,15 @@
 // PostHog follows the Cookie choice (FIT-1430, ADR 0037): what it stores in a
 // Visitor's browser and what it sends, before an answer and after each one.
 import { expect } from "playwright/test";
-import type { Page } from "playwright/test";
 
 import {
+  accepted,
   answer,
   browse,
   choice,
+  comeBack,
   ids,
+  KNOWN_ID,
   names,
   optIns,
   postHogCookies,
@@ -17,33 +19,6 @@ import { test } from "./visitor.mts";
 import type { Visitor } from "./visitor.mts";
 
 test.use({ cookieBanner: true });
-
-const KNOWN_ID = "019b0000-0000-7000-8000-000000000001";
-
-const identity = JSON.stringify({
-  $device_id: KNOWN_ID,
-  $user_state: "anonymous",
-  distinct_id: KNOWN_ID,
-});
-
-/** What PostHog keeps in the browser of a Visitor who accepted. */
-const accepted = {
-  cookies: { ph_phc_madeup_posthog: encodeURIComponent(identity) },
-  localStorage: {
-    __ph_opt_in_out_phc_madeup: "1",
-    ph_phc_madeup_posthog: identity,
-  },
-};
-
-/**
- * Leaves the site, then comes back in another tab. PostHog sends what it still
- * holds as a page is left, so once it has started there, everything is out.
- */
-const comeBack = async (page: Page, visitor: Visitor) => {
-  await page.goto("about:blank");
-
-  return await visitor.openTab("/creators");
-};
 
 const heatmapData = (visitor: Visitor) =>
   visitor

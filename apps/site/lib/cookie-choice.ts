@@ -1,3 +1,8 @@
+import {
+  deleteCookiebotCookie,
+  readCookiebotRejection,
+} from "@/lib/cookiebot-answer";
+
 /**
  * The Cookie choice (GLOSSARY.md, ADR 0037): a Visitor's answer to our cookie
  * banner, kept in their browser for 12 months. This module is the only one that
@@ -21,6 +26,12 @@ interface CookieChoice {
  * it.
  */
 const COOKIE_BANNER_VERSION = 1;
+
+/**
+ * The version of our banner a rejection from Cookiebot counts for: it covers what the site
+ * used back then, so a later version asks those Visitors again too.
+ */
+const CARRIED_OVER_VERSION = 1;
 
 const STORAGE_KEY = "fitme.cookie-choice";
 
@@ -185,6 +196,42 @@ const openCookieBanner = (opener: HTMLElement) => {
   callAll(bannerListeners);
 };
 
+/** Whether our entry is there at all, a choice that's no longer valid too. */
+const hasEntry = () => {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Takes over what the Visitor answered in Cookiebot, before anything reads the
+ * Cookie choice. A rejection becomes theirs, with its own date where there is
+ * one. One over 12 months old, an acceptance and consent Cookiebot implied
+ * leave them with none, so the banner asks. Cookiebot's cookie is deleted
+ * whatever it holds.
+ *
+ * Only for a Visitor who never answered our banner: PostHog stores a refusal
+ * after our Reject too, and dates it anew on every page load, so it would bring
+ * back a choice that has run out.
+ */
+const carryOverCookiebotAnswer = (postHogKey: string) => {
+  const rejection = hasEntry() ? null : readCookiebotRejection(postHogKey);
+  deleteCookiebotCookie();
+
+  if (rejection === null) {
+    return;
+  }
+
+  const at = rejection.at ?? new Date().toISOString();
+
+  if (isCurrent(at)) {
+    unstored = { analytics: "denied", at, version: CARRIED_OVER_VERSION };
+    storeAnswer();
+  }
+};
+
 /** The press of "Cookie settings" the banner is open for, or `null`. */
 const readCookieSettingsRequest = () => settingsRequest;
 
@@ -240,6 +287,7 @@ const onCookieBannerChange = (listener: () => void) =>
   listen(bannerListeners, listener);
 
 export {
+  carryOverCookiebotAnswer,
   onCookieBannerChange,
   onCookieChoiceChange,
   openCookieBanner,
