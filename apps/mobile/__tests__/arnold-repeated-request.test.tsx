@@ -19,8 +19,9 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router, Stack } from "expo-router";
 import { navigationRef } from "expo-router/build/global-state/navigationRef";
 import { CommonActions } from "expo-router/react-navigation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Text } from "react-native";
+import type * as ReactNativeScreens from "react-native-screens";
 
 import TabsLayout from "~/app/(tabs)/_layout";
 import ArnoldLayout from "~/app/(tabs)/arnold/_layout";
@@ -48,6 +49,47 @@ import { signInAs } from "~/test-utils/signed-in-user";
 jest.mock("~/hooks/stacked-layout", () => ({
   useStackedLayout: () => false,
 }));
+
+/** The tab native was asked for in a commit, and the router's in that commit. */
+interface TabCommit {
+  asked: string;
+  tab: string | undefined;
+}
+
+const mockTabCommits: TabCommit[] = [];
+
+// The real native tab host, recording what each commit asks it to select.
+jest.mock("react-native-screens", () => {
+  const actual = jest.requireActual<typeof ReactNativeScreens>(
+    "react-native-screens"
+  );
+
+  const { useLayoutEffect } =
+    jest.requireActual<typeof import("react")>("react");
+
+  return {
+    ...actual,
+    Tabs: {
+      ...actual.Tabs,
+      Host: (props: ComponentProps<typeof ReactNativeScreens.Tabs.Host>) => {
+        // Read here: expo-router is still loading when it asks for this module.
+        const { useSegments } =
+          jest.requireActual<typeof import("expo-router")>("expo-router");
+
+        const [root, tab] = useSegments();
+
+        useLayoutEffect(() => {
+          mockTabCommits.push({
+            asked: props.navStateRequest.selectedScreenKey,
+            tab: root === "(tabs)" ? tab : undefined,
+          });
+        });
+
+        return <actual.Tabs.Host {...props} />;
+      },
+    },
+  };
+});
 
 // There is no app manifest under Jest to read the scheme from.
 jest.mock("expo-linking", () => ({
@@ -280,6 +322,7 @@ const sentDays = () =>
   );
 
 beforeEach(() => {
+  mockTabCommits.length = 0;
   storage.clearAll();
   backend.reset();
   fakeClerk.setUser({ id: FAKE_USER_ID });
@@ -393,6 +436,58 @@ describe("a Pro User's plan request", () => {
     await answered(3);
 
     expect(sentDays()).toEqual([2, 2, 4]);
+  });
+});
+
+describe("the tab a plan request opens", () => {
+  beforeEach(() => {
+    fakeRevenueCat.setPro("renewing");
+  });
+
+  /** What native was asked for in each commit with the router on Arnold. */
+  const askedOnArnold = () =>
+    mockTabCommits.flatMap(({ asked, tab }) => (tab === "arnold" ? asked : []));
+
+  // expo-router asked native in a later, low-priority render, which a
+  // streaming answer kept from ever running, so the app stayed on the Workout
+  // tab (FIT-1438). Jest runs that render as soon as it can, so what shows it
+  // is the commit before: the router on Arnold, native still asked for Home.
+  it("is asked of native in the commit that moves the router, also while Arnold answers", async () => {
+    await launch();
+
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_plans", output: [] },
+      { narration: "Looking at your plans" }
+    );
+
+    await askForPlan(2);
+    await until(() => screen.queryByText(/Looking at your plans/u) !== null);
+    await tapTab("(home)/index");
+    mockTabCommits.length = 0;
+    await askForPlan(4);
+
+    expect(new Set(askedOnArnold())).toEqual(new Set(["arnold"]));
+    expect(sentDays()).toEqual([2]);
+
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+    await answered(2);
+
+    expect(sentDays()).toEqual([2, 4]);
+  });
+
+  it("is asked of native in that commit when he's idle", async () => {
+    await launch();
+    mockTabCommits.length = 0;
+    await askForPlan(2);
+
+    expect(new Set(askedOnArnold())).toEqual(new Set(["arnold"]));
+
+    await answered(1);
+
+    expect(sentDays()).toEqual([2]);
   });
 });
 
