@@ -21,9 +21,9 @@ interface CookieChoice {
 }
 
 /**
- * The banner's version. It goes up only when the site adds a tool or purpose
- * the banner has to name, which asks every Visitor again; a wording fix keeps
- * it.
+ * The banner's version. It goes up whenever the site adds a tool or purpose,
+ * which asks every Visitor again, even when the banner's text stays as it is:
+ * only the privacy policy names the tools. A wording fix keeps it.
  */
 const COOKIE_BANNER_VERSION = 1;
 

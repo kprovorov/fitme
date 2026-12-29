@@ -46,7 +46,7 @@ test("the banner says what each answer does, word for word", async ({
   await visitor.open(page, "/");
 
   await expect(banner(page).getByRole("paragraph")).toHaveText(
-    "If you accept, we use PostHog cookies to recognize you when you come back and record your visit: the pages you see, your clicks and scrolling. Google Tag Manager loads too. If you reject, we only count page views, clicks and how fast pages load, without cookies. Privacy Policy"
+    "If you accept, we use cookies to recognize you when you come back and record your visit. If you reject, we only measure how the site is used, without cookies. Privacy Policy"
   );
   // No close button: these are all its controls
   await expect(banner(page).getByRole("button")).toHaveText([
@@ -137,12 +137,12 @@ for (const [name, stored] of Object.entries(askAgain)) {
   });
 }
 
-/** Notes on <html> the moment the banner's text is anywhere on a page. */
+/** Notes on <html> the moment the banner is anywhere on a page. */
 const watchForBanner = () => {
   new MutationObserver(() => {
     const root = document.documentElement;
 
-    if (root?.textContent?.includes("Cookies on Fitme")) {
+    if (root?.querySelector("[aria-label='Cookies on Fitme']")) {
       root.dataset.sawBanner = "true";
     }
   }).observe(document, { childList: true, subtree: true });
@@ -257,6 +257,32 @@ for (const viewport of [PHONE, DESKTOP]) {
       expect(accept).toEqual(reject);
     });
 
+    test("the buttons are beside the text, or under it on a phone", async ({
+      page,
+      visitor,
+    }) => {
+      await visitor.open(page, "/");
+      const text = await banner(page).getByRole("paragraph").boundingBox();
+
+      const button = await banner(page)
+        .getByRole("button", { name: "Reject" })
+        .boundingBox();
+
+      if (text === null || button === null) {
+        throw new Error("The banner isn't on the page");
+      }
+
+      const isBeside =
+        button.x >= text.x + text.width && button.y < text.y + text.height;
+
+      const isUnder = button.y >= text.y + text.height;
+
+      expect({ isBeside, isUnder }).toEqual({
+        isBeside: viewport === DESKTOP,
+        isUnder: viewport === PHONE,
+      });
+    });
+
     test("the page behind it can be scrolled, read to its end and used", async ({
       page,
       visitor,
@@ -280,6 +306,28 @@ for (const viewport of [PHONE, DESKTOP]) {
   });
 }
 
+for (const viewport of [PHONE, { height: 1024, width: 768 }]) {
+  test.describe(`on a ${viewport.width} px touch screen`, () => {
+    test.use({ hasTouch: true, isMobile: true, viewport });
+
+    test("the buttons are tall enough for a finger", async ({
+      page,
+      visitor,
+    }) => {
+      await visitor.open(page, "/");
+
+      for (const { button } of answers) {
+        // oxlint-disable-next-line eslint/no-await-in-loop
+        const box = await banner(page)
+          .getByRole("button", { name: button })
+          .boundingBox();
+
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+  });
+}
+
 for (const viewport of [PHONE, DESKTOP, ...SHORT]) {
   test.describe(`at ${viewport.width} × ${viewport.height} px`, () => {
     test.use({ viewport });
@@ -299,7 +347,7 @@ for (const viewport of [PHONE, DESKTOP, ...SHORT]) {
           const active = document.activeElement;
 
           const bar = document.querySelector(
-            "section[aria-labelledby=cookie-banner-title]"
+            "section[aria-label='Cookies on Fitme']"
           );
 
           if (active === null || active === document.body || bar === null) {

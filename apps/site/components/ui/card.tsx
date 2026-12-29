@@ -19,6 +19,7 @@ const cardVariants = cva("rounded-card flex flex-col", {
       default: "gap-6 p-6 sm:p-8",
       lg: "gap-8 p-6 sm:p-12",
       sm: "gap-3 p-4",
+      xs: "gap-3 px-4 py-3 sm:gap-5",
     },
     variant: {
       bordered: "bg-card text-card-foreground border-border border",

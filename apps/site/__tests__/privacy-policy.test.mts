@@ -78,6 +78,7 @@ void test("the policy says what a rejection stores and what's still counted", ()
     website,
     /still counts page views, clicks and how fast pages load, without cookies/u
   );
+  assert.match(website, /how long You stay on each page/u);
   assert.match(website, /no recording and no heatmaps/u);
 });
 

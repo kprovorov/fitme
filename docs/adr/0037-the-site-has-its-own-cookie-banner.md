@@ -22,13 +22,14 @@ The evidence, legal sources included: `docs/research/custom-cookie-banner.md`.
 ## Consequences
 
 - **One Cookie choice covers everything**: PostHog's cookie, session replay and GTM. The first advertising tag needs a second choice, "Marketing", and every Visitor is asked again.
-- **Nothing goes into GTM without checking the banner and the privacy policy first.** A tag added there goes live with no code review, and the banner's text has to stay true. Consent Mode is set before GTM loads, with analytics granted and advertising denied.
-- **A Visitor who rejects is still counted**, without cookies: page views, clicks and how fast pages load, but no replay and no heatmaps. The banner and the privacy policy both say so. Whether this needs consent too isn't settled, and a lawyer should confirm it.
+- **The banner names no tool.** It says in two sentences what each answer means and links to the privacy policy, the only place that names PostHog and GTM and lists what is measured. So that policy has to stay complete, and the link to it stays in the banner.
+- **Nothing goes into GTM without checking the banner and the privacy policy first.** A tag added there goes live with no code review, the policy has to name it and the banner's text has to stay true. Consent Mode is set before GTM loads, with analytics granted and advertising denied.
+- **A Visitor who rejects is still counted**, without cookies: page views, clicks, time on page and how fast pages load, but no replay and no heatmaps. The banner says that we still measure how the site is used, and the privacy policy lists what. Whether this needs consent too isn't settled, and a lawyer should confirm it.
 - **A Visitor who ignores the banner isn't counted in PostHog at all.** The banner doesn't block the page, so PostHog's numbers are always lower than the real traffic.
 - **Sentry and Vercel Speed Insights run for everyone**, whatever the choice. Vercel Web Analytics is removed.
 - **Every Visitor sees the banner**, wherever they are. There is no location check, so every page stays static.
-- **A Cookie choice lasts 12 months**, accepted or rejected. A new tool or purpose asks again sooner, a wording fix doesn't.
+- **A Cookie choice lasts 12 months**, accepted or rejected. A new tool or purpose asks again sooner, even if the banner's text stays the same; a wording fix doesn't.
 - **Our stored choice is the source of truth and PostHog follows it.** Clearing PostHog's own consent leaves its identifier behind, so an expired choice has to delete that identifier too.
-- **There is no consent database.** The proof is the event PostHog records on Accept, with its date and the banner's version, and Git holds the text of each version. PostHog keeps events for 24 months. If that is ever cut below 12, the proof expires before the choice does.
+- **There is no consent database.** The proof is the event PostHog records on Accept, with its date and the banner's version, and Git holds the text of each version, with the privacy policy it links to. PostHog keeps events for 24 months. If that is ever cut below 12, the proof expires before the choice does.
 - **Switching from Accept to Reject reloads the page**, because GTM can't be unloaded. Data already collected stays.
 - **At the switch, old rejections carry over and old acceptances don't.** Those Visitors are asked again.
