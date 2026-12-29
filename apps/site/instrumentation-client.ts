@@ -4,6 +4,7 @@ import { posthog } from "posthog-js";
 import type { PostHogConfig } from "posthog-js";
 
 import { isCookieBannerOn } from "@/lib/cookie-banner-flag";
+import { carryOverCookiebotAnswer } from "@/lib/cookie-choice";
 import { followCookiebotConsent } from "@/lib/cookie-consent";
 import { startPostHogOnCookieChoice } from "@/lib/posthog-cookie-choice";
 import { postHogKey } from "@/lib/posthog-key";
@@ -12,6 +13,11 @@ import { ignoredBrowserErrors, ignoredScriptUrls } from "@/lib/sentry-filters";
 // Product analytics only from a production deployment. A posthog-js call made
 // without init does nothing (its warning is debug-only).
 const posthogKey = postHogKey();
+
+if (isCookieBannerOn()) {
+  // First: PostHog, GTM and the banner all go by the Cookie choice
+  carryOverCookiebotAnswer(posthogKey);
+}
 
 if (posthogKey !== "") {
   const config: Partial<PostHogConfig> = {
