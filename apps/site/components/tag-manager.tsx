@@ -4,11 +4,9 @@ import { GoogleTagManager } from "@next/third-parties/google";
 import Script from "next/script";
 import { useSyncExternalStore } from "react";
 
-import { isCookieBannerOn } from "@/lib/cookie-banner-flag";
 import { onCookieChoiceChange, readCookieChoice } from "@/lib/cookie-choice";
 
-const mayLoad = () =>
-  !isCookieBannerOn() || readCookieChoice()?.analytics === "granted";
+const mayLoad = () => readCookieChoice()?.analytics === "granted";
 
 /** A page served with GTM would contact Google before anyone has answered. */
 const never = () => false;
@@ -30,8 +28,7 @@ gtag("consent", "default", {
 /**
  * Loads Google Tag Manager for a Visitor who accepted cookies (ADR 0037): as
  * they accept, or on page load when their Cookie choice says so. It can't be
- * unloaded again. While Cookiebot asks, it loads for everyone, since it's what
- * loads Cookiebot, which sets Consent Mode itself.
+ * unloaded again.
  */
 const TagManager = () => {
   const shouldLoad = useSyncExternalStore(onCookieChoiceChange, mayLoad, never);
@@ -43,7 +40,7 @@ const TagManager = () => {
   return (
     <>
       {/* First: scripts run in the order they're rendered here */}
-      {isCookieBannerOn() && <Script id="consent-mode">{CONSENT_MODE}</Script>}
+      <Script id="consent-mode">{CONSENT_MODE}</Script>
       <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID || ""} />
     </>
   );

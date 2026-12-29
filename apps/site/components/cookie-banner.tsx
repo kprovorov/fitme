@@ -5,7 +5,6 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { isCookieBannerOn } from "@/lib/cookie-banner-flag";
 import {
   onCookieBannerChange,
   readCookieChoice,
@@ -13,7 +12,7 @@ import {
   saveCookieChoice,
 } from "@/lib/cookie-choice";
 
-const hasToAsk = () => isCookieBannerOn() && readCookieChoice() === null;
+const hasToAsk = () => readCookieChoice() === null;
 
 /** The server can't know the answer, so no page is served with the banner. */
 const never = () => false;

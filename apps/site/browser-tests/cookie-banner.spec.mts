@@ -13,7 +13,7 @@ import {
 import { test } from "./visitor.mts";
 
 // Its entrance would move it while it's measured
-test.use({ contextOptions: { reducedMotion: "reduce" }, cookieBanner: true });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 /** One of each kind of page, a missing one too. */
 const PAGES = [
@@ -54,24 +54,6 @@ test("the banner says what each answer does, word for word", async ({
     "Accept",
   ]);
   await expect(banner(page).getByRole("link")).toHaveText(["Privacy Policy"]);
-});
-
-test.describe("with the flag off", () => {
-  test.use({ cookieBanner: false });
-
-  test("there's no banner", async ({ page, visitor }) => {
-    await visitor.open(page, "/");
-
-    await expect(banner(page)).toHaveCount(0);
-
-    // Nor any room left for one
-    const room = await page.getByRole("contentinfo").evaluate((footer) => ({
-      footer: getComputedStyle(footer, "::after").height,
-      scroll: getComputedStyle(document.documentElement).scrollPaddingBottom,
-    }));
-
-    expect(room).toEqual({ footer: "0px", scroll: "auto" });
-  });
 });
 
 /** The entry, and nothing else in it. */

@@ -76,11 +76,6 @@ interface Visitor {
 }
 
 interface Fixtures {
-  /**
-   * Whether our own cookie banner is on, as it isn't on the live site yet
-   * (`lib/cookie-banner-flag.ts`): `test.use({ cookieBanner: true })`.
-   */
-  cookieBanner: boolean;
   /** The site's address for this test, and what was caught there. */
   front: { caught: CaughtRequest[]; origin: string };
   visitor: Visitor;
@@ -101,13 +96,7 @@ const test = base.extend<Fixtures>({
   baseURL: async ({ front }, provide) => {
     await provide(front.origin);
   },
-  context: async ({ context, cookieBanner, front }, provide) => {
-    if (cookieBanner) {
-      await context.addInitScript(() => {
-        window.fitmeCookieBanner = true;
-      });
-    }
-
+  context: async ({ context, front }, provide) => {
     // PostHog drops every event from a browser that looks automated, so
     // "nothing was sent" would hold whatever the site does. The device's user
     // agent (playwright.config.ts) hides the rest.
@@ -131,7 +120,6 @@ const test = base.extend<Fixtures>({
     );
     await provide(context);
   },
-  cookieBanner: [false, { option: true }],
   // oxlint-disable-next-line eslint/no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern.
   front: async ({}, provide) => {
     const caught: CaughtRequest[] = [];

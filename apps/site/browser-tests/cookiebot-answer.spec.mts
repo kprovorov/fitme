@@ -26,8 +26,6 @@ import {
 } from "./cookies.mts";
 import { test } from "./visitor.mts";
 
-test.use({ cookieBanner: true });
-
 /** Cookiebot's cookie the way its script writes it. */
 const cookiebot = (
   statistics: boolean,
@@ -300,23 +298,4 @@ test("with storage blocked, a rejection holds until the next page load", async (
 
   await visitor.open(page, "/support");
   await expect(banner(page)).toBeVisible();
-});
-
-test.describe("with the flag off", () => {
-  test.use({ cookieBanner: false });
-
-  test("Cookiebot's answer is left alone", async ({
-    context,
-    page,
-    visitor,
-  }) => {
-    await visitor.store({
-      cookies: cookiebot(false),
-      localStorage: refused(rejectedAt),
-    });
-    await visitor.open(page, "/support");
-
-    expect(await cookiebotCookies(context)).toHaveLength(1);
-    expect(await storedChoice(page)).toBeNull();
-  });
 });

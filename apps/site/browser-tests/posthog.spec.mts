@@ -18,8 +18,6 @@ import {
 import { test } from "./visitor.mts";
 import type { Visitor } from "./visitor.mts";
 
-test.use({ cookieBanner: true });
-
 const heatmapData = (visitor: Visitor) =>
   visitor
     .postHogEvents()
@@ -122,8 +120,9 @@ test("Reject counts the Visitor without cookies, and the answer holds", async ({
   expect(await postHogEntries(tab)).toEqual(["__ph_opt_in_out_phc_madeup"]);
 });
 
-// Proves the tests below hand PostHog something it reads: with a valid choice
-// it goes on under the same id
+// Proves the tests that nothing is sent can fail: with a valid choice, what the
+// tests hand PostHog is read, and it goes on under the same id. A key that didn't
+// reach the build, or PostHog taking the browser for a bot, fails this one
 test("a Visitor who accepted earlier is recognized", async ({
   page,
   visitor,
@@ -202,31 +201,4 @@ test("a rejection wins over an acceptance PostHog still holds", async ({
   expect(ids(visitor)).toEqual(["$posthog_cookieless"]);
   expect(JSON.stringify(visitor.postHogEvents())).not.toContain(KNOWN_ID);
   expect(await postHogCookies(context)).toEqual([]);
-});
-
-test.describe("with the flag off", () => {
-  test.use({ cookieBanner: false });
-
-  test("PostHog follows Cookiebot, not our Cookie choice", async ({
-    page,
-    visitor,
-  }) => {
-    await visitor.store({ localStorage: choice("granted") });
-    await visitor.open(page, "/");
-    await browse(page);
-    const tab = await comeBack(page, visitor);
-    expect(names(visitor)).toEqual([]);
-
-    // As Cookiebot does when its banner is accepted
-    await tab.evaluate(() => {
-      Object.assign(window, {
-        Cookiebot: { consent: { statistics: true }, hasResponse: true },
-      });
-      window.dispatchEvent(new Event("CookiebotOnAccept"));
-    });
-    await expect.poll(() => optIns(visitor)).toHaveLength(1);
-    expect(optIns(visitor)[0]?.properties).not.toHaveProperty(
-      "cookie_banner_version"
-    );
-  });
 });

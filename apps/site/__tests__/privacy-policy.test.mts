@@ -1,7 +1,8 @@
 // The privacy policy names every tool fitmeproject.com loads (FIT-1064): a
-// tool added to the site's layout, its GTM loader or its browser
-// instrumentation fails this until the policy describes it, and the policy
-// offers the way to change the cookie choice.
+// tool added to the site's layout, its GTM loader, its browser instrumentation
+// or what starts PostHog fails this until the policy describes it. The policy
+// also says what each Cookie choice does (ADR 0037) and offers the way to
+// change it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +12,8 @@ const siteDir = path.join(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(siteDir, file), "utf-8");
 
 const page = read(path.join("app", "privacy", "page.mdx"));
+
+const prose = (text: string) => text.replaceAll(/\s+/gu, " ");
 
 /** The policy's text from one of its headings up to a later one. */
 const between = (heading: string, nextHeading: string) => {
@@ -33,6 +36,7 @@ const loaded = [
   path.join("app", "layout.tsx"),
   path.join("components", "tag-manager.tsx"),
   "instrumentation-client.ts",
+  path.join("lib", "posthog-cookie-choice.ts"),
 ]
   .map(read)
   .join("\n");
@@ -47,23 +51,60 @@ const TOOLS = [
 
 void test("the policy names every tool the site loads", () => {
   for (const { importedFrom, name } of TOOLS) {
-    if (loaded.includes(`from "${importedFrom}`)) {
-      assert.ok(policy.includes(name), `the policy doesn't name ${name}`);
-    }
+    // A tool that's gone, or loaded from another file, needs a change here too
+    assert.ok(
+      loaded.includes(`from "${importedFrom}`),
+      `${name} isn't loaded where this test looks`
+    );
+    assert.ok(policy.includes(name), `the policy doesn't name ${name}`);
   }
 });
 
-void test("the policy names Cookiebot, which the GTM container loads", () => {
-  assert.ok(policy.includes("Cookiebot"));
+void test("nothing in the policy names the consent service the site left", () => {
+  assert.doesNotMatch(page, /Cookiebot|Usercentrics/iu);
 });
 
-void test("the policy offers the way to change the cookie choice", () => {
+const website = prose(policy);
+
+void test("the policy says Google Tag Manager loads only after Accept", () => {
+  assert.match(
+    website,
+    /loads Google Tag Manager, from Google, only after You accept/u
+  );
+});
+
+void test("the policy says what a rejection stores and what's still counted", () => {
+  assert.match(website, /stores Your refusal and its time/u);
+  assert.match(
+    website,
+    /still counts page views, clicks and how fast pages load, without cookies/u
+  );
+  assert.match(website, /no recording and no heatmaps/u);
+});
+
+void test("the policy says how long a Cookie choice and PostHog's cookie last", () => {
+  assert.match(website, /Your answer lasts 12 months/u);
+  assert.match(website, /PostHog's cookie lasts 365 days/u);
+});
+
+void test("the policy says how consent is recorded", () => {
+  assert.match(
+    website,
+    /When You accept, PostHog records it, with the date and the version of the banner/u
+  );
+});
+
+void test("the policy says a rejection is enough to withdraw", () => {
+  assert.match(website, /deletes PostHog's cookie and identifier/u);
+  assert.doesNotMatch(website, /clear (?:this|the) site's cookies/iu);
+});
+
+void test("the policy offers the way to change the Cookie choice", () => {
   assert.match(policy, /<CookieSettingsButton\b/u);
 });
 
-// The footer keeps the cookie choice within reach on every page, so the site
-// doesn't need Cookiebot's own floating button
-void test("every page's footer offers the way to change the cookie choice", () => {
+// Withdrawing has to be as easy as accepting, so it's within reach on every page
+void test("every page's footer offers the way to change the Cookie choice", () => {
   assert.match(
     read(path.join("components", "footer.tsx")),
     /<CookieSettingsLink\b/u
@@ -79,8 +120,6 @@ const subscriptions = between(
   "#### Subscriptions",
   "#### Promo codes and Creators"
 );
-
-const prose = (text: string) => text.replaceAll(/\s+/gu, " ");
 
 void test("the policy says what RevenueCat gets and why", () => {
   const text = prose(subscriptions);

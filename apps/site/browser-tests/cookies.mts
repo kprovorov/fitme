@@ -45,8 +45,10 @@ const browse = async (page: Page) => {
 };
 
 /** The footer's way back to the banner. */
-const footerLink = (page: Page) =>
-  page.getByRole("contentinfo").getByRole("link", { name: "Cookie settings" });
+const footerControl = (page: Page) =>
+  page
+    .getByRole("contentinfo")
+    .getByRole("button", { name: "Cookie settings" });
 
 /** Notes on <html> that this is still the page that was loaded. */
 const markPage = (page: Page) =>
@@ -156,7 +158,7 @@ export {
   choice,
   comeBack,
   daysAgo,
-  footerLink,
+  footerControl,
   gtmRequests,
   GTM_LOADED,
   ids,

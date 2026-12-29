@@ -13,8 +13,6 @@ declare global {
   }
 }
 
-test.use({ cookieBanner: true });
-
 test("with no answer, nothing is asked of Google", async ({
   page,
   visitor,
@@ -56,6 +54,7 @@ test("Accept loads GTM once, without a page reload", async ({
   expect(gtmRequests(visitor)).toEqual([GTM_LOADED]);
 });
 
+// Proves the tests that nothing is asked of Google can fail
 test("an acceptance already stored loads GTM on page load", async ({
   page,
   visitor,
@@ -139,25 +138,4 @@ test("a stored acceptance sets Consent Mode before GTM starts", async ({
   await visitor.open(page, "/");
 
   expect(await foundByGtm(page)).toEqual([CONSENT, START]);
-});
-
-test.describe("with the flag off", () => {
-  test.use({ cookieBanner: false });
-
-  // Proves the tests that nothing is asked of Google can fail
-  test("GTM loads for everyone", async ({ page, visitor }) => {
-    await visitor.open(page, "/");
-
-    expect(gtmRequests(visitor)).toEqual([GTM_LOADED]);
-  });
-
-  test("the site sets no Consent Mode of its own", async ({
-    page,
-    visitor,
-  }) => {
-    await noteDataLayer(page);
-    await visitor.open(page, "/");
-
-    expect(await foundByGtm(page)).toEqual([START]);
-  });
 });
