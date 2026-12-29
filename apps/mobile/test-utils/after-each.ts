@@ -5,6 +5,7 @@
 import { afterEach, beforeAll, jest } from "@jest/globals";
 
 import { clearAddedSets } from "~/hooks/added-sets";
+import { resetArnoldRequests } from "~/hooks/arnold-request";
 import { resetEquipmentChoices } from "~/hooks/equipment-choice";
 import { resetMuscleChoices } from "~/hooks/muscle-choice";
 import { closeOpenSetNote } from "~/hooks/open-set-note";
@@ -64,6 +65,12 @@ afterEach(() => {
       `Fake Arnold has no route for: ${unhandled.join(", ")}. Add it to test-utils/fake-arnold.ts.`
     );
   }
+});
+
+// Nothing one test handed Arnold waits for the next: it lives in memory,
+// outliving the screen.
+afterEach(() => {
+  resetArnoldRequests();
 });
 
 // Every test starts on an English device, whatever the last one set.

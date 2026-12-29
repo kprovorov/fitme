@@ -34,7 +34,7 @@ import {
 } from "~/hooks/arnold-attachments";
 import {
   arnoldRequestRoute,
-  clearKeptArnoldRequest,
+  clearArnoldRequests,
   keepArnoldRequest,
 } from "~/hooks/arnold-request";
 import { storage } from "~/lib/mmkv";
@@ -203,7 +203,11 @@ interface HeaderItem {
  * mounted again doesn't find the request a second time.
  */
 const mockParams: {
-  current: { afterPurchase?: string; initialMessage?: string };
+  current: {
+    afterPurchase?: string;
+    handOver?: string;
+    initialMessage?: string;
+  };
 } = { current: {} };
 
 jest.mock("expo-router", () => {
@@ -313,7 +317,7 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = FAKE_PUBLIC_API_URL;
   clearArnoldAttachments();
   setConversationAttachmentCount(0);
-  clearKeptArnoldRequest();
+  clearArnoldRequests();
   mockPresentPaywall.mockClear();
   mockParams.current = {};
 });
@@ -568,6 +572,22 @@ describe.each([
     expect(sentTexts()).toEqual([REQUEST]);
     expect(screen.queryByText(copy.title)).toBeNull();
     expect(screen.queryByRole("button", { name: copy.tryAgain })).toBeNull();
+  });
+
+  it("sends the same request again when it's handed over again", async () => {
+    fakeRevenueCat.setPro("renewing");
+    await mountWithRequest();
+    await answered();
+    await screen.unmount();
+
+    await mountWithRequest();
+    await waitFor(() => {
+      expect(sentTexts()).toEqual([REQUEST, REQUEST]);
+    });
+    await settle(queryClient);
+
+    expect(mockPresentPaywall).not.toHaveBeenCalled();
+    expect(screen.queryByText(copy.title)).toBeNull();
   });
 
   it("never shows another User's request", async () => {

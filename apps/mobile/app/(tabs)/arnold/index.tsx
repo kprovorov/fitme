@@ -62,6 +62,7 @@ import { useArnoldEdits } from "~/hooks/arnold-edits";
 import { useArnoldPlanProposals } from "~/hooks/arnold-plan-proposals";
 import {
   claimKeptArnoldRequest,
+  claimWaitingArnoldRequest,
   confirmArnoldAccess,
   failKeptArnoldRequest,
   forgetArnoldAccess,
@@ -69,9 +70,12 @@ import {
   isAfterPurchaseParam,
   keepArnoldRequest,
   markKeptArnoldRequestSent,
+  queueArnoldRequest,
   retryKeptArnoldRequest,
+  takeArnoldHandOver,
   useArnoldAccessConfirmed,
   useKeptArnoldRequest,
+  useWaitingArnoldRequest,
 } from "~/hooks/arnold-request";
 import { useLiveEveError } from "~/hooks/live-eve-error";
 import { useIsProQuery } from "~/hooks/revenueCat";
@@ -854,61 +858,82 @@ const ArnoldChat = ({
   const accessConfirmed = useArnoldAccessConfirmed(userId);
   const isPro = accessConfirmed || isProRead;
 
-  const { afterPurchase, initialMessage } = useLocalSearchParams<{
+  const { afterPurchase, handOver, initialMessage } = useLocalSearchParams<{
     afterPurchase?: string;
+    handOver?: string;
     initialMessage?: string;
   }>();
 
-  const router = useRouter();
   const queryClient = useQueryClient();
-  const sentInitialMessageRef = useRef<string | null>(null);
 
-  // Planner prompts take the same Pro gate as typed ones, and wait for a
-  // resuming or running turn: eve refuses sends meanwhile. A request handed
-  // over right after a purchase is kept instead (below), never paywalled.
-  useEffect(() => {
-    if (!initialMessage || initialMessage === sentInitialMessageRef.current) {
-      return;
-    }
+  // A request another screen handed over, taken once by its own id: the
+  // params keep it, and expo-router can put an older one back, while the same
+  // text handed over again is another request (FIT-1437). Taken at once and
+  // sent below, so one handed over later doesn't replace it while it waits.
+  const receiveRequest = useEffectEvent(
+    (text: string, id: string | undefined) => {
+      if (!takeArnoldHandOver(id, text)) {
+        return;
+      }
 
-    if (isAfterPurchaseParam(afterPurchase)) {
-      sentInitialMessageRef.current = initialMessage;
-      router.setParams({ afterPurchase: undefined, initialMessage: undefined });
-      keepArnoldRequest(userId, initialMessage);
+      if (!isAfterPurchaseParam(afterPurchase)) {
+        queueArnoldRequest(userId, text);
+
+        return;
+      }
+
+      // One handed over right after a purchase is kept, never paywalled.
+      keepArnoldRequest(userId, text);
 
       // A read from before the purchase may still be the one cached: read
       // again before the request is held back for it.
       if (isPro === false) {
         void queryClient.invalidateQueries({ queryKey: ["rc-is-pro"] });
       }
+    }
+  );
 
+  useEffect(() => {
+    if (initialMessage) {
+      receiveRequest(initialMessage, handOver);
+    }
+  }, [handOver, initialMessage]);
+
+  // It takes the same Pro gate as a typed message, and waits for a resuming
+  // or running turn, or another send on its way: eve refuses sends meanwhile.
+  // One kept after a purchase goes first, so the two never go at once.
+  const waiting = useWaitingArnoldRequest(userId);
+  const kept = useKeptArnoldRequest(userId);
+  const isKeptWaiting = kept?.status === "waiting";
+
+  useEffect(() => {
+    if (!waiting || isKeptWaiting) {
       return;
     }
 
-    if (isPro !== false && chat.isBusy) {
+    if (isPro !== false && (chat.isBusy || chat.isPreparing)) {
       return;
     }
 
-    sentInitialMessageRef.current = initialMessage;
-    router.setParams({ initialMessage: undefined });
+    if (!claimWaitingArnoldRequest(waiting.id)) {
+      return;
+    }
 
     if (isPro === false) {
-      chat.setInput(initialMessage);
+      chat.setInput(waiting.text);
       void presentPaywall("arnold_send");
 
       return;
     }
 
-    void chat.sendMessage(initialMessage);
-    chat.clearInputIf(initialMessage);
-  }, [afterPurchase, initialMessage, isPro, chat, queryClient, router, userId]);
+    void chat.sendMessage(waiting.text);
+    chat.clearInputIf(waiting.text);
+  }, [waiting, isKeptWaiting, isPro, chat]);
 
   // The request kept after a purchase goes out once nothing is busy, and
   // only once (`claimKeptArnoldRequest`). A User the app still reads as free
   // isn't paywalled: the purchase may not have reached the app yet, so the
   // screen says it couldn't start, and Try Again lets Arnold decide.
-  const kept = useKeptArnoldRequest(userId);
-
   useEffect(() => {
     // Not beside another send still reading its photos, whose last send
     // would take this one's place.

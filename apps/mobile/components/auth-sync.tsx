@@ -8,7 +8,7 @@ import Purchases from "react-native-purchases";
 
 import { clearAddedSets } from "~/hooks/added-sets";
 import { clearArnoldAttachments } from "~/hooks/arnold-attachments";
-import { clearKeptArnoldRequest } from "~/hooks/arnold-request";
+import { clearArnoldRequests } from "~/hooks/arnold-request";
 import { forgetProfileChanges } from "~/hooks/profile-change-queue";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import type { AnalyticsTraits } from "~/lib/analytics";
@@ -104,8 +104,8 @@ const AuthSync = () => {
         // Photos picked but never sent are a draft of theirs, like the
         // query cache: whoever signs in next never meets them.
         clearArnoldAttachments();
-        // So is a request kept for Arnold after a purchase.
-        clearKeptArnoldRequest();
+        // So is a request for Arnold still waiting to go out.
+        clearArnoldRequests();
         clearAddedSets();
         forgetProfileChanges();
         // And where they were going as onboarding closed.

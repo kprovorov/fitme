@@ -171,6 +171,18 @@ describe("PlannerScreen", () => {
     ).toBe(true);
   });
 
+  it("hands the request over once however often the button is tapped", async () => {
+    backend.seedProfile(FAKE_USER_ID, SAVED);
+    await mount();
+    await fireEvent.press(screen.getByText("Get my plan!"));
+    await send();
+
+    // `sentRequest` checks there was exactly one.
+    expect(sentRequest().params.initialMessage).toContain(
+      "- Frequency: 4 days"
+    );
+  });
+
   it("plans home workouts", async () => {
     await mount();
 
