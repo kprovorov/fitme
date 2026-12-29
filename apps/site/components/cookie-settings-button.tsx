@@ -3,12 +3,15 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { isCookieBannerOn } from "@/lib/cookie-banner-flag";
+import { openCookieBanner } from "@/lib/cookie-choice";
 import { COOKIE_SETTINGS_ID, openCookieSettings } from "@/lib/cookie-consent";
 
 /**
- * Reopens Cookiebot's banner, where a visitor changes or withdraws their
- * cookie choice. Cookiebot loads through GTM, so it may still be loading or be
- * blocked; then the button says how to get the banner back instead.
+ * Opens our banner again, where a Visitor changes or withdraws their Cookie
+ * choice, or Cookiebot's while that one asks. Cookiebot loads through GTM, so it
+ * may still be loading or be blocked; then the button says how to get the banner
+ * back instead.
  */
 const CookieSettingsButton = () => {
   // Failed tries so far: a new one remounts the message, so a screen reader
@@ -21,7 +24,13 @@ const CookieSettingsButton = () => {
       id={COOKIE_SETTINGS_ID}
     >
       <Button
-        onClick={() => {
+        onClick={(event) => {
+          if (isCookieBannerOn()) {
+            openCookieBanner(event.currentTarget);
+
+            return;
+          }
+
           const opened = openCookieSettings(window);
           setFailedTries((tries) => (opened ? 0 : tries + 1));
         }}

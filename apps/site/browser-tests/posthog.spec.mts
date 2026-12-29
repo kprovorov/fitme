@@ -1,26 +1,22 @@
 // PostHog follows the Cookie choice (FIT-1430, ADR 0037): what it stores in a
 // Visitor's browser and what it sends, before an answer and after each one.
 import { expect } from "playwright/test";
-import type { BrowserContext, Page } from "playwright/test";
+import type { Page } from "playwright/test";
 
+import {
+  answer,
+  browse,
+  choice,
+  ids,
+  names,
+  optIns,
+  postHogCookies,
+  postHogEntries,
+} from "./cookies.mts";
 import { test } from "./visitor.mts";
 import type { Visitor } from "./visitor.mts";
 
 test.use({ cookieBanner: true });
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Our own entry (`lib/cookie-choice.ts`). */
-const choice = (
-  analytics: "denied" | "granted",
-  { days = 1, version = 1 } = {}
-) => ({
-  "fitme.cookie-choice": JSON.stringify({
-    analytics,
-    at: new Date(Date.now() - days * DAY_MS).toISOString(),
-    version,
-  }),
-});
 
 const KNOWN_ID = "019b0000-0000-7000-8000-000000000001";
 
@@ -39,24 +35,6 @@ const accepted = {
   },
 };
 
-const answer = (page: Page, button: "Accept" | "Reject") =>
-  page
-    .getByRole("region", { name: "Cookies on Fitme" })
-    .getByRole("button", { name: button })
-    .click();
-
-/** Moves and scrolls on a page, then follows a link to another. */
-const browse = async (page: Page) => {
-  await page.mouse.move(300, 300);
-  await page.mouse.wheel(0, 900);
-  await page.mouse.click(5, 300);
-  // PostHog takes the pointer's place once it has rested for half a second
-  await page.waitForTimeout(600);
-  await page.getByRole("contentinfo").getByText("Support").click();
-  await page.waitForURL("**/support");
-  await page.mouse.move(200, 200);
-};
-
 /**
  * Leaves the site, then comes back in another tab. PostHog sends what it still
  * holds as a page is left, so once it has started there, everything is out.
@@ -66,35 +44,6 @@ const comeBack = async (page: Page, visitor: Visitor) => {
 
   return await visitor.openTab("/creators");
 };
-
-const names = (visitor: Visitor) =>
-  visitor.postHogEvents().map(({ event }) => event);
-
-/** Everyone PostHog was told about, by the id it gave them. */
-const ids = (visitor: Visitor) => [
-  ...new Set(
-    visitor.postHogEvents().map(({ properties }) => properties.distinct_id)
-  ),
-];
-
-const optIns = (visitor: Visitor) =>
-  visitor.postHogEvents().filter(({ event }) => event === "$opt_in");
-
-const postHogCookies = async (context: BrowserContext) => {
-  const cookies = await context.cookies();
-
-  return cookies
-    .map(({ name }) => name)
-    .filter((name) => name.startsWith("ph_"));
-};
-
-/** PostHog's entries in the browser's storage, but the time of a refusal. */
-const postHogEntries = (page: Page) =>
-  page.evaluate(() =>
-    [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(
-      (key) => key.startsWith("ph_") || key === "__ph_opt_in_out_phc_madeup"
-    )
-  );
 
 const heatmapData = (visitor: Visitor) =>
   visitor
@@ -196,27 +145,6 @@ test("Reject counts the Visitor without cookies, and the answer holds", async ({
   expect(await postHogCookies(context)).toEqual([]);
   // Its own note of the refusal, and no identifier
   expect(await postHogEntries(tab)).toEqual(["__ph_opt_in_out_phc_madeup"]);
-});
-
-test("Accept works in a tab still asking after another one accepted", async ({
-  page,
-  visitor,
-}) => {
-  await visitor.open(page, "/");
-  const other = await visitor.openTab("/creators");
-  await answer(other, "Accept");
-  await expect.poll(() => optIns(visitor)).toHaveLength(1);
-  await other.close();
-
-  await answer(page, "Accept");
-  await page.waitForLoadState("networkidle");
-  await browse(page);
-  const before = names(visitor).length;
-  await comeBack(page, visitor);
-
-  // Held back until this tab was left, so they're its own
-  expect(names(visitor).slice(before)).toContain("$$heatmap");
-  expect(optIns(visitor)).toHaveLength(1);
 });
 
 // Proves the tests below hand PostHog something it reads: with a valid choice
