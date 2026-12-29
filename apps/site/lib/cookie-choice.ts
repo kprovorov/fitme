@@ -28,10 +28,10 @@ interface CookieChoice {
 const COOKIE_BANNER_VERSION = 1;
 
 /**
- * The version a rejection from Cookiebot counts for: it covers what the site
+ * The version of our banner a rejection from Cookiebot counts for: it covers what the site
  * used back then, so a later version asks those Visitors again too.
  */
-const COOKIEBOT_VERSION = 1;
+const CARRIED_OVER_VERSION = 1;
 
 const STORAGE_KEY = "fitme.cookie-choice";
 
@@ -227,7 +227,7 @@ const carryOverCookiebotAnswer = (postHogKey: string) => {
   const at = rejection.at ?? new Date().toISOString();
 
   if (isCurrent(at)) {
-    unstored = { analytics: "denied", at, version: COOKIEBOT_VERSION };
+    unstored = { analytics: "denied", at, version: CARRIED_OVER_VERSION };
     storeAnswer();
   }
 };

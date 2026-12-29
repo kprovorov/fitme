@@ -3,7 +3,13 @@
 import { expect } from "playwright/test";
 import { z } from "zod";
 
-import { banner, daysAgo, STORAGE_KEY, storedChoice } from "./cookies.mts";
+import {
+  banner,
+  blockStorage,
+  daysAgo,
+  STORAGE_KEY,
+  storedChoice,
+} from "./cookies.mts";
 import { test } from "./visitor.mts";
 
 // Its entrance would move it while it's measured
@@ -202,13 +208,7 @@ for (const { button } of answers) {
     page,
     visitor,
   }) => {
-    await context.addInitScript(() => {
-      Object.defineProperty(window, "localStorage", {
-        get: () => {
-          throw new DOMException("Access is denied", "SecurityError");
-        },
-      });
-    });
+    await blockStorage(context);
     await visitor.open(page, "/");
     await banner(page).getByRole("button", { name: button }).click();
     await expect(banner(page)).toHaveCount(0);

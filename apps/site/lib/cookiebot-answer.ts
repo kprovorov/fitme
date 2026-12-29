@@ -1,4 +1,4 @@
-import { postHogConsentEntry } from "@/lib/posthog-key";
+import { postHogConsentEntry, postHogRefusedAtEntry } from "@/lib/posthog-key";
 
 /**
  * What's left of a Visitor's answer to Cookiebot, the banner the site had
@@ -76,10 +76,8 @@ const readCookies = () => {
  */
 const readPostHogRefusal = (key: string): Rejection | null => {
   try {
-    const entry = postHogConsentEntry(key);
-
-    return localStorage.getItem(entry) === "0"
-      ? { at: readDate(localStorage.getItem(`${entry}_out_at`)) }
+    return localStorage.getItem(postHogConsentEntry(key)) === "0"
+      ? { at: readDate(localStorage.getItem(postHogRefusedAtEntry(key))) }
       : null;
   } catch {
     // A browser that blocks storage

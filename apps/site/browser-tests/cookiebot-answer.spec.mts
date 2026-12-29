@@ -6,26 +6,27 @@ import type { BrowserContext, Page } from "playwright/test";
 import { z } from "zod";
 
 import {
+  accepted,
   answer,
   banner,
+  blockStorage,
   browse,
   choice,
+  comeBack,
   gtmRequests,
   ids,
+  KNOWN_ID,
   names,
   optIns,
   postHogCookies,
   postHogEntries,
   STORAGE_KEY,
   storedChoice,
+  timeAgo,
 } from "./cookies.mts";
 import { test } from "./visitor.mts";
 
 test.use({ cookieBanner: true });
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const timeAgo = (days: number) => Date.now() - days * DAY_MS;
 
 /** Cookiebot's cookie the way its script writes it. */
 const cookiebot = (
@@ -39,24 +40,7 @@ const cookiebot = (
   CookieConsent: `{stamp:%27${stamp}%27%2Cnecessary:true%2Cpreferences:${statistics}%2Cstatistics:${statistics}%2Cmarketing:${statistics}%2Cmethod:%27${method}%27%2Cver:1%2Cutc:${at}%2Cregion:%27es%27}`,
 });
 
-const KNOWN_ID = "019b0000-0000-7000-8000-000000000001";
-
-const identity = JSON.stringify({
-  $device_id: KNOWN_ID,
-  $user_state: "anonymous",
-  distinct_id: KNOWN_ID,
-});
-
-/** What PostHog keeps after an acceptance in Cookiebot. */
-const accepted = {
-  cookies: { ph_phc_madeup_posthog: encodeURIComponent(identity) },
-  localStorage: {
-    __ph_opt_in_out_phc_madeup: "1",
-    ph_phc_madeup_posthog: identity,
-  },
-};
-
-/** And after a rejection. */
+/** What PostHog keeps after a rejection in Cookiebot. */
 const refused = (at?: number) => ({
   __ph_opt_in_out_phc_madeup: "0",
   ...(at === undefined
@@ -115,6 +99,17 @@ const rejections = {
     cookies: cookiebot(true, { at: later }),
     localStorage: refused(rejectedAt),
   },
+  "of statistics alone, in the cookie": {
+    cookies: {
+      CookieConsent: cookiebot(false, {
+        at: rejectedAt,
+      }).CookieConsent.replace("marketing:false", "marketing:true"),
+    },
+  },
+  "in PostHog, though the cookie can't be read": {
+    cookies: { CookieConsent: "%E0%A4%A" },
+    localStorage: refused(rejectedAt),
+  },
   "in both, dated by PostHog only": {
     cookies: { CookieConsent: "0" },
     localStorage: refused(rejectedAt),
@@ -138,8 +133,7 @@ for (const [name, stored] of Object.entries(rejections)) {
     await visitor.open(page, "/");
     await expect(banner(page)).toHaveCount(0);
     await browse(page);
-    await page.goto("about:blank");
-    const tab = await visitor.openTab("/creators");
+    const tab = await comeBack(page, visitor);
     expect(await storedChoice(tab)).toBe(storedRejection(rejectedAt));
     expect(names(visitor)).toContain("$pageview");
     expect(names(visitor)).not.toContain("$snapshot");
@@ -161,12 +155,17 @@ const undated = {
 };
 
 for (const [name, stored] of Object.entries(undated)) {
-  test(`a rejection takes today's date: ${name}`, async ({ page, visitor }) => {
+  test(`a rejection takes today's date: ${name}`, async ({
+    context,
+    page,
+    visitor,
+  }) => {
     const before = Date.now();
     await visitor.store(stored);
     await visitor.open(page, "/support");
 
     await expectRejectedNow(page, before);
+    expect(await cookiebotCookies(context)).toEqual([]);
     await expect(banner(page)).toHaveCount(0);
   });
 }
@@ -232,8 +231,7 @@ for (const [name, stored] of Object.entries(noAnswer)) {
     expect(await postHogEntries(page)).toEqual([]);
 
     await browse(page);
-    await page.goto("about:blank");
-    const tab = await visitor.openTab("/creators");
+    const tab = await comeBack(page, visitor);
     await expect(banner(tab)).toBeVisible();
     expect(await storedChoice(tab)).toBeNull();
     expect(names(visitor)).toEqual([]);
@@ -294,13 +292,7 @@ test("with storage blocked, a rejection holds until the next page load", async (
   page,
   visitor,
 }) => {
-  await context.addInitScript(() => {
-    Object.defineProperty(window, "localStorage", {
-      get: () => {
-        throw new DOMException("Access is denied", "SecurityError");
-      },
-    });
-  });
+  await blockStorage(context);
   await visitor.store({ cookies: cookiebot(false) });
   await visitor.open(page, "/support");
   await expect(banner(page)).toHaveCount(0);
