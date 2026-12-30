@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 // Set by scripts/with-check-lock.sh only, so CI keeps Jest's defaults. Unbounded,
 // this suite's workers fan out over every core and each grows to 2 GB, which
 // fills the agent box's swap (FIT-1277): cap their count, and restart one that
@@ -17,13 +19,15 @@ const config = {
   ...(isLocalCheck && !process.env.TURBO_HASH && { maxWorkers: checkWorkers }),
   moduleNameMapper: {
     "^react-native-nitro-modules$": "<rootDir>/test-utils/nitro-modules.ts",
+    // Its exports name an `import` condition alone, and Jest asks for `require`
+    "^remend$": fileURLToPath(import.meta.resolve("remend")),
   },
   preset: "jest-expo",
   setupFiles: ["<rootDir>/test-utils/setup.ts"],
   setupFilesAfterEnv: ["<rootDir>/test-utils/after-each.ts"],
   testPathIgnorePatterns: ["/node_modules/", "<rootDir>/metro/"],
   transformIgnorePatterns: [
-    "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@rn-primitives/.*|@sentry/.*|@formatjs/.*|native-base|react-native-svg|uniwind|mdast-.*|micromark.*|unist-.*|decode-named-character-reference|character-entities|devlop|markdown-table|longest-streak|zwitch|ccount|escape-string-regexp|eve/|@assistant-ui/.*|assistant-cloud/|assistant-stream/|ai/|@ai-sdk/.*|@workflow/.*|nanoid/|standard-navigation|zod/)",
+    "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@rn-primitives/.*|@sentry/.*|@formatjs/.*|native-base|react-native-svg|uniwind|mdast-.*|micromark.*|unist-.*|decode-named-character-reference|character-entities|devlop|markdown-table|longest-streak|zwitch|ccount|escape-string-regexp|eve/|@assistant-ui/.*|assistant-cloud/|assistant-stream/|ai/|@ai-sdk/.*|@workflow/.*|nanoid/|remend/|standard-navigation|zod/)",
   ],
 };
 

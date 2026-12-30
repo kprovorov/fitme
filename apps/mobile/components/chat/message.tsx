@@ -208,6 +208,11 @@ export const UserMessageBody = ({
  * Renders markdown content for an assistant message. Wraps `<ChatMarkdown />`
  * with appropriate defaults.
  */
-export const MessageResponse = ({ children }: { children: string }) => (
-  <ChatMarkdown>{children || "..."}</ChatMarkdown>
-);
+export const MessageResponse = ({
+  children,
+  isStreaming,
+}: {
+  children: string;
+  /** Arnold is still writing it. */
+  isStreaming?: boolean;
+}) => <ChatMarkdown isStreaming={isStreaming}>{children}</ChatMarkdown>;

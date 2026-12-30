@@ -1,5 +1,4 @@
 import type {
-  TextMessagePart,
   ThreadMessage,
   ToolCallMessagePart,
 } from "@assistant-ui/react-native";
@@ -55,8 +54,7 @@ import {
 } from "./follow-end";
 import { Message, MessageResponse, UserMessageBody } from "./message";
 import { messageText } from "./message-text";
-import { StreamingAnswer, StreamingStatus } from "./streaming-message";
-import type { StreamingStore } from "./streaming-store";
+import { ArnoldStatusLine } from "./status-line";
 import { WorkoutPlanCard } from "./workout-plan-card";
 import type { WorkoutPlan } from "./workout-plan-card";
 
@@ -144,13 +142,12 @@ const ConversationMessage = ({
   item,
   isStreaming,
   onOpenAttachment,
-  streamingStore,
   userMessage,
 }: {
   item: ThreadMessage;
+  /** Arnold is still writing it. */
   isStreaming: boolean;
   onOpenAttachment?: ChatContextValue["onOpenAttachment"];
-  streamingStore: StreamingStore;
   userMessage?: ChatContextValue["userMessage"];
 }) => {
   if (item.role === "user") {
@@ -171,39 +168,13 @@ const ConversationMessage = ({
     return null;
   }
 
-  // Arnold's cards: at full width below his bubble, never inside it, so no
-  // card ever sits inside another.
-  const cards = (
-    <ArnoldToolCards
-      messageId={item.id}
-      parts={item.content.filter(
-        (part): part is ToolCallMessagePart => part.type === "tool-call"
-      )}
-    />
+  // Each is known by its place: Arnold only ever adds to his message, and the
+  // text he's writing is another one with every word.
+  const textParts = item.content.flatMap((part, position) =>
+    part.type === "text" && part.text
+      ? [{ id: `text-${position}`, text: part.text }]
+      : []
   );
-
-  if (isStreaming) {
-    return (
-      <>
-        <StreamingAnswer store={streamingStore} />
-        {cards}
-      </>
-    );
-  }
-
-  // Content-based keys survive reordering; counts distinguish identical text.
-  const occurrences = new Map<string, number>();
-
-  const textParts = item.content
-    .filter(
-      (part): part is TextMessagePart => part.type === "text" && !!part.text
-    )
-    .map((part) => {
-      const occurrence = occurrences.get(part.text) ?? 0;
-      occurrences.set(part.text, occurrence + 1);
-
-      return { id: JSON.stringify([part.text, occurrence]), text: part.text };
-    });
 
   const plans = item.content.filter(
     (part): part is ToolCallMessagePart =>
@@ -213,16 +184,24 @@ const ConversationMessage = ({
       !part.isError
   );
 
-  // An answer stopped before Arnold wrote anything has nothing to show: it
-  // draws no bubble at all, rather than an empty one.
+  // There's no bubble until Arnold has written something (Figma's `Answering
+  // / Stop` frame), nor for an answer stopped before that: Stop says the turn
+  // runs, and the status line what he's doing.
   const isEmpty = textParts.length === 0 && plans.length === 0;
 
+  // The same elements while he writes and once he's done, so finishing only
+  // takes the cursor away.
   return (
     <>
       {isEmpty ? null : (
         <Message from="assistant">
           {textParts.map((part) => (
-            <MessageResponse key={part.id}>{part.text}</MessageResponse>
+            <MessageResponse
+              isStreaming={isStreaming && part === textParts.at(-1)}
+              key={part.id}
+            >
+              {part.text}
+            </MessageResponse>
           ))}
           {plans.map((tool) => {
             // SAFETY: A successful display_workout_plan returns the server's
@@ -233,14 +212,22 @@ const ConversationMessage = ({
           })}
         </Message>
       )}
-      {cards}
+      {/* Arnold's cards: at full width below his bubble, never inside it, so
+          no card ever sits inside another. */}
+      <ArnoldToolCards
+        messageId={item.id}
+        parts={item.content.filter(
+          (part): part is ToolCallMessagePart => part.type === "tool-call"
+        )}
+      />
     </>
   );
 };
 
 /**
- * Under the last message: the status line, so it shows from the moment a
- * message is sent, before Arnold's first event too, then the spacer keeping
+ * Under the last message, his cards included: the status line, so it shows
+ * from the moment a message is sent, before Arnold's first event too, until
+ * his answer's text streams, then the spacer keeping
  * a short Conversation at the bottom, holding the empty state while there
  * is nothing else to show.
  */
@@ -257,7 +244,7 @@ const ConversationFooter = ({
 
   return (
     <>
-      <StreamingStatus />
+      {status ? <ArnoldStatusLine status={status} /> : null}
       <Animated.View onLayout={onSpacerLayout} style={spacerStyle}>
         {!messages.length && !status && emptyState}
       </Animated.View>
@@ -273,14 +260,8 @@ export const Conversation = ({
   /** Shown while there are no messages. */
   emptyState: ReactNode;
 }) => {
-  const {
-    messages,
-    isGenerating,
-    onOpenAttachment,
-    sendCount,
-    streamingStore,
-    userMessage,
-  } = useChatContext();
+  const { messages, isGenerating, onOpenAttachment, sendCount, userMessage } =
+    useChatContext();
 
   const listRef = useRef<LegendListRef>(null);
   const insets = useSafeAreaInsets();
@@ -497,11 +478,10 @@ export const Conversation = ({
         isStreaming={isGenerating && item === messages.at(-1)}
         item={item}
         onOpenAttachment={onOpenAttachment}
-        streamingStore={streamingStore}
         userMessage={userMessage}
       />
     ),
-    [isGenerating, messages, onOpenAttachment, streamingStore, userMessage]
+    [isGenerating, messages, onOpenAttachment, userMessage]
   );
 
   // -- Context value -------------------------------------------------------

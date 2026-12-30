@@ -7,6 +7,7 @@ import type {
 } from "react-native";
 
 import { CodeBlock } from "./code-block";
+import { CURSOR } from "./read-blocks";
 import type { RenderRules, StyleMap } from "./types";
 
 // Helper to safely get styles with proper casting
@@ -35,6 +36,11 @@ const renderRules: RenderRules = {
       key={node.key}
       language={node.lang || undefined}
     />
+  ),
+  cursor: ({ node, styles }) => (
+    <Text key={node.key} style={getTextStyle(styles, "cursor")}>
+      {CURSOR}
+    </Text>
   ),
   delete: ({ node, styles, children }) => (
     <Text key={node.key} style={getTextStyle(styles, "delete")}>

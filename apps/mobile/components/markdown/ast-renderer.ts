@@ -1,4 +1,4 @@
-import type { List, Node, Root, Table, TableRow } from "mdast";
+import type { List, Node, Table, TableRow } from "mdast";
 import type { ReactElement, ReactNode } from "react";
 
 import defaultRenderRules from "./render-rules";
@@ -180,5 +180,5 @@ export default class ASTRenderer {
     });
   }
 
-  readonly render = (tree: Root): ReactNode => this.renderNode(tree);
+  readonly render = (node: Node): ReactNode => this.renderNode(node);
 }

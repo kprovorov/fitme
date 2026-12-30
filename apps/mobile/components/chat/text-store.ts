@@ -1,11 +1,11 @@
-/** Lightweight pub/sub store for streaming text so only the streaming item re-renders. */
-export interface StreamingStore {
+/** Lightweight pub/sub store for the composer's text. */
+interface TextStore {
   get: () => string;
   set: (value: string) => void;
   subscribe: (listener: () => void) => () => void;
 }
 
-export const createStreamingStore = (): StreamingStore => {
+export const createTextStore = (): TextStore => {
   let text = "";
   const listeners = new Set<() => void>();
 

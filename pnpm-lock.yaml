@@ -773,6 +773,9 @@ importers:
       react-syntax-highlighter:
         specifier: 16.1.2
         version: 16.1.2(react@19.3.0)
+      remend:
+        specifier: 1.5.3
+        version: 1.5.3
       sonner-native:
         specifier: 0.28.1
         version: 0.28.1(4287e8ad0ff69fc15fdead29c13dcd91)
@@ -11349,6 +11352,9 @@ packages:
 
   remark-stringify@11.0.0:
     resolution: {integrity: sha512-1OSmLd3awB/t8qdoEOMazZkNsfVTeY4fTsgzcQFdXNq8ToTN4ZGwrMnlda4K6smTFKD+GRV6O48i6Z4iKgPPpw==}
+
+  remend@1.5.3:
+    resolution: {integrity: sha512-xoheGGccgQeXCZ9QxMOtew2R9SvYylVAbCQwSrWeNJrMpZ7FViSE/HPqZceDrVqXGs/NyBxTjLyyzCMpx/1oTw==}
 
   remove-accents@0.5.0:
     resolution: {integrity: sha512-8g3/Otx1eJaVD12e31UbJj1YzdtVvzH85HV7t+9MJYk/u3XmkOUJ5Ys9wQrf9PCPK8+xn4ymzqYCiZl6QWKn+A==}
@@ -23177,6 +23183,8 @@ snapshots:
       '@types/mdast': 4.0.4
       mdast-util-to-markdown: 2.1.2
       unified: 11.0.5
+
+  remend@1.5.3: {}
 
   remove-accents@0.5.0: {}
 

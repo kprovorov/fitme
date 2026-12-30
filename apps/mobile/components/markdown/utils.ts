@@ -28,6 +28,12 @@ const defaultStyles: StyleMap = {
       },
     }),
   },
+  cursor: {
+    // Takes no room on its line: where the last word only just fits, the
+    // cursor would wrap it, and the line would go again with the cursor
+    letterSpacing: -24,
+    opacity: 0.4,
+  },
   delete: {
     textDecorationLine: "line-through",
   },
@@ -188,12 +194,13 @@ export const getMergedStyles = (
   return StyleSheet.create(output);
 };
 
-// Generate unique keys for nodes based on position
+// Unique among a node's siblings, from where it starts. Not where it ends: a
+// node still being written would be another one with every word
 const getKey = (node: Node): string => {
-  const { start, end } = node.position ?? {};
+  const { start } = node.position ?? {};
 
-  if (start && end) {
-    return `${node.type}-${start.line}:${start.column}-${end.line}:${end.column}`;
+  if (start) {
+    return `${node.type}-${start.line}:${start.column}`;
   }
 
   return `${node.type}-${Math.random().toString(16).slice(2, 8)}`;
@@ -215,6 +222,35 @@ export const getKeyFromMarkdown = (): Extension => ({
   transforms: [
     (tree) => {
       addKeysRecursively(tree);
+    },
+  ],
+});
+
+/** Gives a row with cells missing empty ones, as GitHub's Markdown does. */
+export const padTableRows = (): Extension => ({
+  transforms: [
+    (tree) => {
+      const visit = (node: Root | RootContent): void => {
+        if (node.type === "table") {
+          const columns = node.children[0]?.children.length ?? 0;
+
+          for (const row of node.children) {
+            while (row.children.length < columns) {
+              row.children.push({
+                children: [],
+                key: `missing-${row.children.length}`,
+                type: "tableCell",
+              });
+            }
+          }
+        } else if ("children" in node) {
+          for (const child of node.children) {
+            visit(child);
+          }
+        }
+      };
+
+      visit(tree);
     },
   ],
 });

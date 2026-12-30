@@ -1,17 +1,23 @@
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { gfmTableFromMarkdown } from "mdast-util-gfm-table";
-import { gfmTable } from "micromark-extension-gfm-table";
-import { memo } from "react";
+import type { RootContent } from "mdast";
+import { memo, useMemo } from "react";
+import { View } from "react-native";
 
 import ASTRenderer from "./ast-renderer";
+import { createBlockReader } from "./read-blocks";
 import type { MarkdownProps } from "./types";
-import { getKeyFromMarkdown, resolveReference } from "./utils";
 
-const DEFAULT_EXTENSIONS: NonNullable<MarkdownProps["extensions"]> = [];
+/** Drawn again only once its node is another one, or how it's drawn is. */
+const Block = memo(
+  ({ node, renderer }: { node: RootContent; renderer: ASTRenderer }) =>
+    renderer.render(node)
+);
+
+Block.displayName = "MarkdownBlock";
 
 const Markdown = memo(
   ({
     markdown,
+    isStreaming = false,
     debug,
     renderRules,
     listBulletStyle,
@@ -19,29 +25,43 @@ const Markdown = memo(
     mergeStyle,
     customBulletElement,
     onLinkPress,
-    extensions = DEFAULT_EXTENSIONS,
   }: MarkdownProps) => {
-    const tree = fromMarkdown(markdown, {
-      extensions: [gfmTable()],
-      mdastExtensions: [
-        gfmTableFromMarkdown(),
-        resolveReference(),
-        getKeyFromMarkdown(),
-        ...extensions,
-      ],
-    });
+    const readBlocks = useMemo(() => createBlockReader(), []);
 
-    const renderer = new ASTRenderer({
-      customBulletElement,
-      debug,
-      listBulletStyle,
-      mergeStyle,
-      onLinkPress,
-      renderRules,
-      styles,
-    });
+    const blocks = useMemo(
+      () => readBlocks(markdown, isStreaming),
+      [isStreaming, markdown, readBlocks]
+    );
 
-    return renderer.render(tree);
+    const renderer = useMemo(
+      () =>
+        new ASTRenderer({
+          customBulletElement,
+          debug,
+          listBulletStyle,
+          mergeStyle,
+          onLinkPress,
+          renderRules,
+          styles,
+        }),
+      [
+        customBulletElement,
+        debug,
+        listBulletStyle,
+        mergeStyle,
+        onLinkPress,
+        renderRules,
+        styles,
+      ]
+    );
+
+    return (
+      <View>
+        {blocks.map(({ key, node }) => (
+          <Block key={key} node={node} renderer={renderer} />
+        ))}
+      </View>
+    );
   }
 );
 

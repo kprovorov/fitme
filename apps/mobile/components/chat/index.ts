@@ -31,7 +31,5 @@ export {
 // Sent Attachments, full-screen
 export { SENT_PHOTOS_PAGER, SentPhotosView } from "./sent-photos-view";
 
-// Streaming
-export type { StreamingStore } from "./streaming-store";
-
-export { createStreamingStore } from "./streaming-store";
+// Composer text
+export { createTextStore } from "./text-store";
