@@ -411,8 +411,8 @@ describe("workout exercises", () => {
           repsCompleted: 9,
           repsRecommended: 0,
           restRecommended: 90,
-          weightCompleted: "62.50",
-          weightRecommended: "0.00",
+          weightCompleted: "62.500000",
+          weightRecommended: "0.000000",
         },
         {
           order: 2,
@@ -420,7 +420,7 @@ describe("workout exercises", () => {
           repsRecommended: 0,
           restRecommended: 90,
           weightCompleted: null,
-          weightRecommended: "0.00",
+          weightRecommended: "0.000000",
         },
       ]);
     });
@@ -516,7 +516,7 @@ describe("workout exercises", () => {
         repsCompleted: 7,
         repsRecommended: null,
         restRecommended: null,
-        weightCompleted: "72.50",
+        weightCompleted: "72.500000",
         weightRecommended: null,
       });
     });

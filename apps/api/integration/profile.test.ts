@@ -273,7 +273,7 @@ describe("pATCH /v1/profile against the local stack", () => {
       status: 200,
     });
     // 60 kg * 2.20462, rounded to 2 decimals
-    await expect(storedSetWeight(converterSet)).resolves.toBe("132.28");
+    await expect(storedSetWeight(converterSet)).resolves.toBe("132.277200");
 
     const { body } = await getProfile(bystander);
     expect(body.data).toStrictEqual({
@@ -285,7 +285,7 @@ describe("pATCH /v1/profile against the local stack", () => {
       weight: 60,
       ...noTrainingPreferences,
     });
-    await expect(storedSetWeight(bystanderSet)).resolves.toBe("60.00");
+    await expect(storedSetWeight(bystanderSet)).resolves.toBe("60.000000");
   });
 
   it("writes a given height and weight in the new system's units", async () => {
@@ -303,11 +303,11 @@ describe("pATCH /v1/profile against the local stack", () => {
       ...noTrainingPreferences,
     });
     // The Plan's weights converted, the given ones written as they are
-    await expect(storedSetWeight(ukConverterSet)).resolves.toBe("132.28");
+    await expect(storedSetWeight(ukConverterSet)).resolves.toBe("132.277200");
 
     // us and uk share units: switching between them converts nothing again
     await patchProfile(ukConverter, { measurement_system: "us" });
-    await expect(storedSetWeight(ukConverterSet)).resolves.toBe("132.28");
+    await expect(storedSetWeight(ukConverterSet)).resolves.toBe("132.277200");
     const { body: convertedBody } = await getProfile(ukConverter);
     expect(convertedBody.data).toMatchObject({
       height: 67.5,
@@ -434,7 +434,7 @@ describe("pUT /v1/profile against the local stack", () => {
       status: 200,
     });
     // 60 kg * 2.20462, rounded to 2 decimals, as PATCH converts it
-    await expect(storedSetWeight(switcherSet)).resolves.toBe("132.28");
+    await expect(storedSetWeight(switcherSet)).resolves.toBe("132.277200");
 
     // Again in the same system: nothing is converted twice
     await putProfile(switcher, {
@@ -444,7 +444,7 @@ describe("pUT /v1/profile against the local stack", () => {
       measurement_system: "us",
       weight: 140,
     });
-    await expect(storedSetWeight(switcherSet)).resolves.toBe("132.28");
+    await expect(storedSetWeight(switcherSet)).resolves.toBe("132.277200");
   });
 
   it("writes nothing for an invalid Profile", async () => {

@@ -49,7 +49,7 @@ const newUser = (label: string) => {
 
 interface SeedOptions {
   height?: string;
-  /** A Workout set's completed weight; numeric(8,2). */
+  /** A Workout set's completed weight; numeric(12,6). */
   setWeightCompleted?: string;
   system: string;
   weight?: string;
@@ -207,32 +207,32 @@ interface Stored {
 
 /** `seedUser` with a height of 70.5 and a weight of 181.37, as stored. */
 const unconverted: Stored = {
-  completed: "57.50",
-  height: "70.50",
-  plan: "60.00",
-  plan2: "62.50",
-  weight: "181.37",
+  completed: "57.500000",
+  height: "70.500000",
+  plan: "60.000000",
+  plan2: "62.500000",
+  weight: "181.370000",
 };
 
 /**
  * `unconverted` metric -> us/uk: weights times 2.20462, heights times
- * 0.393701, rounded to 2 decimals.
+ * 0.393701, with 6 decimals.
  */
 const toImperial: Stored = {
-  completed: "126.77",
-  height: "27.76",
-  plan: "132.28",
-  plan2: "137.79",
-  weight: "399.85",
+  completed: "126.765650",
+  height: "27.755921",
+  plan: "132.277200",
+  plan2: "137.788750",
+  weight: "399.851929",
 };
 
 /** `unconverted` us/uk -> metric: divided by the same factors, at numeric precision. */
 const toMetric: Stored = {
-  completed: "26.08",
-  height: "179.07",
-  plan: "27.22",
-  plan2: "28.35",
-  weight: "82.27",
+  completed: "26.081592",
+  height: "179.069903",
+  plan: "27.215575",
+  plan2: "28.349557",
+  weight: "82.268146",
 };
 
 /** What `storedValues` reads for a User seeded by `seedUser`, once in `system`. */
@@ -413,9 +413,9 @@ describe("profile", () => {
       expect(after.profile).toStrictEqual({
         age: 31,
         gender: "female",
-        height: "181.25",
+        height: "181.250000",
         measurementSystem: "metric",
-        weight: "98.50",
+        weight: "98.500000",
       });
       expect(after.planSets).toStrictEqual(before.planSets);
       expect(after.workoutSets).toStrictEqual(before.workoutSets);
@@ -448,28 +448,36 @@ describe("profile", () => {
       });
 
       const expectedProfile: unknown = expect.objectContaining({
-        height: "70.87",
+        height: "70.866180",
         measurementSystem: "us",
-        weight: "220.46",
+        weight: "220.462000",
       });
 
       await expect(storedValues(userId)).resolves.toStrictEqual({
-        planSets: [{ weightRecommended: "132.28" }],
+        planSets: [{ weightRecommended: "132.277200" }],
         profile: expectedProfile,
         workoutSets: [
           // Its Routine is gone, but it's still the User's: converted too
           {
             linked: false,
-            weightCompleted: "126.77",
-            weightRecommended: "132.28",
+            weightCompleted: "126.765650",
+            weightRecommended: "132.277200",
           },
-          { linked: false, weightCompleted: null, weightRecommended: "137.79" },
+          {
+            linked: false,
+            weightCompleted: null,
+            weightRecommended: "137.788750",
+          },
           {
             linked: true,
-            weightCompleted: "126.77",
-            weightRecommended: "132.28",
+            weightCompleted: "126.765650",
+            weightRecommended: "132.277200",
           },
-          { linked: true, weightCompleted: null, weightRecommended: "137.79" },
+          {
+            linked: true,
+            weightCompleted: null,
+            weightRecommended: "137.788750",
+          },
         ],
       });
     });
@@ -525,7 +533,7 @@ describe("profile", () => {
         weight: 200,
       });
       const { planSets } = await storedValues(userId);
-      expect(planSets).toStrictEqual([{ weightRecommended: "132.28" }]);
+      expect(planSets).toStrictEqual([{ weightRecommended: "132.277200" }]);
     });
 
     it("gives the same result when the same update runs twice", async () => {
@@ -556,14 +564,14 @@ describe("profile", () => {
       ]);
 
       await expect(storedValues(userId)).resolves.toMatchObject({
-        planSets: [{ weightRecommended: "132.28" }],
-        profile: { measurementSystem: "us", weight: "220.46" },
+        planSets: [{ weightRecommended: "132.277200" }],
+        profile: { measurementSystem: "us", weight: "220.462000" },
       });
     });
 
     it("leaves everything unchanged when a conversion fails partway", async () => {
       const userId = newUser("Overflow");
-      // Past numeric(8,2) once converted, after the Profile and Plan sets were
+      // Past numeric(12,6) once converted, after the Profile and Plan sets were
       await seedUser(userId, {
         setWeightCompleted: "500000",
         system: "metric",

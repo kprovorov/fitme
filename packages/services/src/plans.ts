@@ -18,6 +18,7 @@ import {
 import type { SQL } from "drizzle-orm";
 
 import { jsonTimestamp } from "./json-timestamp";
+import { readStored } from "./stored-decimals";
 import { recordWeeklyGoal } from "./weekly-goals";
 
 /** A Plan's own columns, without its Routines. */
@@ -256,8 +257,7 @@ const findPlanDetail = async (
             order: set.order,
             reps_recommended: set.repsRecommended,
             rest_recommended: set.restRecommended,
-            // numeric columns arrive as strings; PostgREST returned numbers
-            weight_recommended: Number(set.weightRecommended),
+            weight_recommended: readStored(set.weightRecommended),
           })),
         })
       ),

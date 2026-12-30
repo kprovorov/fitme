@@ -10,6 +10,7 @@ import { and, asc, count, desc, eq, exists, isNotNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
 import { jsonTimestamp } from "./json-timestamp";
+import { readStoredOrNull } from "./stored-decimals";
 
 export interface ExerciseHistorySet {
   id: string;
@@ -57,10 +58,6 @@ export interface ExerciseHistoryPage {
  * the weight says nothing about whether it was done.
  */
 const isLogged = isNotNull(workoutExerciseSets.repsCompleted);
-
-/** numeric columns arrive as strings; PostgREST returned numbers */
-const asNumber = (value: string | null) =>
-  value === null ? null : Number(value);
 
 const countEntries = async (tx: Transaction, where: SQL | undefined) => {
   const [{ total }] = await tx
@@ -178,8 +175,8 @@ export const getExerciseHistory = async (
 
     current.sets.push({
       ...set,
-      weight_completed: asNumber(set.weight_completed),
-      weight_recommended: asNumber(set.weight_recommended),
+      weight_completed: readStoredOrNull(set.weight_completed),
+      weight_recommended: readStoredOrNull(set.weight_recommended),
     });
     entries.set(id, current);
   }

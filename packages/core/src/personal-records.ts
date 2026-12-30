@@ -24,7 +24,11 @@ export interface PersonalRecord extends RecordResult {
   kind: PersonalRecordKind;
 }
 
-/** A two-decimal kg/lb round trip can move a stored weight by 0.01. */
+/**
+ * A weight can be 0.01 off the one it was logged as: read in the other unit,
+ * rounded to 2 decimals, and logged again, or converted back when conversions
+ * still stored 2 decimals.
+ */
 export const RECORD_WEIGHT_TOLERANCE = 0.011;
 
 /** Bodyweight stays distinct from every positive load. */

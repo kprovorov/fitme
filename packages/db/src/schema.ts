@@ -114,7 +114,7 @@ export const personalRecords = pgTable(
     kind: text().notNull(),
     reps: integer().notNull(),
     userId: text("user_id").notNull(),
-    weight: numeric({ precision: 8, scale: 2 }).notNull(),
+    weight: numeric({ precision: 12, scale: 6 }).notNull(),
     workoutId: uuid("workout_id").notNull(),
   },
   (table) => [
@@ -231,7 +231,7 @@ export const profiles = pgTable(
     frequency: integer(),
     gender: text().notNull(),
     goal: text(),
-    height: numeric({ precision: 8, scale: 2 }).notNull(),
+    height: numeric({ precision: 12, scale: 6 }).notNull(),
     id: uuid().defaultRandom().primaryKey().notNull(),
     measurementSystem: text("measurement_system").default("metric").notNull(),
     place: text(),
@@ -240,7 +240,7 @@ export const profiles = pgTable(
       withTimezone: true,
     }).defaultNow(),
     userId: text("user_id").notNull(),
-    weight: numeric({ precision: 8, scale: 2 }).notNull(),
+    weight: numeric({ precision: 12, scale: 6 }).notNull(),
     workoutDuration: integer("workout_duration"),
   },
   (table) => [
@@ -299,8 +299,8 @@ export const routineExerciseSets = pgTable(
       withTimezone: true,
     }).defaultNow(),
     weightRecommended: numeric("weight_recommended", {
-      precision: 8,
-      scale: 2,
+      precision: 12,
+      scale: 6,
     }).notNull(),
   },
   (table) => [
@@ -493,10 +493,10 @@ export const workoutExerciseSets = pgTable(
       mode: "string",
       withTimezone: true,
     }).defaultNow(),
-    weightCompleted: numeric("weight_completed", { precision: 8, scale: 2 }),
+    weightCompleted: numeric("weight_completed", { precision: 12, scale: 6 }),
     weightRecommended: numeric("weight_recommended", {
-      precision: 10,
-      scale: 2,
+      precision: 14,
+      scale: 6,
     }),
     workoutExerciseId: uuid("workout_exercise_id").notNull(),
   },

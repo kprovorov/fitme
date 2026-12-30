@@ -149,7 +149,7 @@ const savedRoutineOf = (routine: PlanRoutine): SavedPlanRoutine => ({
   name: routine.name,
 });
 
-/** A weight as numeric(8,2) stores it, in hundredths. */
+/** A weight as it is read, in hundredths. */
 const hundredths = (weight: number) => Math.round(weight * 100);
 
 const sameTargets = (read: PlanSet, sent: SavedPlanSet) =>

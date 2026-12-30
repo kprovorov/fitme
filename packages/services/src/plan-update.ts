@@ -13,6 +13,7 @@ import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 
 import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
+import { readStored } from "./stored-decimals";
 
 /**
  * The Plan Update: the structural changes a finished Workout made to its
@@ -76,9 +77,14 @@ export interface PlanUpdate {
   weight_unit: ProfileUnits["weight"];
 }
 
-/** A set with its rest, which the apply writes and the answer leaves out. */
-interface RestedSet extends PlanUpdateSet {
+/**
+ * A set as the apply writes it: with its rest, which the answer leaves out,
+ * and its weight as stored, which the answer rounds.
+ */
+interface RestedSet {
+  reps: number;
   rest: number;
+  weight: string;
 }
 
 /** A change with the row it applies to and the rests of its sets. */
@@ -272,7 +278,7 @@ const loadSlots = async (
             slot.planExercise.sets.push({
               reps: row.set.reps,
               rest: row.set.rest,
-              weight: Number(row.set.weight),
+              weight: row.set.weight,
             });
           }
         }
@@ -293,7 +299,7 @@ type LoggedSet = PerformedSet & { repsCompleted: number };
 const isLogged = (set: PerformedSet): set is LoggedSet =>
   set.repsCompleted !== null;
 
-const weightOf = (set: PerformedSet) => Number(set.weightCompleted ?? 0);
+const weightOf = (set: PerformedSet) => set.weightCompleted ?? "0";
 
 /** The logged sets of an added Exercise, rest 90 s; none logged, `null`. */
 const addedSets = (sets: PerformedSet[]): RestedSet[] | null => {
@@ -403,7 +409,7 @@ const insertSets = (
       repsRecommended: set.reps,
       restRecommended: set.rest,
       routineExerciseId,
-      weightRecommended: String(set.weight),
+      weightRecommended: set.weight,
     }))
   );
 
@@ -489,7 +495,7 @@ const applyChanges = async (
 };
 
 const sets = (rested: RestedSet[]) =>
-  rested.map(({ reps, weight }) => ({ reps, weight }));
+  rested.map(({ reps, weight }) => ({ reps, weight: readStored(weight) }));
 
 /** A change as the service answers it: slugs and `{ reps, weight }` sets, no rows or rests. */
 const toAnswer = (change: PlannedChange): PlanUpdateChange => {

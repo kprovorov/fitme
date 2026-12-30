@@ -23,6 +23,8 @@ import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
+import { readStoredOrNull, STORED_DECIMALS } from "./stored-decimals";
+
 const isKnownSystem = (value: string): value is MeasurementSystem =>
   measurementSystems.some((system) => system === value);
 
@@ -74,10 +76,6 @@ export interface ProfileWithUnits extends Partial<TrainingPreferences> {
   weight: number | null;
 }
 
-/** A numeric column (which arrives as a string) as a number, `null` kept. */
-const numericOrNull = (value: string | null) =>
-  value === null ? null : Number(value);
-
 /**
  * The User's Profile with its units, in `tx` (from `asUser`), or `null` when
  * they haven't finished onboarding. RLS hides every other User's Profile.
@@ -112,12 +110,11 @@ export const getProfile = async (
     frequency: profile.frequency,
     gender: profile.gender,
     goal: profile.goal,
-    // numeric columns arrive as strings; PostgREST returned numbers
-    height: numericOrNull(profile.height),
+    height: readStoredOrNull(profile.height),
     measurement_system: profile.measurementSystem,
     place: profile.place,
     units: unitsFor(profile.measurementSystem),
-    weight: numericOrNull(profile.weight),
+    weight: readStoredOrNull(profile.weight),
     workout_duration: profile.workoutDuration,
   };
 };
@@ -202,9 +199,9 @@ const conversionFactors = (
     : { height: sql`(1.0 / 0.393701)`, weight: sql`(1.0 / 2.20462)` };
 };
 
-/** `column` times `factor`, rounded to 2 decimals. */
+/** `column` times `factor`, with every decimal the column keeps. */
 const converted = (column: AnyPgColumn, factor: SQL) =>
-  sql`round(${column} * ${factor}, 2)`;
+  sql`round(${column} * ${factor}, ${sql.raw(String(STORED_DECIMALS))})`;
 
 /**
  * Converts the User's stored weights to another measurement system, in `tx`:
@@ -280,9 +277,10 @@ const convertStoredWeights = async (
  * A new measurement system first converts every stored height and weight of
  * the User (the Profile's, their Plans' and their Workouts'): metric
  * <-> us/uk multiplies by 2.20462 (kg -> lbs) and 0.393701 (cm -> in) or
- * divides by them, rounded to 2 decimals; us <-> uk only changes the system. The given height and weight
- * are then written as they are, in the new system's units. Everything commits
- * with `tx`, so a failure partway leaves nothing changed.
+ * divides by them, keeping 6 decimals (reads round to 2), so switching back
+ * gives the values the User had; us <-> uk only changes the system. The given
+ * height and weight are then written as they are, in the new system's units.
+ * Everything commits with `tx`, so a failure partway leaves nothing changed.
  *
  * Running the same changes again gives the same Profile: the User is already
  * on the new system, so nothing is converted twice.
