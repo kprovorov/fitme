@@ -19,35 +19,42 @@ const PARTIAL_FENCE_END = /^[ \t>]*(?:`+|~+)[ \t]*$/u;
 const ONLY_MARKERS = /^(?:[\s>#*+\-=_|`~:]|\d{1,9}(?:[.)]|$))*$/u;
 
 /** A line starting a block of its own, where no emphasis carries over to. */
-const BLOCK_START = /^\s*(?:[-*+>|]|#{1,6}\s|\d{1,9}[.)]\s)/u;
+const BLOCK_START = /^[\s>]*(?:\||(?:[-*+]|#{1,6}|\d{1,9}[.)])\s)/u;
+
+/** Nothing on it, in a quote or not. */
+const BLANK = /^[\s>]*$/u;
 
 const TABLE_ROW = /^\s*\|/u;
 
-/** Emphasis or code opened with nothing in it yet, or being closed. */
-const TRAILING_MARKERS = /(?:\\?[*_`]+|!?\[|(?:^|\s)!|<|\\)$/u;
+/** Emphasis, code or a link opened with nothing in it yet, or being closed. */
+const TRAILING_MARKERS = /(?:!(?=\[)|[*_`[<\\])+$|(?:^|\s)!$/u;
 
 /** Brackets just closed, which may be a link's or an image's. */
 const TRAILING_BRACKETS = /(?<image>!?)\[(?<label>[^[\]]*)\]$/u;
 
-/** Whether the text ends inside a code block, and the line it's opened on. */
-const findOpenFence = (lines: readonly string[]) => {
-  let fence: { index: number; marker: string } | null = null;
+/** Stands for a line break to `remend`, which closes nothing across a real one. */
+const LINE_BREAK = "\uE000";
+
+/** The last code block's line it's opened on, and the one closing it, if any. */
+const findLastFence = (lines: readonly string[]) => {
+  let fence: { closedAt?: number; marker: string; openedAt: number } | null =
+    null;
 
   for (const [index, line] of lines.entries()) {
-    if (fence) {
-      const end = line.replace(/^[ \t>]+/u, "").trimEnd();
+    if (fence && fence.closedAt === undefined) {
+      const text = line.replace(/^[ \t>]+/u, "").trimEnd();
 
       if (
-        end.length >= fence.marker.length &&
-        end === fence.marker.charAt(0).repeat(end.length)
+        text.length >= fence.marker.length &&
+        text === fence.marker.charAt(0).repeat(text.length)
       ) {
-        fence = null;
+        fence.closedAt = index;
       }
     } else {
       const marker = FENCE_START.exec(line)?.groups?.marker;
 
       if (marker) {
-        fence = { index, marker };
+        fence = { marker, openedAt: index };
       }
     }
   }
@@ -78,7 +85,7 @@ const findLastBlock = (lines: readonly string[]) => {
   while (
     start > 0 &&
     !BLOCK_START.test(lines[start] ?? "") &&
-    lines[start - 1]?.trim()
+    !BLANK.test(lines[start - 1] ?? "")
   ) {
     start -= 1;
   }
@@ -86,8 +93,11 @@ const findLastBlock = (lines: readonly string[]) => {
   return start;
 };
 
-const closeInline = (text: string) =>
-  remend(text, {
+/** A closing marker only counts right after a character that isn't a space. */
+const TRAILING_SPACE = /[\s\uE000]+$/u;
+
+const closeInline = (lines: readonly string[]) =>
+  remend(lines.join(LINE_BREAK).replace(TRAILING_SPACE, ""), {
     // Each would change text that is drawn as it is once it's complete.
     comparisonOperators: false,
     katex: false,
@@ -95,35 +105,50 @@ const closeInline = (text: string) =>
     setextHeadings: false,
     singleTilde: false,
     strikethrough: false,
-  });
+  }).replaceAll(LINE_BREAK, "\n");
 
-export const repairTail = (markdown: string): string => {
-  const lines = markdown.split("\n");
-  const fence = findOpenFence(lines);
-  const lastLine = lines.at(-1) ?? "";
-
-  if (fence) {
-    const isOpening = fence.index === lines.length - 1;
-
-    return isOpening || PARTIAL_FENCE_END.test(lastLine)
-      ? [...lines.slice(0, -1), ""].join("\n")
-      : markdown;
-  }
-
-  const held = [...holdTableStart(lines)];
-
-  const end = (held.pop() ?? "")
+/** The line without what only opens or closes something at its end. */
+const dropTrailingMarkers = (line: string): string => {
+  const dropped = line
     .replace(TRAILING_BRACKETS, (_match, image: string, label: string) =>
       image ? "" : label
     )
     .replace(TRAILING_MARKERS, "");
 
-  held.push(ONLY_MARKERS.test(end) ? "" : end);
+  return dropped === line ? line : dropTrailingMarkers(dropped);
+};
 
-  const start = findLastBlock(held);
+export const repairTail = (markdown: string): string => {
+  const lines = markdown.split("\n");
+  const lastIndex = lines.length - 1;
+  const fence = findLastFence(lines);
+
+  if (fence?.closedAt === lastIndex) {
+    return markdown;
+  }
+
+  if (fence && fence.closedAt === undefined) {
+    const isHeld =
+      fence.openedAt === lastIndex ||
+      PARTIAL_FENCE_END.test(lines[lastIndex] ?? "");
+
+    return isHeld ? [...lines.slice(0, -1), ""].join("\n") : markdown;
+  }
+
+  const textStart = fence?.closedAt === undefined ? 0 : fence.closedAt + 1;
+  const text = holdTableStart(lines.slice(textStart));
+  const lastLine = dropTrailingMarkers(text.at(-1) ?? "");
+
+  const held = [
+    ...text.slice(0, -1),
+    ONLY_MARKERS.test(lastLine) ? "" : lastLine,
+  ];
+
+  const blockStart = findLastBlock(held);
 
   return [
-    ...held.slice(0, start),
-    closeInline(held.slice(start).join("\n")),
+    ...lines.slice(0, textStart),
+    ...held.slice(0, blockStart),
+    closeInline(held.slice(blockStart)),
   ].join("\n");
 };

@@ -19,6 +19,9 @@ const getTextStyle = (styles: StyleMap, key: string): TextStyle | undefined =>
   // SAFETY: Text rules select text style entries flattened by getMergedStyles; absent keys remain undefined.
   styles[key] as TextStyle | undefined;
 
+/** The cursor's too: a larger one would make its line higher till it goes. */
+const MAX_TEXT_SCALE = 1.2;
+
 const renderRules: RenderRules = {
   blockquote: ({ node, styles, children }) => (
     <View key={node.key} style={getViewStyle(styles, "_VIEW_SAFE_blockquote")}>
@@ -38,7 +41,11 @@ const renderRules: RenderRules = {
     />
   ),
   cursor: ({ node, styles }) => (
-    <Text key={node.key} style={getTextStyle(styles, "cursor")}>
+    <Text
+      key={node.key}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+      style={getTextStyle(styles, "cursor")}
+    >
       {CURSOR}
     </Text>
   ),
@@ -172,7 +179,7 @@ const renderRules: RenderRules = {
   text: ({ node, styles }) => (
     <Text
       key={node.key}
-      maxFontSizeMultiplier={1.2}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
       style={getTextStyle(styles, "text")}
     >
       {node.value}

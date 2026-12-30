@@ -5,7 +5,6 @@ import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { z } from "zod";
 
-import { ChatMarkdown } from "@/components/markdown";
 import { SymbolImage } from "@/components/symbol-image";
 import { Image } from "@/components/tw";
 import type { ShownAttachment, ShownUserMessage } from "~/lib/arnold-chat";
@@ -203,16 +202,3 @@ export const UserMessageBody = ({
     ) : null}
   </>
 );
-
-/**
- * Renders markdown content for an assistant message. Wraps `<ChatMarkdown />`
- * with appropriate defaults.
- */
-export const MessageResponse = ({
-  children,
-  isStreaming,
-}: {
-  children: string;
-  /** Arnold is still writing it. */
-  isStreaming?: boolean;
-}) => <ChatMarkdown isStreaming={isStreaming}>{children}</ChatMarkdown>;

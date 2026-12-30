@@ -71,7 +71,7 @@ const withoutCursor = (node: Json): unknown =>
   };
 
 const streaming = (text: string) => (
-  <ChatMarkdown isStreaming>{text}</ChatMarkdown>
+  <ChatMarkdown state="writing">{text}</ChatMarkdown>
 );
 
 /** What's on screen for each beginning of the answer, as it arrives. */
@@ -93,7 +93,7 @@ const stream = async (answer: string) => {
 
 const ANSWERS = {
   "a code block":
-    "Run it:\n\n```ts\nconst sets = 3;\nlog(`${sets}`);\n```\n\nDone.",
+    "Run it:\n\n```ts\nconst sets = 3;\nlog(`${sets}`);\n\nconst __all *x\n```\n\nDone.",
   "a heading and a rule": "## Your **week**\n\nGood.\n\n---\n\n### Next\nRest.",
   "a list":
     "Here's the plan:\n- **Bench Press:** 3 × 8–10 at 62.5 kg\n- Row\n\n1. **Squat**\n   - Keep the *chest* up\n2. ***Lunge*** x 10\n\n10. Ten\n12.5 kg is fine.",
@@ -103,8 +103,10 @@ const ANSWERS = {
     "## Підсумок **тижня**\n\n**Жим лежачи**: 3×8, _добре_!\n\n* Перше\n* **Друге:** `80 кг`\n\n| Вправа | Вага |\n|:--|--:|\n| Присід | **100 кг** |",
   "bold, italics and inline code":
     "You did **three workouts** and *one* `3x10`, 5 * 3 and 3*4.\n**Total:** 12 sets, +2.5 kg!",
+  "bold across lines":
+    "**First line\nsecond line** and *one\nmore*.\n\n- **Row\n  slowly**\n\n> **Rest\n> well**",
   "links and quotes":
-    "> Rest *well*\n\nRead [the **guide**](https://fitme.app/a_b) or ![a photo](https://fitme.app/a.png) first.",
+    "> Rest *well*\n\nRead [the **guide**](https://fitme.app/a_b), **[this](https://fitme.app/c)** or ![a photo](https://fitme.app/a.png) first.",
   "text that only looks like Markdown":
     "\\*Not bold\\*, snake_case and 2**3.\nx < 5\n---\nEnd",
 };
@@ -163,6 +165,8 @@ describe("ChatMarkdown while the text arrives", () => {
 
     expect(row?.props).toMatchObject({ role: "row" });
     expect(row?.children).toHaveLength(3);
+    // After what's written, not in the last cell
+    expect(shownText()).toBe(`ExerciseSetsRepsSqu${CURSOR}`);
   });
 
   it("draws a finished block once, however much comes after it", async () => {
@@ -185,6 +189,26 @@ describe("ChatMarkdown while the text arrives", () => {
 
     expect(mockDrawnCode).toEqual([]);
     expect(shownText()).toContain("Nowrest.•One•Two");
+  });
+
+  // Text here grows with the text size up to a limit: a cursor that grew past
+  // it would make its line higher until it goes.
+  it("draws the cursor no larger than the text", async () => {
+    await render(streaming("Rest"));
+    const { maxFontSizeMultiplier } = screen.getByText("Rest").props;
+
+    expect(maxFontSizeMultiplier).toBeGreaterThan(1);
+    expect(screen.getByText(CURSOR).props).toMatchObject({
+      maxFontSizeMultiplier,
+    });
+  });
+
+  it("keeps a text stopped midway as it was, without the cursor", async () => {
+    const text = "Do **Bench Pr";
+    const { rerender } = await render(streaming(text));
+    await rerender(<ChatMarkdown state="stopped">{text}</ChatMarkdown>);
+
+    expect(shownText()).toBe("DoBenchPr");
   });
 
   it("starts over on another text", async () => {

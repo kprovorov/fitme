@@ -40,6 +40,7 @@ import type { AnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { ChatMarkdown } from "@/components/markdown";
 import { SymbolImage } from "@/components/symbol-image";
 
 import { TouchableGlass } from "../touchable-glass";
@@ -52,7 +53,7 @@ import {
   INITIAL_COMPOSER_HEIGHT,
   useConversationEnd,
 } from "./follow-end";
-import { Message, MessageResponse, UserMessageBody } from "./message";
+import { Message, UserMessageBody } from "./message";
 import { messageText } from "./message-text";
 import { ArnoldStatusLine } from "./status-line";
 import { WorkoutPlanCard } from "./workout-plan-card";
@@ -176,6 +177,10 @@ const ConversationMessage = ({
       : []
   );
 
+  // A turn stopped or failed midway leaves its last text cut off.
+  const settledState = item.status.type === "incomplete" ? "stopped" : "done";
+  const lastTextState = isStreaming ? "writing" : settledState;
+
   const plans = item.content.filter(
     (part): part is ToolCallMessagePart =>
       part.type === "tool-call" &&
@@ -196,12 +201,12 @@ const ConversationMessage = ({
       {isEmpty ? null : (
         <Message from="assistant">
           {textParts.map((part) => (
-            <MessageResponse
-              isStreaming={isStreaming && part === textParts.at(-1)}
+            <ChatMarkdown
               key={part.id}
+              state={part === textParts.at(-1) ? lastTextState : "done"}
             >
               {part.text}
-            </MessageResponse>
+            </ChatMarkdown>
           ))}
           {plans.map((tool) => {
             // SAFETY: A successful display_workout_plan returns the server's

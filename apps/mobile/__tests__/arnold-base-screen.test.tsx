@@ -144,14 +144,18 @@ jest.mock("~/components/markdown", () => {
   return {
     ChatMarkdown: ({
       children,
-      isStreaming,
+      state,
     }: {
       children: string;
-      isStreaming?: boolean;
+      state?: string;
     }) => {
       useState(() => mockMountedTexts.push(children));
 
-      return <Text accessibilityState={{ busy: isStreaming }}>{children}</Text>;
+      return (
+        <Text accessibilityState={{ busy: state === "writing" }}>
+          {children}
+        </Text>
+      );
     },
   };
 });

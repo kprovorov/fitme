@@ -7,7 +7,7 @@ import { openWebPage } from "~/lib/external-links";
 import { cn } from "~/lib/utils";
 
 import Markdown from "./markdown";
-import type { RenderRules } from "./types";
+import type { RenderRules, TextState } from "./types";
 
 // Read in this order: text, rules, quiet fills (quotes, code, images), links
 const VAR_NAMES = [
@@ -80,17 +80,16 @@ const openLink = (url: string) => {
 };
 
 /**
- * Arnold's text, drawn the same while it arrives and once it's done: until
- * then it ends with the writing cursor, and Markdown he hasn't finished
- * writing is closed or held back rather than shown as symbols.
+ * Arnold's text, drawn the same while he writes it and once it's done: until
+ * then it ends with the writing cursor, and Markdown he's only half written
+ * is closed or held back rather than shown as symbols.
  */
 export const ChatMarkdown = ({
   children,
-  isStreaming = false,
+  state,
 }: {
   children: string;
-  /** More of the text is still to come. */
-  isStreaming?: boolean;
+  state?: TextState;
 }) => {
   // SAFETY: VAR_NAMES contains only theme color tokens, which resolve to CSS color strings.
   const [text, border, muted, link] = useCSSVariable(VAR_NAMES) as string[];
@@ -154,10 +153,10 @@ export const ChatMarkdown = ({
 
   return (
     <Markdown
-      isStreaming={isStreaming}
       markdown={children}
       onLinkPress={openLink}
       renderRules={RENDER_RULES}
+      state={state}
       styles={markdownStyles}
     />
   );

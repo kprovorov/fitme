@@ -67,10 +67,15 @@ export interface ASTRendererOptions {
 }
 
 export interface MarkdownProps extends ASTRendererOptions {
-  /** More of the text is still to come. */
-  isStreaming?: boolean;
   markdown: string;
+  state?: TextState;
 }
+
+/**
+ * How far a text is: still being written, so it ends with the cursor; stopped
+ * midway, so what it left open is closed; or done, drawn as it is.
+ */
+export type TextState = "done" | "stopped" | "writing";
 
 /** The writing cursor, which no Markdown stands for. */
 interface Cursor extends Node {

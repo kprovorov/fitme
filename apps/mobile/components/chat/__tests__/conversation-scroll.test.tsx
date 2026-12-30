@@ -134,13 +134,14 @@ jest.mock("~/components/touchable-glass", () => ({
   TouchableGlass: () => null,
 }));
 
+jest.mock("~/components/markdown", () => ({ ChatMarkdown: () => null }));
+
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
 jest.mock("../cards/arnold-cards", () => ({ ArnoldToolCards: () => null }));
 
 jest.mock("../message", () => ({
   Message: () => null,
-  MessageResponse: () => null,
   UserMessageBody: () => null,
 }));
 

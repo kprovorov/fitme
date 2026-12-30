@@ -5,6 +5,11 @@ import type { ImageStyle, TextStyle, ViewStyle } from "react-native";
 
 import type { StyleMap } from "./types";
 
+// At least the cursor's width in the largest heading, taken off the room it
+// takes on its line: where the last word only just fits, the cursor would wrap
+// it, and that line would go again with the cursor
+const CURSOR_WIDTH = 24;
+
 // Layout only: colors come from the tokens, in the renderer's styles
 // (`chat-markdown.tsx`)
 const defaultStyles: StyleMap = {
@@ -29,9 +34,7 @@ const defaultStyles: StyleMap = {
     }),
   },
   cursor: {
-    // Takes no room on its line: where the last word only just fits, the
-    // cursor would wrap it, and the line would go again with the cursor
-    letterSpacing: -24,
+    letterSpacing: -CURSOR_WIDTH,
     opacity: 0.4,
   },
   delete: {

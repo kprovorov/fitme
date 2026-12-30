@@ -4,13 +4,14 @@ import { gfmTableFromMarkdown } from "mdast-util-gfm-table";
 import { gfmTable } from "micromark-extension-gfm-table";
 
 import { repairTail } from "./repair-tail";
+import type { TextState } from "./types";
 import { getKeyFromMarkdown, padTableRows, resolveReference } from "./utils";
 
 /** The writing cursor, at the end of a text still arriving. */
 export const CURSOR = "▌";
 
 /** A top-level paragraph, heading, list, table or code block. */
-export interface MarkdownBlock {
+interface MarkdownBlock {
   /** Where it starts in the text, so it's the same block as the text grows. */
   key: string;
   node: RootContent;
@@ -30,12 +31,15 @@ const parse = (markdown: string): RootContent[] =>
 /** A link's or image's address given apart from it, anywhere in the text. */
 const DEFINITION = /^ {0,3}\[[^\]]+\]:/mu;
 
+/** A code block, closed or still open to the end of the text, or a newline. */
+const CODE_OR_NEWLINE = /[ \t]*```[\s\S]*?```|^[ \t]*```[\s\S]*|\n/gmu;
+
 /**
  * Convert single newlines to hard breaks (two trailing spaces), so a line
- * Arnold ends is one on screen. Skips fenced code blocks, one still open too.
+ * Arnold ends is one on screen. Skips fenced code blocks.
  */
 const preserveNewlines = (markdown: string): string =>
-  markdown.replaceAll(/```[\s\S]*?(?:```|$)|\n/gu, (match) =>
+  markdown.replaceAll(CODE_OR_NEWLINE, (match) =>
     match === "\n" ? "  \n" : match
   );
 
@@ -67,7 +71,11 @@ const addCursor = (nodes: RootContent[]): RootContent[] => {
       return nodes;
     }
 
-    last = "children" in last ? last.children.at(-1) : undefined;
+    // Only what's written has a position: the cells a row still misses don't
+    last =
+      "children" in last
+        ? last.children.findLast(({ position }) => position)
+        : undefined;
   }
 
   return [
@@ -89,15 +97,16 @@ export const createBlockReader = () => {
 
   const toBlocks = (nodes: readonly RootContent[]): MarkdownBlock[] =>
     nodes.map((node) => ({
-      key: String(tailStart + startOf(node)),
+      key: node.position ? String(tailStart + startOf(node)) : "cursor",
       node,
     }));
 
-  return (markdown: string, isStreaming: boolean): MarkdownBlock[] => {
+  return (markdown: string, state: TextState): MarkdownBlock[] => {
     const text = preserveNewlines(markdown);
-    const isWhole = DEFINITION.test(text);
+    // An address can be for a link in any block, so they're read together
+    const hasDefinitions = DEFINITION.test(text);
 
-    if (isWhole || !text.startsWith(source)) {
+    if (hasDefinitions || !text.startsWith(source)) {
       finished = [];
       tailStart = 0;
     }
@@ -107,17 +116,20 @@ export const createBlockReader = () => {
     const readTail = () => {
       const tail = text.slice(tailStart);
 
-      return parse(isStreaming ? repairTail(tail) : tail);
+      return parse(state === "done" ? tail : repairTail(tail));
     };
 
     let nodes = readTail();
 
-    if (nodes.length > 1 && !isWhole) {
+    if (nodes.length > 1 && !hasDefinitions) {
       finished = [...finished, ...toBlocks(nodes.slice(0, -1))];
       tailStart += startOf(nodes.at(-1));
       nodes = readTail();
     }
 
-    return [...finished, ...toBlocks(isStreaming ? addCursor(nodes) : nodes)];
+    return [
+      ...finished,
+      ...toBlocks(state === "writing" ? addCursor(nodes) : nodes),
+    ];
   };
 };

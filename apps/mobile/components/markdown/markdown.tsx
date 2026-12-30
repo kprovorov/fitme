@@ -17,7 +17,7 @@ Block.displayName = "MarkdownBlock";
 const Markdown = memo(
   ({
     markdown,
-    isStreaming = false,
+    state = "done",
     debug,
     renderRules,
     listBulletStyle,
@@ -29,8 +29,8 @@ const Markdown = memo(
     const readBlocks = useMemo(() => createBlockReader(), []);
 
     const blocks = useMemo(
-      () => readBlocks(markdown, isStreaming),
-      [isStreaming, markdown, readBlocks]
+      () => readBlocks(markdown, state),
+      [markdown, readBlocks, state]
     );
 
     const renderer = useMemo(
