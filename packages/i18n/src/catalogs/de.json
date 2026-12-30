@@ -240,6 +240,8 @@
         "routines_other": "{{count, number}} Routinen"
       },
       "saving": "Wird gespeichert…",
+      "setNoRest": "{{set}}, keine Pause",
+      "setRest": "{{set}}, Pause {{rest}}",
       "unchangedRoutines_one": "{{routines}} bleibt unverändert.",
       "unchangedRoutines_other": "{{routines}} bleiben unverändert.",
       "viewPlan": "Plan ansehen",

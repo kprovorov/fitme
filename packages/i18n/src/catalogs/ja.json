@@ -226,6 +226,8 @@
         "routines_other": "{{count, number}}メニュー"
       },
       "saving": "保存中…",
+      "setNoRest": "{{set}}、休憩なし",
+      "setRest": "{{set}}、休憩{{rest}}",
       "unchangedRoutines_other": "{{routines}}は変更ありません。",
       "viewPlan": "プランを見る",
       "withdrawn": "この提案は無効になりました。"

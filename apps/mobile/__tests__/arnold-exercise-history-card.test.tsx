@@ -212,12 +212,14 @@ const set = (
 const entry = (
   id: string,
   startedAt: string,
-  sets: ReturnType<typeof set>[]
+  sets: ReturnType<typeof set>[],
+  /** `null` for a Workout still open. */
+  finishedAt: string | null = startedAt
 ) => ({
   id,
   sets,
   workout: {
-    finished_at: startedAt,
+    finished_at: finishedAt,
     id: `workout-${id}`,
     started_at: startedAt,
   },
@@ -284,6 +286,36 @@ const mixedBodyweightHistory = () => ({
       set("m1s2", 2, 25, null),
     ]),
   ],
+});
+
+/** A Workout with one Bench Press set, `day` of October 2025. */
+const benchDay = (
+  day: number,
+  reps: number,
+  weight: number,
+  finishedAt?: string | null
+) =>
+  entry(
+    `d${String(day)}`,
+    `2025-10-${String(day)}T09:00:00Z`,
+    [set(`d${String(day)}s1`, 1, reps, weight)],
+    finishedAt
+  );
+
+/** The whole history of the Bench Press, newest first, its best 80 kg × 6. */
+const wholeHistory = (...entries: ReturnType<typeof entry>[]) => ({
+  ...benchHistory(),
+  entries,
+  total: entries.length,
+});
+
+/** `history` as Arnold might have answered it without `finished_at`. */
+const withoutFinishedAt = (history: ReturnType<typeof wholeHistory>) => ({
+  ...history,
+  entries: history.entries.map(({ workout, ...rest }) => ({
+    ...rest,
+    workout: { id: workout.id, started_at: workout.started_at },
+  })),
 });
 
 const emptyHistory = () => ({
@@ -506,6 +538,93 @@ describe.each([
     expect(
       screen.getByTestId(EXERCISE_HISTORY_CARD).props.accessibilityLabel
     ).toBe(copy.pushUpLabel);
+  });
+
+  const recordShown = () => {
+    const label = String(
+      screen.getByTestId(EXERCISE_HISTORY_CARD).props.accessibilityLabel
+    );
+
+    const isDrawn = screen.queryByTestId(EXERCISE_HISTORY_RECORD) !== null;
+
+    // Drawn and read together, or neither
+    expect(label.includes(copy.recordLabel)).toBe(isDrawn);
+
+    return isDrawn;
+  };
+
+  it("shows no record after a first-ever Workout: it's the baseline", async () => {
+    await mount();
+    await ask(wholeHistory(benchDay(10, 6, 80)));
+
+    expect(recordShown()).toBe(false);
+    expect(entryTexts()).toHaveLength(1);
+  });
+
+  it("shows the record once a second Workout beats the first", async () => {
+    await mount();
+    await ask(wholeHistory(benchDay(17, 6, 80), benchDay(10, 6, 77.5)));
+
+    expect(recordShown()).toBe(true);
+  });
+
+  it("shows no record for a tie with the first Workout", async () => {
+    await mount();
+    await ask(wholeHistory(benchDay(17, 6, 80), benchDay(10, 6, 80)));
+
+    expect(recordShown()).toBe(false);
+  });
+
+  it("takes an Exercise done twice in one Workout as one Workout", async () => {
+    const [first, second] = [benchDay(10, 6, 77.5), benchDay(10, 6, 80)];
+
+    await mount();
+    await ask(wholeHistory(first, { ...second, id: "d10-again" }));
+
+    expect(recordShown()).toBe(false);
+  });
+
+  it("leaves a Workout that isn't finished out of the record", async () => {
+    await mount();
+    await ask(wholeHistory(benchDay(17, 8, 85, null), benchDay(10, 6, 80)));
+
+    expect(recordShown()).toBe(false);
+  });
+
+  it("replays the Workouts in the order they were finished", async () => {
+    await mount();
+    // The first one started was finished last, under the other's result
+    await ask(
+      wholeHistory(
+        benchDay(17, 6, 80),
+        benchDay(10, 6, 77.5, "2025-10-18T09:00:00Z")
+      )
+    );
+
+    expect(recordShown()).toBe(false);
+  });
+
+  it("keeps the record of a history longer than the answer", async () => {
+    await mount();
+    await ask({ ...wholeHistory(benchDay(17, 6, 80)), total: 6 });
+
+    expect(recordShown()).toBe(true);
+  });
+
+  it("keeps the record of an answer that doesn't say its total", async () => {
+    const { total: _total, ...noTotal } = wholeHistory(benchDay(17, 6, 80));
+
+    await mount();
+    await ask(noTotal);
+
+    expect(recordShown()).toBe(true);
+  });
+
+  it("keeps the record of an answer that doesn't say when a Workout finished", async () => {
+    await mount();
+    await ask(withoutFinishedAt(wholeHistory(benchDay(17, 6, 80))));
+
+    expect(recordShown()).toBe(true);
   });
 
   it("takes an entry's best bodyweight set across 0 kg and unweighed sets", async () => {

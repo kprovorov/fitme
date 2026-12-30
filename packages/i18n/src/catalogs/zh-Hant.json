@@ -226,6 +226,8 @@
         "routines_other": "{{count, number}}個訓練模板"
       },
       "saving": "正在儲存…",
+      "setNoRest": "{{set}}，無休息",
+      "setRest": "{{set}}，休息{{rest}}",
       "unchangedRoutines_other": "{{routines}}保持不變。",
       "viewPlan": "查看計畫",
       "withdrawn": "此提議已失效。"

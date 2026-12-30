@@ -254,6 +254,8 @@
         "routines_other": "{{count, number}} rotinas"
       },
       "saving": "A guardar…",
+      "setNoRest": "{{set}}, sem descanso",
+      "setRest": "{{set}}, descanso {{rest}}",
       "unchangedRoutines_one": "{{routines}} não muda.",
       "unchangedRoutines_many": "{{routines}} não mudam.",
       "unchangedRoutines_other": "{{routines}} não mudam.",

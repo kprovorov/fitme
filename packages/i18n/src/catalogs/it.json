@@ -254,6 +254,8 @@
         "routines_other": "{{count, number}} schede"
       },
       "saving": "Salvataggio…",
+      "setNoRest": "{{set}}, nessun recupero",
+      "setRest": "{{set}}, recupero {{rest}}",
       "unchangedRoutines_one": "{{routines}} resta invariata.",
       "unchangedRoutines_many": "{{routines}} restano invariate.",
       "unchangedRoutines_other": "{{routines}} restano invariate.",

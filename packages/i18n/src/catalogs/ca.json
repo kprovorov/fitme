@@ -254,6 +254,8 @@
         "routines_other": "{{count, number}} rutines"
       },
       "saving": "Desant…",
+      "setNoRest": "{{set}}, sense descans",
+      "setRest": "{{set}}, descans {{rest}}",
       "unchangedRoutines_one": "{{routines}} no canvia.",
       "unchangedRoutines_many": "{{routines}} no canvien.",
       "unchangedRoutines_other": "{{routines}} no canvien.",
