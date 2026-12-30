@@ -21,11 +21,6 @@ overrides:
   # (docs/research/typescript-7.md). Drop the line once a release accepts 6, or
   # once openapi-typescript is replaced (step 5 of that migration).
   "openapi-typescript>typescript:peer": ^5.x || 6
-  # @clerk/mcp-tools 1.x (MCP's OAuth metadata) declares a `^4.0.0` hono peer,
-  # but its `@clerk/mcp-tools/hono` entry only imports `env` from
-  # `hono/adapter`, which hono 5 keeps as it was (FIT-1072). Drop the line once
-  # a release accepts hono 5.
-  "@clerk/mcp-tools>hono:peer": ^4.0.0 || 5
   # One zod 4 for the workspace: @vercel/cli-config (under @vercel/functions)
   # and ultracite pin other 4.x versions exactly. Keep them on the apps' zod
   # version.
