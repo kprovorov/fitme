@@ -250,7 +250,7 @@ describe.each([
     expect(screen.queryByText(copy.warningAppStore)).toBeNull();
   });
 
-  it.each<ProState>(["cancelled", "lifetime", "promotional"])(
+  it.each<ProState>(["cancelled", "lifetime", "lifetimeGrant", "promotional"])(
     "has no billing warning for a %s Pro User",
     async (state) => {
       fakeRevenueCat.setPro(state);

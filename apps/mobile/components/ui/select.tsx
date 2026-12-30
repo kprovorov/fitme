@@ -6,6 +6,8 @@ import {
   Text as SwiftUIText,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityLabel as spokenLabel,
+  accessibilityValue as spokenValue,
   buttonStyle,
   contentShape,
   foregroundStyle,
@@ -29,8 +31,14 @@ const MIN_HIT_TARGET_SIZE = 44;
 
 type SelectProps<TValue extends PickerValue> = Omit<
   PickerProps<TValue>,
-  "label" | "variant"
->;
+  "accessibilityLabel" | "accessibilityValue" | "label" | "variant"
+> & {
+  /**
+   * What VoiceOver calls the menu, before the chosen option ("Goal, Not
+   * set"): the label drawn next to it is separate text.
+   */
+  accessibilityLabel: string;
+};
 
 /**
  * A dropdown selection: the chosen option's label with an up-down chevron,
@@ -43,6 +51,7 @@ type SelectProps<TValue extends PickerValue> = Omit<
  * it's given, which starts flush (FIT-637).
  */
 const Select = <TValue extends PickerValue>({
+  accessibilityLabel,
   className,
   onValueChange,
   options,
@@ -88,6 +97,10 @@ const Select = <TValue extends PickerValue>({
           menuStyle("button"),
           buttonStyle("plain"),
           menuIndicator("hidden"),
+          // The label replaces the text drawn, so the chosen option is the
+          // value.
+          spokenLabel(accessibilityLabel),
+          ...(chosen ? [spokenValue(chosen.label)] : []),
         ]}
         testID={testID}
       >

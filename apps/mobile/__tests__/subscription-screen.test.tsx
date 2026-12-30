@@ -255,7 +255,11 @@ describe.each([
   });
 
   it("shows a promotional grant with its end and no billing line", async () => {
-    fakeRevenueCat.setPro("promotional", { expiresAt: EXPIRES_AT });
+    fakeRevenueCat.setPro("promotional", {
+      expiresAt: EXPIRES_AT,
+      // The page of a store subscription the customer has besides the grant.
+      managementURL: MANAGEMENT_URL,
+    });
     await mount();
 
     expect(row("subscription-product").value).toBe("Fitme Pro");
@@ -264,6 +268,18 @@ describe.each([
       label: copy.endsOn,
       value: copy.date,
     });
+    expect(screen.queryByTestId("subscription-billing")).toBeNull();
+    expect(screen.queryByText(copy.manage)).toBeNull();
+  });
+
+  it("shows a promotional grant for life as lifetime, with no end, store or Manage", async () => {
+    // The page of a store subscription the customer has besides the grant.
+    fakeRevenueCat.setPro("lifetimeGrant", { managementURL: MANAGEMENT_URL });
+    await mount();
+
+    expect(row("subscription-product").value).toBe(copy.productLifetime);
+    expect(row("subscription-status").value).toBe(copy.lifetime);
+    expect(screen.queryByTestId("subscription-date")).toBeNull();
     expect(screen.queryByTestId("subscription-billing")).toBeNull();
     expect(screen.queryByText(copy.manage)).toBeNull();
   });

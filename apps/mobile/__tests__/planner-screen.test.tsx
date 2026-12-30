@@ -27,8 +27,12 @@ import {
 import { createTestQueryClient, settle } from "~/test-utils/query-client";
 
 jest.mock("expo-router", () => ({
-  router: { dismissTo: jest.fn() },
-  Stack: { Screen: () => null },
+  router: { back: jest.fn(), dismissTo: jest.fn() },
+  Stack: {
+    Screen: jest.requireActual<typeof import("~/test-utils/router-stub")>(
+      "~/test-utils/router-stub"
+    ).StackScreenStub,
+  },
 }));
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -145,6 +149,7 @@ const sentRequest = () => {
 
 describe("PlannerScreen", () => {
   beforeEach(() => {
+    jest.mocked(router.back).mockClear();
     jest.mocked(router.dismissTo).mockClear();
     backend.reset();
   });
@@ -182,6 +187,25 @@ describe("PlannerScreen", () => {
       "- Frequency: 4 days"
     );
   });
+
+  it.each([
+    ["en-US", "Cancel"],
+    ["uk-UA", "Скасувати"],
+  ])(
+    "closes on Cancel and sends Arnold nothing, in %s",
+    async (deviceLanguage, cancel) => {
+      setDeviceLanguages([deviceLanguage]);
+      // Complete, so only Cancel keeps the request from going out.
+      backend.seedProfile(FAKE_USER_ID, SAVED);
+      await mount();
+
+      await fireEvent.press(screen.getByRole("button", { name: cancel }));
+      await settle(queryClient);
+
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(router.dismissTo).not.toHaveBeenCalled();
+    }
+  );
 
   it("plans home workouts", async () => {
     await mount();

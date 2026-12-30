@@ -32,6 +32,7 @@ jest.mock("@expo/ui/swift-ui/modifiers", () => {
 
   return {
     accessibilityLabel: modifier("accessibilityLabel"),
+    accessibilityValue: modifier("accessibilityValue"),
     buttonStyle: modifier("buttonStyle"),
     contentShape: modifier("contentShape"),
     disabled: modifier("disabled"),
@@ -206,7 +207,9 @@ describe("native controls", () => {
   });
 
   it("draws a select's chosen option in primary, flush in a plain menu", async () => {
-    await render(<Select options={options} value="us" />);
+    await render(
+      <Select accessibilityLabel="Units" options={options} value="us" />
+    );
 
     // The menu's label, then the option in its menu.
     expect(screen.getAllByText("US")).toHaveLength(2);
@@ -215,6 +218,15 @@ describe("native controls", () => {
     // value, unlike a menu-style Picker (FIT-637).
     expect(argsOf("Menu", "buttonStyle")).toEqual(["plain"]);
     expect(argsOf("Picker", "pickerStyle")).toEqual(["inline"]);
+  });
+
+  it("names a select, reading its chosen option as the value", async () => {
+    await render(
+      <Select accessibilityLabel="Units" options={options} value="us" />
+    );
+
+    expect(argsOf("Menu", "accessibilityLabel")).toEqual(["Units"]);
+    expect(argsOf("Menu", "accessibilityValue")).toEqual(["US"]);
   });
 
   it("sets a radio group's header and footer in muted-foreground", async () => {
