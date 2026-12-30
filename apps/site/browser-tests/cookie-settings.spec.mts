@@ -10,7 +10,7 @@ import {
   blockStorage,
   browse,
   choice,
-  footerLink,
+  footerControl,
   GTM_LOADED,
   gtmRequests,
   ids,
@@ -26,7 +26,7 @@ import {
 } from "./cookies.mts";
 import { test } from "./visitor.mts";
 
-test.use({ contextOptions: { reducedMotion: "reduce" }, cookieBanner: true });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const policyButton = (page: Page) =>
   page.getByRole("main").getByRole("button", { name: "Cookie Settings" });
@@ -35,16 +35,16 @@ const IdentitySchema = z.object({ distinct_id: z.string() });
 
 /** Each way back to the banner, on a page that has it. */
 const WAYS = [
-  { address: "/", control: footerLink, name: "the footer link" },
+  { address: "/", control: footerControl, name: "the footer" },
   {
     address: "/no-such-page",
-    control: footerLink,
-    name: "a missing page's footer link",
+    control: footerControl,
+    name: "a missing page's footer",
   },
   {
     address: "/privacy",
-    control: footerLink,
-    name: "the policy's footer link",
+    control: footerControl,
+    name: "the policy's footer",
   },
   { address: "/privacy", control: policyButton, name: "the policy's button" },
 ];
@@ -107,7 +107,7 @@ test("opened by mouse, it takes focus and gives it back too", async ({
   await visitor.open(page, "/privacy");
 
   // Twice: opening it again works like the first time
-  for (const control of [footerLink, policyButton]) {
+  for (const control of [footerControl, policyButton]) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- One after the other.
     await control(page).click();
     // oxlint-disable-next-line eslint/no-await-in-loop
@@ -124,12 +124,12 @@ test("a banner that's still asking takes focus as well", async ({
   visitor,
 }) => {
   await visitor.open(page, "/support");
-  await footerLink(page).click();
+  await footerControl(page).click();
   await expect(banner(page)).toBeFocused();
   await answer(page, "Reject");
 
   await expect(banner(page)).toHaveCount(0);
-  await expect(footerLink(page)).toBeFocused();
+  await expect(footerControl(page)).toBeFocused();
 });
 
 test("the opened banner stays until it's answered", async ({
@@ -138,7 +138,7 @@ test("the opened banner stays until it's answered", async ({
 }) => {
   await visitor.store({ localStorage: choice("denied") });
   await visitor.open(page, "/support");
-  await footerLink(page).click();
+  await footerControl(page).click();
   await page.getByRole("contentinfo").getByText("Privacy").click();
   await page.waitForURL("**/privacy");
 
@@ -165,7 +165,7 @@ for (const { analytics, button } of [
       optIns(visitor).length,
     ];
 
-    await footerLink(page).click();
+    await footerControl(page).click();
     await answer(page, button);
     await expect(banner(page)).toHaveCount(0);
     await page.waitForLoadState("networkidle");
@@ -196,7 +196,7 @@ test("Reject to Accept starts PostHog and GTM without a reload", async ({
   await visitor.open(page, "/support");
   await markPage(page);
   expect(gtmRequests(visitor)).toEqual([]);
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Accept");
 
   await expect.poll(() => optIns(visitor)).toHaveLength(1);
@@ -204,7 +204,7 @@ test("Reject to Accept starts PostHog and GTM without a reload", async ({
   expect(await postHogCookies(context)).toEqual(["ph_phc_madeup_posthog"]);
   expect(await storedChoice(page)).toContain("granted");
   await expect(banner(page)).toHaveCount(0);
-  await expect(footerLink(page)).toBeFocused();
+  await expect(footerControl(page)).toBeFocused();
   await page.waitForLoadState("networkidle");
   await expect(markedPage(page)).toHaveCount(1);
 });
@@ -223,7 +223,7 @@ test("Accept to Reject reloads the page with nothing left running", async ({
   expect(await postHogCookies(context)).toEqual(["ph_phc_madeup_posthog"]);
 
   await markPage(page);
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Reject");
   await expectReload(page);
 
@@ -272,7 +272,7 @@ test("an acceptance that ran out while the page was open starts over", async ({
   expect(known).toBeDefined();
   await markPage(page);
   await page.waitForTimeout(Math.max(0, runsOut.getTime() - Date.now()));
-  await footerLink(page).click();
+  await footerControl(page).click();
   await expectReload(page);
 
   await expect(banner(page)).toBeVisible();
@@ -295,7 +295,7 @@ test("with storage blocked, Accept to Reject leaves nothing running", async ({
   await answer(page, "Accept");
   await expect.poll(() => gtmRequests(visitor)).toEqual([GTM_LOADED]);
   await markPage(page);
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Reject");
   await expectReload(page);
 
@@ -317,7 +317,7 @@ test("with storage full, a withdrawal isn't undone by the reload", async ({
     };
   });
   await markPage(page);
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Reject");
   await expectReload(page);
 
@@ -389,13 +389,13 @@ test("a banner opened in one tab closes with an answer in another", async ({
   await visitor.store({ localStorage: choice("denied") });
   await visitor.open(page, "/support");
   const other = await visitor.openTab("/creators");
-  await footerLink(page).click();
+  await footerControl(page).click();
   await expect(banner(page)).toBeVisible();
-  await footerLink(other).click();
+  await footerControl(other).click();
   await answer(other, "Accept");
 
   await expect(banner(page)).toHaveCount(0);
-  await expect(footerLink(page)).toBeFocused();
+  await expect(footerControl(page)).toBeFocused();
 });
 
 test("a withdrawal in one tab reloads the others", async ({
@@ -408,7 +408,7 @@ test("a withdrawal in one tab reloads the others", async ({
   const other = await visitor.openTab("/creators");
   await markPage(page);
   await markPage(other);
-  await footerLink(other).click();
+  await footerControl(other).click();
   await answer(other, "Reject");
   await expectReload(other);
   await expectReload(page);
@@ -433,43 +433,4 @@ test("a withdrawal in one tab reloads the others", async ({
   expect(names(visitor, before)).toContain("$autocapture");
   expect(names(visitor, before)).not.toContain("$snapshot");
   expect(ids(visitor, before)).toEqual(["$posthog_cookieless"]);
-});
-
-test.describe("with the flag off", () => {
-  test.use({ cookieBanner: false });
-
-  for (const { address, control, name } of WAYS) {
-    test(`${name} opens Cookiebot`, async ({ page, visitor }) => {
-      await visitor.open(page, address);
-      await page.evaluate(() => {
-        Object.assign(window, {
-          Cookiebot: {
-            renew: () => {
-              document.documentElement.dataset.renewed = "true";
-            },
-          },
-        });
-      });
-      await control(page).click();
-
-      await expect(page.locator("html[data-renewed]")).toHaveCount(1);
-      await expect(banner(page)).toHaveCount(0);
-      expect(new URL(page.url()).pathname).toBe(address);
-    });
-  }
-
-  test("without Cookiebot, the link leads to the button, which says so", async ({
-    page,
-    visitor,
-  }) => {
-    await visitor.open(page, "/support");
-    await footerLink(page).click();
-    await page.waitForURL("**/privacy#cookie-settings");
-    await policyButton(page).click();
-
-    await expect(page.getByRole("status")).toContainText(
-      "Cookie settings couldn't load"
-    );
-    await expect(banner(page)).toHaveCount(0);
-  });
 });

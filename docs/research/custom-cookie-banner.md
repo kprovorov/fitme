@@ -218,14 +218,14 @@ I didn't check Consent Mode support in the last three. With one purpose and two 
 - **Two equal buttons**, Accept and Reject, in the same style, with no X. The bar sits at the bottom, doesn't block the page and stays until it's answered.
 - **The text:**
 
-  > **Cookies on Fitme**
-  >
-  > If you accept, we use PostHog cookies to recognize you when you come back and record your visit: the pages you see, your clicks and scrolling. Google Tag Manager loads too. If you reject, we only count page views, clicks and how fast pages load, without cookies. [Privacy Policy]
+  > We use cookies to understand how our site is used. [Privacy Policy]
   >
   > [Reject] [Accept]
 
+  It gives only the purpose. It names no tool, and it doesn't mention the recorded visits after Accept or the measuring without cookies after Reject: the owner chose a short banner. The privacy policy behind the link covers both, names PostHog and Google Tag Manager and lists what is measured. Section 2 lists what a Visitor should be told before they answer; whether one sentence and a link are enough is a question for a lawyer **(lawyer)**. "Cookies on Fitme" is the banner's name for screen readers, not a visible heading.
+
 - **One purpose, "Analytics"**: PostHog's cookie, session replay and GTM. A cautious reading would give session replay its own switch **(lawyer)**. The first advertising tag adds a second purpose, "Marketing", and asks everyone again.
-- **After Reject**, PostHog counts without cookies: page views, clicks and page speed (its `$web_vitals` events). Heatmaps are off for these visitors.
+- **After Reject**, PostHog counts without cookies: page views, clicks, time on page and page speed (its `$web_vitals` events). Heatmaps are off for these visitors.
 - **Accessible**: keyboard reachable, visible focus, readable by screen readers, and never covering the focused element.
 - **Shown to everyone, with no location check.** This is the simplest rule that fits a Spanish company, and every page stays static.
 - **Shown on previews and locally too**, where PostHog still doesn't run.
@@ -260,7 +260,7 @@ Keep one local storage entry with the choice, its date and the banner version:
 { "analytics": "granted", "at": "2027-01-10T09:00:00Z", "version": 1 }
 ```
 
-- Ask again after 12 months (the AEPD's good practice is 24 at most), or when `version` goes up because a tool or purpose was added. A wording fix doesn't raise it.
+- Ask again after 12 months (the AEPD's good practice is 24 at most), or when `version` goes up because a tool or purpose was added, even if the banner's text stays the same. A wording fix doesn't raise it.
 - Our entry is the source of truth and PostHog follows it. When ours is missing or expired, clear PostHog's stored choice **and delete its identifier**. In posthog-js 1.467.8, `clear_opt_in_out_capturing()` only clears the consent: it leaves the identifier, and a running recorder keeps going **(read from its code, not tested)**.
 - If the browser blocks storage, the banner asks again on the next page.
 - Remembering a refusal should count as strictly necessary. The EDPB report recalls that cookies [keeping a user's expressed preferences](https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf) should be deemed essential (section 8).
@@ -291,7 +291,7 @@ Vercel adds the visitor's country to requests as [`x-vercel-ip-country`](https:/
 
 - Replace the Cookiebot section with our banner, and take Usercentrics out of the transfers paragraph.
 - Say that Google Tag Manager loads only after Accept.
-- Say what PostHog stores and measures after a refusal: the refusal and its time, page views, clicks and page speed.
+- Say what PostHog stores and measures after a refusal: the refusal and its time, page views, clicks, time on page and page speed.
 - Remove Vercel Web Analytics.
 - Add how long a choice and PostHog's cookie last (12 months and 365 days) and how consent is recorded.
 - Update the date.
@@ -306,6 +306,7 @@ Vercel adds the visitor's country to requests as [`x-vercel-ip-country`](https:/
 
 ## 7. Still open, for a lawyer
 
+- Is a banner that gives only the purpose enough, with the recorded visits and the cookieless counting left to the privacy policy?
 - May we count people cookielessly after they decline?
 - Do Vercel Speed Insights and Sentry fit an exemption?
 - Does session replay need its own switch?

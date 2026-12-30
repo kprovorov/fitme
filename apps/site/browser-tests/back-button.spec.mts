@@ -9,7 +9,7 @@ import {
   banner,
   browse,
   choice,
-  footerLink,
+  footerControl,
   GTM_LOADED,
   gtmRequests,
   ids,
@@ -23,7 +23,7 @@ import {
 } from "./cookies.mts";
 import { test } from "./visitor.mts";
 
-test.use({ channel: "chromium", cookieBanner: true });
+test.use({ channel: "chromium" });
 
 /** Notes whether the page is brought back as it was left, on <html> and beyond it. */
 const noteReturn = async (page: Page) => {
@@ -110,9 +110,9 @@ test("a banner left open is closed, since the answer is known", async ({
   await visitor.store({ localStorage: choice("denied") });
   await visitor.open(page, "/support");
   await noteReturn(page);
-  await footerLink(page).click();
+  await footerControl(page).click();
   await visitor.open(page, "/creators");
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Reject");
   await goBack(page);
 
@@ -129,7 +129,7 @@ test("a page left after Accept runs nothing once that's withdrawn", async ({
   await visitor.open(page, "/support");
   await noteReturn(page);
   await visitor.open(page, "/creators");
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Reject");
   await expect.poll(() => postHogCookies(context)).toEqual([]);
   await page.waitForLoadState("networkidle");
@@ -160,11 +160,11 @@ test("a withdrawn identifier doesn't come back with a later Accept", async ({
   await visitor.open(page, "/support");
   await noteReturn(page);
   await visitor.open(page, "/creators");
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Reject");
   await page.waitForLoadState("load");
   await expect(banner(page)).toHaveCount(0);
-  await footerLink(page).click();
+  await footerControl(page).click();
   await answer(page, "Accept");
   await expect.poll(() => optIns(visitor)).toHaveLength(2);
   const before = names(visitor).length;

@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 <LegalPage
   eyebrow="Fitme / App privacy"
   title="Privacy Policy"
-  updated="Last updated: December 28, 2026"
+  updated="Last updated: December 29, 2026"
 >
 
 This Privacy Policy describes Our policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights and how the law protects You.
@@ -155,36 +155,39 @@ The connection server's normal access logs record the request method, URL, respo
 
 When You visit fitmeproject.com, the website uses the tools below. The website has no sign-in, so none of them links Your visit to a Fitme account.
 
-**Cookie banner (Cookiebot)**
+**Cookie banner**
 
-On Your first visit, the website asks whether You accept statistics cookies, through Cookiebot, a consent service from Usercentrics. Cookiebot stores Your answer in a cookie on Your Device and keeps a record of it as proof of consent: a random consent identifier, the date, Your answer and Your IP address with its last part removed. Where the law does not require Us to ask, Cookiebot may not show the banner and treats statistics as accepted.
+On Your first visit, wherever You are, the website asks whether You accept or reject cookies. If You already rejected them in the banner the website had before this one, that answer still counts and You are not asked again. The banner is the website's own: it keeps Your answer, its date and the version of the banner in Your browser's local storage. Your answer lasts 12 months; then the website asks again. It asks sooner if We add a tool or a purpose to the ones described here.
+
+When You accept, PostHog records it, with the date and the version of the banner, under the random identifier it gives Your browser (see below). This is Our proof of Your consent. We keep the text of every version.
 
 **Analytics (PostHog)**
 
-The website sends analytics to PostHog, the same service in the United States that the app's analytics use. Nothing is sent before You answer the cookie banner. After that, PostHog records:
+The website sends analytics to PostHog, the same service in the United States that the app's analytics use. Before You answer the cookie banner, Your browser only fetches PostHog's settings and scripts, and PostHog records nothing about Your visit. After that, it records:
 
 - The pages You visit, the page You came from, and campaign details in the page address (such as utm_source)
 - What You click, including which App Store link You used and where on the page it was, and, on the MCP guide, which setup tab You chose and which code block You copied (never the code itself)
+- How long You stay on a page and how fast pages load
 - Your browser, operating system, device type and screen size
 - An approximate location (country and city) worked out from Your IP address, which PostHog discards before it stores an event
 
-If You accept statistics cookies, PostHog also stores a random identifier in a cookie and in Your browser's local storage, so that Your visits can be linked together. It also records Your session: a replay of the pages as You saw them with Your mouse movements, scrolling and clicks, the messages Your browser's console shows, and where You click, for heatmaps.
+If You accept, PostHog also stores a random identifier in a cookie and in Your browser's storage, so that it recognizes You when You come back. PostHog's cookie lasts 365 days. If Your answer has run out when You come back, the website deletes the cookie and the identifier before it asks again. PostHog also records Your session: a replay of the pages as You saw them with Your mouse movements, scrolling and clicks, the messages Your browser's console shows, and where You click and how far You scroll, for heatmaps.
 
-If You decline, PostHog stores nothing on Your Device and records no session. Your visit is still counted without cookies: PostHog groups a day's events by a one-way hash of Your IP address and browser details that changes every day, and keeps neither.
+If You reject, PostHog sets no cookie and stores no identifier. It only stores Your refusal and its time in Your browser, and updates that time when You open a page. There is no recording and no heatmaps. PostHog still counts page views, clicks and how fast pages load, without cookies, and how long You stay on each page. It groups a day's events by a one-way hash of Your IP address and browser details that changes every day, and keeps neither.
 
 **Performance and errors**
 
 Vercel Speed Insights, from Vercel, which hosts the website in the United States, measures how fast pages load. With each measurement Vercel receives the page's address, Your browser, operating system and device type, how fast Your connection is, and Your country. It sets no cookies and stores no identifier on Your Device: Vercel tells devices apart by a one-way hash of the request that changes every day. Because it stores nothing on Your Device, it runs whatever You answer the cookie banner.
 
-Sentry receives reports of errors in the website and of how long its pages took to load, with Your browser and operating system and the pages You visited before the error. These reports carry no cookies and no information about who You are.
+Sentry receives reports of errors in the website and of how long its pages took to load, with Your browser and operating system and the pages You visited before the error. These reports carry no cookies and no information about who You are, and Sentry runs whatever You answer the cookie banner.
 
 **Google Tag Manager**
 
-The website loads Google Tag Manager, from Google, which loads Cookiebot. Like any file Your browser fetches, it sends Google Your IP address and browser details. Google Tag Manager sets no cookies itself and loads no other tool.
+The website loads Google Tag Manager, from Google, only after You accept. It lets Us add tools to the website. Today it loads no advertising tool and no other analytics tool, and the website tells it that advertising is not allowed. Like any file Your browser fetches, it sends Google Your IP address and browser details. Google Tag Manager sets no cookies itself.
 
 **Changing Your choice**
 
-You can change or withdraw Your answer at any time with the button below, which shows the cookie banner again. Declining stops PostHog's identifier and session recording from then on; to remove cookies already stored, clear this site's cookies in Your browser, which also shows the banner again on Your next visit.
+You can change or withdraw Your answer at any time with the button below, or with "Cookie settings" at the bottom of every page. Both show the cookie banner again. If You accepted and now reject, the website deletes PostHog's cookie and identifier, stops the recording, and loads the page again without Google Tag Manager. What was collected before that is kept, as described below.
 
 <CookieSettingsButton />
 
@@ -241,7 +244,7 @@ Arnold conversations end once 30 days pass without a new message. Vercel keeps a
 
 Your information, including Personal Data, is processed at the Company’s operating offices and in any other places where the parties involved in the processing are located. It means that this information may be transferred to — and maintained on — computers located outside of Your state, province, country or other governmental jurisdiction where the data protection laws may differ than those from Your jurisdiction.
 
-In particular, Arnold conversations, including the photos You send, are transferred to the United States, where Vercel and the AI provider serving the model You chose (OpenAI, Anthropic, Google, xAI, Microsoft Azure, Amazon Web Services or Google Cloud) are based, and may be processed there or in other countries where these providers operate. RevenueCat, also based in the United States, processes Your account identifier, email address and name, as described under Subscriptions. WinWinKit, based in Denmark, stores Your account identifier, email address, name, purchases and any promo code You entered in Ireland, and some of the providers it uses are in the United States, as described under Promo codes and Creators. Visits to the Fitme website are processed by PostHog, Vercel and Google in the United States, by Sentry, and by Usercentrics (Cookiebot) in the European Union, as described under The Fitme website.
+In particular, Arnold conversations, including the photos You send, are transferred to the United States, where Vercel and the AI provider serving the model You chose (OpenAI, Anthropic, Google, xAI, Microsoft Azure, Amazon Web Services or Google Cloud) are based, and may be processed there or in other countries where these providers operate. RevenueCat, also based in the United States, processes Your account identifier, email address and name, as described under Subscriptions. WinWinKit, based in Denmark, stores Your account identifier, email address, name, purchases and any promo code You entered in Ireland, and some of the providers it uses are in the United States, as described under Promo codes and Creators. Visits to the Fitme website are processed by PostHog and Vercel in the United States, by Google in the United States if You accept cookies, and by Sentry in the European Union, as described under The Fitme website.
 
 Your consent to this Privacy Policy followed by Your submission of such information represents Your agreement to that transfer.
 

@@ -25,9 +25,7 @@ const OTHER_SESSIONS = [
   // A terminal session of Claude Code
   { file: path.join("lib", "mcp.ts"), text: "outside a Claude Code session" },
   // The visit PostHog replays
-  { file: privacyPage, text: "It also records Your session: a replay" },
-  { file: privacyPage, text: "and records no session. Your visit" },
-  { file: privacyPage, text: "identifier and session recording" },
+  { file: privacyPage, text: "PostHog also records Your session: a replay" },
   // The image's file name (marketing/screenshots/README.md)
   {
     file: path.join("components", "home", "every-set-counts.tsx"),
