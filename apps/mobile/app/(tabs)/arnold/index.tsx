@@ -104,6 +104,7 @@ import {
   keepSentAttachments,
   sentAttachmentUri,
 } from "~/lib/arnold-sent-attachments";
+import { arnoldFetch } from "~/lib/arnold-stream";
 import { getClerk } from "~/lib/clerk";
 import { presentPaywall } from "~/lib/paywall";
 import { isProposalWaiting } from "~/lib/plan-proposal-state";
@@ -141,6 +142,8 @@ const ArnoldRuntime = ({
     // Resolved per request, reconnects included: Clerk tokens live ~60 s.
     auth: { bearer: getArnoldToken },
     baseUrl: getArnoldUrl(),
+    // Taps and navigation keep working while he writes a long answer.
+    fetch: arnoldFetch,
     initialEvents: saved.events,
     initialSession: saved.session,
     onFinish: (snapshot) => {
