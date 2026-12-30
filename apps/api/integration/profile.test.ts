@@ -272,7 +272,7 @@ describe("pATCH /v1/profile against the local stack", () => {
       },
       status: 200,
     });
-    // 60 kg * 2.20462, rounded to 2 decimals
+    // 60 kg * 2.20462, stored with 6 decimals
     await expect(storedSetWeight(converterSet)).resolves.toBe("132.277200");
 
     const { body } = await getProfile(bystander);
@@ -433,7 +433,7 @@ describe("pUT /v1/profile against the local stack", () => {
       },
       status: 200,
     });
-    // 60 kg * 2.20462, rounded to 2 decimals, as PATCH converts it
+    // 60 kg * 2.20462, stored with 6 decimals, as PATCH converts it
     await expect(storedSetWeight(switcherSet)).resolves.toBe("132.277200");
 
     // Again in the same system: nothing is converted twice

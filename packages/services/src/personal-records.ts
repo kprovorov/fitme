@@ -81,12 +81,19 @@ interface StoredRecordSet extends RecordSet {
 const storedWeightOf = (
   record: RecordResult,
   sets: readonly StoredRecordSet[]
-): string =>
-  sets.find(
+): string => {
+  const source = sets.find(
     (set) =>
       set.reps_completed === record.reps &&
       set.weight_completed === record.weight
-  )?.stored_weight ?? String(record.weight);
+  );
+
+  if (source === undefined || source.stored_weight === null) {
+    throw new Error("A Personal record comes from none of the Workout's sets");
+  }
+
+  return source.stored_weight;
+};
 
 /**
  * Awards the Personal records the Workout `workoutId` of `userId` earned, in

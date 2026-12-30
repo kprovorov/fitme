@@ -79,7 +79,7 @@ export const decimalsOf = (text: string) =>
 
 /**
  * The weight field (in the User's unit): 0 to `MAX_WEIGHT`, at most 2
- * decimals (numeric(8,2)).
+ * decimals.
  */
 export const setWeightField = setNumberField(
   {

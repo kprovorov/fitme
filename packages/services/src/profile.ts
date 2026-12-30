@@ -23,7 +23,11 @@ import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
-import { readStoredOrNull, STORED_DECIMALS } from "./stored-decimals";
+import {
+  readStoredOrNull,
+  roundedTo,
+  STORED_DECIMALS,
+} from "./stored-decimals";
 
 const isKnownSystem = (value: string): value is MeasurementSystem =>
   measurementSystems.some((system) => system === value);
@@ -201,7 +205,7 @@ const conversionFactors = (
 
 /** `column` times `factor`, with every decimal the column keeps. */
 const converted = (column: AnyPgColumn, factor: SQL) =>
-  sql`round(${column} * ${factor}, ${sql.raw(String(STORED_DECIMALS))})`;
+  roundedTo(sql`${column} * ${factor}`, STORED_DECIMALS);
 
 /**
  * Converts the User's stored weights to another measurement system, in `tx`:

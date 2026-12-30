@@ -230,7 +230,7 @@ export const parseNewPlanProposal = (
 const sameId = (id: string | undefined, other: string) =>
   id !== undefined && id.toLowerCase() === other.toLowerCase();
 
-/** A weight in hundredths, as numeric(8,2) stores it. */
+/** A weight in hundredths: it is given and read with 2 decimals. */
 const hundredths = (weight: number) => Math.round(weight * 100);
 
 /**

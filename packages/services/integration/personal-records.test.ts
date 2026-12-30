@@ -1043,6 +1043,20 @@ describe("personal records", () => {
       ]);
     });
 
+    it("still ties with a weight that drifted by 0.01 when conversions kept 2 decimals", async () => {
+      // 185 lbs, switched to metric and back before FIT-1442
+      await seedWorkout({ exercises: { [SQUAT]: [[184.99, 7]] } });
+
+      await expect(
+        finishRecordsWith({ exercises: { [SQUAT]: [[185, 7]] } })
+      ).resolves.toStrictEqual([]);
+      await expect(
+        finishRecordsWith({ exercises: { [SQUAT]: [[185, 8]] } })
+      ).resolves.toStrictEqual([
+        { exercise_slug: SQUAT, kind: "reps", reps: 8, weight: 185 },
+      ]);
+    });
+
     it("does not turn an imperial tie into a weight record after a unit round trip", async () => {
       await withService((tx) =>
         tx.insert(profiles).values({
