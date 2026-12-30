@@ -37,10 +37,10 @@ const entryDate = (i18n: Translator, startedAt: string) => {
 
 /**
  * The card itself (Figma's `Card / Exercise history`): the Exercise's name,
- * its Personal record once one is earned, then a line per recent Workout, its date and its sets
- * with its best one, or, with no Workout, the empty state. One button opening
- * the Exercise's detail screen (no button for one the Library no longer
- * has), VoiceOver reading every number with its unit.
+ * its Personal record once one is earned, then a line per recent Workout, its
+ * date and its sets with its best one, or, with no Workout, the empty state.
+ * One button opening the Exercise's detail screen (no button for one the
+ * Library no longer has), VoiceOver reading every number with its unit.
  */
 const ExerciseHistoryCardBody = ({
   history,
@@ -179,9 +179,9 @@ const ExerciseHistoryCardBody = ({
 /**
  * Arnold's Exercise history card (ADR 0027), drawn from a
  * `show_exercise_history` result: unlike the reference cards it reads none of
- * its numbers, drawing exactly what Arnold answered in the weight unit the
- * answer carries, so his text and the card never disagree. A result this
- * build can't read draws nothing.
+ * its numbers, drawing only what Arnold answered in the weight unit the
+ * answer carries, so the numbers in his text and on the card never disagree.
+ * A result this build can't read draws nothing.
  */
 export const ExerciseHistoryCard = ({ result }: ArnoldCardProps) => {
   const history = shownExerciseHistory(result);

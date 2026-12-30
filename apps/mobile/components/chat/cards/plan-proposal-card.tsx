@@ -231,8 +231,8 @@ const spokenSet = (
 /**
  * One Exercise: its thumbnail, its Library name and its sets on one line
  * (`2×8×80kg · 8×85kg`), each marked as the proposal changes it, the rest
- * drawn only where it changes. A whole
- * Exercise's mark (or its Routine's) colors the rows it didn't mark itself.
+ * drawn only where it changes. A whole Exercise's mark (or its Routine's)
+ * colors the rows it didn't mark itself.
  */
 const ProposalExercise = ({
   exercise,

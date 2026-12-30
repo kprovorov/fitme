@@ -611,16 +611,16 @@ describe.each([
     expect(recordShown()).toBe(true);
   });
 
-  it("keeps the record of an answer that doesn't say its total or when a Workout finished", async () => {
+  it("keeps the record of an answer that doesn't say its total", async () => {
     const { total: _total, ...noTotal } = wholeHistory(benchDay(17, 6, 80));
 
     await mount();
     await ask(noTotal);
 
     expect(recordShown()).toBe(true);
+  });
 
-    await screen.unmount();
-    storage.clearAll();
+  it("keeps the record of an answer that doesn't say when a Workout finished", async () => {
     await mount();
     await ask(withoutFinishedAt(wholeHistory(benchDay(17, 6, 80))));
 

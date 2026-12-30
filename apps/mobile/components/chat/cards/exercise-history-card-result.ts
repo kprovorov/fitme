@@ -126,10 +126,14 @@ const finishedWorkoutsOf = ({ entries, total }: ShownExerciseHistory) => {
       return null;
     }
 
-    if (workout.finished_at !== null) {
+    const known = workouts.get(workout.id);
+
+    if (known) {
+      known.sets.push(...sets);
+    } else if (workout.finished_at !== null) {
       workouts.set(workout.id, {
         finishedAt: Date.parse(workout.finished_at),
-        sets: [...(workouts.get(workout.id)?.sets ?? []), ...sets],
+        sets: [...sets],
         startedAt: Date.parse(workout.started_at),
       });
     }
