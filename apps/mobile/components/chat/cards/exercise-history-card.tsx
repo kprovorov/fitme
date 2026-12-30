@@ -12,6 +12,7 @@ import {
   EXERCISE_HISTORY_RECORD,
   bestSetOf,
   loggedSetsOf,
+  personalRecordOf,
   shownExerciseHistory,
 } from "~/components/chat/cards/exercise-history-card-result";
 import type { ShownExerciseHistory } from "~/components/chat/cards/exercise-history-card-result";
@@ -36,7 +37,7 @@ const entryDate = (i18n: Translator, startedAt: string) => {
 
 /**
  * The card itself (Figma's `Card / Exercise history`): the Exercise's name,
- * its Personal record, then a line per recent Workout, its date and its sets
+ * its Personal record once one is earned, then a line per recent Workout, its date and its sets
  * with its best one, or, with no Workout, the empty state. One button opening
  * the Exercise's detail screen (no button for one the Library no longer
  * has), VoiceOver reading every number with its unit.
@@ -65,7 +66,7 @@ const ExerciseHistoryCardBody = ({
   // An Exercise the Library no longer has opens nothing, as the other cards
   // link to nothing gone; its numbers still show.
   const opensExercise = lookup?.status !== "gone";
-  const record = history.best_result;
+  const record = personalRecordOf(history);
 
   const entries = history.entries.map((entry) => {
     const date = entryDate(i18n, entry.workout.started_at);

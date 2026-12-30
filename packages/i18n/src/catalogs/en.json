@@ -240,6 +240,8 @@
         "routines_other": "{{count, number}} Routines"
       },
       "saving": "Saving…",
+      "setNoRest": "{{set}}, no rest",
+      "setRest": "{{set}}, rest {{rest}}",
       "unchangedRoutines_one": "{{routines}} is unchanged.",
       "unchangedRoutines_other": "{{routines}} are unchanged.",
       "viewPlan": "View Plan",

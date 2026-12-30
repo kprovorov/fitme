@@ -242,7 +242,16 @@ const PLAN: SeedPlan = {
       name: "Upper A",
     },
     {
-      exercises: [{ sets: [set(10, 60)], slug: "row" }],
+      exercises: [
+        {
+          sets: [
+            set(10, 60),
+            { ...set(10, 65), rest_recommended: 45 },
+            set(10, 60),
+          ],
+          slug: "row",
+        },
+      ],
       id: "pull",
       name: "Pull",
     },
@@ -322,6 +331,70 @@ const proposal = (): FakeToolCall["input"] => {
   };
 };
 
+/**
+ * A proposal changing rests, and two weights: Lower A's Squat rests 120 s,
+ * 120 s (at 85 kg too) and not at all, and gains a set; Pull's first Row set
+ * now rests 45 s, its second already did and only changes its weight, and its
+ * third stays as it is.
+ */
+const restProposal = (): FakeToolCall["input"] => {
+  const plan = backend.nestedPlan(PLAN);
+  const [lower, , pull] = plan.routines;
+  const squat = lower?.exercises[0];
+  const row = pull?.exercises[0];
+
+  if (!lower || !pull || !squat || !row) {
+    throw new Error("The seeded Plan should have Lower A and Pull");
+  }
+
+  const restingFor = (
+    rest: number,
+    read: { id: string } | undefined,
+    reps: number,
+    weight: number
+  ) => ({ ...proposed(read ?? null, reps, weight), rest_recommended: rest });
+
+  return {
+    plan_id: PLAN_ID,
+    plan_version: "v1",
+    routines: [
+      {
+        description: "",
+        exercises: [
+          {
+            exercise_slug: "squat",
+            id: squat.id,
+            sets: [
+              restingFor(120, squat.sets[0], 8, 80),
+              restingFor(120, squat.sets[1], 8, 85),
+              restingFor(0, squat.sets[2], 8, 80),
+              proposed(null, 8, 80),
+            ],
+          },
+        ],
+        id: lower.id,
+        name: lower.name,
+      },
+      {
+        description: "",
+        exercises: [
+          {
+            exercise_slug: "row",
+            id: row.id,
+            sets: [
+              restingFor(45, row.sets[0], 10, 60),
+              restingFor(45, row.sets[1], 10, 60),
+              restingFor(90, row.sets[2], 10, 60),
+            ],
+          },
+        ],
+        id: pull.id,
+        name: pull.name,
+      },
+    ],
+  };
+};
+
 const { EXPO_PUBLIC_API_URL } = process.env;
 
 let queryClient: QueryClient;
@@ -369,6 +442,10 @@ describe.each([
     name: "English",
     names: Object.fromEntries(EXERCISES.map(([slug, name]) => [slug, name])),
     removed: "removed",
+    restLines: [
+      "8×80kg, rest 2:00 · 8×85kg, rest 2:00 · 8×80kg, no rest · 8×80kg",
+      "10×60kg, rest 0:45 · 10×60kg · 10×60kg",
+    ],
     send: "Send message",
     squatLabel:
       "Barbell Back Squat, changed. Set 1: 8 reps at 80 kg, rest 90 seconds. Set 2: 8 reps at 85 kg, rest 90 seconds, changed. Set 3: 8 reps at 80 kg, rest 90 seconds, removed. Set 4: 8 reps at 80 kg, rest 90 seconds, added",
@@ -385,6 +462,10 @@ describe.each([
     name: "Ukrainian",
     names: Object.fromEntries(EXERCISES.map(([slug, , uk]) => [slug, uk])),
     removed: "видалено",
+    restLines: [
+      "8×80кг, відпочинок 2:00 · 8×85кг, відпочинок 2:00 · 8×80кг, без відпочинку · 8×80кг",
+      "10×60кг, відпочинок 0:45 · 10×60кг · 10×60кг",
+    ],
     send: "Надіслати повідомлення",
     squatLabel: undefined,
     unchanged: "Upper A без змін.",
@@ -395,9 +476,12 @@ describe.each([
   });
 
   /** Sends a message whose turn holds Arnold's proposal for approval. */
-  const propose = async ({ settles = true }: { settles?: boolean } = {}) => {
+  const propose = async ({
+    input = proposal(),
+    settles = true,
+  }: { input?: FakeToolCall["input"]; settles?: boolean } = {}) => {
     fakeArnold.holdNextToolCallForApproval({
-      input: proposal(),
+      input,
       name: "propose_plan",
       output: { changes: {}, plan_id: PLAN_ID },
     });
@@ -464,6 +548,15 @@ describe.each([
     expect(squat).toContain(`${copy.names.squat}, ${copy.changed}`);
     expect(squat?.match(new RegExp(`, ${copy.removed}`, "gu"))).toHaveLength(1);
     expect(squat?.match(new RegExp(`, ${copy.added}`, "gu"))).toHaveLength(1);
+  });
+
+  it("shows a set's new rest only where the rest changed", async () => {
+    await mount();
+    const card = await propose({ input: restProposal() });
+
+    for (const line of copy.restLines) {
+      expect(within(card).getByText(line)).toBeTruthy();
+    }
   });
 
   it("marks a replaced and an added Exercise, and their Routine changed", async () => {

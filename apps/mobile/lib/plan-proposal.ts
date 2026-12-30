@@ -28,6 +28,8 @@ export interface ShownSet {
   mark: ProposalMark;
   reps: number;
   rest: number;
+  /** Whether the proposal changes the rest the Plan has for this set. */
+  restChanged: boolean;
   weight: number;
 }
 
@@ -284,6 +286,7 @@ const unmarkedSet = (set: ProposedSet, index: number): ShownSet => ({
   mark: null,
   reps: set.reps,
   rest: set.rest,
+  restChanged: false,
   weight: set.weight,
 });
 
@@ -292,6 +295,7 @@ const removedSet = (set: PlanSet): ShownSet => ({
   mark: "removed",
   reps: set.reps_recommended,
   rest: set.rest_recommended,
+  restChanged: false,
   weight: set.weight_recommended,
 });
 
@@ -311,12 +315,14 @@ const compareSets = (
       return { ...row, mark: "added" };
     }
 
+    const restChanged = read.rest_recommended !== set.rest;
+
     const isSame =
       read.reps_recommended === set.reps &&
-      read.rest_recommended === set.rest &&
+      !restChanged &&
       hundredths(read.weight_recommended) === hundredths(set.weight);
 
-    return isSame ? row : { ...row, mark: "changed" };
+    return isSame ? row : { ...row, mark: "changed", restChanged };
   });
 
   const removed = planned.flatMap((set, index) =>

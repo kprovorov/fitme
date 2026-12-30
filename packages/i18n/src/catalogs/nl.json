@@ -240,6 +240,8 @@
         "routines_other": "{{count, number}} routines"
       },
       "saving": "Opslaan…",
+      "setNoRest": "{{set}}, geen rust",
+      "setRest": "{{set}}, rust {{rest}}",
       "unchangedRoutines_one": "{{routines}} blijft ongewijzigd.",
       "unchangedRoutines_other": "{{routines}} blijven ongewijzigd.",
       "viewPlan": "Schema bekijken",

@@ -226,6 +226,8 @@
         "routines_other": "루틴 {{count, number}}개"
       },
       "saving": "저장 중…",
+      "setNoRest": "{{set}}, 휴식 없음",
+      "setRest": "{{set}}, 휴식 {{rest}}",
       "unchangedRoutines_other": "{{routines}}: 변경 없음.",
       "viewPlan": "플랜 보기",
       "withdrawn": "이 제안은 더 이상 유효하지 않습니다."

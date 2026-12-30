@@ -254,6 +254,8 @@
         "routines_other": "{{count, number}} routines"
       },
       "saving": "Enregistrement…",
+      "setNoRest": "{{set}}, sans repos",
+      "setRest": "{{set}}, repos {{rest}}",
       "unchangedRoutines_one": "{{routines}} ne change pas.",
       "unchangedRoutines_many": "{{routines}} ne changent pas.",
       "unchangedRoutines_other": "{{routines}} ne changent pas.",

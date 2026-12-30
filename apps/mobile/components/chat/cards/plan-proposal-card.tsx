@@ -1,4 +1,5 @@
 import { useAuiState } from "@assistant-ui/react-native";
+import { formatElapsed } from "@fitme/core";
 import type { ExperienceLevel, Goal, Place } from "@fitme/core";
 import { formatCount, unitName } from "@fitme/i18n";
 import type { Translator } from "@fitme/i18n";
@@ -152,7 +153,8 @@ const hundredths = (weight: number) => Math.round(weight * 100);
 
 /**
  * Consecutive sets alike in reps, weight, rest and mark, drawn once: a run
- * never hides a set whose rest differs.
+ * never hides a set whose rest differs, nor one whose rest the proposal
+ * changes next to one that already had it.
  */
 const setRuns = (sets: readonly ShownSet[]): SetRun[] => {
   const runs: SetRun[] = [];
@@ -165,6 +167,7 @@ const setRuns = (sets: readonly ShownSet[]): SetRun[] => {
       last.mark === set.mark &&
       last.set.reps === set.reps &&
       last.set.rest === set.rest &&
+      last.set.restChanged === set.restChanged &&
       hundredths(last.set.weight) === hundredths(set.weight)
     ) {
       last.count += 1;
@@ -180,6 +183,30 @@ const asTarget = (set: ShownSet) => ({
   reps_recommended: set.reps,
   weight_recommended: set.weight,
 });
+
+/**
+ * A run as its line shows it, `2×8×80kg`; with a rest the proposal changes,
+ * its new one too, on the Routine screen's clock: `2×8×80kg, rest 2:00`.
+ */
+const runText = (
+  translator: Translator,
+  { count, set }: SetRun,
+  weightLabel: string
+) => {
+  const target = formatSetTarget(asTarget(set), weightLabel, translator);
+  const text = count > 1 ? `${String(count)}×${target}` : target;
+
+  if (!set.restChanged) {
+    return text;
+  }
+
+  return set.rest > 0
+    ? translator.t("arnold.proposal.setRest", {
+        rest: formatElapsed(set.rest * 1000),
+        set: text,
+      })
+    : translator.t("arnold.proposal.setNoRest", { set: text });
+};
 
 /** One set as VoiceOver reads it: its target, its rest and its mark. */
 const spokenSet = (
@@ -203,7 +230,8 @@ const spokenSet = (
 
 /**
  * One Exercise: its thumbnail, its Library name and its sets on one line
- * (`2×8×80kg · 8×85kg`), each marked as the proposal changes it. A whole
+ * (`2×8×80kg · 8×85kg`), each marked as the proposal changes it, the rest
+ * drawn only where it changes. A whole
  * Exercise's mark (or its Routine's) colors the rows it didn't mark itself.
  */
 const ProposalExercise = ({
@@ -271,7 +299,7 @@ const ProposalExercise = ({
                   fallback="muted"
                   mark={run.mark ?? setFallback}
                 >
-                  {`${run.count > 1 ? `${String(run.count)}×` : ""}${formatSetTarget(asTarget(run.set), weightLabel, i18n)}`}
+                  {runText(i18n, run, weightLabel)}
                 </MarkedText>
               </Fragment>
             ))}
