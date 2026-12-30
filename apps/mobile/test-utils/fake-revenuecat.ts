@@ -16,9 +16,10 @@
  *
  * `fakeRevenueCat` is the customer behind it, free until a test says
  * otherwise: `setPro(state, overrides?)` makes it a Fitme Pro customer that
- * is `renewing`, on a `trial`, `cancelled` but still active, `lifetime` or
- * `promotional` (a grant of a year, which no store sells), each with its
- * product's billing period (`getProducts`
+ * is `renewing`, on a `trial`, `cancelled` but still active, `lifetime`,
+ * `promotional` (a grant of a year, which no store sells) or
+ * `lifetimeGrant` (a promotional grant for life, which RevenueCat ends 200
+ * years away), each with its product's billing period (`getProducts`
  * answers the product's `subscriptionPeriod`), store, expiry date and
  * `managementURL`; `setFree()` takes it back; `failReads()` fails every
  * `getCustomerInfo` with RevenueCat's network error until the customer is
@@ -77,6 +78,7 @@ import { signedInUserId } from "~/test-utils/signed-in-user";
 export type ProState =
   | "cancelled"
   | "lifetime"
+  | "lifetimeGrant"
   | "promotional"
   | "renewing"
   | "trial";
@@ -85,7 +87,7 @@ export type ProState =
 export interface ProCustomer {
   /** The product's ISO 8601 billing period (`P1M`, `P1Y`), `null` for none. */
   readonly billingPeriod: string | null;
-  /** When access ends, `null` for lifetime. */
+  /** When access ends, `null` for a lifetime purchase. */
   readonly expiresAt: string | null;
   readonly managementURL: string | null;
   readonly store: Store;
@@ -114,13 +116,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const daysFromNow = (days: number) =>
   new Date(Date.now() + days * DAY_MS).toISOString();
 
+/** How long RevenueCat dates a lifetime grant for: 200 years of 365 days. */
+const LIFETIME_GRANT_DAYS = 200 * 365;
+
 const APP_STORE_MANAGEMENT_URL = "https://apps.apple.com/account/subscriptions";
 
 /**
  * Each state's details as of now: a subscription bought 300 days ago that
- * renews (or ends) in 65 days, a trial that ends in 5, and a promotional
+ * renews (or ends) in 65 days, a trial that ends in 5, a promotional
  * grant of a year (its `billingPeriod`, the grant's duration, which no store
- * sells as a product).
+ * sells as a product), and one for life, dated as RevenueCat dates it.
  */
 const proDefaults = (state: ProState): ProCustomer => {
   switch (state) {
@@ -130,6 +135,15 @@ const proDefaults = (state: ProState): ProCustomer => {
         expiresAt: null,
         managementURL: null,
         store: "APP_STORE",
+      };
+    }
+
+    case "lifetimeGrant": {
+      return {
+        billingPeriod: null,
+        expiresAt: daysFromNow(LIFETIME_GRANT_DAYS),
+        managementURL: null,
+        store: "PROMOTIONAL",
       };
     }
 
@@ -163,16 +177,24 @@ const proDefaults = (state: ProState): ProCustomer => {
   }
 };
 
-/** The product id a subscription of that billing period is bought as. */
+/**
+ * The product id a subscription of that billing period is bought as; a
+ * promotional grant's is RevenueCat's own, made from the entitlement's name
+ * and the grant's duration.
+ */
 const productFor = (state: ProState, billingPeriod: string | null) => {
   if (state === "lifetime") {
     return "fitme_pro_lifetime";
   }
 
+  if (state === "lifetimeGrant") {
+    return `rc_promo_${proEntitlement}_lifetime`;
+  }
+
   const period = billingPeriod === "P1M" ? "monthly" : "yearly";
 
   return state === "promotional"
-    ? `rc_promo_fitme_pro_${period}`
+    ? `rc_promo_${proEntitlement}_${period}`
     : `fitme_pro_${period}`;
 };
 

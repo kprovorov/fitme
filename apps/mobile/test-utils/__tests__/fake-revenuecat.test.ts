@@ -120,7 +120,15 @@ describe("fake RevenueCat customer", () => {
     ],
     [
       "promotional",
-      { productIdentifier: "rc_promo_fitme_pro_yearly", store: "PROMOTIONAL" },
+      { productIdentifier: "rc_promo_Fitme Pro_yearly", store: "PROMOTIONAL" },
+    ],
+    [
+      "lifetimeGrant",
+      {
+        productIdentifier: "rc_promo_Fitme Pro_lifetime",
+        store: "PROMOTIONAL",
+        willRenew: false,
+      },
     ],
   ] as const)("answers a %s Pro customer", async (state, expected) => {
     fakeRevenueCat.setPro(state);
@@ -160,7 +168,7 @@ describe("fake RevenueCat customer", () => {
     const products = await Purchases.getProducts([
       "fitme_pro_monthly",
       "fitme_pro_lifetime",
-      "rc_promo_fitme_pro_yearly",
+      "rc_promo_Fitme Pro_yearly",
     ]);
 
     expect(

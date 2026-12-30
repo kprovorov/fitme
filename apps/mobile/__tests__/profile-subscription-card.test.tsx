@@ -194,6 +194,16 @@ describe.each([
     expect(screen.queryByText(copy.manage)).toBeNull();
   });
 
+  it("shows a promotional grant for life as Lifetime, with no end and no Manage", async () => {
+    // The page of a store subscription the customer has besides the grant.
+    fakeRevenueCat.setPro("lifetimeGrant", { managementURL: MANAGEMENT_URL });
+    await mount();
+
+    expect(screen.getByText("Fitme Pro")).toBeTruthy();
+    expect(screen.getByText(copy.lifetime)).toBeTruthy();
+    expect(screen.queryByText(copy.manage)).toBeNull();
+  });
+
   it("shows a skeleton, never the Free card, while it loads", async () => {
     const release = fakeRevenueCat.holdReads();
     fakeRevenueCat.setPro("renewing", { expiresAt: EXPIRES_AT });

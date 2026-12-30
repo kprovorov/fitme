@@ -11,10 +11,16 @@ import type { CustomerInfo } from "react-native-purchases";
  */
 export type DatedProStatus = "cancelled" | "promotional" | "renewing" | "trial";
 
-/** A Fitme Pro Subscription, `lifetime` (never expires) or dated. */
+/**
+ * A Fitme Pro Subscription, dated or `lifetime` (never expires, bought or
+ * granted).
+ */
 export type ProSubscription = {
   readonly kind: "pro";
-  /** The store's page for managing it; `null` when there's none. */
+  /**
+   * The store's page for managing it; `null` when there's none, as for a
+   * promotional grant, which no store sells.
+   */
   readonly managementURL: string | null;
   /** The product the entitlement was bought as (or granted under). */
   readonly productIdentifier: string;
@@ -32,12 +38,33 @@ export type Subscription = { readonly kind: "free" } | ProSubscription;
 
 const FREE: Subscription = { kind: "free" };
 
+/** RevenueCat's store of a grant, given rather than sold. */
+const PROMOTIONAL_STORE = "PROMOTIONAL";
+
+/**
+ * How the product id of a grant for life ends. RevenueCat makes a grant's id
+ * from its entitlement and duration (`rc_promo_Fitme Pro_lifetime`).
+ */
+const LIFETIME_GRANT_SUFFIX = "_lifetime";
+
+/**
+ * Whether the entitlement is a grant for life, which RevenueCat dates 200
+ * years ahead. Its product id tells it from any other grant, whose end date
+ * is real.
+ */
+const isLifetimeGrant = (entitlement: {
+  readonly productIdentifier: string;
+  readonly store: string;
+}): boolean =>
+  entitlement.store === PROMOTIONAL_STORE &&
+  entitlement.productIdentifier.endsWith(LIFETIME_GRANT_SUFFIX);
+
 const datedStatusOf = (entitlement: {
   readonly periodType: string;
   readonly store: string;
   readonly willRenew: boolean;
 }): DatedProStatus => {
-  if (entitlement.store === "PROMOTIONAL") {
+  if (entitlement.store === PROMOTIONAL_STORE) {
     return "promotional";
   }
 
@@ -65,13 +92,17 @@ export const subscriptionOf = (
 
   const pro = {
     kind: "pro",
-    managementURL: customerInfo.managementURL,
+    // The customer's, so it can be of another, store-bought subscription.
+    managementURL:
+      entitlement.store === PROMOTIONAL_STORE
+        ? null
+        : customerInfo.managementURL,
     productIdentifier: entitlement.productIdentifier,
     productPlanIdentifier: entitlement.productPlanIdentifier ?? null,
     store: entitlement.store,
   } as const;
 
-  if (entitlement.expirationDate === null) {
+  if (entitlement.expirationDate === null || isLifetimeGrant(entitlement)) {
     return { ...pro, expiresAt: null, status: "lifetime" };
   }
 

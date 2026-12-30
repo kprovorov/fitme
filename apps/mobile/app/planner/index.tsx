@@ -2,7 +2,7 @@ import { experienceLevels, goals, places } from "@fitme/core";
 import type { Goal } from "@fitme/core";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router, Stack } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type {
   ControllerFieldState,
@@ -28,6 +28,7 @@ import { Textarea } from "~/components/ui/textarea";
 import { H4, Muted } from "~/components/ui/typography";
 import { VStack } from "~/components/ui/vstack";
 import { arnoldRequestRoute } from "~/hooks/arnold-request";
+import { useHeaderItemColors } from "~/hooks/header-item-colors";
 import { useProfileQuery } from "~/hooks/queries/profiles";
 import { useStackedLayout } from "~/hooks/stacked-layout";
 import { useChoiceLabels } from "~/lib/choices";
@@ -470,6 +471,9 @@ const usePlanFormFromProfile = () => {
   return form;
 };
 
+/** Closes the form without a request. */
+const cancel = () => router.back();
+
 const PlannerScreen = () => {
   const form = usePlanFormFromProfile();
 
@@ -483,11 +487,26 @@ const PlannerScreen = () => {
   // One request per form: a second tap while it closes sends nothing more.
   const isHandedOver = useRef(false);
 
+  const itemColors = useHeaderItemColors();
+
+  const leftItems = useMemo(
+    () => () => [
+      {
+        ...itemColors.plain,
+        label: t("common.cancel"),
+        onPress: cancel,
+        type: "button" as const,
+      },
+    ],
+    [itemColors, t]
+  );
+
   return (
     <>
       <Stack.Screen
         options={{
           title: t("planner.title"),
+          unstable_headerLeftItems: leftItems,
         }}
       />
 

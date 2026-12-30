@@ -268,6 +268,18 @@ describe.each([
     expect(screen.queryByText(copy.manage)).toBeNull();
   });
 
+  it("shows a promotional grant for life as lifetime, with no end, store or Manage", async () => {
+    // The page of a store subscription the customer has besides the grant.
+    fakeRevenueCat.setPro("lifetimeGrant", { managementURL: MANAGEMENT_URL });
+    await mount();
+
+    expect(row("subscription-product").value).toBe(copy.productLifetime);
+    expect(row("subscription-status").value).toBe(copy.lifetime);
+    expect(screen.queryByTestId("subscription-date")).toBeNull();
+    expect(screen.queryByTestId("subscription-billing")).toBeNull();
+    expect(screen.queryByText(copy.manage)).toBeNull();
+  });
+
   it("offers a free User the upgrade, which presents the paywall", async () => {
     await mount();
 
