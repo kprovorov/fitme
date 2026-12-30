@@ -152,7 +152,10 @@ jest.mock("~/components/markdown", () => {
       useState(() => mockMountedTexts.push(children));
 
       return (
-        <Text accessibilityState={{ busy: state === "writing" }}>
+        <Text
+          accessibilityState={{ busy: state === "writing" }}
+          accessibilityValue={{ text: state }}
+        >
           {children}
         </Text>
       );
@@ -1112,7 +1115,10 @@ describe.each([
     });
     await settle(queryClient);
 
-    expect(screen.getByText(NARRATION)).toBeTruthy();
+    // Cut off, so Markdown it left open stays closed (FIT-1446).
+    expect(screen.getByText(NARRATION)).toHaveAccessibilityValue({
+      text: "stopped",
+    });
     expect(screen.getByText("Show my plan")).toBeTruthy();
     expect(screen.queryByText(FAKE_ARNOLD_REPLY)).toBeNull();
     expect(screen.queryByText(copy.plan)).toBeNull();
