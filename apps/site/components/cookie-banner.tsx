@@ -75,9 +75,10 @@ const leaveRoom = (banner: HTMLElement | null) => {
  * focus, and on a screen too short for it (zoomed in) it scrolls inside, so
  * some of the page still shows between it and the header. "Cookie settings"
  * opens it again for one who answered; it takes focus then, and gives it back
- * as it closes. Its text says what each answer does and names no tool: only the
- * privacy policy it links to does. When a tool or purpose is added, name it
- * there, keep this text true and raise `COOKIE_BANNER_VERSION`.
+ * as it closes. Its text gives only the purpose of the cookies: the tools, and
+ * what each answer means, are in the privacy policy it links to. When a tool or
+ * purpose is added, describe it there, keep this text true and raise
+ * `COOKIE_BANNER_VERSION`.
  */
 const CookieBanner = () => {
   const banner = useRef<HTMLElement>(null);
@@ -120,7 +121,7 @@ const CookieBanner = () => {
       ref={banner}
       tabIndex={-1}
     >
-      <div className="group-focus-visible:ring-ring rounded-card pointer-events-auto mx-auto max-w-288 group-focus-visible:ring-2">
+      <div className="group-focus-visible:ring-ring rounded-card pointer-events-auto mx-auto max-w-288 group-focus-visible:ring-2 sm:w-fit">
         <Card
           className="sm:flex-row sm:items-center"
           raised
@@ -128,9 +129,7 @@ const CookieBanner = () => {
           variant="bordered"
         >
           <p className="text-footnote text-muted-foreground sm:flex-1">
-            If you accept, we use cookies to recognize you when you come back
-            and record your visit. If you reject, we only measure how the site
-            is used, without cookies.{" "}
+            We use cookies to understand how our site is used.{" "}
             <Link
               className="text-primary whitespace-nowrap underline underline-offset-2"
               href="/privacy"

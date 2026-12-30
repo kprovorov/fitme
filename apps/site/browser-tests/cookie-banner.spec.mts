@@ -39,14 +39,14 @@ for (const address of PAGES) {
   });
 }
 
-test("the banner says what each answer does, word for word", async ({
+test("the banner says what cookies are for, word for word", async ({
   page,
   visitor,
 }) => {
   await visitor.open(page, "/");
 
   await expect(banner(page).getByRole("paragraph")).toHaveText(
-    "If you accept, we use cookies to recognize you when you come back and record your visit. If you reject, we only measure how the site is used, without cookies. Privacy Policy"
+    "We use cookies to understand how our site is used. Privacy Policy"
   );
   // No close button: these are all its controls
   await expect(banner(page).getByRole("button")).toHaveText([

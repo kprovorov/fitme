@@ -218,11 +218,11 @@ I didn't check Consent Mode support in the last three. With one purpose and two 
 - **Two equal buttons**, Accept and Reject, in the same style, with no X. The bar sits at the bottom, doesn't block the page and stays until it's answered.
 - **The text:**
 
-  > If you accept, we use cookies to recognize you when you come back and record your visit. If you reject, we only measure how the site is used, without cookies. [Privacy Policy]
+  > We use cookies to understand how our site is used. [Privacy Policy]
   >
   > [Reject] [Accept]
 
-  It names no tool: the privacy policy behind the link names PostHog and Google Tag Manager and lists what is measured. "Cookies on Fitme" is the banner's name for screen readers, not a visible heading.
+  It gives only the purpose. It names no tool, and it doesn't mention the recorded visits after Accept or the measuring without cookies after Reject: the owner chose a short banner. The privacy policy behind the link covers both, names PostHog and Google Tag Manager and lists what is measured. Section 2 lists what a Visitor should be told before they answer; whether one sentence and a link are enough is a question for a lawyer **(lawyer)**. "Cookies on Fitme" is the banner's name for screen readers, not a visible heading.
 
 - **One purpose, "Analytics"**: PostHog's cookie, session replay and GTM. A cautious reading would give session replay its own switch **(lawyer)**. The first advertising tag adds a second purpose, "Marketing", and asks everyone again.
 - **After Reject**, PostHog counts without cookies: page views, clicks, time on page and page speed (its `$web_vitals` events). Heatmaps are off for these visitors.
@@ -306,6 +306,7 @@ Vercel adds the visitor's country to requests as [`x-vercel-ip-country`](https:/
 
 ## 7. Still open, for a lawyer
 
+- Is a banner that gives only the purpose enough, with the recorded visits and the cookieless counting left to the privacy policy?
 - May we count people cookielessly after they decline?
 - Do Vercel Speed Insights and Sentry fit an exemption?
 - Does session replay need its own switch?

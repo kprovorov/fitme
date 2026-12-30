@@ -22,9 +22,9 @@ The evidence, legal sources included: `docs/research/custom-cookie-banner.md`.
 ## Consequences
 
 - **One Cookie choice covers everything**: PostHog's cookie, session replay and GTM. The first advertising tag needs a second choice, "Marketing", and every Visitor is asked again.
-- **The banner names no tool.** It says in two sentences what each answer means and links to the privacy policy, the only place that names PostHog and GTM and lists what is measured. So that policy has to stay complete, and the link to it stays in the banner.
+- **The banner gives only the purpose, in one sentence:** we use cookies to understand how our site is used. It names no tool, and it doesn't mention that Accept also records the visit, or that Reject still measures without cookies. The owner chose this for a short banner. Only the privacy policy says those things, names PostHog and GTM and lists what is measured, so it has to stay complete, and the link to it stays in the banner. A lawyer should confirm that this is enough information before an answer.
 - **Nothing goes into GTM without checking the banner and the privacy policy first.** A tag added there goes live with no code review, the policy has to name it and the banner's text has to stay true. Consent Mode is set before GTM loads, with analytics granted and advertising denied.
-- **A Visitor who rejects is still counted**, without cookies: page views, clicks, time on page and how fast pages load, but no replay and no heatmaps. The banner says that we still measure how the site is used, and the privacy policy lists what. Whether this needs consent too isn't settled, and a lawyer should confirm it.
+- **A Visitor who rejects is still counted**, without cookies: page views, clicks, time on page and how fast pages load, but no replay and no heatmaps. Only the privacy policy says so, not the banner. Whether this needs consent too isn't settled, and a lawyer should confirm it.
 - **A Visitor who ignores the banner isn't counted in PostHog at all.** The banner doesn't block the page, so PostHog's numbers are always lower than the real traffic.
 - **Sentry and Vercel Speed Insights run for everyone**, whatever the choice. Vercel Web Analytics is removed.
 - **Every Visitor sees the banner**, wherever they are. There is no location check, so every page stays static.
