@@ -116,15 +116,27 @@ export const createBlockReader = () => {
     const readTail = () => {
       const tail = text.slice(tailStart);
 
-      return parse(state === "done" ? tail : repairTail(tail));
+      return parse(
+        state === "done" ? tail : repairTail(tail, state === "writing")
+      );
     };
 
     let nodes = readTail();
 
     if (nodes.length > 1 && !hasDefinitions) {
-      finished = [...finished, ...toBlocks(nodes.slice(0, -1))];
-      tailStart += startOf(nodes.at(-1));
-      nodes = readTail();
+      // Kept for good, so from the text as it is: nothing is left to repair
+      // once another block has started
+      const written = parse(text.slice(tailStart));
+      const last = written[nodes.length - 1];
+
+      if (last) {
+        finished = [
+          ...finished,
+          ...toBlocks(written.slice(0, nodes.length - 1)),
+        ];
+        tailStart += startOf(last);
+        nodes = readTail();
+      }
     }
 
     return [

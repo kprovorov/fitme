@@ -10,6 +10,8 @@ import type { StyleMap } from "./types";
 // it, and that line would go again with the cursor
 const CURSOR_WIDTH = 24;
 
+export const CURSOR_OPACITY = 0.4;
+
 // Layout only: colors come from the tokens, in the renderer's styles
 // (`chat-markdown.tsx`)
 const defaultStyles: StyleMap = {
@@ -35,7 +37,7 @@ const defaultStyles: StyleMap = {
   },
   cursor: {
     letterSpacing: -CURSOR_WIDTH,
-    opacity: 0.4,
+    opacity: CURSOR_OPACITY,
   },
   delete: {
     textDecorationLine: "line-through",

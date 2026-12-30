@@ -76,7 +76,7 @@ const streaming = (text: string) => (
 
 /** What's on screen for each beginning of the answer, as it arrives. */
 const stream = async (answer: string) => {
-  const { rerender } = await render(streaming(""));
+  const { rerender, unmount } = await render(streaming(""));
   const shown: { arrived: string; text: string }[] = [];
 
   for (let end = 1; end <= answer.length; end += 1) {
@@ -88,7 +88,16 @@ const stream = async (answer: string) => {
 
   await rerender(<ChatMarkdown>{answer}</ChatMarkdown>);
 
-  return { finished: shownText(), shown };
+  const finished = shownText();
+  // As text: each one mounted has handlers of its own
+  const tree = JSON.stringify(screen.toJSON());
+
+  // The same as an answer read at once, as in a Conversation opened again
+  await unmount();
+  await render(<ChatMarkdown>{answer}</ChatMarkdown>);
+  expect(JSON.stringify(screen.toJSON())).toBe(tree);
+
+  return { finished, shown };
 };
 
 const ANSWERS = {
@@ -107,6 +116,8 @@ const ANSWERS = {
     "**First line\nsecond line** and *one\nmore*.\n\n- **Row\n  slowly**\n\n> **Rest\n> well**",
   "links and quotes":
     "> Rest *well*\n\nRead [the **guide**](https://fitme.app/a_b), **[this](https://fitme.app/c)** or ![a photo](https://fitme.app/a.png) first.",
+  "numbers and ranges":
+    "## Reps [8, 12)\nKeep it.\n\n- 12\n- 8\n\nStay in [8, 12) or [ 5 min ]\n> Note\n\n\\[ 1RM = w \\] is *it*.",
   "text that only looks like Markdown":
     "\\*Not bold\\*, snake_case and 2**3.\nx < 5\n---\nEnd",
 };
@@ -209,6 +220,25 @@ describe("ChatMarkdown while the text arrives", () => {
     await rerender(<ChatMarkdown state="stopped">{text}</ChatMarkdown>);
 
     expect(shownText()).toBe("DoBenchPr");
+  });
+
+  it("shows a number alone on the last line of a text that's stopped", async () => {
+    await render(
+      <ChatMarkdown state="stopped">{"Your best is\n100"}</ChatMarkdown>
+    );
+
+    expect(shownText()).toBe("Yourbestis100");
+  });
+
+  // A finished block is never read again, so what a repair hid would be lost.
+  it("keeps a bracket never closed once its block is finished", async () => {
+    const { rerender } = await render(
+      streaming("Reps in [eight to 12 are fine")
+    );
+
+    await rerender(streaming("Reps in [eight to 12 are fine\n> Note"));
+
+    expect(shownText()).toBe(`Repsin[eightto12arefineNote${CURSOR}`);
   });
 
   it("starts over on another text", async () => {

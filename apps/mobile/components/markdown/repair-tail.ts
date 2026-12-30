@@ -15,25 +15,60 @@ const FENCE_START =
 /** The first characters of a closing fence, which would show as code. */
 const PARTIAL_FENCE_END = /^[ \t>]*(?:`+|~+)[ \t]*$/u;
 
-/** Holds nothing but symbols, or a number that may be a list's. */
-const ONLY_MARKERS = /^(?:[\s>#*+\-=_|`~:]|\d{1,9}(?:[.)]|$))*$/u;
+/** Holds nothing but symbols, a list's number among them. */
+const ONLY_MARKERS = /^(?:[\s>#*+\-=_|`~:]|\d{1,9}[.)])*$/u;
+
+/** A number that may be a list's once its dot is there. */
+const LIST_NUMBER = /^[\s>]*\d{1,9}$/u;
 
 /** A line starting a block of its own, where no emphasis carries over to. */
 const BLOCK_START = /^[\s>]*(?:\||(?:[-*+]|#{1,6}|\d{1,9}[.)])\s)/u;
+
+/** A block that ends with its line. */
+const HEADING = /^[\s>]*#{1,6}\s/u;
 
 /** Nothing on it, in a quote or not. */
 const BLANK = /^[\s>]*$/u;
 
 const TABLE_ROW = /^\s*\|/u;
 
-/** Emphasis, code or a link opened with nothing in it yet, or being closed. */
-const TRAILING_MARKERS = /(?:!(?=\[)|[*_`[<\\])+$|(?:^|\s)!$/u;
+/**
+ * Emphasis, code or a link opened with nothing in it yet, or being closed. A
+ * bracket with a number after it is one too, as it may be a range's.
+ */
+const TRAILING_MARKERS = /(?:!(?=\[)|[*_`[<\\])+$|(?:^|\s)!$|\[\d+(?:\.\d+)?$/u;
 
 /** Brackets just closed, which may be a link's or an image's. */
 const TRAILING_BRACKETS = /(?<image>!?)\[(?<label>[^[\]]*)\]$/u;
 
 /** Stands for a line break to `remend`, which closes nothing across a real one. */
 const LINE_BREAK = "\uE000";
+
+/** Brackets no link opens or closes with: escaped, or a range's (`[8, 12)`). */
+const LITERAL_BRACKETS = /\\\[|\\\]|\[(?=\s|\d+(?:\.\d+)?,)/gu;
+
+/** What stands for each of them, so none is taken for half a link. */
+const BRACKET_STAND_INS = new Map([
+  ["\\[", "\uE001"],
+  ["\\]", "\uE002"],
+  ["[", "\uE003"],
+]);
+
+const hideLiteralBrackets = (text: string) =>
+  text.replaceAll(
+    LITERAL_BRACKETS,
+    (bracket) => BRACKET_STAND_INS.get(bracket) ?? bracket
+  );
+
+const showLiteralBrackets = (text: string) => {
+  let shown = text;
+
+  for (const [bracket, standIn] of BRACKET_STAND_INS) {
+    shown = shown.replaceAll(standIn, bracket);
+  }
+
+  return shown;
+};
 
 /** The last code block's line it's opened on, and the one closing it, if any. */
 const findLastFence = (lines: readonly string[]) => {
@@ -85,7 +120,8 @@ const findLastBlock = (lines: readonly string[]) => {
   while (
     start > 0 &&
     !BLOCK_START.test(lines[start] ?? "") &&
-    !BLANK.test(lines[start - 1] ?? "")
+    !BLANK.test(lines[start - 1] ?? "") &&
+    !HEADING.test(lines[start - 1] ?? "")
   ) {
     start -= 1;
   }
@@ -118,7 +154,11 @@ const dropTrailingMarkers = (line: string): string => {
   return dropped === line ? line : dropTrailingMarkers(dropped);
 };
 
-export const repairTail = (markdown: string): string => {
+/**
+ * The text with its end repaired. `isWriting` when more is still to come: a
+ * number alone on the last line may then be a list's, so it waits for its dot.
+ */
+export const repairTail = (markdown: string, isWriting: boolean): string => {
   const lines = markdown.split("\n");
   const lastIndex = lines.length - 1;
   const fence = findLastFence(lines);
@@ -136,19 +176,19 @@ export const repairTail = (markdown: string): string => {
   }
 
   const textStart = fence?.closedAt === undefined ? 0 : fence.closedAt + 1;
-  const text = holdTableStart(lines.slice(textStart));
+  const text = holdTableStart(lines.slice(textStart)).map(hideLiteralBrackets);
   const lastLine = dropTrailingMarkers(text.at(-1) ?? "");
 
-  const held = [
-    ...text.slice(0, -1),
-    ONLY_MARKERS.test(lastLine) ? "" : lastLine,
-  ];
+  const isHeld =
+    ONLY_MARKERS.test(lastLine) || (isWriting && LIST_NUMBER.test(lastLine));
+
+  const held = [...text.slice(0, -1), isHeld ? "" : lastLine];
 
   const blockStart = findLastBlock(held);
 
   return [
     ...lines.slice(0, textStart),
-    ...held.slice(0, blockStart),
-    closeInline(held.slice(blockStart)),
+    ...held.slice(0, blockStart).map(showLiteralBrackets),
+    showLiteralBrackets(closeInline(held.slice(blockStart))),
   ].join("\n");
 };
