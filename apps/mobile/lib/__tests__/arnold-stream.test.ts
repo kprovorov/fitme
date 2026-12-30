@@ -9,6 +9,7 @@ import { Client } from "eve/client";
 import type { SessionStreamEvent } from "eve/client";
 
 import { createPacedFetch } from "~/lib/arnold-stream";
+import { streamResponse } from "~/test-utils/fake-arnold";
 
 const BASE_URL = "https://arnold.test";
 
@@ -65,15 +66,9 @@ const serveStream = () => {
   const fetch = (input: RequestInfo | URL): Promise<Response> => {
     requested.push(new Request(input).url);
 
-    // SAFETY: eve reads only these members of the answer to its stream request
-    // (see streamResponse in test-utils/fake-arnold.ts).
-    return Promise.resolve({
-      body,
-      headers: new Headers({ "x-eve-stream-version": "27" }),
-      ok: true,
-      status: 200,
-      text: () => Promise.resolve(""),
-    } as Response);
+    return Promise.resolve(
+      streamResponse(body, new Headers({ "x-eve-stream-version": "27" }))
+    );
   };
 
   return {
@@ -88,9 +83,14 @@ const serveStream = () => {
     },
     fetch,
     requested,
-    write: async (...lines: string[]) => {
+    write: async (...parts: (string | Uint8Array)[]) => {
       const controller = await opened;
-      controller.enqueue(encoder.encode(lines.join("")));
+
+      controller.enqueue(
+        parts[0] instanceof Uint8Array
+          ? parts[0]
+          : encoder.encode(parts.join(""))
+      );
     },
   };
 };
@@ -281,13 +281,15 @@ describe("createPacedFetch", () => {
     expect(session.state.streamIndex).toBe(47);
   });
 
-  it("puts a piece cut across two chunks back together", async () => {
+  it("puts a letter cut across two chunks back together", async () => {
     const server = serveStream();
-    const whole = delta("Присідання");
-    await server.write(whole.slice(0, 60));
+    const whole = new TextEncoder().encode(delta("Присідання"));
+    // One byte into the text's first letter, which takes two.
+    const cut = whole.findIndex((byte) => byte > 127) + 1;
+    await server.write(whole.slice(0, cut));
     const reading = readUntil(attach(server), (read) => read.length === 1);
     await setTimeoutAsync(20);
-    await server.write(whole.slice(60));
+    await server.write(whole.slice(cut));
 
     expect(textOf(await reading)).toBe("Присідання");
   });

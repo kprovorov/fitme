@@ -22,7 +22,7 @@ type Fetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-/** The pause before more pieces, so at most ten redraws a second for them. */
+/** The pause before more pieces, so at most ten deliveries of them a second. */
 const DELIVERY_GAP_MS = 100;
 
 /** The session stream's route: `/eve/v1/session/<id>/stream`. */
@@ -73,7 +73,7 @@ const withDelta = ({ progress, ...line }: Piece, delta: string) =>
   });
 
 /** A line to deliver, standing for one stored line or more. */
-interface Delivered {
+interface JoinedLine {
   count: number;
   delta: string;
   /** All of a piece but its delta: only pieces alike in it are one text. */
@@ -92,21 +92,21 @@ const createJoiner = (startIndex: number | null) => {
   let next = startIndex;
 
   return (lines: readonly Line[]) => {
-    const delivered: Delivered[] = [];
+    const joined: JoinedLine[] = [];
 
     for (const line of lines) {
       const { piece, transport } = line;
       const position = next;
       const key = piece && position !== null ? withDelta(piece, "") : null;
       const delta = piece?.progress.data.delta ?? "";
-      const last = delivered.at(-1);
+      const last = joined.at(-1);
 
       if (last && key !== null && last.key === key) {
         last.count += 1;
         last.delta += delta;
         last.position = position;
       } else {
-        delivered.push({ count: 1, delta, key, line, position });
+        joined.push({ count: 1, delta, key, line, position });
       }
 
       // As eve's reader counts.
@@ -117,7 +117,7 @@ const createJoiner = (startIndex: number | null) => {
       }
     }
 
-    return delivered.flatMap(({ count, delta, line, position }) =>
+    return joined.flatMap(({ count, delta, line, position }) =>
       line.piece && count > 1
         ? [
             JSON.stringify({ $eve: "position", next: position }),
@@ -255,18 +255,16 @@ export const createPacedFetch =
       return response;
     }
 
-    const { headers, ok, status, statusText } = response;
+    const { headers, ok, status } = response;
 
-    // SAFETY: eve reads only these members of the answer to its stream request
-    // (`openStreamBody`), and a `Response` built around the paced body would
+    // SAFETY: eve reads only these members of an ok answer to its stream
+    // request (`openStreamBody`), and a `Response` built around the paced body would
     // pump it ahead into a stream of its own.
     return {
       body: paceBody(response.body, startIndexOf(url), gapMs),
       headers,
       ok,
       status,
-      statusText,
-      text: () => response.text(),
     } as Response;
   };
 

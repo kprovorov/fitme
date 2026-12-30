@@ -334,7 +334,7 @@ const json = (body: ArnoldResponse, status: number, headers?: HeadersInit) =>
  * the stream directly: `openStreamBody` takes `ok`, `body`, `headers`,
  * `status` and `text()` off it and nothing else.
  */
-const streamResponse = (
+export const streamResponse = (
   body: ReadableStream<Uint8Array>,
   headers: Headers
 ): Response =>
