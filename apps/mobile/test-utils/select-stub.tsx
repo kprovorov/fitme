@@ -1,8 +1,8 @@
 /**
  * Stand-in for `~/components/ui/select`, whose SwiftUI `Menu` can't mount
- * under Jest: the chosen option's label as text, and every
- * option as a `radio` named by its label, so a test picks one the way a User
- * would. Use it with
+ * under Jest: named by its spoken label with the chosen option's label as its
+ * `accessibilityValue` (`{ text }`) and as text, and every option as a `radio`
+ * named by its label, so a test picks one the way a User would. Use it with
  * `jest.mock("~/components/ui/select", () => jest.requireActual("~/test-utils/select-stub"))`.
  */
 import { useCallback } from "react";
@@ -36,6 +36,7 @@ const Option = <TValue extends Value>({
 };
 
 export const Select = <TValue extends Value>({
+  accessibilityLabel,
   onValueChange,
   options,
   testID,
@@ -44,7 +45,11 @@ export const Select = <TValue extends Value>({
   const chosen = options.find((option) => option.value === value);
 
   return (
-    <View testID={testID}>
+    <View
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: chosen?.label }}
+      testID={testID}
+    >
       {chosen ? <Text>{chosen.label}</Text> : null}
       {options.map((option) => (
         <Option

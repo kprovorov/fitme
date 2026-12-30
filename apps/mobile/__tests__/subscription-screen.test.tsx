@@ -255,7 +255,11 @@ describe.each([
   });
 
   it("shows a promotional grant with its end and no billing line", async () => {
-    fakeRevenueCat.setPro("promotional", { expiresAt: EXPIRES_AT });
+    fakeRevenueCat.setPro("promotional", {
+      expiresAt: EXPIRES_AT,
+      // The page of a store subscription the customer has besides the grant.
+      managementURL: MANAGEMENT_URL,
+    });
     await mount();
 
     expect(row("subscription-product").value).toBe("Fitme Pro");

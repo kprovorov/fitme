@@ -101,8 +101,8 @@ const DetailRow = ({
 /**
  * The plan line's product: "Fitme Pro · <period>" from the store product's
  * billing period, "Fitme Pro · Lifetime" for lifetime, and "Fitme Pro" alone
- * while the period is unknown (still loading, a promotional grant no store
- * sells, or a failed read).
+ * while the period is unknown (still loading, a dated promotional grant, which
+ * no store sells, or a failed read).
  */
 const useProductLine = (subscription: ProSubscription): string => {
   const { t } = useTranslation();

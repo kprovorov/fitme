@@ -412,6 +412,7 @@ const PlanEditorView = ({
             one gets the same label above it as the fields have. */}
         <Field label={t("planEditor.goal")}>
           <Select
+            accessibilityLabel={t("planEditor.goal")}
             onValueChange={setGoal}
             options={goalOptions}
             testID="plan-goal"
@@ -420,6 +421,7 @@ const PlanEditorView = ({
         </Field>
         <Field label={t("planEditor.experience")}>
           <Select
+            accessibilityLabel={t("planEditor.experience")}
             onValueChange={setExperienceLevel}
             options={levelOptions}
             testID="plan-experience"
@@ -428,6 +430,7 @@ const PlanEditorView = ({
         </Field>
         <Field label={t("planEditor.place")}>
           <Select
+            accessibilityLabel={t("planEditor.place")}
             onValueChange={setPlace}
             options={placeOptions}
             testID="plan-place"

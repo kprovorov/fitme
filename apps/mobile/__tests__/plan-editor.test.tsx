@@ -189,6 +189,17 @@ const clear = async (testID: string) => {
   );
 };
 
+/** What VoiceOver reads for a detail's menu: its name, then its value. */
+const spokenMenu = (testID: string) => {
+  const { accessibilityLabel, accessibilityValue } =
+    screen.getByTestId(testID).props;
+
+  return [
+    accessibilityLabel as string | undefined,
+    (accessibilityValue as { text?: string } | undefined)?.text,
+  ];
+};
+
 /** Removes a Routine through its row's menu, as the User would. */
 const removeRoutine = async (name: string) => {
   await press(`Actions for ${name}`);
@@ -274,6 +285,20 @@ describe("opening the editor", () => {
     expect(screen.getByTestId("plan-duration").props.accessibilityLabel).toBe(
       "Workout duration, minutes"
     );
+  });
+
+  it("reads each optional detail's menu by its name and its value", async () => {
+    await renderEditor();
+    await press("Lose Weight");
+    await clear("plan-experience");
+    await clear("plan-place");
+
+    expect(spokenMenu("plan-goal")).toEqual(["Goal", "Lose Weight"]);
+    expect(spokenMenu("plan-experience")).toEqual([
+      "Experience level",
+      "Not set",
+    ]);
+    expect(spokenMenu("plan-place")).toEqual(["Place", "Not set"]);
   });
 
   it("shows its load error with Try Again when the Plan can't be read", async () => {
@@ -626,6 +651,18 @@ describe("in Ukrainian", () => {
     expect(screen.getByTestId("plan-duration").props.accessibilityLabel).toBe(
       "Тривалість тренування, хвилин"
     );
+
+    await fireEvent.press(
+      within(screen.getByTestId("plan-goal")).getByLabelText("Не вказано")
+    );
+    expect(spokenMenu("plan-goal")).toEqual(["Мета", "Не вказано"]);
+    await press("Початківець");
+    expect(spokenMenu("plan-experience")).toEqual([
+      "Рівень підготовки",
+      "Початківець",
+    ]);
+    await press("Вдома");
+    expect(spokenMenu("plan-place")).toEqual(["Місце", "Вдома"]);
 
     await type("plan-name", "");
     expect(screen.getByText("Вкажіть назву плану")).toBeTruthy();
