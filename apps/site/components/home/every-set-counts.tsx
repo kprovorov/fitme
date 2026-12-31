@@ -9,7 +9,7 @@ import { PhoneShot } from "@/components/phone-shot";
 import { Section, SectionHeading } from "@/components/section";
 import { ThisWeekCard } from "@/components/this-week-card";
 import { Card } from "@/components/ui/card";
-import workoutShot from "@/public/screens/session-logging.png";
+import workoutShot from "@/public/screens/workout.png";
 
 const points = [
   {
