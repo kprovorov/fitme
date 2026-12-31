@@ -67,7 +67,9 @@ These replace the earlier sets for two app updates: the new Library (ADR 0022), 
 
 ### Framing
 
-The frames are drawn illustrations, not official device mockups. [`frame.py`](frame.py) draws the frame's three layers into [`frame/`](frame/): `base.png` under the screen, `screen-mask.png` (how much of each pixel the screen covers, its top-left corner at (63, 63)) and `overlay.png` over it (the Dynamic Island and a faint reflection on the glass). Rerun it only to change the frame (`python3 marketing/screenshots/frame.py marketing/screenshots/frame`, needs Pillow), and commit the layers. The November framed PNGs were drawn before the frame was split into layers; building them from these layers gives the same pixels.
+The frames are drawn illustrations, not official device mockups. [`frame.py`](frame.py) draws the frame's three layers into [`frame/`](frame/): `base.png` under the screen, `screen-mask.png` (how much of each pixel the screen covers, its top-left corner at (63, 63)) and `overlay.png` over it (the Dynamic Island and a faint reflection on the glass). Rerun it only to change the frame (`python3 marketing/screenshots/frame.py marketing/screenshots/frame`, needs Pillow), and commit the layers with every Framed screenshot built again from its committed Bare one, their hashes in `collection.json` and [the app's intro images](#the-apps-intro-images).
+
+The simulator draws its own Dynamic Island into some captures and not others, always in the same place (284×110 px, 42 px down). The frame's island sits exactly over it, a pixel larger on every side, so a Framed screenshot looks the same either way; `scripts/marketing-screenshots-frame.test.mjs` fails if it stops covering it. Before FIT-1448 the frame's island was wider and sat higher, so the simulator's showed under it. The November framed PNGs, the App Store sets and the site's exports in `apps/site/public/screens/` were made with that one.
 
 `node scripts/marketing-screenshots.mjs frame` builds the Framed screenshots from the layers, in Node with no install, blending them as Pillow did. See [Framing and checking a run](#framing-and-checking-a-run).
 

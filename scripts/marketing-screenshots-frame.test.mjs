@@ -86,6 +86,52 @@ const pattern = (seed, [width, height] = [BARE[0], BARE[1]]) => {
 };
 
 /**
+ * The Dynamic Island the simulator draws into some Bare screenshots, always in
+ * the same place (iPhone 18 Pro, iOS 27.2): 284×110 px from (461, 42). For
+ * each of its rows, how far its edge sits in from that box on either side,
+ * measured on the committed captures. Its corners are a little squarer than a
+ * plain rounded rectangle's.
+ */
+const SIMULATOR_ISLAND = {
+  insets: [
+    52, 46, 41, 38, 34, 32, 30, 28, 26, 24, 22, 21, 20, 19, 17, 16, 15, 14, 14,
+    13, 12, 11, 10, 10, 9, 8, 8, 7, 7, 6, 5, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1,
+    1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+    1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 13,
+    14, 14, 15, 16, 17, 19, 20, 21, 23, 24, 26, 28, 30, 32, 34, 38, 41, 46, 52,
+  ],
+  width: 284,
+  x: 461,
+  y: 42,
+};
+
+/**
+ * A plain screen in the app's background, as a capture has it, with or without
+ * the simulator's island.
+ * @param {{island: boolean}} options Whether the simulator drew its island.
+ */
+const plainScreen = ({ island }) => {
+  const [width, height] = BARE;
+  const pixels = new Uint8Array(width * height * 4);
+
+  for (let at = 0; at < pixels.length; at += 4) {
+    pixels.set([20, 20, 20, 255], at);
+  }
+
+  if (island) {
+    for (const [row, inset] of SIMULATOR_ISLAND.insets.entries()) {
+      const from = (SIMULATOR_ISLAND.y + row) * width + SIMULATOR_ISLAND.x;
+
+      for (let x = inset; x < SIMULATOR_ISLAND.width - inset; x += 1) {
+        pixels.set([0, 0, 0, 255], (from + x) * 4);
+      }
+    }
+  }
+
+  return { height, pixels, width };
+};
+
+/**
  * @param {string} root Fake checkout.
  * @param {string} file Repo-relative path.
  * @param {Uint8Array | string} bytes Contents.
@@ -298,15 +344,60 @@ void describe("frame", () => {
     }
   });
 
-  void test("frames pixel for pixel as the illustrated frame always has", () => {
-    // The pixels frame.py drew for pattern(0) before the frame was split into
-    // layers (Pillow 11.3), so a change to the layers or the blending shows.
+  void test("frames pixel for pixel as Pillow blends the frame's layers", () => {
+    // pattern(0) through the committed layers, pasted by Pillow 11.3 as
+    // frame.py's docstring says, so a change to the layers or the blending
+    // shows.
     const framed = read(framedRoot, framedPath(PAIRS[0][0], PAIRS[0][1]));
 
     assert.equal(
       crypto.createHash("sha256").update(framed.pixels).digest("hex"),
-      "c683ad9a843889ca2940e04546b23e7050e4f5ca9f41f4b60462a86c3bad3184"
+      "71e9c995603ca8ef8b91a5d5a15a0e6970fda853061689796227ba24fafb0847"
     );
+  });
+
+  void test("the frame's island hides the simulator's, whether or not a capture has it", () => {
+    const root = tempDir();
+    const withIsland = framedPath("en-US", "library");
+    const without = framedPath("uk-UA", "library");
+
+    write(
+      root,
+      barePath("en-US", "library"),
+      encodePng(plainScreen({ island: true }), { level: 1 })
+    );
+    write(
+      root,
+      barePath("uk-UA", "library"),
+      encodePng(plainScreen({ island: false }), { level: 1 })
+    );
+
+    const result = run([
+      "frame",
+      "--scenes",
+      "library",
+      "--languages",
+      "en,uk",
+      "--root",
+      root,
+    ]);
+
+    assert.equal(result.status, 0, result.stderr);
+
+    const { pixels } = read(root, withIsland);
+    const expected = read(root, without).pixels;
+    let showing = 0;
+
+    // Both screens are grey, so a pixel's red says it all. One level of 255 is
+    // the frame's anti-aliased edge over a black pixel instead of a nearly
+    // black one: nothing anyone can see.
+    for (let at = 0; at < pixels.length; at += 4) {
+      if (Math.abs(pixels[at] - expected[at]) > 1) {
+        showing += 1;
+      }
+    }
+
+    assert.equal(showing, 0, "pixels of the simulator's island showing");
   });
 
   void test("frames the same Bare screenshot into the same bytes", () => {

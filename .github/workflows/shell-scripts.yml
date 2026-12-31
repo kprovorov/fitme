@@ -8,12 +8,14 @@ name: Shell Scripts
 # (.codex/hooks.json), which runs one of them, and the pre-commit hook, which
 # scripts/pre-commit.test.mjs runs. And the Node and pnpm pins:
 # scripts/version-pins.test.mjs checks the manifests, the lockfile and the
-# mobile EAS profile agree, so a change to any of them runs it.
+# mobile EAS profile agree, so a change to any of them runs it. And what the
+# marketing screenshots' tests read: their content, frame layers and selection.
 on:
   pull_request:
     paths:
       - scripts/**
       - marketing/screenshots/content/**
+      - marketing/screenshots/frame/**
       - marketing/screenshots/selection.json
       - .agents/skills/**
       - .claude/skills/**
@@ -41,7 +43,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
