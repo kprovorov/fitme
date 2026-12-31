@@ -29,6 +29,7 @@ import { AccessibilityInfo, Alert } from "react-native";
 import type { AlertButton } from "react-native";
 
 import ArnoldScreen from "~/app/(tabs)/arnold/index";
+import { ARNOLD_BUBBLE } from "~/components/chat";
 import { COMPOSER_FIELD } from "~/components/chat/prompt-input";
 import { Toaster } from "~/components/ui/toast";
 import {
@@ -131,14 +132,34 @@ jest.mock("~/components/chat/workout-plan-card", () => ({
   WorkoutPlanCard: () => null,
 }));
 
+/** The texts of Arnold's put on screen, one each time one is mounted. */
+const mockMountedTexts: string[] = [];
+
 jest.mock("~/components/markdown", () => {
+  const { useState } = jest.requireActual<typeof import("react")>("react");
+
   const { Text } =
     jest.requireActual<typeof import("react-native")>("react-native");
 
   return {
-    ChatMarkdown: ({ children }: { children: string }) => (
-      <Text>{children}</Text>
-    ),
+    ChatMarkdown: ({
+      children,
+      state,
+    }: {
+      children: string;
+      state?: string;
+    }) => {
+      useState(() => mockMountedTexts.push(children));
+
+      return (
+        <Text
+          accessibilityState={{ busy: state === "writing" }}
+          accessibilityValue={{ text: state }}
+        >
+          {children}
+        </Text>
+      );
+    },
   };
 });
 
@@ -1094,7 +1115,10 @@ describe.each([
     });
     await settle(queryClient);
 
-    expect(screen.getByText(NARRATION)).toBeTruthy();
+    // Cut off, so Markdown it left open stays closed (FIT-1446).
+    expect(screen.getByText(NARRATION)).toHaveAccessibilityValue({
+      text: "stopped",
+    });
     expect(screen.getByText("Show my plan")).toBeTruthy();
     expect(screen.queryByText(FAKE_ARNOLD_REPLY)).toBeNull();
     expect(screen.queryByText(copy.plan)).toBeNull();
@@ -1103,6 +1127,33 @@ describe.each([
     expect(
       screen.queryByText(/Something went wrong|Щось пішло не так/u)
     ).toBeNull();
+  });
+
+  // Another bubble in its place would fade in again (FIT-1446).
+  it("finishes an answer in the bubble it was written in", async () => {
+    const release = fakeArnold.holdNextToolCall(
+      { name: "get_active_plan", output: { success: true } },
+      { narration: NARRATION }
+    );
+
+    await mount();
+    mockMountedTexts.length = 0;
+    await send("Show my plan");
+
+    await expect(screen.findByText(NARRATION)).resolves.toBeBusy();
+
+    await act(async () => {
+      release();
+      await drain();
+    });
+    await waitFor(() => {
+      expect(screen.getByText(FAKE_ARNOLD_REPLY)).not.toBeBusy();
+    });
+    await settle(queryClient);
+
+    expect(screen.getByText(NARRATION)).not.toBeBusy();
+    expect(mockMountedTexts).toEqual([NARRATION, FAKE_ARNOLD_REPLY]);
+    expect(screen.getAllByTestId(ARNOLD_BUBBLE)).toHaveLength(1);
   });
 
   it("keeps the stopped turn's text when the screen is opened again", async () => {
@@ -1233,7 +1284,7 @@ describe.each([
     await send("Find a chest exercise");
 
     await expect(screen.findByText(copy.search)).resolves.toBeTruthy();
-    // Under the narration, still streaming with its cursor.
+    // Under the narration, still streaming.
     expect(screen.getByText(/^Let me look\./u)).toBeTruthy();
     expect(screen.queryByText(TOOL_NAMES)).toBeNull();
 

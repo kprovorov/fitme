@@ -7,6 +7,7 @@ import { openWebPage } from "~/lib/external-links";
 import { cn } from "~/lib/utils";
 
 import Markdown from "./markdown";
+import type { RenderRules, TextState } from "./types";
 
 // Read in this order: text, rules, quiet fills (quotes, code, images), links
 const VAR_NAMES = [
@@ -16,16 +17,80 @@ const VAR_NAMES = [
   "--color-primary",
 ];
 
-/**
- * Convert single newlines to hard breaks (two trailing spaces) so they render
- * the same way they appear during streaming. Skips fenced code blocks.
- */
-const preserveNewlines = (md: string): string =>
-  md.replaceAll(/```[\s\S]*?```|\n/gu, (match) =>
-    match === "\n" ? "  \n" : match
-  );
+const RENDER_RULES: RenderRules = {
+  listItem: ({ node, children: itemChildren, extras }) => (
+    <View
+      className="flex-row items-baseline justify-start gap-2"
+      key={node.key}
+    >
+      {extras?.customListStyleType || (
+        <Text
+          className={cn(
+            "text-foreground mr-2 tabular-nums",
+            extras?.ordered ? "text-mono-subhead" : "text-body"
+          )}
+        >
+          {extras?.listStyleType}
+        </Text>
+      )}
+      <View className="flex-1 flex-wrap">{itemChildren}</View>
+    </View>
+  ),
+  // Tables are the Table Primitive, so they take its border and text
+  // styles: a header row on `muted`, Subhead cells
+  table: ({ node, children: rows }) => (
+    <Table
+      className="border-border border-continuous my-2 overflow-hidden rounded-lg border"
+      key={node.key}
+    >
+      {rows}
+    </Table>
+  ),
+  // Dividers go before a cell or row, never after the last one, so
+  // they don't double the table's own border at the right and bottom
+  tableCell: ({ node, children: content, extras }) => {
+    const Cell = extras?.isHeader ? TableHead : TableCell;
 
-export const ChatMarkdown = ({ children }: { children: string }) => {
+    return (
+      <Cell
+        className={cn(
+          "flex-1",
+          (extras?.cellIndex ?? 0) > 0 && "border-border border-l"
+        )}
+        key={node.key}
+      >
+        <StyledText>{content}</StyledText>
+      </Cell>
+    );
+  },
+  tableRow: ({ node, children: cells, extras }) => (
+    <TableRow
+      className={
+        extras?.isHeader ? "bg-muted border-b-0" : "border-t border-b-0"
+      }
+      key={node.key}
+    >
+      {cells}
+    </TableRow>
+  ),
+};
+
+const openLink = (url: string) => {
+  void openWebPage(url);
+};
+
+/**
+ * Arnold's text, drawn the same while he writes it and once it's done: until
+ * then it ends with the writing cursor, and Markdown he's only half written
+ * is closed or held back rather than shown as symbols.
+ */
+export const ChatMarkdown = ({
+  children,
+  state,
+}: {
+  children: string;
+  state?: TextState;
+}) => {
   // SAFETY: VAR_NAMES contains only theme color tokens, which resolve to CSS color strings.
   const [text, border, muted, link] = useCSSVariable(VAR_NAMES) as string[];
 
@@ -88,67 +153,10 @@ export const ChatMarkdown = ({ children }: { children: string }) => {
 
   return (
     <Markdown
-      markdown={preserveNewlines(children)}
-      onLinkPress={(...args) => {
-        void openWebPage(...args);
-      }}
-      renderRules={{
-        listItem: ({ node, children: itemChildren, extras }) => (
-          <View
-            className="flex-row items-baseline justify-start gap-2"
-            key={node.key}
-          >
-            {extras?.customListStyleType || (
-              <Text
-                className={cn(
-                  "text-foreground mr-2 tabular-nums",
-                  extras?.ordered ? "text-mono-subhead" : "text-body"
-                )}
-              >
-                {extras?.listStyleType}
-              </Text>
-            )}
-            <View className="flex-1 flex-wrap">{itemChildren}</View>
-          </View>
-        ),
-        // Tables are the Table Primitive, so they take its border and text
-        // styles: a header row on `muted`, Subhead cells
-        table: ({ node, children: rows }) => (
-          <Table
-            className="border-border border-continuous my-2 overflow-hidden rounded-lg border"
-            key={node.key}
-          >
-            {rows}
-          </Table>
-        ),
-        // Dividers go before a cell or row, never after the last one, so
-        // they don't double the table's own border at the right and bottom
-        tableCell: ({ node, children: content, extras }) => {
-          const Cell = extras?.isHeader ? TableHead : TableCell;
-
-          return (
-            <Cell
-              className={cn(
-                "flex-1",
-                (extras?.cellIndex ?? 0) > 0 && "border-border border-l"
-              )}
-              key={node.key}
-            >
-              <StyledText>{content}</StyledText>
-            </Cell>
-          );
-        },
-        tableRow: ({ node, children: cells, extras }) => (
-          <TableRow
-            className={
-              extras?.isHeader ? "bg-muted border-b-0" : "border-t border-b-0"
-            }
-            key={node.key}
-          >
-            {cells}
-          </TableRow>
-        ),
-      }}
+      markdown={children}
+      onLinkPress={openLink}
+      renderRules={RENDER_RULES}
+      state={state}
       styles={markdownStyles}
     />
   );

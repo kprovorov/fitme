@@ -14,7 +14,6 @@ import type { LayoutChangeEvent, NativeScrollEvent } from "react-native";
 import { ChatProvider } from "../chat-context";
 import type { ChatContextValue } from "../chat-context";
 import { Conversation } from "../conversation";
-import { createStreamingStore } from "../streaming-store";
 
 interface ListProps {
   animatedProps: {
@@ -135,22 +134,20 @@ jest.mock("~/components/touchable-glass", () => ({
   TouchableGlass: () => null,
 }));
 
+jest.mock("~/components/markdown", () => ({ ChatMarkdown: () => null }));
+
 jest.mock("~/components/symbol-image", () => ({ SymbolImage: () => null }));
 
 jest.mock("../cards/arnold-cards", () => ({ ArnoldToolCards: () => null }));
 
 jest.mock("../message", () => ({
   Message: () => null,
-  MessageResponse: () => null,
   UserMessageBody: () => null,
 }));
 
 jest.mock("../workout-plan-card", () => ({ WorkoutPlanCard: () => null }));
 
-jest.mock("../streaming-message", () => ({
-  StreamingAnswer: () => null,
-  StreamingStatus: () => null,
-}));
+jest.mock("../status-line", () => ({ ArnoldStatusLine: () => null }));
 
 const chat: ChatContextValue = {
   input: "",
@@ -160,7 +157,6 @@ const chat: ChatContextValue = {
   onStop: () => undefined,
   sendCount: 0,
   setInput: () => undefined,
-  streamingStore: createStreamingStore(),
 };
 
 // Measured on an iPhone 18 Pro (iOS 27.2).

@@ -7,6 +7,7 @@ import type {
 } from "react-native";
 
 import { CodeBlock } from "./code-block";
+import { CURSOR } from "./read-blocks";
 import type { RenderRules, StyleMap } from "./types";
 
 // Helper to safely get styles with proper casting
@@ -17,6 +18,9 @@ const getViewStyle = (styles: StyleMap, key: string): ViewStyle | undefined =>
 const getTextStyle = (styles: StyleMap, key: string): TextStyle | undefined =>
   // SAFETY: Text rules select text style entries flattened by getMergedStyles; absent keys remain undefined.
   styles[key] as TextStyle | undefined;
+
+/** The cursor's too: a larger one would make its line higher till it goes. */
+const MAX_TEXT_SCALE = 1.2;
 
 const renderRules: RenderRules = {
   blockquote: ({ node, styles, children }) => (
@@ -35,6 +39,15 @@ const renderRules: RenderRules = {
       key={node.key}
       language={node.lang || undefined}
     />
+  ),
+  cursor: ({ node, styles }) => (
+    <Text
+      key={node.key}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+      style={getTextStyle(styles, "cursor")}
+    >
+      {CURSOR}
+    </Text>
   ),
   delete: ({ node, styles, children }) => (
     <Text key={node.key} style={getTextStyle(styles, "delete")}>
@@ -166,7 +179,7 @@ const renderRules: RenderRules = {
   text: ({ node, styles }) => (
     <Text
       key={node.key}
-      maxFontSizeMultiplier={1.2}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
       style={getTextStyle(styles, "text")}
     >
       {node.value}

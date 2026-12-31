@@ -3,8 +3,6 @@ import { createContext, use } from "react";
 
 import type { ShownAttachment, ShownUserMessage } from "~/lib/arnold-chat";
 
-import type { StreamingStore } from "./streaming-store";
-
 /** An Attachment picked for the next message, as the composer shows it. */
 export interface ChatAttachment {
   id: string;
@@ -61,7 +59,6 @@ export interface ChatContextValue {
    * your plan…"), shown under his answer; none otherwise. Never a tool's name.
    */
   status?: string | null;
-  streamingStore: StreamingStore;
   /**
    * What a message of the User's shows: its own text, and the Attachments it
    * carried with the device copy each is drawn from. Neither is simply read

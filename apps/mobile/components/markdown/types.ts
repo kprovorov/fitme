@@ -1,5 +1,4 @@
 import type { Node, Root, RootContentMap } from "mdast";
-import type { Extension } from "mdast-util-from-markdown";
 import type { ReactElement, ReactNode } from "react";
 import type { ImageStyle, StyleProp, TextStyle, ViewStyle } from "react-native";
 
@@ -68,12 +67,31 @@ export interface ASTRendererOptions {
 }
 
 export interface MarkdownProps extends ASTRendererOptions {
-  extensions?: Extension[];
-  markdown: Uint8Array | string;
+  markdown: string;
+  state?: TextState;
 }
 
-// Extend mdast Node to include key property
+/**
+ * How far a text is: still being written, so it ends with the cursor; stopped
+ * midway, so what it left open is closed; or done, drawn as it is.
+ */
+export type TextState = "done" | "stopped" | "writing";
+
+/** The writing cursor, which no Markdown stands for. */
+interface Cursor extends Node {
+  type: "cursor";
+}
+
+// Extend mdast Node to include key property, and its texts to hold the cursor
 declare module "mdast" {
+  interface PhrasingContentMap {
+    cursor: Cursor;
+  }
+
+  interface RootContentMap {
+    cursor: Cursor;
+  }
+
   interface Node {
     key?: string;
   }

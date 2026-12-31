@@ -34,7 +34,7 @@ import {
   Conversation,
   ConversationStarters,
   ConversationScrollButton,
-  createStreamingStore,
+  createTextStore,
   messageText,
   PromptInput,
   PromptInputBody,
@@ -172,7 +172,7 @@ const errorMessageKeys = {
   "pro-check-unavailable": "arnold.errors.proCheckUnavailable",
 } as const satisfies Record<ArnoldErrorKind, string>;
 
-type Composer = ReturnType<typeof createStreamingStore>;
+type Composer = ReturnType<typeof createTextStore>;
 
 const useArnoldChat = (userId: string, composer: Composer) => {
   const input = useSyncExternalStore(composer.subscribe, composer.get);
@@ -207,13 +207,11 @@ const useArnoldChat = (userId: string, composer: Composer) => {
   const reportedError = useEveError();
   const eveError = useLiveEveError(reportedError, isRunning, events.length);
   const resetSession = useEveReset();
-  const streamingStore = useMemo(() => createStreamingStore(), []);
   // Sends still reading their photos: no turn exists yet, but Arnold is
   // already working on them as far as the User can tell.
   const [preparingSends, setPreparingSends] = useState(0);
   // Counted as each send starts, so the Conversation moves to it at once.
   const [sendCount, setSendCount] = useState(0);
-  const prevStreamingTextRef = useRef<string>("");
 
   // The last send, given back to the composer when Arnold refuses it or it
   // fails (its placeholder bubble is hidden), so neither its text nor its
@@ -485,29 +483,6 @@ const useArnoldChat = (userId: string, composer: Composer) => {
       resetFailedConversation();
     }
   }, [errorAction, eveError, isBusy]);
-
-  // Sync streaming text to the store
-  useEffect(() => {
-    if (!isRunning) {
-      if (prevStreamingTextRef.current) {
-        prevStreamingTextRef.current = "";
-        streamingStore.set("");
-      }
-
-      return;
-    }
-
-    const lastMessage = messages.at(-1);
-
-    if (lastMessage?.role === "assistant") {
-      const text = messageText(lastMessage);
-
-      if (text !== prevStreamingTextRef.current) {
-        prevStreamingTextRef.current = text;
-        streamingStore.set(text);
-      }
-    }
-  }, [messages, isRunning, streamingStore]);
 
   // Reads a message's photos off the device, keeps its copies, then puts it
   // in the Conversation, which starts the turn.
@@ -830,7 +805,6 @@ const useArnoldChat = (userId: string, composer: Composer) => {
     sendText,
     setInput,
     status,
-    streamingStore,
     userMessage,
   };
 };
@@ -1146,7 +1120,7 @@ const ArnoldScreen = () => {
   } = useIsProQuery();
 
   // Above the runtime, so a remount after a purchase keeps the draft.
-  const composer = useMemo(() => createStreamingStore(), []);
+  const composer = useMemo(() => createTextStore(), []);
   const userId = user?.id ?? "";
   const canResume = isPro !== false;
 

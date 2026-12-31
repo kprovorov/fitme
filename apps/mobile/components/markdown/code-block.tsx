@@ -8,6 +8,9 @@ import SyntaxHighlighter from "react-syntax-highlighter";
 import { irBlack } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import { useCSSVariable } from "uniwind";
 
+import { CURSOR } from "./read-blocks";
+import { CURSOR_OPACITY } from "./utils";
+
 type HighlighterStyleSheet = Record<string, TextStyle | undefined>;
 
 type ReactStyle = Record<string, CSSProperties>;
@@ -80,6 +83,9 @@ const styles = StyleSheet.create({
     marginVertical: 4,
     overflow: "hidden",
   },
+  cursor: {
+    opacity: CURSOR_OPACITY,
+  },
   scrollContent: {
     minWidth: "100%",
   },
@@ -126,7 +132,18 @@ const renderNodeChildren = (nodes: RendererNode[]): ReactNode[] => {
     }
 
     if (node.value) {
-      children.push(trimNewlines(String(node.value)));
+      const text = trimNewlines(String(node.value));
+
+      if (text.endsWith(CURSOR)) {
+        children.push(
+          text.slice(0, -CURSOR.length),
+          <Text key="cursor" style={styles.cursor}>
+            {CURSOR}
+          </Text>
+        );
+      } else {
+        children.push(text);
+      }
     }
   }
 
