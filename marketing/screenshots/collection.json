@@ -9,7 +9,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/bench-press.png",
-        "sha256": "52e0047bd32ba8c0c28c6797361a0da7acb843d6ffb5f96514dd1d4e961bd693"
+        "sha256": "e14811008517f6d3d385eda07c7d24c39962c5855dcbe64f10391a8c6cdf0c6e"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -23,7 +23,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/plan-detail.png",
-        "sha256": "f934856741a692f1f080a4ab99ab04a589d33c4223f4f2ebca50c2864811eaf8"
+        "sha256": "2dd79cdab1f0481279670dac9703a600fb524e67d174225db98858663143ef59"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -37,7 +37,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/arnold-plan-proposal.png",
-        "sha256": "669205d81abcb48462215b7bc183ba29ef0870772e38059fd70fa27ae1a89308"
+        "sha256": "584c114dd70400572a661e74f08f5da604fd0c46df9d13f89d149e8d8b87cf81"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -51,7 +51,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/arnold-warmup.png",
-        "sha256": "9a363d2b6b6472e0d4040858483de7ddad30c645f34b90ef2f9f2449b13fb12f"
+        "sha256": "0d19a94a6181fb237297b1aba263bcf93e5a8c32d02729c02a1a634b57ab4f18"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -65,7 +65,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/library.png",
-        "sha256": "edfe115eae257b9f1c07a326c6e595057e792accf33cb25cc8acd12ecbdbf7aa"
+        "sha256": "d40fa30b38e1e14d805165cac17a59ce2e7d575b1434baa372637f6857b2b0a2"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -79,7 +79,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/exercise-barbell-bent-over-row.png",
-        "sha256": "c9151c6db0934abb9ad7a029b62852d3a95e31dc7c6903124e8862cf79d99627"
+        "sha256": "3ca2bb62be3cf9ad84d60af29fbfc86dbdfff0d1760dbaa6d43f9a3ceb639155"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -93,7 +93,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/exercise-cable-bar-curl.png",
-        "sha256": "272c5759fffa69bbb26f52ab17e3ede5716b7076cf2fe3a63a96134570bed7d0"
+        "sha256": "0c03298dd4facbc45b1e6764b560b50d6da8a3ad42fba042094870a0b8a3edc8"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -107,7 +107,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/exercise-kettlebell-single-arm-row.png",
-        "sha256": "e35585495ea1cacf7b2f87cc3ba50071e580be05cf42041eded17f23c4f80a0d"
+        "sha256": "d3bb7f94df1d9b7708d41b87cb56642d101592aa2a38f2734938080c60c0a879"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -121,7 +121,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/exercise-machine-pulldown.png",
-        "sha256": "3cf10b68e56649f5fd94748b6ab95b30d35e8bd39904a93d67a88e3896145211"
+        "sha256": "4aa82696d60cb2a6548573671d97978851c8d8dcd629254e9f1212e0008f4700"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -135,7 +135,7 @@
       "folder": "en-US",
       "framed": {
         "path": "marketing/screenshots/framed/en-US/workout-tab.png",
-        "sha256": "9ebe9cb339fb3f5cb019d0e928088f2e15918118446e0f6f7eefd6eaa87494a3"
+        "sha256": "247819cd08763a0e823429224b4dfee45b0c55f8a8067cb0c9be9b7ab6bf5ca3"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -149,7 +149,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/bench-press.png",
-        "sha256": "c4e9cc37fd8ecd0efac96f46f01594238beffad4fcca75670ff8c6eb78b3fd7b"
+        "sha256": "d57fcba9f1a975afaaca8143165b0e923a51fee3141e115c02935e45a2e45b58"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -163,7 +163,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/plan-detail.png",
-        "sha256": "fbe400c80f12e00e4ad6af8d13dea2131d66a9102f20308fcc39b7acda515e2f"
+        "sha256": "8ceabc62180bf7b8f09a7ec177c69cd8d9be74c5af959061263d9a1106ec03af"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -177,7 +177,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/arnold-plan-proposal.png",
-        "sha256": "8b0a09f52247191b1a5e9351d24f52eea36d1ac4c0b4f1d3cc38c21681ab3aec"
+        "sha256": "83f2ced05bbe8edd8479f24656c16b881a78917d36d11b62e6142d6affcae9c6"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -191,7 +191,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/arnold-warmup.png",
-        "sha256": "e848da87e20a85a3abaa58a72aa06a70258e20467decf81eacac7f9bf471a475"
+        "sha256": "d8476885e6d08a9363fa207f46dbccb72b75eca24f5fd92cd477b07cff976c58"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -205,7 +205,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/library.png",
-        "sha256": "de3f61df51c17c8fdf37a515944168897628a0d3673f262883e0ebb5e8e07615"
+        "sha256": "191133f34d3c2d19eadfedc5197334870924ff8a147659652845f9ea6b06a6d2"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -219,7 +219,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/exercise-barbell-bent-over-row.png",
-        "sha256": "1b16f1454c96961d66f32d981e10b41ad0b9cd2519055767c56292f7403322db"
+        "sha256": "d30cda31a306ab89f13fbda0184116b2ed8fa97109d7608077a06cc012c3f2e1"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -233,7 +233,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/exercise-cable-bar-curl.png",
-        "sha256": "e219dcb2a540a503b9767e97e0959a5a045e082b1c394d61c265178c7b2c6103"
+        "sha256": "9b32f53001d81393ace9019645ac81e153b45f27a3c62c32e0850d8f77c48a65"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -247,7 +247,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/exercise-kettlebell-single-arm-row.png",
-        "sha256": "35b6a61f0d337c3ada23af3d101e74dce12f40cb7addea8fdc77052db2977165"
+        "sha256": "97700b2ecfcd779301234c21fd4cdd787fbca7bde658d541e9450b9a9377fddf"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -261,7 +261,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/exercise-machine-pulldown.png",
-        "sha256": "052196ebb155a8075341483433b12d5f38e7d82073b852048d5cdabc8cd1365e"
+        "sha256": "a6adf92d43b67e1f68630f655f41a562ab84bd754a6f066e8fc28fb8c01f5a0d"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -275,7 +275,7 @@
       "folder": "uk-UA",
       "framed": {
         "path": "marketing/screenshots/framed/uk-UA/workout-tab.png",
-        "sha256": "16e778e1eb15afefba82f1f2bb6051064d52f19276ffd1c329a0cb7fcf3d9747"
+        "sha256": "3e0ca3a780229e3528bfe17b06070e2eb741c28ff21966a732f6e057bd473787"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -289,7 +289,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/bench-press.png",
-        "sha256": "b6de7598e27aaab402de0b4f799d340adbb9fcc41aa3ef25a04ca0020bc5ccc8"
+        "sha256": "d9721840c742e149cce0adc3793c1d0514b837b2364a715fa65f59cfae042122"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -303,7 +303,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/plan-detail.png",
-        "sha256": "5546271636d478b5844fec3a4ac09f80588ac9ab76b79658169320f651398860"
+        "sha256": "2ad9236fe9f66056c6b557a5ce8037f8f862ff53a6d50b62e1e016c140341a68"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -317,7 +317,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/arnold-plan-proposal.png",
-        "sha256": "366665eba519834d0c612eb89f3128b829d3a9d2470222b9ce48a63caeb79a9e"
+        "sha256": "5e46bf7cc21de8f795332e0a575ac7a7625c66c548c1e1bc42eb938d0101091c"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -331,7 +331,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/arnold-warmup.png",
-        "sha256": "2eb9828e7927f39f642893f72fe95cf627f851430a812d36a0a568564a87c3c7"
+        "sha256": "853eb999b89a5842c4a66fed1c3288b706e87b4f0aaba18984d636861accd676"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -345,7 +345,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/library.png",
-        "sha256": "1f1a7ee60ee592f083e08b188d397ee83617eac526a6402a4e2d732fc819ffa2"
+        "sha256": "38ddf5df9be5e875ab8fdaf34d0e955998f115c84e2fb6a8bdd81e561af01de3"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -359,7 +359,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/exercise-barbell-bent-over-row.png",
-        "sha256": "e14edd0e13ce40076d06d40eb07f84fbbb1a594cb53eb977e079211ca75317ae"
+        "sha256": "04789273bcfb12a069a8f4ad00a79ce7730d37d3d2fc9566c522b6153cca6f24"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -373,7 +373,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/exercise-cable-bar-curl.png",
-        "sha256": "1f7ab400d95f3b26a383ad0eb7bceaff6ef6b4ce5fbc859a7eda8859480d5c58"
+        "sha256": "00f30bf71b2eea092ae751aa54043aec2d41b76ff7d529846c577a62b097c1ce"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -387,7 +387,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/exercise-kettlebell-single-arm-row.png",
-        "sha256": "9fa7c7eea8d747ea678795ad14ecf6667c64968c76d954c5bba720e7c5f7bcd5"
+        "sha256": "43472ea1e0af2a90f46fd30c23cb15d3b5dfbc971c2f6f4e640ef3492dfa4420"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -401,7 +401,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/exercise-machine-pulldown.png",
-        "sha256": "5b85c713375eb2f74482b93078219c325d2fa16f3213e70c71dd28c8c114b762"
+        "sha256": "445e8a8712f88248d5bec8e86dabf5c4eb04baa32f9ea526adf16ee2d5b46584"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -415,7 +415,7 @@
       "folder": "es-ES",
       "framed": {
         "path": "marketing/screenshots/framed/es-ES/workout-tab.png",
-        "sha256": "20300b2a4e66c6424dca523d822da975f2f0c13052deb3ca6151d464af9d5f8e"
+        "sha256": "5fe09cad6798eeae28a6952f4d68cae57ab1f93638ec7115c6e772f19e03966e"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -429,7 +429,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/bench-press.png",
-        "sha256": "74cae5467402e611348160cd94a5c04656617401959f4a86e54f04b78991a7d5"
+        "sha256": "3f123567bda94af1409d7a3d53b6de1615a6cb4c064d37f0a096218a22290ce6"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -443,7 +443,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/plan-detail.png",
-        "sha256": "d645604d58db5935e29d260c5b4aa6e52e97dc3aca67a6441dbce2f422b38d01"
+        "sha256": "1e31bd21db447bc9e334392148c000a004f0a8e3c6cd4e4afe1d1abe36552f38"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -457,7 +457,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/arnold-plan-proposal.png",
-        "sha256": "1339f293d45328e395e1d66f7025cfaf6ceae2d2e3357e94b5f9546c4d4913ea"
+        "sha256": "894b9ff0a50575e5346b00aff26c9986e8f378a6da8b05856906e9d6796ec542"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -471,7 +471,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/arnold-warmup.png",
-        "sha256": "5e7ef9249894c87e14e01e674922f950ae900b831b8f4c78568b7dd53c827447"
+        "sha256": "d2d31d4aeeaa332189182b2d38058df6f5b6a286dd4e111d396af79a5f743c0c"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -485,7 +485,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/library.png",
-        "sha256": "712b3b703f673a5a76e92de3ba8cbbcb62742d96b2950fdeed26ceafc8d01f59"
+        "sha256": "163d89ffdadd35d07f784d53b11ac3c2611f2d7dd98d4e24fd6a58065096f42b"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -499,7 +499,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/exercise-barbell-bent-over-row.png",
-        "sha256": "17a77b834800fa90a59fc941bee58e5395a55760f60c984b2c303ca4556a1b24"
+        "sha256": "d03f42bfe1d131b3c03bbc194be1df77895bea81dc7b24f36f0ef001c3ef9f7c"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -513,7 +513,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/exercise-cable-bar-curl.png",
-        "sha256": "cdf64d44dac40292d24260f6c7bca9234341eb6ed9adcaa8651200c13d787c00"
+        "sha256": "88df816a775230bd308aafb4d3156e2c13b7153801b5fa6a51e0221d41c72f92"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -527,7 +527,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/exercise-kettlebell-single-arm-row.png",
-        "sha256": "0522764042ea809004bda1b6f5dbd5bb193d4ffcbcb8e741807c0b1bdfa819ea"
+        "sha256": "0c1f7537f8df7c647202b2197179548d9b8ef6b5eb8bf9accb79a4d754aa43d1"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -541,7 +541,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/exercise-machine-pulldown.png",
-        "sha256": "2b78da19f6098c38ae3034bf23b0f7daf2dd40dde0e394e0f00df515612d26fc"
+        "sha256": "480c5079e6c18bbe3be04da6541afa531c8ca78c3852d14462d479236f68ec7f"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -555,7 +555,7 @@
       "folder": "ca-ES",
       "framed": {
         "path": "marketing/screenshots/framed/ca-ES/workout-tab.png",
-        "sha256": "9b20f8e66be61abcf1ecfee6f81c0207da20891f52b85b5af1a01868c6ca0348"
+        "sha256": "f5cd8dbfa337438962ee513ca2ae4b54397695e0cd9f84ca697bdf176764ec7a"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -569,7 +569,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/bench-press.png",
-        "sha256": "e01c5ae961b2b378f7b0b1026a7bd6df9aaa42984b35d0952870d2677f91a33c"
+        "sha256": "93b914c5f911fae302aa33e9dfa2a62738fc2fb3da56bc37a1b1bdfb20e5e46b"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -583,7 +583,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/plan-detail.png",
-        "sha256": "6115b5b3a5de53b5a447d41e086711c48cc4afe023da203a543487725265398c"
+        "sha256": "647a93a85e852bcfe761a657db4c85f04bfbe12cfb611fd46a5a6f4813c107a9"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -597,7 +597,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/arnold-plan-proposal.png",
-        "sha256": "9613b1a4a3625b82d05b75f1650d8034c788ddefb25b459029607b178b8646f5"
+        "sha256": "1a8e2badf47b7bfa2a866129fe3c4bfef7ac3051740d2ea379374d51f01f0064"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -611,7 +611,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/arnold-warmup.png",
-        "sha256": "cb63afa49361e4e271ff5eb9ccd54538c3b2611627b3d9956350776ccb7f6d17"
+        "sha256": "2c374d2608ae6973cd7d4dce64550354982a8b4a477a7072aa55dd6c39c6308a"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -625,7 +625,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/library.png",
-        "sha256": "7d94292590a4eeed6c1099b78a5e000519e812aeb62dd290bb8daf71662e4ef4"
+        "sha256": "1914fac28670bb6ba70fc30e0ae2d6140d1c6cadd3a83c7e4ac92b8d79a6b0cc"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -639,7 +639,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/exercise-barbell-bent-over-row.png",
-        "sha256": "a5a917e71e20be95b01dec7295ba3447cb3a118e909153a3e25e8976cfbaf7cb"
+        "sha256": "e8c1c5a4fdd25b5f2cea429dc7526a54f65c8ff40df2e9eff33a91846b3cb27a"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -653,7 +653,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/exercise-cable-bar-curl.png",
-        "sha256": "924e03cc542c383fcd35d953334a64586f57e24ab3e5f35c0dd8a6e6beae0270"
+        "sha256": "d1928f3105a0f223d161f65cdb285d1a5984d1ee931e9f30f86838788f99b7e2"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -667,7 +667,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/exercise-kettlebell-single-arm-row.png",
-        "sha256": "b2c63032e78352a2b05ca93a6043ff1e4f0480e7438a0e36c1f75f260b98cfa4"
+        "sha256": "736d506ff7feafe90eef9ae30294959e64a139608f99c84e284b89b74f6550db"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -681,7 +681,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/exercise-machine-pulldown.png",
-        "sha256": "fc9e4af3a7b3104fd498a79f7ac4e40d77f1162ead26ad2aa7d826c3db6d31e6"
+        "sha256": "a4e9cd57a79dba9f6c6fa22a234a5cae600339d957a18aea9e9f0e25e546a840"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -695,7 +695,7 @@
       "folder": "fr-FR",
       "framed": {
         "path": "marketing/screenshots/framed/fr-FR/workout-tab.png",
-        "sha256": "b8e3702572bb10c9544ea171cedef94247d2c1e842f6a9d5cd15e374194e7674"
+        "sha256": "750c748c6af9e0fe737c89f90bb2b90cb9ad2825c547eb444a986326e5aaec56"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -709,7 +709,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/bench-press.png",
-        "sha256": "9e3c03e4a6760a58a9e25553d75bc5e8d0a8999584b006cb5e91bb9f3cf1c321"
+        "sha256": "e41d1166c668c9eecc533c096f588d66acda8f3ea09ebebf6e093d320914afd0"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -723,7 +723,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/plan-detail.png",
-        "sha256": "ffe4c205ee59ff31d6d2abc46877eea887476b25b083c009aa245875be55e6de"
+        "sha256": "3dfe3626cbbc4ffa35f575285b9a215e19b64a65dc013fc95cc7f5d3a3237a8c"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -737,7 +737,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/arnold-plan-proposal.png",
-        "sha256": "deffdf3f1ce121e968eae1eef79b60648c3fdefa1c42876d0961a6f9301c9890"
+        "sha256": "415bca3bf81db884bfc3ee740d6bbe1428e9a83ba88964ab6f46b0ac301240e3"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -751,7 +751,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/arnold-warmup.png",
-        "sha256": "26202ee27ff4426c215c650cec0a4919526760e02bc35048f554982774d27b22"
+        "sha256": "76f3f400bfb747455498b20ba04548ac6faf37e7cf4c5c72eaaa211c9c11b232"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -765,7 +765,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/library.png",
-        "sha256": "8c9d9b024d655a0f434e646ed3a7da653357ace88495bf4f31fcc93849ef9fd6"
+        "sha256": "629a953ff99c9726c0ab5e50e19bb0b50b2e2aab9bd024d9521ad451bfe92ca4"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -779,7 +779,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/exercise-barbell-bent-over-row.png",
-        "sha256": "ed80b46ff343e41bde173cb9c6dd5c5827d9b96069d58051fde671ef2a441dd0"
+        "sha256": "00eca40210235def35f5b090590ffd1cd19ed90018949dfa0659fb7959936684"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -793,7 +793,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/exercise-cable-bar-curl.png",
-        "sha256": "44fef3840b0da85c3b30807c4bc8d4057b14a0c971614eb7c8817e365e80889a"
+        "sha256": "5390c004dae94f3680d38011e237c6b569ca6a21d32ff79c1dc83e5a748b8248"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -807,7 +807,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/exercise-kettlebell-single-arm-row.png",
-        "sha256": "ed8ecc5459e18761cd02773d71561fa9c7c2d95834e84374d33c988f5a42715b"
+        "sha256": "3a44be5efe8702002664a7baceba7383cd5fb828a8e3fe7c43450aaffd45d6c1"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -821,7 +821,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/exercise-machine-pulldown.png",
-        "sha256": "5a866984ffdba38bbad10873b25075439dd9b8172dfb98e9bfc13747cbae21de"
+        "sha256": "baa296f22bd705c825e5cd0aa178959e27f3bc962d286f8dc16c95f7a2614e08"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -835,7 +835,7 @@
       "folder": "de-DE",
       "framed": {
         "path": "marketing/screenshots/framed/de-DE/workout-tab.png",
-        "sha256": "1eeed8de1e35061654de911009aad9293e3a6bea5cbc259101dd2172ebcd64ac"
+        "sha256": "516e30a88a45b8441930d612f94160dfc735fbe33af8fa28cb125680c38e0afd"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -849,7 +849,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/bench-press.png",
-        "sha256": "71109b563adf69c6b323784d29beebb5e995b61b0241c77d774d40fa9494c1f8"
+        "sha256": "7bbf45c096877116f1e3a8d2ba61e902801d332880b06378cf862e92eb51be9f"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -863,7 +863,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/plan-detail.png",
-        "sha256": "16c335e6a0c2a2e457cca213613c2061d24e3f74c0d2ed4748c8dbf9d7b3ade3"
+        "sha256": "53ff45707c4224a488a922421505b4ae87b374909c67fff5288b600add34228b"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -877,7 +877,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/arnold-plan-proposal.png",
-        "sha256": "f5da28134cc2acdc1c361dd407d4090fbcb47a2cd24bd5a81b722520c2f7b750"
+        "sha256": "4510ec9b9c298c6203af2875f5474f6d0acdd0b0dfb10c79a95f3c4fc48aa18f"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -891,7 +891,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/arnold-warmup.png",
-        "sha256": "754e5d76b1f70b52017923e9fbfd8a4cadc9a7a9878301345f6a4df4c09b2eb2"
+        "sha256": "5ab4f31bb9740e78b3f25c9f5bdfc846043cb0965e03427869f3739d03473cda"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -905,7 +905,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/library.png",
-        "sha256": "8aa7ca9ce1a846fabb771e85adec46dda4e00a07032ef384df1acac9022d94ff"
+        "sha256": "e6b608b042f7497254d7525cf0ed3e8f493366f280d6c0fce54158935862821f"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -919,7 +919,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/exercise-barbell-bent-over-row.png",
-        "sha256": "34ddec84c9ea9bcd971636a7b79704ca8b324a356979a3e1119f5aa8477ee260"
+        "sha256": "ceccb57a7aac3cacbcfbddf912640390f6bfaaff9c352487611cb43308d6b6d7"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -933,7 +933,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/exercise-cable-bar-curl.png",
-        "sha256": "b9690d34dbe6e5232df370d0d78d2903f92dd7bf6857037145b50cdef2a7549e"
+        "sha256": "3e11089fbea0e86168f4bb916a19685417afdf5d2e85e0e516c91dace435e2d9"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -947,7 +947,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/exercise-kettlebell-single-arm-row.png",
-        "sha256": "3bd4967ae01e9577296024fb8bcf169004685d1997c99d0e9ab7f06a49a3a66f"
+        "sha256": "f3739254f07a5d46cffe4a2aca9bc77038ec68779e927849c829835a564b4f5a"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -961,7 +961,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/exercise-machine-pulldown.png",
-        "sha256": "0536b8887272a51c5241c327bbe15802f5b33151ef39e315d9c86373a886e8dd"
+        "sha256": "d16a18fc2f0f38c26c1419d14e4e2c3bceaca2ef4caf95532267f25d80a8299e"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -975,7 +975,7 @@
       "folder": "it-IT",
       "framed": {
         "path": "marketing/screenshots/framed/it-IT/workout-tab.png",
-        "sha256": "6123706b6ce875291f4d81051039a0045ba9561494e64e4fa5687c89bceef77e"
+        "sha256": "4d38dfbb995f93cfefdb6eb790cf36dacebee3a52da1f4bd7a0411fe2a933691"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -989,7 +989,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/bench-press.png",
-        "sha256": "b5ab7d12cbda6ee65135a4ae550136493626614de5e77254e38eec3de22a4859"
+        "sha256": "1dd94a7777e1b8b428705c1b25250906fee442e9a623502e0556e99d6bb923f3"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1003,7 +1003,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/plan-detail.png",
-        "sha256": "19453a0b0a00d5519e5115e910bf048bf3baa9d7c842f841f4b7251915147716"
+        "sha256": "28e69af8806152ae99d71feacfd278ef87e0ce17b041c094727d317a56cffc84"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1017,7 +1017,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/arnold-plan-proposal.png",
-        "sha256": "4b383e71b46190595a30805c900e961e31800bd16264b65b13a7168bff2acfdd"
+        "sha256": "450e858b52d449c671da533ef9b7c013fee443f3ba8fb09750c876476d04889f"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -1031,7 +1031,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/arnold-warmup.png",
-        "sha256": "3ab2fa93a45b2abe9b97989958fc09c8106a46e4a13a209fb0e34bb7d6185644"
+        "sha256": "39d3bb21d0811a037c0a3e4f2b48a5cf17345b06f651a3976d23f0f00b501512"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -1045,7 +1045,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/library.png",
-        "sha256": "8d62251aa54da2524ca842b928fee938b554b9ed52d484937c5c202e03f2ff23"
+        "sha256": "85765ab3670564bb623535bba39d4cf3f12ae56564e759b001a4b9cfa0687d0d"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -1059,7 +1059,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/exercise-barbell-bent-over-row.png",
-        "sha256": "c27d4e9277adaa7220796a10150420e73ca059e7654d937f9344687a238ebb1a"
+        "sha256": "bed1a7b973e3ff6769fc8867cbccb6112fc900da6446d1481b19d46cb0c3e862"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -1073,7 +1073,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/exercise-cable-bar-curl.png",
-        "sha256": "8d2c75924608b737bfd580fab93c51e837b86090324fb068e64cd5150052033b"
+        "sha256": "d5258e8431a57f3bc89f4981b15145013c4f036d083765ece4ae8192541ec0c0"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -1087,7 +1087,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/exercise-kettlebell-single-arm-row.png",
-        "sha256": "fa6e6a9211db94b1aa22705a3e64dfe9102d5f9d2a842a6cb1d5bdb84d5f8d25"
+        "sha256": "89c1714638d9a27a5fce30eb88159e90dd57333a9e999bc1e51183a88bf3cd14"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -1101,7 +1101,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/exercise-machine-pulldown.png",
-        "sha256": "2bf174880018024bbcdd6d5db9424afba22392e56ac9854f65579078d6e25c2e"
+        "sha256": "eedacbf58661e8174966231bb5c82388ddce5a59c4b1f0a723995b16424bb4c4"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -1115,7 +1115,7 @@
       "folder": "pt-BR",
       "framed": {
         "path": "marketing/screenshots/framed/pt-BR/workout-tab.png",
-        "sha256": "2059add9148259c58e1088a28c3d4e996f5bbe142d0d9ff92e12d9504ddf6871"
+        "sha256": "62d74b0a62bb2c90a2caef740e599d3356c1210a1b8d50cbf669103b072f07fd"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -1129,7 +1129,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/bench-press.png",
-        "sha256": "9f5fe1869ae95b652c117dfabf53a821b7f3aa2d12c06eab436c12ca2000ef6e"
+        "sha256": "6a5d66985b93759e927bf8ee7f9f7c3f140cae8ab2929d44cf366f40ff703b90"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1143,7 +1143,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/plan-detail.png",
-        "sha256": "fa4bfd458115d606652b1e1ae6af03a2c34bf76c28ce27ef8538991bc325bdc8"
+        "sha256": "f45f021074585ebedfaea0f3ea505ccf0998ecfcbb165f0d0c0115e51ca5dca6"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1157,7 +1157,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/arnold-plan-proposal.png",
-        "sha256": "ff146b9a517018cd4f489f4913754a7165cd290e73c4a1b53ecd5ed881da9791"
+        "sha256": "be34f05e46fffe46914f54b89ae430f2b869500d134d321922e694bd7d8ba3ca"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -1171,7 +1171,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/arnold-warmup.png",
-        "sha256": "7cb8576f9600b3c2027f293f454b062e80a2f0fe9f5c0ee208d232c16d41799b"
+        "sha256": "e30cdba1e8f364cf02faef8ca8396318a01736deb565438619e5bba1fb20f12d"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -1185,7 +1185,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/library.png",
-        "sha256": "3cbe9d7437aeb311921281803bb74bfcdc9cb64a516f3bc218883730b70b3886"
+        "sha256": "58b291137d7076aaf03bcf15b55a2dc49187809b9ccfb86399240ad9b31c5337"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -1199,7 +1199,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/exercise-barbell-bent-over-row.png",
-        "sha256": "8657ffba749875dc729be09e07a0f0ec48d01fdb076038ead2820565daf4ec6b"
+        "sha256": "a1ff0de730ff6a5b78df06a615e81fd6de6c8c0bef38ea0531fe2c17577def78"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -1213,7 +1213,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/exercise-cable-bar-curl.png",
-        "sha256": "1f609c99409d2f4ebd943ae1454b5a6a38e1fd409413b8fc9ed80de1ca7fcfb3"
+        "sha256": "29fc936447c50925ae9a636c11d69cdadbf1127c701df3343c71e14a301c6fde"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -1227,7 +1227,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/exercise-kettlebell-single-arm-row.png",
-        "sha256": "94d1672c0e9c3af1801cf202fe1954fc36d3d4fc340d28e629b6bc35607db79a"
+        "sha256": "8e42d814c3e3c5222e86b2e11bff3811bdafcff8ba7eb40c831b80a4ae732cfe"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -1241,7 +1241,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/exercise-machine-pulldown.png",
-        "sha256": "f1862abb49e32d5246fd7867f9776e088a9254107a1de4536d1e51e1918f3ece"
+        "sha256": "cd01e017b0dccdb8700008b7ebd6a4dad1d7ec57eacac25d2d3cca1bc6502f15"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -1255,7 +1255,7 @@
       "folder": "pt-PT",
       "framed": {
         "path": "marketing/screenshots/framed/pt-PT/workout-tab.png",
-        "sha256": "eff25200896ffb9e7c025ae778f06866f361de410ae0b3f626a79a6bdd638f5d"
+        "sha256": "5a21047f32e58302a5b63ea0c4878474febca3a8b1f37026b8ec0f6f12781e69"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -1269,7 +1269,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/bench-press.png",
-        "sha256": "c2946b9ddddaa5db36d2fe189211fda38ca3ab2bc4b8bd3ac4cd3820bffd651e"
+        "sha256": "1421fe607dc957e1b8a020186e5f766740b1c85a26d2577cc58bdcc4117911f4"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1283,7 +1283,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/plan-detail.png",
-        "sha256": "eeef4cfe19576f7950d633cb276277894a5b4e4ef9406f64a5f1e01f07be469c"
+        "sha256": "72ef9e5fb9dc2fa3111bbac179093b33653311234fcd5b82b34976b170324412"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1297,7 +1297,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/arnold-plan-proposal.png",
-        "sha256": "ee677ec6792f7d6ca3814bcf0ad1a68bd9eec90c9fdbb45374c40e62db426ac7"
+        "sha256": "3be4fc39aa73a83ac7ce6088bce3b1a1f7f7bdfb961b1dd3daa2b3fdbf4ee638"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -1311,7 +1311,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/arnold-warmup.png",
-        "sha256": "f6401c02965220c47039f0be493d4356004e5c88d14984bfcb4a277cc1afea40"
+        "sha256": "3050f699498ffc43c05c56fbf29d97e9b321ec3118ea0ed6b70f488ff497b098"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -1325,7 +1325,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/library.png",
-        "sha256": "a765d72499ba90ce4b17b35a4c3e4049f620761854e71e559bb5aa51a4bc6f1f"
+        "sha256": "a6ef2429bc54238882a5f3734a8e6fdee85b0a840ab15741d7f320e8c7fcdb9a"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -1339,7 +1339,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/exercise-barbell-bent-over-row.png",
-        "sha256": "9ad419f2ebe38f6d978c8e1cef54675d27b80ca362956e6812de3d5afedb9f2e"
+        "sha256": "6741b3635f1d21d0fb4426ffdbbec49946a8038b5e72024f19acf31954c1fe13"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -1353,7 +1353,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/exercise-cable-bar-curl.png",
-        "sha256": "11bdf479a904da0bb8f594555d4e13b24d300e71bb0dde78d60e58e01645b62e"
+        "sha256": "bde5b6fc1e7408938cc2daead995bf0164989740837ffa1dac5aed55e7e4c31a"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -1367,7 +1367,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/exercise-kettlebell-single-arm-row.png",
-        "sha256": "b003253e2f51956807361bc8eb6f7a47638c59d0c12b105446cc17c266774b3a"
+        "sha256": "03e9bc7d2bff0501cbfac07f1045cbf1d60a7dc74bb2b1caac59df24d9392415"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -1381,7 +1381,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/exercise-machine-pulldown.png",
-        "sha256": "adbbe36f24f96851e27bb912704062d56de478dc3d2e3106d1ca0d0e1385bfeb"
+        "sha256": "736313859e7137cae3e72512e2e46064a206c38b014b0b8c72c924469353b560"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -1395,7 +1395,7 @@
       "folder": "pl-PL",
       "framed": {
         "path": "marketing/screenshots/framed/pl-PL/workout-tab.png",
-        "sha256": "5dbfcebb6518350b268d0688ed80aa49058fd7ba09f0a8542395da32b4706633"
+        "sha256": "d1191c62d7b674bf05948adba3b4c659b81c49acd231faf9828deb0b013c3559"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -1409,7 +1409,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/bench-press.png",
-        "sha256": "4ae478ba8c163114dac1717eb7debff592e08e729a9804699e782cf19cb231d4"
+        "sha256": "62baf9ff3052864f63eca18c07c407e1f751cc6ef59d8789f93b225fc50f32bf"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1423,7 +1423,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/plan-detail.png",
-        "sha256": "cc6463436cd45277cd39c5136f5d696e2eab9229b2e164b8ba83e2716be31748"
+        "sha256": "77e4d5ede9532681c04d8f6e0b0d93b340db7d02fbe8ffd331a81b812d379c37"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1437,7 +1437,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/arnold-plan-proposal.png",
-        "sha256": "adb666b47cf2195b03ccd0d7c8bb830db9ef1595a1e86e7ea7de979cbde42911"
+        "sha256": "4dc636901eb183d723a3e70afb8b9612c16347fece4331fb8b2e0f6986588e2a"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -1451,7 +1451,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/arnold-warmup.png",
-        "sha256": "8ba2ed6e774b1cf1c46a74a348e2294f6653715c2ed2323f411b09aee6ba7495"
+        "sha256": "adc11f36efee3794faf64ac61dda1136a3243b085ec2f07bda3c42bf2bd85914"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -1465,7 +1465,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/library.png",
-        "sha256": "c69e980241992ff055791e1f4ff94cadee0a453217fc1ed6ffed59f65e5df550"
+        "sha256": "629821e3a09ed58a5ba358ca6201124af696e02a28f98e556055f54621298865"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -1479,7 +1479,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-barbell-bent-over-row.png",
-        "sha256": "33c5485e6a7d85413ca90d73cf1dd6bd56e3482085844e3f5559908045041221"
+        "sha256": "4d3366d928b833ae828c133f7a8051e84250535e85e402b3a09da08f7051665c"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -1493,7 +1493,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-cable-bar-curl.png",
-        "sha256": "7208c505432b6499be89420458e636a4ea7dccee28c47680431b5889718c4fe2"
+        "sha256": "68b6fa0eb4f35e120b4a1a1bfecf6ae626f670edecc0667e93e4657d44e46517"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -1507,7 +1507,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-kettlebell-single-arm-row.png",
-        "sha256": "5600882c3fe85f8143fc08e35efc7f86d53bb1277ed4838c0e5be6c3e549930d"
+        "sha256": "e98bf8b3e57f901f0b572a9f1cad620d106178d0583558ec670a118cc6d2a6cb"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -1521,7 +1521,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/exercise-machine-pulldown.png",
-        "sha256": "3f1f6f822b6851c2ebd33c942586a04ee78be05f82d0a95d13868b77e24dfa0d"
+        "sha256": "59160244df5bde2570eb221ed12407755e82307052a35ea72e291d44ec51aa62"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -1535,7 +1535,7 @@
       "folder": "zh-Hans-CN",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hans-CN/workout-tab.png",
-        "sha256": "a46888c6c1b1d775d300285a7bcd4729e4b6874087c7dfc1d934b27d5f684637"
+        "sha256": "66e2e209a1b39b890d018593e108602174c2018f83322b0ff317b07690a8a758"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -1549,7 +1549,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/bench-press.png",
-        "sha256": "729f2141bd1f3ce7dad6a1b2b42c4c854bb5d24c59366edc1c5e29033ee01580"
+        "sha256": "935902fbbccf1dbf23aa0abdba720920efb82554b28e157e52e36001a2742ade"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1563,7 +1563,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/plan-detail.png",
-        "sha256": "4c9399e19e77b16e78a2fc786884143e916ac168220eea0f1ab12fb46607f7aa"
+        "sha256": "9618730f815e1ea9f50561b348b12c911069819a219feb79d4df14e3e03c7daf"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1577,7 +1577,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/arnold-plan-proposal.png",
-        "sha256": "e87460e216bb775e90bd8dc15179cf48992d6961253381d0297033a1534d10c7"
+        "sha256": "aef4ab3868e913bfa1b0b116d374cf4a63151bf4424695df4c49f189a6b3475b"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -1591,7 +1591,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/arnold-warmup.png",
-        "sha256": "1573b1b9ce889a2e7db2c488ab4b845f6960c840c0a991a9cf86593919ee4963"
+        "sha256": "c37c7f33eb6d85bf92bf8c6c4fff289714525e5c6384aa7fe0962225139809cd"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -1605,7 +1605,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/library.png",
-        "sha256": "019c771d1565cdc306069af698d0ae982fa91873916a251fec3f471630bae060"
+        "sha256": "9c74dacccda054e80d16bff319d2700434ac691ccee97dac0b37fd373785a1cf"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -1619,7 +1619,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-barbell-bent-over-row.png",
-        "sha256": "00dab29d4a8f797c9e3cd83cb59e5f553d86013bf05a23517d0a929b24d24ef7"
+        "sha256": "8402980f4c627ab6c08e1f0ef34e9c8f3c46e066179e880a3d2e96bcd40ef385"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -1633,7 +1633,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-cable-bar-curl.png",
-        "sha256": "685e7e03636a116cb62b73abbea59da70233bab6bf10a2127274e1ca2a651dcc"
+        "sha256": "79022ea23d4612d5909708dcbf92c7d59e590c9db92b459c3dda229d6889e53a"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -1647,7 +1647,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-kettlebell-single-arm-row.png",
-        "sha256": "59567774c95f14c6435bc5ad9b5bade42f8d7c4778f09cac25727c14136eab0b"
+        "sha256": "d2e41ca0f4b9399f258cbb11cf972c3da3ff689cc8d17828ef97e7349337d81a"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -1661,7 +1661,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/exercise-machine-pulldown.png",
-        "sha256": "ce592d42a52f42ad64b88f6db26f359f5bd22269c8cbf4a3fc245eac35f05485"
+        "sha256": "a65ec19de6cdc03f27e10508b1feee139b013698aa7b9df682bd04149ab8332b"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -1675,7 +1675,7 @@
       "folder": "zh-Hant-TW",
       "framed": {
         "path": "marketing/screenshots/framed/zh-Hant-TW/workout-tab.png",
-        "sha256": "dbfe3efa92d00c22125bd482d9b236fed67e92ba1ae7f0dbc0b69f14750641de"
+        "sha256": "7bbfa4f53410d3ca6dfbf2b6d876b1039a27012c8509824906c00c7f5a1baa3f"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -1689,7 +1689,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/bench-press.png",
-        "sha256": "41fcd870dc697003d1843f67263436b36341d75506fa8a1957dfd9094651b288"
+        "sha256": "bc72acb094049017c1589dc404d5cb1fe0781c0e8ee18cceb6dbf60575344ae2"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1703,7 +1703,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/plan-detail.png",
-        "sha256": "f9dfc21bc2544af02f0fb16f82c3f51772caa550813557205ef7bfa1d755098b"
+        "sha256": "76996174e84f074a48e0c0b5d1b661962e9b124701f023bd2745abde1bdf45d2"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1717,7 +1717,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/arnold-plan-proposal.png",
-        "sha256": "4c38c58b097861bfda8e256dd5be5fb397739953fe71239372bbcc5cac7a6594"
+        "sha256": "7ec500380cdc542731affc3d478e508dfc10d35936a78259429f99b4d9cb1990"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -1731,7 +1731,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/arnold-warmup.png",
-        "sha256": "1e08ab53dbd1be2b16997f6465d4e4d32886ffd9027c9a0c18c7775a340161a4"
+        "sha256": "a1b269d6969172ac4f2c36f623689c802ae72504a15b25ec6929f0d77d1919a7"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -1745,7 +1745,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/library.png",
-        "sha256": "acc6039543c136ad8ca55ea986098529c94ce345adf35a201d2bf58166daebf0"
+        "sha256": "3c28274dc4064131af96e91cb8fa6d003bd3a9760682b38e9c2b1a8bee2f415b"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -1759,7 +1759,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/exercise-barbell-bent-over-row.png",
-        "sha256": "6833242c0d964cade8fa4d9568683ef210e10f5752936f2b2e14ff45a48b056f"
+        "sha256": "d0000cd26fd3f4b12b6d5decb89500992289d0cb0cfffbb4e1561427f6ed9aa3"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -1773,7 +1773,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/exercise-cable-bar-curl.png",
-        "sha256": "3d1644a9f4ad5e813f160c68ff51d312cce6699a488061705ddba211a8208f60"
+        "sha256": "064bf7859b5e7585fc3eec68d0cb589d52ae8e98a4f7da20151a241a99b57d29"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -1787,7 +1787,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/exercise-kettlebell-single-arm-row.png",
-        "sha256": "e9865db81929190ccdc5b9ce6c6a3c7311d26c7cd847676dcbbef1381d4410d4"
+        "sha256": "b4e1d37e3f94689230b553094a9635099aff3af411f03cfdb1393de216a6e3ee"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -1801,7 +1801,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/exercise-machine-pulldown.png",
-        "sha256": "040b19a1507813d9385eab5e2f786a16822e7bf71cb23fb76da81b429ed017c3"
+        "sha256": "3e6f1773ef286fef9f764cc0ca9654763fe5cd95c2f94e00772bb9f98034bf1a"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -1815,7 +1815,7 @@
       "folder": "ja-JP",
       "framed": {
         "path": "marketing/screenshots/framed/ja-JP/workout-tab.png",
-        "sha256": "447de8cd737063425b2a64b08771735dd3f629bd24b541f1e7cb8a0778444ebc"
+        "sha256": "a66dfde612891875b9a603da224b1422cda30663df4b3951b78e3c18f774f9b4"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -1829,7 +1829,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/bench-press.png",
-        "sha256": "e13172e28fc8e6d14b6304bac7d09bac681596549c7cdd16244eea87d9208db8"
+        "sha256": "c5943569751db858d2f6d95fd1dcebfe9f89ad45076119636be160c951f1090c"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1843,7 +1843,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/plan-detail.png",
-        "sha256": "f91ba0a1f9783b0b1de9906f46a8f9760cbdfa643984b83da49ce761b9b050a4"
+        "sha256": "4832f5389b70939c0cb73776293c7051c0b4d4888bd7be1a906beea5fe8ab53f"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1857,7 +1857,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/arnold-plan-proposal.png",
-        "sha256": "0989af29ae4d64c319af349f6b29a826b253edaa5ec0dee0f60b79b968ed446a"
+        "sha256": "7adb9201abcb8294424d2ce76cceed1e05bd491e94f3dd9e665e2be365cb4f33"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -1871,7 +1871,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/arnold-warmup.png",
-        "sha256": "c03bf513500804755711cce1ee50edd5f2c0e0767a1606f6f57eb34ec81d5f94"
+        "sha256": "8b8927419b9e95a6d28dffb5d021acbc6e20382944950675f24e2236fa6c11ee"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -1885,7 +1885,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/library.png",
-        "sha256": "1733a62a95ed4d8fb7883f462174429dd1f4c4e208dc8f557db1ff9f4da8ec64"
+        "sha256": "ccc74693ff5706d98d749a3195fca6051728a26525c3123cdea950883d822609"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -1899,7 +1899,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/exercise-barbell-bent-over-row.png",
-        "sha256": "30b95c9a3a0f686dac7341cfb9618f3209de5f218e2438ea7e688e70a53b60e3"
+        "sha256": "2417a0342031683ab59c13ffa718a05f1e5e92a43b927458ce7f23e7324ba58b"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -1913,7 +1913,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/exercise-cable-bar-curl.png",
-        "sha256": "d9d4732fe43a06a89d49533ba7809e05388587ae5d464eca56818161d4117f2e"
+        "sha256": "e8580c7c7576ceb2c6c6a30b61bd02cf0da8a2f2b10f7549332e945b814f7c96"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -1927,7 +1927,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/exercise-kettlebell-single-arm-row.png",
-        "sha256": "16790c8c2244679c5e565516cdd583e29571edc59fbeb0d26d0f47445106b4db"
+        "sha256": "99638feef3935968dbaa23c21c5507b1148824811935b8d455aa87bbaf591648"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -1941,7 +1941,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/exercise-machine-pulldown.png",
-        "sha256": "1fd528806bfd7ed5c26d6979dfe850d4bd1d195ade315d5d0a80fe53b8682a12"
+        "sha256": "e4184ebbfd948bd1f0941061bf5ead59d23396b497392878d334a866618caeb7"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -1955,7 +1955,7 @@
       "folder": "ko-KR",
       "framed": {
         "path": "marketing/screenshots/framed/ko-KR/workout-tab.png",
-        "sha256": "ce4b6589d4a8baa630c0badb89f9f43841b58d66c979c3c76df1e934b42e03cd"
+        "sha256": "61f943d68bbe3bc7a54ad8322d82455e9f4ab5e7eeb8cbeccf876ab8c206ba87"
       },
       "run": "218691199e42",
       "scene": "workout-tab"
@@ -1969,7 +1969,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/bench-press.png",
-        "sha256": "687866f79beb111846069c05ff0e7971018699386fb45639aacef09106f225f5"
+        "sha256": "b5b6ba04199506268376b03ec0ecc57f9075450b8bd27f44e4a3e2cbf5e65e6c"
       },
       "scene": "bench-press",
       "run": "695b70ab9d21"
@@ -1983,7 +1983,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/plan-detail.png",
-        "sha256": "8ff333e09ab56f1b2d8e0dd3a4d286334d6b607debea12b693a0a37c199839da"
+        "sha256": "4022577ddf3a480f20f015db31521e459c4f5b4cd6258fa67cc2faf42585bc0e"
       },
       "scene": "plan-detail",
       "run": "695b70ab9d21"
@@ -1997,7 +1997,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/arnold-plan-proposal.png",
-        "sha256": "af34c3cac6613be0a7df676150c42216e3c6949fca2194958db236dd38020e1d"
+        "sha256": "099cafc83131a3373993f053c9a7854fda17d5e349c796df772de1f0326ce0ea"
       },
       "scene": "arnold-plan-proposal",
       "run": "695b70ab9d21"
@@ -2011,7 +2011,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/arnold-warmup.png",
-        "sha256": "0a2cc1c66de4367b569df6cc093ce580aa5c7a703d3fa535adb015d2414631c8"
+        "sha256": "ef25969a9a9b58ce38545e7ab664fe8640692013caf2f7473fb050c7f925d894"
       },
       "scene": "arnold-warmup",
       "run": "695b70ab9d21"
@@ -2025,7 +2025,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/library.png",
-        "sha256": "23f23194fa658252056a6c8753c878c3f0b630415b5b9887e5a488fe118b8018"
+        "sha256": "ab8c548c2721bc0205bc9cd7c5cb5d635ea7744b2b53e803feb98ae1f95f08c4"
       },
       "scene": "library",
       "run": "695b70ab9d21"
@@ -2039,7 +2039,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/exercise-barbell-bent-over-row.png",
-        "sha256": "6c8af175234eb5bdab58dc8a242876bf8b29457285632a5d2ec9274243bc11d3"
+        "sha256": "84a8c302bbdb1b5300d890d6bd518e5c96aec75ad9c2cb7375754c86253baf84"
       },
       "scene": "exercise-barbell-bent-over-row",
       "run": "695b70ab9d21"
@@ -2053,7 +2053,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/exercise-cable-bar-curl.png",
-        "sha256": "42bdda3609b3b8719d79b8abf9156a92a51e9f2c6a3f482909224960be761af0"
+        "sha256": "1e0606e507b2605a4ffe254f561c7246cf8190b48a2e18a54ca532db12b980a2"
       },
       "scene": "exercise-cable-bar-curl",
       "run": "695b70ab9d21"
@@ -2067,7 +2067,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/exercise-kettlebell-single-arm-row.png",
-        "sha256": "d8b931a78db802c8a8dce40798953c7a9808c9b41212317342d2035dc76e87e1"
+        "sha256": "488ab0998d4c993816d88eeea263100d6c7c7b50895fd0fb340c78636d4c5f95"
       },
       "scene": "exercise-kettlebell-single-arm-row",
       "run": "695b70ab9d21"
@@ -2081,7 +2081,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/exercise-machine-pulldown.png",
-        "sha256": "aec370b64cb74fb863fa5b7eea8f605b96c321027adf5314e78ec8533f75b3cb"
+        "sha256": "ec5cdd5657b60175c893312893de60761e15118d4f4613eaf2e942b2697097f5"
       },
       "scene": "exercise-machine-pulldown",
       "run": "695b70ab9d21"
@@ -2095,7 +2095,7 @@
       "folder": "nl-NL",
       "framed": {
         "path": "marketing/screenshots/framed/nl-NL/workout-tab.png",
-        "sha256": "5b033c9342e746c8f6f36651985bf65612880da88c8b5814709c140040447507"
+        "sha256": "b86f2dc7bebe56a4168b8aef8acf2cd7a27ede445578a334c256024e6656eafc"
       },
       "run": "218691199e42",
       "scene": "workout-tab"

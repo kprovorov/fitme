@@ -14,6 +14,7 @@ on:
     paths:
       - scripts/**
       - marketing/screenshots/content/**
+      - marketing/screenshots/frame/**
       - marketing/screenshots/selection.json
       - .agents/skills/**
       - .claude/skills/**

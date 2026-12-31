@@ -36,7 +36,10 @@ BODY_H = SCREEN_H + 2 * (BEZEL + BAND)
 CANVAS_W = BODY_W + 2 * MARGIN
 CANVAS_H = BODY_H + 2 * MARGIN
 
-ISLAND_W, ISLAND_H, ISLAND_TOP = 340, 99, 31
+# Where the simulator has its own island (284x110, 42 down), a pixel larger on
+# every side. The simulator draws it into some captures and not others, so ours
+# has to cover it: its corners are a little squarer, and show at the exact size.
+ISLAND_W, ISLAND_H, ISLAND_TOP = 286, 112, 41
 
 # Black band with restrained highlights for separation from the black glass.
 BAND_RINGS = [
