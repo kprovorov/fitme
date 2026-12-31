@@ -384,18 +384,20 @@ void describe("frame", () => {
 
     assert.equal(result.status, 0, result.stderr);
 
+    const { pixels } = read(root, withIsland);
     const expected = read(root, without).pixels;
     let showing = 0;
 
-    // One level of 255 is the frame's anti-aliased edge over a black pixel
-    // instead of a nearly black one: nothing anyone can see.
-    for (const [at, value] of read(root, withIsland).pixels.entries()) {
-      if (Math.abs(value - expected[at]) > 1) {
+    // Both screens are grey, so a pixel's red says it all. One level of 255 is
+    // the frame's anti-aliased edge over a black pixel instead of a nearly
+    // black one: nothing anyone can see.
+    for (let at = 0; at < pixels.length; at += 4) {
+      if (Math.abs(pixels[at] - expected[at]) > 1) {
         showing += 1;
       }
     }
 
-    assert.equal(showing / 3, 0, "pixels of the simulator's island showing");
+    assert.equal(showing, 0, "pixels of the simulator's island showing");
   });
 
   void test("frames the same Bare screenshot into the same bytes", () => {

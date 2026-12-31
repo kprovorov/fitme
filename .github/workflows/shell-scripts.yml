@@ -8,7 +8,8 @@ name: Shell Scripts
 # (.codex/hooks.json), which runs one of them, and the pre-commit hook, which
 # scripts/pre-commit.test.mjs runs. And the Node and pnpm pins:
 # scripts/version-pins.test.mjs checks the manifests, the lockfile and the
-# mobile EAS profile agree, so a change to any of them runs it.
+# mobile EAS profile agree, so a change to any of them runs it. And what the
+# marketing screenshots' tests read: their content, frame layers and selection.
 on:
   pull_request:
     paths:
