@@ -1,7 +1,8 @@
 /**
  * Bounds on a set's reps and weight, shared by every app that takes them: the
  * mobile set inputs, MCP's plan and workout tools, Arnold's Plan edits.
- * Weights are stored as numeric(8,2), so a weight has at most 2 decimals.
+ * A weight is given and read with at most 2 decimals; the database keeps 6, so
+ * converting it to other units and back loses nothing.
  */
 export const MAX_REPS = 1000;
 export const MAX_WEIGHT = 10_000;
@@ -31,8 +32,8 @@ export const MAX_EXERCISE_SLUG_LENGTH = 100;
 
 /**
  * Bounds on a Profile edit. Heights and weights are generous in either unit
- * (cm or in, kg or lbs), well inside numeric(8,2) after a conversion, and have
- * at most 2 decimals.
+ * (cm or in, kg or lbs), well inside their numeric(12,6) columns after a
+ * conversion, and have at most 2 decimals.
  */
 export const MIN_AGE = 10;
 export const MAX_AGE = 120;

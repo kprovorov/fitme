@@ -598,7 +598,7 @@ describe("personal records", () => {
       await initialize();
       await expect(recordsOf(tie)).resolves.toStrictEqual([]);
       await expect(recordsOf(improved)).resolves.toStrictEqual([
-        { exercise_slug: SQUAT, kind: "reps", reps: 8, weight: 184.99 },
+        { exercise_slug: SQUAT, kind: "reps", reps: 8, weight: 185 },
       ]);
       await expect(
         finishRecordsWith({ exercises: { [SQUAT]: [[185, 8]] } })
@@ -946,7 +946,7 @@ describe("personal records", () => {
         async (tx) =>
           await updateProfile(tx, owner, { measurement_system: "us" })
       );
-      // 100.5 kg × 2.20462, rounded to 2 decimals
+      // 100.5 kg × 2.20462, read with 2 decimals
       await expect(recordsOf(workoutId)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 221.56 },
       ]);
@@ -1040,6 +1040,20 @@ describe("personal records", () => {
       expect(finishResult.status).toBe("finished");
       await expect(recordsOf(workoutId)).resolves.toStrictEqual([
         { exercise_slug: SQUAT, kind: "weight", reps: 5, weight: 110 },
+      ]);
+    });
+
+    it("still ties with a weight that drifted by 0.01 when conversions kept 2 decimals", async () => {
+      // 185 lbs, switched to metric and back before FIT-1442
+      await seedWorkout({ exercises: { [SQUAT]: [[184.99, 7]] } });
+
+      await expect(
+        finishRecordsWith({ exercises: { [SQUAT]: [[185, 7]] } })
+      ).resolves.toStrictEqual([]);
+      await expect(
+        finishRecordsWith({ exercises: { [SQUAT]: [[185, 8]] } })
+      ).resolves.toStrictEqual([
+        { exercise_slug: SQUAT, kind: "reps", reps: 8, weight: 185 },
       ]);
     });
 

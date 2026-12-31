@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 
 import { lockProfileUnits } from "./profile";
 import type { ProfileUnits } from "./profile";
+import { roundedForRead } from "./stored-decimals";
 
 /**
  * A User's Lifetime totals (GLOSSARY.md): what their qualifying Workouts add up
@@ -18,8 +19,8 @@ export interface LifetimeTotals {
   /** `finished_at − started_at` summed over them, in whole seconds. */
   duration_seconds: number;
   /**
-   * Weight × reps over their logged sets, in `weight_unit`; a set without a
-   * weight adds nothing.
+   * Weight × reps over their logged sets, in `weight_unit`, off the weights
+   * as they're read (2 decimals); a set without a weight adds nothing.
    */
   volume: number;
   /** `kg` without a Profile. */
@@ -63,7 +64,7 @@ export const getLifetimeTotals = async (
       (select count(*) from qualifying)::int as workout_count,
       (select coalesce(round(sum(greatest(extract(epoch from finished_at - started_at), 0))), 0) from qualifying)::float8 as duration_seconds,
       (
-        select coalesce(round(sum(coalesce(${workoutExerciseSets.weightCompleted}, 0) * ${workoutExerciseSets.repsCompleted}), 2), 0)
+        select coalesce(sum(coalesce(${roundedForRead(workoutExerciseSets.weightCompleted)}, 0) * ${workoutExerciseSets.repsCompleted}), 0)
         from ${workoutExerciseSets}
         join ${workoutExercises}
           on ${workoutExercises.id} = ${workoutExerciseSets.workoutExerciseId}

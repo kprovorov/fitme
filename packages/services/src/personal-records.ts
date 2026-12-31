@@ -4,6 +4,7 @@ import {
 } from "@fitme/core/personal-records";
 import type {
   PersonalRecordKind,
+  RecordResult,
   RecordSet,
 } from "@fitme/core/personal-records";
 import {
@@ -27,6 +28,11 @@ import {
 } from "drizzle-orm";
 
 import { lockProfileUnits } from "./profile";
+import {
+  readStored,
+  readStoredOrNull,
+  roundedForRead,
+} from "./stored-decimals";
 
 /** After the Profile lock, before Plan/Workout locks; transaction-local. */
 export const lockPersonalRecordHistory = (tx: Transaction, userId: string) =>
@@ -53,7 +59,7 @@ export const personalRecordsOfWorkout = sql<WorkoutPersonalRecord[]>`(
         'exercise_slug', ${personalRecords.exerciseSlug},
         'kind', ${personalRecords.kind},
         'reps', ${personalRecords.reps},
-        'weight', ${personalRecords.weight}::float8
+        'weight', ${roundedForRead(personalRecords.weight)}::float8
       )
       order by ${personalRecords.exerciseSlug}
     ),
@@ -63,8 +69,31 @@ export const personalRecordsOfWorkout = sql<WorkoutPersonalRecord[]>`(
   where ${personalRecords.workoutId} = ${workouts.id}
 )`;
 
-const toNumber = (value: string | null) =>
-  value === null ? null : Number(value);
+/** A logged set, with its weight as stored beside the one it's compared by. */
+interface StoredRecordSet extends RecordSet {
+  stored_weight: string | null;
+}
+
+/**
+ * The weight of the set `record` came from, as stored, so a later unit switch
+ * keeps the record and its set the same. Of several that read alike, the first.
+ */
+const storedWeightOf = (
+  record: RecordResult,
+  sets: readonly StoredRecordSet[]
+): string => {
+  const source = sets.find(
+    (set) =>
+      set.reps_completed === record.reps &&
+      set.weight_completed === record.weight
+  );
+
+  if (source === undefined || source.stored_weight === null) {
+    throw new Error("A Personal record comes from none of the Workout's sets");
+  }
+
+  return source.stored_weight;
+};
 
 /**
  * Awards the Personal records the Workout `workoutId` of `userId` earned, in
@@ -73,8 +102,10 @@ const toNumber = (value: string | null) =>
  * usable set against the best usable result of that Exercise in the User's
  * other finished Workouts, restricted to earlier finish order for chronological
  * replay, whatever the Plan (`personalRecordFor`, ADR 0015). Weights compare as
- * stored, all in the User's unit, which the caller has share-locked. A repeat
- * writes nothing: one record per Exercise per Workout.
+ * they're read (2 decimals), so the extra ones a unit switch leaves never earn
+ * or cost a record, all in the User's unit, which the caller has share-locked;
+ * the record keeps its set's weight as stored. A repeat writes nothing: one
+ * record per Exercise per Workout.
  */
 export const awardPersonalRecords = async (
   tx: Transaction,
@@ -95,13 +126,14 @@ export const awardPersonalRecords = async (
     )
     .where(eq(workoutExercises.workoutId, workoutId));
 
-  const setsBySlug = new Map<string, RecordSet[]>();
+  const setsBySlug = new Map<string, StoredRecordSet[]>();
 
   for (const set of sets) {
     const slugSets = setsBySlug.get(set.exerciseSlug) ?? [];
     slugSets.push({
       reps_completed: set.repsCompleted,
-      weight_completed: toNumber(set.weightCompleted),
+      stored_weight: set.weightCompleted,
+      weight_completed: readStoredOrNull(set.weightCompleted),
     });
     setsBySlug.set(set.exerciseSlug, slugSets);
   }
@@ -118,11 +150,11 @@ export const awardPersonalRecords = async (
     .select({
       exerciseSlug: workoutExercises.exerciseSlug,
       highestWeight:
-        sql<string>`max(${workoutExerciseSets.weightCompleted}) over (partition by ${workoutExercises.exerciseSlug})`.as(
+        sql<string>`max(${roundedForRead(workoutExerciseSets.weightCompleted)}) over (partition by ${workoutExercises.exerciseSlug})`.as(
           "highest_weight"
         ),
       reps: workoutExerciseSets.repsCompleted,
-      weight: workoutExerciseSets.weightCompleted,
+      weight: roundedForRead(workoutExerciseSets.weightCompleted).as("weight"),
     })
     .from(workoutExerciseSets)
     .innerJoin(
@@ -168,7 +200,7 @@ export const awardPersonalRecords = async (
   const earlierBySlug = new Map(
     earlier.map(({ exerciseSlug, reps, weight }) => [
       exerciseSlug,
-      { reps: reps ?? 0, weight: Number(weight) },
+      { reps: reps ?? 0, weight: readStored(weight) },
     ])
   );
 
@@ -185,7 +217,7 @@ export const awardPersonalRecords = async (
             kind: record.kind,
             reps: record.reps,
             userId,
-            weight: String(record.weight),
+            weight: storedWeightOf(record, slugSets),
             workoutId,
           },
         ]

@@ -36,6 +36,11 @@ import {
 } from "./personal-records";
 import type { WorkoutPersonalRecord } from "./personal-records";
 import { lockProfileUnits } from "./profile";
+import {
+  readStored,
+  readStoredOrNull,
+  roundedForRead,
+} from "./stored-decimals";
 import { recordWeeklyGoal } from "./weekly-goals";
 
 /**
@@ -44,10 +49,6 @@ import { recordWeeklyGoal } from "./weekly-goals";
  */
 const timestampText = <T extends string | null = string>(column: AnyPgColumn) =>
   sql<T>`to_json(${column}) #>> '{}'`;
-
-/** numeric columns arrive as strings; PostgREST returned numbers. */
-const toNumber = (value: string | null) =>
-  value === null ? null : Number(value);
 
 export type WorkoutStatus = "finished" | "in_progress";
 
@@ -215,8 +216,8 @@ const toSet = (row: SetRow): WorkoutSet => ({
   reps_completed: row.repsCompleted,
   reps_recommended: row.repsRecommended,
   rest_recommended: row.restRecommended,
-  weight_completed: toNumber(row.weightCompleted),
-  weight_recommended: toNumber(row.weightRecommended),
+  weight_completed: readStoredOrNull(row.weightCompleted),
+  weight_recommended: readStoredOrNull(row.weightRecommended),
 });
 
 const statusCondition = (status: WorkoutStatusFilter) => {
@@ -296,8 +297,9 @@ export const listWorkouts = async (
       trainedExercises: trainedExercisesOfWorkout,
       // counted in the page's own statement, so it matches the rows
       total: sql<number>`(count(*) over ())::int`.mapWith(Number),
+      // Off the weights as they're read, so it's what the shown sets add up to
       volume:
-        sql<number>`(select coalesce(sum(coalesce(${workoutExerciseSets.weightCompleted}, 0) * ${workoutExerciseSets.repsCompleted}), 0) from ${workoutExerciseSets} where ${workoutExerciseSets.workoutExerciseId} in (${workoutExerciseIds}))::float8`.mapWith(
+        sql<number>`(select coalesce(sum(coalesce(${roundedForRead(workoutExerciseSets.weightCompleted)}, 0) * ${workoutExerciseSets.repsCompleted}), 0) from ${workoutExerciseSets} where ${workoutExerciseSets.workoutExerciseId} in (${workoutExerciseIds}))::float8`.mapWith(
           Number
         ),
     })
@@ -577,7 +579,7 @@ export const getPreviousSets = async (
     sets.push({
       number: row.number,
       reps_completed: row.reps_completed,
-      weight_completed: toNumber(row.weight_completed),
+      weight_completed: readStoredOrNull(row.weight_completed),
     });
     previous.set(row.exercise_slug, sets);
   }
@@ -663,7 +665,7 @@ export const withPersonalRecords = async <
       exercise_slug: row.exerciseSlug,
       kind: row.kind,
       reps: row.reps,
-      weight: Number(row.weight),
+      weight: readStored(row.weight),
     })),
   };
 };

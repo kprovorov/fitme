@@ -650,7 +650,7 @@ describe("Workout services", () => {
       });
       await expect(setRow(setId)).resolves.toMatchObject({
         repsCompleted: 7,
-        weightCompleted: "62.50",
+        weightCompleted: "62.500000",
       });
     });
 
@@ -672,7 +672,7 @@ describe("Workout services", () => {
       });
       await expect(setRow(seeded.finishedSetId)).resolves.toMatchObject({
         repsCompleted: 8,
-        weightCompleted: "60.00",
+        weightCompleted: "60.000000",
       });
     });
 

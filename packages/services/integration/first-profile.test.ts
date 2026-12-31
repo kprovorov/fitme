@@ -184,16 +184,16 @@ interface Weights {
 }
 
 const inKilograms: Weights = {
-  completed: "57.50",
-  plan: "60.00",
-  plan2: "62.50",
+  completed: "57.500000",
+  plan: "60.000000",
+  plan2: "62.500000",
 };
 
-/** `inKilograms` times 2.20462, rounded to 2 decimals. */
+/** `inKilograms` times 2.20462, with 6 decimals. */
 const inPounds: Weights = {
-  completed: "126.77",
-  plan: "132.28",
-  plan2: "137.79",
+  completed: "126.765650",
+  plan: "132.277200",
+  plan2: "137.788750",
 };
 
 /** The weights `storedValues` reads for a seeded User, in one unit. */
@@ -252,9 +252,9 @@ describe("creating the first Profile", () => {
     await expect(storedValues(userId)).resolves.toStrictEqual({
       ...weightsAs(weights),
       profile: {
-        height: profile.height.toFixed(2),
+        height: profile.height.toFixed(6),
         measurementSystem: system,
-        weight: profile.weight.toFixed(2),
+        weight: profile.weight.toFixed(6),
       },
     });
   });
@@ -315,11 +315,15 @@ describe("creating the first Profile", () => {
 
     expect(changed.created).toBeFalsy();
     await expect(storedValues(userId)).resolves.toStrictEqual({
-      ...weightsAs({ completed: "26.08", plan: "27.22", plan2: "28.35" }),
+      ...weightsAs({
+        completed: "26.081592",
+        plan: "27.215575",
+        plan2: "28.349557",
+      }),
       profile: {
-        height: "180.00",
+        height: "180.000000",
         measurementSystem: "metric",
-        weight: "82.50",
+        weight: "82.500000",
       },
     });
   });

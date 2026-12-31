@@ -288,7 +288,7 @@ export const isPlanNumberIn = (
 ): value is number =>
   value !== null && Number.isInteger(value) && value >= min && value <= max;
 
-/** Within 0.01 of a whole cent: a weight the write's numeric(8,2) can hold. */
+/** Within 0.01 of a whole cent: a weight the write takes (2 decimals). */
 const isStorableWeight = (value: number | null): value is number =>
   value !== null &&
   value >= 0 &&

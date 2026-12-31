@@ -30,7 +30,7 @@ import { checkExerciseSlugs, exerciseSlugSchema } from "./exercises";
 
 const WEIGHT_SCALE = 10 ** MAX_WEIGHT_DECIMALS;
 
-/** A weight in hundredths, as numeric(8,2) stores it. */
+/** A weight in hundredths: it is given and read with 2 decimals. */
 const hundredths = (weight: number) => Math.round(weight * WEIGHT_SCALE);
 
 const rowId = (row: string) =>
