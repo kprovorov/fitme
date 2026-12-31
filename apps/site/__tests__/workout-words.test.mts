@@ -26,11 +26,6 @@ const OTHER_SESSIONS = [
   { file: path.join("lib", "mcp.ts"), text: "outside a Claude Code session" },
   // The visit PostHog replays
   { file: privacyPage, text: "PostHog also records Your session: a replay" },
-  // The image's file name (marketing/screenshots/README.md)
-  {
-    file: path.join("components", "home", "every-set-counts.tsx"),
-    text: "session-logging.png",
-  },
   // The browser's own name for it
   {
     file: path.join("lib", "posthog-cookie-choice.ts"),

@@ -71,7 +71,7 @@ The frames are drawn illustrations, not official device mockups. [`frame.py`](fr
 
 `node scripts/marketing-screenshots.mjs frame` builds the Framed screenshots from the layers, in Node with no install, blending them as Pillow did. See [Framing and checking a run](#framing-and-checking-a-run).
 
-The site's `apps/site/public/screens/` assets are separate exports: the framed `en-US` captures scaled to 776 px wide. `home.png` is `next-workout`, `arnold-plan.png` is `arnold-generated-plan` and `session-logging.png` is `workout-log-set`. Re-export them from `framed/en-US/` when the scenes change.
+The site's `apps/site/public/screens/` assets are separate exports: the framed `en-US` captures scaled to 776 px wide. `home.png` is `workout-tab` and `workout-exercise.png` is `bench-press`. `workout.png` is `workout-log-set` from the November collection (`collection.json`'s `previousCollection`), since no Scene shows the Workout screen yet. Re-export them from `framed/en-US/` when the scenes change.
 
 ### The app's intro images
 
